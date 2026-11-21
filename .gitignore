@@ -1,0 +1,16 @@
+# Build-Ergebnisse (die EXE kommt als ZIP unter "Releases")
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+
+# Persönliche Arbeitsnotizen
+CLAUDE.md
+
+# Laufzeitdateien, falls versehentlich hier erzeugt
+Foto_tagger_KI_Tags.json
+Foto_tagger_KI_Tags.json.journal
+Tagging_Auswertung_*.csv
+Tagging_Vergleich_*.csv
+Modellvergleich_Uebersicht.csv
