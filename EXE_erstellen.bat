@@ -4,7 +4,7 @@ rem "Dateinamen") und foto_backups.py (Reiter "Sicherungen verwalten") - alle im
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Foto_tagger V26.11.20 - EXE erstellen
+title Foto_tagger V26.11.21 - EXE erstellen
 
 if not exist "Foto_tagger_GUI.py" (echo FEHLER: Foto_tagger_GUI.py fehlt in %CD% & goto ende)
 if not exist "Foto_tagger_kern.py" (echo FEHLER: Foto_tagger_kern.py fehlt in %CD% & goto ende)
@@ -67,7 +67,16 @@ echo     Tipp: "winget install OliverBetz.ExifTool" ausfuehren und neu bauen.
 echo.
 echo Fertig: %CD%\dist\Foto_tagger.exe
 echo Die Datei Foto_tagger.spec kann geloescht werden (Zwischendateien liegen in %ARBEIT%).
-explorer "%CD%\dist"
+echo.
+rem Kein Explorer-Fenster und kein "pause" mehr nach dem Erfolg: Die neue EXE startet direkt von hier aus,
+rem das Fenster schliesst sich danach selbst (vorher musste es erst mit einer Taste beendet werden).
+choice /c SON /t 60 /d N /m "S = Foto_tagger jetzt starten, O = Ordner dist oeffnen, N = beenden (nach 60 s automatisch)"
+if errorlevel 3 goto fertig
+if errorlevel 2 (start "" explorer "%CD%\dist" & goto fertig)
+start "" "%CD%\dist\Foto_tagger.exe"
+:fertig
+endlocal
+exit /b 0
 
 :ende
 echo.

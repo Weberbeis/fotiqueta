@@ -293,6 +293,12 @@ try:
         st = letzter_bericht(ordner2).get("gesperrt.jpg", {}).get("Status", "")
         check("Status 'Fehler Schreiben'", st.startswith("Fehler Schreiben"), st or out[-300:])
         check("Datei unverändert", hash_von(gesperrt) == vorher)
+        # lang_pfad: der Sicherungspfad enthält den Bildpfad noch einmal und wird im Testordner länger als 260 Zeichen
+        gesichert = [ft.lang_pfad(os.path.join(o, b["sicherung"])) for k, o, bs in fb.alle_laeufe(sicherung) for b in bs
+                     if os.path.normcase(b["original"]) == os.path.normcase(os.path.abspath(gesperrt))]
+        check("Lauf-Sicherung bleibt nach Schreibfehler erhalten (Schritt 29)",
+              len(gesichert) == 1 and os.path.isfile(gesichert[0]) and hash_von(gesichert[0]) == vorher,
+              [(g, os.path.isfile(g), os.path.isfile(g) and hash_von(g) == vorher) for g in gesichert])
         os.chmod(gesperrt, stat.S_IWRITE | stat.S_IREAD)
 finally:
     try:

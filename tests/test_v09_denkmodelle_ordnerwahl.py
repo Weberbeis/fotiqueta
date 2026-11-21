@@ -60,8 +60,18 @@ ft.client = NS(chat=NS(completions=FakeCompletions([antwort('{"beschreibung":"x"
 ft.analysiere_bild("a.jpg", "m", "p", vm)
 check("max_tokens und Temperatur werden übergeben", aufrufe[-1].get("max_tokens") == ft.MAX_ANTWORT_TOKENS and aufrufe[-1]["temperature"] == ft.KI_TEMPERATUR, aufrufe[-1].keys())
 check("JSON-Schema wird angefragt", "response_format" in aufrufe[-1])
-ft.client = NS(chat=NS(completions=FakeCompletions([ft.BadRequestError(), antwort('{"beschreibung":"x","tags":["Hund"]}')])))
+def bad_request(text):
+    e = ft.BadRequestError.__new__(ft.BadRequestError)
+    Exception.__init__(e, text)                # echtes openai verlangt sonst response/body - für den Test unnötig
+    return e
+ft.client = NS(chat=NS(completions=FakeCompletions([bad_request("'response_format.type' must be 'json_schema'"), antwort('{"beschreibung":"x","tags":["Hund"]}')])))
 check("Fallback ohne Schema funktioniert, mit max_tokens", ft.analysiere_bild("a.jpg", "m", "p", vm)[1] == ["Hund"] and "response_format" not in aufrufe[-1] and "max_tokens" in aufrufe[-1])
+anzahl_vorher = len(aufrufe)
+ft.client = NS(chat=NS(completions=FakeCompletions([bad_request("Model does not support images"), antwort('{"beschreibung":"x","tags":["Hund"]}')])))
+try: ft.analysiere_bild("a.jpg", "m", "p", vm); r = "kein Fehler"
+except ft.BadRequestError as e: r = str(e)
+check("Anderer BadRequest: kein zweiter Versuch, Ursache sichtbar (Schritt 29)",
+      "support images" in r and len(aufrufe) == anzahl_vorher + 1, (r, len(aufrufe) - anzahl_vorher))
 ft.client = NS(chat=NS(completions=FakeCompletions([antwort("<think>lange Überlegung", "length")])))
 try: ft.analysiere_bild("a.jpg", "m", "p", vm); r = ""
 except ValueError as e: r = str(e)
@@ -104,7 +114,7 @@ def main_lauf(bilder, ki):
     geo = {"n": 0}
     def g(lat, lon): geo["n"] += 1; return {"ort": "Wels", "bundesland": "OÖ", "land": "Österreich"}
     ft.ermittle_ortsdaten = g
-    ft.run_exiftool = lambda args: NS(stdout="    1 image files updated", stderr="")
+    ft.run_exiftool = lambda args, **k: NS(stdout="    1 image files updated", stderr="")
     with stumm(): ft.main()
     datei = [os.path.join(tmp, f) for f in os.listdir(tmp) if f.endswith(".csv")][0]
     return list(csv.DictReader(open(datei, encoding="utf-8-sig"), delimiter=";")), geo["n"]
@@ -175,7 +185,7 @@ ft.lese_alle_metadaten = lambda o: {os.path.normpath(bild): {"SourceFile": bild,
 ft.waehle_modell = lambda: "m"
 ft.analysiere_bild = lambda *a: ("Ein Bild.", ["Katze"])
 geschrieben = {}
-def fake_et(args):
+def fake_et(args, **k):
     geschrieben["subject"] = [a.split("=", 1)[1] for a in args if a.startswith("-XMP:Subject=") and a != "-XMP:Subject="]
     return NS(stdout="    1 image files updated", stderr="")
 ft.run_exiftool = fake_et
@@ -188,7 +198,7 @@ check("WebP kann 'Unverändert' sein", ft.ist_unveraendert(plan, {"SourceFile": 
 check("JPG ohne Keywords wird weiter geschrieben", not ft.ist_unveraendert(plan, {"SourceFile": "x.jpg", "Subject": "Hund"}, "", "Alt", None, "Ja"))
 ft.SICHERUNG_ERSTELLEN = False
 args_log = {}
-def et_log(args): args_log["a"] = args; return NS(stdout="1 image files updated", stderr="")
+def et_log(args, **k): args_log["a"] = args; return NS(stdout="1 image files updated", stderr="")
 ft.run_exiftool = et_log
 ft.schreibe_metadaten("x.webp", "Ein Hund.", {"subject": ["Hund"], "tagslist": None}, "", {"ort": "Wels", "bundesland": "OÖ", "land": "AT"})
 check("WebP: keine IPTC-Argumente", not any("IPTC" in a for a in args_log["a"]), [a for a in args_log["a"] if "IPTC" in a])

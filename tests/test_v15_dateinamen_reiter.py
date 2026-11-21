@@ -78,7 +78,7 @@ def namen():
     return sorted(os.listdir(os.path.join(ordner, "2020")))
 
 print("1) Reiter vorhanden")
-check("Reiter 'Dateinamen' in der Liste", "Dateinamen" in gui.REITER)
+check("Reiter 'Dateinamen bereinigen' in der Liste", "Dateinamen bereinigen" in gui.REITER)
 check("Vier Knöpfe im Reiter", len(app.dateinamen_knoepfe) == 4)
 # Ausgabefenster muss in der Startgröße sichtbar sein (größere Reiter hatten es aus dem Fenster gedrückt)
 fenster.deiconify(); fenster.update_idletasks()

@@ -21,6 +21,7 @@ endgültig) und entfernt danach leere Ordner im Sicherungsordner.
 import os
 import re
 import json
+import time
 import ntpath
 import shutil
 import ctypes
@@ -334,34 +335,60 @@ def _lade_protokoll(p):
     return daten
 
 
+PROTOKOLL_VERSUCHE = 3                   # Schreibversuche je KI-Protokoll (OneDrive/Virenscanner sperren Dateien kurz)
+PROTOKOLL_PAUSE = 1.0                    # Sekunden zwischen den Versuchen
+
+
 def _setze_ki_protokoll(aenderungen):
     """aenderungen: [(protokoll_pfad, schluessel, eintrag_oder_None)]. None = Eintrag entfernen.
-    Schreibt jedes Protokoll einmal atomar und übernimmt dabei ein vorhandenes Journal. Gibt die Anzahl zurück."""
+    Schreibt jedes Protokoll einmal atomar und übernimmt dabei ein vorhandenes Journal.
+    Gibt (Anzahl geänderter Einträge, Liste der Protokolle, die NICHT angepasst werden konnten) zurück - ein Fehler
+    wird nicht verschluckt, damit ein Lauf dann nicht als "zurückgenommen" gilt (Schritt 29)."""
     nach_protokoll = {}
     for p, k, wert in aenderungen:
         nach_protokoll.setdefault(p, []).append((k, wert))
-    geaendert = 0
+    geaendert, fehlgeschlagen = 0, []
     for p, liste_ in nach_protokoll.items():
         if not os.path.isfile(p) and all(w is None for _, w in liste_):
             continue
-        try:
-            daten = _lade_protokoll(p)
-            for k, wert in liste_:
-                if wert is None:
-                    if daten.pop(k, None) is not None:
-                        geaendert += 1
-                elif daten.get(k) != wert:
-                    daten[k] = wert
-                    geaendert += 1
+        for versuch in range(1, PROTOKOLL_VERSUCHE + 1):
             tmp = p + TMP_ENDUNG
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(daten, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, p)
-            if os.path.isfile(p + ".journal"):
-                os.remove(p + ".journal")          # ist jetzt im Protokoll enthalten
-        except (OSError, ValueError) as e:
-            print(f"[Hinweis] KI-Protokoll {p} konnte nicht angepasst werden ({e}).")
-    return geaendert
+            try:
+                daten = _lade_protokoll(p)
+                anzahl = 0
+                for k, wert in liste_:
+                    if wert is None:
+                        if daten.pop(k, None) is not None:
+                            anzahl += 1
+                    elif daten.get(k) != wert:
+                        daten[k] = wert
+                        anzahl += 1
+                with open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(daten, f, ensure_ascii=False, indent=1)
+                os.replace(tmp, p)
+                geaendert += anzahl
+                if os.path.isfile(p + ".journal"):
+                    try:
+                        os.remove(p + ".journal")  # ist jetzt im Protokoll enthalten
+                    except OSError:
+                        pass                       # harmlos: das Journal enthält nur Einträge, die schon drin sind
+                break
+            except ValueError as e:                # Protokoll unlesbar - ein neuer Versuch hilft nicht
+                print(f"[Fehler] KI-Protokoll {p} konnte nicht angepasst werden ({e}).")
+                fehlgeschlagen.append(p)
+                break
+            except OSError as e:
+                if os.path.exists(tmp):
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass
+                if versuch < PROTOKOLL_VERSUCHE:
+                    time.sleep(PROTOKOLL_PAUSE)
+                    continue
+                print(f"[Fehler] KI-Protokoll {p} konnte nicht angepasst werden ({e}).")
+                fehlgeschlagen.append(p)
+    return geaendert, fehlgeschlagen
 
 
 def _alte_protokoll_aenderungen(original):
@@ -422,7 +449,13 @@ def wiederherstellen(eintraege, leise=False):
         except OSError as ex:
             fehler += 1
             print(f"[{nr}/{gesamt}] [Fehler] {o}: {ex}")
-    protokoll = _setze_ki_protokoll(aenderungen) if aenderungen else 0
+    protokoll, protokoll_fehler = _setze_ki_protokoll(aenderungen) if aenderungen else (0, [])
+    if protokoll_fehler:
+        # Fotos sind zurück, das KI-Protokoll nicht: als Fehler zählen, damit der Lauf NICHT als "zurückgenommen"
+        # markiert wird. Ein erneutes Zurücknehmen ist gefahrlos (die Fotos werden nur noch einmal gleich kopiert).
+        fehler += len(protokoll_fehler)
+        print("[Fehler] Die Fotos sind wiederhergestellt, aber das KI-Protokoll nicht - bitte Wiederherstellen "
+              "wiederholen (z. B. wenn OneDrive die Datei gerade synchronisiert).")
     if leise:
         return ok, fehler
     print(f"\nWiederhergestellt: {ok} | Fehler: {fehler} | KI-Protokoll-Einträge angepasst: {protokoll}")

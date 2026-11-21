@@ -23,22 +23,24 @@ digiKam, der Windows-Suche und vielen Bildprogrammen.
   als bearbeitbare Textdateien, auch für andere Sprachen. Einzahl/Mehrzahl und Schreibweise werden an die
   eigenen Tags angeglichen.
 - **Gleichbleibende Ergebnisse:** Temperatur 0 und „Schon mit diesem KI-Modell getaggte Bilder überspringen“.
-- **Sicherung je Lauf** – ganze Läufe oder einzelne Fotos lassen sich im Programm rückgängig machen.
+- **Sicherung je Lauf** – ganze Läufe oder einzelne Fotos lassen sich im Programm rückgängig machen
+  (bei mehreren Sicherungen eines Fotos wahlweise das Original oder der letzte Stand).
 - **digiKam:** KI-Tags unter „KI-Tags/…“ in der digiKam-TagsList, vorhandene Hierarchie nutzbar.
 - **Probelauf und Vergleichsmodus:** Modelle und Einstellungen testen, ohne Fotos zu verändern.
 - **CSV-Bericht** zu jedem Lauf.
 - **Dateinamen bereinigen:** „(1)“ und Leerzeichen aus Bild- und Videonamen entfernen, mit Rückgängig.
+- **Hilfe im Programm:** Links zu Anleitung und Release-Notes, „Nach Updates suchen“ (nur auf Klick).
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Foto_tagger_V26.11.20_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Foto_tagger_V26.11.21_Windows.zip` herunterladen und entpacken.
    `Foto_tagger.exe` und der Ordner `exiftool` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B. *Qwen3 VL 8B Instruct*,
    und den lokalen Server starten (`http://localhost:1234/v1`).
 3. `Foto_tagger.exe` starten, Bilderordner und Modell wählen, erst einen **Probelauf im Vergleichsmodus** machen.
 
-Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.20.pdf)** ·
-**[Release-Notes (PDF)](Release_Notes_Foto_tagger_V26.11.20.pdf)**
+Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.21.pdf)** ·
+**[Release-Notes (PDF)](Release_Notes_Foto_tagger_V26.11.21.pdf)**
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
 > signiert ist: *Weitere Informationen → Trotzdem ausführen*.
@@ -53,7 +55,8 @@ python Foto_tagger_GUI.py
 ```
 
 Die EXE baut `EXE_erstellen.bat` (mit PyInstaller) in den Ordner `dist`; ist ExifTool installiert
-(`winget install OliverBetz.ExifTool`), wird es automatisch daneben gelegt.
+(`winget install OliverBetz.ExifTool`), wird es automatisch daneben gelegt. Am Ende: **S** = starten,
+**O** = Ordner öffnen, **N** = beenden.
 
 Tests (ohne LM Studio, verändern keine echten Fotos):
 
@@ -73,7 +76,7 @@ python tests\alle_tests.py
 | | |
 |---|---|
 | ![KI & Programme](docs/bilder/reiter_ki.png) | ![digiKam & Vokabular](docs/bilder/reiter_digikam.png) |
-| ![Sicherungen verwalten](docs/bilder/reiter_sicherungen.png) | ![Dateinamen](docs/bilder/reiter_dateinamen.png) |
+| ![Sicherungen verwalten](docs/bilder/reiter_sicherungen.png) | ![Dateinamen bereinigen](docs/bilder/reiter_dateinamen.png) |
 
 ## Lizenz und Quellen
 

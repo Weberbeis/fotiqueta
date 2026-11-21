@@ -1,10 +1,10 @@
 """
-Foto_tagger V26.11.20 (finale Version, entstanden aus der Entwicklungsreihe v1-v15)
+Foto_tagger V26.11.21 (zweite finale Version, entstanden aus der Entwicklungsreihe v1-v15)
 KI-Verschlagwortung mit LM Studio (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (digiKam-Bestand, Hauptkategorien & Synonyme).
 
-Version V26.11.20, freigegeben am 20.11.2026 (Stand v15 plus Weiterentwicklung Schritt 1-25).
-Release-Notes: Release_Notes_Foto_tagger_V26.11.20.pdf, Anleitung: Anleitung_Foto_tagger_V26.11.20.pdf
+Version V26.11.21, freigegeben am 21.11.2026 (V26.11.20 vom 20.11.2026 = Schritt 1-25, danach Schritt 26-41).
+Release-Notes: Release_Notes_Foto_tagger_V26.11.21.pdf, Anleitung: Anleitung_Foto_tagger_V26.11.21.pdf
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 ENTWICKLUNGSVERLAUF
@@ -202,6 +202,155 @@ Schritt 28 - Rechteinhaber in LICENSE, Projektadresse (LICENSE, Kern):
   Test angepasst (prüfte den alten Kennungstext in der ganzen Datei und fand ihn im Verlauf): jetzt "Nominatim
   wird mit der Programmkennung angelegt" und "GitHub-Adresse ohne Mail". Stand: 637 bestanden, 3 bekannte
   Fehlschläge (test_v09). Kombidatei neu erzeugt.
+Schritt 29 - Robustheit nach externer Code-Review (foto_backups.py, Kern, Tests):
+  Anlass: Eine externe Prüfung (Checkliste mit 7 Punkten) wurde am Code nachvollzogen; 4 Punkte trafen zu.
+  Änderung 1 (foto_backups.py): Beim Rückgängigmachen wurde ein Schreibfehler am KI-Protokoll nur ausgegeben - der
+  Lauf galt trotzdem als "zurückgenommen", Fotos und Protokoll passten dann nicht zusammen (z. B. wenn OneDrive die
+  Datei gerade sperrt). Jetzt: bis zu 3 Versuche (PROTOKOLL_VERSUCHE), danach zählt es als Fehler mit Hinweis
+  "Wiederherstellen wiederholen"; der Lauf wird NICHT markiert. Ein zweites Zurücknehmen ist gefahrlos.
+  Änderung 2 (Kern): ExifTool hatte kein Zeitlimit. Jetzt EXIFTOOL_TIMEOUT_SCHREIBEN = 120 s für das Schreiben
+  eines Bildes; danach wird ExifTool samt Unterprozess (perl.exe) per taskkill beendet - ein einfaches kill()
+  ließe die Pipes offen und das Programm hinge weiter. Eine halbe Zwischendatei "<bild>_exiftool_tmp" wird
+  entfernt (sie ließe sonst jeden weiteren Schreibversuch scheitern). Das Bild zählt als "Fehler Schreiben", der
+  Lauf geht weiter. Das Einlesen ganzer Ordner bleibt bewusst ohne Limit (10000 Fotos dauern länger als 120 s -
+  die Empfehlung "ein Limit für alle Aufrufe" hätte das Einlesen großer Ordner abgebrochen).
+  Änderung 3 (Kern): Nach einem Schreibfehler wird die Lauf-Sicherung des Bildes nicht mehr verworfen - nach einem
+  abgebrochenen ExifTool ist nicht sicher, dass das Bild unverändert ist. Bei einem Protokollfehler VOR dem
+  Schreiben (Bild sicher unberührt) wird sie weiterhin verworfen.
+  Änderung 4 (Kern): Ohne JSON-Schema wird nur noch wiederholt, wenn der BadRequest erkennbar am Antwortformat
+  liegt (schema_nicht_unterstuetzt); andere Ursachen (Modell, Bildinput, Parameter) bleiben sichtbar.
+  Nicht übernommen: Prüfsummen für Sicherungen (Sicherung wird je Lauf frisch kopiert, Größenprüfung erkennt
+  Teilkopien; Hashes würden jeden Lauf bremsen), echte Vision-Prüfung der Modelle (Nicht-Vision-Modelle führen
+  sofort zu "Fehler KI", nach 5 in Folge bricht der Lauf ab), Linux-Pfadannahme im Test (reines Windows-Programm).
+  Tests: neu tests\\test_v26_robustheit.py (27 Prüfungen, u. a. hängendes ExifTool mit Unterprozess); test_v09
+  (BadRequest mit/ohne Schemabezug), Integrationstest (Sicherung bleibt nach Schreibfehler); ExifTool-Attrappen
+  in test_v09-v14 nehmen das neue timeout-Argument an. Stand: 666 bestanden, 3 bekannte Fehlschläge (test_v09).
+  Kombidatei neu erzeugt. Die EXE muss neu gebaut werden.
+Schritt 30 - Spaltenbreiten im Reiter "Sicherungen verwalten" (GUI, tests\\test_v26_foto_backups.py):
+  Anlass: Mit der neu gebauten EXE war die Spalte "Lauf vom" zu schmal, das Datum abgeschnitten ("20.11.2026 19:5"),
+  ebenso "552,9 ME" in "Größe" - feste Pixelbreiten reichen bei Windows-Skalierung (125/150 %) nicht.
+  Änderung: Die Breite der Spalten richtet sich zusätzlich nach einem Mustertext, gemessen in der echten Schrift
+  (Datum mit Uhrzeit, "888,8 MB", "888888", "Lauf vom ..."); die bisherigen Werte gelten als Mindestbreite.
+  Tests: 3 neue Prüfungen in test_v26_foto_backups. Stand: 669 bestanden, 3 bekannte Fehlschläge (test_v09).
+  Kombidatei neu erzeugt. Die EXE muss neu gebaut werden.
+Schritt 31 - Kopfbereich: Überschrift weg, Links zu Doku und Update-Prüfung (GUI, Anleitung, Tests):
+  Anlass: Die Überschrift "Was soll bearbeitet werden?" war überflüssig; gewünscht waren Links zur Anleitung, zu
+  den Release-Notes und eine Update-Prüfung über GitHub.
+  Änderung: Kopfrahmen ohne Überschrift (ttk.Frame statt LabelFrame - dieser ließ oben eine leere Lücke). Rechts
+  in der Statuszeile die Links "Anleitung", "Release Notes" und "Nach Updates suchen". Die PDFs werden neben der
+  EXE (Windows-ZIP) oder eine Ebene darüber (EXE in "dist") gesucht, bevorzugt zur laufenden Version; fehlen sie,
+  öffnet sich die Markdown-Fassung im GitHub-Projekt. "Nach Updates suchen" fragt NUR auf Klick die GitHub-API
+  (releases/latest) im Hintergrund ab, vergleicht die Versionsnummer (v26.11.20 -> (26, 11, 20)) und bietet bei
+  einer neueren Version an, die Release-Seite zu öffnen; ohne Verbindung wird angeboten, die Release-Seite im
+  Browser zu öffnen. Übertragen wird nur die Programmkennung (User-Agent). Anleitung Kapitel 4.1 ergänzt.
+  Tests: 12 neue Prüfungen in test_v26_foto_backups (Dokumentsuche, GitHub-Ersatz, Versionsvergleich,
+  Update-Rückfrage, keine Verbindung - ohne echtes Netz). Live geprüft: GitHub meldet v26.11.20 = aktuell.
+  Stand: 681 bestanden, 3 bekannte Fehlschläge (test_v09). Kombidatei neu erzeugt. Die PDFs (Screenshots des
+  Kopfbereichs) und die EXE müssen zur Freigabe neu erzeugt werden.
+Schritt 32 - Reiter "Dateinamen bereinigen", gemessene Mindestbreite, Umbruch in der Ausgabe (GUI, Tests):
+  Anlass: "Dateinamen" sagte nicht, was der Reiter tut; in der Ausgabe waren lange Zeilen (Tags, Ort) nur per
+  Querscrollen lesbar.
+  Änderung: Reiter heißt "Dateinamen bereinigen". Mindestbreite zuerst fest auf 900 gesetzt - die Prüfung im
+  echten Fenster zeigte, dass das bei Windows-Skalierung (133 %) nicht reicht (Reiter abgeschnitten, Links über
+  dem ExifTool-Status). Jetzt misst mindestbreite() Reiterleiste und Kopfzeile in der echten Schrift (bei 133 %
+  rund 1200 px, mindestens 900). Ausgabe mit Zeilenumbruch an Wortgrenzen; Folgezeilen rücken bis hinter die
+  Bildnummer ein ("[10000/10000] "), damit jedes Foto als Block erkennbar bleibt; die waagrechte Bildlaufleiste
+  entfällt.
+  Tests: test_v15 und test_v26_foto_backups angepasst (Reitername), 4 neue Prüfungen (Umbruch, Einrückung,
+  Mindestbreite, Reiterleiste passt). Stand: 685 bestanden, 3 bekannte Fehlschläge (test_v09). Kombidatei neu
+  erzeugt. Anleitung und Release-Notes (Reitername, Details zum Bereinigen) folgen später.
+Schritt 33 - Kleinere Reiterschrift (GUI, tests\\test_v26_foto_backups.py):
+  Anlass: Die Reiter brauchten viel Breite; eine etwas kleinere Schrift bleibt gut lesbar.
+  Änderung: Reiter in Segoe UI 9 statt 10 (wie die übrige Oberfläche), Innenabstand 12 x 5 statt 14 x 6 -
+  als Konstanten REITER_SCHRIFT / REITER_ABSTAND, die auch mindestbreite() verwendet (gemessen in Fettschrift,
+  weil der aktive Reiter fett ist). Bei 133 % Skalierung bestimmt jetzt die Kopfzeile die Mindestbreite
+  (rund 1160 statt 1200 px); die Reiterleiste hat Luft. Stand: 685 bestanden, 3 bekannte Fehlschläge (test_v09).
+  Kombidatei neu erzeugt.
+Schritt 34 - Spalte "Status" im Reiter "Sicherungen verwalten" (GUI, tests\\test_v26_foto_backups.py):
+  Anlass: "zurückgenommen am 21.11.20…" war abgeschnitten - in Schritt 30 hatte die Status-Spalte keinen
+  Mustertext bekommen.
+  Änderung: Mustertext = längster möglicher Status (Läufe: "unvollständig (abgebrochen?) - rückgängig möglich",
+  jetzt Konstante LAUF_STATUS_UNVOLLSTAENDIG, bzw. "zurückgenommen am …"; Einzelne Fotos: längster der drei
+  STATUS_*-Texte). Bei Mindestbreite im echten Fenster geprüft: vollständig lesbar. Tests: 2 neue Prüfungen.
+  Stand: 687 bestanden, 3 bekannte Fehlschläge (test_v09). Kombidatei neu erzeugt.
+Schritt 35 - Knopf "Alle markieren" auch bei den Läufen, mit Umschalten (GUI, tests\\test_v26_foto_backups.py):
+  Anlass: In der Ansicht "Läufe" fehlte "Alle markieren"; gewünscht: nochmals drücken hebt die Auswahl auf.
+  Änderung: Knopf zwischen "Liste aktualisieren" und "Markierte Läufe rückgängig machen" - in beiden Ansichten
+  gleich: sind alle Einträge markiert, heißt er "Auswahl aufheben" und hebt die Auswahl auf, sonst markiert er
+  alle (auch wenn nur ein Teil markiert war). Der Text folgt jeder Auswahländerung (auch Strg+A und Mausklick)
+  und springt nach "Liste aktualisieren" zurück; feste Knopfbreite, damit die Leiste nicht springt.
+  backups_alle_markieren() (Strg+A-Verhalten) bleibt. Bei Mindestbreite im echten Fenster geprüft: alle Knöpfe
+  in einer Zeile. Beschriftungen bleiben groß ("Markierte Läufe …") - Schaltflächen beginnen in Windows immer
+  mit Großbuchstaben. Tests: 5 neue Prüfungen. Stand: 692 bestanden, 3 bekannte Fehlschläge (test_v09).
+  Kombidatei neu erzeugt.
+Schritt 36 - Einzelne Einträge per Klick ab-/anwählen (GUI, tests\\test_v26_foto_backups.py):
+  Anlass: Nach "Alle markieren" ließ ein Klick nicht einzelne Fotos abwählen - der Standard der Liste markierte
+  stattdessen NUR den angeklickten Eintrag (alle anderen waren weg). Zum Aussortieren unpraktisch.
+  Änderung: In beiden Listen schaltet ein einfacher Klick die Markierung EINES Eintrags um (wie ein Häkchen);
+  Umschalt-Klick (Bereich) und Strg-Klick bleiben wie gewohnt, Klicks auf Spaltenköpfe ebenso. Der Knopf
+  "Alle markieren"/"Auswahl aufheben" folgt dem. Erklärtext des Reiters ergänzt ("Ein Klick markiert einen
+  Eintrag oder hebt die Markierung wieder auf."). Tests: 4 neue Prüfungen (Abwählen bei "alle", erneut
+  markieren, Knopftext, Strg-Klick unberührt). Stand: 696 bestanden, 3 bekannte Fehlschläge (test_v09).
+  Kombidatei neu erzeugt.
+Schritt 37 - Rückfrage "Läufe rückgängig": Fotos nicht doppelt zählen (GUI, tests\\test_v26_foto_backups.py):
+  Anlass: Bei zwei Läufen über denselben Ordner (3 + 6 Fotos) meldete die Rückfrage "9 Foto(s) erhalten den
+  Stand VOR dem Lauf zurück" - betroffen waren aber nur 6 verschiedene Fotos.
+  Änderung: fotos_text_fuer_laeufe() zählt verschiedene Fotos; bei Überschneidung "6 Foto(s) (9 Sicherungen)",
+  sonst wie bisher "9 Foto(s)". Am Ablauf ändert sich nichts (neuester Lauf zuerst, bereits zurückgenommene
+  übersprungen). Tests: Rückfrage-Prüfung angepasst, 1 neue Prüfung. Stand: 697 bestanden, 3 bekannte
+  Fehlschläge (test_v09). Kombidatei neu erzeugt.
+Schritt 38 - Einzelne Fotos: bei mehreren Sicherungen je Foto älteste oder neueste wählen (GUI, Tests):
+  Anlass: Nach "Alle markieren" in der Ansicht "Einzelne Fotos" brach "Markierte wiederherstellen" ab, sobald ein
+  Foto Sicherungen aus mehreren Läufen hatte ("Bitte pro Foto nur eine Sicherung markieren").
+  Änderung: Statt abzubrechen fragt das Programm: Ja = älteste Sicherung je Foto (Stand vor dem ersten Lauf,
+  meist das Original; Einmal-Sicherungen und *_original zählen als älteste), Nein = neueste (Stand vor dem
+  letzten Lauf), Abbrechen = nichts tun. Danach die gewohnte Rückfrage mit der Anzahl. Neue Funktionen
+  mehrfach_gesicherte_fotos() und eine_sicherung_je_foto(). Wie bisher beim Wiederherstellen einzelner Fotos
+  werden die Läufe dabei nicht als "zurückgenommen" markiert. Tests: 8 neue Prüfungen (Auswahl je Foto, echtes
+  Wiederherstellen neueste/älteste, Abbrechen). Stand: 705 bestanden, 3 bekannte Fehlschläge (test_v09).
+  Kombidatei neu erzeugt.
+Schritt 39 - Ende von EXE_erstellen.bat (EXE_erstellen.bat):
+  Anlass: Nach dem Bauen sprang das Explorer-Fenster von "dist" in den Vordergrund, die neue EXE ließ sich aber
+  erst starten, nachdem das Konsolenfenster ("Drücken Sie eine beliebige Taste") beendet war.
+  Änderung: Nach erfolgreichem Bauen kein Explorer und kein "pause" mehr, sondern eine Auswahl
+  (choice): S = Foto_tagger direkt starten, O = Ordner dist öffnen, N = beenden (nach 60 s automatisch N);
+  danach schließt sich das Fenster selbst. Bei Fehlern bleibt es wie bisher mit "pause" offen, damit die
+  Meldung lesbar ist. Datei bleibt CRLF/ASCII. Der neue Schluss wurde einzeln getestet (Standard N nach Ablauf
+  der Zeit, Ende erreicht, Rückgabe 0); die bat selbst baut weiterhin nur der Nutzer. Vom Nutzer beim echten
+  Bauen bestätigt: alle drei Auswahlen (S, O, N) funktionieren.
+Schritt 40 - Rückfrage "älteste/neueste Sicherung" mit klaren Knöpfen (GUI, tests\\test_v26_foto_backups.py):
+  Anlass: Die Auswahl aus Schritt 38 lief über Ja/Nein/Abbrechen ("Ja = älteste ...") - irreführend, weil die
+  Frage keine Ja/Nein-Frage ist.
+  Änderung: Neuer kleiner Dialog waehle_knopf() mit beschrifteten Knöpfen "Älteste Sicherung", "Neueste
+  Sicherung", "Abbrechen" (Esc und Schließen-Kreuz = Abbrechen, zentriert über dem Fenster, modal). Im echten
+  Fenster per Screenshot geprüft. Tests: 3 neue Prüfungen (Beschriftung, Knopf liefert Wert, Abbrechen), mit
+  Notbremse, damit ein Testdialog nie hängen bleibt. Stand: 708 bestanden, 3 bekannte Fehlschläge (test_v09).
+  Kombidatei neu erzeugt. Vom Nutzer mit der neuen EXE getestet: Wiederherstellen mit Auswahl funktioniert,
+  Bezeichnungen eindeutig.
+Schritt 41 - Freigabe V26.11.21 am 21.11.2026, Doku und Veröffentlichung (Kern, bat, Tests, Doku, README):
+  Anlass: Schritte 26-40 im echten Betrieb getestet; Freigabe als neue Version am selben Tag.
+  Änderung: VERSION = "26.11.21", Kopf-Docstring, Titel in EXE_erstellen.bat, Test "Fenstertitel" (test_v15).
+  Doku-Quelltexte umbenannt in Anleitung_Foto_tagger_V26.11.21.md / Release_Notes_Foto_tagger_V26.11.21.md.
+  Anleitung: Reiter "Dateinamen bereinigen" ausführlich (Dateitypen, alle Regeln, Sonderzeichen, Duplikate),
+  Sicherungen verwalten (Alle markieren/Auswahl aufheben, Klick zum Ab-/Anwählen, älteste/neueste Sicherung,
+  3 Versuche beim KI-Protokoll), Ausgabe mit Umbruch, Mindestbreite, Ende von EXE_erstellen.bat, zwei neue
+  Zeilen in der Fehlerbehebung (ExifTool-Zeitlimit, KI-Protokoll gesperrt), Programmkennung allgemein
+  "Foto-Tagger/<Version>". Release-Notes: neuer Abschnitt "Neu in V26.11.21" (Sicherheit, Oberfläche,
+  Sonstiges, bewusst nicht Übernommenes), Zeile V26.11.21 im Entwicklungsverlauf, Qualitätssicherung 19
+  Testdateien / 711 Prüfungen, V26.11.20-Teil bleibt vollständig erhalten. README: Dateinamen der Version,
+  neue Funktionen. Neue Screenshots aller sechs Reiter (eigenes APPDATA, neutrale Beispielpfade, in
+  "Sicherungen verwalten" neutrale Beispiel-Läufe), auch in docs\\bilder; PDFs neu erzeugt (Anleitung 20 Seiten
+  mit 6 Screenshots, Release-Notes 7 Seiten; geprüft: ohne persönliche Daten). Die PDFs von V26.11.20 sind im
+  Paket nicht mehr enthalten (bleiben im GitHub-Release V26.11.20). Stand: 708 bestanden, 3 bekannte
+  Fehlschläge (test_v09). Kombidatei neu erzeugt. Die EXE muss mit der neuen Versionsnummer neu gebaut werden.
+  Nachtrag: Ordner vom Nutzer in Foto_tagger_V26.11.21 umbenannt (aus der laufenden Sitzung heraus nicht
+  möglich - das Claude-Programm hielt den Ordner offen) und EXE neu gebaut. Anleitung Kapitel 1: Grafikkarte
+  herstellerneutral ("mindestens 8 GB Grafikspeicher – NVIDIA, AMD oder Intel Arc (alles, was LM Studio
+  unterstützt)"; Tempoangabe ausdrücklich auf NVIDIA gemessen) - der Foto-Tagger selbst nutzt keine Grafikkarte,
+  das macht LM Studio. PDF neu erzeugt (beim ersten Versuch war es im PDF-Programm geöffnet und wurde nicht
+  überschrieben - geprüft: neue Fassung in allen Paketen). Windows-ZIP Foto_tagger_V26.11.21_Windows.zip
+  (560 Dateien, 50,3 MB), Quellcode-Ordner (39 Dateien) und Foto_tagger_V26.11.21_Paket.zip (594 Dateien)
+  erzeugt. Tests im umbenannten Ordner: nur die 3 bekannten Fehlschläge.
 
 Zusammenfassung nach Bereichen:
 - Oberfläche:
@@ -212,12 +361,24 @@ Zusammenfassung nach Bereichen:
     dass die Ausgabe sichtbar bleibt.
   - Farbige Abschlusszeilen (grün/rot/blau) mit Hinweis "… ohne Fehler abgeschlossen".
   - Knopf "Einstellungen ▾": Sichern, Laden, automatische Sicherungen, Zurücksetzen (sichert vorher automatisch).
-- Reiter "Dateinamen": Plan meldet die Anzahl, Status wie beim Lauf.
+  - Kopf ohne Überschrift; Links "Anleitung", "Release Notes" (PDF, sonst GitHub) und "Nach Updates suchen"
+    (nur auf Klick, GitHub).
+- Reiter "Dateinamen bereinigen" (vorher "Dateinamen"): Plan meldet die Anzahl, Status wie beim Lauf.
+- Ausgabe bricht lange Zeilen um (Folgezeilen eingerückt); Mindestbreite des Fensters nach der Schrift gemessen.
 - Reiter "Sicherungen verwalten" (ersetzt robocopy):
   - Ansicht "Läufe": ganzen Lauf rückgängig machen oder löschen.
-  - Ansicht "Einzelne Fotos" mit Filter verwaist/mit Foto.
+  - "Alle markieren" in beiden Ansichten; nochmals drücken = "Auswahl aufheben". Ein Klick schaltet die
+    Markierung eines einzelnen Eintrags um (Aussortieren nach "Alle markieren").
+  - Ansicht "Einzelne Fotos" mit Filter verwaist/mit Foto. Mehrere Sicherungen eines Fotos markiert: Wahl
+    zwischen ältester (meist Original) und neuester.
   - Löschen in den Papierkorb, mit Anzahl Fotos und Größe je Lauf.
+  - Spaltenbreiten passen sich der Schriftgröße an (Datum bei Windows-Skalierung vollständig sichtbar).
 - Sicherung JE LAUF statt einmalig: Stand vor jedem Lauf samt KI-Protokoll-Eintrag; Langpfade über 260 Zeichen.
+  Bleibt auch nach einem Schreibfehler erhalten. Rückgängig gilt erst als erledigt, wenn auch das KI-Protokoll
+  zurückgesetzt ist (3 Versuche bei gesperrter Datei).
+- ExifTool: Zeitlimit 120 s je geschriebenem Bild (EXIFTOOL_TIMEOUT_SCHREIBEN), danach Abbruch samt Unterprozess,
+  Bild = "Fehler Schreiben", Lauf geht weiter. Einlesen ganzer Ordner ohne Limit.
+- KI-Aufruf: Wiederholung ohne JSON-Schema nur bei Schema-Fehlern; andere Fehler werden direkt gemeldet.
 - KI-Tags:
   - Allgemeine Begriffe weglassen, wenn ein genauerer da ist (Fahrzeug neben LKW, Rohr neben Kanalrohr).
   - Regel "Dokument nur für Papier".
@@ -420,7 +581,7 @@ from openai import OpenAI, BadRequestError
 from PIL import Image, ImageOps
 from geopy.geocoders import Nominatim
 
-VERSION = "26.11.20"
+VERSION = "26.11.21"
 
 # --- EINSTELLUNGEN ---
 # Ordner und Modell sind variabel: beim Start abfragen (BEIM_START_FRAGEN) oder als Parameter übergeben:
@@ -726,6 +887,9 @@ KI_TEMPERATUR = 0.0                      # 0 = bei gleichem Foto (fast) immer di
 KI_MAX_FEHLER_FOLGE = 5                  # Lauf abbrechen nach so vielen KI-Fehlern in Folge (0 = nie)
 
 EXIFTOOL = "exiftool"                    # Befehl oder voller Pfad, z. B. r"C:\ExifTool\exiftool.exe"
+EXIFTOOL_TIMEOUT_SCHREIBEN = 120         # Sekunden für das Schreiben EINES Bildes; danach wird ExifTool beendet und
+                                         #   das Bild als "Fehler Schreiben" gezählt (Lauf geht weiter). Das Einlesen
+                                         #   ganzer Ordner hat bewusst kein Limit (10000 Fotos dauern länger).
 ABBRUCH_ANGEFORDERT = False              # wird von der Oberfläche gesetzt: Lauf nach dem aktuellen Bild beenden
 
 ENDUNGEN = (".jpg", ".jpeg", ".png", ".webp")
@@ -802,18 +966,50 @@ SPERR_DATEI = os.path.join(tempfile.gettempdir(), "Foto_tagger.lock")   # Sperre
 # ----------------------------------------------------------------------------
 # ExifTool
 # ----------------------------------------------------------------------------
-def run_exiftool(args):
-    """Startet ExifTool über eine UTF-8-Argumentdatei (sicher bei Umlauten in Pfaden und Tags)."""
+class ExifToolZeitueberschreitung(RuntimeError):
+    """ExifTool hat innerhalb des Zeitlimits nicht geantwortet und wurde beendet."""
+
+
+def _beende_prozessbaum(proc):
+    """Beendet ExifTool samt Unterprozessen: exiftool.exe startet unter Windows ein eigenes perl.exe - ein
+    einfaches kill() ließe das weiterlaufen und die Ausgabe-Pipes offen (dann hinge das Warten darauf)."""
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=30,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
+def run_exiftool(args, timeout=None):
+    """Startet ExifTool über eine UTF-8-Argumentdatei (sicher bei Umlauten in Pfaden und Tags).
+    timeout: Sekunden (None = unbegrenzt, z. B. für das Einlesen ganzer Ordner). Bei Überschreitung wird ExifTool
+    beendet und ExifToolZeitueberschreitung geworfen."""
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".args", delete=False) as tmp:
         tmp.write("\n".join(args))
         tmp_pfad = tmp.name
+    befehl = [EXIFTOOL, "-charset", "utf8", "-charset", "filename=utf8", "-@", tmp_pfad]
     try:
-        return subprocess.run(
-            [EXIFTOOL, "-charset", "utf8", "-charset", "filename=utf8", "-@", tmp_pfad],
-            capture_output=True, text=True, encoding="utf-8", errors="ignore",
+        proc = subprocess.Popen(
+            befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="ignore",
             stdin=subprocess.DEVNULL,                                   # nötig, wenn ohne Konsole gestartet (EXE)
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),   # Windows: kein schwarzes Fenster je Aufruf
         )
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _beende_prozessbaum(proc)
+            try:
+                proc.communicate(timeout=30)
+            except (subprocess.TimeoutExpired, OSError, ValueError):
+                pass
+            raise ExifToolZeitueberschreitung(f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
+        return subprocess.CompletedProcess(befehl, proc.returncode, stdout, stderr)
     finally:
         os.remove(tmp_pfad)
 
@@ -1129,7 +1325,18 @@ def schreibe_metadaten(pfad, beschreibung, plan, vorhandene_beschr, ortsdaten, m
                             f"{iptc_wert('Country-PrimaryLocationName', ortsdaten['land'])}")
 
     args.append(pfad)
-    res = run_exiftool(args)
+    try:
+        res = run_exiftool(args, timeout=EXIFTOOL_TIMEOUT_SCHREIBEN)
+    except ExifToolZeitueberschreitung:
+        # ExifTool schreibt erst in "<bild>_exiftool_tmp" und ersetzt dann das Bild. Wurde es mittendrin beendet,
+        # bleibt die halbe Zwischendatei liegen - und ließe jeden weiteren Schreibversuch dieses Bildes scheitern.
+        rest = lang_pfad(pfad) + "_exiftool_tmp"
+        if os.path.exists(rest):
+            try:
+                os.remove(rest)
+            except OSError:
+                pass
+        raise
     pruefe_exiftool_ergebnis(res)
 
 
@@ -2337,7 +2544,9 @@ def analysiere_bild(pfad, modell, prompt_text, vokabular_map):
         parameter["max_tokens"] = MAX_ANTWORT_TOKENS
     try:
         antwort = client.chat.completions.create(response_format=ANTWORT_SCHEMA, **parameter)
-    except BadRequestError:
+    except BadRequestError as e:
+        if not schema_nicht_unterstuetzt(e):
+            raise                                 # andere Ursache (Modell, Bild, Parameter) sichtbar lassen
         antwort = client.chat.completions.create(**parameter)
     global LETZTES_ANTWORT_MODELL
     LETZTES_ANTWORT_MODELL = str(getattr(antwort, "model", "") or "").strip() or None
@@ -2349,6 +2558,17 @@ def analysiere_bild(pfad, modell, prompt_text, vokabular_map):
             raise ValueError(f"Antwort nach {MAX_ANTWORT_TOKENS} Tokens abgeschnitten - "
                              f"MAX_ANTWORT_TOKENS erhöhen ({e})") from e
         raise
+
+
+SCHEMA_FEHLER_WOERTER = ("response_format", "json_schema", "schema", "structured output", "grammar")
+
+
+def schema_nicht_unterstuetzt(fehler):
+    """True, wenn ein BadRequest erkennbar am vorgegebenen Antwortformat (JSON-Schema) liegt - nur dann wird ohne
+    Schema wiederholt. Andere Ursachen (falsches Modell, kein Bildinput, ungültige Parameter) bleiben sichtbar."""
+    teile = [str(fehler), getattr(fehler, "message", None), getattr(fehler, "body", None)]
+    text = " ".join(str(t) for t in teile if t).lower()
+    return any(w in text for w in SCHEMA_FEHLER_WOERTER)
 
 
 LETZTES_ANTWORT_MODELL = None            # Modell, das laut LM Studio die letzte Antwort geliefert hat
@@ -2604,8 +2824,9 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
                            marker_vorhanden=(et_status == "Ja"))
     except Exception as e:
         # Der pending-Eintrag bleibt absichtlich stehen (Obermenge, ungefährlich).
-        if LAUF is not None:
-            verwirf_lauf_sicherung(pfad)          # Bild unverändert -> keine Lauf-Sicherung nötig
+        # Die Lauf-Sicherung bleibt ebenfalls (Schritt 29): Nach einem Schreibfehler - vor allem nach einem
+        # abgebrochenen ExifTool - ist nicht sicher, dass das Bild unverändert ist. "Lauf rückgängig" holt dann
+        # den Stand vorher zurück; war das Bild doch unverändert, wird nur dieselbe Datei zurückkopiert.
         print(f"{praefix} [Fehler beim Schreiben] {rel_pfad}: {e}")
         return fertig(f"Fehler Schreiben: {e}", ortsdaten)
 

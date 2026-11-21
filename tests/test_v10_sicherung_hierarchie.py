@@ -54,7 +54,7 @@ check("Ordnerwechsel: erstes Original bleibt, keine Zweitsicherung",
 
 print("3) Sicherung schlägt fehl -> Bild wird nicht geschrieben")
 geschrieben = {"n": 0}
-ft.run_exiftool = lambda a: geschrieben.update(n=geschrieben["n"] + 1) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: geschrieben.update(n=geschrieben["n"] + 1) or NS(stdout="1 image files updated", stderr="")
 ft.SICHERUNG_ERSTELLEN = True
 ft.SICHERUNG_ORDNER = os.path.join(basis, "datei_statt_ordner")
 open(ft.SICHERUNG_ORDNER, "w").write("x")       # Sicherungsordner ist eine Datei -> Kopieren scheitert
@@ -92,7 +92,7 @@ check("HierarchicalSubject: eigene bleiben mit '|', KI ersetzt",
       plan["hierarchicalsubject"] == ["Personen|Anna", "Reisen|Urlaub", "Tiere|Katze", "KI-Tags|Igel"], plan["hierarchicalsubject"])
 args = {}
 ft.SICHERUNG_ERSTELLEN = False
-ft.run_exiftool = lambda a: args.update(a=a) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: args.update(a=a) or NS(stdout="1 image files updated", stderr="")
 ft.schreibe_metadaten("a.jpg", "", plan, "x", None)
 hs_args = [a for a in args["a"] if "HierarchicalSubject" in a]
 check("ExifTool schreibt HierarchicalSubject", hs_args == ["-XMP-lr:HierarchicalSubject=", "-XMP-lr:HierarchicalSubject=Personen|Anna",
@@ -136,7 +136,7 @@ check("Fuchs und Igel entfernt, Reh neu", plan6["hierarchicalsubject"] == ["Pers
 
 print("9) Lesen: HierarchicalSubject wird bei ExifTool angefragt")
 gelesen = {}
-ft.run_exiftool = lambda a: gelesen.update(a=a) or NS(stdout="[]", stderr="")
+ft.run_exiftool = lambda a, **k: gelesen.update(a=a) or NS(stdout="[]", stderr="")
 ft.lese_alle_metadaten(tempfile.mkdtemp())
 check("-XMP-lr:HierarchicalSubject im Leseaufruf", "-XMP-lr:HierarchicalSubject" in gelesen["a"])
 

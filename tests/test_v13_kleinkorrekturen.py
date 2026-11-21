@@ -22,7 +22,7 @@ def check(name, cond, info=""):
     else: fail += 1; print("  FAIL", name, "->", info)
 
 geschrieben = []
-def fake_exiftool(args):
+def fake_exiftool(args, **k):
     if "-j" in args: return NS(stdout="[]", stderr="")
     geschrieben.append(args); return NS(stdout="    1 image files updated", stderr="")
 
@@ -57,7 +57,7 @@ check("Alter Stopp blockiert den neuen Lauf nicht", "Abbruch angefordert" not in
 
 print("2) Marker nur setzen, wenn er fehlt")
 args_mit = []
-ft.run_exiftool = lambda a: args_mit.append(a) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: args_mit.append(a) or NS(stdout="1 image files updated", stderr="")
 ft.SICHERUNG_ERSTELLEN = False
 ft.schreibe_metadaten("a.jpg", "", {"subject": ["Hund"], "tagslist": None}, "x", None)
 ft.schreibe_metadaten("a.jpg", "", {"subject": ["Hund"], "tagslist": None}, "x", None, marker_vorhanden=True)

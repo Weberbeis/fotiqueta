@@ -23,7 +23,7 @@ def check(name, cond, info=""):
     else: fail += 1; print("  FAIL", name, "->", info)
 
 geschrieben = []
-def fake_exiftool(args):
+def fake_exiftool(args, **k):
     if "-j" in args: return NS(stdout="[]", stderr="")
     geschrieben.append(args); return NS(stdout="    1 image files updated", stderr="")
 

@@ -35,7 +35,7 @@ if sys.stderr is None:
     sys.stderr = _Stumm()
 
 import Foto_tagger_kern as ft
-import dateinamen_bereinigen as db     # Reiter "Dateinamen": (1)/Leerzeichen aus Bild- und Videonamen entfernen
+import dateinamen_bereinigen as db     # Reiter "Dateinamen bereinigen": (1)/Leerzeichen aus Bild- und Videonamen entfernen
 import foto_backups as fb              # Reiter "Sicherungen verwalten": Sicherungen auflisten, wiederherstellen, löschen
 
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
@@ -174,7 +174,7 @@ FELDER = [
      "Der Ordner muss exiftool.exe und exiftool_files enthalten.", "KI & Programme"),
 ]
 REITER = ["Lauf", "Schreiben & Sicherung", "digiKam & Vokabular", "KI & Programme", "Sicherungen verwalten",
-          "Dateinamen"]
+          "Dateinamen bereinigen"]
 NUR_GUI = {"PROBELAUF_AKTIV", "EXIFTOOL_ORDNER"}
 # Anzeigefilter im Reiter "Sicherungen verwalten"
 ANZEIGE_ALLE, ANZEIGE_MIT_FOTO, ANZEIGE_OHNE_FOTO = "Alle", "Nur mit Foto", "Nur ohne Foto (verwaist)"
@@ -582,6 +582,163 @@ def oeffne(pfad):
         subprocess.Popen(["xdg-open", pfad])
 
 
+DOKUMENTE = {"Anleitung": "Anleitung_Foto_tagger", "Release Notes": "Release_Notes_Foto_tagger"}
+
+
+def finde_dokument(praefix):
+    """PDF der Anleitung bzw. Release-Notes: neben der EXE (Windows-ZIP) oder eine Ebene darüber (EXE in "dist").
+    Bevorzugt die Datei zur laufenden Version, sonst die neueste. None, wenn keine da ist."""
+    for ordner in (programm_ordner(), os.path.dirname(programm_ordner())):
+        genau = os.path.join(ordner, f"{praefix}_V{ft.VERSION}.pdf")
+        if os.path.isfile(genau):
+            return genau
+        neueste = neueste_datei(ordner, f"{praefix}_V*.pdf")
+        if neueste:
+            return neueste
+    return None
+
+
+def dokument_adresse(praefix):
+    """Ersatz, wenn das PDF fehlt: die Fassung im GitHub-Projekt (dort als Markdown lesbar)."""
+    if not getattr(ft, "PROJEKT_URL", ""):
+        return None
+    return f"{ft.PROJEKT_URL}/blob/main/{praefix}_V{ft.VERSION}.md"
+
+
+def oeffne_dokument(praefix):
+    pfad = finde_dokument(praefix)
+    if pfad:
+        oeffne(pfad)
+        return pfad
+    adresse = dokument_adresse(praefix)
+    if adresse:
+        oeffne_adresse(adresse)
+    return adresse
+
+
+def oeffne_adresse(adresse):
+    import webbrowser
+    webbrowser.open(adresse)
+
+
+def waehle_knopf(eltern, text, optionen):
+    """Rückfrage mit beschrifteten Knöpfen statt Ja/Nein - wenn die Antworten keine Ja/Nein-Antworten sind.
+    optionen: [(Beschriftung, Rückgabewert)]; der letzte Eintrag gilt auch für Esc und das Schließen-Kreuz.
+    Gibt den Rückgabewert des gedrückten Knopfs zurück."""
+    abbruch = optionen[-1][1]
+    ergebnis = {"wert": abbruch}
+    d = tk.Toplevel(eltern)
+    d.title(TITEL)
+    d.transient(eltern)
+    d.resizable(False, False)
+    rahmen = ttk.Frame(d, padding=(18, 16, 18, 12))
+    rahmen.pack(fill="both", expand=True)
+    ttk.Label(rahmen, text=text, wraplength=480, justify="left").pack(anchor="w")
+    leiste = ttk.Frame(rahmen)
+    leiste.pack(anchor="e", pady=(16, 0))
+
+    def waehle(wert):
+        ergebnis["wert"] = wert
+        d.destroy()
+
+    knoepfe = []
+    for beschriftung, wert in optionen:
+        k = ttk.Button(leiste, text=beschriftung, command=lambda w=wert: waehle(w))
+        k.pack(side="left", padx=(8, 0))
+        knoepfe.append(k)
+    d.protocol("WM_DELETE_WINDOW", lambda: waehle(abbruch))
+    d.bind("<Escape>", lambda e: waehle(abbruch))
+    d.update_idletasks()
+    x = eltern.winfo_rootx() + max(0, (eltern.winfo_width() - d.winfo_reqwidth()) // 2)
+    y = eltern.winfo_rooty() + max(0, (eltern.winfo_height() - d.winfo_reqheight()) // 3)
+    d.geometry(f"+{x}+{y}")
+    knoepfe[0].focus_set()
+    d.bind("<Return>", lambda e: e.widget.invoke() if isinstance(e.widget, ttk.Button) else None)
+    try:
+        d.grab_set()
+    except tk.TclError:
+        pass
+    global LETZTER_DIALOG
+    LETZTER_DIALOG = (d, knoepfe)              # für Tests: Knöpfe ohne Mausklick auslösen
+    eltern.wait_window(d)
+    return ergebnis["wert"]
+
+
+LETZTER_DIALOG = None
+
+
+def _sicherungs_alter(eintrag):
+    """Sortierschlüssel 'alt -> neu': Einmal-Sicherungen und *_original stammen aus der Zeit vor den Lauf-Sicherungen
+    und zählen als älteste; Läufe sortieren über ihre Kennung (JJJJ-MM-TT_hh-mm-ss)."""
+    lauf = eintrag.get("lauf") or ""
+    if lauf in (fb.ALTE_SICHERUNG, fb.NEBEN_DEM_BILD):
+        return (0, lauf)
+    return (1, lauf)
+
+
+def mehrfach_gesicherte_fotos(eintraege):
+    """Anzahl der Fotos, für die mehr als eine Sicherung markiert ist."""
+    zaehler = {}
+    for e in eintraege:
+        k = os.path.normcase(e["original"])
+        zaehler[k] = zaehler.get(k, 0) + 1
+    return sum(1 for n in zaehler.values() if n > 1)
+
+
+def eine_sicherung_je_foto(eintraege, aelteste=True):
+    """Pro Foto genau eine Sicherung: die älteste (Stand vor dem ersten Lauf) oder die neueste. Reihenfolge der
+    Liste bleibt erhalten."""
+    beste = {}
+    for e in eintraege:
+        k = os.path.normcase(e["original"])
+        if k not in beste:
+            beste[k] = e
+        elif (_sicherungs_alter(e) < _sicherungs_alter(beste[k])) == aelteste:
+            beste[k] = e
+    gewaehlt = {id(e) for e in beste.values()}
+    return [e for e in eintraege if id(e) in gewaehlt]
+
+
+def fotos_text_fuer_laeufe(laeufe):
+    """'6 Foto(s) (9 Sicherungen)': Haben mehrere Läufe dieselben Fotos geändert, zählt jedes Foto nur einmal -
+    die Summe der Sicherungen steht in Klammern. Ohne Überschneidung nur '9 Foto(s)'."""
+    sicherungen = sum(l["anzahl"] for l in laeufe)
+    verschieden = len({os.path.normcase(os.path.abspath(b["original"])) for l in laeufe for b in l.get("bilder", [])
+                       if b.get("original")}) or sicherungen
+    if verschieden < sicherungen:
+        return f"{verschieden} Foto(s) ({sicherungen} Sicherungen)"
+    return f"{sicherungen} Foto(s)"
+
+
+def versions_tupel(text):
+    """'v26.11.20' / 'V26.11.20' / '26.11.20' -> (26, 11, 20); None, wenn keine Version erkennbar ist."""
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)", text or "")
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def neueste_version_online(timeout=10):
+    """Fragt das neueste Release im GitHub-Projekt ab: (Versionstext, Adresse der Release-Seite).
+    Übertragen wird nur die Programmkennung (User-Agent) - wie bei jedem Aufruf einer Webseite."""
+    import urllib.request
+    api = ft.PROJEKT_URL.replace("https://github.com/", "https://api.github.com/repos/").rstrip("/") + "/releases/latest"
+    anfrage = urllib.request.Request(api, headers={"User-Agent": ft.programm_kennung(),
+                                                   "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(anfrage, timeout=timeout) as antwort:
+        daten = json.loads(antwort.read().decode("utf-8"))
+    return daten.get("tag_name") or daten.get("name") or "", daten.get("html_url") or ft.PROJEKT_URL + "/releases"
+
+
+def update_meldung(installiert, online):
+    """(neuer, Text) für das Ergebnis der Update-Prüfung."""
+    i, o = versions_tupel(installiert), versions_tupel(online)
+    if o and i and o > i:
+        return True, (f"Eine neuere Version ist verfügbar: V{'.'.join(f'{x:02d}' for x in o)}\n"
+                      f"Installiert: V{installiert}\n\nRelease-Seite auf GitHub öffnen?")
+    if o and i:
+        return False, f"Die installierte Version V{installiert} ist aktuell."
+    return False, f"Die Version auf GitHub ({online or 'unbekannt'}) konnte nicht verglichen werden."
+
+
 # ----------------------------------------------------------------------------------------------------------------
 # Lauf im Hintergrund
 # ----------------------------------------------------------------------------------------------------------------
@@ -731,6 +888,10 @@ class Hinweis:
 
 REITER_FARBE, REITER_HELL, REITER_AKTIV_MAUS = "#1E4E8C", "#DCE5F2", "#C4D4EC"
 FENSTER_BREITE = 1200                    # Startbreite (wird auf kleinen Bildschirmen begrenzt)
+REITER_SCHRIFT = ("Segoe UI", 9)         # wie die übrige Oberfläche (vorher 10 - nahm unnötig Breite weg)
+REITER_ABSTAND = (12, 5)                 # Innenabstand der Reiter (waagrecht, senkrecht)
+LAUF_STATUS_UNVOLLSTAENDIG = "unvollständig (abgebrochen?) - rückgängig möglich"
+MARKIEREN_TEXT, AUFHEBEN_TEXT = "Alle markieren", "Auswahl aufheben"   # ein Knopf, Text wechselt
 
 
 def richte_reiter_stil_ein():
@@ -744,10 +905,10 @@ def richte_reiter_stil_ein():
     st.layout("Reiter.TNotebook.Tab", [("Reiter.tab", {"sticky": "nswe", "children": [
         ("Notebook.padding", {"side": "top", "sticky": "nswe", "children": [
             ("Notebook.label", {"side": "top", "sticky": ""})]})]})])
-    st.configure("Reiter.TNotebook.Tab", padding=(14, 6), font=("Segoe UI", 10), background=REITER_HELL,
+    st.configure("Reiter.TNotebook.Tab", padding=REITER_ABSTAND, font=REITER_SCHRIFT, background=REITER_HELL,
                  foreground="#1A3358", borderwidth=1)
     st.map("Reiter.TNotebook.Tab", background=[("selected", REITER_FARBE), ("active", REITER_AKTIV_MAUS)],
-           foreground=[("selected", "white")], font=[("selected", ("Segoe UI", 10, "bold"))])
+           foreground=[("selected", "white")], font=[("selected", REITER_SCHRIFT + ("bold",))])
 
 
 START_BLAU, START_BLAU_MAUS = REITER_FARBE, "#2A62AA"   # blau statt grün - Grün wirkte zu einladend
@@ -788,7 +949,7 @@ class App:
 
         root.title(TITEL)
         root.geometry(f"{FENSTER_BREITE}x840")
-        root.minsize(820, 640)
+        root.minsize(900, 640)              # vorläufig - passe_fenstergroesse misst die echte Mindestbreite
         root.protocol("WM_DELETE_WINDOW", self.beim_schliessen)
         richte_reiter_stil_ein()
         richte_lauf_knoepfe_ein()
@@ -799,7 +960,9 @@ class App:
         haupt.rowconfigure(3, weight=1, minsize=110)     # Ausgabe bleibt immer sichtbar
 
         # --- oben: Ordner, Modell, Status ---
-        oben = ttk.LabelFrame(haupt, text="Was soll bearbeitet werden?", padding=8)
+        # Rahmen ohne Überschrift (war "Was soll bearbeitet werden?"); ein LabelFrame ließe oben eine leere Lücke
+        oben = ttk.Frame(haupt, padding=8, relief="groove", borderwidth=2)
+        self.kopf_rahmen = oben
         oben.grid(row=0, column=0, sticky="ew")
         oben.columnconfigure(1, weight=1)
         self.pfad_zeile(oben, 0, "BILD_ORDNER", werte)
@@ -810,7 +973,7 @@ class App:
         Hinweis(self.modell_box, next(f[3] for f in FELDER if f[0] == "MODELL"))
         ttk.Button(oben, text="Prüfen / Modelle laden", command=self.pruefe_programme).grid(row=1, column=2, sticky="ew")
         status = ttk.Frame(oben)
-        status.grid(row=2, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        status.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0), padx=(0, 6))
         # Gilt für ALLE Reiter - deshalb hier oben und nicht in einem Reiter
         einst = ttk.Button(oben, text="Einstellungen  ▾")
         self.einstellungs_menue = tk.Menu(einst, tearoff=False)
@@ -831,6 +994,28 @@ class App:
         ttk.Label(status, text="   |   ").pack(side="left")
         self.et_status = ttk.Label(status, text="ExifTool: wird geprüft ...")
         self.et_status.pack(side="left")
+        # Doku-Links rechts in der Statuszeile (öffnen das PDF neben der EXE, sonst die Fassung auf GitHub)
+        self.doku_links = {}
+        link_schrift = tkfont.nametofont("TkDefaultFont").copy()
+        link_schrift.configure(underline=True)
+        link_grund = ttk.Style().lookup("TFrame", "background")
+        auf_github = " (fehlt sie neben dem Programm: im Browser auf GitHub)" if getattr(ft, "PROJEKT_URL", "") else ""
+        links = [(titel, lambda e, p=praefix: oeffne_dokument(p), f"{titel} als PDF öffnen{auf_github}")
+                 for titel, praefix in DOKUMENTE.items()]
+        if getattr(ft, "PROJEKT_URL", ""):
+            links.append(("Nach Updates suchen", lambda e: self.nach_updates_suchen(),
+                          "Fragt bei GitHub nach, ob es eine neuere Version gibt (nur beim Klick, sonst nie). "
+                          "Übertragen wird dabei nur die Programmkennung, keine Fotos und keine Einstellungen."))
+        for i, (titel, aktion, hinweis) in enumerate(reversed(links)):
+            if i:
+                ttk.Label(status, text="   ").pack(side="right")
+            link = tk.Label(status, text=titel, fg=REITER_FARBE, cursor="hand2", font=link_schrift,
+                            **({"bg": link_grund} if link_grund else {}))
+            link.pack(side="right")
+            link.bind("<Button-1>", aktion)
+            link.aktion = aktion                  # für Tests (Klicks erreichen ein verstecktes Fenster nicht)
+            Hinweis(link, hinweis)
+            self.doku_links[titel] = link
 
         # --- Reiter mit allen Schaltern ---
         reiter = ttk.Notebook(haupt, style="Reiter.TNotebook")
@@ -867,7 +1052,7 @@ class App:
                 e.grid(row=z, column=1, sticky="w", padx=6, pady=2)
                 Hinweis(e, hilfe)
             zeilen[ort] = z + 1
-        self.baue_dateinamen_reiter(seiten["Dateinamen"])
+        self.baue_dateinamen_reiter(seiten["Dateinamen bereinigen"])
         self.baue_backup_reiter(seiten["Sicherungen verwalten"])
         self.bibliothek_infos = []
         self.baue_bibliotheks_zeile(seiten["digiKam & Vokabular"], zeilen["digiKam & Vokabular"], "vokabular")
@@ -904,13 +1089,17 @@ class App:
         ausgabe.grid(row=3, column=0, sticky="nsew")
         ausgabe.columnconfigure(0, weight=1)
         ausgabe.rowconfigure(0, weight=1)
-        self.log = tk.Text(ausgabe, wrap="none", font=("Consolas", 9), state="disabled", height=12)
+        # Lange Zeilen umbrechen (vorher waren Tags und Ort nur per Querscrollen lesbar). Folgezeilen rücken bis hinter
+        # die Bildnummer ein, damit jedes Foto als eigener Block erkennbar bleibt.
+        log_schrift = tkfont.Font(family="Consolas", size=9)
+        self.log = tk.Text(ausgabe, wrap="word", font=log_schrift, state="disabled", height=12,
+                           spacing3=2)
         self.log.grid(row=0, column=0, sticky="nsew")
         sy = ttk.Scrollbar(ausgabe, orient="vertical", command=self.log.yview)
         sy.grid(row=0, column=1, sticky="ns")
-        sx = ttk.Scrollbar(ausgabe, orient="horizontal", command=self.log.xview)
-        sx.grid(row=1, column=0, sticky="ew")
-        self.log.configure(yscrollcommand=sy.set, xscrollcommand=sx.set)
+        self.log.configure(yscrollcommand=sy.set)
+        self.log.tag_configure("umbruch", lmargin2=log_schrift.measure("[10000/10000] "))
+        self.log.tag_raise("umbruch")
         for tag, farbe in (("fehler", "#b00020"), ("warnung", "#a15c00"), ("ok", "#1b6e20"), ("info", "#555555"),
                             ("blau", "#1E4E8C")):
             self.log.tag_configure(tag, foreground=farbe)
@@ -937,6 +1126,16 @@ class App:
         # Breite: so breit, dass Reiter, Knöpfe und Hinweistexte nebeneinander passen - höchstens Bildschirmbreite
         breite = min(max(FENSTER_BREITE, haupt.winfo_reqwidth()), self.root.winfo_screenwidth() - 40)
         self.root.geometry(f"{breite}x{max(640, min(noetig, verfuegbar))}")
+        self.root.minsize(min(self.mindestbreite(), breite), 640)
+
+    def mindestbreite(self):
+        """Schmalste Fensterbreite, bei der die Reiterleiste und die Kopfzeile (Status, Links, Knöpfe) noch
+        vollständig sichtbar sind - gemessen in der echten Schrift, damit es auch bei Windows-Skalierung
+        (125/150 %) stimmt; feste Pixel reichen dort nicht."""
+        reiter_schrift = tkfont.Font(family=REITER_SCHRIFT[0], size=REITER_SCHRIFT[1], weight="bold")  # aktiv = fett
+        reiter = sum(reiter_schrift.measure(n) + 2 * REITER_ABSTAND[0] + 6 for n in REITER)   # Text + Abstand + Rand
+        kopf = self.kopf_rahmen.winfo_reqwidth() if getattr(self, "kopf_rahmen", None) else 0
+        return max(900, reiter + 2 * 10 + 10, kopf + 2 * 10)
 
     def pfad_zeile(self, eltern, zeile, k, werte, beschriftung=None, hilfe=None):
         feld = next(f for f in FELDER if f[0] == k)
@@ -971,10 +1170,11 @@ class App:
         if teile:
             for stuecke in teile:
                 for text, farbe in stuecke:
-                    self.log.insert("end", text, farbe)
+                    self.log.insert("end", text, (farbe, "umbruch") if farbe else "umbruch")
                 self.log.insert("end", "\n")
         else:
-            self.log.insert("end", zeile + "\n", farbe_fuer(zeile))
+            farbe = farbe_fuer(zeile)
+            self.log.insert("end", zeile + "\n", (farbe, "umbruch") if farbe else "umbruch")
         if int(self.log.index("end-1c").split(".")[0]) > 20000:     # Speicher schonen
             self.log.delete("1.0", "2000.0")
         self.log.see("end")
@@ -1292,7 +1492,8 @@ class App:
         text = ("Vor jedem Schreiben sichert der Foto-Tagger den bisherigen Stand der Fotos – je Lauf in einem eigenen "
                 "Ordner (Reiter „Schreiben & Sicherung“). Ansicht „Läufe“: einen ganzen Lauf exakt rückgängig machen "
                 "(Fotos und KI-Protokoll). Ansicht „Einzelne Fotos“: einzelne Fotos zurücksetzen. Nicht mehr "
-                "benötigte Sicherungen lassen sich löschen (in den Papierkorb).")
+                "benötigte Sicherungen lassen sich löschen (in den Papierkorb). Ein Klick markiert einen Eintrag "
+                "oder hebt die Markierung wieder auf.")
         erklaerung = ttk.Label(seite, text=text, wraplength=700, justify="left")
         erklaerung.grid(row=0, column=0, columnspan=2, sticky="ew")
         erklaerung.bind("<Configure>", lambda e: erklaerung.configure(wraplength=max(300, e.width - 10)))
@@ -1323,15 +1524,20 @@ class App:
         self.backup_info = ttk.Label(seite, text="", foreground="#1A3358")
         self.backup_info.grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
+        schrift = tkfont.nametofont("TkDefaultFont")
+
         def baum(spalten, rechts=("groesse", "fotos")):
+            """spalten: (Kennung, Titel, Mindestbreite, dehnbar, Mustertext). Die Breite richtet sich zusätzlich nach
+            dem Mustertext in der echten Schrift - bei Windows-Skalierung (125/150 %) reichen feste Pixel nicht."""
             rahmen = ttk.Frame(seite)
             rahmen.columnconfigure(0, weight=1)
             rahmen.rowconfigure(0, weight=1)
             b = ttk.Treeview(rahmen, columns=[s[0] for s in spalten], show="headings", height=4,
                              selectmode="extended", style="Sicherungen.Treeview")
-            for sp, titel, breite, dehnen in spalten:
+            for sp, titel, breite, dehnen, muster in spalten:
+                breite = max(breite, schrift.measure(muster) + 24, schrift.measure(titel) + 24)
                 b.heading(sp, text=titel)
-                b.column(sp, width=breite, stretch=dehnen, anchor="e" if sp in rechts else "w")
+                b.column(sp, width=breite, minwidth=40, stretch=dehnen, anchor="e" if sp in rechts else "w")
             b.tag_configure("fehlt", foreground="#a15c00")
             b.tag_configure("unbekannt", foreground="#777777")
             b.tag_configure("zurueck", foreground="#777777")
@@ -1340,40 +1546,71 @@ class App:
             sb.grid(row=0, column=1, sticky="ns")
             b.configure(yscrollcommand=sb.set)
             b.bind("<Control-a>", lambda e: (b.selection_set(b.get_children()), "break")[1])
+
+            def klick(e, b=b):
+                """Einfacher Klick schaltet die Markierung EINES Eintrags um (wie ein Häkchen) - so lassen sich nach
+                "Alle markieren" einzelne Fotos/Läufe abwählen. Umschalt- und Strg-Klick bleiben wie gewohnt."""
+                if e.state & 0x0005:                          # Shift (1) oder Strg (4): Standardverhalten
+                    return None
+                if b.identify_region(e.x, e.y) not in ("cell", "tree"):
+                    return None                               # Spaltenköpfe, Trennlinien: nicht anfassen
+                iid = b.identify_row(e.y)
+                if not iid:
+                    return None
+                if iid in b.selection():
+                    b.selection_remove(iid)
+                else:
+                    b.selection_add(iid)
+                b.focus(iid)
+                return "break"
+            b.bind("<Button-1>", klick)
+            b.klick = klick                       # für Tests (Klicks erreichen ein verstecktes Fenster nicht)
             return rahmen, b
 
         self.backup_rahmen, self.backup_baum = baum((
-            ("original", "Foto", 430, True), ("lauf", "Gesichert in", 180, False),
-            ("groesse", "Größe", 80, False), ("status", "Status", 210, False)))
+            ("original", "Foto", 430, True, ""), ("lauf", "Gesichert in", 180, False, "Lauf vom 30.12.2026 20:00"),
+            ("groesse", "Größe", 80, False, "888,8 MB"),
+            ("status", "Status", 210, False, max((fb.STATUS_DA, fb.STATUS_FEHLT, fb.STATUS_UNBEKANNT), key=len))))
         self.lauf_rahmen, self.lauf_baum = baum((
-            ("lauf", "Lauf vom", 130, False), ("ordner", "Bilderordner", 380, True),
-            ("fotos", "Fotos", 60, False), ("groesse", "Größe", 80, False), ("status", "Status", 250, False)))
+            ("lauf", "Lauf vom", 130, False, "30.12.2026 20:00"), ("ordner", "Bilderordner", 380, True, ""),
+            ("fotos", "Fotos", 60, False, "888888"), ("groesse", "Größe", 80, False, "888,8 MB"),
+            ("status", "Status", 250, False, max((LAUF_STATUS_UNVOLLSTAENDIG, "zurückgenommen am 30.12.2026 20:00"),
+                                                 key=len))))
         self.backup_eintraege, self.lauf_eintraege = {}, {}
 
-        def leiste(knoepfe):
+        def leiste(knoepfe, baum):
             rahmen = ttk.Frame(seite)
             for beschriftung, befehl, hilfe in knoepfe:
                 k = ttk.Button(rahmen, text=beschriftung, command=befehl)
+                if beschriftung == MARKIEREN_TEXT:   # Text wechselt zu "Auswahl aufheben" - Breite fest, nichts springt
+                    k.configure(width=max(len(MARKIEREN_TEXT), len(AUFHEBEN_TEXT)))
+                    self.markier_knoepfe[str(baum)] = k
+                    baum.bind("<<TreeviewSelect>>", lambda e, b=baum: self.markier_text_aktualisieren(b), add="+")
                 k.pack(side="left", padx=(0, 8))
                 Hinweis(k, hilfe)
                 self.backup_knoepfe.append(k)
             return rahmen
 
-        self.backup_knoepfe = []
+        self.backup_knoepfe, self.markier_knoepfe = [], {}
         self.foto_leiste = leiste((
             ("Liste aktualisieren", self.backups_aktualisieren, "Sicherungen neu einlesen."),
-            ("Alle markieren", self.backups_alle_markieren, "Alle angezeigten Sicherungen auswählen (Strg+A)."),
+            (MARKIEREN_TEXT, lambda: self.alle_markieren_umschalten(self.backup_baum),
+             "Alle angezeigten Sicherungen auswählen (Strg+A) - nochmals drücken hebt die Auswahl wieder auf."),
             ("Markierte wiederherstellen", self.backups_wiederherstellen,
              "Kopiert die Sicherung über das Foto. Die Sicherung bleibt erhalten."),
             ("Markierte löschen", self.backups_loeschen, "Verschiebt die markierten Sicherungen in den Papierkorb."),
-            ("Sicherungsordner öffnen", self.backup_ordner_oeffnen, "Öffnet den Sicherungsordner im Explorer.")))
+            ("Sicherungsordner öffnen", self.backup_ordner_oeffnen, "Öffnet den Sicherungsordner im Explorer.")),
+            self.backup_baum)
         self.lauf_leiste = leiste((
             ("Liste aktualisieren", self.backups_aktualisieren, "Läufe neu einlesen."),
+            (MARKIEREN_TEXT, lambda: self.alle_markieren_umschalten(self.lauf_baum),
+             "Alle Läufe auswählen (Strg+A) - nochmals drücken hebt die Auswahl wieder auf."),
             ("Markierte Läufe rückgängig machen", self.laeufe_rueckgaengig,
              "Setzt die Fotos der markierten Läufe auf den Stand VOR dem Lauf zurück - samt KI-Protokoll."),
             ("Markierte Läufe löschen", self.laeufe_loeschen,
              "Verschiebt die Sicherungen der markierten Läufe in den Papierkorb."),
-            ("Sicherungsordner öffnen", self.backup_ordner_oeffnen, "Öffnet den Sicherungsordner im Explorer.")))
+            ("Sicherungsordner öffnen", self.backup_ordner_oeffnen, "Öffnet den Sicherungsordner im Explorer.")),
+            self.lauf_baum)
         self.backup_ansicht_wechseln(aktualisieren=False)
 
     def backup_ansicht_wechseln(self, aktualisieren=True):
@@ -1403,9 +1640,13 @@ class App:
 
     def backups_aktualisieren(self):
         """Liste der aktuellen Ansicht neu einlesen (Läufe oder einzelne Fotos)."""
-        if self.backup_ansicht.get() == ANSICHT_LAEUFE:
-            return self._laeufe_aktualisieren()
-        return self._fotos_aktualisieren()
+        try:
+            if self.backup_ansicht.get() == ANSICHT_LAEUFE:
+                return self._laeufe_aktualisieren()
+            return self._fotos_aktualisieren()
+        finally:                                  # neue Liste = keine Auswahl -> Knopf wieder "Alle markieren"
+            for b in (self.backup_baum, self.lauf_baum):
+                self.markier_text_aktualisieren(b)
 
     def _laeufe_aktualisieren(self):
         sicherung = self._sicherungs_ordner()
@@ -1423,7 +1664,7 @@ class App:
             if l["zurueckgenommen"]:
                 status, tag = f"zurückgenommen am {fb.lauf_zeit_text(l['zurueckgenommen'].replace(' ', '_').replace(':', '-'))}", ("zurueck",)
             elif l["laeuft"]:
-                status, tag = "unvollständig (abgebrochen?) - rückgängig möglich", ()
+                status, tag = LAUF_STATUS_UNVOLLSTAENDIG, ()
             else:
                 status, tag = "rückgängig möglich", ()
             if l["fehlen"]:
@@ -1468,10 +1709,10 @@ class App:
                                        "zuerst zurücknehmen (oder mit markieren):\n\n" +
                                 "\n".join(fb.lauf_zeit_text(s) for s in fehlend))
             return
-        fotos = sum(l["anzahl"] for l in markiert)
         namen = "\n".join(f"  • {fb.lauf_zeit_text(l['id'])}  ({l['anzahl']} Fotos)" for l in markiert)
         if not messagebox.askyesno(TITEL, f"{len(markiert)} Lauf/Läufe rückgängig machen?\n\n{namen}\n\n"
-                                          f"{fotos} Foto(s) erhalten den Stand VOR dem Lauf zurück, das KI-Protokoll "
+                                          f"{fotos_text_fuer_laeufe(markiert)} erhalten den Stand VOR dem Lauf "
+                                          "zurück, das KI-Protokoll "
                                           "ebenso. Änderungen, die seitdem an diesen Fotos gemacht wurden (z. B. in "
                                           "digiKam), gehen dabei verloren. Die Sicherungen bleiben erhalten.",
                                    icon="warning"):
@@ -1555,6 +1796,25 @@ class App:
     def backups_alle_markieren(self):
         self.backup_baum.selection_set(self.backup_baum.get_children())
 
+    @staticmethod
+    def _alle_markiert(baum):
+        kinder = baum.get_children()
+        return bool(kinder) and set(baum.selection()) >= set(kinder)
+
+    def alle_markieren_umschalten(self, baum):
+        """Knopf "Alle markieren": markiert alle Einträge - sind schon alle markiert, wird die Auswahl aufgehoben."""
+        kinder = baum.get_children()
+        if self._alle_markiert(baum):
+            baum.selection_remove(kinder)
+        else:
+            baum.selection_set(kinder)
+        self.markier_text_aktualisieren(baum)
+
+    def markier_text_aktualisieren(self, baum):
+        k = getattr(self, "markier_knoepfe", {}).get(str(baum))
+        if k is not None:
+            k.configure(text=AUFHEBEN_TEXT if self._alle_markiert(baum) else MARKIEREN_TEXT)
+
     def _markierte_backups(self):
         return [self.backup_eintraege[i] for i in self.backup_baum.selection() if i in self.backup_eintraege]
 
@@ -1574,11 +1834,17 @@ class App:
             return
         zusatz = (f"\n\n{ohne} markierte Sicherung(en) werden übersprungen: Das Foto liegt nicht mehr am "
                   f"ursprünglichen Ort." if ohne else "")
-        doppelt = len(moeglich) - len({os.path.normcase(e["original"]) for e in moeglich})
-        if doppelt:
-            messagebox.showinfo(TITEL, "Für ein Foto sind mehrere Sicherungen markiert (aus verschiedenen Läufen). "
-                                       "Bitte pro Foto nur die Sicherung markieren, deren Stand zurückkommen soll.")
-            return
+        mehrfach = mehrfach_gesicherte_fotos(moeglich)
+        if mehrfach:
+            wahl = waehle_knopf(
+                self.root, f"Für {mehrfach} Foto(s) sind mehrere Sicherungen markiert (aus verschiedenen Läufen). "
+                           "Welcher Stand soll zurückkommen?\n\n"
+                           "Älteste Sicherung: Stand vor dem ersten Lauf – meist das Original.\n"
+                           "Neueste Sicherung: Stand vor dem letzten Lauf.",
+                [("Älteste Sicherung", "alt"), ("Neueste Sicherung", "neu"), ("Abbrechen", None)])
+            if wahl is None:
+                return
+            moeglich = eine_sicherung_je_foto(moeglich, aelteste=(wahl == "alt"))
         if not messagebox.askyesno(TITEL, f"{len(moeglich)} Foto(s) aus der Sicherung wiederherstellen?\n\n"
                                           "Die Fotos erhalten den Stand aus der markierten Sicherung zurück (Spalte "
                                           "„Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und "
@@ -1715,6 +1981,41 @@ class App:
         speichere_einstellungen(self.werte(), self.einstellungs_pfad)
         messagebox.showinfo(TITEL, "Einstellungen geladen und übernommen.")
         return True
+
+    def nach_updates_suchen(self):
+        """Nur auf Klick: neueste Version bei GitHub abfragen (im Hintergrund, das Fenster bleibt bedienbar)."""
+        if getattr(self, "update_pruefung_laeuft", False):
+            return
+        self.update_pruefung_laeuft = True
+        ergebnis = {}
+
+        def holen():
+            try:
+                ergebnis["online"], ergebnis["adresse"] = neueste_version_online()
+            except Exception as e:
+                ergebnis["fehler"] = e
+
+        def zeigen():
+            if thread.is_alive():
+                self.root.after(200, zeigen)
+                return
+            self.update_pruefung_laeuft = False
+            seite = ft.PROJEKT_URL + "/releases"
+            if "fehler" in ergebnis:
+                if messagebox.askyesno(TITEL, f"GitHub ist gerade nicht erreichbar ({ergebnis['fehler']}).\n\n"
+                                              f"Release-Seite im Browser öffnen?"):
+                    oeffne_adresse(seite)
+                return
+            neuer, text = update_meldung(ft.VERSION, ergebnis["online"])
+            if neuer:
+                if messagebox.askyesno(TITEL, text):
+                    oeffne_adresse(ergebnis["adresse"])
+            else:
+                messagebox.showinfo(TITEL, text)
+
+        thread = threading.Thread(target=holen, daemon=True)
+        thread.start()
+        self.root.after(200, zeigen)
 
     def auto_sicherungen_oeffnen(self):
         ordner = auto_sicherungs_ordner(self.einstellungs_pfad)

@@ -384,6 +384,12 @@ try:
         st = letzter_bericht(ordner2).get("gesperrt.jpg", {}).get("Status", "")
         check("Status 'Fehler Schreiben'", st.startswith("Fehler Schreiben"), st or out[-300:])
         check("Datei unverändert", hash_von(gesperrt) == vorher)
+        # lang_pfad: der Sicherungspfad enthält den Bildpfad noch einmal und wird im Testordner länger als 260 Zeichen
+        gesichert = [ft.lang_pfad(os.path.join(o, b["sicherung"])) for k, o, bs in fb.alle_laeufe(sicherung) for b in bs
+                     if os.path.normcase(b["original"]) == os.path.normcase(os.path.abspath(gesperrt))]
+        check("Lauf-Sicherung bleibt nach Schreibfehler erhalten (Schritt 29)",
+              len(gesichert) == 1 and os.path.isfile(gesichert[0]) and hash_von(gesichert[0]) == vorher,
+              [(g, os.path.isfile(g), os.path.isfile(g) and hash_von(g) == vorher) for g in gesichert])
         os.chmod(gesperrt, stat.S_IWRITE | stat.S_IREAD)
 finally:
     try:
@@ -908,8 +914,18 @@ ft.client = NS(chat=NS(completions=FakeCompletions([antwort('{"beschreibung":"x"
 ft.analysiere_bild("a.jpg", "m", "p", vm)
 check("max_tokens und Temperatur werden übergeben", aufrufe[-1].get("max_tokens") == ft.MAX_ANTWORT_TOKENS and aufrufe[-1]["temperature"] == ft.KI_TEMPERATUR, aufrufe[-1].keys())
 check("JSON-Schema wird angefragt", "response_format" in aufrufe[-1])
-ft.client = NS(chat=NS(completions=FakeCompletions([ft.BadRequestError(), antwort('{"beschreibung":"x","tags":["Hund"]}')])))
+def bad_request(text):
+    e = ft.BadRequestError.__new__(ft.BadRequestError)
+    Exception.__init__(e, text)                # echtes openai verlangt sonst response/body - für den Test unnötig
+    return e
+ft.client = NS(chat=NS(completions=FakeCompletions([bad_request("'response_format.type' must be 'json_schema'"), antwort('{"beschreibung":"x","tags":["Hund"]}')])))
 check("Fallback ohne Schema funktioniert, mit max_tokens", ft.analysiere_bild("a.jpg", "m", "p", vm)[1] == ["Hund"] and "response_format" not in aufrufe[-1] and "max_tokens" in aufrufe[-1])
+anzahl_vorher = len(aufrufe)
+ft.client = NS(chat=NS(completions=FakeCompletions([bad_request("Model does not support images"), antwort('{"beschreibung":"x","tags":["Hund"]}')])))
+try: ft.analysiere_bild("a.jpg", "m", "p", vm); r = "kein Fehler"
+except ft.BadRequestError as e: r = str(e)
+check("Anderer BadRequest: kein zweiter Versuch, Ursache sichtbar (Schritt 29)",
+      "support images" in r and len(aufrufe) == anzahl_vorher + 1, (r, len(aufrufe) - anzahl_vorher))
 ft.client = NS(chat=NS(completions=FakeCompletions([antwort("<think>lange Überlegung", "length")])))
 try: ft.analysiere_bild("a.jpg", "m", "p", vm); r = ""
 except ValueError as e: r = str(e)
@@ -952,7 +968,7 @@ def main_lauf(bilder, ki):
     geo = {"n": 0}
     def g(lat, lon): geo["n"] += 1; return {"ort": "Wels", "bundesland": "OÖ", "land": "Österreich"}
     ft.ermittle_ortsdaten = g
-    ft.run_exiftool = lambda args: NS(stdout="    1 image files updated", stderr="")
+    ft.run_exiftool = lambda args, **k: NS(stdout="    1 image files updated", stderr="")
     with stumm(): ft.main()
     datei = [os.path.join(tmp, f) for f in os.listdir(tmp) if f.endswith(".csv")][0]
     return list(csv.DictReader(open(datei, encoding="utf-8-sig"), delimiter=";")), geo["n"]
@@ -1023,7 +1039,7 @@ ft.lese_alle_metadaten = lambda o: {os.path.normpath(bild): {"SourceFile": bild,
 ft.waehle_modell = lambda: "m"
 ft.analysiere_bild = lambda *a: ("Ein Bild.", ["Katze"])
 geschrieben = {}
-def fake_et(args):
+def fake_et(args, **k):
     geschrieben["subject"] = [a.split("=", 1)[1] for a in args if a.startswith("-XMP:Subject=") and a != "-XMP:Subject="]
     return NS(stdout="    1 image files updated", stderr="")
 ft.run_exiftool = fake_et
@@ -1036,7 +1052,7 @@ check("WebP kann 'Unverändert' sein", ft.ist_unveraendert(plan, {"SourceFile": 
 check("JPG ohne Keywords wird weiter geschrieben", not ft.ist_unveraendert(plan, {"SourceFile": "x.jpg", "Subject": "Hund"}, "", "Alt", None, "Ja"))
 ft.SICHERUNG_ERSTELLEN = False
 args_log = {}
-def et_log(args): args_log["a"] = args; return NS(stdout="1 image files updated", stderr="")
+def et_log(args, **k): args_log["a"] = args; return NS(stdout="1 image files updated", stderr="")
 ft.run_exiftool = et_log
 ft.schreibe_metadaten("x.webp", "Ein Hund.", {"subject": ["Hund"], "tagslist": None}, "", {"ort": "Wels", "bundesland": "OÖ", "land": "AT"})
 check("WebP: keine IPTC-Argumente", not any("IPTC" in a for a in args_log["a"]), [a for a in args_log["a"] if "IPTC" in a])
@@ -1164,7 +1180,7 @@ check("Ordnerwechsel: erstes Original bleibt, keine Zweitsicherung",
 
 print("3) Sicherung schlägt fehl -> Bild wird nicht geschrieben")
 geschrieben = {"n": 0}
-ft.run_exiftool = lambda a: geschrieben.update(n=geschrieben["n"] + 1) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: geschrieben.update(n=geschrieben["n"] + 1) or NS(stdout="1 image files updated", stderr="")
 ft.SICHERUNG_ERSTELLEN = True
 ft.SICHERUNG_ORDNER = os.path.join(basis, "datei_statt_ordner")
 open(ft.SICHERUNG_ORDNER, "w").write("x")       # Sicherungsordner ist eine Datei -> Kopieren scheitert
@@ -1202,7 +1218,7 @@ check("HierarchicalSubject: eigene bleiben mit '|', KI ersetzt",
       plan["hierarchicalsubject"] == ["Personen|Anna", "Reisen|Urlaub", "Tiere|Katze", "KI-Tags|Igel"], plan["hierarchicalsubject"])
 args = {}
 ft.SICHERUNG_ERSTELLEN = False
-ft.run_exiftool = lambda a: args.update(a=a) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: args.update(a=a) or NS(stdout="1 image files updated", stderr="")
 ft.schreibe_metadaten("a.jpg", "", plan, "x", None)
 hs_args = [a for a in args["a"] if "HierarchicalSubject" in a]
 check("ExifTool schreibt HierarchicalSubject", hs_args == ["-XMP-lr:HierarchicalSubject=", "-XMP-lr:HierarchicalSubject=Personen|Anna",
@@ -1246,7 +1262,7 @@ check("Fuchs und Igel entfernt, Reh neu", plan6["hierarchicalsubject"] == ["Pers
 
 print("9) Lesen: HierarchicalSubject wird bei ExifTool angefragt")
 gelesen = {}
-ft.run_exiftool = lambda a: gelesen.update(a=a) or NS(stdout="[]", stderr="")
+ft.run_exiftool = lambda a, **k: gelesen.update(a=a) or NS(stdout="[]", stderr="")
 ft.lese_alle_metadaten(tempfile.mkdtemp())
 check("-XMP-lr:HierarchicalSubject im Leseaufruf", "-XMP-lr:HierarchicalSubject" in gelesen["a"])
 
@@ -1349,7 +1365,7 @@ print("4) Ganzer Schreibweg: Sicherung scheitert -> ExifTool wird nicht gestarte
 basis, bild, inhalt = neues_bild()
 ft.SICHERUNG_ERSTELLEN = True
 aufrufe = {"n": 0}
-ft.run_exiftool = lambda a: aufrufe.update(n=aufrufe["n"] + 1) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: aufrufe.update(n=aufrufe["n"] + 1) or NS(stdout="1 image files updated", stderr="")
 ft.shutil.copy2 = halb
 try: ft.schreibe_metadaten(bild, "B", {"subject": ["Hund"], "tagslist": None}, "", None); r = "kein Fehler"
 except OSError: r = "OSError"
@@ -1438,7 +1454,7 @@ def ordner_mit_bildern(n=1, meta_extra=None):
     return tmp, bilder
 
 schreibvorgaenge = []
-def fake_exiftool(args):
+def fake_exiftool(args, **k):
     if "-j" in args: return NS(stdout="[]", stderr="")
     schreibvorgaenge.append(args); return NS(stdout="    1 image files updated", stderr="")
 
@@ -1537,13 +1553,13 @@ check("Journal bleibt, kein Protokoll angelegt", os.path.exists(journal) and not
 print("5) ExifTool-Lesefehler")
 spec2 = importlib.util.spec_from_file_location("ft2", SKRIPT)
 ft2 = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(ft2)
-ft2.run_exiftool = lambda a: NS(stdout="", stderr="Can't locate Image/ExifTool.pm in @INC")
+ft2.run_exiftool = lambda a, **k: NS(stdout="", stderr="Can't locate Image/ExifTool.pm in @INC")
 try: ft2.lese_alle_metadaten(tempfile.mkdtemp()); r = "kein Fehler"
 except RuntimeError as e: r = str(e)
 check("ExifTool kaputt -> RuntimeError statt 0 Bilder", "konnte nicht lesen" in r, r)
-ft2.run_exiftool = lambda a: NS(stdout="", stderr="")
+ft2.run_exiftool = lambda a, **k: NS(stdout="", stderr="")
 check("Leerer Ordner -> leeres Ergebnis", ft2.lese_alle_metadaten(tempfile.mkdtemp()) == {})
-ft2.run_exiftool = lambda a: NS(stdout='[{"SourceFile": "a.jpg"}]', stderr="Error: File format error - b.jpg")
+ft2.run_exiftool = lambda a, **k: NS(stdout='[{"SourceFile": "a.jpg"}]', stderr="Error: File format error - b.jpg")
 with contextlib.redirect_stdout(io.StringIO()) as o: r = ft2.lese_alle_metadaten(tempfile.mkdtemp())
 check("Teilfehler -> Hinweis, Rest wird gelesen", len(r) == 1 and "1 Lesefehler" in o.getvalue())
 tmp = tempfile.mkdtemp()
@@ -1638,7 +1654,7 @@ def check(name, cond, info=""):
     else: fail += 1; print("  FAIL", name, "->", info)
 
 geschrieben = []
-def fake_exiftool(args):
+def fake_exiftool(args, **k):
     if "-j" in args: return NS(stdout="[]", stderr="")
     geschrieben.append(args); return NS(stdout="    1 image files updated", stderr="")
 
@@ -1673,7 +1689,7 @@ check("Alter Stopp blockiert den neuen Lauf nicht", "Abbruch angefordert" not in
 
 print("2) Marker nur setzen, wenn er fehlt")
 args_mit = []
-ft.run_exiftool = lambda a: args_mit.append(a) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: args_mit.append(a) or NS(stdout="1 image files updated", stderr="")
 ft.SICHERUNG_ERSTELLEN = False
 ft.schreibe_metadaten("a.jpg", "", {"subject": ["Hund"], "tagslist": None}, "x", None)
 ft.schreibe_metadaten("a.jpg", "", {"subject": ["Hund"], "tagslist": None}, "x", None, marker_vorhanden=True)
@@ -1842,7 +1858,7 @@ def check(name, cond, info=""):
     else: fail += 1; print("  FAIL", name, "->", info)
 
 geschrieben = []
-def fake_exiftool(args):
+def fake_exiftool(args, **k):
     if "-j" in args: return NS(stdout="[]", stderr="")
     geschrieben.append(args); return NS(stdout="    1 image files updated", stderr="")
 
@@ -2227,7 +2243,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.20", gui.TITEL == "Foto_tagger V26.11.20")
+    check("Fenstertitel V26.11.21", gui.TITEL == "Foto_tagger V26.11.21")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     class W:
@@ -2335,7 +2351,7 @@ def namen():
     return sorted(os.listdir(os.path.join(ordner, "2020")))
 
 print("1) Reiter vorhanden")
-check("Reiter 'Dateinamen' in der Liste", "Dateinamen" in gui.REITER)
+check("Reiter 'Dateinamen bereinigen' in der Liste", "Dateinamen bereinigen" in gui.REITER)
 check("Vier Knöpfe im Reiter", len(app.dateinamen_knoepfe) == 4)
 # Ausgabefenster muss in der Startgröße sichtbar sein (größere Reiter hatten es aus dem Fenster gedrückt)
 fenster.deiconify(); fenster.update_idletasks()
@@ -3024,9 +3040,84 @@ if root is not None:
                     return
             time.sleep(0.05)
 
-    check("Reiter 'Sicherungen verwalten' vor 'Dateinamen' (ganz rechts)",
-          gui.REITER[-2:] == ["Sicherungen verwalten", "Dateinamen"], gui.REITER)
+    check("Reiter 'Sicherungen verwalten' vor 'Dateinamen bereinigen' (ganz rechts)",
+          gui.REITER[-2:] == ["Sicherungen verwalten", "Dateinamen bereinigen"], gui.REITER)
+    import tkinter.font as _tf
+    _reiter_schrift = _tf.Font(family=gui.REITER_SCHRIFT[0], size=gui.REITER_SCHRIFT[1])
+    check("Ausgabe bricht lange Zeilen um, Folgezeilen eingerückt (Schritt 32)",
+          app.log.cget("wrap") == "word" and int(app.log.tag_cget("umbruch", "lmargin2") or 0) > 0)
+    app.schreibe("[1/1] [Fertig] x.jpg -> " + "lang " * 80)
+    check("Neue Ausgabezeilen tragen die Einrückung", "umbruch" in app.log.tag_names("end-2l"), app.log.tag_names("end-2l"))
+    check("Mindestbreite gemessen (Reiter und Kopfzeile passen)", app.mindestbreite() >= 900
+          and app.mindestbreite() >= app.kopf_rahmen.winfo_reqwidth(), app.mindestbreite())
+    _leiste = sum(_reiter_schrift.measure(n) + 32 for n in gui.REITER)    # Text + Innenabstand 2 x 14 + Rand
+    check("Reiterleiste passt in die Mindestbreite des Fensters (Schritt 32)",
+          _leiste + 20 <= app.mindestbreite(), (_leiste, app.mindestbreite()))
     check("Startansicht: Läufe", app.backup_ansicht.get() == gui.ANSICHT_LAEUFE)
+
+    print("6b) Kopfbereich: ohne Überschrift, Links zu Anleitung, Release Notes und Update-Prüfung")
+    def alle_texte(w):
+        t = []
+        try: t.append(str(w.cget("text")))
+        except Exception: pass
+        for k in w.winfo_children(): t += alle_texte(k)
+        return t
+    check("Keine Überschrift 'Was soll bearbeitet werden?'", not any("Was soll bearbeitet" in t for t in alle_texte(fenster)))
+    check("Drei Links im Kopf", list(app.doku_links) == ["Nach Updates suchen", "Release Notes", "Anleitung"]
+          or set(app.doku_links) == {"Anleitung", "Release Notes", "Nach Updates suchen"}, list(app.doku_links))
+    geoeffnet = []
+    alt_oeffne, alt_adresse, alt_ordner = gui.oeffne, gui.oeffne_adresse, gui.programm_ordner
+    gui.oeffne = lambda p: geoeffnet.append(("datei", p))
+    gui.oeffne_adresse = lambda a: geoeffnet.append(("web", a))
+    prog = os.path.join(tmp, "Programm", "dist"); os.makedirs(prog)
+    gui.programm_ordner = lambda: prog
+    neben = os.path.join(prog, f"Anleitung_Foto_tagger_V{ft.VERSION}.pdf"); open(neben, "wb").write(b"%PDF")
+    oben = os.path.join(tmp, "Programm", f"Release_Notes_Foto_tagger_V{ft.VERSION}.pdf"); open(oben, "wb").write(b"%PDF")
+    check("Anleitung neben der EXE gefunden", gui.finde_dokument("Anleitung_Foto_tagger") == neben)
+    check("Release Notes eine Ebene über der EXE (dist) gefunden", gui.finde_dokument("Release_Notes_Foto_tagger") == oben)
+    app.doku_links["Anleitung"].aktion(None)
+    check("Klick auf 'Anleitung' öffnet das PDF", geoeffnet[-1:] == [("datei", neben)], geoeffnet)
+    os.remove(neben); geoeffnet.clear()
+    gui.oeffne_dokument("Anleitung_Foto_tagger")
+    check("PDF fehlt: Fassung auf GitHub im Browser", geoeffnet and geoeffnet[-1][0] == "web"
+          and geoeffnet[-1][1].startswith(ft.PROJEKT_URL) and geoeffnet[-1][1].endswith(".md"), geoeffnet)
+    check("Versionen vergleichen", gui.versions_tupel("v26.11.20") == (26, 11, 20) and gui.versions_tupel("x") is None)
+    check("Neuere Version erkannt", gui.update_meldung("26.11.20", "v26.12.3")[0] is True)
+    check("Gleiche Version = aktuell", gui.update_meldung("26.11.20", "v26.11.20") == (False, "Die installierte Version V26.11.20 ist aktuell."))
+    check("Ältere Version online = aktuell", gui.update_meldung("26.12.01", "v26.11.20")[0] is False)
+    alt_online = gui.neueste_version_online
+    gui.neueste_version_online = lambda timeout=10: ("v99.1.1", ft.PROJEKT_URL + "/releases/tag/v99.1.1")
+    antworten.clear(); geoeffnet.clear()
+    app.nach_updates_suchen()
+    ende = time.time() + 5
+    while not antworten and time.time() < ende:
+        fenster.update(); time.sleep(0.05)
+    check("Update vorhanden: Rückfrage und Release-Seite geöffnet", any("neuere Version" in x for x in antworten)
+          and geoeffnet == [("web", ft.PROJEKT_URL + "/releases/tag/v99.1.1")], (antworten, geoeffnet))
+    def offline(timeout=10): raise OSError("keine Verbindung")
+    gui.neueste_version_online = offline
+    antworten.clear(); geoeffnet.clear()
+    app.nach_updates_suchen()
+    ende = time.time() + 5
+    while not antworten and time.time() < ende:
+        fenster.update(); time.sleep(0.05)
+    check("Keine Verbindung: Hinweis, Release-Seite auf Wunsch", any("nicht erreichbar" in x for x in antworten)
+          and geoeffnet == [("web", ft.PROJEKT_URL + "/releases")], (antworten, geoeffnet))
+    gui.neueste_version_online, gui.oeffne, gui.oeffne_adresse, gui.programm_ordner = alt_online, alt_oeffne, alt_adresse, alt_ordner
+    schrift = gui.tkfont.nametofont("TkDefaultFont")
+    check("Spalte 'Lauf vom' breit genug für Datum und Uhrzeit (auch bei Windows-Skalierung)",
+          int(app.lauf_baum.column("lauf", "width")) >= schrift.measure("20.11.2026 19:55") + 10,
+          (app.lauf_baum.column("lauf", "width"), schrift.measure("20.11.2026 19:55")))
+    check("Spalte 'Größe' breit genug für '552,9 MB'",
+          int(app.lauf_baum.column("groesse", "width")) >= schrift.measure("552,9 MB") + 10)
+    check("Spalte 'Status' (Läufe) breit genug für 'zurückgenommen am …' (Schritt 34)",
+          int(app.lauf_baum.column("status", "width")) >= schrift.measure("zurückgenommen am 21.11.2026 06:20") + 10
+          and int(app.lauf_baum.column("status", "width")) >= schrift.measure(gui.LAUF_STATUS_UNVOLLSTAENDIG) + 10)
+    check("Spalte 'Status' (Einzelne Fotos) breit genug für alle Status",
+          all(int(app.backup_baum.column("status", "width")) >= schrift.measure(s) + 10
+              for s in (fb.STATUS_DA, fb.STATUS_FEHLT, fb.STATUS_UNBEKANNT)))
+    check("Spalte 'Gesichert in' breit genug für 'Lauf vom …'",
+          int(app.backup_baum.column("lauf", "width")) >= schrift.measure("Lauf vom 20.11.2026 19:55") + 10)
     check("Standard: 'Nur Fotos aus dem gewählten Bilderordner' ist aus", app.backup_nur_ordner.get() is False)
     app.backup_nur_ordner.set(True)
     app.backup_ansicht.set(gui.ANSICHT_FOTOS); app.backup_ansicht_wechseln(aktualisieren=False)
@@ -3099,13 +3190,52 @@ if root is not None:
     check("Zwei Läufe gelistet, neuester oben", len(zeilen) == 2 and zeilen[0][2] == "1" and zeilen[1][2] == "2", zeilen)
     iid_a = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_a][0]
     iid_b = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_b][0]
+    knopf = app.markier_knoepfe[str(app.lauf_baum)]
+    check("Knopf 'Alle markieren' auch bei den Läufen (Schritt 35)", knopf.cget("text") == gui.MARKIEREN_TEXT)
+    app.alle_markieren_umschalten(app.lauf_baum)
+    check("Erster Druck: alle Läufe markiert, Knopf heißt 'Auswahl aufheben'",
+          set(app.lauf_baum.selection()) == set(app.lauf_baum.get_children()) and knopf.cget("text") == gui.AUFHEBEN_TEXT)
+    app.alle_markieren_umschalten(app.lauf_baum)
+    check("Zweiter Druck: Auswahl aufgehoben, Knopf wieder 'Alle markieren'",
+          not app.lauf_baum.selection() and knopf.cget("text") == gui.MARKIEREN_TEXT)
+    app.lauf_baum.selection_set([iid_a]); fenster.update()
+    app.alle_markieren_umschalten(app.lauf_baum)
+    check("Nur teilweise markiert: Druck markiert alle", set(app.lauf_baum.selection()) == set(app.lauf_baum.get_children()))
+    # Einzelne abwählen per Klick (Schritt 36): Klick auf eine Zeile schaltet nur diese um
+    app.backup_seite.master.select(app.backup_seite)
+    fenster.deiconify(); fenster.update(); time.sleep(0.2); fenster.update()
+    erste = app.lauf_baum.get_children()[0]
+    bbox = app.lauf_baum.bbox(erste)
+    app.lauf_baum.selection_set(app.lauf_baum.get_children()); fenster.update()   # Reiterwechsel lädt die Liste neu
+    if bbox:
+        ereignis = types.SimpleNamespace(x=bbox[0] + 5, y=bbox[1] + bbox[3] // 2, state=0)
+        r = app.lauf_baum.klick(ereignis)
+        check("Klick bei 'alle markiert' wählt nur diese Zeile ab", r == "break" and erste not in app.lauf_baum.selection()
+              and len(app.lauf_baum.selection()) == len(app.lauf_baum.get_children()) - 1,
+              (r, erste, app.lauf_baum.selection()))
+        check("Knopf nach Abwählen wieder 'Alle markieren'", knopf.cget("text") == gui.MARKIEREN_TEXT or
+              (fenster.update() or knopf.cget("text") == gui.MARKIEREN_TEXT))
+        app.lauf_baum.klick(ereignis)
+        check("Zweiter Klick markiert sie wieder", erste in app.lauf_baum.selection())
+        check("Strg-Klick bleibt Standard (Handler greift nicht ein)",
+              app.lauf_baum.klick(types.SimpleNamespace(x=ereignis.x, y=ereignis.y, state=4)) is None)
+    else:
+        check("Zeile sichtbar für Klicktest", False, "keine bbox")
+    fenster.withdraw()
+    app.backups_aktualisieren()
+    check("Nach 'Liste aktualisieren': Knopf wieder 'Alle markieren'", knopf.cget("text") == gui.MARKIEREN_TEXT)
+    iid_a = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_a][0]
+    iid_b = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_b][0]
     app.lauf_baum.selection_set([iid_a])
     antworten.clear(); app.laeufe_rueckgaengig(); warte()
     check("Älterer Lauf allein: Hinweis auf neueren Lauf, nichts geändert",
           any("Neuere Läufe" in x for x in antworten) and open(p2, "rb").read() == b"ORIG-2+A+B", antworten)
     app.lauf_baum.selection_set([iid_a, iid_b])
     antworten.clear(); app.laeufe_rueckgaengig(); warte()
-    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Lauf/Läufe" in x and "3 Foto(s)" in x for x in antworten), antworten)
+    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Lauf/Läufe" in x and "2 Foto(s) (3 Sicherungen)" in x
+                                                              for x in antworten), antworten)
+    check("Ohne Überschneidung nur die Fotoanzahl", gui.fotos_text_fuer_laeufe(
+        [{"anzahl": 1, "bilder": [{"original": p1}]}, {"anzahl": 1, "bilder": [{"original": p2}]}]) == "2 Foto(s)")
     check("Fotos wieder im Ursprungszustand", open(p1, "rb").read() == b"ORIG-1" and open(p2, "rb").read() == b"ORIG-2")
     daten = json.load(open(prot, encoding="utf-8"))
     check("KI-Protokoll wie vor Lauf A (eins.jpg ohne Eintrag, zwei.jpg 'Alt')",
@@ -3114,6 +3244,54 @@ if root is not None:
           "Wiederherstellen ohne Fehler abgeschlossen." in app.log.get("1.0", "end"))
     zeilen = [app.lauf_baum.item(i, "values") for i in app.lauf_baum.get_children()]
     check("Beide Läufe als zurückgenommen angezeigt", all("zurückgenommen" in z[4] for z in zeilen), zeilen)
+
+    print("7b) Einzelne Fotos: mehrere Sicherungen je Foto markiert -> älteste oder neueste wählen (Schritt 38)")
+    S = lambda lauf, orig: {"lauf": lauf, "original": orig}
+    liste_ = [S("2026-11-21_06-15-00", "a"), S("2026-11-21_06-08-00", "a"), S("2026-11-21_06-27-00", "a"),
+              S("2026-11-21_06-15-00", "b"), S(fb.ALTE_SICHERUNG, "c"), S("2026-11-21_06-08-00", "c")]
+    check("Mehrfach gesicherte Fotos gezählt", gui.mehrfach_gesicherte_fotos(liste_) == 2)
+    alt_ = gui.eine_sicherung_je_foto(liste_, aelteste=True)
+    neu_ = gui.eine_sicherung_je_foto(liste_, aelteste=False)
+    check("Älteste je Foto (Einmal-Sicherung gilt als älteste)",
+          sorted((e["original"], e["lauf"]) for e in alt_) ==
+          [("a", "2026-11-21_06-08-00"), ("b", "2026-11-21_06-15-00"), ("c", fb.ALTE_SICHERUNG)], alt_)
+    check("Neueste je Foto", sorted((e["original"], e["lauf"]) for e in neu_) ==
+          [("a", "2026-11-21_06-27-00"), ("b", "2026-11-21_06-15-00"), ("c", "2026-11-21_06-08-00")], neu_)
+    open(p2, "wb").write(b"SPAETER-GEAENDERT")
+    app.backup_ansicht.set(gui.ANSICHT_FOTOS); app.backup_ansicht_wechseln()
+    alt_frage = gui.waehle_knopf
+    gefragt = []
+    for wahl, erwartet in (("neu", b"ORIG-2+A"), ("alt", b"ORIG-2")):
+        gui.waehle_knopf = lambda eltern, text, optionen, w=wahl: (gefragt.append((text, optionen)), w)[1]
+        app.backups_aktualisieren(); app.backups_alle_markieren()
+        gefragt.clear(); app.backups_wiederherstellen(); warte()
+        check(f"Rückfrage nennt die Fotos mit mehreren Sicherungen ({wahl})",
+              any("Für 1 Foto(s) sind mehrere Sicherungen markiert" in t for t, o in gefragt), gefragt)
+        check(f"{'Älteste' if wahl == 'alt' else 'Neueste'} Sicherung zurückgeholt", open(p2, "rb").read() == erwartet,
+              open(p2, "rb").read())
+    check("Knöpfe klar beschriftet statt Ja/Nein (Schritt 40)",
+          gefragt and [b for b, w in gefragt[-1][1]] == ["Älteste Sicherung", "Neueste Sicherung", "Abbrechen"], gefragt)
+    gui.waehle_knopf = lambda eltern, text, optionen: None
+    open(p2, "wb").write(b"BLEIBT")
+    app.backups_aktualisieren(); app.backups_alle_markieren(); app.backups_wiederherstellen(); warte()
+    check("Abbrechen: nichts wiederhergestellt", open(p2, "rb").read() == b"BLEIBT")
+    gui.waehle_knopf = alt_frage
+    # Echter Dialog: Knopf drücken liefert dessen Wert, Esc/Schließen den Abbruch-Wert
+    def notbremse():                              # falls etwas schiefgeht: Dialog nach 5 s schließen statt hängen
+        try: gui.LETZTER_DIALOG[0].destroy()
+        except Exception: pass
+    fenster.after(300, lambda: gui.LETZTER_DIALOG[1][1].invoke())
+    nb = fenster.after(5000, notbremse)
+    check("Dialog: Knopf 'Neueste Sicherung' liefert 'neu'",
+          gui.waehle_knopf(fenster, "Test", [("Älteste Sicherung", "alt"), ("Neueste Sicherung", "neu"),
+                                              ("Abbrechen", None)]) == "neu")
+    fenster.after_cancel(nb)
+    fenster.after(300, lambda: gui.LETZTER_DIALOG[1][-1].invoke())       # Knopf "Abbrechen"
+    nb = fenster.after(5000, notbremse)
+    check("Dialog: Esc/Schließen = Abbrechen", gui.waehle_knopf(fenster, "Test", [("A", "a"), ("Abbrechen", None)]) is None)
+    fenster.after_cancel(nb)
+    open(p2, "wb").write(b"ORIG-2")
+    app.backup_ansicht.set(gui.ANSICHT_LAEUFE); app.backup_ansicht_wechseln()
 
     print("8) Läufe löschen (ohne echten Papierkorb)")
     fb_alt = fb.in_papierkorb
@@ -3126,6 +3304,181 @@ if root is not None:
     check("Lauf-Ordner gelöscht, Liste leer", fb.alle_laeufe(ls) == [] and not app.lauf_baum.get_children())
     check("Fotos bleiben", os.path.isfile(p1) and os.path.isfile(p2))
     fenster.destroy(); root.destroy()
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v26_robustheit.py
+# ====================================================================================================
+DATEIEN['test_v26_robustheit.py'] = r'''# Teil des Testpakets fuer Foto_tagger. Start aller Tests: python tests\alle_tests.py
+# Schritt 29 (Code-Review): KI-Protokollfehler beim Rückgängigmachen werden nicht verschluckt, ExifTool hat beim
+# Schreiben ein Zeitlimit (samt Unterprozessen beendet), Schema-Fallback nur bei Schema-Fehlern.
+import os as _os
+SKRIPT = _os.environ.get("FOTO_TAGGER_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Foto_tagger_kern.py")
+import sys, types, os, io, json, time, tempfile, contextlib, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+spec = importlib.util.spec_from_file_location("Foto_tagger_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Foto_tagger_kern"] = ft; spec.loader.exec_module(ft)
+sys.path.insert(0, paket)
+import foto_backups as fb
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+stumm = lambda: contextlib.redirect_stdout(io.StringIO())
+tmp = tempfile.mkdtemp()
+fb.PROTOKOLL_PAUSE = 0.01
+
+print("1) KI-Protokoll beim Wiederherstellen: Fehler werden gemeldet, nicht verschluckt")
+prot = os.path.join(tmp, fb.KI_PROTOKOLL)
+json.dump({"a.jpg": {"subject": ["Neu"]}}, open(prot, "w", encoding="utf-8"))
+echt_replace = fb.os.replace
+versuche = []
+def replace_gesperrt(q, z):
+    if z == prot:
+        versuche.append(1)
+        raise PermissionError("Datei wird von einem anderen Prozess verwendet")
+    return echt_replace(q, z)
+fb.os.replace = replace_gesperrt
+with stumm() as aus:
+    r = fb._setze_ki_protokoll([(prot, "a.jpg", {"subject": ["Alt"]})])
+fb.os.replace = echt_replace
+check("Dauerhaft gesperrt: Protokoll als fehlgeschlagen gemeldet", r == (0, [prot]), r)
+check("Mehrere Versuche", len(versuche) == fb.PROTOKOLL_VERSUCHE, len(versuche))
+check("Fehlermeldung in der Ausgabe", "[Fehler] KI-Protokoll" in aus.getvalue(), aus.getvalue())
+check("Keine Zwischendatei liegen geblieben", not os.path.exists(prot + fb.TMP_ENDUNG))
+check("Protokoll unverändert", json.load(open(prot, encoding="utf-8"))["a.jpg"]["subject"] == ["Neu"])
+
+versuche.clear()
+def replace_kurz_gesperrt(q, z):
+    if z == prot and not versuche:
+        versuche.append(1)
+        raise PermissionError("kurz gesperrt (OneDrive)")
+    return echt_replace(q, z)
+fb.os.replace = replace_kurz_gesperrt
+with stumm():
+    r = fb._setze_ki_protokoll([(prot, "a.jpg", {"subject": ["Alt"]})])
+fb.os.replace = echt_replace
+check("Kurz gesperrt: zweiter Versuch gelingt", r == (1, []) and
+      json.load(open(prot, encoding="utf-8"))["a.jpg"]["subject"] == ["Alt"], r)
+
+open(prot, "w", encoding="utf-8").write("{kaputt")
+with stumm():
+    r = fb._setze_ki_protokoll([(prot, "a.jpg", None)])
+check("Unlesbares Protokoll: fehlgeschlagen, ohne Wiederholung", r == (0, [prot]), r)
+
+print("2) Lauf zurücknehmen: ohne angepasstes Protokoll NICHT als zurückgenommen markiert")
+bilder = os.path.join(tmp, "Bilder"); sich = os.path.join(tmp, "Sicherung"); os.makedirs(bilder)
+foto = os.path.join(bilder, "eins.jpg"); open(foto, "wb").write(b"ORIG")
+prot2 = os.path.join(bilder, fb.KI_PROTOKOLL)
+json.dump({}, open(prot2, "w", encoding="utf-8"))
+ft.BILD_ORDNER = bilder; ft.SICHERUNG_ORDNER = sich; ft.SICHERUNG_ERSTELLEN = True
+ft.starte_lauf_sicherung("test-modell")
+ft.sichere_fuer_lauf(foto, None, prot2, "eins.jpg")
+open(foto, "ab").write(b"+KI")
+json.dump({"eins.jpg": {"subject": ["KI"], "status": "done"}}, open(prot2, "w", encoding="utf-8"))
+lauf_id = ft.LAUF["id"]; ft.beende_lauf_sicherung()
+def replace_prot2(q, z):
+    if z == prot2:
+        raise PermissionError("gesperrt")
+    return echt_replace(q, z)
+fb.os.replace = replace_prot2
+with stumm() as aus:
+    r = fb.laeufe_zuruecknehmen(sich, [lauf_id])
+fb.os.replace = echt_replace
+kopf = fb.alle_laeufe(sich)[0][0]
+check("Foto zurückgesetzt, aber als Fehler gezählt", open(foto, "rb").read() == b"ORIG" and r[1] >= 1, r)
+check("Lauf NICHT als zurückgenommen markiert", not kopf.get("zurueckgenommen"), kopf)
+check("Hinweis: Wiederherstellen wiederholen", "wiederholen" in aus.getvalue(), aus.getvalue()[-300:])
+with stumm():
+    r = fb.laeufe_zuruecknehmen(sich, [lauf_id])
+kopf = fb.alle_laeufe(sich)[0][0]
+check("Zweiter Versuch: Protokoll angepasst, Lauf zurückgenommen", r == (1, 0, 1) and kopf.get("zurueckgenommen")
+      and "eins.jpg" not in json.load(open(prot2, encoding="utf-8")), (r, kopf))
+check("Foto weiterhin Original", open(foto, "rb").read() == b"ORIG")
+
+print("3) Schema-Fallback nur bei Schema-Fehlern")
+def br(text):
+    e = ft.BadRequestError.__new__(ft.BadRequestError)
+    Exception.__init__(e, text)
+    return e
+check("'response_format' erkannt", ft.schema_nicht_unterstuetzt(br("'response_format.type' must be 'json_schema'")))
+check("'json_schema' erkannt", ft.schema_nicht_unterstuetzt(br("json_schema is not supported")))
+check("Bildfehler nicht als Schema-Fehler", not ft.schema_nicht_unterstuetzt(br("Model does not support image input")))
+check("Unbekanntes Modell nicht als Schema-Fehler", not ft.schema_nicht_unterstuetzt(br("model 'xyz' not found")))
+
+print("4) ExifTool-Zeitlimit")
+check("Zeitlimit für das Schreiben gesetzt", isinstance(ft.EXIFTOOL_TIMEOUT_SCHREIBEN, (int, float))
+      and 30 <= ft.EXIFTOOL_TIMEOUT_SCHREIBEN <= 600, ft.EXIFTOOL_TIMEOUT_SCHREIBEN)
+import inspect
+check("Einlesen ganzer Ordner ohne Zeitlimit", "timeout" not in inspect.getsource(ft.lese_alle_metadaten))
+check("Schreiben mit Zeitlimit", "timeout=EXIFTOOL_TIMEOUT_SCHREIBEN" in inspect.getsource(ft.schreibe_metadaten))
+if os.name == "nt":
+    # Nachbildung von exiftool.exe: startet einen Unterprozess (wie perl.exe), der die Ausgabe offen hält
+    haenger = os.path.join(tmp, "haenger.bat")
+    open(haenger, "w", encoding="ascii").write(
+        f'@"{sys.executable}" -c "import subprocess,sys,time; '
+        f"subprocess.Popen([sys.executable,'-c','import time; time.sleep(120)']); time.sleep(120)\"\r\n")
+    alt = ft.EXIFTOOL; ft.EXIFTOOL = haenger
+    t0 = time.time()
+    try:
+        ft.run_exiftool(["-ver"], timeout=2); r = "kein Fehler"
+    except ft.ExifToolZeitueberschreitung as e:
+        r = str(e)
+    dauer = time.time() - t0
+    ft.EXIFTOOL = alt
+    check("Hängendes ExifTool: Zeitüberschreitung gemeldet", "nicht geantwortet" in r, r)
+    check("Samt Unterprozess beendet - kein Hängen an offenen Pipes", dauer < 20, round(dauer, 1))
+    check("Zeitüberschreitung ist ein RuntimeError (zählt als Fehler Schreiben)",
+          issubclass(ft.ExifToolZeitueberschreitung, RuntimeError))
+    ok_bat = os.path.join(tmp, "ok.bat")
+    open(ok_bat, "w", encoding="ascii").write("@echo 13.64\r\n")
+    ft.EXIFTOOL = ok_bat
+    res = ft.run_exiftool(["-ver"], timeout=30)
+    ft.EXIFTOOL = alt
+    check("Normaler Aufruf liefert Ausgabe und Rückgabecode", res.returncode == 0 and "13.64" in res.stdout,
+          (res.returncode, res.stdout))
+else:
+    print("   (Prozess-Teil übersprungen: nur unter Windows)")
+
+print("5) Zeitüberschreitung beim Schreiben: halbe ExifTool-Zwischendatei wird entfernt")
+bild = os.path.join(tmp, "zeit.jpg"); open(bild, "wb").write(b"JPEG")
+alt_run = ft.run_exiftool
+def run_haengt(args, timeout=None):
+    open(bild + "_exiftool_tmp", "wb").write(b"halb")
+    raise ft.ExifToolZeitueberschreitung("ExifTool hat nach 120 s nicht geantwortet und wurde beendet")
+ft.run_exiftool = run_haengt
+ft.SICHERUNG_ERSTELLEN = False
+try:
+    ft.schreibe_metadaten(bild, "", {"subject": ["Test"], "tagslist": None}, [], None, marker_vorhanden=True)
+    r = "kein Fehler"
+except ft.ExifToolZeitueberschreitung as e:
+    r = "Zeit"
+ft.run_exiftool = alt_run
+check("Fehler wird weitergegeben", r == "Zeit", r)
+check("Zwischendatei entfernt", not os.path.exists(bild + "_exiftool_tmp"))
+check("Bild selbst unverändert", open(bild, "rb").read() == b"JPEG")
+
+print("6) Schreibfehler: Lauf-Sicherung wird nicht mehr verworfen")
+quelle = inspect.getsource(ft.verarbeite_bild)
+schreib_teil = quelle.split("schreibe_metadaten(", 1)[1].split("endgueltiger_eintrag(", 1)[0]
+check("Nach Schreibfehler kein verwirf_lauf_sicherung", "verwirf_lauf_sicherung" not in schreib_teil)
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

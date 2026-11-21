@@ -141,9 +141,84 @@ if root is not None:
                     return
             time.sleep(0.05)
 
-    check("Reiter 'Sicherungen verwalten' vor 'Dateinamen' (ganz rechts)",
-          gui.REITER[-2:] == ["Sicherungen verwalten", "Dateinamen"], gui.REITER)
+    check("Reiter 'Sicherungen verwalten' vor 'Dateinamen bereinigen' (ganz rechts)",
+          gui.REITER[-2:] == ["Sicherungen verwalten", "Dateinamen bereinigen"], gui.REITER)
+    import tkinter.font as _tf
+    _reiter_schrift = _tf.Font(family=gui.REITER_SCHRIFT[0], size=gui.REITER_SCHRIFT[1])
+    check("Ausgabe bricht lange Zeilen um, Folgezeilen eingerückt (Schritt 32)",
+          app.log.cget("wrap") == "word" and int(app.log.tag_cget("umbruch", "lmargin2") or 0) > 0)
+    app.schreibe("[1/1] [Fertig] x.jpg -> " + "lang " * 80)
+    check("Neue Ausgabezeilen tragen die Einrückung", "umbruch" in app.log.tag_names("end-2l"), app.log.tag_names("end-2l"))
+    check("Mindestbreite gemessen (Reiter und Kopfzeile passen)", app.mindestbreite() >= 900
+          and app.mindestbreite() >= app.kopf_rahmen.winfo_reqwidth(), app.mindestbreite())
+    _leiste = sum(_reiter_schrift.measure(n) + 32 for n in gui.REITER)    # Text + Innenabstand 2 x 14 + Rand
+    check("Reiterleiste passt in die Mindestbreite des Fensters (Schritt 32)",
+          _leiste + 20 <= app.mindestbreite(), (_leiste, app.mindestbreite()))
     check("Startansicht: Läufe", app.backup_ansicht.get() == gui.ANSICHT_LAEUFE)
+
+    print("6b) Kopfbereich: ohne Überschrift, Links zu Anleitung, Release Notes und Update-Prüfung")
+    def alle_texte(w):
+        t = []
+        try: t.append(str(w.cget("text")))
+        except Exception: pass
+        for k in w.winfo_children(): t += alle_texte(k)
+        return t
+    check("Keine Überschrift 'Was soll bearbeitet werden?'", not any("Was soll bearbeitet" in t for t in alle_texte(fenster)))
+    check("Drei Links im Kopf", list(app.doku_links) == ["Nach Updates suchen", "Release Notes", "Anleitung"]
+          or set(app.doku_links) == {"Anleitung", "Release Notes", "Nach Updates suchen"}, list(app.doku_links))
+    geoeffnet = []
+    alt_oeffne, alt_adresse, alt_ordner = gui.oeffne, gui.oeffne_adresse, gui.programm_ordner
+    gui.oeffne = lambda p: geoeffnet.append(("datei", p))
+    gui.oeffne_adresse = lambda a: geoeffnet.append(("web", a))
+    prog = os.path.join(tmp, "Programm", "dist"); os.makedirs(prog)
+    gui.programm_ordner = lambda: prog
+    neben = os.path.join(prog, f"Anleitung_Foto_tagger_V{ft.VERSION}.pdf"); open(neben, "wb").write(b"%PDF")
+    oben = os.path.join(tmp, "Programm", f"Release_Notes_Foto_tagger_V{ft.VERSION}.pdf"); open(oben, "wb").write(b"%PDF")
+    check("Anleitung neben der EXE gefunden", gui.finde_dokument("Anleitung_Foto_tagger") == neben)
+    check("Release Notes eine Ebene über der EXE (dist) gefunden", gui.finde_dokument("Release_Notes_Foto_tagger") == oben)
+    app.doku_links["Anleitung"].aktion(None)
+    check("Klick auf 'Anleitung' öffnet das PDF", geoeffnet[-1:] == [("datei", neben)], geoeffnet)
+    os.remove(neben); geoeffnet.clear()
+    gui.oeffne_dokument("Anleitung_Foto_tagger")
+    check("PDF fehlt: Fassung auf GitHub im Browser", geoeffnet and geoeffnet[-1][0] == "web"
+          and geoeffnet[-1][1].startswith(ft.PROJEKT_URL) and geoeffnet[-1][1].endswith(".md"), geoeffnet)
+    check("Versionen vergleichen", gui.versions_tupel("v26.11.20") == (26, 11, 20) and gui.versions_tupel("x") is None)
+    check("Neuere Version erkannt", gui.update_meldung("26.11.20", "v26.12.3")[0] is True)
+    check("Gleiche Version = aktuell", gui.update_meldung("26.11.20", "v26.11.20") == (False, "Die installierte Version V26.11.20 ist aktuell."))
+    check("Ältere Version online = aktuell", gui.update_meldung("26.12.01", "v26.11.20")[0] is False)
+    alt_online = gui.neueste_version_online
+    gui.neueste_version_online = lambda timeout=10: ("v99.1.1", ft.PROJEKT_URL + "/releases/tag/v99.1.1")
+    antworten.clear(); geoeffnet.clear()
+    app.nach_updates_suchen()
+    ende = time.time() + 5
+    while not antworten and time.time() < ende:
+        fenster.update(); time.sleep(0.05)
+    check("Update vorhanden: Rückfrage und Release-Seite geöffnet", any("neuere Version" in x for x in antworten)
+          and geoeffnet == [("web", ft.PROJEKT_URL + "/releases/tag/v99.1.1")], (antworten, geoeffnet))
+    def offline(timeout=10): raise OSError("keine Verbindung")
+    gui.neueste_version_online = offline
+    antworten.clear(); geoeffnet.clear()
+    app.nach_updates_suchen()
+    ende = time.time() + 5
+    while not antworten and time.time() < ende:
+        fenster.update(); time.sleep(0.05)
+    check("Keine Verbindung: Hinweis, Release-Seite auf Wunsch", any("nicht erreichbar" in x for x in antworten)
+          and geoeffnet == [("web", ft.PROJEKT_URL + "/releases")], (antworten, geoeffnet))
+    gui.neueste_version_online, gui.oeffne, gui.oeffne_adresse, gui.programm_ordner = alt_online, alt_oeffne, alt_adresse, alt_ordner
+    schrift = gui.tkfont.nametofont("TkDefaultFont")
+    check("Spalte 'Lauf vom' breit genug für Datum und Uhrzeit (auch bei Windows-Skalierung)",
+          int(app.lauf_baum.column("lauf", "width")) >= schrift.measure("20.11.2026 19:55") + 10,
+          (app.lauf_baum.column("lauf", "width"), schrift.measure("20.11.2026 19:55")))
+    check("Spalte 'Größe' breit genug für '552,9 MB'",
+          int(app.lauf_baum.column("groesse", "width")) >= schrift.measure("552,9 MB") + 10)
+    check("Spalte 'Status' (Läufe) breit genug für 'zurückgenommen am …' (Schritt 34)",
+          int(app.lauf_baum.column("status", "width")) >= schrift.measure("zurückgenommen am 21.11.2026 06:20") + 10
+          and int(app.lauf_baum.column("status", "width")) >= schrift.measure(gui.LAUF_STATUS_UNVOLLSTAENDIG) + 10)
+    check("Spalte 'Status' (Einzelne Fotos) breit genug für alle Status",
+          all(int(app.backup_baum.column("status", "width")) >= schrift.measure(s) + 10
+              for s in (fb.STATUS_DA, fb.STATUS_FEHLT, fb.STATUS_UNBEKANNT)))
+    check("Spalte 'Gesichert in' breit genug für 'Lauf vom …'",
+          int(app.backup_baum.column("lauf", "width")) >= schrift.measure("Lauf vom 20.11.2026 19:55") + 10)
     check("Standard: 'Nur Fotos aus dem gewählten Bilderordner' ist aus", app.backup_nur_ordner.get() is False)
     app.backup_nur_ordner.set(True)
     app.backup_ansicht.set(gui.ANSICHT_FOTOS); app.backup_ansicht_wechseln(aktualisieren=False)
@@ -216,13 +291,52 @@ if root is not None:
     check("Zwei Läufe gelistet, neuester oben", len(zeilen) == 2 and zeilen[0][2] == "1" and zeilen[1][2] == "2", zeilen)
     iid_a = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_a][0]
     iid_b = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_b][0]
+    knopf = app.markier_knoepfe[str(app.lauf_baum)]
+    check("Knopf 'Alle markieren' auch bei den Läufen (Schritt 35)", knopf.cget("text") == gui.MARKIEREN_TEXT)
+    app.alle_markieren_umschalten(app.lauf_baum)
+    check("Erster Druck: alle Läufe markiert, Knopf heißt 'Auswahl aufheben'",
+          set(app.lauf_baum.selection()) == set(app.lauf_baum.get_children()) and knopf.cget("text") == gui.AUFHEBEN_TEXT)
+    app.alle_markieren_umschalten(app.lauf_baum)
+    check("Zweiter Druck: Auswahl aufgehoben, Knopf wieder 'Alle markieren'",
+          not app.lauf_baum.selection() and knopf.cget("text") == gui.MARKIEREN_TEXT)
+    app.lauf_baum.selection_set([iid_a]); fenster.update()
+    app.alle_markieren_umschalten(app.lauf_baum)
+    check("Nur teilweise markiert: Druck markiert alle", set(app.lauf_baum.selection()) == set(app.lauf_baum.get_children()))
+    # Einzelne abwählen per Klick (Schritt 36): Klick auf eine Zeile schaltet nur diese um
+    app.backup_seite.master.select(app.backup_seite)
+    fenster.deiconify(); fenster.update(); time.sleep(0.2); fenster.update()
+    erste = app.lauf_baum.get_children()[0]
+    bbox = app.lauf_baum.bbox(erste)
+    app.lauf_baum.selection_set(app.lauf_baum.get_children()); fenster.update()   # Reiterwechsel lädt die Liste neu
+    if bbox:
+        ereignis = types.SimpleNamespace(x=bbox[0] + 5, y=bbox[1] + bbox[3] // 2, state=0)
+        r = app.lauf_baum.klick(ereignis)
+        check("Klick bei 'alle markiert' wählt nur diese Zeile ab", r == "break" and erste not in app.lauf_baum.selection()
+              and len(app.lauf_baum.selection()) == len(app.lauf_baum.get_children()) - 1,
+              (r, erste, app.lauf_baum.selection()))
+        check("Knopf nach Abwählen wieder 'Alle markieren'", knopf.cget("text") == gui.MARKIEREN_TEXT or
+              (fenster.update() or knopf.cget("text") == gui.MARKIEREN_TEXT))
+        app.lauf_baum.klick(ereignis)
+        check("Zweiter Klick markiert sie wieder", erste in app.lauf_baum.selection())
+        check("Strg-Klick bleibt Standard (Handler greift nicht ein)",
+              app.lauf_baum.klick(types.SimpleNamespace(x=ereignis.x, y=ereignis.y, state=4)) is None)
+    else:
+        check("Zeile sichtbar für Klicktest", False, "keine bbox")
+    fenster.withdraw()
+    app.backups_aktualisieren()
+    check("Nach 'Liste aktualisieren': Knopf wieder 'Alle markieren'", knopf.cget("text") == gui.MARKIEREN_TEXT)
+    iid_a = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_a][0]
+    iid_b = [i for i, l in app.lauf_eintraege.items() if l["id"] == lauf_b][0]
     app.lauf_baum.selection_set([iid_a])
     antworten.clear(); app.laeufe_rueckgaengig(); warte()
     check("Älterer Lauf allein: Hinweis auf neueren Lauf, nichts geändert",
           any("Neuere Läufe" in x for x in antworten) and open(p2, "rb").read() == b"ORIG-2+A+B", antworten)
     app.lauf_baum.selection_set([iid_a, iid_b])
     antworten.clear(); app.laeufe_rueckgaengig(); warte()
-    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Lauf/Läufe" in x and "3 Foto(s)" in x for x in antworten), antworten)
+    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Lauf/Läufe" in x and "2 Foto(s) (3 Sicherungen)" in x
+                                                              for x in antworten), antworten)
+    check("Ohne Überschneidung nur die Fotoanzahl", gui.fotos_text_fuer_laeufe(
+        [{"anzahl": 1, "bilder": [{"original": p1}]}, {"anzahl": 1, "bilder": [{"original": p2}]}]) == "2 Foto(s)")
     check("Fotos wieder im Ursprungszustand", open(p1, "rb").read() == b"ORIG-1" and open(p2, "rb").read() == b"ORIG-2")
     daten = json.load(open(prot, encoding="utf-8"))
     check("KI-Protokoll wie vor Lauf A (eins.jpg ohne Eintrag, zwei.jpg 'Alt')",
@@ -231,6 +345,54 @@ if root is not None:
           "Wiederherstellen ohne Fehler abgeschlossen." in app.log.get("1.0", "end"))
     zeilen = [app.lauf_baum.item(i, "values") for i in app.lauf_baum.get_children()]
     check("Beide Läufe als zurückgenommen angezeigt", all("zurückgenommen" in z[4] for z in zeilen), zeilen)
+
+    print("7b) Einzelne Fotos: mehrere Sicherungen je Foto markiert -> älteste oder neueste wählen (Schritt 38)")
+    S = lambda lauf, orig: {"lauf": lauf, "original": orig}
+    liste_ = [S("2026-11-21_06-15-00", "a"), S("2026-11-21_06-08-00", "a"), S("2026-11-21_06-27-00", "a"),
+              S("2026-11-21_06-15-00", "b"), S(fb.ALTE_SICHERUNG, "c"), S("2026-11-21_06-08-00", "c")]
+    check("Mehrfach gesicherte Fotos gezählt", gui.mehrfach_gesicherte_fotos(liste_) == 2)
+    alt_ = gui.eine_sicherung_je_foto(liste_, aelteste=True)
+    neu_ = gui.eine_sicherung_je_foto(liste_, aelteste=False)
+    check("Älteste je Foto (Einmal-Sicherung gilt als älteste)",
+          sorted((e["original"], e["lauf"]) for e in alt_) ==
+          [("a", "2026-11-21_06-08-00"), ("b", "2026-11-21_06-15-00"), ("c", fb.ALTE_SICHERUNG)], alt_)
+    check("Neueste je Foto", sorted((e["original"], e["lauf"]) for e in neu_) ==
+          [("a", "2026-11-21_06-27-00"), ("b", "2026-11-21_06-15-00"), ("c", "2026-11-21_06-08-00")], neu_)
+    open(p2, "wb").write(b"SPAETER-GEAENDERT")
+    app.backup_ansicht.set(gui.ANSICHT_FOTOS); app.backup_ansicht_wechseln()
+    alt_frage = gui.waehle_knopf
+    gefragt = []
+    for wahl, erwartet in (("neu", b"ORIG-2+A"), ("alt", b"ORIG-2")):
+        gui.waehle_knopf = lambda eltern, text, optionen, w=wahl: (gefragt.append((text, optionen)), w)[1]
+        app.backups_aktualisieren(); app.backups_alle_markieren()
+        gefragt.clear(); app.backups_wiederherstellen(); warte()
+        check(f"Rückfrage nennt die Fotos mit mehreren Sicherungen ({wahl})",
+              any("Für 1 Foto(s) sind mehrere Sicherungen markiert" in t for t, o in gefragt), gefragt)
+        check(f"{'Älteste' if wahl == 'alt' else 'Neueste'} Sicherung zurückgeholt", open(p2, "rb").read() == erwartet,
+              open(p2, "rb").read())
+    check("Knöpfe klar beschriftet statt Ja/Nein (Schritt 40)",
+          gefragt and [b for b, w in gefragt[-1][1]] == ["Älteste Sicherung", "Neueste Sicherung", "Abbrechen"], gefragt)
+    gui.waehle_knopf = lambda eltern, text, optionen: None
+    open(p2, "wb").write(b"BLEIBT")
+    app.backups_aktualisieren(); app.backups_alle_markieren(); app.backups_wiederherstellen(); warte()
+    check("Abbrechen: nichts wiederhergestellt", open(p2, "rb").read() == b"BLEIBT")
+    gui.waehle_knopf = alt_frage
+    # Echter Dialog: Knopf drücken liefert dessen Wert, Esc/Schließen den Abbruch-Wert
+    def notbremse():                              # falls etwas schiefgeht: Dialog nach 5 s schließen statt hängen
+        try: gui.LETZTER_DIALOG[0].destroy()
+        except Exception: pass
+    fenster.after(300, lambda: gui.LETZTER_DIALOG[1][1].invoke())
+    nb = fenster.after(5000, notbremse)
+    check("Dialog: Knopf 'Neueste Sicherung' liefert 'neu'",
+          gui.waehle_knopf(fenster, "Test", [("Älteste Sicherung", "alt"), ("Neueste Sicherung", "neu"),
+                                              ("Abbrechen", None)]) == "neu")
+    fenster.after_cancel(nb)
+    fenster.after(300, lambda: gui.LETZTER_DIALOG[1][-1].invoke())       # Knopf "Abbrechen"
+    nb = fenster.after(5000, notbremse)
+    check("Dialog: Esc/Schließen = Abbrechen", gui.waehle_knopf(fenster, "Test", [("A", "a"), ("Abbrechen", None)]) is None)
+    fenster.after_cancel(nb)
+    open(p2, "wb").write(b"ORIG-2")
+    app.backup_ansicht.set(gui.ANSICHT_LAEUFE); app.backup_ansicht_wechseln()
 
     print("8) Läufe löschen (ohne echten Papierkorb)")
     fb_alt = fb.in_papierkorb

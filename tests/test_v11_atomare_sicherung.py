@@ -90,7 +90,7 @@ print("4) Ganzer Schreibweg: Sicherung scheitert -> ExifTool wird nicht gestarte
 basis, bild, inhalt = neues_bild()
 ft.SICHERUNG_ERSTELLEN = True
 aufrufe = {"n": 0}
-ft.run_exiftool = lambda a: aufrufe.update(n=aufrufe["n"] + 1) or NS(stdout="1 image files updated", stderr="")
+ft.run_exiftool = lambda a, **k: aufrufe.update(n=aufrufe["n"] + 1) or NS(stdout="1 image files updated", stderr="")
 ft.shutil.copy2 = halb
 try: ft.schreibe_metadaten(bild, "B", {"subject": ["Hund"], "tagslist": None}, "", None); r = "kein Fehler"
 except OSError: r = "OSError"

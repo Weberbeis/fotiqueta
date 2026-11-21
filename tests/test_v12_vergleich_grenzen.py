@@ -32,7 +32,7 @@ def ordner_mit_bildern(n=1, meta_extra=None):
     return tmp, bilder
 
 schreibvorgaenge = []
-def fake_exiftool(args):
+def fake_exiftool(args, **k):
     if "-j" in args: return NS(stdout="[]", stderr="")
     schreibvorgaenge.append(args); return NS(stdout="    1 image files updated", stderr="")
 
@@ -131,13 +131,13 @@ check("Journal bleibt, kein Protokoll angelegt", os.path.exists(journal) and not
 print("5) ExifTool-Lesefehler")
 spec2 = importlib.util.spec_from_file_location("ft2", SKRIPT)
 ft2 = importlib.util.module_from_spec(spec2); spec2.loader.exec_module(ft2)
-ft2.run_exiftool = lambda a: NS(stdout="", stderr="Can't locate Image/ExifTool.pm in @INC")
+ft2.run_exiftool = lambda a, **k: NS(stdout="", stderr="Can't locate Image/ExifTool.pm in @INC")
 try: ft2.lese_alle_metadaten(tempfile.mkdtemp()); r = "kein Fehler"
 except RuntimeError as e: r = str(e)
 check("ExifTool kaputt -> RuntimeError statt 0 Bilder", "konnte nicht lesen" in r, r)
-ft2.run_exiftool = lambda a: NS(stdout="", stderr="")
+ft2.run_exiftool = lambda a, **k: NS(stdout="", stderr="")
 check("Leerer Ordner -> leeres Ergebnis", ft2.lese_alle_metadaten(tempfile.mkdtemp()) == {})
-ft2.run_exiftool = lambda a: NS(stdout='[{"SourceFile": "a.jpg"}]', stderr="Error: File format error - b.jpg")
+ft2.run_exiftool = lambda a, **k: NS(stdout='[{"SourceFile": "a.jpg"}]', stderr="Error: File format error - b.jpg")
 with contextlib.redirect_stdout(io.StringIO()) as o: r = ft2.lese_alle_metadaten(tempfile.mkdtemp())
 check("Teilfehler -> Hinweis, Rest wird gelesen", len(r) == 1 and "1 Lesefehler" in o.getvalue())
 tmp = tempfile.mkdtemp()
