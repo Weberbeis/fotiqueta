@@ -4,12 +4,13 @@ rem "Dateinamen") und foto_backups.py (Reiter "Sicherungen verwalten") - alle im
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Foto_tagger V26.11.21 - EXE erstellen
+title Foto_tagger V26.11.22 - EXE erstellen
 
 if not exist "Foto_tagger_GUI.py" (echo FEHLER: Foto_tagger_GUI.py fehlt in %CD% & goto ende)
 if not exist "Foto_tagger_kern.py" (echo FEHLER: Foto_tagger_kern.py fehlt in %CD% & goto ende)
 if not exist "dateinamen_bereinigen.py" (echo FEHLER: dateinamen_bereinigen.py fehlt in %CD% & goto ende)
 if not exist "foto_backups.py" (echo FEHLER: foto_backups.py fehlt in %CD% & goto ende)
+if not exist "requirements-build.txt" (echo FEHLER: requirements-build.txt fehlt in %CD% & goto ende)
 
 set "PY="
 where py >nul 2>nul && set "PY=py -3"
@@ -19,8 +20,10 @@ if not defined PY (echo FEHLER: Python nicht gefunden. Bitte von python.org inst
 %PY% -c "import tkinter" 2>nul
 if errorlevel 1 (echo FEHLER: tkinter fehlt. Bitte Python von python.org verwenden, nicht aus dem Microsoft Store. & goto ende)
 
-echo [1/3] Pakete installieren/aktualisieren ...
-%PY% -m pip install --upgrade openai pillow geopy pyinstaller
+echo [1/3] Pakete in den erprobten Versionen installieren (requirements-build.txt) ...
+rem Feste Versionen statt --upgrade: Der Bau bleibt reproduzierbar, eine neue Paketversion kann ihn nicht
+rem unbemerkt brechen. Aktualisieren: Versionen in requirements-build.txt aendern, Tests laufen lassen, bauen.
+%PY% -m pip install -r requirements-build.txt
 if errorlevel 1 (echo FEHLER bei pip install. & goto ende)
 
 echo [2/3] EXE bauen (dauert 1-3 Minuten) ...

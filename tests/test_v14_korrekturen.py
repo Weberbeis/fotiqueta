@@ -101,7 +101,11 @@ check("Vergleichsübersicht zeigt 'Übersprungen'", u[0]["modell-a | Tags"].star
 print("C) Sperrdatei nicht anlegbar")
 tmp, bilder = ordner(1)
 out = lauf(tmp, bilder, lambda *a: ("x", ["Igel", "Laub", "Garten"]), sperr_datei=tempfile.mkdtemp())   # Ordner statt Datei
-check("Hinweis statt Absturz, Lauf geht weiter", "Doppelstart-Schutz nicht möglich" in out and len(geschrieben) == 1, out[-200:])
+check("Schreibender Lauf ohne Doppelstart-Schutz: klarer Abbruch, nichts geschrieben (Schritt 43)",
+      "Doppelstart-Schutz konnte nicht eingerichtet werden" in out and len(geschrieben) == 0, out[-300:])
+out = lauf(tmp, bilder, lambda *a: ("x", ["Igel", "Laub", "Garten"]), vergleich=True, sperr_datei=tempfile.mkdtemp())
+check("Vergleichsmodus (schreibt keine Fotos) läuft ohne Sperre weiter",
+      "Doppelstart-Schutz" not in out and "[Vergleich]" in out and len(geschrieben) == 0, out[-300:])
 check("Keine falsche Meldung 'läuft bereits'", "läuft auf diesem PC bereits" not in out)
 
 print("D) KI-Antwort mit Text und Klammern vor dem JSON")

@@ -33,14 +33,14 @@ digiKam, der Windows-Suche und vielen Bildprogrammen.
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Foto_tagger_V26.11.21_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Foto_tagger_V26.11.22_Windows.zip` herunterladen und entpacken.
    `Foto_tagger.exe` und der Ordner `exiftool` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B. *Qwen3 VL 8B Instruct*,
    und den lokalen Server starten (`http://localhost:1234/v1`).
 3. `Foto_tagger.exe` starten, Bilderordner und Modell wählen, erst einen **Probelauf im Vergleichsmodus** machen.
 
-Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.21.pdf)** ·
-**[Release-Notes (PDF)](Release_Notes_Foto_tagger_V26.11.21.pdf)**
+Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.22.pdf)** ·
+**[Release-Notes (PDF)](Release_Notes_Foto_tagger_V26.11.22.pdf)**
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
 > signiert ist: *Weitere Informationen → Trotzdem ausführen*.
@@ -50,7 +50,7 @@ Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.21.pdf)** ·
 Voraussetzung: Python 3.12 (von python.org, mit tkinter).
 
 ```
-pip install openai pillow geopy
+pip install -r requirements-build.txt
 python Foto_tagger_GUI.py
 ```
 

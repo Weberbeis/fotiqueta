@@ -12,7 +12,8 @@ Regeln:
   6. Sync-Konfliktkopien "(# Name clash ... #)" / "(# Edit conflict ... #)" werden NICHT umbenannt, sondern in
      Konfliktkopien.csv aufgelistet (mit Vergleich zum Original) - die gehören von Hand geprüft.
   7. Foto_tagger_KI_Tags.json (KI-Protokoll des Foto-Taggers) wird auf die neuen Namen umgestellt
-     (vorher gesichert; "zurueck" stellt es wieder her).
+     (vorher gesichert). "zurueck" stellt die Einträge nur für tatsächlich zurückbenannte Dateien wieder um;
+     ist ein alter Name inzwischen belegt, bleiben Datei und Eintrag beim neuen Namen (späterer Versuch möglich).
 
 Bedienung:
   Einfach:   Ordner auf "Dateinamen_bereinigen.bat" ziehen -> Plan wird angezeigt -> mit "j" bestätigen.
@@ -206,7 +207,8 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung):
             if alt in daten and neu not in daten:
                 daten[neu] = daten.pop(alt); umgestellt += 1
     if index:
-        json.dump(index, open(os.path.join(sicherung, "index.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        with open(os.path.join(sicherung, "index.json"), "w", encoding="utf-8") as f:   # sofort geschlossen
+            json.dump(index, f, ensure_ascii=False, indent=1)
     for p, daten in geladen.items():
         if daten is not None:
             tmp = p + ".tmp"
@@ -254,21 +256,37 @@ def zurueck(wurzel):
     if not log:
         print("Kein Rückgängig-Protokoll für diesen Ordner gefunden.")
         return
-    eintraege, ok = lies(log), 0
+    eintraege = lies(log)
+    zurueck_ok, uebersprungen = [], []
     for z in reversed(eintraege):
         neu, alt = os.path.join(z["Ordner"], z["Neu"]), os.path.join(z["Ordner"], z["Alt"])
         if os.path.isfile(neu) and not os.path.exists(alt):
-            os.rename(neu, alt); ok += 1
+            os.rename(neu, alt)
+            # umgekehrte Richtung: im KI-Protokoll wird der jetzige (neue) Name wieder zum alten
+            zurueck_ok.append({"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]})
         else:
-            print("  übersprungen:", neu)
-    print(f"Zurückbenannt: {ok} von {len(eintraege)}")
-    sicherung = log.replace("Rueckgaengig_", "KI_Protokoll_Sicherung_")[:-4]
-    index = os.path.join(sicherung, "index.json")
-    if os.path.exists(index):
-        for kopie, original in json.load(open(index, encoding="utf-8")).items():
-            shutil.copy2(os.path.join(sicherung, kopie), original)
-            print("  KI-Protokoll wiederhergestellt:", original)
-    os.replace(log, log[:-4] + "_zurueckgenommen.csv")       # nicht versehentlich doppelt zurücknehmen
+            print("  übersprungen:", neu, "(alter Name inzwischen belegt)" if os.path.exists(alt) else "(Datei fehlt)")
+            uebersprungen.append(z)
+    print(f"Zurückbenannt: {len(zurueck_ok)} von {len(eintraege)}")
+    # KI-Protokoll NUR für tatsächlich zurückbenannte Dateien umstellen (Schritt 43). Früher wurde die ganze
+    # Sicherung des Protokolls zurückkopiert - auch für übersprungene Dateien, deren alter Name inzwischen einer
+    # ANDEREN Datei gehört (deren Einträge zeigten dann auf das falsche Foto), und Einträge aus späteren
+    # Tagging-Läufen gingen verloren. Vorher wird das Protokoll wie beim Umbenennen gesichert.
+    if zurueck_ok:
+        zeit = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        sicherung = os.path.join(ablage(wurzel), f"KI_Protokoll_Sicherung_{zeit}_vor_Rueckgaengig")
+        try:
+            umgestellt = stelle_protokolle_um(zurueck_ok, wurzel, sicherung)
+            print(f"KI-Protokoll-Einträge zurückgestellt: {umgestellt}")
+        except Exception as e:
+            print(f"  FEHLER: KI-Protokoll nicht angepasst ({e}) - die Dateien tragen wieder die alten Namen.")
+    if uebersprungen:
+        # Rest bleibt im Rückgängig-Protokoll: "Letzte Umbenennung rückgängig" versucht ihn später erneut
+        schreibe(log, list(reversed(uebersprungen)), ["Ordner", "Neu", "Alt"])
+        print(f"  HINWEIS: {len(uebersprungen)} Datei(en) übersprungen - ihre KI-Protokoll-Einträge bleiben beim "
+              f"neuen Namen. Nach dem Freimachen des alten Namens erneut rückgängig machen.")
+    else:
+        os.replace(log, log[:-4] + "_zurueckgenommen.csv")   # nicht versehentlich doppelt zurücknehmen
 
 
 # ----------------------------------------------------------------------------------------------------------------

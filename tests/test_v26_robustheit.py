@@ -166,5 +166,128 @@ quelle = inspect.getsource(ft.verarbeite_bild)
 schreib_teil = quelle.split("schreibe_metadaten(", 1)[1].split("endgueltiger_eintrag(", 1)[0]
 check("Nach Schreibfehler kein verwirf_lauf_sicherung", "verwirf_lauf_sicherung" not in schreib_teil)
 
+print("7) Schritt 43: Journal beim Zurücksetzen des KI-Protokolls")
+pj = os.path.join(tmp, "Journal", fb.KI_PROTOKOLL); os.makedirs(os.path.dirname(pj))
+def protokoll_mit_journal():
+    json.dump({"x": {"s": "ALT"}}, open(pj, "w", encoding="utf-8"))
+    with open(pj + ".journal", "w", encoding="utf-8") as f:
+        f.write(json.dumps({"k": "x", "e": {"s": "NEU"}}) + "\n")      # Stand NACH dem Lauf
+protokoll_mit_journal()
+check("Vorher: Journal hat Vorrang (NEU)", fb._lade_protokoll(pj)["x"]["s"] == "NEU")
+echt_remove = fb.os.remove
+def remove_gesperrt(p):
+    if p == pj + ".journal":
+        raise PermissionError("Journal gesperrt")
+    return echt_remove(p)
+fb.os.remove = remove_gesperrt
+with stumm() as aus:
+    r = fb._setze_ki_protokoll([(pj, "x", {"s": "ZURUECK"})])
+fb.os.remove = echt_remove
+check("Journal nicht löschbar: als Fehler gemeldet statt still übergangen", r == (0, [pj]), (r, aus.getvalue()))
+with stumm():
+    r = fb._setze_ki_protokoll([(pj, "x", {"s": "ZURUECK"})])
+check("Erneuter Versuch: Journal weg, gewünschter Stand bleibt auch beim nächsten Laden",
+      r == (1, []) and not os.path.exists(pj + ".journal") and fb._lade_protokoll(pj)["x"]["s"] == "ZURUECK",
+      (r, fb._lade_protokoll(pj)))
+# ganzer Lauf: bei gesperrtem Journal NICHT als zurückgenommen markiert
+bj = os.path.join(tmp, "JournalLauf"); sj = os.path.join(tmp, "JournalSicherung"); os.makedirs(bj)
+fj = os.path.join(bj, "j.jpg"); open(fj, "wb").write(b"ORIG")
+pjl = os.path.join(bj, fb.KI_PROTOKOLL); json.dump({}, open(pjl, "w", encoding="utf-8"))
+ft.BILD_ORDNER = bj; ft.SICHERUNG_ORDNER = sj; ft.SICHERUNG_ERSTELLEN = True
+ft.starte_lauf_sicherung("test-modell"); ft.sichere_fuer_lauf(fj, None, pjl, "j.jpg")
+open(fj, "ab").write(b"+KI")
+with open(pjl + ".journal", "w", encoding="utf-8") as f:
+    f.write(json.dumps({"k": "j.jpg", "e": {"subject": ["KI"], "status": "done"}}) + "\n")
+lid = ft.LAUF["id"]; ft.beende_lauf_sicherung()
+def remove_lauf(p):
+    if p == pjl + ".journal":
+        raise PermissionError("Journal gesperrt")
+    return echt_remove(p)
+fb.os.remove = remove_lauf
+with stumm():
+    r = fb.laeufe_zuruecknehmen(sj, [lid])
+fb.os.remove = echt_remove
+check("Lauf mit gesperrtem Journal: Fehler, NICHT als zurückgenommen markiert",
+      r[1] >= 1 and not fb.alle_laeufe(sj)[0][0].get("zurueckgenommen"), r)
+with stumm():
+    r = fb.laeufe_zuruecknehmen(sj, [lid])
+check("Zweiter Versuch: zurückgenommen, KI-Eintrag weg - auch nach erneutem Laden",
+      r == (1, 0, 1) and "j.jpg" not in fb._lade_protokoll(pjl) and open(fj, "rb").read() == b"ORIG", r)
+
+print("8) Schritt 43: Fotos mit Pfad über 260 Zeichen zurücknehmen")
+if os.name == "nt":
+    tief = os.path.join(tmp, "Lang", *(["Ordner_mit_einem_recht_langen_Namen_" + str(i) for i in range(7)]))
+    lang_foto = os.path.join(tief, "Urlaubsfoto_mit_langem_Namen.jpg")
+    check("Testpfad ist länger als 260 Zeichen", len(lang_foto) > 260, len(lang_foto))
+    os.makedirs(ft.lang_pfad(tief), exist_ok=True)
+    with open(ft.lang_pfad(lang_foto), "wb") as f:
+        f.write(b"ORIGINAL-LANG")
+    sl = os.path.join(tmp, "LangSicherung"); ft.BILD_ORDNER = os.path.join(tmp, "Lang"); ft.SICHERUNG_ORDNER = sl; ft.SICHERUNG_ERSTELLEN = True
+    ft.starte_lauf_sicherung("test-modell"); ft.sichere_fuer_lauf(lang_foto, None, os.path.join(tmp, "Lang", fb.KI_PROTOKOLL), "x.jpg")
+    with open(ft.lang_pfad(lang_foto), "ab") as f:
+        f.write(b"+KI")
+    lid = ft.LAUF["id"]; ft.beende_lauf_sicherung()
+    uebersicht = fb.laeufe(sl, None, nur_bilderordner=False)
+    check("Übersicht: Foto mit Langpfad gilt nicht als fehlend", uebersicht and uebersicht[0]["fehlen"] == 0, uebersicht)
+    with stumm() as aus:
+        r = fb.laeufe_zuruecknehmen(sl, [lid])
+    with open(ft.lang_pfad(lang_foto), "rb") as f:
+        inhalt = f.read()
+    check("Langpfad-Foto zurückgesetzt (Byte für Byte)", r == (1, 0, 1) and inhalt == b"ORIGINAL-LANG", (r, inhalt, aus.getvalue()[-300:]))
+    eintrag = [e for e in fb.liste(sl, None, nur_bilderordner=False) if e["original"] == os.path.abspath(lang_foto)]
+    check("Einzelne Fotos: Status 'Original vorhanden' auch bei Langpfad", eintrag and eintrag[0]["status"] == fb.STATUS_DA, eintrag)
+else:
+    print("   (übersprungen: nur unter Windows)")
+
+print("8b) Schritt 43: Lauf mit fehlendem Foto wird nicht als zurückgenommen markiert")
+bf = os.path.join(tmp, "Fehlend"); sf = os.path.join(tmp, "FehlendSicherung"); os.makedirs(bf)
+f1, f2 = os.path.join(bf, "da.jpg"), os.path.join(bf, "weg.jpg")
+for p_ in (f1, f2):
+    open(p_, "wb").write(b"ORIG")
+ft.BILD_ORDNER = bf; ft.SICHERUNG_ORDNER = sf; ft.SICHERUNG_ERSTELLEN = True
+ft.starte_lauf_sicherung("test-modell")
+for p_ in (f1, f2):
+    ft.sichere_fuer_lauf(p_, None, os.path.join(bf, fb.KI_PROTOKOLL), os.path.basename(p_))
+    open(p_, "ab").write(b"+KI")
+lid = ft.LAUF["id"]; ft.beende_lauf_sicherung()
+os.remove(f2)                                       # Foto inzwischen gelöscht/verschoben
+with stumm():
+    r = fb.laeufe_zuruecknehmen(sf, [lid])
+check("Vorhandenes Foto zurückgesetzt, fehlendes als Fehler", open(f1, "rb").read() == b"ORIG" and r[:2] == (1, 1), r)
+check("Lauf NICHT als zurückgenommen markiert (vorher: doch markiert)",
+      r[2] == 0 and not fb.alle_laeufe(sf)[0][0].get("zurueckgenommen"), r)
+
+print("9) Schritt 43: Dateinamen-Rückgängig, wenn der alte Name inzwischen belegt ist")
+import dateinamen_bereinigen as dnb
+dnb.PROTOKOLL_WURZEL = os.path.join(tmp, "DnProtokolle")
+dn = os.path.join(tmp, "Umbenennen"); os.makedirs(dn)
+open(os.path.join(dn, "a b.jpg"), "w").write("FOTO-A")
+pdn = os.path.join(dn, dnb.PROTOKOLL)
+json.dump({"a b.jpg": {"subject": ["Hund"]}}, open(pdn, "w", encoding="utf-8"))
+with stumm():
+    dnb.erstelle_plan(dn); dnb.los(dn)
+check("Umbenannt und Protokoll umgestellt", os.path.isfile(os.path.join(dn, "a_b.jpg"))
+      and list(json.load(open(pdn, encoding="utf-8"))) == ["a_b.jpg"])
+daten = json.load(open(pdn, encoding="utf-8")); daten["spaeter.jpg"] = {"subject": ["Katze"]}
+json.dump(daten, open(pdn, "w", encoding="utf-8"))               # späterer Tagging-Lauf
+open(os.path.join(dn, "a b.jpg"), "w").write("ANDERE-DATEI")      # alter Name jetzt von einer anderen Datei belegt
+with stumm() as aus:
+    dnb.zurueck(dn)
+prot = json.load(open(pdn, encoding="utf-8"))
+check("Belegter alter Name: Datei bleibt beim neuen Namen", open(os.path.join(dn, "a_b.jpg")).read() == "FOTO-A"
+      and open(os.path.join(dn, "a b.jpg")).read() == "ANDERE-DATEI", aus.getvalue())
+check("KI-Eintrag zeigt NICHT auf die fremde Datei, bleibt beim richtigen Foto",
+      "a b.jpg" not in prot and prot.get("a_b.jpg") == {"subject": ["Hund"]}, prot)
+check("Einträge späterer Läufe bleiben erhalten", prot.get("spaeter.jpg") == {"subject": ["Katze"]}, prot)
+check("Rückgängig-Protokoll bleibt für einen späteren Versuch", dnb.letztes_log(dn) is not None)
+os.remove(os.path.join(dn, "a b.jpg"))
+with stumm():
+    dnb.zurueck(dn)
+prot = json.load(open(pdn, encoding="utf-8"))
+check("Nach dem Freimachen: zurückbenannt, Eintrag mitgezogen, späterer Eintrag bleibt",
+      open(os.path.join(dn, "a b.jpg")).read() == "FOTO-A" and prot.get("a b.jpg") == {"subject": ["Hund"]}
+      and "a_b.jpg" not in prot and "spaeter.jpg" in prot, prot)
+check("Danach nichts mehr zurückzunehmen", dnb.letztes_log(dn) is None)
+
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

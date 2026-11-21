@@ -1,10 +1,10 @@
 """
-Foto_tagger V26.11.21 (zweite finale Version, entstanden aus der Entwicklungsreihe v1-v15)
+Foto_tagger V26.11.22 (Wartungsversion, entstanden aus der Entwicklungsreihe v1-v15)
 KI-Verschlagwortung mit LM Studio (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (digiKam-Bestand, Hauptkategorien & Synonyme).
 
-Version V26.11.21, freigegeben am 21.11.2026 (V26.11.20 vom 20.11.2026 = Schritt 1-25, danach Schritt 26-41).
-Release-Notes: Release_Notes_Foto_tagger_V26.11.21.pdf, Anleitung: Anleitung_Foto_tagger_V26.11.21.pdf
+Version V26.11.22, freigegeben am 22.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46).
+Release-Notes: Release_Notes_Foto_tagger_V26.11.22.pdf, Anleitung: Anleitung_Foto_tagger_V26.11.22.pdf
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 ENTWICKLUNGSVERLAUF
@@ -351,6 +351,122 @@ Schritt 41 - Freigabe V26.11.21 am 21.11.2026, Doku und Veröffentlichung (Kern,
   überschrieben - geprüft: neue Fassung in allen Paketen). Windows-ZIP Foto_tagger_V26.11.21_Windows.zip
   (560 Dateien, 50,3 MB), Quellcode-Ordner (39 Dateien) und Foto_tagger_V26.11.21_Paket.zip (594 Dateien)
   erzeugt. Tests im umbenannten Ordner: nur die 3 bekannten Fehlschläge.
+  Veröffentlicht auf GitHub am 21.11.2026: Release v26.11.21 ("Foto-Tagger V26.11.21", neuestes Release), Datei
+  Foto_tagger_V26.11.21_Windows.zip mit identischer SHA256-Prüfsumme; Quellcode im Projekt identisch mit dem
+  lokalen Stand (alle Dateien per Git-Prüfsumme verglichen), alte V26.11.20-Doku im Hauptordner entfernt.
+Schritt 42 - Kleinkorrekturen nach weiterer externer Code-Review (Kern, dateinamen_bereinigen.py, Tests):
+  Anlass: Externe Prüfung mit 5 Punkten, am Code nachvollzogen. Für die nächste Version, noch nicht veröffentlicht.
+  Änderung 1 (Foto_tagger_Tests_komplett.py): Kopf nannte noch "V26.11.20" und "13 Testdateien" - jetzt Stand
+  V26.11.21 und "alle_tests.py und 18 Testdateien" (die Prüfung sprach von 12 - tatsächlich 19 Blöcke).
+  Änderung 2 (dateinamen_bereinigen.py): index.json der KI-Protokoll-Sicherung wird mit "with" geschrieben und
+  gelesen (vorher json.dump/json.load(open(...)) - Datei erst beim Aufräumen geschlossen). Im Programm keine
+  weitere solche Stelle.
+  Änderung 3 (Kern): Typografische Anführungszeichen („ “ ” ‚ ‘ ’ « » ‹ ›) am Rand eines KI-Tags werden entfernt
+  (TYPO_ANFUEHRUNGSZEICHEN) - vorher verwarf FREMDE_SCHRIFT den ganzen Tag. Griechisch/Kyrillisch werden
+  weiterhin bewusst verworfen (bei Mehrsprachigkeit später anpassen).
+  Nicht übernommen: "/" statt "\\" in den Protokollschlüsseln (nur Windows; vorhandene Protokolle mit über
+  10000 Einträgen müssten umgewandelt werden) und Abbau der globalen Variablen (Architektur, siehe Idee
+  "Kern in Module aufteilen"). Tests: 1 neue Prüfung (Anführungszeichen). Stand: 709 bestanden, 3 bekannte
+  Fehlschläge (test_v09). Kombidatei neu erzeugt. Die EXE muss für einen Test neu gebaut werden.
+  Ergänzung nach einer weiteren Bewertung (ChatGPT, Gesamturteil 8,5/10, "jetzt absichern statt neue Funktionen"):
+  Änderung 4 (neu tests\\test_v26_dateinamen_kollisionen.py, 25 Prüfungen): Regeln und Namenskollisionen von
+  dateinamen_bereinigen.py ohne Oberfläche - Groß-/Kleinschreibung (foto.jpg belegt: "FOTO (2).JPG" ->
+  FOTO_1.JPG, "Foto (1).jpg" -> Foto_2.jpg), Zählerreihen (Bild_9/Bild_10 belegt -> Bild_11, Serie_99/Serie_100
+  belegt -> Serie_101, Jahreszahl Jahr_2019 ist kein Zähler -> Jahr_2019_1), mehrere Dateien mit demselben Ziel,
+  Duplikat-Kennzeichnung, Sonderzeichen, unberührte PDFs/Ordner/Endungen, Konfliktkopien, echtes Umbenennen
+  (nichts überschrieben, jeder Inhalt genau einmal) und Rückgängig. Das bestehende Verhalten war bereits richtig.
+  Änderung 5 (neu requirements-build.txt, EXE_erstellen.bat): feste Paketversionen statt "pip install --upgrade"
+  (openai==3.57.0, pillow==13.0.0, geopy==2.5.0, pyinstaller==6.22.3 - die erprobten Versionen); die bat prüft,
+  ob die Datei da ist, und installiert mit "pip install -r requirements-build.txt". Datei bleibt CRLF/ASCII;
+  per "pip install --dry-run" geprüft. Anleitung (Kapitel 3, Markdown) und README entsprechend; die Datei kommt
+  in Quellcode-Ordner und Paket. Kombidatei-Kopf: 19 Testdateien. Stand: 734 bestanden, 3 bekannte
+  Fehlschläge (test_v09).
+Schritt 43 - Datenintegrität: vier Randfälle nach "harter" externer Prüfung (foto_backups.py,
+  dateinamen_bereinigen.py, Kern, Tests, Anleitung):
+  Anlass: Externe Prüfung (ChatGPT) mit drei reproduzierten Fehlern; alle am Code bestätigt und per Gegentest
+  gegen den veröffentlichten Stand V26.11.21 nachgewiesen (die neuen Tests schlagen dort fehl). Dabei ein vierter
+  gefunden. Für die nächste Version, noch nicht veröffentlicht.
+  Änderung 1 (foto_backups.py, _setze_ki_protokoll): Ein nicht löschbares Journal wurde in Schritt 29 als
+  "harmlos" übergangen - falsch: Das Journal enthält den Stand NACH dem Lauf und hat beim Laden Vorrang, beim
+  nächsten Start kam der alte Stand zurück, der Lauf galt aber als zurückgenommen. Jetzt gehört das Löschen
+  des Journals zur Anpassung (3 Versuche, sonst Fehler; ein späterer Versuch setzt den Stand erneut).
+  Änderung 2 (foto_backups.py): Langpfade (über 260 Zeichen) auch bei den Prüfungen, ob das Original noch da
+  ist (Übersicht "fehlen", Status "Original vorhanden", Ordner vorhanden, Lauf zurücknehmen) - vorher galt ein
+  Foto mit Langpfad als "nicht mehr an diesem Ort" und wurde nicht zurückgesetzt, obwohl die Sicherung
+  (mit Langpfad geschrieben) vorhanden war.
+  Änderung 3 (foto_backups.py, laeufe_zuruecknehmen): Übersprungene Fotos (nicht mehr am Ort) zählen jetzt für
+  die Markierung mit - vorher wurde ein Lauf trotzdem als "zurückgenommen" markiert (gab ältere Läufe frei).
+  Änderung 4 (dateinamen_bereinigen.py, zurueck): Statt die ganze Protokoll-Sicherung zurückzukopieren, werden
+  nur die Einträge tatsächlich zurückbenannter Dateien umgestellt (umgekehrte Richtung über
+  stelle_protokolle_um, vorher gesichert). Vorher: War ein alter Name inzwischen von einer anderen Datei belegt,
+  wurde die Umbenennung übersprungen, das Protokoll aber trotzdem zurückgesetzt - die Tags zeigten auf die
+  fremde Datei; außerdem gingen Protokoll-Einträge späterer Tagging-Läufe verloren. Übersprungene Dateien
+  bleiben im Rückgängig-Protokoll für einen späteren Versuch.
+  Änderung 5 (Kern, main): Lässt sich der Doppelstart-Schutz nicht einrichten, bricht ein SCHREIBENDER Lauf mit
+  klarer Meldung ab (vorher: weiter ohne Sperre - zwei Läufe hätten gleichzeitig dieselben Fotos, Sicherungen
+  und das KI-Protokoll schreiben können). Analysieren und Vergleichsmodus brauchen keine Sperre.
+  Nicht übernommen (P2, später): sys.stdout-Umleitung der Oberfläche durch einen Logger ersetzen.
+  Tests: test_v26_robustheit Teile 7-9 (Journal gesperrt, Langpfad Byte für Byte, fehlendes Foto,
+  Dateinamen-Rückgängig mit belegtem Namen und späterem Eintrag), test_v14 (Abbruch statt "weiter ohne Sperre",
+  Vergleichsmodus läuft). Anleitung (Markdown): Rückgängig beim Umbenennen, neue Zeile Fehlerbehebung.
+  Stand: 753 bestanden, 3 bekannte Fehlschläge (test_v09). Kombidatei neu erzeugt.
+  Vorbereitung der Freigabe V26.11.22 (Nutzerentscheid: Nummer erst am echten Freigabetag 22.11.2026 setzen,
+  keine Zusatznummer am selben Tag - die Update-Prüfung vergleicht nur drei Stellen): Release-Notes-Quelltext
+  mit Titel V26.11.22, "Über diese Version" (Wartungsversion, Update empfohlen), Abschnitt "Neu in V26.11.22"
+  (vier behobene Randfälle als Vorher/Jetzt-Tabelle, weitere Änderungen), Zeile im Entwicklungsverlauf,
+  Qualitätssicherung 19 Testdateien / 756 Prüfungen (für V26.11.21 waren es 18 Testdateien - die dortige
+  Angabe "19" war um eins zu hoch). Checkliste für den Freigabetag in CLAUDE.md; Hilfsskripte dauerhaft in
+  Desktop\\Foto_tagger_Werkzeuge (außerhalb des Projekts, enthalten lokale Pfade). VERSION bleibt bis dahin
+  "26.11.21". Ordner vom Nutzer schon am 21.11. in Foto_tagger_V26.11.22 umbenannt (Freigabe trotzdem am 22.11.).
+  Vereinbart für danach: Umbau der Oberfläche nach dem UI-Konzept des Nutzers (Reiter nach Arbeitsablauf,
+  beschriftete Rahmen, Modus als Auswahlknöpfe, Sicherungs-Einstellungen in den Reiter "Sicherungen") als
+  eigene Version - Einzelheiten und Entscheidungen in CLAUDE.md.
+  Freigabe vorbereitet (Nutzerwunsch, Nummer bleibt bis zum 22.11.): Skript Desktop\\Foto_tagger_Werkzeuge\\
+  freigabe.py stellt alle versionsabhängigen Stellen in einem Zug um (sperrt sich vor dem Freigabetag) - an
+  einer Kopie des Projekts erprobt: alle Stellen gefunden, bat bleibt CRLF, 753 Tests bestanden, Probe-PDFs
+  mit V26.11.22 (Anleitung 20 Seiten/6 Bilder, Release-Notes 8 Seiten), ohne persönliche Daten. Die Hilfsskripte
+  (Screenshots, PDFs, Pakete) lesen Projektordner und VERSION jetzt selbst. Außerdem ui_prototyp.py mit
+  Entwürfen der neuen Oberfläche (ui_entwurf\\*.png) - vom Nutzer abgenommen, Vorlage für den Umbau.
+Schritt 44 - Personen ohne Gesichtsrahmen (Kern, test_v07, Release-Notes):
+  Anlass: Frage des Nutzers, wie Bilder mit vielen (4+) Personen aus digiKam behandelt werden. Befund: Die Anzahl
+  spielt keine Rolle (alle Namen als Liste, keine Grenze). Aber Personen, die in digiKam OHNE Gesichtsrahmen
+  zugewiesen wurden, stehen nur als "People/Name" in der TagsList (kein RegionName) - sie wurden nur im Kontext
+  an die KI erkannt, sonst wie Sach-Tags behandelt: Bild galt als "bereits getaggt", Name konnte in die
+  Vorlage-Liste, die Angleichung an den Bestand und die digiKam-Hierarchie geraten. Gelöscht wurde nichts.
+  Änderung: personennamen_von erkennt zusätzlich die Zweige People/Personen/Person in TagsList ("/") und
+  Lightroom-HierarchicalSubject ("|"), auch verschachtelt ("People/Familie/Fritz" -> Fritz); ein oberster Tag
+  "Personen" ohne Namen bleibt Sach-Tag. Damit gilt es überall gleich (getaggt-Prüfung, Vorlage, Bestand,
+  Hierarchie, plane_tags: die KI kann keinen Personennamen hinzufügen); kontext_tags nutzt die gemeinsame Prüfung.
+  Tests: test_v07 Teil 3b (7 Prüfungen: Personen nur in TagsList, Lightroom-Zweig, 6 Personen auf einem Bild
+  davon eine ohne Rahmen, oberster Tag "Personen", Vorlage, Hierarchie) - gegen den alten Stand 6 Fehlschläge.
+  Stand: 760 bestanden, 3 bekannte Fehlschläge (test_v09). Kombidatei neu erzeugt. Kommt mit V26.11.22.
+  Außerdem UI-Entwurf nachgebessert (Probelauf "verarbeiteten Bildern", Überspringen mit "Personen allein zählen
+  nicht", Vorsilben-Feld volle Breite, CSV-Name im Vergleichsmodus, "3 Läufe") - Programm unverändert.
+  Außerdem (nur Nutzerdaten, mit Zustimmung und Sicherung Bibliotheken_Sicherung_2026-11-21_175513): erweiterte
+  Bibliotheken eingespielt, Fehlzuordnungen mit # abgeschaltet (man = Mann, rock(s) = Fels, plane = Flugzeug,
+  blüte = Blume, berger/bergen = Berg). Die eingebauten Listen enthalten weiter rad/berger/bergen (offen).
+Schritt 45 - Allgemeiner Begriff ersetzt alten genaueren KI-Tag: beide gingen verloren (Kern, test_v07):
+  Anlass: Echter Lauf des Nutzers (42 Fotos, Gewünscht 5-8): Ein Foto hatte den alten KI-Tag "Auto", die KI
+  lieferte diesmal "Fahrzeug". "Fahrzeug" wurde als allgemeiner Begriff weggelassen (wegen "Auto"), danach "Auto"
+  als alter KI-Tag entfernt - am Ende stand keines von beiden im Bild. Ursache: entferne_oberbegriffe verglich mit
+  ALLEN Subject/Keywords, also auch mit alten KI-Tags, die im selben Schritt ersetzt werden.
+  Änderung: neue Funktion bleibende_eigene_tags - verglichen wird nur noch mit Tags, die sicher bleiben (eigene
+  Tags und geschützte, d. h. Personen und eigene digiKam-/Lightroom-Hierarchie). Die Schutzregel aus plane_tags
+  steckt jetzt in geschuetzte_tags und wird von beiden Stellen genutzt (gleiches Ergebnis wie vorher).
+  Tests: test_v07 Teil 9 (5 Prüfungen: Auto -> Fahrzeug, beide genannt, eigener Lkw, alter KI-Tag zugleich eigener
+  digiKam-Tag) - gegen den alten Stand schlägt "Fahrzeug bleibt" fehl. Stand: 765 bestanden, 3 bekannte
+  Fehlschläge (test_v09). Kombidatei neu erzeugt. Kommt mit V26.11.22.
+Schritt 46 - Freigabe V26.11.22 am 22.11.2026 (Kern, bat, Tests, Doku, README; Skript freigabe.py):
+  Anlass: Wartungsversion mit den Fehlerbehebungen der Schritte 42-45 (Datenintegrität, Tag-Logik), vorbereitet am
+  21.11.2026, freigegeben am echten Freigabetag.
+  Änderung: VERSION = "26.11.22", Kopf-Docstring, Titel in EXE_erstellen.bat, Test "Fenstertitel" (test_v15),
+  Doku-Quelltexte umbenannt (_V26.11.22), Titel der Anleitung, README-Dateinamen, alte PDFs V26.11.21 aus dem
+  Projektordner entfernt. Danach Screenshots, PDFs, Tests, EXE, Pakete (Ergebnisse unten nachtragen).
+  Ergebnisse: Screenshots aller sechs Reiter mit Fenstertitel V26.11.22 und neutralen Pfaden (docs\\bilder).
+  Release-Notes ergänzt (Über diese Version und Entwicklungsverlauf-Zeile V26.11.22 um die Schritte 44/45,
+  OpenStreetMap-Kennung im Beispiel 26.11.22). PDFs neu gebaut: Anleitung 861 KB, Release-Notes 271 KB;
+  Quelltexte ohne Namen und Benutzerpfade. Tests: 765 bestanden, 3 bekannte Fehlschläge (test_v09);
+  Kombidatei neu erzeugt (gleiches Ergebnis).
 
 Zusammenfassung nach Bereichen:
 - Oberfläche:
@@ -375,12 +491,18 @@ Zusammenfassung nach Bereichen:
   - Spaltenbreiten passen sich der Schriftgröße an (Datum bei Windows-Skalierung vollständig sichtbar).
 - Sicherung JE LAUF statt einmalig: Stand vor jedem Lauf samt KI-Protokoll-Eintrag; Langpfade über 260 Zeichen.
   Bleibt auch nach einem Schreibfehler erhalten. Rückgängig gilt erst als erledigt, wenn auch das KI-Protokoll
-  zurückgesetzt ist (3 Versuche bei gesperrter Datei).
+  zurückgesetzt ist (3 Versuche bei gesperrter Datei, Journal inklusive) und kein Foto übersprungen wurde;
+  Langpfade auch bei allen Prüfungen. Schreibende Läufe nur mit Doppelstart-Schutz.
+- Dateinamen-Rückgängig stellt das KI-Protokoll nur für tatsächlich zurückbenannte Dateien um.
 - ExifTool: Zeitlimit 120 s je geschriebenem Bild (EXIFTOOL_TIMEOUT_SCHREIBEN), danach Abbruch samt Unterprozess,
   Bild = "Fehler Schreiben", Lauf geht weiter. Einlesen ganzer Ordner ohne Limit.
 - KI-Aufruf: Wiederholung ohne JSON-Schema nur bei Schema-Fehlern; andere Fehler werden direkt gemeldet.
+- Personen: beliebig viele pro Bild; auch ohne Gesichtsrahmen (nur "People/Name" in digiKam bzw. "People|Name"
+  in Lightroom) zählen sie nie als Sach-Tag, Vorlage, Bestand oder KI-Tag.
 - KI-Tags:
-  - Allgemeine Begriffe weglassen, wenn ein genauerer da ist (Fahrzeug neben LKW, Rohr neben Kanalrohr).
+  - Typografische Anführungszeichen am Rand werden entfernt (statt den Tag zu verwerfen).
+  - Allgemeine Begriffe weglassen, wenn ein genauerer da ist (Fahrzeug neben LKW, Rohr neben Kanalrohr) - aber
+    nur gegenüber Tags, die bleiben (nicht gegenüber alten KI-Tags, die gerade ersetzt werden).
   - Regel "Dokument nur für Papier".
   - Neue Synonyme (Moos, Künstliche Intelligenz, Mehrzahl-Formen, Werkhalle).
   - Einzahl/Mehrzahl an vorhandene eigene Tags angleichen, in beide Richtungen (Lagerregale -> Lagerregal,
@@ -581,7 +703,7 @@ from openai import OpenAI, BadRequestError
 from PIL import Image, ImageOps
 from geopy.geocoders import Nominatim
 
-VERSION = "26.11.21"
+VERSION = "26.11.22"
 
 # --- EINSTELLUNGEN ---
 # Ordner und Modell sind variabel: beim Start abfragen (BEIM_START_FRAGEN) oder als Parameter übergeben:
@@ -1651,8 +1773,20 @@ def als_liste(wert):
     return [str(t).strip() for t in teile if str(t).strip()]
 
 
+PERSONEN_ZWEIGE = ("people", "personen", "person")   # oberste Tags der Personen-Hierarchie (digiKam/Lightroom)
+
+
 def personennamen_von(meta):
-    return {p.lower() for feld in ("RegionName", "PersonInImage") for p in als_liste(meta.get(feld))}
+    """Alle Personennamen eines Bildes, klein geschrieben: Gesichter (RegionName/PersonInImage) UND Personen, die
+    in digiKam ohne Gesichtsrahmen zugewiesen wurden - die stehen nur als 'People/Name' in der TagsList bzw. als
+    'People|Name' in der Lightroom-Hierarchie. Die Anzahl der Personen pro Bild spielt keine Rolle."""
+    namen = {p.lower() for feld in ("RegionName", "PersonInImage") for p in als_liste(meta.get(feld))}
+    for feld, trenner in (("TagsList", "/"), ("HierarchicalSubject", "|")):
+        for pfad in als_liste(meta.get(feld)):
+            teile = [t.strip() for t in pfad.split(trenner)]
+            if len(teile) > 1 and teile[0].lower() in PERSONEN_ZWEIGE and teile[-1]:
+                namen.add(teile[-1].lower())
+    return namen
 
 
 def hat_sach_tags_oder_beschreibung(meta):
@@ -2076,6 +2210,7 @@ def wende_vokabular_an(tag, vokabular_map):
 
 
 FREMDE_SCHRIFT = re.compile(r"[^\u0000-ɏ‐-―]")   # alles außer lateinischer Schrift (inkl. Umlaute, é, ñ)
+TYPO_ANFUEHRUNGSZEICHEN = "„“”‚‘’«»‹›"   # „ “ ” ‚ ‘ ’ « » ‹ ›
 
 
 def normalisiere_schreibweise(t):
@@ -2094,7 +2229,8 @@ def bereinige_ki_tags(tags, vokabular_map):
     weg = unerwuenscht()
     del LETZTE_ANGLEICHUNGEN[:]
     for t in tags:
-        t = re.sub(r"\s+", " ", str(t)).strip(" .,;:#\"' -")
+        # auch typografische Anführungszeichen am Rand entfernen - sonst verwirft FREMDE_SCHRIFT den ganzen Tag
+        t = re.sub(r"\s+", " ", str(t)).strip(" .,;:#\"' -" + TYPO_ANFUEHRUNGSZEICHEN)
         if len(t) < 2 or len(t) > 40 or t.lower() in weg:
             continue
         if FREMDE_SCHRIFT.search(t):          # z. B. chinesische Zeichen - als Tag unbrauchbar
@@ -2148,6 +2284,26 @@ def als_hs_pfad(tagslist_pfad):
     return "|".join(teil.strip() for teil in str(tagslist_pfad).split("/"))
 
 
+def geschuetzte_tags(meta, alte_ki_tl):
+    """Nie als alter KI-Tag entfernt (klein geschrieben): Personen und die Blätter der eigenen digiKam- UND
+    Lightroom-Hierarchie (alles außer früheren KI-Pfaden)."""
+    alte_ki_tl = set(alte_ki_tl)
+    alte_ki_hs = {als_hs_pfad(p) for p in alte_ki_tl}
+    return (personennamen_von(meta)
+            | {p.split("/")[-1].strip().lower() for p in als_liste(meta.get("TagsList")) if p not in alte_ki_tl}
+            | {h.split("|")[-1].strip().lower() for h in als_liste(meta.get("HierarchicalSubject")) if h not in alte_ki_hs})
+
+
+def bleibende_eigene_tags(meta, alte_ki):
+    """Subject/Keywords, die nach dem Lauf sicher im Bild bleiben: ohne frühere KI-Tags (die werden ersetzt), außer
+    sie sind geschützt. Grundlage für 'allgemeine Begriffe weglassen' - sonst fiel z. B. ein neuer KI-Tag 'Fahrzeug'
+    wegen eines alten KI-Tags 'Auto' weg, der im selben Schritt gelöscht wurde (beide verloren, Schritt 45)."""
+    alte_low = {t.lower() for t in alte_ki["subject"]}
+    geschuetzt = geschuetzte_tags(meta, alte_ki["tagslist"])
+    return [t for t in als_liste(meta.get("Subject")) + als_liste(meta.get("Keywords"))
+            if t.lower() not in alte_low or t.lower() in geschuetzt]
+
+
 def plane_tags(meta, ki_tags, kontext, schluessel):
     """
     Berechnet die neuen Tag-Listen:
@@ -2168,10 +2324,7 @@ def plane_tags(meta, ki_tags, kontext, schluessel):
     alte_ki_hs = {als_hs_pfad(p) for p in alte_ki_tl}
     eigene_hs = [h for h in hs_alt if h not in alte_ki_hs]
 
-    # Geschützt (nie als alter KI-Tag entfernt): Personen, Blätter der eigenen digiKam- UND Lightroom-Hierarchie
-    geschuetzt = (personen
-                  | {p.split("/")[-1].strip().lower() for p in eigene_tl}
-                  | {h.split("|")[-1].strip().lower() for h in eigene_hs})
+    geschuetzt = geschuetzte_tags(meta, alte_ki_tl)
 
     # Basis = XMP-Subject (voller Text) + IPTC-Keywords, die keine gekürzte Fassung eines Subject-Eintrags sind
     subject = als_liste(meta.get("Subject"))
@@ -2494,8 +2647,8 @@ def kontext_tags(meta, alte_ki_subject):
     ki_eltern = (DIGIKAM_KI_ELTERNTAG + "/").lower() if DIGIKAM_KI_ELTERNTAG else None
     for p in als_liste(meta.get("TagsList")):
         teile = [t.strip() for t in str(p).split("/")]
-        if teile and teile[0].lower() in ("people", "personen", "person") or (ki_eltern and p.lower().startswith(ki_eltern)):
-            personen.add(teile[-1].lower())          # Personen- und KI-Zweige der digiKam-Hierarchie auslassen
+        if ki_eltern and p.lower().startswith(ki_eltern):
+            personen.add(teile[-1].lower())          # KI-Zweig der digiKam-Hierarchie auslassen (Personen: personennamen_von)
     alt = {str(t).lower() for t in alte_ki_subject}
     tags = [t for t in extrahiere_vorhandene_tags(meta, nur_sach_tags=True)
             if t.lower() not in personen and t.lower() not in alt and not re.search(r"\b(19|20)\d{2}\b", t)]
@@ -2722,7 +2875,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
                       Neu_Beschreibung=beschreibung)
 
     # Allgemeine Begriffe weglassen, wenn ein genauerer schon da ist ("Fahrzeug" neben "Lkw") - vor den Ortstags
-    eigene_sach_tags = als_liste(meta.get("Subject")) + als_liste(meta.get("Keywords"))
+    # Verglichen wird nur mit Tags, die bleiben - nicht mit alten KI-Tags, die gleich ersetzt werden
+    eigene_sach_tags = bleibende_eigene_tags(meta, hole_alte_ki(kontext, schluessel, meta))
     ki_tags, weggelassen = entferne_oberbegriffe(ki_tags, eigene_sach_tags)
     if weggelassen:
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
@@ -3004,8 +3158,13 @@ def main():
         try:
             sperre.erwerben()
         except SperreNichtMoeglich as e:
-            print(f"[Hinweis] Doppelstart-Schutz nicht möglich ({e}) - der Lauf geht ohne Sperre weiter.")
-            sperre = None
+            # Schritt 43: Ohne Sperre könnten zwei Läufe gleichzeitig dieselben Fotos, Sicherungen und das
+            # KI-Protokoll schreiben - das ist gefährlicher als ein abgebrochener Lauf. Analysieren und
+            # Vergleichsmodus (schreiben keine Fotos) brauchen keine Sperre und laufen weiter.
+            print(f"[Abbruch] Doppelstart-Schutz konnte nicht eingerichtet werden ({e}).\n"
+                  f"          Ohne ihn wird nichts geschrieben. Bitte den Temp-Ordner bzw. die Berechtigungen prüfen\n"
+                  f"          (Sperrdatei: {SPERR_DATEI}).")
+            return
         except RuntimeError as e:
             print(f"[Abbruch] {e}")
             return

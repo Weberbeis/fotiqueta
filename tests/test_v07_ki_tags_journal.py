@@ -58,6 +58,29 @@ check("Sach-Tags ohne Person", ft.extrahiere_vorhandene_tags(mit_sach, nur_sach_
 check("nur Beschreibung -> getaggt", ft.hat_sach_tags_oder_beschreibung({"Description": "Ein Hund"}))
 check("Anzeige-Variante enthält weiter Personen", "Anna" in ft.extrahiere_vorhandene_tags(mit_sach))
 
+print("3b) Personen ohne Gesichtsrahmen (nur People/... in TagsList) und viele Personen pro Bild (Schritt 44)")
+ohne_rahmen = {"TagsList": ["People/Erika Musterfrau", "Personen/Max Muster", "person/Kim"],
+               "Subject": ["Erika Musterfrau", "Max Muster", "Kim"]}
+check("Personen nur unter People/Personen/Person -> nicht getaggt", not ft.hat_sach_tags_oder_beschreibung(ohne_rahmen),
+      ft.extrahiere_vorhandene_tags(ohne_rahmen, nur_sach_tags=True))
+lr = {"HierarchicalSubject": ["People|Lena"], "Subject": ["Lena"]}
+check("Lightroom-Personenzweig People|... -> nicht getaggt", not ft.hat_sach_tags_oder_beschreibung(lr))
+gruppe = {"RegionName": ["Anna", "Ben", "Carla", "Dora", "Emil"], "PersonInImage": ["Anna", "Ben", "Carla", "Dora", "Emil"],
+          "TagsList": ["People/Anna", "People/Ben", "People/Carla", "People/Dora", "People/Emil", "People/Familie/Fritz",
+                       "Natur/Wiese"],
+          "Subject": ["Anna", "Ben", "Carla", "Dora", "Emil", "Fritz", "Wiese"]}
+check("6 Personen (eine ohne Rahmen, verschachtelt) + Sach-Tag -> nur 'Wiese'",
+      ft.extrahiere_vorhandene_tags(gruppe, nur_sach_tags=True) == ["Wiese"], ft.extrahiere_vorhandene_tags(gruppe, nur_sach_tags=True))
+check("personennamen_von kennt alle 6", ft.personennamen_von(gruppe) == {"anna", "ben", "carla", "dora", "emil", "fritz"},
+      ft.personennamen_von(gruppe))
+check("oberster Tag 'Personen' ohne Namen bleibt Sach-Tag", ft.hat_sach_tags_oder_beschreibung({"TagsList": ["Personen"]}))
+_vorlage = ft.VORHANDENE_TAGS_ALS_VORLAGE; ft.VORHANDENE_TAGS_ALS_VORLAGE = True
+vok = ft.sammle_vokabular_aus_bestand({"a.jpg": ohne_rahmen, "b.jpg": {"TagsList": ["Tiere/Hund"]}})
+ft.VORHANDENE_TAGS_ALS_VORLAGE = _vorlage
+check("Vorlage-Liste ohne Personen ohne Gesichtsrahmen", vok == ["Hund"], vok)
+check("digiKam-Hierarchie ohne Personen", set(ft.sammle_hierarchie({"a.jpg": ohne_rahmen, "b.jpg": {"TagsList": ["Tiere/Hund"]}}))
+      == {"hund"}, ft.sammle_hierarchie({"a.jpg": ohne_rahmen}))
+
 print("4) Ortsnamen ohne Synonyme")
 vm = {"österreich": "Österreich"}
 o = ft.ort_tags({"ort": "Rad", "bundesland": "Oberösterreich", "land": "österreich"}, vm)
@@ -153,6 +176,30 @@ z, _ = neuer_lauf({"RegionName": ["Anna"], "TagsList": ["People/Anna"]}, ["Hund"
 check("Bild nur mit Gesicht wird NICHT übersprungen", z["Status"] == "Aktualisiert", z["Status"])
 z, _ = neuer_lauf({"Subject": ["Hund"], "Keywords": ["Hund"]}, ["Katze"])
 check("Bild mit Sach-Tag wird übersprungen", z["Status"].startswith("Übersprungen"), z["Status"])
+
+print("9) Allgemeiner Begriff ersetzt einen alten, genaueren KI-Tag (Schritt 45, Fall aus echtem Lauf)")
+ft.BEREITS_GETAGGTE_UEBERSPRINGEN = False
+ft.OBERBEGRIFFE_WEGLASSEN = True
+meta = {"Subject": ["Großglockner"], "Keywords": ["Großglockner"]}
+neuer_lauf(meta, ["Berg", "Auto"])
+check("Lauf 1: KI-Tag 'Auto' geschrieben", "Auto" in meta["Subject"], meta["Subject"])
+z, _ = neuer_lauf(meta, ["Berg", "Schnee", "Fahrzeug"])
+check("Lauf 2: alter KI-Tag 'Auto' weg, 'Fahrzeug' bleibt (vorher: beide weg)",
+      "Fahrzeug" in meta["Subject"] and "Auto" not in meta["Subject"], (meta["Subject"], z["Hinweis"]))
+z, _ = neuer_lauf(meta, ["Berg", "Auto", "Fahrzeug"])
+check("Lauf 3: KI nennt beide -> genauerer bleibt, 'Fahrzeug' weggelassen",
+      "Auto" in meta["Subject"] and "Fahrzeug" not in meta["Subject"], meta["Subject"])
+meta = {"Subject": ["Lkw"], "Keywords": ["Lkw"]}
+z, _ = neuer_lauf(meta, ["Fahrzeug", "Straße"])
+check("Eigener genauer Tag bleibt Grund zum Weglassen", "Fahrzeug" not in meta["Subject"] and "Lkw" in meta["Subject"],
+      meta["Subject"])
+meta = {"Subject": ["Auto"], "Keywords": ["Auto"], "TagsList": ["Verkehr/Auto"]}
+kx_prot = ft.lade_ki_protokoll(pp2)
+kx_prot["img.jpg"] = {"subject": ["Auto"], "tagslist": [], "status": "done"}   # alter KI-Tag, aber auch eigener digiKam-Tag
+ft.kompaktiere_ki_protokoll(kx_prot, pp2)
+z, _ = neuer_lauf(meta, ["Fahrzeug", "Straße"])
+check("Alter KI-Tag, der auch eigener digiKam-Tag ist, bleibt und zählt", "Auto" in meta["Subject"]
+      and "Fahrzeug" not in meta["Subject"], meta["Subject"])
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

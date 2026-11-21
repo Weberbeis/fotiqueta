@@ -95,7 +95,7 @@ def _eintrag(sicherung, original, lauf=ALTE_SICHERUNG, ki=None):
     if original is None:
         status = STATUS_UNBEKANNT
     else:
-        status = STATUS_DA if os.path.isfile(original) else STATUS_FEHLT
+        status = STATUS_DA if os.path.isfile(_lp(original)) else STATUS_FEHLT
     return {"sicherung": sicherung, "original": original, "groesse": groesse, "zeit": zeit, "status": status,
             "lauf": lauf, "ki": ki}
 
@@ -198,7 +198,7 @@ def laeufe(sicherungs_ordner, bild_ordner=None, nur_bilderordner=True):
                 groesse += os.path.getsize(_lp(os.path.join(ordner, b["sicherung"])))
             except OSError:
                 pass
-        fehlen = sum(1 for b in bilder if not os.path.isfile(b["original"]))
+        fehlen = sum(1 for b in bilder if not os.path.isfile(_lp(b["original"])))
         ergebnis.append({"id": kopf["id"], "ordner": ordner, "kopf": kopf, "bilder": bilder,
                          "anzahl": len(bilder), "groesse": groesse, "fehlen": fehlen,
                          "zurueckgenommen": kopf.get("zurueckgenommen"),
@@ -366,12 +366,13 @@ def _setze_ki_protokoll(aenderungen):
                 with open(tmp, "w", encoding="utf-8") as f:
                     json.dump(daten, f, ensure_ascii=False, indent=1)
                 os.replace(tmp, p)
-                geaendert += anzahl
+                # Das Journal MUSS weg (Schritt 43): Es enthält den Stand NACH dem Lauf und hat beim Laden Vorrang
+                # vor der JSON-Datei - bliebe es liegen, käme beim nächsten Start der alte Stand zurück. Scheitert
+                # das Löschen, gilt die Anpassung als fehlgeschlagen (neuer Versuch bzw. Fehlermeldung); ein
+                # späterer Versuch liest JSON + Journal erneut und setzt den gewünschten Stand wieder darüber.
                 if os.path.isfile(p + ".journal"):
-                    try:
-                        os.remove(p + ".journal")  # ist jetzt im Protokoll enthalten
-                    except OSError:
-                        pass                       # harmlos: das Journal enthält nur Einträge, die schon drin sind
+                    os.remove(p + ".journal")
+                geaendert += anzahl
                 break
             except ValueError as e:                # Protokoll unlesbar - ein neuer Versuch hilft nicht
                 print(f"[Fehler] KI-Protokoll {p} konnte nicht angepasst werden ({e}).")
@@ -432,7 +433,7 @@ def wiederherstellen(eintraege, leise=False):
             print(f"[{nr}/{gesamt}] [Übersprungen] {s}: Original unbekannt")
             fehler += 1
             continue
-        if not os.path.isdir(os.path.dirname(o)):
+        if not os.path.isdir(_lp(os.path.dirname(o))):
             print(f"[{nr}/{gesamt}] [Fehler] {o}: Ordner existiert nicht mehr")
             fehler += 1
             continue
@@ -490,17 +491,20 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
             gesamt_fehler += 1
             continue
         print(f"Lauf {lauf_zeit_text(lauf_id)} ({len(bilder)} Fotos) wird zurückgenommen ...")
-        eintraege = []
+        eintraege, fehlend = [], 0
         for b in bilder:
-            if not os.path.isfile(b["original"]):
+            if not os.path.isfile(_lp(b["original"])):
                 print(f"   [Übersprungen] {b['original']}: Foto nicht mehr an diesem Ort")
-                gesamt_fehler += 1
+                fehlend += 1
                 continue
             eintraege.append({"original": b["original"], "sicherung": os.path.join(ordner, b["sicherung"]), "ki": b})
         ok, fehler = wiederherstellen(eintraege, leise=True)
+        fehler += fehlend                         # Schritt 43: übersprungene Fotos zählen für die Markierung mit
         gesamt_ok += ok
         gesamt_fehler += fehler
         print(f"   {ok} Foto(s) zurückgesetzt" + (f", {fehler} Fehler" if fehler else ""))
+        # Nur vollständig zurückgenommene Läufe markieren - sonst gälten übersprungene Fotos als zurückgesetzt
+        # und ältere Läufe derselben Fotos würden freigegeben.
         if not fehler:
             markiere_zurueckgenommen(ordner)
             zurueck += 1

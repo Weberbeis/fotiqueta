@@ -1,12 +1,14 @@
 """
-Foto_tagger V26.11.20 - ALLE Tests in EINER Datei (fuer Upload-Grenzen, z. B. max. 10 Dateien bei Gemini).
+Foto_tagger - ALLE Tests in EINER Datei (fuer Upload-Grenzen, z. B. max. 10 Dateien bei Gemini).
+Stand: Foto_tagger V26.11.21 (Version steht in Foto_tagger_kern.py, VERSION).
 
 Aufruf (Foto_tagger_kern.py liegt im selben Ordner):
     python Foto_tagger_Tests_komplett.py
 oder mit anderem Skript:
     python Foto_tagger_Tests_komplett.py C:\\Pfad\\zu\\Foto_tagger_kern.py
 
-Die Datei enthaelt die 13 Testdateien des Ordners "tests" unveraendert als Text (unten lesbar). Beim Start
+Die Datei enthaelt alle Dateien des Ordners "tests" (alle_tests.py und 19 Testdateien, siehe DATEIEN unten)
+unveraendert als Text. Beim Start
 werden sie in einen temporaeren Ordner geschrieben und mit alle_tests.py ausgefuehrt - Ergebnis wie beim Ordner.
 Keine echten Fotos werden veraendert; LM Studio wird nicht gebraucht. Der Integrationstest nutzt ein echtes
 ExifTool, falls vorhanden (sonst "uebersprungen").
@@ -464,6 +466,29 @@ check("Sach-Tags ohne Person", ft.extrahiere_vorhandene_tags(mit_sach, nur_sach_
 check("nur Beschreibung -> getaggt", ft.hat_sach_tags_oder_beschreibung({"Description": "Ein Hund"}))
 check("Anzeige-Variante enthält weiter Personen", "Anna" in ft.extrahiere_vorhandene_tags(mit_sach))
 
+print("3b) Personen ohne Gesichtsrahmen (nur People/... in TagsList) und viele Personen pro Bild (Schritt 44)")
+ohne_rahmen = {"TagsList": ["People/Erika Musterfrau", "Personen/Max Muster", "person/Kim"],
+               "Subject": ["Erika Musterfrau", "Max Muster", "Kim"]}
+check("Personen nur unter People/Personen/Person -> nicht getaggt", not ft.hat_sach_tags_oder_beschreibung(ohne_rahmen),
+      ft.extrahiere_vorhandene_tags(ohne_rahmen, nur_sach_tags=True))
+lr = {"HierarchicalSubject": ["People|Lena"], "Subject": ["Lena"]}
+check("Lightroom-Personenzweig People|... -> nicht getaggt", not ft.hat_sach_tags_oder_beschreibung(lr))
+gruppe = {"RegionName": ["Anna", "Ben", "Carla", "Dora", "Emil"], "PersonInImage": ["Anna", "Ben", "Carla", "Dora", "Emil"],
+          "TagsList": ["People/Anna", "People/Ben", "People/Carla", "People/Dora", "People/Emil", "People/Familie/Fritz",
+                       "Natur/Wiese"],
+          "Subject": ["Anna", "Ben", "Carla", "Dora", "Emil", "Fritz", "Wiese"]}
+check("6 Personen (eine ohne Rahmen, verschachtelt) + Sach-Tag -> nur 'Wiese'",
+      ft.extrahiere_vorhandene_tags(gruppe, nur_sach_tags=True) == ["Wiese"], ft.extrahiere_vorhandene_tags(gruppe, nur_sach_tags=True))
+check("personennamen_von kennt alle 6", ft.personennamen_von(gruppe) == {"anna", "ben", "carla", "dora", "emil", "fritz"},
+      ft.personennamen_von(gruppe))
+check("oberster Tag 'Personen' ohne Namen bleibt Sach-Tag", ft.hat_sach_tags_oder_beschreibung({"TagsList": ["Personen"]}))
+_vorlage = ft.VORHANDENE_TAGS_ALS_VORLAGE; ft.VORHANDENE_TAGS_ALS_VORLAGE = True
+vok = ft.sammle_vokabular_aus_bestand({"a.jpg": ohne_rahmen, "b.jpg": {"TagsList": ["Tiere/Hund"]}})
+ft.VORHANDENE_TAGS_ALS_VORLAGE = _vorlage
+check("Vorlage-Liste ohne Personen ohne Gesichtsrahmen", vok == ["Hund"], vok)
+check("digiKam-Hierarchie ohne Personen", set(ft.sammle_hierarchie({"a.jpg": ohne_rahmen, "b.jpg": {"TagsList": ["Tiere/Hund"]}}))
+      == {"hund"}, ft.sammle_hierarchie({"a.jpg": ohne_rahmen}))
+
 print("4) Ortsnamen ohne Synonyme")
 vm = {"österreich": "Österreich"}
 o = ft.ort_tags({"ort": "Rad", "bundesland": "Oberösterreich", "land": "österreich"}, vm)
@@ -559,6 +584,30 @@ z, _ = neuer_lauf({"RegionName": ["Anna"], "TagsList": ["People/Anna"]}, ["Hund"
 check("Bild nur mit Gesicht wird NICHT übersprungen", z["Status"] == "Aktualisiert", z["Status"])
 z, _ = neuer_lauf({"Subject": ["Hund"], "Keywords": ["Hund"]}, ["Katze"])
 check("Bild mit Sach-Tag wird übersprungen", z["Status"].startswith("Übersprungen"), z["Status"])
+
+print("9) Allgemeiner Begriff ersetzt einen alten, genaueren KI-Tag (Schritt 45, Fall aus echtem Lauf)")
+ft.BEREITS_GETAGGTE_UEBERSPRINGEN = False
+ft.OBERBEGRIFFE_WEGLASSEN = True
+meta = {"Subject": ["Großglockner"], "Keywords": ["Großglockner"]}
+neuer_lauf(meta, ["Berg", "Auto"])
+check("Lauf 1: KI-Tag 'Auto' geschrieben", "Auto" in meta["Subject"], meta["Subject"])
+z, _ = neuer_lauf(meta, ["Berg", "Schnee", "Fahrzeug"])
+check("Lauf 2: alter KI-Tag 'Auto' weg, 'Fahrzeug' bleibt (vorher: beide weg)",
+      "Fahrzeug" in meta["Subject"] and "Auto" not in meta["Subject"], (meta["Subject"], z["Hinweis"]))
+z, _ = neuer_lauf(meta, ["Berg", "Auto", "Fahrzeug"])
+check("Lauf 3: KI nennt beide -> genauerer bleibt, 'Fahrzeug' weggelassen",
+      "Auto" in meta["Subject"] and "Fahrzeug" not in meta["Subject"], meta["Subject"])
+meta = {"Subject": ["Lkw"], "Keywords": ["Lkw"]}
+z, _ = neuer_lauf(meta, ["Fahrzeug", "Straße"])
+check("Eigener genauer Tag bleibt Grund zum Weglassen", "Fahrzeug" not in meta["Subject"] and "Lkw" in meta["Subject"],
+      meta["Subject"])
+meta = {"Subject": ["Auto"], "Keywords": ["Auto"], "TagsList": ["Verkehr/Auto"]}
+kx_prot = ft.lade_ki_protokoll(pp2)
+kx_prot["img.jpg"] = {"subject": ["Auto"], "tagslist": [], "status": "done"}   # alter KI-Tag, aber auch eigener digiKam-Tag
+ft.kompaktiere_ki_protokoll(kx_prot, pp2)
+z, _ = neuer_lauf(meta, ["Fahrzeug", "Straße"])
+check("Alter KI-Tag, der auch eigener digiKam-Tag ist, bleibt und zählt", "Auto" in meta["Subject"]
+      and "Fahrzeug" not in meta["Subject"], meta["Subject"])
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
@@ -1936,7 +1985,11 @@ check("Vergleichsübersicht zeigt 'Übersprungen'", u[0]["modell-a | Tags"].star
 print("C) Sperrdatei nicht anlegbar")
 tmp, bilder = ordner(1)
 out = lauf(tmp, bilder, lambda *a: ("x", ["Igel", "Laub", "Garten"]), sperr_datei=tempfile.mkdtemp())   # Ordner statt Datei
-check("Hinweis statt Absturz, Lauf geht weiter", "Doppelstart-Schutz nicht möglich" in out and len(geschrieben) == 1, out[-200:])
+check("Schreibender Lauf ohne Doppelstart-Schutz: klarer Abbruch, nichts geschrieben (Schritt 43)",
+      "Doppelstart-Schutz konnte nicht eingerichtet werden" in out and len(geschrieben) == 0, out[-300:])
+out = lauf(tmp, bilder, lambda *a: ("x", ["Igel", "Laub", "Garten"]), vergleich=True, sperr_datei=tempfile.mkdtemp())
+check("Vergleichsmodus (schreibt keine Fotos) läuft ohne Sperre weiter",
+      "Doppelstart-Schutz" not in out and "[Vergleich]" in out and len(geschrieben) == 0, out[-300:])
 check("Keine falsche Meldung 'läuft bereits'", "läuft auf diesem PC bereits" not in out)
 
 print("D) KI-Antwort mit Text und Klammern vor dem JSON")
@@ -2112,6 +2165,9 @@ r = ft.bereinige_ki_tags(["FLUGZEUG", "TEILnehmer", "LKW", "USA", "Flughafen Ter
 check("FLUGZEUG/TEILnehmer normal, Abkürzungen bleiben", r == ["Flugzeug", "Teilnehmer", "LKW", "USA", "Flughafen Terminal"], r)
 r = ft.bereinige_ki_tags(["an哪er", "Strand", "Пляж", "Café", "Señor"], {})
 check("Fremde Schrift verworfen, Umlaute/Akzente bleiben", r == ["Strand", "Café", "Señor"], r)
+r = ft.bereinige_ki_tags(["„Sonnenuntergang“", "‚Hafen‘", "«Berg»", "“See”"], {})
+check("Typografische Anführungszeichen am Rand entfernt statt Tag verworfen (Schritt 42)",
+      r == ["Sonnenuntergang", "Hafen", "Berg", "See"], r)
 r = ft.bereinige_ki_tags(["SAMSUNG", "Dacia", "NOKIA", "xiaomi", "PHILIPS"], {})
 check("Marken normal geschrieben", r == ["Samsung", "Dacia", "Nokia", "Xiaomi", "Philips"], r)
 r = ft.bereinige_ki_tags(["IKEA", "Lego", "iphone", "bmw", "Coca Cola", "Macaw", "WHATSAPP"], {})
@@ -2243,7 +2299,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.21", gui.TITEL == "Foto_tagger V26.11.21")
+    check("Fenstertitel V26.11.22", gui.TITEL == "Foto_tagger V26.11.22")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     class W:
@@ -2769,6 +2825,122 @@ else:
     ft.PROMPT_REGELN = []
     ft.BIBLIOTHEK_ORDNER = ""
     ft.lade_bibliotheken("")
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v26_dateinamen_kollisionen.py
+# ====================================================================================================
+DATEIEN['test_v26_dateinamen_kollisionen.py'] = r'''# Teil des Testpakets fuer Foto_tagger. Start aller Tests: python tests\alle_tests.py
+# Schritt 42: Regeln und Namenskollisionen von dateinamen_bereinigen.py ohne Oberfläche - Windows-Sonderfälle
+# (Groß-/Kleinschreibung), Zählerreihen (_9/_10/_99/_100), Sonderzeichen, nie überschreiben, Rückgängig.
+import os as _os
+SKRIPT = _os.environ.get("FOTO_TAGGER_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Foto_tagger_kern.py")
+import sys, os, io, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+stumm = lambda: contextlib.redirect_stdout(io.StringIO())
+basis = tempfile.mkdtemp()
+db.PROTOKOLL_WURZEL = os.path.join(basis, "Protokolle")
+
+def ordner_mit(namen):
+    o = tempfile.mkdtemp(dir=basis)
+    for n in namen:
+        p = os.path.join(o, n)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("INHALT:" + n)                   # Inhalt verrät den ursprünglichen Namen
+    return o
+
+def plan(o):
+    zeilen, konflikte = db.plane(o)
+    return {z["Alt"]: z["Neu"] for z in zeilen}, zeilen, konflikte
+
+print("1) Regeln für einen Namen")
+for alt, neu, text in [
+        ("IMG_1234 (1) (1)", "IMG_1234", "mehrere Zähler entfernt"),
+        ("Foto (Kopie)", "Foto_(Kopie)", "Klammer mit Text bleibt"),
+        ("Urlaub   001", "Urlaub_001", "mehrere Leerzeichen -> ein _"),
+        ("IMG__0815", "IMG_0815", "doppelte _ -> ein _"),
+        ("_Foto_", "Foto", "_ am Rand entfällt"),
+        ("IMG_20200218_170855 1", "IMG_20200218_170855_1", "Datum/Uhrzeit bleiben"),
+        ("Grüße aus Wörthersee", "Grüße_aus_Wörthersee", "Umlaute und ß bleiben"),
+        ("Anna & Max, 2020", "Anna_&_Max,_2020", "& und Komma bleiben"),
+        ("2020.07.04 Hochzeit", "2020.07.04_Hochzeit", "Punkte im Namen bleiben"),
+        ("(1)", "(1)", "nichts übrig -> alter Name bleibt")]:
+    check(f"{text}: '{alt}' -> '{neu}'", db.neuer_basisname(alt)[0] == neu, db.neuer_basisname(alt))
+
+print("2) Was nicht angefasst wird")
+o = ordner_mit(["Bericht (1).pdf", "Notiz 1.txt", "Unter Ordner (1)/Bild 1.JPG", "ok.jpg"])
+p, _, _ = plan(o)
+check("PDF und Text bleiben", "Bericht (1).pdf" not in p and "Notiz 1.txt" not in p, p)
+check("Ordnername bleibt, Bild darin wird bereinigt, Endung .JPG bleibt", p == {"Bild 1.JPG": "Bild_1.JPG"}, p)
+
+print("3) Groß-/Kleinschreibung (Windows unterscheidet sie bei Namen nicht)")
+o = ordner_mit(["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg"])
+p, _, _ = plan(o)
+check("'FOTO (2).JPG' kollidiert mit 'foto.jpg' -> 'FOTO_1.JPG'", p.get("FOTO (2).JPG") == "FOTO_1.JPG", p)
+check("'Foto (1).jpg' kollidiert mit foto.jpg und FOTO_1.JPG -> 'Foto_2.jpg'", p.get("Foto (1).jpg") == "Foto_2.jpg", p)
+check("Kein Ziel doppelt (ohne Groß-/Kleinschreibung)",
+      len({n.lower() for n in p.values()}) == len(p), p)
+
+print("4) Zählerreihen")
+o = ordner_mit(["Bild_9.jpg", "Bild_10.jpg", "Bild_9 (1).jpg", "Serie_99.jpg", "Serie_100.jpg", "Serie_99 (1).jpg",
+                "Jahr_2019.jpg", "Jahr_2019 (1).jpg"])
+p, _, _ = plan(o)
+check("Bild_9 belegt, Bild_10 belegt -> Bild_11", p.get("Bild_9 (1).jpg") == "Bild_11.jpg", p)
+check("Serie_99 belegt, Serie_100 belegt -> Serie_101", p.get("Serie_99 (1).jpg") == "Serie_101.jpg", p)
+check("Jahreszahl ist kein Zähler: Jahr_2019 belegt -> Jahr_2019_1", p.get("Jahr_2019 (1).jpg") == "Jahr_2019_1.jpg", p)
+
+print("5) Mehrere Dateien wollen denselben Namen")
+o = ordner_mit(["Foto (1).jpg", "Foto (2).jpg", "Foto (3).jpg"])
+p, zeilen, _ = plan(o)
+check("Erste bekommt 'Foto.jpg', die anderen werden hochgezählt",
+      sorted(p.values()) == ["Foto.jpg", "Foto_1.jpg", "Foto_2.jpg"], p)
+o2 = ordner_mit(["Doppelt.jpg"])
+with open(os.path.join(o2, "Doppelt (1).jpg"), "w", encoding="utf-8") as f:
+    f.write("INHALT:Doppelt.jpg")                    # bytegleich mit Doppelt.jpg
+_, z2, _ = plan(o2)
+check("Bytegleiches Duplikat wird im Plan gekennzeichnet", z2 and z2[0]["Duplikat"].startswith("identisch"), z2)
+
+print("6) Sync-Konfliktkopien werden nicht umbenannt")
+o = ordner_mit(["Foto.jpg", "Foto (# Name clash 2024-05-01 #).jpg"])
+p, _, konflikte = plan(o)
+check("Konfliktkopie nicht im Plan, aber aufgelistet", not p and len(konflikte) == 1, (p, konflikte))
+
+print("7) Umbenennen und Rückgängig: nie überschreiben, alles zurück")
+namen = ["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg", "Bild_9.jpg", "Bild_10.jpg", "Bild_9 (1).jpg", "a b/c d (1).png"]
+o = ordner_mit(namen)
+def bestand(o):
+    erg = {}
+    for w, _, ns in os.walk(o):
+        for n in ns:
+            with open(os.path.join(w, n), encoding="utf-8") as f:
+                erg[os.path.relpath(os.path.join(w, n), o)] = f.read()
+    return erg
+vorher = bestand(o)
+with stumm():
+    db.erstelle_plan(o)
+    db.los(o)
+nachher = bestand(o)
+check("Gleich viele Dateien wie vorher - nichts überschrieben", len(nachher) == len(vorher), (vorher, nachher))
+check("Jeder Inhalt ist noch genau einmal da", sorted(nachher.values()) == sorted(vorher.values()))
+check("Ordner 'a b' bleibt, Datei darin bereinigt", os.path.isfile(os.path.join(o, "a b", "c_d.png")), nachher)
+with stumm():
+    db.zurueck(o)
+check("Rückgängig: alle alten Namen und Inhalte zurück", bestand(o) == vorher, bestand(o))
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
@@ -3479,6 +3651,129 @@ print("6) Schreibfehler: Lauf-Sicherung wird nicht mehr verworfen")
 quelle = inspect.getsource(ft.verarbeite_bild)
 schreib_teil = quelle.split("schreibe_metadaten(", 1)[1].split("endgueltiger_eintrag(", 1)[0]
 check("Nach Schreibfehler kein verwirf_lauf_sicherung", "verwirf_lauf_sicherung" not in schreib_teil)
+
+print("7) Schritt 43: Journal beim Zurücksetzen des KI-Protokolls")
+pj = os.path.join(tmp, "Journal", fb.KI_PROTOKOLL); os.makedirs(os.path.dirname(pj))
+def protokoll_mit_journal():
+    json.dump({"x": {"s": "ALT"}}, open(pj, "w", encoding="utf-8"))
+    with open(pj + ".journal", "w", encoding="utf-8") as f:
+        f.write(json.dumps({"k": "x", "e": {"s": "NEU"}}) + "\n")      # Stand NACH dem Lauf
+protokoll_mit_journal()
+check("Vorher: Journal hat Vorrang (NEU)", fb._lade_protokoll(pj)["x"]["s"] == "NEU")
+echt_remove = fb.os.remove
+def remove_gesperrt(p):
+    if p == pj + ".journal":
+        raise PermissionError("Journal gesperrt")
+    return echt_remove(p)
+fb.os.remove = remove_gesperrt
+with stumm() as aus:
+    r = fb._setze_ki_protokoll([(pj, "x", {"s": "ZURUECK"})])
+fb.os.remove = echt_remove
+check("Journal nicht löschbar: als Fehler gemeldet statt still übergangen", r == (0, [pj]), (r, aus.getvalue()))
+with stumm():
+    r = fb._setze_ki_protokoll([(pj, "x", {"s": "ZURUECK"})])
+check("Erneuter Versuch: Journal weg, gewünschter Stand bleibt auch beim nächsten Laden",
+      r == (1, []) and not os.path.exists(pj + ".journal") and fb._lade_protokoll(pj)["x"]["s"] == "ZURUECK",
+      (r, fb._lade_protokoll(pj)))
+# ganzer Lauf: bei gesperrtem Journal NICHT als zurückgenommen markiert
+bj = os.path.join(tmp, "JournalLauf"); sj = os.path.join(tmp, "JournalSicherung"); os.makedirs(bj)
+fj = os.path.join(bj, "j.jpg"); open(fj, "wb").write(b"ORIG")
+pjl = os.path.join(bj, fb.KI_PROTOKOLL); json.dump({}, open(pjl, "w", encoding="utf-8"))
+ft.BILD_ORDNER = bj; ft.SICHERUNG_ORDNER = sj; ft.SICHERUNG_ERSTELLEN = True
+ft.starte_lauf_sicherung("test-modell"); ft.sichere_fuer_lauf(fj, None, pjl, "j.jpg")
+open(fj, "ab").write(b"+KI")
+with open(pjl + ".journal", "w", encoding="utf-8") as f:
+    f.write(json.dumps({"k": "j.jpg", "e": {"subject": ["KI"], "status": "done"}}) + "\n")
+lid = ft.LAUF["id"]; ft.beende_lauf_sicherung()
+def remove_lauf(p):
+    if p == pjl + ".journal":
+        raise PermissionError("Journal gesperrt")
+    return echt_remove(p)
+fb.os.remove = remove_lauf
+with stumm():
+    r = fb.laeufe_zuruecknehmen(sj, [lid])
+fb.os.remove = echt_remove
+check("Lauf mit gesperrtem Journal: Fehler, NICHT als zurückgenommen markiert",
+      r[1] >= 1 and not fb.alle_laeufe(sj)[0][0].get("zurueckgenommen"), r)
+with stumm():
+    r = fb.laeufe_zuruecknehmen(sj, [lid])
+check("Zweiter Versuch: zurückgenommen, KI-Eintrag weg - auch nach erneutem Laden",
+      r == (1, 0, 1) and "j.jpg" not in fb._lade_protokoll(pjl) and open(fj, "rb").read() == b"ORIG", r)
+
+print("8) Schritt 43: Fotos mit Pfad über 260 Zeichen zurücknehmen")
+if os.name == "nt":
+    tief = os.path.join(tmp, "Lang", *(["Ordner_mit_einem_recht_langen_Namen_" + str(i) for i in range(7)]))
+    lang_foto = os.path.join(tief, "Urlaubsfoto_mit_langem_Namen.jpg")
+    check("Testpfad ist länger als 260 Zeichen", len(lang_foto) > 260, len(lang_foto))
+    os.makedirs(ft.lang_pfad(tief), exist_ok=True)
+    with open(ft.lang_pfad(lang_foto), "wb") as f:
+        f.write(b"ORIGINAL-LANG")
+    sl = os.path.join(tmp, "LangSicherung"); ft.BILD_ORDNER = os.path.join(tmp, "Lang"); ft.SICHERUNG_ORDNER = sl; ft.SICHERUNG_ERSTELLEN = True
+    ft.starte_lauf_sicherung("test-modell"); ft.sichere_fuer_lauf(lang_foto, None, os.path.join(tmp, "Lang", fb.KI_PROTOKOLL), "x.jpg")
+    with open(ft.lang_pfad(lang_foto), "ab") as f:
+        f.write(b"+KI")
+    lid = ft.LAUF["id"]; ft.beende_lauf_sicherung()
+    uebersicht = fb.laeufe(sl, None, nur_bilderordner=False)
+    check("Übersicht: Foto mit Langpfad gilt nicht als fehlend", uebersicht and uebersicht[0]["fehlen"] == 0, uebersicht)
+    with stumm() as aus:
+        r = fb.laeufe_zuruecknehmen(sl, [lid])
+    with open(ft.lang_pfad(lang_foto), "rb") as f:
+        inhalt = f.read()
+    check("Langpfad-Foto zurückgesetzt (Byte für Byte)", r == (1, 0, 1) and inhalt == b"ORIGINAL-LANG", (r, inhalt, aus.getvalue()[-300:]))
+    eintrag = [e for e in fb.liste(sl, None, nur_bilderordner=False) if e["original"] == os.path.abspath(lang_foto)]
+    check("Einzelne Fotos: Status 'Original vorhanden' auch bei Langpfad", eintrag and eintrag[0]["status"] == fb.STATUS_DA, eintrag)
+else:
+    print("   (übersprungen: nur unter Windows)")
+
+print("8b) Schritt 43: Lauf mit fehlendem Foto wird nicht als zurückgenommen markiert")
+bf = os.path.join(tmp, "Fehlend"); sf = os.path.join(tmp, "FehlendSicherung"); os.makedirs(bf)
+f1, f2 = os.path.join(bf, "da.jpg"), os.path.join(bf, "weg.jpg")
+for p_ in (f1, f2):
+    open(p_, "wb").write(b"ORIG")
+ft.BILD_ORDNER = bf; ft.SICHERUNG_ORDNER = sf; ft.SICHERUNG_ERSTELLEN = True
+ft.starte_lauf_sicherung("test-modell")
+for p_ in (f1, f2):
+    ft.sichere_fuer_lauf(p_, None, os.path.join(bf, fb.KI_PROTOKOLL), os.path.basename(p_))
+    open(p_, "ab").write(b"+KI")
+lid = ft.LAUF["id"]; ft.beende_lauf_sicherung()
+os.remove(f2)                                       # Foto inzwischen gelöscht/verschoben
+with stumm():
+    r = fb.laeufe_zuruecknehmen(sf, [lid])
+check("Vorhandenes Foto zurückgesetzt, fehlendes als Fehler", open(f1, "rb").read() == b"ORIG" and r[:2] == (1, 1), r)
+check("Lauf NICHT als zurückgenommen markiert (vorher: doch markiert)",
+      r[2] == 0 and not fb.alle_laeufe(sf)[0][0].get("zurueckgenommen"), r)
+
+print("9) Schritt 43: Dateinamen-Rückgängig, wenn der alte Name inzwischen belegt ist")
+import dateinamen_bereinigen as dnb
+dnb.PROTOKOLL_WURZEL = os.path.join(tmp, "DnProtokolle")
+dn = os.path.join(tmp, "Umbenennen"); os.makedirs(dn)
+open(os.path.join(dn, "a b.jpg"), "w").write("FOTO-A")
+pdn = os.path.join(dn, dnb.PROTOKOLL)
+json.dump({"a b.jpg": {"subject": ["Hund"]}}, open(pdn, "w", encoding="utf-8"))
+with stumm():
+    dnb.erstelle_plan(dn); dnb.los(dn)
+check("Umbenannt und Protokoll umgestellt", os.path.isfile(os.path.join(dn, "a_b.jpg"))
+      and list(json.load(open(pdn, encoding="utf-8"))) == ["a_b.jpg"])
+daten = json.load(open(pdn, encoding="utf-8")); daten["spaeter.jpg"] = {"subject": ["Katze"]}
+json.dump(daten, open(pdn, "w", encoding="utf-8"))               # späterer Tagging-Lauf
+open(os.path.join(dn, "a b.jpg"), "w").write("ANDERE-DATEI")      # alter Name jetzt von einer anderen Datei belegt
+with stumm() as aus:
+    dnb.zurueck(dn)
+prot = json.load(open(pdn, encoding="utf-8"))
+check("Belegter alter Name: Datei bleibt beim neuen Namen", open(os.path.join(dn, "a_b.jpg")).read() == "FOTO-A"
+      and open(os.path.join(dn, "a b.jpg")).read() == "ANDERE-DATEI", aus.getvalue())
+check("KI-Eintrag zeigt NICHT auf die fremde Datei, bleibt beim richtigen Foto",
+      "a b.jpg" not in prot and prot.get("a_b.jpg") == {"subject": ["Hund"]}, prot)
+check("Einträge späterer Läufe bleiben erhalten", prot.get("spaeter.jpg") == {"subject": ["Katze"]}, prot)
+check("Rückgängig-Protokoll bleibt für einen späteren Versuch", dnb.letztes_log(dn) is not None)
+os.remove(os.path.join(dn, "a b.jpg"))
+with stumm():
+    dnb.zurueck(dn)
+prot = json.load(open(pdn, encoding="utf-8"))
+check("Nach dem Freimachen: zurückbenannt, Eintrag mitgezogen, späterer Eintrag bleibt",
+      open(os.path.join(dn, "a b.jpg")).read() == "FOTO-A" and prot.get("a b.jpg") == {"subject": ["Hund"]}
+      and "a_b.jpg" not in prot and "spaeter.jpg" in prot, prot)
+check("Danach nichts mehr zurückzunehmen", dnb.letztes_log(dn) is None)
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

@@ -1,0 +1,111 @@
+# Teil des Testpakets fuer Foto_tagger. Start aller Tests: python tests\alle_tests.py
+# Schritt 42: Regeln und Namenskollisionen von dateinamen_bereinigen.py ohne Oberfläche - Windows-Sonderfälle
+# (Groß-/Kleinschreibung), Zählerreihen (_9/_10/_99/_100), Sonderzeichen, nie überschreiben, Rückgängig.
+import os as _os
+SKRIPT = _os.environ.get("FOTO_TAGGER_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Foto_tagger_kern.py")
+import sys, os, io, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+stumm = lambda: contextlib.redirect_stdout(io.StringIO())
+basis = tempfile.mkdtemp()
+db.PROTOKOLL_WURZEL = os.path.join(basis, "Protokolle")
+
+def ordner_mit(namen):
+    o = tempfile.mkdtemp(dir=basis)
+    for n in namen:
+        p = os.path.join(o, n)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write("INHALT:" + n)                   # Inhalt verrät den ursprünglichen Namen
+    return o
+
+def plan(o):
+    zeilen, konflikte = db.plane(o)
+    return {z["Alt"]: z["Neu"] for z in zeilen}, zeilen, konflikte
+
+print("1) Regeln für einen Namen")
+for alt, neu, text in [
+        ("IMG_1234 (1) (1)", "IMG_1234", "mehrere Zähler entfernt"),
+        ("Foto (Kopie)", "Foto_(Kopie)", "Klammer mit Text bleibt"),
+        ("Urlaub   001", "Urlaub_001", "mehrere Leerzeichen -> ein _"),
+        ("IMG__0815", "IMG_0815", "doppelte _ -> ein _"),
+        ("_Foto_", "Foto", "_ am Rand entfällt"),
+        ("IMG_20200218_170855 1", "IMG_20200218_170855_1", "Datum/Uhrzeit bleiben"),
+        ("Grüße aus Wörthersee", "Grüße_aus_Wörthersee", "Umlaute und ß bleiben"),
+        ("Anna & Max, 2020", "Anna_&_Max,_2020", "& und Komma bleiben"),
+        ("2020.07.04 Hochzeit", "2020.07.04_Hochzeit", "Punkte im Namen bleiben"),
+        ("(1)", "(1)", "nichts übrig -> alter Name bleibt")]:
+    check(f"{text}: '{alt}' -> '{neu}'", db.neuer_basisname(alt)[0] == neu, db.neuer_basisname(alt))
+
+print("2) Was nicht angefasst wird")
+o = ordner_mit(["Bericht (1).pdf", "Notiz 1.txt", "Unter Ordner (1)/Bild 1.JPG", "ok.jpg"])
+p, _, _ = plan(o)
+check("PDF und Text bleiben", "Bericht (1).pdf" not in p and "Notiz 1.txt" not in p, p)
+check("Ordnername bleibt, Bild darin wird bereinigt, Endung .JPG bleibt", p == {"Bild 1.JPG": "Bild_1.JPG"}, p)
+
+print("3) Groß-/Kleinschreibung (Windows unterscheidet sie bei Namen nicht)")
+o = ordner_mit(["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg"])
+p, _, _ = plan(o)
+check("'FOTO (2).JPG' kollidiert mit 'foto.jpg' -> 'FOTO_1.JPG'", p.get("FOTO (2).JPG") == "FOTO_1.JPG", p)
+check("'Foto (1).jpg' kollidiert mit foto.jpg und FOTO_1.JPG -> 'Foto_2.jpg'", p.get("Foto (1).jpg") == "Foto_2.jpg", p)
+check("Kein Ziel doppelt (ohne Groß-/Kleinschreibung)",
+      len({n.lower() for n in p.values()}) == len(p), p)
+
+print("4) Zählerreihen")
+o = ordner_mit(["Bild_9.jpg", "Bild_10.jpg", "Bild_9 (1).jpg", "Serie_99.jpg", "Serie_100.jpg", "Serie_99 (1).jpg",
+                "Jahr_2019.jpg", "Jahr_2019 (1).jpg"])
+p, _, _ = plan(o)
+check("Bild_9 belegt, Bild_10 belegt -> Bild_11", p.get("Bild_9 (1).jpg") == "Bild_11.jpg", p)
+check("Serie_99 belegt, Serie_100 belegt -> Serie_101", p.get("Serie_99 (1).jpg") == "Serie_101.jpg", p)
+check("Jahreszahl ist kein Zähler: Jahr_2019 belegt -> Jahr_2019_1", p.get("Jahr_2019 (1).jpg") == "Jahr_2019_1.jpg", p)
+
+print("5) Mehrere Dateien wollen denselben Namen")
+o = ordner_mit(["Foto (1).jpg", "Foto (2).jpg", "Foto (3).jpg"])
+p, zeilen, _ = plan(o)
+check("Erste bekommt 'Foto.jpg', die anderen werden hochgezählt",
+      sorted(p.values()) == ["Foto.jpg", "Foto_1.jpg", "Foto_2.jpg"], p)
+o2 = ordner_mit(["Doppelt.jpg"])
+with open(os.path.join(o2, "Doppelt (1).jpg"), "w", encoding="utf-8") as f:
+    f.write("INHALT:Doppelt.jpg")                    # bytegleich mit Doppelt.jpg
+_, z2, _ = plan(o2)
+check("Bytegleiches Duplikat wird im Plan gekennzeichnet", z2 and z2[0]["Duplikat"].startswith("identisch"), z2)
+
+print("6) Sync-Konfliktkopien werden nicht umbenannt")
+o = ordner_mit(["Foto.jpg", "Foto (# Name clash 2024-05-01 #).jpg"])
+p, _, konflikte = plan(o)
+check("Konfliktkopie nicht im Plan, aber aufgelistet", not p and len(konflikte) == 1, (p, konflikte))
+
+print("7) Umbenennen und Rückgängig: nie überschreiben, alles zurück")
+namen = ["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg", "Bild_9.jpg", "Bild_10.jpg", "Bild_9 (1).jpg", "a b/c d (1).png"]
+o = ordner_mit(namen)
+def bestand(o):
+    erg = {}
+    for w, _, ns in os.walk(o):
+        for n in ns:
+            with open(os.path.join(w, n), encoding="utf-8") as f:
+                erg[os.path.relpath(os.path.join(w, n), o)] = f.read()
+    return erg
+vorher = bestand(o)
+with stumm():
+    db.erstelle_plan(o)
+    db.los(o)
+nachher = bestand(o)
+check("Gleich viele Dateien wie vorher - nichts überschrieben", len(nachher) == len(vorher), (vorher, nachher))
+check("Jeder Inhalt ist noch genau einmal da", sorted(nachher.values()) == sorted(vorher.values()))
+check("Ordner 'a b' bleibt, Datei darin bereinigt", os.path.isfile(os.path.join(o, "a b", "c_d.png")), nachher)
+with stumm():
+    db.zurueck(o)
+check("Rückgängig: alle alten Namen und Inhalte zurück", bestand(o) == vorher, bestand(o))
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
