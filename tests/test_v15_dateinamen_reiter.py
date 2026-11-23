@@ -3,7 +3,7 @@
 import os as _os
 SKRIPT = _os.environ.get("FOTO_TAGGER_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Foto_tagger_kern.py")
-import sys, types, os, json, time, tempfile, importlib.util
+import sys, types, os, csv, json, time, tempfile, importlib.util
 
 for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
     try:
@@ -78,8 +78,9 @@ def namen():
     return sorted(os.listdir(os.path.join(ordner, "2020")))
 
 print("1) Reiter vorhanden")
-check("Reiter 'Dateinamen bereinigen' in der Liste", "Dateinamen bereinigen" in gui.REITER)
-check("Vier Knöpfe im Reiter", len(app.dateinamen_knoepfe) == 4)
+check("Reiter 'Ordner bereinigen' in der Liste", "Ordner bereinigen" in gui.REITER)
+check("Fünf Knöpfe im Reiter (mit 'Protokollordner öffnen')", len(app.dateinamen_knoepfe) == 5
+      and app.dateinamen_knoepfe[-1].cget("text") == "Protokollordner öffnen")
 # Ausgabefenster muss in der Startgröße sichtbar sein (größere Reiter hatten es aus dem Fenster gedrückt)
 fenster.deiconify(); fenster.update_idletasks()
 _ende = time.time() + 1.5
@@ -88,6 +89,13 @@ while time.time() < _ende:
 check("Ausgabefenster in Startgröße sichtbar (mind. 100 Pixel)", app.log.winfo_height() >= 100,
       f"{app.log.winfo_height()} px bei Fensterhöhe {fenster.winfo_height()}")
 fenster.withdraw()
+
+print("1b) Protokollordner öffnen (Schritt 57)")
+geoeffnet = []
+gui.oeffne = lambda p: geoeffnet.append(p)
+antworten.clear(); app.dateinamen_protokolle_oeffnen()
+check("Noch keine Protokolle: Hinweis, nichts geöffnet, nichts angelegt", not geoeffnet
+      and any("noch keine Protokolle" in a for a in antworten) and not os.path.exists(db.PROTOKOLL_WURZEL), antworten)
 
 print("2) Plan erstellen - ändert nichts")
 vorher = namen()
@@ -98,11 +106,19 @@ check("Meldung mit Ergebnis nach dem Plan", any("Plan erstellt: 3" in a for a in
 check("Sync-Konfliktkopie erwähnt", "Sync-Konfliktkopien" in log())
 check("Dateien unverändert", namen() == vorher, namen())
 check("Plan-Datei liegt im Protokoll-Ordner", os.path.isfile(db.plan_datei(ordner)))
+geoeffnet.clear(); app.dateinamen_protokolle_oeffnen()
+check("Protokollordner öffnen: Ordner dieses Bilderordners mit dem Plan", geoeffnet == [db.ablage(ordner)]
+      and os.path.isfile(os.path.join(geoeffnet[0], "Umbenennungsplan.csv")), geoeffnet)
+anderer = os.path.join(tmp, "Anderer"); os.makedirs(anderer)
+app.vars["BILD_ORDNER"].set(anderer); geoeffnet.clear(); antworten.clear(); app.dateinamen_protokolle_oeffnen()
+check("Anderer Ordner ohne Protokolle: gemeinsamer Ordner, kein leerer Unterordner angelegt",
+      geoeffnet == [db.PROTOKOLL_WURZEL] and not os.path.exists(db.ablage(anderer, anlegen=False)), (geoeffnet, antworten))
+app.vars["BILD_ORDNER"].set(ordner)
 
 print("3) Umbenennen (Rückfrage bestätigt)")
 antworten.clear()
 app.dateinamen_umbenennen(); warte()
-check("Rückfrage mit Anzahl gestellt", any("3 Bild-/Videodateien" in a for a in antworten), antworten)
+check("Rückfrage mit Anzahl gestellt", any("3 Datei(en)" in a for a in antworten), antworten)
 check("Umbenannt", namen() == sorted(["IMG_20200216_124109.jpg", "Urlaub_001.JPG", "IMG_20251004_175527_2.jpg",
                                        "IMG_20251004_175527_1.jpg", "IMG_Y (# Name clash 2026-01-13 abc #).jpg",
                                        "IMG_Y.jpg", "Rechnung (1).pdf"]), namen())
@@ -147,6 +163,94 @@ open(os.path.join(ordner, "2020", "sauber.jpg"), "w").write("x")
 antworten.clear()
 app.dateinamen_umbenennen(); warte()
 check("Meldung 'Nichts umzubenennen'", any("Nichts umzubenennen" in a for a in antworten), antworten)
+
+print("7) CSV-Berichte des Foto-Taggers bekommen ein '_' (Schritt 56)")
+b = os.path.join(ordner, "2020")
+for n in ("Tagging_Auswertung_2026-01-01_10-00-00.csv", "Tagging_Vergleich_2026-01-02_10-00-00_test.csv",
+          "Modellvergleich_Uebersicht.csv", "Modellvergleich_Uebersicht_2026-01-03_10-00-00.csv",
+          "Liste.csv", "Mein_Tagging_Auswertung_x.csv"):
+    open(os.path.join(b, n), "w").write(n)
+open(os.path.join(ordner, "Modellvergleich_Uebersicht.csv"), "w").write("alt")       # neue gibt es schon:
+open(os.path.join(ordner, "_Modellvergleich_Uebersicht.csv"), "w").write("neu")      # -> nicht umbenennen
+vorher = sorted(os.listdir(b))
+check("Häkchen im Reiter, Standard an", app.berichte_voranstellen.get() is True)
+app.berichte_voranstellen.set(False)
+antworten.clear(); app.dateinamen_umbenennen(); warte()
+check("Häkchen aus: Berichte bleiben", sorted(os.listdir(b)) == vorher and any("Nichts umzubenennen" in a for a in antworten),
+      (os.listdir(b), antworten))
+app.berichte_voranstellen.set(True)
+antworten.clear(); app.dateinamen_plan(); warte()
+check("Plan nennt die Berichte getrennt", "0 Bild-/Videodateien und 4 Bericht(e)" in log(), log()[-500:])
+check("Hinweis: Übersicht mit '_' gibt es schon", "_Modellvergleich_Uebersicht.csv“ gibt es schon" in log(), log()[-500:])
+antworten.clear(); app.dateinamen_umbenennen(); warte()
+check("Vier Berichte mit '_', andere CSV unverändert", sorted(os.listdir(b)) == sorted([
+    "_Tagging_Auswertung_2026-01-01_10-00-00.csv", "_Tagging_Vergleich_2026-01-02_10-00-00_test.csv",
+    "_Modellvergleich_Uebersicht.csv", "_Modellvergleich_Uebersicht_2026-01-03_10-00-00.csv",
+    "Liste.csv", "Mein_Tagging_Auswertung_x.csv", "sauber.jpg"]), sorted(os.listdir(b)))
+check("Bei Namensgleichheit nichts umbenannt", open(os.path.join(ordner, "Modellvergleich_Uebersicht.csv")).read() == "alt"
+      and open(os.path.join(ordner, "_Modellvergleich_Uebersicht.csv")).read() == "neu")
+check("Foto-Tagger liest alte und neue Auswertungen", len(ft.alte_auswertungen(ordner)) == 1
+      and ft.alte_auswertungen(ordner)[0].endswith("_Tagging_Auswertung_2026-01-01_10-00-00.csv"), ft.alte_auswertungen(ordner))
+antworten.clear(); app.dateinamen_rueckgaengig(); warte()
+check("Rückgängig stellt die alten Namen wieder her", sorted(os.listdir(b)) == vorher, sorted(os.listdir(b)))
+
+print("8) Alte Berichte aufräumen (Schritt 63; Papierkorb ersetzt - der Test verschiebt nichts in den echten)")
+check("Reiter heißt 'Ordner bereinigen', ganz rechts", gui.REITER[-1] == "Ordner bereinigen")
+bo = os.path.join(tmp, "Berichte"); u = os.path.join(bo, "Urlaub"); os.makedirs(u)
+def bericht(ordner, name, zeilen=()):
+    with open(os.path.join(ordner, name), "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["Status", "Vollstaendiger_Pfad", "Gesamte_Bereinigte_Tags"], delimiter=";")
+        w.writeheader(); w.writerows(zeilen)
+foto_alt = os.path.join(u, "alt.jpg"); open(foto_alt, "w").write("x")       # Foto ohne Protokolleintrag
+foto_neu = os.path.join(bo, "neu.jpg"); open(foto_neu, "w").write("x")      # Foto mit Protokolleintrag
+json.dump({"neu.jpg": {"subject": ["Hund"]}}, open(os.path.join(bo, "Foto_tagger_KI_Tags.json"), "w", encoding="utf-8"))
+bericht(bo, "Tagging_Auswertung_2026-01-01_10-00-00.csv", [{"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_neu}])
+bericht(bo, "_Tagging_Auswertung_2026-02-01_10-00-00.csv", [{"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_neu}])
+bericht(bo, "_Tagging_Auswertung_2026-03-01_10-00-00.csv")
+bericht(bo, "_Tagging_Vergleich_2026-03-02_10-00-00_test.csv")
+bericht(bo, "_Modellvergleich_Uebersicht.csv"); bericht(bo, "_Modellvergleich_Uebersicht_2026-03-03_10-00-00.csv")
+bericht(bo, "Liste.csv")
+bericht(u, "Tagging_Auswertung_2025-01-01_10-00-00.csv", [{"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_alt}])
+bericht(u, "_Tagging_Auswertung_2026-01-05_10-00-00.csv")
+weg, bleibt = db.plane_berichte(bo)
+weg_n = sorted(z["Datei"] for z in weg); bleibt_n = {z["Datei"]: z["Grund"] for z in bleibt}
+check("Ältere Auswertungen (alter und neuer Name), Vergleichs-CSV und Übersicht-Kopie kommen weg",
+      weg_n == sorted(["Tagging_Auswertung_2026-01-01_10-00-00.csv", "_Tagging_Auswertung_2026-02-01_10-00-00.csv",
+                       "_Tagging_Vergleich_2026-03-02_10-00-00_test.csv",
+                       "_Modellvergleich_Uebersicht_2026-03-03_10-00-00.csv"]), weg_n)
+check("Neuester Bericht je Ordner bleibt; Übersicht, Protokoll und fremde CSV werden nicht angefasst",
+      "_Tagging_Auswertung_2026-03-01_10-00-00.csv" in bleibt_n and "_Tagging_Auswertung_2026-01-05_10-00-00.csv" in bleibt_n
+      and not any(n in weg_n + list(bleibt_n) for n in ("_Modellvergleich_Uebersicht.csv", "Liste.csv")), bleibt_n)
+check("Älterer Bericht bleibt, solange er KI-Tags eines Fotos ohne Protokolleintrag enthält",
+      "kein KI-Protokoll kennt" in bleibt_n.get("Tagging_Auswertung_2025-01-01_10-00-00.csv", ""), bleibt_n)
+neu_mod = os.path.join(u, "_Tagging_Auswertung_2025-06-01_10-00-00.csv")
+with open(neu_mod, "w", encoding="utf-8-sig", newline="") as f:              # Bericht ab V26.11.20 (Spalte Modell)
+    w = csv.DictWriter(f, fieldnames=["Status", "Vollstaendiger_Pfad", "Modell"], delimiter=";")
+    w.writeheader(); w.writerow({"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_alt, "Modell": "m"})
+check("Bericht ab V26.11.20 mit Protokoll im Ordner darüber: nicht mehr geschützt (z. B. nach 'Lauf rückgängig')",
+      "_Tagging_Auswertung_2025-06-01_10-00-00.csv" in [z["Datei"] for z in db.plane_berichte(bo)[0]])
+os.remove(neu_mod)
+os.remove(foto_alt)
+check("... aber nicht mehr, wenn es das Foto nicht mehr gibt",
+      "Tagging_Auswertung_2025-01-01_10-00-00.csv" in [z["Datei"] for z in db.plane_berichte(bo)[0]])
+open(foto_alt, "w").write("x")
+open(os.path.join(bo, "Foto_tagger_KI_Tags.json.journal"), "w").write("")
+check("Offenes Journal: ältere Auswertungen bleiben (Inhalt des Protokolls unsicher)",
+      not any(AUS in z["Datei"] for z in db.plane_berichte(bo)[0] for AUS in ("Auswertung",)), db.plane_berichte(bo)[0])
+os.remove(os.path.join(bo, "Foto_tagger_KI_Tags.json.journal"))
+papierkorb = []
+db.in_papierkorb = lambda p: (papierkorb.append(os.path.basename(p)), os.remove(p))
+app.vars["BILD_ORDNER"].set(bo); antworten.clear(); papierkorb.clear()
+app.berichte_aufraeumen(); warte()
+check("Oberfläche: Plan im Fenster, Rückfrage mit Anzahl, dann in den Papierkorb",
+      any("4 alte(n) Bericht(e)" in a for a in antworten)
+      and sorted(papierkorb) == weg_n, (papierkorb, antworten, log()[-400:]))
+check("Abschlusszeile 'Gelöscht: 4 | Fehler: 0' und farbig ohne Fehler", "Löschen ohne Fehler abgeschlossen.\nGelöscht: 4" in log(),
+      log()[-300:])
+antworten.clear(); app.berichte_aufraeumen(); warte()
+check("Danach: nichts mehr aufzuräumen", any("Keine alten Berichte" in a for a in antworten), antworten)
+check("Knopf gesperrt/frei wie die anderen", all(str(k["state"]) == "normal" for k in app.berichte_knoepfe))
+app.vars["BILD_ORDNER"].set(ordner)
 
 fenster.destroy(); root.destroy()
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")

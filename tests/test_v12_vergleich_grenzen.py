@@ -55,7 +55,7 @@ def lauf(tmp, bilder, ki, modus=None, protokoll=None, **einst):
     return puffer.getvalue()
 
 def csv_zeilen(tmp, art="Auswertung"):
-    d = sorted(glob.glob(os.path.join(tmp, f"Tagging_{art}_*.csv")))
+    d = sorted(glob.glob(os.path.join(tmp, f"_Tagging_{art}_*.csv")))
     return list(csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";")) if d else []
 
 print("1) Leere / zu kurze KI-Antwort")
@@ -119,7 +119,15 @@ out = lauf(tmp, bilder, lambda *a: ("x", ["A1", "B2", "C3"]), modus="vergleich",
 check("Probelauf zählt Vergleichszeilen", len(csv_zeilen(tmp, "Vergleich")) == 2, len(csv_zeilen(tmp, "Vergleich")))
 os.remove(uebersicht); os.makedirs(uebersicht)      # gesperrt simulieren (Ziel nicht ersetzbar)
 out = lauf(tmp, bilder, lambda *a: ("x", ["A1", "B2", "C3"]), modus="vergleich", modell="modell-d")
-check("Gesperrte Übersicht -> Kopie mit Zeitstempel", "gesperrt" in out and glob.glob(os.path.join(tmp, "Modellvergleich_Uebersicht_*.csv")), out[-300:])
+check("Gesperrte Übersicht -> Kopie mit Zeitstempel", "gesperrt" in out and glob.glob(os.path.join(tmp, "_Modellvergleich_Uebersicht_*.csv")), out[-300:])
+
+v = tempfile.mkdtemp()
+neu_v, alt_v = os.path.join(v, ft.VERGLEICH_DATEI), os.path.join(v, ft.VERGLEICH_DATEI_ALT)
+check("Neue Berichte beginnen mit '_' (Schritt 56)", ft.VERGLEICH_DATEI.startswith("_")
+      and glob.glob(os.path.join(tmp, "_Tagging_Vergleich_*.csv")) and not glob.glob(os.path.join(tmp, "Tagging_*.csv")))
+r1 = ft.vergleich_pfad(v); open(alt_v, "w").close(); r2 = ft.vergleich_pfad(v); open(neu_v, "w").close()
+check("Übersicht: neuer Name; nur alte vorhanden -> alte weiterführen; beide -> neue", (r1, r2, ft.vergleich_pfad(v))
+      == (neu_v, alt_v, neu_v), (r1, r2))
 
 print("4) Analysemodus schreibfrei")
 tmp, bilder = ordner_mit_bildern(1)
@@ -182,9 +190,11 @@ check("Regeln nummeriert enthalten", "(1) Regel eins." in p and "(2) Regel zwei.
 check("Keine Verben, Vokabular nur wenn passend", "keine Verben" in p and "nur weil er in der Liste steht" in p)
 ft.PROMPT_REGELN = []
 check("Ohne Regeln kein 'Regeln:'", "Regeln:" not in ft.baue_prompt([]))
+check("Beschreibung: nur Sichtbares, keine Bemerkungen über Fehlendes/das Foto (Schritt 64)",
+      "nicht zu sehen ist" in ft.baue_prompt([]) and "keine Angaben zum Foto selbst" in ft.baue_prompt([]))
 ft.BIBLIOTHEK_KI_REGELN = None
 check("Ohne Bibliothek gelten die eingebauten Regeln", "(1) " + ft.EINGEBAUTE_KI_REGELN[0] in ft.baue_prompt([]))
-check("Standard-Regeln vorhanden", len(importlib.util.module_from_spec(spec).__dict__) >= 0 and "Bildschirmen" in open(SKRIPT, encoding="utf-8").read())
+check("Standard-Regeln vorhanden", len(importlib.util.module_from_spec(spec).__dict__) >= 0 and "Bildschirmen" in open(os.path.join(os.path.dirname(SKRIPT), "ft_einstellungen.py"), encoding="utf-8").read())
 
 print("9) Für die Oberfläche")
 erzeugt = []

@@ -81,8 +81,8 @@ ft.bild_zu_base64 = kaputt
 try: ft.analysiere_bild("a.jpg", "m", "p", vm); r = None
 except ft.BildFehler as e: r = "BildFehler"
 check("Defektes Bild -> BildFehler", r == "BildFehler", r)
-src = open(SKRIPT, encoding="utf-8").read()
-check("Client mit timeout und max_retries=1", "timeout=KI_TIMEOUT, max_retries=1" in src)
+src = open(os.path.join(os.path.dirname(SKRIPT), "ft_ki.py"), encoding="utf-8").read()   # seit Schritt 48 im Modul ft_ki
+check("Client mit timeout und max_retries=1", "timeout=E.KI_TIMEOUT, max_retries=1" in src)
 
 print("3) Modellprüfung")
 def setze_modelle(liste):

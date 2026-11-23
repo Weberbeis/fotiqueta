@@ -4,7 +4,7 @@ rem "Dateinamen") und foto_backups.py (Reiter "Sicherungen verwalten") - alle im
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Foto_tagger V26.11.22 - EXE erstellen
+title Foto_tagger V26.11.23 - EXE erstellen
 
 if not exist "Foto_tagger_GUI.py" (echo FEHLER: Foto_tagger_GUI.py fehlt in %CD% & goto ende)
 if not exist "Foto_tagger_kern.py" (echo FEHLER: Foto_tagger_kern.py fehlt in %CD% & goto ende)

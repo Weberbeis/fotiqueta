@@ -4,7 +4,7 @@
 import os as _os
 SKRIPT = _os.environ.get("FOTO_TAGGER_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Foto_tagger_kern.py")
-import sys, types, os, io, json, tempfile, importlib.util, contextlib
+import sys, types, os, io, csv, glob, json, tempfile, importlib.util, contextlib
 
 for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
     try:
@@ -61,6 +61,156 @@ for an in (True, False):
         check("Hinweis enthält keine abschreibbaren Beispielsätze", "Sonne tief am Morgen" not in p)
     else:
         check("Aus: kein Zeit-Hinweis im Prompt", "Aufnahmezeitpunkt" not in p)
+
+print("3b) Ordnernamen als Hinweis auf Anlass und Ort (Schritt 60)")
+check("Standard: an", ft.ORDNERNAME_AN_KI is True)
+for roh, soll in (("Kinder_Firmung_20190518", "Kinder Firmung 2019"), ("2016-06-18 Großglockner", "2016 Großglockner"),
+                  ("2008_1224Weihnachten_Kinder_08", "2008 Weihnachten Kinder"), ("01-11-2014", ""),
+                  ("100CANON", ""), ("Homag_Jänner_2020", "Homag Jänner 2020"), ("Urlaub.Zadar", "Urlaub Zadar")):
+    check(f"Ordnername bereinigt: {roh!r} -> {soll!r}", ft.bereinige_ordnername(roh) == soll, ft.bereinige_ordnername(roh))
+ob = os.path.join(tempfile.mkdtemp(), "Kinder")
+ft.BILD_ORDNER = ob
+b = ft.ordner_begriffe(os.path.join(ob, "Kinder_Firmung_20190518", "Bilder", "Messe", "a.jpg"))
+check("Vom Bilderordner bis zum Foto, allgemeine Namen ('Bilder') weg", b == ["Kinder", "Kinder Firmung 2019", "Messe"], b)
+b = ft.ordner_begriffe(os.path.join(ob, "DCIM", "100CANON", "a.jpg"))
+check("Nur allgemeine Unterordner: nur der Bilderordner", b == ["Kinder"], b)
+ft.BILD_ORDNER = os.path.join(tempfile.mkdtemp(), "Bilder")
+check("Bilderordner 'Bilder', Foto direkt darin: kein Hinweis", ft.ordner_hinweis(os.path.join(ft.BILD_ORDNER, "a.jpg")) == "")
+b = ft.ordner_begriffe(os.path.join(ft.BILD_ORDNER, "Reisen", "Europa", "2019", "Italien", "Rom", "Kolosseum", "a.jpg"))
+check("Höchstens die letzten 4 Ordner, reine Zahlen fallen weg", b == ["Europa", "Italien", "Rom", "Kolosseum"], b)
+ft.BILD_ORDNER = ob
+h = ft.ordner_hinweis(os.path.join(ob, "Kinder_Firmung_20190518", "a.jpg"))
+check("Hinweis nennt den Ordner und verbietet Personennamen/Jahreszahlen als Tag",
+      '"Kinder / Kinder Firmung 2019"' in h and "keine Personennamen" in h and "Keine Jahreszahlen" in h, h)
+ft.ORDNERNAME_AN_KI = False
+check("Schalter aus: kein Hinweis", ft.ordner_hinweis(os.path.join(ob, "Kinder_Firmung_20190518", "a.jpg")) == "")
+ft.ORDNERNAME_AN_KI = True
+uo = os.path.join(ob, "Hochzeit_2025"); os.makedirs(uo)
+foto2 = os.path.join(uo, "b.jpg"); open(foto2, "wb").write(b"x")
+ft.lese_alle_metadaten = lambda o: {os.path.normpath(foto2): {"SourceFile": foto2, "DateTimeOriginal": "2025:07:04 15:00:00"}}
+ft.SPERR_DATEI = os.path.join(ob, "t.lock"); ft.AUFNAHMEZEIT_AN_KI = True; gesehen.clear()
+with contextlib.redirect_stdout(io.StringIO()): ft.main()
+p = gesehen[0] if gesehen else ""
+check("Lauf: Ordnerhinweis in der Anfrage, nach dem festen Teil und vor der Aufnahmezeit",
+      '"Kinder / Hochzeit 2025"' in p and p.index("Hochzeit 2025") < p.index("Aufnahmezeitpunkt")
+      and p.startswith(ft.baue_prompt([])[:200]), p[-500:])
+
+print("3c) Absicherung des Ordnerhinweises (Schritt 61)")
+ft.BILD_ORDNER = ob; ft.ORDNERNAME_AN_KI = True
+fp = os.path.join(ob, "Kinder_Firmung_20190518", "Messe", "a.jpg")
+t, h = ft.pruefe_ordner_tags(["Kirche", "Kinder Firmung", "Firmung", "Priester"], fp)
+check("Mehrteiliger Tag nur aus Ordnerwörtern fällt weg, 'Firmung' allein bleibt", t == ["Kirche", "Firmung", "Priester"]
+      and "Ordnername-Tag weggelassen: Kinder Firmung" in h, (t, h))
+t, h = ft.pruefe_ordner_tags(["Firmaung", "Kirche"], fp)
+check("Tippfehler eines Ordnerworts (ab 7 Buchstaben) wird korrigiert", t == ["Firmung", "Kirche"]
+      and "Firmaung -> Firmung" in h, (t, h))
+t, h = ft.pruefe_ordner_tags(["Firmaung", "Firmung"], fp)
+check("Korrektur ergibt keine Dublette", t == ["Firmung"], t)
+t, h = ft.pruefe_ordner_tags(["Messer", "Rinder", "Weißer Hund"], fp)
+check("Kurze Ordnerwörter (Messe, Kinder): keine Korrektur; Tags mit fremden Wörtern bleiben",
+      t == ["Messer", "Rinder", "Weißer Hund"] and h == "", (t, h))
+ft.ORDNERNAME_AN_KI = False
+check("Ordnerhinweis aus: keine Änderung", ft.pruefe_ordner_tags(["Kinder Firmung"], fp) == (["Kinder Firmung"], ""))
+ft.ORDNERNAME_AN_KI = True
+ft.UNERWUENSCHTE_TAGS = {"kinder"}
+r = ft.bereinige_ki_tags(["Kinder", "Kinder Firmung", "Kinderzimmer", "Kirche"], {})
+check("Eigenes unerwünschtes Wort auch in mehrteiligen Tags, nicht in zusammengesetzten Wörtern",
+      r == ["Kinderzimmer", "Kirche"], r)
+ft.UNERWUENSCHTE_TAGS = set()
+uo3 = os.path.join(ob, "Kinder_Firmung_2019"); os.makedirs(uo3)
+foto3 = os.path.join(uo3, "c.jpg"); open(foto3, "wb").write(b"x")
+ft.lese_alle_metadaten = lambda o: {os.path.normpath(foto3): {"SourceFile": foto3}}
+ft.analysiere_bild = lambda pfad, modell, prompt, vmap: ("Firmung in einer Kirche.", ["Kirche", "Kinder Firmung", "Firmaung", "Priester"])
+ft.CSV_EXPORTIEREN = True
+for f in glob.glob(os.path.join(ob, "_Tagging_*.csv")): os.remove(f)
+with contextlib.redirect_stdout(io.StringIO()): ft.main()
+d = sorted(glob.glob(os.path.join(ob, "_Tagging_*.csv")))
+zz = list(csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";"))[0] if d else {}
+check("Lauf: KI-Tags abgesichert, Hinweis in der CSV", zz.get("KI_Antwort_Tags") == "Kirche, Firmung, Priester"
+      and "Ordnername-Tag weggelassen" in zz.get("Hinweis", "") and "Firmaung -> Firmung" in zz.get("Hinweis", ""), zz)
+ft.CSV_EXPORTIEREN = False
+
+print("3d) Höchstens 2 Hauptkategorien je Foto (Schritt 62)")
+hk_vorher = list(ft.HAUPTKATEGORIEN)
+ft.HAUPTKATEGORIEN = ["Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag"]
+check("Standard: 2", ft.MAX_HAUPTKATEGORIEN == 2)
+t, w = ft.begrenze_hauptkategorien(["Firmung", "Familie", "Kirche", "freunde", "Urlaub", "Kerze", "Geburtstag"])
+check("Die ersten 2 bleiben (Groß-/Kleinschreibung egal), übrige Tags unberührt",
+      t == ["Firmung", "Familie", "Kirche", "freunde", "Kerze"] and w == ["Urlaub", "Geburtstag"], (t, w))
+ft.MAX_HAUPTKATEGORIEN = 0
+check("0 = keine Grenze", ft.begrenze_hauptkategorien(["Familie", "Freunde", "Urlaub"]) == (["Familie", "Freunde", "Urlaub"], []))
+ft.MAX_HAUPTKATEGORIEN = 2
+foto4 = os.path.join(uo3, "d.jpg"); open(foto4, "wb").write(b"x")
+ft.lese_alle_metadaten = lambda o: {os.path.normpath(foto4): {"SourceFile": foto4}}
+ft.analysiere_bild = lambda pfad, modell, prompt, vmap: ("Gruppe vor einem Haus.",
+                                                         ["Familie", "Freunde", "Urlaub", "Ausflug", "Haus", "Hecke"])
+ft.CSV_EXPORTIEREN = True
+for f in glob.glob(os.path.join(ob, "_Tagging_*.csv")): os.remove(f)
+with contextlib.redirect_stdout(io.StringIO()): ft.main()
+d = sorted(glob.glob(os.path.join(ob, "_Tagging_*.csv")))
+zz = list(csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";"))[0] if d else {}
+check("Lauf: KI-Tags begrenzt, Hinweis in der CSV", zz.get("KI_Antwort_Tags") == "Familie, Freunde, Haus, Hecke"
+      and "Hauptkategorien begrenzt (weggelassen: Urlaub, Ausflug)" in zz.get("Hinweis", ""), zz)
+ft.analysiere_bild = lambda pfad, modell, prompt, vmap: ("Festlich gekleidete Gruppe vor einem Haus.",
+                                                         ["Familie", "Freunde", "Urlaub", "Ausflug", "Feier"])
+for f in glob.glob(os.path.join(ob, "_Tagging_*.csv")): os.remove(f)
+with contextlib.redirect_stdout(io.StringIO()): ft.main()
+d = sorted(glob.glob(os.path.join(ob, "_Tagging_*.csv")))
+zz = list(csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";"))[0] if d else {}
+check("Nur Hauptkategorien: 2 bleiben, Foto wird trotzdem getaggt (Mindestzahl zählt die KI-Antwort)",
+      zz.get("Status") == "Vergleich" and zz.get("KI_Antwort_Tags") == "Familie, Freunde", zz)   # Test im Vergleichsmodus
+check("Auch nach Nachfrage nur Hauptkategorien: Hinweis in der CSV",
+      "KI nennt fast nur Hauptkategorien (auch nach Nachfrage)" in zz.get("Hinweis", ""), zz.get("Hinweis"))
+
+print("3d) Abgeschriebene Hauptkategorien-Liste: einmal nachfragen (Schritt 67)")
+check("Schablone: 6 Hauptkategorien", ft.ist_kategorien_schablone(["Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag"]))
+check("Schablone: 4 Hauptkategorien + 1 anderer Tag", ft.ist_kategorien_schablone(["Familie", "Freunde", "Urlaub", "Ausflug", "Haus"]))
+check("Keine Schablone: 4 Hauptkategorien + 2 konkrete Tags",
+      not ft.ist_kategorien_schablone(["Familie", "Freunde", "Urlaub", "Ausflug", "Haus", "Hecke"]))
+check("Keine Schablone: 3 Hauptkategorien", not ft.ist_kategorien_schablone(["Familie", "Freunde", "Urlaub"]))
+check("Keine Schablone: leer", not ft.ist_kategorien_schablone([]))
+anfragen = []
+def ki_schablone_dann_gut(pfad, modell, prompt, vmap):
+    anfragen.append(prompt)
+    if ft.KATEGORIEN_NACHFRAGE_TEXT in prompt:
+        return "Jugendliche mit Kerzen vor einem Haus.", ["Firmung", "Jugendliche", "Kerze", "Haus"]
+    return "Gruppe vor einem Haus.", ["Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag"]
+satz = ft.hauptkategorien_satz()
+check("Nachfrage-Anfrage: ohne Hauptkategorien-Liste, mit Zusatz am Ende",
+      satz and satz in ft.baue_prompt([]) and satz not in ft.nachfrage_prompt(ft.baue_prompt([]) + " Ordner X.")
+      and ft.nachfrage_prompt(ft.baue_prompt([]) + " Ordner X.").endswith(" Ordner X." + ft.KATEGORIEN_NACHFRAGE_TEXT))
+ft.analysiere_bild = ki_schablone_dann_gut
+for f in glob.glob(os.path.join(ob, "_Tagging_*.csv")): os.remove(f)
+with contextlib.redirect_stdout(io.StringIO()): ft.main()
+d = sorted(glob.glob(os.path.join(ob, "_Tagging_*.csv")))
+zz = list(csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";"))[0] if d else {}
+check("Nachfrage: zwei Anfragen, die zweite mit dem Zusatz und ohne die Liste",
+      len(anfragen) == 2 and ft.KATEGORIEN_NACHFRAGE_TEXT in anfragen[1] and ft.KATEGORIEN_NACHFRAGE_TEXT not in anfragen[0]
+      and satz in anfragen[0] and satz not in anfragen[1], len(anfragen))
+check("Nachfrage erfolgreich: konkrete Tags der zweiten Antwort, die 2 Oberbegriffe der ersten hinten dran",
+      zz.get("KI_Antwort_Tags") == "Firmung, Jugendliche, Kerze, Haus, Familie, Freunde"
+      and zz.get("Neu_Beschreibung") == "Jugendliche mit Kerzen vor einem Haus.", zz)
+check("Nachfrage erfolgreich: Hinweis 'Nachgefragt', nicht auf der Liste 'Bitte ansehen'",
+      "Nachgefragt" in zz.get("Hinweis", "") and ft.grund_zum_ansehen(zz) is None, zz.get("Hinweis"))
+def ki_nachfrage_fehler(pfad, modell, prompt, vmap):
+    anfragen.append(prompt)
+    if ft.KATEGORIEN_NACHFRAGE_TEXT in prompt:
+        raise RuntimeError("LM Studio weg")
+    return "Gruppe vor einem Haus.", ["Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag"]
+ft.analysiere_bild = ki_nachfrage_fehler
+for f in glob.glob(os.path.join(ob, "_Tagging_*.csv")): os.remove(f)
+with contextlib.redirect_stdout(io.StringIO()): ft.main()
+d = sorted(glob.glob(os.path.join(ob, "_Tagging_*.csv")))
+zz = list(csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";"))[0] if d else {}
+check("Nachfrage scheitert: erste Antwort gilt, kein Fehler, auf der Liste 'Bitte ansehen'",
+      zz.get("Status") == "Vergleich" and zz.get("KI_Antwort_Tags") == "Familie, Freunde"
+      and ft.grund_zum_ansehen(zz) == "KI nennt fast nur Hauptkategorien", zz)
+ft.KATEGORIEN_NACHFRAGE = False; anfragen.clear()
+ft.analysiere_bild = ki_schablone_dann_gut
+with contextlib.redirect_stdout(io.StringIO()): ft.main()
+check("KATEGORIEN_NACHFRAGE = False: nur eine Anfrage", len(anfragen) == 1, len(anfragen))
+ft.KATEGORIEN_NACHFRAGE = True
+ft.CSV_EXPORTIEREN = False; ft.HAUPTKATEGORIEN = hk_vorher
 
 print("4) Ortsnamen-Vorsilben")
 ft.ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia"]
@@ -265,7 +415,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.22", gui.TITEL == "Foto_tagger V26.11.22")
+    check("Fenstertitel V26.11.23", gui.TITEL == "Foto_tagger V26.11.23")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     class W:
@@ -285,6 +435,60 @@ else:
     check("Probelauf zählt nur analysierte Bilder (32 von 100)", t.startswith("Probelauf: 32 von 100"), t)
     check("Restzeit für 68 Bilder à 45 s = 51 min", "ca. 51 min" in t, t)
     check("Balken bis 100", o.balken.w.get("maximum") == 100 and o.balken.w.get("value") == 32, o.balken.w)
+    check("Probelauf: Dauer je Bild (45 s) steht vor der Restzeit",
+          "ca. 45 s je Bild  -  ca. 51 min verbleibend" in t, t)
+
+    print("8) Oberfläche: Dauer je Bild im normalen Lauf")
+    o2 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
+                               erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
+    gui.ft.PROBELAUF_ANZAHL = 0
+    gui.App.aktualisiere_fortschritt(o2, "Bestandsaufnahme: 26 Bilder")
+    for nr in range(1, 13):
+        uhr[0] += 4.2; gui.App.aktualisiere_fortschritt(o2, f"[{nr}/26] [Vergleich] b.jpg -> T [x]")
+    t2 = o2.fortschritt_text.w.get("text", "")
+    check("Normaler Lauf: 'Bild 12 von 26  -  ca. 4,2 s je Bild  -  ca. 58 s verbleibend'",
+          t2 == "Bild 12 von 26  -  ca. 4,2 s je Bild  -  ca. 58 s verbleibend", t2)
+    o3 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
+                               erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
+    gui.App.aktualisiere_fortschritt(o3, "[1/26] [Vergleich] b.jpg -> T [x]")
+    check("Beim ersten Bild noch keine Dauer (nur 'Bild 1 von 26')",
+          o3.fortschritt_text.w.get("text") == "Bild 1 von 26", o3.fortschritt_text.w)
+    check("Dauer je Bild: unter 10 s mit Komma", gui.dauer_je_bild_text(4.04) == "4,0 s", gui.dauer_je_bild_text(4.04))
+    check("Dauer je Bild: ab 10 s ganze Sekunden", gui.dauer_je_bild_text(31.6) == "31 s", gui.dauer_je_bild_text(31.6))
+    check("Dauer je Bild: ab 90 s in Minuten", gui.dauer_je_bild_text(150) == "2 min", gui.dauer_je_bild_text(150))
+
+    print("9) Tausenderpunkt in der Anzeige (Schritt 66)")
+    import ft_zahlen, foto_backups as fbk
+    check("zahl: 999 / 1352 / 99234 / 1234567 / -2500",
+          [ft_zahlen.zahl(x) for x in (999, 1352, 99234, 1234567, -2500)] == ["999", "1.352", "99.234", "1.234.567", "-2.500"])
+    check("zahl: Text und Kommazahl bleiben, ganze float wird ganze Zahl",
+          (ft_zahlen.zahl("abc"), ft_zahlen.zahl(2.5), ft_zahlen.zahl(3000.0)) == ("abc", "2.5", "3.000"))
+    check("lies_zahl: mit und ohne Punkt", (ft_zahlen.lies_zahl("1.352"), ft_zahlen.lies_zahl("1352")) == (1352, 1352))
+    check("Fortschritt liest '[1.200/34.527]'", gui.lese_fortschritt("[1.200/34.527] [Fertig] a.jpg") == (1200, 34527))
+    check("Fortschritt liest 'Bestandsaufnahme: 34.527 Bilder'",
+          gui.lese_fortschritt("Bestandsaufnahme: 34.527 Bilder | Offen: 3") == (None, 34527))
+    o4 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
+                               erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
+    gui.App.aktualisiere_fortschritt(o4, "[1.200/34.527] [Fertig] a.jpg -> T [x]")
+    check("Fortschrittszeile mit Tausenderpunkt", o4.fortschritt_text.w.get("text", "").startswith("Bild 1.200 von 34.527"),
+          o4.fortschritt_text.w)
+    gui.ft.PROBELAUF_ANZAHL = 2000
+    o5 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
+                               erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
+    gui.App.aktualisiere_fortschritt(o5, "[1.500/34.527] [Vergleich] a.jpg -> T [x]")
+    check("Probelauf zählt auch Zeilen mit Tausenderpunkt",
+          o5.fortschritt_text.w.get("text", "").startswith("Probelauf: 1 von 2.000 Bildern  (Bild 1.500 von 34.527"),
+          o5.fortschritt_text.w)
+    gui.ft.PROBELAUF_ANZAHL = 0
+    text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 1.234, Fehler KI: 1.001",
+                                             "gesichert": 1234, "ansehen": 1500}, "normal", True)
+    check("Zusammenfassung liest Zahlen mit Punkt (Fehler 1.001 -> Warnung) und zeigt Punkte",
+          warnen and "Sicherung: 1.234 Foto(s)" in text and "Bitte ansehen: 1.500 Foto(s)" in text, text)
+    check("Statuszeile übernimmt Punkte",
+          gui.umbenennen_zusammenfassung("Umbenannt: 1.234 | Fehler: 0")[1][0][0] == "Umbenannt: 1.234")
+    check("Läufe-Text und Größe mit Punkt",
+          (gui.laeufe_text(1200), fbk.groesse_text(1234.5 * 1024 ** 3), fbk.groesse_text(500))
+          == ("1.200 Läufe", "1.234,5 GB", "500 Bytes"), (gui.laeufe_text(1200), fbk.groesse_text(1234.5 * 1024 ** 3)))
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

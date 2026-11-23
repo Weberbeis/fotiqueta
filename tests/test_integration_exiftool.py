@@ -43,6 +43,7 @@ for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy
 
 spec = importlib.util.spec_from_file_location("ft", SKRIPT)
 ft = importlib.util.module_from_spec(spec); spec.loader.exec_module(ft)
+ft.PROBLEMBILDER_UEBERSPRINGEN = False   # Testbilder sind einfarbig - Bildprüfung testet test_v26_bildpruefung.py
 ft.GLEICHES_MODELL_UEBERSPRINGEN = False   # diese Tests taggen absichtlich mehrfach mit demselben Test-Modell
 ft.EXIFTOOL = EXIFTOOL
 
@@ -77,7 +78,7 @@ L = lambda m, k: set(ft.als_liste(m.get(k)))
 hash_von = lambda p: hashlib.sha256(open(p, "rb").read()).hexdigest()
 
 def letzter_bericht(ordner, art="Auswertung"):
-    d = sorted(glob.glob(os.path.join(ordner, f"Tagging_{art}_*.csv")), key=os.path.getmtime)
+    d = sorted(glob.glob(os.path.join(ordner, f"_Tagging_{art}_*.csv")), key=os.path.getmtime)
     if not d:
         return {}
     return {z["Dateiname"]: z for z in csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";")}

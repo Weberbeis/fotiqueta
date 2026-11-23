@@ -11,7 +11,7 @@ digiKam, der Windows-Suche und vielen Bildprogrammen.
 > **Alles läuft lokal.** Die Fotos verlassen den Rechner nicht – keine Cloud, kein Konto, keine Gebühren.
 > Einzige Ausnahme: Die (abschaltbare) Ortsauflösung schickt GPS-Koordinaten an OpenStreetMap.
 
-![Hauptfenster](docs/bilder/reiter_lauf.png)
+![Hauptfenster](docs/bilder/reiter_fotos_taggen.png)
 
 ## Funktionen
 
@@ -28,19 +28,23 @@ digiKam, der Windows-Suche und vielen Bildprogrammen.
 - **digiKam:** KI-Tags unter „KI-Tags/…“ in der digiKam-TagsList, vorhandene Hierarchie nutzbar.
 - **Probelauf und Vergleichsmodus:** Modelle und Einstellungen testen, ohne Fotos zu verändern.
 - **CSV-Bericht** zu jedem Lauf.
-- **Dateinamen bereinigen:** „(1)“ und Leerzeichen aus Bild- und Videonamen entfernen, mit Rückgängig.
+- **Ordner bereinigen:** „(1)“ und Leerzeichen aus Bild- und Videonamen entfernen (mit Rückgängig), alte
+  CSV-Berichte in den Papierkorb.
+- **Problemfotos erkennen:** fast schwarze, weiße oder völlig unscharfe Aufnahmen ohne KI überspringen,
+  möglicherweise unscharfe melden – mit Liste „Bitte ansehen“ am Ende jedes Laufs.
 - **Hilfe im Programm:** Links zu Anleitung und Release-Notes, „Nach Updates suchen“ (nur auf Klick).
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Foto_tagger_V26.11.22_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Foto_tagger_V26.11.23_Windows.zip` herunterladen und entpacken.
    `Foto_tagger.exe` und der Ordner `exiftool` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B. *Qwen3 VL 8B Instruct*,
    und den lokalen Server starten (`http://localhost:1234/v1`).
 3. `Foto_tagger.exe` starten, Bilderordner und Modell wählen, erst einen **Probelauf im Vergleichsmodus** machen.
 
-Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.22.pdf)** ·
-**[Release-Notes (PDF)](Release_Notes_Foto_tagger_V26.11.22.pdf)**
+Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.23.pdf)** ·
+**[Release-Notes (PDF)](Release_Notes_Foto_tagger_V26.11.23.pdf)** ·
+**[Entwicklungsverlauf](Entwicklungsverlauf.md)**
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
 > signiert ist: *Weitere Informationen → Trotzdem ausführen*.
@@ -75,8 +79,8 @@ python tests\alle_tests.py
 
 | | |
 |---|---|
-| ![KI & Programme](docs/bilder/reiter_ki.png) | ![digiKam & Vokabular](docs/bilder/reiter_digikam.png) |
-| ![Sicherungen verwalten](docs/bilder/reiter_sicherungen.png) | ![Dateinamen bereinigen](docs/bilder/reiter_dateinamen.png) |
+| ![Schlagwörter](docs/bilder/reiter_schlagwoerter.png) | ![KI-Einstellungen](docs/bilder/reiter_ki.png) |
+| ![Sicherungen](docs/bilder/reiter_sicherungen.png) | ![Ordner bereinigen](docs/bilder/reiter_dateinamen.png) |
 
 ## Lizenz und Quellen
 

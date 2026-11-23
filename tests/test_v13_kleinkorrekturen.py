@@ -105,7 +105,7 @@ lauf(tmp, bilder, lambda *a: ("B", ["Rose", "Beet", "Sonne"]), vergleich=True, n
 u = list(csv.DictReader(open(os.path.join(tmp, ft.VERGLEICH_DATEI), encoding="utf-8-sig"), delimiter=";"))
 check("Gleiches Modell, zwei Einstellungen nebeneinander",
       u[0]["modell-a | Tags"] == "Igel, Laub, Garten" and u[0]["modell-a (ohne Vorlage) | Tags"] == "Rose, Beet, Sonne", list(u[0].keys()))
-check("CSV-Name trägt die Bezeichnung", glob.glob(os.path.join(tmp, "Tagging_Vergleich_*_ohne_Vorlage.csv")))
+check("CSV-Name trägt die Bezeichnung", glob.glob(os.path.join(tmp, "_Tagging_Vergleich_*_ohne_Vorlage.csv")))
 check("Keine Schreibvorgänge im Vergleich", not geschrieben)
 
 print("6) Parameter --vergleich")

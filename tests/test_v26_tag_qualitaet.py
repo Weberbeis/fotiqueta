@@ -185,7 +185,7 @@ check("Kennung mit Projektadresse", ft.programm_kennung() == f"Foto-Tagger/{ft.V
 ft.PROJEKT_URL = alt_url
 check("Quellenangabe OpenStreetMap vorhanden", "© OpenStreetMap-Mitwirkende" in ft.OSM_QUELLENANGABE)
 check("Nominatim wird mit der Programmkennung angelegt",
-      "Nominatim(user_agent=programm_kennung()" in open(SKRIPT, encoding="utf-8").read())
+      "Nominatim(user_agent=programm_kennung()" in open(os.path.join(os.path.dirname(SKRIPT), "ft_ort.py"), encoding="utf-8").read())
 check("Projektadresse ist eine GitHub-Adresse ohne Mail", ft.PROJEKT_URL.startswith("https://github.com/")
       and "@" not in ft.programm_kennung(), ft.programm_kennung())
 

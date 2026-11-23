@@ -35,8 +35,9 @@ if sys.stderr is None:
     sys.stderr = _Stumm()
 
 import Foto_tagger_kern as ft
-import dateinamen_bereinigen as db     # Reiter "Dateinamen bereinigen": (1)/Leerzeichen aus Bild- und Videonamen entfernen
-import foto_backups as fb              # Reiter "Sicherungen verwalten": Sicherungen auflisten, wiederherstellen, löschen
+import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
+import foto_backups as fb              # Reiter "Sicherungen": Sicherungen auflisten, wiederherstellen, löschen
+import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
@@ -56,131 +57,148 @@ FELDER = [
     ("MODELL", "modell", "KI-Modell",
      "Modelle, die LM Studio gerade anbietet. Nur Modelle mit Bildverständnis (Vision) sind geeignet. "
      "Leer = erstes verfügbares Modell.", "oben"),
-    # --- Lauf ---
-    ("NUR_ANALYSIEREN", "bool", "Nur analysieren (ohne KI, nichts verändern)",
-     "Zählt nur, welche Bilder schon Tags haben, und schreibt die CSV. LM Studio wird nicht gebraucht.", "Lauf"),
+    # --- Fotos taggen ---
+    ("NUR_ANALYSIEREN", "bool", "Nur analysieren (Bestandsaufnahme ohne KI, nichts verändern)",
+     "Zählt nur, welche Bilder schon Tags haben, und schreibt die CSV. LM Studio wird nicht gebraucht.", "Fotos taggen"),
     ("NUR_VERGLEICHEN", "bool", "Vergleichsmodus (KI analysiert, Bilder bleiben unverändert)",
-     "Ergebnisse nur in der CSV und in Modellvergleich_Uebersicht.csv - zum Vergleichen von Modellen und "
-     "Einstellungen. Je Modell einen Lauf machen.", "Lauf"),
+     "Ergebnisse nur in der CSV und in _Modellvergleich_Uebersicht.csv - zum Vergleichen von Modellen und "
+     "Einstellungen. Je Modell einen Lauf machen.", "Fotos taggen"),
     ("VERGLEICH_NAME", "text", "Bezeichnung des Vergleichslaufs (optional)",
      "z. B. 'ohne Vorlage' - wird an die Spalten der Vergleichsübersicht gehängt, um Einstellungen mit demselben "
-     "Modell zu vergleichen.", "Lauf"),
+     "Modell zu vergleichen.", "Fotos taggen"),
     ("PROBELAUF_AKTIV", "bool", "Probelauf: nach dieser Anzahl Bilder stoppen",
-     "Zum Testen. Gezählt werden Bilder, die geändert (bzw. im Vergleichsmodus analysiert) wurden.", "Lauf"),
-    ("PROBELAUF_ANZAHL", "int", "Anzahl Bilder im Probelauf", "", "Lauf"),
+     "Zum Testen. Gezählt werden Bilder, die geändert (bzw. im Vergleichsmodus analysiert) wurden.", "Fotos taggen"),
+    ("PROBELAUF_ANZAHL", "int", "Anzahl Bilder im Probelauf", "", "Fotos taggen"),
     ("BEREITS_GETAGGTE_UEBERSPRINGEN", "bool", "Bereits getaggte Bilder überspringen",
      "Bilder mit Sach-Tags oder Beschreibung (auch aus digiKam) werden ausgelassen. Nur Gesichter/Personen "
-     "zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten.", "Lauf"),
+     "zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten.", "Fotos taggen"),
     ("EXIFTOOL_MARKER_UEBERSPRINGEN", "bool", "Von Foto_tagger bearbeitete Bilder überspringen",
-     "Bilder mit dem Foto_tagger-Marker werden ausgelassen - praktisch zum Fortsetzen nach einem Abbruch.", "Lauf"),
+     "Bilder mit dem Foto_tagger-Marker werden ausgelassen - praktisch zum Fortsetzen nach einem Abbruch.", "Fotos taggen"),
     ("GLEICHES_MODELL_UEBERSPRINGEN", "bool", "Schon mit diesem KI-Modell getaggte Bilder überspringen",
      "Ein erneuter Lauf mit demselben Modell liefert nur andere, nicht bessere Tags. Mit einem neuen Modell werden die "
      "Bilder automatisch neu getaggt. Ausschalten, wenn geänderte Synonyme/Regeln auf schon getaggte Bilder "
-     "angewendet werden sollen.", "Lauf"),
+     "angewendet werden sollen.", "Fotos taggen"),
+    ("PROBLEMBILDER_UEBERSPRINGEN", "bool", "Fast schwarze, weiße, einfarbige oder völlig unscharfe Bilder ohne KI überspringen",
+     "Z. B. versehentlich in der Tasche ausgelöste Fotos oder ein Finger vor der Linse. Sie bleiben unverändert, stehen "
+     "am Ende des Laufs unter 'Bitte ansehen' und zählen nicht als KI-Fehler (kein Abbruch nach mehreren in Folge).",
+     "Fotos taggen"),
+    ("UNSCHAERFE_HINWEIS", "bool", "Möglicherweise unscharfe Bilder melden",
+     "Unscharfe Bilder werden trotzdem getaggt, aber im CSV-Hinweis und am Ende des Laufs unter 'Bitte ansehen' "
+     "genannt. Gewollte Unschärfe (Nebel, Nacht, Hintergrund) kann ebenfalls gemeldet werden.", "Fotos taggen"),
+    ("UNSCHAERFE_GRENZE", "int", "Grenze für 'möglicherweise unscharf'",
+     "Schärfewert der schärfsten Bildbereiche; darunter wird gemeldet. Höher = mehr Meldungen, niedriger = nur deutlich "
+     "verwackelte Bilder. Der Wert jedes gemeldeten Bildes steht im CSV-Hinweis. Standard 180.", "Fotos taggen"),
     ("GPS_ZU_ORT_AUFLOESEN", "bool", "GPS in Ortsnamen umwandeln (OpenStreetMap)",
      "ACHTUNG: sendet die GPS-Koordinaten an OpenStreetMap (Nominatim). Die Bilder selbst bleiben lokal. "
-     "Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright).", "Lauf"),
+     "Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright).", "Fotos taggen"),
     ("GEO_MAX_FEHLER", "int", "Ortsauflösung abschalten nach Fehlern in Folge",
      "Nach so vielen Bildern in Folge ohne Antwort von OpenStreetMap wird die Ortsauflösung für den Lauf "
-     "abgeschaltet. 0 = nie.", "Lauf"),
+     "abgeschaltet. 0 = nie.", "Fotos taggen"),
     ("ORTSNAMEN_VORSILBEN_ENTFERNEN", "liste", "Vorsilben aus Ortsnamen entfernen (mit Komma getrennt)",
-     "Z. B. 'Parroquia' macht aus 'Parroquia San José' den Ort 'San José'. Leer = aus.", "Lauf"),
-    # --- Schreiben & Sicherung ---
+     "Z. B. 'Parroquia' macht aus 'Parroquia San José' den Ort 'San José'. Leer = aus.", "Fotos taggen"),
+    # --- Metadaten schreiben / Sicherungen ---
     ("SICHERUNG_ERSTELLEN", "bool", "Originale vor dem Ändern sichern",
      "Jedes Bild wird vor der ersten Änderung kopiert. Es bleibt immer das allererste Original erhalten.",
-     "Schreiben & Sicherung"),
+     "Sicherungen"),
     ("SICHERUNG_ORDNER", "pfad", "Sicherungsordner",
      "Außerhalb von OneDrive und außerhalb des Bilderordners. Leer = 'bild.jpg_original' neben dem Bild "
-     "(wird mit OneDrive hochgeladen und blockiert wiederholtes Taggen).", "Schreiben & Sicherung"),
+     "(wird mit OneDrive hochgeladen und blockiert wiederholtes Taggen).", "Sicherungen"),
     ("KI_TAGS_ERSETZEN", "bool", "Frühere KI-Tags ersetzen statt anhäufen",
-     "Eigene Tags, Personen und digiKam-/Lightroom-Tags bleiben immer erhalten.", "Schreiben & Sicherung"),
+     "Eigene Tags, Personen und digiKam-/Lightroom-Tags bleiben immer erhalten.", "Metadaten schreiben"),
     ("KI_BESCHREIBUNG_ERSETZEN", "bool", "Vom Foto-Tagger geschriebene Beschreibungen ersetzen",
      "Für den Wechsel zu einem besseren Modell: Eine Beschreibung, die der Foto-Tagger selbst geschrieben hat und die "
      "seitdem niemand geändert hat, wird durch die neue ersetzt. Eigene oder in digiKam geänderte Beschreibungen "
-     "bleiben immer. Aus = vorhandene Beschreibungen werden nie überschrieben.", "Schreiben & Sicherung"),
+     "bleiben immer. Aus = vorhandene Beschreibungen werden nie überschrieben.", "Metadaten schreiben"),
     ("ALTE_CSV_AUSWERTEN", "bool", "Alte KI-Tags aus früheren CSV-Berichten erkennen",
-     "Für Bilder, die mit älteren Versionen (v5 und früher) getaggt wurden.", "Schreiben & Sicherung"),
+     "Für Bilder, die mit älteren Versionen (v5 und früher) getaggt wurden.", "Metadaten schreiben"),
     ("UNVERAENDERTE_NICHT_SCHREIBEN", "bool", "Unveränderte Bilder nicht neu schreiben",
-     "Schont OneDrive: kein erneuter Upload, wenn sich nichts ändert.", "Schreiben & Sicherung"),
+     "Schont OneDrive: kein erneuter Upload, wenn sich nichts ändert.", "Metadaten schreiben"),
     ("DATEIDATUM_ERHALTEN", "bool", "Änderungsdatum der Dateien erhalten",
-     "Wichtig für die Sortierung nach Datum im Explorer.", "Schreiben & Sicherung"),
+     "Wichtig für die Sortierung nach Datum im Explorer.", "Metadaten schreiben"),
     ("CSV_EXPORTIEREN", "bool", "CSV-Bericht im Bilderordner speichern",
      "Semikolon-getrennt, UTF-8 - öffnet mit jeder Tabellenkalkulation (z. B. LibreOffice Calc, Microsoft Excel) "
-     "oder einem Texteditor.", "Schreiben & Sicherung"),
+     "oder einem Texteditor.", "Metadaten schreiben"),
     ("IPTC_NORMGERECHT", "bool", "IPTC-Werte normgerecht kürzen",
      "IPTC erlaubt nur begrenzte Längen (Schlagwort 64 Bytes). XMP behält immer den vollen Text.",
-     "Schreiben & Sicherung"),
-    # --- digiKam & Vokabular ---
+     "Metadaten schreiben"),
+    # --- Schlagwörter ---
     ("DIGIKAM_TAGSLIST_ERGAENZEN", "bool", "KI-Tags auch in die digiKam-TagsList eintragen",
      "Nur bei Bildern, die schon eine digiKam-TagsList haben; sonst zeigt digiKam die neuen Tags nicht.",
-     "digiKam & Vokabular"),
+     "Schlagwörter"),
     ("DIGIKAM_KI_ELTERNTAG", "text", "Eltern-Tag in digiKam",
-     "KI-Tags erscheinen in digiKam darunter, z. B. 'KI-Tags/Hund'. Leer = ohne Eltern-Tag.", "digiKam & Vokabular"),
+     "KI-Tags erscheinen in digiKam darunter, z. B. 'KI-Tags/Hund'. Leer = ohne Eltern-Tag.", "Schlagwörter"),
     ("DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN", "bool", "Vorhandene digiKam-Hierarchie nutzen",
-     "Statt 'KI-Tags/Hund' einen vorhandenen Pfad wie 'Tiere/Hund' verwenden.", "digiKam & Vokabular"),
+     "Statt 'KI-Tags/Hund' einen vorhandenen Pfad wie 'Tiere/Hund' verwenden.", "Schlagwörter"),
     ("VORHANDENE_TAGS_ALS_VORLAGE", "bool", "Vorhandene Tags der KI als Vorlage geben",
      "Für einheitliche Schreibweise mit deinem Bestand. Mehr Vorlage = die KI übernimmt eher unpassende Begriffe.",
-     "digiKam & Vokabular"),
-    ("MAX_VORLAGE_TAGS", "int", "Höchstzahl Vorlage-Tags", "Mehr Tags machen den Prompt länger.", "digiKam & Vokabular"),
+     "Schlagwörter"),
+    ("MAX_VORLAGE_TAGS", "int", "Höchstzahl Vorlage-Tags", "Mehr Tags machen den Prompt länger.", "Schlagwörter"),
     ("TAG_ANZAHL", "text", "Gewünschte Tag-Anzahl", "z. B. 4-6. Weniger Tags = weniger Vermutungen.",
-     "digiKam & Vokabular"),
+     "Schlagwörter"),
     ("HAUPTKATEGORIEN", "liste", "Hauptkategorien (mit Komma getrennt)",
-     "Die KI nimmt daraus 1-2 Oberbegriffe, wenn sie eindeutig passen. Leer = aus.", "digiKam & Vokabular"),
+     "Die KI nimmt daraus 1-2 Oberbegriffe, wenn sie eindeutig passen. Leer = aus.", "Schlagwörter"),
     ("UNERWUENSCHTE_TAGS", "menge", "Eigene unerwünschte Tags (mit Komma getrennt)",
      "Zusätzlich zur Bibliothek 'Unerwuenschte_Tags_Deutsch.txt': diese Tags werden verworfen.",
-     "digiKam & Vokabular"),
+     "Schlagwörter"),
     ("TAG_SYNONYME", "synonyme", "Eigene Synonyme (eine Zeile pro Eintrag: alt = neu)",
      "Zusätzlich zu den Bibliotheken (Synonyme, Marken) - eigene Einträge haben Vorrang, z. B. 'hunde = Hund'. "
      "Ein eigener Eintrag gilt genau so geschrieben, auch wenn deine Tags noch eine andere Groß-/Kleinschreibung "
-     "haben (z. B. 'homag = HOMAG'). Sonst gilt die häufigste Schreibweise deiner Tags.", "digiKam & Vokabular"),
+     "haben (z. B. 'homag = HOMAG'). Sonst gilt die häufigste Schreibweise deiner Tags.", "Schlagwörter"),
     ("BESTAND_ANGLEICHEN", "bool", "Einzahl/Mehrzahl an vorhandene Tags angleichen",
      "Liefert die KI 'Lagerregale' und gibt es in deinen Tags schon 'Lagerregal', wird die vorhandene Form genommen - "
      "ebenso umgekehrt ('Brett' wird zu deinem 'Bretter'). "
-     "Es wird nur auf Begriffe abgebildet, die du schon verwendest.", "digiKam & Vokabular"),
+     "Es wird nur auf Begriffe abgebildet, die du schon verwendest.", "Schlagwörter"),
     ("OBERBEGRIFFE_WEGLASSEN", "bool", "Allgemeine Begriffe weglassen, wenn ein genauerer da ist",
      "Kein KI-Tag 'Fahrzeug' neben 'Lkw', kein 'Rohr' neben 'Kanalrohr', kein 'Holz' neben 'Brennholz'. "
-     "Eigene Tags und Ortstags werden nie entfernt.", "digiKam & Vokabular"),
-    # --- KI & Programme ---
-    ("LM_STUDIO_URL", "text", "LM-Studio-Adresse", "Standard: http://localhost:1234/v1", "KI & Programme"),
+     "Eigene Tags und Ortstags werden nie entfernt.", "Schlagwörter"),
+    # --- KI-Einstellungen ---
+    ("LM_STUDIO_URL", "text", "LM-Studio-Adresse", "Standard: http://localhost:1234/v1", "KI-Einstellungen"),
     ("MAX_BILDSEITE", "int", "Bildgröße für die KI (längste Seite, Pixel; 0 = nicht verkleinern)",
      "Nur die Kopie für die KI wird verkleinert, das Foto bleibt unverändert. Größer = mehr Details, braucht aber "
-     "mehr Context Length und Grafikspeicher. 0 = Originalgröße (für starke Hardware).", "KI & Programme"),
+     "mehr Context Length und Grafikspeicher. 0 = Originalgröße (für starke Hardware).", "KI-Einstellungen"),
     ("AUFNAHMEZEIT_AN_KI", "bool", "Aufnahmezeit an die KI geben",
      "Datum und Uhrzeit aus den Bilddaten werden mitgeschickt - hilft bei Sonnenaufgang/-untergang und Tag/Nacht. "
-     "Eine Jahreszeit wird daraus bewusst nicht abgeleitet.", "KI & Programme"),
+     "Eine Jahreszeit wird daraus bewusst nicht abgeleitet.", "KI-Einstellungen"),
     ("VORHANDENE_TAGS_ALS_KONTEXT", "bool", "Vorhandene Tags des Bildes als Kontext an die KI geben",
      "Die eigenen Tags (ohne Personen und frühere KI-Tags) gelten als richtig - die KI ergänzt nur fehlende Begriffe "
-     "und widerspricht nicht (z. B. kein 'Aal' neben 'Wels').", "KI & Programme"),
+     "und widerspricht nicht (z. B. kein 'Aal' neben 'Wels').", "Schlagwörter"),
+    ("ORDNERNAME_AN_KI", "bool", "Ordnernamen als Hinweis auf Anlass und Ort an die KI geben",
+     "Die Ordner vom Bilderordner bis zum Foto gehen bereinigt mit, z. B. 'Kinder_Firmung_20190518' als "
+     "'Kinder Firmung 2019' - so erkennt die KI etwa eine Firmung, Hochzeit oder ein Urlaubsziel. Allgemeine Namen wie "
+     "'Bilder' oder 'DCIM' entfallen. Personennamen daraus sollen weder Tag noch Beschreibung werden.", "Schlagwörter"),
     ("TAGESZEIT_PRUEFEN", "bool", "Sonnenauf-/-untergang mit der Uhrzeit abgleichen",
      "Vormittags wird ein KI-Tag 'Sonnenuntergang' zu 'Sonnenaufgang', nachmittags umgekehrt; zwischen 10 und 15 Uhr "
-     "fallen beide weg. Gilt überall auf der Welt.", "KI & Programme"),
+     "fallen beide weg. Gilt überall auf der Welt.", "KI-Einstellungen"),
     ("KI_MIN_TAGS", "int", "Mindestzahl brauchbarer Tags",
      "Weniger = Bild bleibt unverändert ('Übersprungen'), gar keine = 'Fehler KI'. 0 = Prüfung aus.",
-     "KI & Programme"),
+     "Schlagwörter"),
     ("KI_MAX_TAGS", "int", "Höchstzahl Tags", "Mehr werden abgeschnitten (die ersten zählen). 0 = keine Grenze.",
-     "KI & Programme"),
+     "Schlagwörter"),
     ("MAX_ANTWORT_TOKENS", "int", "Höchstlänge der KI-Antwort (Tokens)",
-     "Inklusive Denktext. Bei 'Antwort abgeschnitten' erhöhen. 0 = ohne Grenze.", "KI & Programme"),
-    ("KI_TIMEOUT", "int", "Wartezeit pro Bild (Sekunden)", "Danach gilt das Bild als 'Fehler KI'.", "KI & Programme"),
+     "Inklusive Denktext. Bei 'Antwort abgeschnitten' erhöhen. 0 = ohne Grenze.", "KI-Einstellungen"),
+    ("KI_TIMEOUT", "int", "Wartezeit pro Bild (Sekunden)", "Danach gilt das Bild als 'Fehler KI'.", "KI-Einstellungen"),
     ("KI_TEMPERATUR", "float", "Temperatur",
      "0 = bei gleichem Foto (fast) immer dieselbe Antwort (empfohlen). Höher = abwechslungsreicher, aber jeder Lauf "
-     "liefert andere Tags. Denkmodelle laufen mit 0.6 oft stabiler.", "KI & Programme"),
-    ("KI_MAX_FEHLER_FOLGE", "int", "Abbruch nach KI-Fehlern in Folge", "0 = nie abbrechen.", "KI & Programme"),
+     "liefert andere Tags. Denkmodelle laufen mit 0.6 oft stabiler.", "KI-Einstellungen"),
+    ("KI_MAX_FEHLER_FOLGE", "int", "Abbruch nach KI-Fehlern in Folge", "0 = nie abbrechen.", "KI-Einstellungen"),
     ("PROMPT_REGELN", "zeilen", "Eigene Regeln für die KI (eine pro Zeile)",
-     "Zusätzlich zur Bibliothek 'KI_Regeln_Deutsch.txt' (Knopf 'Bibliotheken öffnen' unten): eigene Regeln werden "
-     "danach nummeriert an die Anfrage gehängt, z. B. 'Tagge nur, was eindeutig zu sehen ist.'", "KI & Programme"),
+     "Zusätzlich zur Bibliothek 'KI_Regeln_Deutsch.txt' (Knopf 'Bibliotheken öffnen' darunter): eigene Regeln werden "
+     "danach nummeriert an die Anfrage gehängt, z. B. 'Tagge nur, was eindeutig zu sehen ist.'", "KI-Einstellungen"),
     ("EXIFTOOL_ORDNER", "pfad", "ExifTool-Ordner (optional)",
      "Nur nötig, wenn ExifTool weder im PATH noch neben dieser Anwendung (auch im Unterordner 'exiftool') liegt. "
-     "Der Ordner muss exiftool.exe und exiftool_files enthalten.", "KI & Programme"),
+     "Der Ordner muss exiftool.exe und exiftool_files enthalten.", "KI-Einstellungen"),
 ]
-REITER = ["Lauf", "Schreiben & Sicherung", "digiKam & Vokabular", "KI & Programme", "Sicherungen verwalten",
-          "Dateinamen bereinigen"]
+REITER = ["Fotos taggen", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen", "Sicherungen",
+          "Ordner bereinigen"]                            # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
+                                                         # Schritt 63, vorher "Dateinamen bereinigen")
+MIT_STARTLEISTE = REITER[:4]                    # Start/Stopp nur unter den Einstellungs-Reitern
 NUR_GUI = {"PROBELAUF_AKTIV", "EXIFTOOL_ORDNER"}
-# Anzeigefilter im Reiter "Sicherungen verwalten"
+# Anzeigefilter im Reiter "Sicherungen"
 ANZEIGE_ALLE, ANZEIGE_MIT_FOTO, ANZEIGE_OHNE_FOTO = "Alle", "Nur mit Foto", "Nur ohne Foto (verwaist)"
 ANSICHT_LAEUFE, ANSICHT_FOTOS = "Läufe", "Einzelne Fotos"
 MINIMUM = {"PROBELAUF_ANZAHL": 1, "GEO_MAX_FEHLER": 0, "MAX_VORLAGE_TAGS": 0, "MAX_BILDSEITE": 0,
-           "KI_MIN_TAGS": 0, "KI_MAX_TAGS": 0, "MAX_ANTWORT_TOKENS": 0, "KI_TIMEOUT": 10, "KI_MAX_FEHLER_FOLGE": 0}
+           "KI_MIN_TAGS": 0, "KI_MAX_TAGS": 0, "MAX_ANTWORT_TOKENS": 0, "KI_TIMEOUT": 10, "KI_MAX_FEHLER_FOLGE": 0,
+           "UNSCHAERFE_GRENZE": 0}
 BESCHRIFTUNG = {k: b for k, _, b, *_ in FELDER}
 
 
@@ -571,7 +589,9 @@ def lade_modelle(url):
 
 
 def neueste_datei(ordner, muster):
-    dateien = glob.glob(os.path.join(glob.escape(ordner), muster))
+    """Neueste Datei zu einem Muster oder mehreren Mustern (Tupel)."""
+    dateien = [d for m in ((muster,) if isinstance(muster, str) else muster)
+               for d in glob.glob(os.path.join(glob.escape(ordner), m))]
     return max(dateien, key=os.path.getmtime) if dateien else None
 
 
@@ -621,10 +641,17 @@ def oeffne_adresse(adresse):
     webbrowser.open(adresse)
 
 
-def waehle_knopf(eltern, text, optionen):
+WARN_ROT, OK_GRUEN = "#B00020", "#1B6E20"
+START_OHNE_SICHERUNG = "Auf eigene Gefahr ohne Sicherung starten"
+
+
+def waehle_knopf(eltern, text, optionen, kopf=None, kopf_farbe=None, symbol="warning", fokus=0, gefahr=()):
     """Rückfrage mit beschrifteten Knöpfen statt Ja/Nein - wenn die Antworten keine Ja/Nein-Antworten sind.
     optionen: [(Beschriftung, Rückgabewert)]; der letzte Eintrag gilt auch für Esc und das Schließen-Kreuz.
-    Gibt den Rückgabewert des gedrückten Knopfs zurück."""
+    kopf: fette, farbige Überschrift mit Symbol ('warning', 'question', 'information'), z. B. rot "SICHERUNG IST
+    AUS!" oder grün "SICHERUNG IST AN"; fokus: Index des vorausgewählten Knopfs (Enter); gefahr: Indizes der Knöpfe
+    mit roter Schrift. Gibt den Rückgabewert des gedrückten Knopfs zurück."""
+    warnung = kopf
     abbruch = optionen[-1][1]
     ergebnis = {"wert": abbruch}
     d = tk.Toplevel(eltern)
@@ -633,17 +660,30 @@ def waehle_knopf(eltern, text, optionen):
     d.resizable(False, False)
     rahmen = ttk.Frame(d, padding=(18, 16, 18, 12))
     rahmen.pack(fill="both", expand=True)
+    if warnung:
+        kopf = ttk.Frame(rahmen)
+        kopf.pack(anchor="w", fill="x", pady=(0, 10))
+        try:
+            ttk.Label(kopf, image=f"::tk::icons::{symbol}").pack(side="left", padx=(0, 10))
+        except tk.TclError:
+            pass
+        schrift = tkfont.nametofont("TkDefaultFont").copy()
+        schrift.configure(weight="bold", size=schrift.cget("size") + 2)
+        ttk.Label(kopf, text=warnung, foreground=kopf_farbe or WARN_ROT, font=schrift, wraplength=440,
+                  justify="left").pack(side="left")
     ttk.Label(rahmen, text=text, wraplength=480, justify="left").pack(anchor="w")
     leiste = ttk.Frame(rahmen)
     leiste.pack(anchor="e", pady=(16, 0))
+    ttk.Style().configure("Gefahr.TButton", foreground=WARN_ROT)
 
     def waehle(wert):
         ergebnis["wert"] = wert
         d.destroy()
 
     knoepfe = []
-    for beschriftung, wert in optionen:
-        k = ttk.Button(leiste, text=beschriftung, command=lambda w=wert: waehle(w))
+    for i, (beschriftung, wert) in enumerate(optionen):
+        k = ttk.Button(leiste, text=beschriftung, command=lambda w=wert: waehle(w),
+                       style="Gefahr.TButton" if i in gefahr else "TButton")
         k.pack(side="left", padx=(8, 0))
         knoepfe.append(k)
     d.protocol("WM_DELETE_WINDOW", lambda: waehle(abbruch))
@@ -652,7 +692,7 @@ def waehle_knopf(eltern, text, optionen):
     x = eltern.winfo_rootx() + max(0, (eltern.winfo_width() - d.winfo_reqwidth()) // 2)
     y = eltern.winfo_rooty() + max(0, (eltern.winfo_height() - d.winfo_reqheight()) // 3)
     d.geometry(f"+{x}+{y}")
-    knoepfe[0].focus_set()
+    knoepfe[fokus].focus_set()
     d.bind("<Return>", lambda e: e.widget.invoke() if isinstance(e.widget, ttk.Button) else None)
     try:
         d.grab_set()
@@ -699,6 +739,92 @@ def eine_sicherung_je_foto(eintraege, aelteste=True):
     return [e for e in eintraege if id(e) in gewaehlt]
 
 
+HERUNTERFAHREN_SEKUNDEN = 120       # Vorwarnzeit vor dem Herunterfahren nach einem Lauf (Schritt 53)
+OHNE_KONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
+
+def herunterfahren_planen(sekunden=HERUNTERFAHREN_SEKUNDEN):
+    """Windows-Herunterfahren mit Vorwarnung planen ('shutdown /s /t'). Gibt eine Fehlermeldung zurück oder None."""
+    try:
+        r = subprocess.run(["shutdown", "/s", "/t", str(int(sekunden)), "/c",
+                            "Foto-Tagger: Lauf beendet - der Rechner wird heruntergefahren."],
+                           capture_output=True, text=True, creationflags=OHNE_KONSOLE)
+        return None if r.returncode == 0 else (r.stderr or r.stdout or f"Rückgabewert {r.returncode}").strip()
+    except OSError as e:
+        return str(e)
+
+
+def herunterfahren_abbrechen():
+    """Geplantes Herunterfahren abbrechen ('shutdown /a'). Gibt eine Fehlermeldung zurück oder None."""
+    try:
+        r = subprocess.run(["shutdown", "/a"], capture_output=True, text=True, creationflags=OHNE_KONSOLE)
+        return None if r.returncode == 0 else (r.stderr or r.stdout or f"Rückgabewert {r.returncode}").strip()
+    except OSError as e:
+        return str(e)
+
+
+def sicherungs_hinweis_start(sicherung_an, sicherung_ordner):
+    """Absatz zur Sicherung für die Rückfrage vor einem schreibenden Lauf: (Text, ohne_sicherung).
+    Ohne Sicherung muss klar sein, dass sich NICHTS wiederherstellen lässt (Schritt 52, Wunsch des Nutzers)."""
+    if not sicherung_an:
+        return ("ACHTUNG – SICHERUNG IST AUS!\n"
+                "Die Fotos werden direkt verändert. Ein Wiederherstellen ist danach NICHT möglich – weder einzelne "
+                "Fotos noch der ganze Lauf.\n"
+                "Zum Einschalten: Reiter „Sicherungen“ → „Originale vor dem Ändern sichern“.", True)
+    if not sicherung_ordner:
+        return ("SICHERUNG IST AN (als Kopie neben jedem Foto)\n"
+                "Gesichert wird als „*_original“ neben jedem Foto. Einzelne Fotos lassen sich im Reiter „Sicherungen“ "
+                "(Ansicht „Einzelne Fotos“) zurücksetzen; ein ganzer Lauf lässt sich so nicht zurücknehmen. "
+                "Empfehlung: einen Sicherungsordner angeben.", False)
+    return (f"SICHERUNG IST AN\n"
+            f"Der Stand jedes Fotos vor der Änderung wird gesichert in:\n"
+            f"{os.path.join(sicherung_ordner, 'Laeufe')}\n"
+            f"Der ganze Lauf lässt sich danach im Reiter „Sicherungen“ rückgängig machen (Fotos und KI-Protokoll).",
+            False)
+
+
+def zusammenfassung_lauf(info, modus, sicherung_an, dauer="", gestoppt=False):
+    """Text der Meldung am Ende eines Tagging-Laufs (muss mit OK bestätigt werden): (Titelzeile + Text, warnen).
+    info: aus der Ausgabe gesammelt - ergebnis ('Ergebnis: …'), ansehen (Anzahl), gesichert (Anzahl Fotos),
+    abbruch (Zeile), csv (Pfad). modus: 'normal', 'vergleich' oder 'analyse'."""
+    teile = [f"Lauf beendet{' nach ' + dauer if dauer else ''}{' (gestoppt)' if gestoppt else ''}."]
+    ergebnis = (info.get("ergebnis") or "").replace("Ergebnis:", "").strip()
+    teile.append("Ergebnis: " + (ergebnis or "keine Fotos bearbeitet"))
+    zahlen = [(art.strip(), ft_zahlen.lies_zahl(n)) for art, n in re.findall(r"([^,:]+):\s*(\d[\d.]*)", ergebnis)]
+    fehler = sum(n for art, n in zahlen if art.startswith("Fehler"))
+    geaendert = sum(n for art, n in zahlen if art == "Aktualisiert")
+    warnen = bool(fehler or info.get("abbruch"))
+    if info.get("abbruch"):
+        teile.append(info["abbruch"].strip())
+    if info.get("ansehen"):
+        teile.append(f"Bitte ansehen: {ft_zahlen.zahl(info['ansehen'])} Foto(s) – die Liste mit Grund steht am Ende der Ausgabe.")
+    if modus == "analyse":
+        teile.append("Nur analysiert – es wurden keine Fotos verändert.")
+    elif modus == "vergleich":
+        teile.append("Vergleichsmodus – es wurden keine Fotos verändert. Ergebnisse: „Bericht öffnen“ und "
+                     "„Vergleich öffnen“.")
+    elif not geaendert and not info.get("gesichert"):
+        teile.append("Es wurde kein Foto verändert.")
+    elif info.get("gesichert"):
+        teile.append(f"Sicherung: {ft_zahlen.zahl(info['gesichert'])} Foto(s) gesichert. Der Lauf lässt sich im Reiter „Sicherungen“ "
+                     f"rückgängig machen.")
+    elif not sicherung_an:
+        warnen = True
+        teile.append(f"Sicherung war AUS – die Änderungen an {ft_zahlen.zahl(geaendert)} Foto(s) lassen sich NICHT rückgängig machen.")
+    else:
+        teile.append("Sicherung: als „*_original“ neben den Fotos – einzelne Fotos lassen sich im Reiter "
+                     "„Sicherungen“ (Ansicht „Einzelne Fotos“) zurücksetzen.")
+    if info.get("csv"):
+        teile.append("CSV-Bericht: " + os.path.basename(info["csv"]))
+    return "\n\n".join(teile), warnen
+
+
+def laeufe_text(n, dativ=False):
+    """'1 Lauf' / '3 Läufe' (Dativ: '3 Läufen') statt 'Lauf/Läufe'."""
+    t = ft_zahlen.zahl(n)
+    return f"{t} Lauf" if n == 1 else f"{t} Läufen" if dativ else f"{t} Läufe"
+
+
 def fotos_text_fuer_laeufe(laeufe):
     """'6 Foto(s) (9 Sicherungen)': Haben mehrere Läufe dieselben Fotos geändert, zählt jedes Foto nur einmal -
     die Summe der Sicherungen steht in Klammern. Ohne Überschneidung nur '9 Foto(s)'."""
@@ -706,8 +832,8 @@ def fotos_text_fuer_laeufe(laeufe):
     verschieden = len({os.path.normcase(os.path.abspath(b["original"])) for l in laeufe for b in l.get("bilder", [])
                        if b.get("original")}) or sicherungen
     if verschieden < sicherungen:
-        return f"{verschieden} Foto(s) ({sicherungen} Sicherungen)"
-    return f"{sicherungen} Foto(s)"
+        return f"{ft_zahlen.zahl(verschieden)} Foto(s) ({ft_zahlen.zahl(sicherungen)} Sicherungen)"
+    return f"{ft_zahlen.zahl(sicherungen)} Foto(s)"
 
 
 def versions_tupel(text):
@@ -794,7 +920,7 @@ class Lauf:
             getattr(self, "ziel", ft.main)()
         except FileNotFoundError as e:
             print(f"[Abbruch] Programm oder Datei nicht gefunden: {e}\n"
-                  f"          Ist ExifTool installiert? Im Reiter 'KI & Programme' den ExifTool-Ordner angeben.")
+                  f"          Ist ExifTool installiert? Im Reiter 'KI-Einstellungen' den ExifTool-Ordner angeben.")
         except Exception:
             traceback.print_exc()
         finally:
@@ -804,13 +930,14 @@ class Lauf:
 
 
 def lese_fortschritt(zeile):
-    """(nummer, gesamt) aus '[12/340] ...', (None, gesamt) aus der Bestandsaufnahme, sonst None."""
-    m = re.match(r"\[(\d+)/(\d+)\]", zeile)
+    """(nummer, gesamt) aus '[12/1.340] ...', (None, gesamt) aus der Bestandsaufnahme, sonst None.
+    Zahlen mit oder ohne Tausenderpunkt (seit Schritt 66 mit)."""
+    m = re.match(r"\[(\d[\d.]*)/(\d[\d.]*)\]", zeile)
     if m:
-        return int(m.group(1)), int(m.group(2))
-    m = re.match(r"Bestandsaufnahme: (\d+) Bilder", zeile)
+        return ft_zahlen.lies_zahl(m.group(1)), ft_zahlen.lies_zahl(m.group(2))
+    m = re.match(r"Bestandsaufnahme: (\d[\d.]*) Bilder", zeile)
     if m:
-        return None, int(m.group(1))
+        return None, ft_zahlen.lies_zahl(m.group(1))
     return None
 
 
@@ -821,6 +948,13 @@ def zeit_text(sekunden):
     if sekunden < 5400:
         return f"{round(sekunden / 60)} min"
     return f"{sekunden // 3600} h {round(sekunden % 3600 / 60)} min"
+
+
+def dauer_je_bild_text(sekunden):
+    """Durchschnittliche Dauer je Bild für die Fortschrittszeile: unter 10 s mit einer Nachkommastelle (4,2 s)."""
+    if sekunden < 10:
+        return f"{sekunden:.1f} s".replace(".", ",")
+    return zeit_text(sekunden)
 
 
 def farbe_fuer(zeile):
@@ -840,19 +974,19 @@ def farbe_fuer(zeile):
 def umbenennen_zusammenfassung(zeile):
     """Abschlusszeile des Reiters "Dateinamen" farbig aufteilen, statt sie wegen des Worts "Fehler" ganz rot zu
     zeigen. Liefert Zeilen aus (Text, Farbe)-Stücken - oder None, wenn es nicht diese Zeile ist."""
-    m = re.match(r"\s*(Umbenannt|Wiederhergestellt|Gelöscht): (\d+) \| Fehler: (\d+)(.*)$", zeile)
+    m = re.match(r"\s*(Umbenannt|Wiederhergestellt|Gelöscht): (\d[\d.]*) \| Fehler: (\d[\d.]*)(.*)$", zeile)
     if not m:
         return None
-    wort, anzahl, fehler, rest = m.group(1), int(m.group(2)), int(m.group(3)), m.group(4)
+    wort, anzahl, fehler, rest = m.group(1), m.group(2), ft_zahlen.lies_zahl(m.group(3)), m.group(4)
     vorgang, verb = {"Umbenannt": ("Umbenennen", "umbenannt"),
                      "Wiederhergestellt": ("Wiederherstellen", "wiederhergestellt"),
                      "Gelöscht": ("Löschen", "gelöscht")}[wort]
     if fehler == 0:
         hinweis = [(f"{vorgang} ohne Fehler abgeschlossen.", "ok")]
     else:
-        hinweis = [(f"{vorgang} abgeschlossen - {fehler} Datei(en) konnten nicht {verb} werden "
+        hinweis = [(f"{vorgang} abgeschlossen - {ft_zahlen.zahl(fehler)} Datei(en) konnten nicht {verb} werden "
                     f"(Gründe stehen oben).", "fehler")]
-    zahlen = [(f"{wort}: {anzahl}", "ok"), (" | ", None), (f"Fehler: {fehler}", "fehler")]
+    zahlen = [(f"{wort}: {anzahl}", "ok"), (" | ", None), (f"Fehler: {ft_zahlen.zahl(fehler)}", "fehler")]
     if rest.strip():
         zahlen += [(" | ", None), (rest.strip(" |"), "blau")]
     return [hinweis, zahlen]
@@ -888,6 +1022,9 @@ class Hinweis:
 
 REITER_FARBE, REITER_HELL, REITER_AKTIV_MAUS = "#1E4E8C", "#DCE5F2", "#C4D4EC"
 FENSTER_BREITE = 1200                    # Startbreite (wird auf kleinen Bildschirmen begrenzt)
+TEILER_MIN_OBEN = 60                     # Schritt 58: Reiterleiste bleibt beim Ziehen sichtbar
+TEILER_MIN_UNTEN = 200                   # Startleiste, Statuszeile, Fortschritt und einige Zeilen Ausgabe
+EINKLAPPEN_TEXT = {True: "▲ Einstellungen ausblenden", False: "▼ Einstellungen einblenden"}
 REITER_SCHRIFT = ("Segoe UI", 9)         # wie die übrige Oberfläche (vorher 10 - nahm unnötig Breite weg)
 REITER_ABSTAND = (12, 5)                 # Innenabstand der Reiter (waagrecht, senkrecht)
 LAUF_STATUS_UNVOLLSTAENDIG = "unvollständig (abgebrochen?) - rückgängig möglich"
@@ -909,6 +1046,17 @@ def richte_reiter_stil_ein():
                  foreground="#1A3358", borderwidth=1)
     st.map("Reiter.TNotebook.Tab", background=[("selected", REITER_FARBE), ("active", REITER_AKTIV_MAUS)],
            foreground=[("selected", "white")], font=[("selected", REITER_SCHRIFT + ("bold",))])
+
+
+def richte_gruppen_stil_ein():
+    """Beschriftete Rahmen der Reiter: Überschrift blau und fett (vom Nutzer im Prototyp abgenommen)."""
+    st = ttk.Style()
+    st.configure("Gruppe.TLabelframe.Label", font=REITER_SCHRIFT + ("bold",), foreground=REITER_FARBE)
+    st.configure("Gruppe.TLabelframe", padding=(10, 4, 10, 8))
+
+
+STATUSZEILE = (("gesamt", "Bilder gesamt:"), ("offen", "Offen:"), ("getaggt", "Bereits getaggt (inkl. digiKam):"),
+               ("modell", "Modell:"))
 
 
 START_BLAU, START_BLAU_MAUS = REITER_FARBE, "#2A62AA"   # blau statt grün - Grün wirkte zu einladend
@@ -957,7 +1105,7 @@ class App:
         haupt = ttk.Frame(root, padding=10)
         haupt.pack(fill="both", expand=True)
         haupt.columnconfigure(0, weight=1)
-        haupt.rowconfigure(3, weight=1, minsize=110)     # Ausgabe bleibt immer sichtbar
+        haupt.rowconfigure(1, weight=1)                  # Reiter + Ausgabe (mit verschiebbarem Trenner)
 
         # --- oben: Ordner, Modell, Status ---
         # Rahmen ohne Überschrift (war "Was soll bearbeitet werden?"); ein LabelFrame ließe oben eine leere Lücke
@@ -983,6 +1131,7 @@ class App:
         self.einstellungs_menue.add_command(label="Einstellungen laden …", command=self.einstellungen_laden)
         self.einstellungs_menue.add_command(label="Automatische Sicherungen öffnen",
                                             command=self.auto_sicherungen_oeffnen)
+        self.einstellungs_menue.add_command(label="Bibliotheken öffnen", command=self.bibliotheken_oeffnen)
         self.einstellungs_menue.add_separator()
         self.einstellungs_menue.add_command(label="Alle Einstellungen zurücksetzen …", command=self.standardwerte)
         einst.grid(row=2, column=2, sticky="ew", pady=(6, 0))
@@ -1017,66 +1166,88 @@ class App:
             Hinweis(link, hinweis)
             self.doku_links[titel] = link
 
-        # --- Reiter mit allen Schaltern ---
-        reiter = ttk.Notebook(haupt, style="Reiter.TNotebook")
-        reiter.grid(row=1, column=0, sticky="ew", pady=8)
-        seiten, zeilen = {}, {}
+        # --- Reiter nach Arbeitsablauf (Schritt 51; Vorlage: Prototyp ui_prototyp.py, vom Nutzer abgenommen) ---
+        # Je Reiter beschriftete Rahmen; die Felder kommen weiter aus FELDER (Schlüssel, Beschriftung, Hinweis).
+        richte_gruppen_stil_ein()
+        # Schritt 58: Reiter oben und Ausgabe unten mit verschiebbarem Trenner. Der obere Teil ist so hoch wie der
+        # gewählte Reiter (keine leere Fläche mehr unter kurzen Reitern); beim Lauf wird er eingeklappt.
+        grund = ttk.Style().lookup("TFrame", "background") or "SystemButtonFace"
+        self.teiler = tk.PanedWindow(haupt, orient="vertical", sashwidth=8, sashrelief="raised", bd=0,
+                                     opaqueresize=True, bg=grund, sashcursor="sb_v_double_arrow")
+        # KEIN cursor= hier: Tk vererbt ihn an alle Elemente darin (Doppelpfeil überall). Der Doppelpfeil gehört
+        # nur auf den Trenner selbst (sashcursor).
+        self.teiler.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
+        self.oben_teil = ttk.Frame(self.teiler)
+        self.unten_teil = unten = ttk.Frame(self.teiler)
+        unten.columnconfigure(0, weight=1)
+        unten.rowconfigure(3, weight=1)
+        self.teiler.add(self.oben_teil, minsize=TEILER_MIN_OBEN, stretch="never")
+        self.teiler.add(unten, minsize=TEILER_MIN_UNTEN, stretch="always")
+        self.teiler_merk = {}                            # vom Nutzer gezogene Trennerhöhe je Reiter (diese Sitzung)
+        self.automatisch_eingeklappt = False
+        self.teiler.bind("<ButtonRelease-1>", self._teiler_gezogen, add="+")
+        self.teiler.bind("<ButtonRelease-1>", self._zeiger_zuruecksetzen, add="+")
+        # Bewegt sich die Maus über irgendeinem anderen Element, darf der Doppelpfeil nicht mehr gesetzt sein
+        self.root.bind_all("<Motion>", self._zeiger_pruefen, add="+")
+        reiter = ttk.Notebook(self.oben_teil, style="Reiter.TNotebook")
+        reiter.pack(fill="both", expand=True)
+        self.reiter = reiter
+        seiten = {}
         for name in REITER:
-            seite = ttk.Frame(reiter, padding=8)
+            seite = ttk.Frame(reiter, padding=6)
+            seite.columnconfigure(0, weight=1)
             seite.columnconfigure(1, weight=1)
             reiter.add(seite, text=name)
-            seiten[name], zeilen[name] = seite, 0
-        for k, typ, beschriftung, hilfe, ort in FELDER:
-            if ort == "oben":
-                continue
-            seite, z = seiten[ort], zeilen[ort]
-            if typ == "bool":
-                self.vars[k] = tk.BooleanVar(value=werte[k])
-                w = ttk.Checkbutton(seite, text=beschriftung, variable=self.vars[k])
-                w.grid(row=z, column=0, columnspan=3, sticky="w", pady=2)
-                Hinweis(w, hilfe)
-            elif typ == "pfad":
-                self.pfad_zeile(seite, z, k, werte, beschriftung, hilfe)
-            elif typ in ("liste", "menge", "synonyme", "zeilen"):
-                ttk.Label(seite, text=beschriftung).grid(row=z, column=0, sticky="nw", pady=3)
-                t = tk.Text(seite, height=5 if typ in ("synonyme", "zeilen") else 2, wrap="word", font=("Segoe UI", 9))
-                t.insert("1.0", werte[k])
-                t.grid(row=z, column=1, columnspan=2, sticky="ew", padx=6, pady=3)
-                Hinweis(t, hilfe)
-                self.vars[k] = t
-            else:
-                ttk.Label(seite, text=beschriftung).grid(row=z, column=0, sticky="w", pady=2)
-                self.vars[k] = tk.StringVar(value=werte[k])
-                breite = 40 if k in ("LM_STUDIO_URL", "VERGLEICH_NAME") else 10
-                e = ttk.Entry(seite, textvariable=self.vars[k], width=breite)
-                e.grid(row=z, column=1, sticky="w", padx=6, pady=2)
-                Hinweis(e, hilfe)
-            zeilen[ort] = z + 1
-        self.baue_dateinamen_reiter(seiten["Dateinamen bereinigen"])
-        self.baue_backup_reiter(seiten["Sicherungen verwalten"])
+            seiten[name] = seite
         self.bibliothek_infos = []
-        self.baue_bibliotheks_zeile(seiten["digiKam & Vokabular"], zeilen["digiKam & Vokabular"], "vokabular")
-        self.baue_bibliotheks_zeile(seiten["KI & Programme"], zeilen["KI & Programme"], "regeln")
-        self.backup_seite = seiten["Sicherungen verwalten"]
+        self.baue_reiter_fotos_taggen(seiten["Fotos taggen"], werte)
+        self.baue_reiter_metadaten(seiten["Metadaten schreiben"], werte)
+        self.baue_reiter_schlagwoerter(seiten["Schlagwörter"], werte)
+        self.baue_reiter_ki(seiten["KI-Einstellungen"], werte)
+        self.baue_reiter_sicherungen(seiten["Sicherungen"], werte)
+        dateinamen = self.gruppe(seiten["Ordner bereinigen"], "Dateinamen bereinigen", 0, "voll")
+        self.baue_dateinamen_reiter(dateinamen)
+        self.baue_berichte_rahmen(self.gruppe(seiten["Ordner bereinigen"], "Alte Berichte aufräumen", 1, "voll"))
+        self.backup_seite = seiten["Sicherungen"]
+        self.seiten = seiten
         reiter.bind("<<NotebookTabChanged>>", lambda e: self._reiter_gewechselt(reiter))
 
-        # --- Knöpfe für den Tagging-Lauf: nur im Reiter "Lauf" (unten auf der Seite) ---
-        lauf_seite = seiten["Lauf"]
-        lauf_seite.rowconfigure(98, weight=1)                      # schiebt die Knöpfe an den unteren Rand
-        knoepfe = ttk.Frame(lauf_seite)
-        knoepfe.grid(row=99, column=0, columnspan=3, sticky="sew", pady=(10, 0))
+        # --- Startleiste: nur unter den vier Einstellungs-Reitern (in "Sicherungen" und "Ordner bereinigen"
+        #     wäre "Start" missverständlich) ---
+        self.start_leiste = knoepfe = ttk.Frame(unten)
         self.start_knopf = ttk.Button(knoepfe, text="Start", style="Start.TButton", command=self.starten)
         self.start_knopf.pack(side="left")
         self.stopp_knopf = ttk.Button(knoepfe, text="Stoppen", style="Stopp.TButton", command=self.stoppen,
                                       state="disabled")
         self.stopp_knopf.pack(side="left", padx=6)
         Hinweis(self.stopp_knopf, "Stoppt nach dem aktuellen Bild. Protokoll und CSV werden gespeichert.")
+        self.einklapp_knopf = ttk.Button(knoepfe, text=EINKLAPPEN_TEXT[True], command=self.einstellungen_umschalten)
+        self.einklapp_knopf.pack(side="left", padx=(12, 0))
+        Hinweis(self.einklapp_knopf, "Reiter ein- oder ausblenden - ausgeblendet hat die Ausgabe die ganze Höhe. "
+                                     "Beim Start eines Laufs werden die Reiter automatisch ausgeblendet und danach "
+                                     "wieder eingeblendet. Die Grenze zwischen Reitern und Ausgabe lässt sich auch "
+                                     "mit der Maus verschieben.")
         ttk.Button(knoepfe, text="Vergleich öffnen", command=self.vergleich_oeffnen).pack(side="right")
-        ttk.Button(knoepfe, text="Bericht öffnen", command=self.bericht_oeffnen).pack(side="right")
-        ttk.Button(knoepfe, text="Ordner öffnen", command=self.ordner_oeffnen).pack(side="right", padx=6)
+        ttk.Button(knoepfe, text="Bericht öffnen", command=self.bericht_oeffnen).pack(side="right", padx=6)
+        ttk.Button(knoepfe, text="Ordner öffnen", command=self.ordner_oeffnen).pack(side="right")
+        self._startleiste_zeigen()
+
+        # --- Feste Statuszeile über der Ausgabe (Werte aus "Bestandsaufnahme: ..." und "Modell: ...") ---
+        zeile = ttk.Frame(unten, padding=(6, 3), relief="groove", borderwidth=1)
+        zeile.grid(row=1, column=0, sticky="ew", pady=(8, 4))
+        self.status_werte = {}
+        fett = tkfont.nametofont("TkDefaultFont").copy()
+        fett.configure(weight="bold")
+        for i, (schluessel, text) in enumerate(STATUSZEILE):
+            if i:
+                ttk.Label(zeile, text="   |   ").pack(side="left")
+            ttk.Label(zeile, text=text).pack(side="left")
+            self.status_werte[schluessel] = ttk.Label(zeile, text=" -", font=fett)
+            self.status_werte[schluessel].pack(side="left")
+        self.status_werte["modell"].configure(text=" " + (werte.get("MODELL") or "-"))
 
         # --- Fortschritt und Ausgabe: gemeinsam für alle Reiter (Tagging-Lauf und Dateinamen) ---
-        fortschritt = ttk.Frame(haupt)
+        fortschritt = ttk.Frame(unten)
         fortschritt.grid(row=2, column=0, sticky="ew", pady=(0, 4))
         fortschritt.columnconfigure(0, weight=1)
         self.balken = ttk.Progressbar(fortschritt, mode="determinate")
@@ -1085,7 +1256,7 @@ class App:
         self.fortschritt_text.grid(row=1, column=0, sticky="w")
 
         # --- Ausgabe ---
-        ausgabe = ttk.Frame(haupt)
+        ausgabe = ttk.Frame(unten)
         ausgabe.grid(row=3, column=0, sticky="nsew")
         ausgabe.columnconfigure(0, weight=1)
         ausgabe.rowconfigure(0, weight=1)
@@ -1105,8 +1276,288 @@ class App:
             self.log.tag_configure(tag, foreground=farbe)
 
         self.passe_fenstergroesse(haupt)
+        self.root.after_idle(self._teiler_anpassen)
         self.root.after(200, self.pruefe_programme)
         self.root.after(100, self.lese_queue)
+
+    # ---------- Aufbau der Reiter (Schritt 51) ----------
+    def gruppe(self, seite, titel, zeile, spalte):
+        """Beschrifteter Rahmen. spalte: 0 (links), 1 (rechts) oder "voll" (ganze Breite)."""
+        g = ttk.LabelFrame(seite, text=titel, style="Gruppe.TLabelframe")
+        if spalte == "voll":
+            g.grid(row=zeile, column=0, columnspan=2, sticky="nsew", padx=4, pady=4)
+        else:
+            g.grid(row=zeile, column=spalte, sticky="nsew", padx=4, pady=4)
+        g.columnconfigure(1, weight=1)
+        return g
+
+    def feld(self, eltern, k, zeile, werte, spalte=0, breite=None, beschriftung=None):
+        """Ein Feld aus FELDER. spalte = Gruppe aus drei Rasterspalten (Beschriftung, Eingabe, Knopf); zweispaltige
+        Rahmen nutzen spalte 0 und 1."""
+        _, typ, text, hilfe, _ = next(f for f in FELDER if f[0] == k)
+        text, c = beschriftung or text, 3 * spalte
+        if typ == "bool":
+            self.vars[k] = tk.BooleanVar(value=werte[k])
+            w = ttk.Checkbutton(eltern, text=text, variable=self.vars[k])
+            w.grid(row=zeile, column=c, columnspan=3, sticky="w", pady=1)
+        elif typ == "pfad":
+            self.pfad_zeile(eltern, zeile, k, werte, text, hilfe, spalte=c)
+            return
+        elif typ in ("liste", "menge", "synonyme", "zeilen"):
+            ttk.Label(eltern, text=text).grid(row=zeile, column=c, sticky="nw", pady=3)
+            w = tk.Text(eltern, height=3 if typ in ("synonyme", "zeilen") else 2, wrap="word", font=("Segoe UI", 9))
+            w.insert("1.0", werte[k])
+            w.grid(row=zeile, column=c + 1, columnspan=2, sticky="ew", padx=(6, 0), pady=3)
+            self.vars[k] = w
+        else:
+            ttk.Label(eltern, text=text).grid(row=zeile, column=c, sticky="w", pady=2)
+            self.vars[k] = tk.StringVar(value=werte[k])
+            w = ttk.Entry(eltern, textvariable=self.vars[k], width=breite or 8)
+            w.grid(row=zeile, column=c + 1, sticky="w", padx=(6, 14), pady=2)
+        Hinweis(w, hilfe)
+
+    def kurzfeld(self, leiste, k, werte, text=None, breite=6):
+        """Beschriftung + Eingabe nebeneinander in einer Zeile (pack), z. B. 'Mindestzahl: [3]'."""
+        _, typ, beschriftung, hilfe, _ = next(f for f in FELDER if f[0] == k)
+        if typ == "bool":
+            self.vars[k] = tk.BooleanVar(value=werte[k])
+            w = ttk.Checkbutton(leiste, text=text or beschriftung, variable=self.vars[k])
+            w.pack(side="left")
+        else:
+            if text:
+                ttk.Label(leiste, text=text).pack(side="left")
+            self.vars[k] = tk.StringVar(value=werte[k])
+            w = ttk.Entry(leiste, textvariable=self.vars[k], width=breite)
+            w.pack(side="left", padx=(4, 14))
+        Hinweis(w, hilfe)
+        return w
+
+    def baue_reiter_fotos_taggen(self, seite, werte):
+        # Modus als Auswahlknöpfe statt der zwei Häkchen NUR_VERGLEICHEN / NUR_ANALYSIEREN (Schlüssel bleiben)
+        g = self.gruppe(seite, "Modus & Umfang", 0, 0)
+        analyse = self.vars["NUR_ANALYSIEREN"] = tk.BooleanVar(value=werte["NUR_ANALYSIEREN"])
+        vergleich = self.vars["NUR_VERGLEICHEN"] = tk.BooleanVar(value=werte["NUR_VERGLEICHEN"])
+        self.modus = tk.StringVar()
+
+        def modus_aus_schaltern(*_):
+            self.modus.set("analyse" if analyse.get() else "vergleich" if vergleich.get() else "normal")
+
+        def schalter_aus_modus():
+            m = self.modus.get()          # vorher merken - das erste set() löst die Rückmeldung an self.modus aus
+            analyse.set(m == "analyse")
+            vergleich.set(m == "vergleich")
+        analyse.trace_add("write", modus_aus_schaltern)
+        vergleich.trace_add("write", modus_aus_schaltern)
+        modus_aus_schaltern()
+        hilfe = {f[0]: f[3] for f in FELDER}
+        for z, (wert, text, h) in enumerate((
+                ("normal", "Normaler Durchlauf (KI analysiert und schreibt Metadaten)",
+                 "Die KI analysiert die Fotos, Tags und Beschreibung werden geschrieben (mit Sicherung)."),
+                ("vergleich", BESCHRIFTUNG["NUR_VERGLEICHEN"], hilfe["NUR_VERGLEICHEN"]),
+                ("analyse", BESCHRIFTUNG["NUR_ANALYSIEREN"], hilfe["NUR_ANALYSIEREN"]))):
+            r = ttk.Radiobutton(g, text=text, value=wert, variable=self.modus, command=schalter_aus_modus)
+            r.grid(row=z * 2, column=0, columnspan=3, sticky="w", pady=1)
+            Hinweis(r, h)
+            if wert == "vergleich":
+                zz = ttk.Frame(g)
+                zz.grid(row=z * 2 + 1, column=0, columnspan=3, sticky="w", padx=(22, 0))
+                self.kurzfeld(zz, "VERGLEICH_NAME", werte, "Bezeichnung (optional)", breite=28)
+        pz = ttk.Frame(g)
+        pz.grid(row=6, column=0, columnspan=3, sticky="w", pady=(6, 0))
+        self.kurzfeld(pz, "PROBELAUF_AKTIV", werte, "Probelauf: nach")
+        w = self.kurzfeld(pz, "PROBELAUF_ANZAHL", werte, breite=5)
+        w.pack_configure(padx=4)
+        ttk.Label(pz, text="verarbeiteten Bildern stoppen").pack(side="left")
+        # Nicht gespeichert und nach jedem Lauf wieder aus - sonst fährt der Rechner Tage später unerwartet herunter
+        self.herunterfahren = tk.BooleanVar(value=False)
+        h = ttk.Checkbutton(g, text="Am Ende den Rechner herunterfahren", variable=self.herunterfahren)
+        h.grid(row=7, column=0, columnspan=3, sticky="w", pady=(2, 0))
+        Hinweis(h, f"Nur für den nächsten Lauf (wird nicht gespeichert). Heruntergefahren wird nur nach einem normal "
+                   f"beendeten Lauf - nicht, wenn Sie selbst 'Stoppen' drücken - mit {HERUNTERFAHREN_SEKUNDEN // 60} "
+                   f"Minuten Vorwarnung und Knopf 'Herunterfahren abbrechen'. Ergebnis und CSV-Bericht sind gespeichert.")
+
+        g = self.gruppe(seite, "Welche Bilder überspringen?", 0, 1)
+        for z, k in enumerate(("GLEICHES_MODELL_UEBERSPRINGEN", "BEREITS_GETAGGTE_UEBERSPRINGEN",
+                               "EXIFTOOL_MARKER_UEBERSPRINGEN", "PROBLEMBILDER_UEBERSPRINGEN", "UNSCHAERFE_HINWEIS")):
+            beschriftung = {"BEREITS_GETAGGTE_UEBERSPRINGEN": "Alle bereits getaggten Bilder überspringen (inkl. digiKam; "
+                                                              "Personen allein zählen nicht)",
+                            "EXIFTOOL_MARKER_UEBERSPRINGEN": "Alle vom Foto_tagger bearbeiteten Bilder überspringen"}.get(k)
+            self.feld(g, k, z, werte, beschriftung=beschriftung)
+        uz = ttk.Frame(g)
+        uz.grid(row=5, column=0, columnspan=3, sticky="w", padx=(22, 0))
+        self.kurzfeld(uz, "UNSCHAERFE_GRENZE", werte, "Grenze für „möglicherweise unscharf“:", breite=6)
+
+        g = self.gruppe(seite, "Ortsdaten (GPS & OpenStreetMap)", 1, "voll")
+        self.feld(g, "GPS_ZU_ORT_AUFLOESEN", 0, werte,
+                  beschriftung="GPS-Koordinaten in Ortsnamen umwandeln (sendet nur die Koordinaten an OpenStreetMap)")
+        ttk.Label(g, text=BESCHRIFTUNG["ORTSNAMEN_VORSILBEN_ENTFERNEN"] + ":").grid(row=1, column=0, sticky="w", pady=2)
+        # Ein Eintrag über die volle Breite (Wunsch des Nutzers) - der Wert bleibt eine mit Komma getrennte Liste
+        self.vars["ORTSNAMEN_VORSILBEN_ENTFERNEN"] = tk.StringVar(value=werte["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
+        e = ttk.Entry(g, textvariable=self.vars["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
+        e.grid(row=1, column=1, columnspan=2, sticky="ew", padx=(6, 0), pady=2)
+        Hinweis(e, hilfe["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
+        self.feld(g, "GEO_MAX_FEHLER", 2, werte, beschriftung=BESCHRIFTUNG["GEO_MAX_FEHLER"] + ":")
+
+    def baue_reiter_metadaten(self, seite, werte):
+        g = self.gruppe(seite, "Vorhandene Metadaten behandeln", 0, 0)
+        for z, k in enumerate(("KI_TAGS_ERSETZEN", "KI_BESCHREIBUNG_ERSETZEN", "ALTE_CSV_AUSWERTEN")):
+            self.feld(g, k, z, werte)
+        g = self.gruppe(seite, "Datei- & Norm-Optionen", 0, 1)
+        for z, k in enumerate(("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN", "IPTC_NORMGERECHT")):
+            self.feld(g, k, z, werte, beschriftung="IPTC-Werte normgerecht kürzen (XMP behält den vollen Text)"
+                      if k == "IPTC_NORMGERECHT" else None)
+        g = self.gruppe(seite, "Berichte", 1, "voll")
+        self.feld(g, "CSV_EXPORTIEREN", 0, werte, beschriftung="CSV-Bericht im Bilderordner speichern "
+                  "(_Tagging_Auswertung_DATUM.csv, im Vergleichsmodus _Tagging_Vergleich_DATUM.csv)")
+
+    def baue_reiter_schlagwoerter(self, seite, werte):
+        g = self.gruppe(seite, "Tag-Anzahl & Kontext", 0, "voll")
+        az = ttk.Frame(g)
+        az.grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 2))
+        self.kurzfeld(az, "KI_MIN_TAGS", werte, "Mindestzahl:", breite=5)
+        self.kurzfeld(az, "TAG_ANZAHL", werte, "Gewünscht:", breite=7)
+        self.kurzfeld(az, "KI_MAX_TAGS", werte, "Höchstzahl:", breite=5)
+        kz = ttk.Frame(g)                                  # beide Kontext-Häkchen in einer Zeile (Schritt 60)
+        kz.grid(row=1, column=0, columnspan=3, sticky="w")
+        self.kurzfeld(kz, "VORHANDENE_TAGS_ALS_KONTEXT", werte)
+        ttk.Label(kz, text="     ").pack(side="left")
+        self.kurzfeld(kz, "ORDNERNAME_AN_KI", werte, text="Ordnernamen als Hinweis auf Anlass und Ort an die KI geben")
+        vz = ttk.Frame(g)
+        vz.grid(row=2, column=0, columnspan=3, sticky="w")
+        self.kurzfeld(vz, "VORHANDENE_TAGS_ALS_VORLAGE", werte)
+        ttk.Label(vz, text="     ").pack(side="left")
+        self.kurzfeld(vz, "MAX_VORLAGE_TAGS", werte, "Höchstzahl Vorlage-Tags:", breite=5)
+        self.feld(g, "BESTAND_ANGLEICHEN", 3, werte)
+        self.feld(g, "OBERBEGRIFFE_WEGLASSEN", 4, werte)
+
+        g = self.gruppe(seite, "Vokabular & eigene Listen", 1, "voll")
+        self.feld(g, "HAUPTKATEGORIEN", 0, werte)
+        self.feld(g, "UNERWUENSCHTE_TAGS", 1, werte)
+        self.feld(g, "TAG_SYNONYME", 2, werte)
+        self.baue_bibliotheks_zeile(g, 3, "vokabular")
+
+        g = self.gruppe(seite, "digiKam-Integration", 2, "voll")
+        self.feld(g, "DIGIKAM_TAGSLIST_ERGAENZEN", 0, werte)
+        dz = ttk.Frame(g)
+        dz.grid(row=1, column=0, columnspan=3, sticky="w")
+        self.kurzfeld(dz, "DIGIKAM_KI_ELTERNTAG", werte, BESCHRIFTUNG["DIGIKAM_KI_ELTERNTAG"] + ":", breite=16)
+        self.kurzfeld(dz, "DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN", werte)
+
+    def baue_reiter_ki(self, seite, werte):
+        g = self.gruppe(seite, "Verbindung & Bildvorbereitung", 0, "voll")
+        g.columnconfigure(1, weight=0)
+        self.feld(g, "LM_STUDIO_URL", 0, werte, breite=32, beschriftung=BESCHRIFTUNG["LM_STUDIO_URL"] + ":")
+        self.feld(g, "MAX_BILDSEITE", 0, werte, spalte=1, beschriftung=BESCHRIFTUNG["MAX_BILDSEITE"] + ":")
+        self.feld(g, "AUFNAHMEZEIT_AN_KI", 1, werte)
+        self.feld(g, "TAGESZEIT_PRUEFEN", 1, werte, spalte=1)
+
+        g = self.gruppe(seite, "Inhaltliche KI-Regeln", 1, "voll")
+        self.feld(g, "PROMPT_REGELN", 0, werte)
+        self.baue_bibliotheks_zeile(g, 1, "regeln")
+
+        g = self.gruppe(seite, "Modell-Parameter & Technik", 2, "voll")
+        g.columnconfigure(1, weight=0)
+        for z, (links, rechts) in enumerate((("KI_TEMPERATUR", "MAX_ANTWORT_TOKENS"),
+                                             ("KI_TIMEOUT", "KI_MAX_FEHLER_FOLGE"))):
+            self.feld(g, links, z, werte, beschriftung=BESCHRIFTUNG[links] + ":")
+            self.feld(g, rechts, z, werte, spalte=1, beschriftung=BESCHRIFTUNG[rechts] + ":")
+        ez = ttk.Frame(g)
+        ez.grid(row=2, column=0, columnspan=6, sticky="ew", pady=(4, 0))
+        ez.columnconfigure(1, weight=1)
+        self.pfad_zeile(ez, 0, "EXIFTOOL_ORDNER", werte, BESCHRIFTUNG["EXIFTOOL_ORDNER"] + ":")
+
+    def baue_reiter_sicherungen(self, seite, werte):
+        seite.rowconfigure(1, weight=1)                 # die Verwaltung nimmt den freien Platz ein
+        g = self.gruppe(seite, "Sicherungs-Einstellungen", 0, "voll")
+        self.feld(g, "SICHERUNG_ERSTELLEN", 0, werte,
+                  beschriftung="Originale vor dem Ändern sichern (je Lauf, samt KI-Protokoll)")
+        self.feld(g, "SICHERUNG_ORDNER", 1, werte, beschriftung=BESCHRIFTUNG["SICHERUNG_ORDNER"] + ":")
+        g = self.gruppe(seite, "Gesicherte Läufe & einzelne Fotos verwalten", 1, "voll")
+        self.baue_backup_reiter(g)
+
+    def _startleiste_zeigen(self):
+        """Start/Stopp und Ordner/Bericht/Vergleich nur unter den vier Einstellungs-Reitern zeigen."""
+        try:
+            name = self.reiter.tab(self.reiter.select(), "text")
+        except tk.TclError:
+            name = REITER[0]
+        if name in MIT_STARTLEISTE:
+            self.start_leiste.grid(row=0, column=0, sticky="ew", pady=(6, 0))
+        else:
+            self.start_leiste.grid_remove()
+
+    # ---------- Trenner und Einklappen (Schritt 58) ----------
+    def _reiter_name(self):
+        try:
+            return self.reiter.tab(self.reiter.select(), "text")
+        except tk.TclError:
+            return REITER[0]
+
+    def einstellungen_sichtbar(self):
+        return str(self.oben_teil) in [str(p) for p in self.teiler.panes()]
+
+    def _teiler_soll(self):
+        """Höhe des oberen Teils: so hoch wie der gewählte Reiter (Reiterleiste + Inhalt) - oder die Höhe, auf die
+        der Nutzer den Trenner bei diesem Reiter gezogen hat."""
+        name = self._reiter_name()
+        if name in self.teiler_merk:
+            return self.teiler_merk[name]
+        groesste = max(s.winfo_reqheight() for s in self.seiten.values())
+        leiste = max(0, self.reiter.winfo_reqheight() - groesste)
+        return leiste + self.seiten[name].winfo_reqheight() + 2
+
+    def _teiler_anpassen(self):
+        if not self.einstellungen_sichtbar():
+            return
+        self.root.update_idletasks()
+        self.teiler.sash_place(0, 0, self._teiler_soll())
+        self._zeiger_zuruecksetzen()
+
+    def _zeiger_zuruecksetzen(self, _event=None):
+        """Über dem Trenner setzt Tk den Zeiger des GANZEN PanedWindow auf den Doppelpfeil und stellt ihn erst zurück,
+        wenn sich die Maus wieder über der Trennfläche selbst bewegt. Verlässt man den Trenner zügig in einen Reiter
+        oder die Ausgabe, erben alle Elemente dort den Doppelpfeil (vom Nutzer per Bildschirmaufnahme gezeigt).
+        Deshalb beim Verlassen, nach dem Ziehen und nach jedem Verschieben ausdrücklich zurücksetzen (Schritt 58,
+        Nachtrag 3). Über dem Trenner selbst zeigt Tk den Doppelpfeil weiter."""
+        try:
+            self.teiler.configure(cursor="")
+        except tk.TclError:
+            pass
+
+    def _zeiger_pruefen(self, event):
+        """Mausbewegung über einem Element: Steht der Trennbereich noch auf Doppelpfeil (Tk setzt das über dem Trenner
+        und nimmt es nur bei einem 'Leave' zurück, das nicht immer ankommt), zurücksetzen."""
+        if event.widget is not self.teiler and str(self.teiler.cget("cursor")):
+            self._zeiger_zuruecksetzen()
+
+    def _teiler_gezogen(self, _event=None):
+        if self.einstellungen_sichtbar():
+            self.teiler_merk[self._reiter_name()] = self.teiler.sash_coord(0)[1]
+
+    def einstellungen_umschalten(self, zeigen=None):
+        """Reiter ein-/ausblenden; ausgeblendet hat die Ausgabe die ganze Höhe."""
+        sichtbar = self.einstellungen_sichtbar()
+        zeigen = (not sichtbar) if zeigen is None else zeigen
+        if zeigen and not sichtbar:
+            self.teiler.add(self.oben_teil, before=self.unten_teil, minsize=TEILER_MIN_OBEN, stretch="never")
+            self.root.after_idle(self._teiler_anpassen)
+        elif not zeigen and sichtbar:
+            self.teiler.forget(self.oben_teil)
+            self.root.after_idle(self._zeiger_zuruecksetzen)
+        self.einklapp_knopf.configure(text=EINKLAPPEN_TEXT[zeigen])
+
+    def aktualisiere_statuszeile(self, zeile):
+        """Feste Statuszeile aus 'Bestandsaufnahme: 394 Bilder | Bereits getaggt (inkl. digiKam): 212 | ... | Offen: 182'
+        und 'Modell: ...'; am Laufende aus 'Bestand nach dem Lauf: ...' (gleicher Aufbau)."""
+        z = zeile.strip()
+        if z.startswith(("Bestandsaufnahme:", "Bestand nach dem Lauf:")):
+            for schluessel, muster in (("gesamt", r"^[^:]*:\s*(\d[\d.]*)"), ("offen", r"Offen:\s*(\d[\d.]*)"),
+                                       ("getaggt", r"Bereits getaggt[^:]*:\s*(\d[\d.]*)")):
+                m = re.search(muster, z)
+                if m:
+                    self.status_werte[schluessel].configure(text=" " + m.group(1))
+        elif z.startswith("Modell:"):
+            self.status_werte["modell"].configure(text=" " + z.split(":", 1)[1].strip())
 
     # ---------- Bausteine ----------
     def passe_fenstergroesse(self, haupt):
@@ -1137,12 +1588,12 @@ class App:
         kopf = self.kopf_rahmen.winfo_reqwidth() if getattr(self, "kopf_rahmen", None) else 0
         return max(900, reiter + 2 * 10 + 10, kopf + 2 * 10)
 
-    def pfad_zeile(self, eltern, zeile, k, werte, beschriftung=None, hilfe=None):
+    def pfad_zeile(self, eltern, zeile, k, werte, beschriftung=None, hilfe=None, spalte=0):
         feld = next(f for f in FELDER if f[0] == k)
-        ttk.Label(eltern, text=beschriftung or feld[2]).grid(row=zeile, column=0, sticky="w", pady=3)
+        ttk.Label(eltern, text=beschriftung or feld[2]).grid(row=zeile, column=spalte, sticky="w", pady=3)
         self.vars[k] = tk.StringVar(value=werte[k])
         e = ttk.Entry(eltern, textvariable=self.vars[k])
-        e.grid(row=zeile, column=1, sticky="ew", padx=6, pady=3)
+        e.grid(row=zeile, column=spalte + 1, sticky="ew", padx=6, pady=3)
         Hinweis(e, hilfe if hilfe is not None else feld[3])
 
         def waehlen():
@@ -1151,7 +1602,7 @@ class App:
             gewaehlt = filedialog.askdirectory(initialdir=start, title=beschriftung or feld[2])
             if gewaehlt:
                 self.vars[k].set(os.path.normpath(gewaehlt))
-        ttk.Button(eltern, text="Durchsuchen ...", command=waehlen).grid(row=zeile, column=2, sticky="ew")
+        ttk.Button(eltern, text="Durchsuchen ...", command=waehlen).grid(row=zeile, column=spalte + 2, sticky="ew")
 
     def werte(self):
         return {k: (v.get("1.0", "end").strip() if isinstance(v, tk.Text) else v.get()) for k, v in self.vars.items()}
@@ -1190,13 +1641,16 @@ class App:
                 modelle, fehler = lade_modelle(werte.get("LM_STUDIO_URL") or ft.LM_STUDIO_URL), None
             except Exception as e:
                 modelle, fehler = [], e
-            self.root.after(0, lambda: self.zeige_status(et, modelle, fehler))
+            try:
+                self.root.after(0, lambda: self.zeige_status(et, modelle, fehler))
+            except (RuntimeError, tk.TclError):
+                pass                      # Fenster inzwischen geschlossen - Ergebnis wird nicht mehr gebraucht
         self.lm_status.configure(text="LM Studio: wird geprüft ...", foreground="")
         threading.Thread(target=arbeit, daemon=True).start()
 
     def zeige_status(self, et, modelle, fehler):
         pfad, info = et
-        self.et_status.configure(text=f"ExifTool: {info}" + ("" if pfad else "  (siehe Reiter 'KI & Programme')"),
+        self.et_status.configure(text=f"ExifTool: {info}" + ("" if pfad else "  (siehe Reiter 'KI-Einstellungen')"),
                                  foreground="#1b6e20" if pfad else "#b00020")
         if fehler is not None:
             self.lm_status.configure(text="LM Studio: nicht erreichbar - Server starten, dann 'Prüfen'",
@@ -1221,20 +1675,32 @@ class App:
         pfad, info = finde_exiftool(einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
         if not pfad:
             messagebox.showerror(TITEL, f"ExifTool {info}.\n\nBitte ExifTool installieren (siehe Anleitung) oder im "
-                                        f"Reiter 'KI & Programme' den ExifTool-Ordner angeben.")
+                                        f"Reiter 'KI-Einstellungen' den ExifTool-Ordner angeben.")
             return
         if ft.schreibt_dateien():
             umfang = (f"Probelauf: höchstens {ft.PROBELAUF_ANZAHL} Bilder werden geändert."
                       if ft.PROBELAUF_ANZAHL else "Alle passenden Bilder werden geändert.")
-            sicherung = (f"Sicherung: {ft.SICHERUNG_ORDNER or 'als *_original neben den Bildern'}"
-                         if ft.SICHERUNG_ERSTELLEN else "Sicherung: AUS - Originale werden nicht gesichert!")
             ort = ("Ortsauflösung: an (Koordinaten gehen an OpenStreetMap)" if ft.GPS_ZU_ORT_AUFLOESEN
                    else "Ortsauflösung: aus")
-            if not messagebox.askokcancel(
-                    TITEL, f"Ordner: {ft.BILD_ORDNER}\nModell: {ft.MODELL or '(erstes verfügbares)'}\n\n"
-                           f"{umfang}\n{sicherung}\n{ort}\n\nStarten?",
-                    icon="warning" if not ft.SICHERUNG_ERSTELLEN else "question"):
+            sicherung, ohne = sicherungs_hinweis_start(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
+            kopf, rest = sicherung.split("\n", 1)        # erste Zeile = farbige Überschrift (rot AUS / grün AN)
+            text = (f"{rest}\n\nOrdner: {ft.BILD_ORDNER}\nModell: {ft.MODELL or '(erstes verfügbares)'}\n"
+                    f"{umfang}\n{ort}")
+            if self.herunterfahren.get():
+                text += (f"\n\nAm Ende wird der Rechner heruntergefahren "
+                         f"({HERUNTERFAHREN_SEKUNDEN // 60} Minuten Vorwarnung, abbrechbar).")
+            if ohne:     # ohne Sicherung: rote Warnung, eigener Gefahren-Knopf, vorausgewählt ist "Abbrechen"
+                if not waehle_knopf(self.root, text, [(START_OHNE_SICHERUNG, True), ("Abbrechen", False)],
+                                    kopf=kopf, kopf_farbe=WARN_ROT, symbol="warning", fokus=1, gefahr=(0,)):
+                    return
+            elif not waehle_knopf(self.root, text, [("Starten", True), ("Abbrechen", False)],
+                                  kopf=kopf, kopf_farbe=OK_GRUEN, symbol="question", fokus=0):
                 return
+        self.lauf_info, self.lauf_modus = {}, ("analyse" if ft.NUR_ANALYSIEREN else
+                                               "vergleich" if ft.NUR_VERGLEICHEN else "normal")
+        self.lauf_sicherung_an = bool(ft.SICHERUNG_ERSTELLEN)
+        self.lauf_herunterfahren = bool(self.herunterfahren.get())
+        self.aufgabe_art = "lauf"
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
@@ -1247,6 +1713,9 @@ class App:
         self.stopp_knopf.configure(state="normal")
         self.setze_dateinamen_knoepfe("disabled")
         self.nach_ende = None
+        if self.einstellungen_sichtbar():                 # Schritt 58: Ausgabe bekommt die ganze Höhe
+            self.automatisch_eingeklappt = True
+            self.einstellungen_umschalten(False)
         self.lauf.starte()
 
     def stoppen(self):
@@ -1262,6 +1731,8 @@ class App:
                 if art == "zeile":
                     self.schreibe(inhalt)
                     self.aktualisiere_fortschritt(inhalt)
+                    self.aktualisiere_statuszeile(inhalt)
+                    self.merke_laufzeile(inhalt)
                 else:
                     self.lauf_beendet()
         except queue.Empty:
@@ -1271,7 +1742,7 @@ class App:
     def aktualisiere_fortschritt(self, zeile):
         if zeile.strip().startswith(("Ergebnis:", "Umzubenennen:", "Umbenannt:", "Zurückbenannt:",
                                      "Nichts umzubenennen", "Wiederhergestellt:", "Gelöscht:")):
-            self.ergebnis_text = zeile.strip()          # Tagging-Lauf und Reiter "Dateinamen" / "Sicherungen verwalten"
+            self.ergebnis_text = zeile.strip()          # Tagging-Lauf und Reiter "Dateinamen" / "Sicherungen"
         f = lese_fortschritt(zeile)
         if not f:
             return
@@ -1284,26 +1755,114 @@ class App:
         if ziel:
             # Probelauf: Es zählen nur geänderte bzw. im Vergleichsmodus analysierte Bilder - genau wie beim Stopp
             # im Skript. Übersprungene Bilder gehen schnell und verfälschen sonst die Restzeit.
-            if re.match(r"\[\d+/\d+\] \[(Fertig|Vergleich)\]", zeile):
+            if re.match(r"\[\d[\d.]*/\d[\d.]*\] \[(Fertig|Vergleich)\]", zeile):
                 self.bearbeitet = getattr(self, "bearbeitet", 0) + 1
                 if getattr(self, "erster_treffer_zeit", None) is None:
                     self.erster_treffer_zeit = jetzt
             fertig = min(getattr(self, "bearbeitet", 0), ziel)
             self.balken.configure(value=fertig)
-            text = f"Probelauf: {fertig} von {ziel} Bildern  (Bild {nr} von {gesamt} im Ordner)"
+            z = ft_zahlen.zahl
+            text = f"Probelauf: {z(fertig)} von {z(ziel)} Bildern  (Bild {z(nr)} von {z(gesamt)} im Ordner)"
             if fertig > 1:
                 pro_bild = (jetzt - self.erster_treffer_zeit) / (fertig - 1)
-                text += f"  -  ca. {zeit_text(pro_bild * (ziel - fertig))} verbleibend"
+                text += (f"  -  ca. {dauer_je_bild_text(pro_bild)} je Bild"
+                         f"  -  ca. {zeit_text(pro_bild * (ziel - fertig))} verbleibend")
         else:
             self.balken.configure(value=nr)
             if self.erstes_bild_zeit is None:
                 self.erstes_bild_zeit = jetzt
-            text = f"Bild {nr} von {gesamt}"
+            text = f"Bild {ft_zahlen.zahl(nr)} von {ft_zahlen.zahl(gesamt)}"
             if nr > 1:
                 pro_bild = (jetzt - self.erstes_bild_zeit) / (nr - 1)
-                text += f"  -  ca. {zeit_text(pro_bild * (gesamt - nr))} verbleibend"
+                text += (f"  -  ca. {dauer_je_bild_text(pro_bild)} je Bild"
+                         f"  -  ca. {zeit_text(pro_bild * (gesamt - nr))} verbleibend")
         if not self.lauf.stopp_gewuenscht:
             self.fortschritt_text.configure(text=text)
+
+    def merke_laufzeile(self, zeile):
+        """Für die Zusammenfassung am Laufende: Ergebnis, 'Bitte ansehen', Sicherung, Abbruch, CSV aus der Ausgabe."""
+        info = getattr(self, "lauf_info", None)
+        if info is None:
+            return
+        z = zeile.strip()
+        if z.startswith("Ergebnis:"):
+            info["ergebnis"] = z
+        elif z.startswith("CSV-Auswertung gespeichert unter:"):
+            info["csv"] = z.split(":", 1)[1].strip()
+        elif z.startswith("[Abbruch]") or z.startswith("10 unerwartete Fehler in Folge"):
+            info["abbruch"] = z
+        else:
+            m = re.match(r"Bitte ansehen \((\d[\d.]*)\):", z) or re.match(r"Lauf-Sicherung: (\d[\d.]*) Bild", z)
+            if m:
+                info["ansehen" if z.startswith("Bitte") else "gesichert"] = ft_zahlen.lies_zahl(m.group(1))
+
+    def zeige_zusammenfassung(self, dauer, gestoppt):
+        """Meldung am Ende eines Tagging-Laufs - muss mit OK bestätigt werden (Schritt 52)."""
+        info = getattr(self, "lauf_info", {}) or {}
+        text, warnen = zusammenfassung_lauf(info, getattr(self, "lauf_modus", "normal"),
+                                            getattr(self, "lauf_sicherung_an", True), dauer, gestoppt)
+        kopf, rest = text.split("\n\n", 1)
+        bericht = info.get("csv")
+        knoepfe = ([("Bericht öffnen", "bericht")] if bericht else []) + [("OK", None)]
+        wahl = waehle_knopf(self.root, rest, knoepfe, kopf=kopf, kopf_farbe=WARN_ROT if warnen else REITER_FARBE,
+                            symbol="warning" if warnen else "information", fokus=len(knoepfe) - 1)
+        if wahl == "bericht" and bericht:
+            if os.path.isfile(bericht):
+                oeffne(bericht)
+            else:
+                messagebox.showerror(TITEL, f"Bericht nicht gefunden:\n{bericht}")
+
+    def starte_herunterfahren(self, dauer, gestoppt):
+        """Nach dem Lauf herunterfahren (Schritt 53): Windows plant das Herunterfahren mit Vorwarnung; ein eigenes
+        Fenster zählt herunter und kann abbrechen. Keine Zusammenfassung, die auf OK wartet - sie würde blockieren."""
+        fehler = herunterfahren_planen(HERUNTERFAHREN_SEKUNDEN)
+        if fehler:
+            self.schreibe(f"[Hinweis] Herunterfahren nicht möglich: {fehler}")
+            messagebox.showerror(TITEL, f"Der Rechner konnte nicht heruntergefahren werden:\n{fehler}")
+            return self.zeige_zusammenfassung(dauer, gestoppt)
+        self.schreibe(f"Der Rechner wird in {HERUNTERFAHREN_SEKUNDEN // 60} Minuten heruntergefahren "
+                      f"(Ergebnis und CSV-Bericht sind gespeichert).")
+        d = tk.Toplevel(self.root)
+        d.title(TITEL)
+        d.transient(self.root)
+        d.resizable(False, False)
+        d.attributes("-topmost", True)
+        self.herunterfahren_fenster = d
+        rahmen = ttk.Frame(d, padding=(18, 16, 18, 12))
+        rahmen.pack(fill="both", expand=True)
+        text, _ = zusammenfassung_lauf(getattr(self, "lauf_info", {}) or {}, getattr(self, "lauf_modus", "normal"),
+                                       getattr(self, "lauf_sicherung_an", True), dauer, gestoppt)
+        ende = time.time() + HERUNTERFAHREN_SEKUNDEN
+        schrift = tkfont.nametofont("TkDefaultFont").copy()
+        schrift.configure(weight="bold", size=schrift.cget("size") + 2)
+        uhr = ttk.Label(rahmen, text="", foreground=WARN_ROT, font=schrift)
+        uhr.pack(anchor="w", pady=(0, 10))
+        ttk.Label(rahmen, text=text, wraplength=480, justify="left").pack(anchor="w")
+
+        def abbrechen():
+            fehler = herunterfahren_abbrechen()
+            d.destroy()
+            self.schreibe("Herunterfahren abgebrochen." if not fehler else
+                          f"[Hinweis] Herunterfahren konnte nicht abgebrochen werden: {fehler}")
+            if fehler:
+                messagebox.showerror(TITEL, f"Abbrechen nicht möglich: {fehler}\n\nNotfalls in der Eingabeaufforderung "
+                                            f"'shutdown /a' eingeben.")
+            else:
+                self.zeige_zusammenfassung(dauer, gestoppt)
+
+        k = ttk.Button(rahmen, text="Herunterfahren abbrechen", command=abbrechen)
+        k.pack(anchor="e", pady=(16, 0))
+        k.focus_set()
+        d.protocol("WM_DELETE_WINDOW", abbrechen)               # Schließen-Kreuz = abbrechen (sicherer)
+        self.herunterfahren_knopf = k                           # für Tests
+
+        def zaehlen():
+            if not d.winfo_exists():
+                return
+            rest = max(0, int(ende - time.time()))
+            uhr.configure(text=f"Der Rechner wird in {rest // 60}:{rest % 60:02d} min heruntergefahren.")
+            d.after(1000, zaehlen)
+        zaehlen()
 
     def lauf_beendet(self):
         if str(self.balken.cget("mode")) == "indeterminate":         # Dateinamen-Aufgabe: Balken voll stehen lassen
@@ -1320,6 +1879,18 @@ class App:
         if self.schliessen_nach_ende:
             self.root.destroy()
             return
+        if getattr(self, "aufgabe_art", "") == "lauf":
+            self.aufgabe_art = None
+            if getattr(self, "automatisch_eingeklappt", False):   # Schritt 58: nur zurück, was der Start einklappte
+                self.automatisch_eingeklappt = False
+                self.einstellungen_umschalten(True)
+            gestoppt = self.lauf.stopp_gewuenscht
+            herunter, self.lauf_herunterfahren = getattr(self, "lauf_herunterfahren", False), False
+            self.herunterfahren.set(False)                     # gilt nur für diesen einen Lauf
+            if herunter and not gestoppt:                      # selbst gestoppt = jemand sitzt davor
+                self.root.after(50, lambda: self.starte_herunterfahren(dauer, gestoppt))
+            else:
+                self.root.after(50, lambda: self.zeige_zusammenfassung(dauer, gestoppt))
         nachher, self.nach_ende = getattr(self, "nach_ende", None), None
         if nachher:
             nachher()
@@ -1334,8 +1905,16 @@ class App:
         erklaerung = ttk.Label(seite, text=text, wraplength=700, justify="left")
         erklaerung.grid(row=0, column=0, columnspan=4, sticky="ew")
         erklaerung.bind("<Configure>", lambda e: erklaerung.configure(wraplength=max(300, e.width - 10)))
+        # Schritt 56: alte CSV-Berichte des Foto-Taggers mit "_" vorne, damit sie im Explorer vor den Fotos stehen
+        self.berichte_voranstellen = tk.BooleanVar(value=True)
+        h = ttk.Checkbutton(seite, variable=self.berichte_voranstellen,
+                            text="Auch CSV-Berichte des Foto-Taggers umbenennen („_“ vorne – im Explorer vor den Fotos)")
+        h.grid(row=1, column=0, columnspan=4, sticky="w", pady=(10, 0))
+        Hinweis(h, "Tagging_Auswertung_…, Tagging_Vergleich_… und Modellvergleich_Uebersicht.csv werden zu "
+                   "„_Tagging_Auswertung_…“ usw. Neue Berichte heißen schon so. Der Foto-Tagger findet beide "
+                   "Schreibweisen. Andere CSV-Dateien bleiben unverändert.")
         leiste = ttk.Frame(seite)
-        leiste.grid(row=1, column=0, columnspan=4, sticky="w", pady=(12, 4))
+        leiste.grid(row=2, column=0, columnspan=4, sticky="w", pady=(12, 4))
         self.dateinamen_knoepfe = []
         for beschriftung, befehl, hilfe in (
                 ("1. Plan erstellen", self.dateinamen_plan,
@@ -1345,17 +1924,21 @@ class App:
                 ("Letzte Umbenennung rückgängig", self.dateinamen_rueckgaengig,
                  "Stellt die Namen des letzten Laufs in diesem Ordner wieder her (inkl. KI-Protokoll)."),
                 ("Plan öffnen", self.dateinamen_plan_oeffnen,
-                 "Öffnet den vollständigen Plan (CSV) mit dem in Windows eingestellten Programm.")):
+                 "Öffnet den vollständigen Plan (CSV) mit dem in Windows eingestellten Programm."),
+                ("Protokollordner öffnen", self.dateinamen_protokolle_oeffnen,
+                 "Öffnet im Explorer den Ordner mit Plan, Konfliktkopien.csv und allen Rückgängig-Protokollen "
+                 "dieses Bilderordners (auch älterer Umbenennungen).")):
             k = ttk.Button(leiste, text=beschriftung, command=befehl)
             k.pack(side="left", padx=(0, 8))
             Hinweis(k, hilfe)
             self.dateinamen_knoepfe.append(k)
         ttk.Label(seite, text="Pläne und Rückgängig-Protokolle: " + db.PROTOKOLL_WURZEL,
-                  foreground="#666666").grid(row=2, column=0, columnspan=4, sticky="w", pady=(8, 0))
+                  foreground="#666666").grid(row=3, column=0, columnspan=4, sticky="w", pady=(8, 0))
 
     def setze_dateinamen_knoepfe(self, zustand):
-        """Knöpfe der Reiter "Dateinamen" und "Sicherungen verwalten" - gesperrt, solange ein Vorgang läuft."""
-        for k in getattr(self, "dateinamen_knoepfe", []) + getattr(self, "backup_knoepfe", []):
+        """Knöpfe der Reiter "Dateinamen" und "Sicherungen" - gesperrt, solange ein Vorgang läuft."""
+        for k in (getattr(self, "dateinamen_knoepfe", []) + getattr(self, "berichte_knoepfe", [])
+                  + getattr(self, "backup_knoepfe", [])):
             k.configure(state=zustand)
 
     def _dateinamen_ordner(self):
@@ -1366,12 +1949,15 @@ class App:
         if not ordner or not os.path.isdir(ordner):
             messagebox.showerror(TITEL, f"Bilderordner nicht gefunden: {ordner or '(leer)'}")
             return None
+        if hasattr(self, "berichte_voranstellen"):
+            db.BERICHTE_VORANSTELLEN = bool(self.berichte_voranstellen.get())
         return ordner
 
     def _starte_aufgabe(self, funktion, titel, nach_ende=None):
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
+        self.aufgabe_art = "aufgabe"                           # keine Lauf-Zusammenfassung am Ende
         self.balken.configure(mode="indeterminate", value=0, maximum=100)
         self.balken.start(15)                                  # läuft, solange die Aufgabe arbeitet
         self.start_zeit, self.erstes_bild_zeit = time.time(), None
@@ -1396,7 +1982,7 @@ class App:
         except Exception:
             anzahl = 0
         if anzahl:
-            messagebox.showinfo(TITEL, f"Plan erstellt: {anzahl} Bild-/Videodateien würden umbenannt.\n\n"
+            messagebox.showinfo(TITEL, f"Plan erstellt: {ft_zahlen.zahl(anzahl)} Datei(en) würden umbenannt.\n\n"
                                        "Einzelheiten stehen im Ausgabefenster unten oder über „Plan öffnen“.\n"
                                        "Es wurde noch nichts geändert - umbenannt wird erst mit „2. Umbenennen“.")
         else:
@@ -1415,7 +2001,7 @@ class App:
             if not plan:
                 messagebox.showinfo(TITEL, "Nichts umzubenennen - alle Bild- und Videonamen sind schon sauber.")
                 return
-            if messagebox.askyesno(TITEL, f"{len(plan)} Bild-/Videodateien in\n{ordner}\njetzt umbenennen?\n\n"
+            if messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(plan))} Datei(en) in\n{ordner}\njetzt umbenennen?\n\n"
                                           "Es wird nichts überschrieben oder gelöscht. Rückgängig ist jederzeit "
                                           "möglich.", icon="warning"):
                 self._starte_aufgabe(lambda: db.los(ordner), "Dateinamen: Umbenennen")
@@ -1439,7 +2025,54 @@ class App:
         else:
             messagebox.showinfo(TITEL, "Für diesen Ordner gibt es noch keinen Plan. Erst „Plan erstellen“ klicken.")
 
-    # ---------- Bibliotheken (Reiter "digiKam & Vokabular" und "KI & Programme") ----------
+    # ---------- Alte Berichte aufräumen (Schritt 63) ----------
+    def baue_berichte_rahmen(self, g):
+        text = ("Verschiebt alte CSV-Berichte des Foto-Taggers in den Windows-Papierkorb – im Bilderordner und allen "
+                "Unterordnern. Je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das "
+                "KI-Protokoll. Ein älterer Bericht bleibt auch, solange der Foto-Tagger ihn noch braucht (KI-Tags sehr "
+                "alter Läufe, die kein KI-Protokoll kennt). Vorher werden alle Dateien mit Grund aufgelistet.")
+        erkl = ttk.Label(g, text=text, wraplength=700, justify="left")
+        erkl.grid(row=0, column=0, columnspan=4, sticky="ew")
+        erkl.bind("<Configure>", lambda e: erkl.configure(wraplength=max(300, e.width - 10)))
+        k = ttk.Button(g, text="Alte Berichte aufräumen …", command=self.berichte_aufraeumen)
+        k.grid(row=1, column=0, sticky="w", pady=(10, 4))
+        Hinweis(k, "Zeigt zuerst, welche Berichte in den Papierkorb kämen, und fragt dann nach.")
+        self.berichte_knoepfe = [k]
+
+    def berichte_aufraeumen(self):
+        ordner = self._dateinamen_ordner()
+        if not ordner:
+            return
+        ergebnis = {}
+
+        def fragen():
+            liste = ergebnis.get("liste") or []
+            if not liste:
+                messagebox.showinfo(TITEL, "Keine alten Berichte zum Aufräumen – je Ordner gibt es nur den neuesten "
+                                           "oder noch benötigte Berichte.")
+                return
+            if messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(liste))} alte(n) Bericht(e) in\n{ordner}\nin den Papierkorb "
+                                          "verschieben?\n\nDie Liste mit Grund steht im Ausgabefenster. Aus dem "
+                                          "Papierkorb lassen sie sich wiederherstellen.", icon="warning"):
+                self._starte_aufgabe(lambda: db.berichte_aufraeumen(ordner, liste), "Alte Berichte: Papierkorb")
+        self._starte_aufgabe(lambda: ergebnis.setdefault("liste", db.zeige_berichte_plan(ordner)),
+                             "Alte Berichte: Plan wird erstellt", nach_ende=fragen)
+
+    def dateinamen_protokolle_oeffnen(self):
+        """Schritt 57: Protokollordner dieses Bilderordners im Explorer öffnen (Plan, Konfliktkopien, alle
+        Rückgängig-Protokolle). Gibt es ihn noch nicht, den gemeinsamen Ordner aller Bilderordner."""
+        ordner = self._ordner()
+        pfad = db.ablage(ordner, anlegen=False) if ordner and os.path.isdir(ordner) else None
+        if pfad and os.path.isdir(pfad):
+            oeffne(pfad)
+        elif os.path.isdir(db.PROTOKOLL_WURZEL):
+            messagebox.showinfo(TITEL, "Für diesen Bilderordner gibt es noch keine Protokolle. Es wird der Ordner "
+                                       f"mit den Protokollen aller Bilderordner geöffnet:\n{db.PROTOKOLL_WURZEL}")
+            oeffne(db.PROTOKOLL_WURZEL)
+        else:
+            messagebox.showinfo(TITEL, "Es gibt noch keine Protokolle. Sie entstehen mit „1. Plan erstellen“.")
+
+    # ---------- Bibliotheken (Reiter "Schlagwörter" und "KI-Einstellungen") ----------
     def baue_bibliotheks_zeile(self, seite, zeile, art="vokabular"):
         """art 'vokabular' = Synonyme, Marken, unerwünschte Tags; 'regeln' = Regeln für die KI."""
         ttk.Label(seite, text="Bibliotheken").grid(row=zeile, column=0, sticky="nw", pady=(8, 3))
@@ -1463,8 +2096,8 @@ class App:
             syn, unerw, info = ft.lade_bibliotheken(ft.BIBLIOTHEK_ORDNER)
             vokabular = [d for d in info["dateien"] if d not in info["regel_dateien"]]
             texte = {
-                "vokabular": (f"{len(vokabular)} Datei(en): {', '.join(vokabular)}\n{len(syn)} Synonyme und Marken, "
-                              f"{len(unerw)} unerwünschte Wörter - eigene Einträge oben haben Vorrang"),
+                "vokabular": (f"{len(vokabular)} Datei(en): {', '.join(vokabular)}\n{ft_zahlen.zahl(len(syn))} Synonyme und Marken, "
+                              f"{ft_zahlen.zahl(len(unerw))} unerwünschte Wörter - eigene Einträge oben haben Vorrang"),
                 "regeln": (f"{len(info['regel_dateien'])} Datei(en): {', '.join(info['regel_dateien']) or '-'}\n"
                            f"{len(info['regeln'])} Regeln für die KI - eigene Regeln oben kommen danach dazu"),
             }
@@ -1482,7 +2115,7 @@ class App:
         oeffne(ft.BIBLIOTHEK_ORDNER)
         self.bibliothek_aktualisieren()
 
-    # ---------- Reiter "Sicherungen verwalten" ----------
+    # ---------- Reiter "Sicherungen" ----------
     def baue_backup_reiter(self, seite):
         seite.columnconfigure(0, weight=1)
         seite.rowconfigure(2, weight=1)                 # die Liste nimmt den ganzen freien Platz ein
@@ -1490,7 +2123,7 @@ class App:
         zeile_px = tkfont.nametofont("TkDefaultFont").metrics("linespace") + 6
         ttk.Style().configure("Sicherungen.Treeview", rowheight=zeile_px)
         text = ("Vor jedem Schreiben sichert der Foto-Tagger den bisherigen Stand der Fotos – je Lauf in einem eigenen "
-                "Ordner (Reiter „Schreiben & Sicherung“). Ansicht „Läufe“: einen ganzen Lauf exakt rückgängig machen "
+                "Ordner (Einstellungen oben). Ansicht „Läufe“: einen ganzen Lauf exakt rückgängig machen "
                 "(Fotos und KI-Protokoll). Ansicht „Einzelne Fotos“: einzelne Fotos zurücksetzen. Nicht mehr "
                 "benötigte Sicherungen lassen sich löschen (in den Papierkorb). Ein Klick markiert einen Eintrag "
                 "oder hebt die Markierung wieder auf.")
@@ -1632,6 +2265,8 @@ class App:
             return self.vars["SICHERUNG_ORDNER"].get().strip()
 
     def _reiter_gewechselt(self, reiter):
+        self._startleiste_zeigen()
+        self.root.after_idle(self._teiler_anpassen)
         try:
             if reiter.nametowidget(reiter.select()) is self.backup_seite and not self.lauf.laeuft():
                 self.backups_aktualisieren()
@@ -1681,7 +2316,7 @@ class App:
         elif not os.path.isdir(sicherung):
             text = f"Sicherungsordner gibt es noch nicht: {sicherung}"
         else:
-            text = (f"{len(laeufe)} Lauf/Läufe, {fb.groesse_text(sum(l['groesse'] for l in laeufe))} - "
+            text = (f"{laeufe_text(len(laeufe))}, {fb.groesse_text(sum(l['groesse'] for l in laeufe))} - "
                     f"im Sicherungsordner {sicherung}")
             if alte:
                 text += f"   |   dazu {alte} Einmal-Sicherung(en) aus älteren Versionen (Ansicht „Einzelne Fotos“)"
@@ -1710,7 +2345,7 @@ class App:
                                 "\n".join(fb.lauf_zeit_text(s) for s in fehlend))
             return
         namen = "\n".join(f"  • {fb.lauf_zeit_text(l['id'])}  ({l['anzahl']} Fotos)" for l in markiert)
-        if not messagebox.askyesno(TITEL, f"{len(markiert)} Lauf/Läufe rückgängig machen?\n\n{namen}\n\n"
+        if not messagebox.askyesno(TITEL, f"{laeufe_text(len(markiert))} rückgängig machen?\n\n{namen}\n\n"
                                           f"{fotos_text_fuer_laeufe(markiert)} erhalten den Stand VOR dem Lauf "
                                           "zurück, das KI-Protokoll "
                                           "ebenso. Änderungen, die seitdem an diesen Fotos gemacht wurden (z. B. in "
@@ -1734,7 +2369,7 @@ class App:
                    "ersten Taggen. Danach lassen sich diese Fotos nicht mehr auf den Ursprungszustand zurücksetzen."
                    if originale else "")
         groesse = fb.groesse_text(sum(l["groesse"] for l in markiert))
-        if not messagebox.askyesno(TITEL, f"Sicherungen von {len(markiert)} Lauf/Läufen ({groesse}) löschen?\n\n"
+        if not messagebox.askyesno(TITEL, f"Sicherungen von {laeufe_text(len(markiert), dativ=True)} ({groesse}) löschen?\n\n"
                                           "Sie werden in den Windows-Papierkorb verschoben. Diese Läufe lassen sich "
                                           "danach nicht mehr rückgängig machen. Die Fotos selbst bleiben unverändert."
                                           + warnung, icon="warning"):
@@ -1787,7 +2422,7 @@ class App:
         if sicherung and not os.path.isdir(sicherung):
             self.backup_info.configure(text=f"Sicherungsordner gibt es noch nicht: {sicherung}")
         else:
-            text = f"{len(eintraege)} Sicherung(en) angezeigt, {fb.groesse_text(gesamt)} - {wo}"
+            text = f"{ft_zahlen.zahl(len(eintraege))} Sicherung(en) angezeigt, {fb.groesse_text(gesamt)} - {wo}"
             if ohne_foto and anzeige != ANZEIGE_OHNE_FOTO:
                 text += f"   |   davon ohne Foto: {ohne_foto}"
             self.backup_info.configure(text=text)
@@ -1845,7 +2480,7 @@ class App:
             if wahl is None:
                 return
             moeglich = eine_sicherung_je_foto(moeglich, aelteste=(wahl == "alt"))
-        if not messagebox.askyesno(TITEL, f"{len(moeglich)} Foto(s) aus der Sicherung wiederherstellen?\n\n"
+        if not messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(moeglich))} Foto(s) aus der Sicherung wiederherstellen?\n\n"
                                           "Die Fotos erhalten den Stand aus der markierten Sicherung zurück (Spalte "
                                           "„Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und "
                                           "Beschreibungen (auch aus digiKam) gehen in diesen Dateien verloren. Die "
@@ -1863,7 +2498,7 @@ class App:
             messagebox.showinfo(TITEL, "Bitte zuerst Sicherungen in der Liste markieren (Strg+A = alle).")
             return
         groesse = fb.groesse_text(sum(e["groesse"] for e in markiert))
-        if not messagebox.askyesno(TITEL, f"{len(markiert)} Sicherung(en) ({groesse}) löschen?\n\n"
+        if not messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(markiert))} Sicherung(en) ({groesse}) löschen?\n\n"
                                           "Sie werden in den Windows-Papierkorb verschoben. Danach lassen sich diese "
                                           "Fotos nicht mehr über den Foto-Tagger auf den Stand vor dem Taggen "
                                           "zurücksetzen. Die Fotos selbst bleiben unverändert.", icon="warning"):
@@ -1879,7 +2514,7 @@ class App:
             if ergebnis.get("wert", (0, 0, False))[2]:
                 rest = [e for e in markiert if os.path.isfile(e["sicherung"])]
                 if rest and messagebox.askyesno(
-                        TITEL, f"Der Papierkorb ist hier nicht möglich (z. B. Netzlaufwerk).\n\n{len(rest)} "
+                        TITEL, f"Der Papierkorb ist hier nicht möglich (z. B. Netzlaufwerk).\n\n{ft_zahlen.zahl(len(rest))} "
                                "Sicherung(en) ENDGÜLTIG löschen? Das lässt sich nicht rückgängig machen.",
                         icon="warning"):
                     self._starte_aufgabe(lambda: fb.loeschen(rest, sicherung, endgueltig=True),
@@ -1900,14 +2535,15 @@ class App:
 
     def bericht_oeffnen(self):
         ordner = self._ordner()
-        bericht = neueste_datei(ordner, "Tagging_*.csv") if os.path.isdir(ordner) else None
+        bericht = (neueste_datei(ordner, ("_Tagging_*.csv", "Tagging_*.csv"))   # neuer und alter Name (Schritt 56)
+                   if os.path.isdir(ordner) else None)
         if bericht:
             oeffne(bericht)
         else:
             messagebox.showinfo(TITEL, "In diesem Ordner gibt es noch keinen CSV-Bericht.")
 
     def vergleich_oeffnen(self):
-        pfad = os.path.join(self._ordner(), ft.VERGLEICH_DATEI)
+        pfad = ft.vergleich_pfad(self._ordner())
         if os.path.isfile(pfad):
             oeffne(pfad)
         else:

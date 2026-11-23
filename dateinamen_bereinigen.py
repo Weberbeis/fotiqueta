@@ -8,7 +8,11 @@ Regeln:
   3. Ziffern, Datum und Uhrzeit bleiben unverändert: "IMG_20200218_170855 1.jpg" -> "IMG_20200218_170855_1.jpg".
   4. Gibt es den neuen Namen im selben Ordner schon, wird hochgezählt ("_1" -> "_2") bzw. "_1" angehängt.
      Es wird NIE eine Datei überschrieben oder gelöscht.
-  5. Ordnernamen und andere Dateien (PDF, Dokumente, Datenbanken ...) bleiben unverändert.
+  5. Ordnernamen und andere Dateien (PDF, Dokumente, Datenbanken ...) bleiben unverändert. Einzige Ausnahme
+     (abschaltbar, BERICHTE_VORANSTELLEN): CSV-Berichte des Foto-Taggers (Tagging_Auswertung_*.csv,
+     Tagging_Vergleich_*.csv, Modellvergleich_Uebersicht*.csv) bekommen ein "_" vorangestellt, damit sie im
+     Explorer vor den Fotos stehen. Gibt es den Namen mit "_" schon, bleibt der Bericht, wie er ist, und wird
+     in Konfliktkopien.csv gemeldet (kein Hochzählen - sonst würde eine falsche Übersicht weitergeführt).
   6. Sync-Konfliktkopien "(# Name clash ... #)" / "(# Edit conflict ... #)" werden NICHT umbenannt, sondern in
      Konfliktkopien.csv aufgelistet (mit Vergleich zum Original) - die gehören von Hand geprüft.
   7. Foto_tagger_KI_Tags.json (KI-Protokoll des Foto-Taggers) wird auf die neuen Namen umgestellt
@@ -22,9 +26,15 @@ Bedienung:
              python dateinamen_bereinigen.py zurueck "D:\\Fotosicherung"   (macht den letzten Lauf rückgängig)
 
 Alle Pläne und Rückgängig-Protokolle liegen im Unterordner "Protokolle" neben diesem Skript, je Ordner getrennt.
+
+Außerdem (Schritt 63, Reiter "Ordner bereinigen"): alte CSV-Berichte des Foto-Taggers in den Papierkorb - je Ordner
+bleibt der neueste Auswertungsbericht, die Vergleichsübersicht und jeder Bericht, den der Foto-Tagger noch braucht
+(siehe plane_berichte).
 """
 import os, re, sys, csv, json, shutil, hashlib
 from datetime import datetime
+import ft_zahlen
+Z = ft_zahlen.zahl          # Tausenderpunkt in der Ausgabe (Schritt 66) - kurzer Name für die vielen Meldungen
 
 BILD_VIDEO = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".tif", ".tiff", ".bmp", ".dng",
               ".cr2", ".cr3", ".nef", ".arw", ".orf", ".rw2", ".raf",
@@ -34,17 +44,21 @@ HIER = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.p
 PROTOKOLL_WURZEL = os.path.join(HIER, "Protokolle")   # die Foto-Tagger-Oberfläche setzt hier ihren eigenen Ordner
 PROTOKOLL = "Foto_tagger_KI_Tags.json"
 SYNC_KONFLIKT = re.compile(r"\s*\(#.*#\)")
+# Regel 5: CSV-Berichte des Foto-Taggers mit dem alten Namen (ohne "_" am Anfang)
+BERICHT = re.compile(r"(Tagging_(Auswertung|Vergleich)_.+|Modellvergleich_Uebersicht(_.+)?)\.csv", re.IGNORECASE)
+BERICHTE_VORANSTELLEN = True          # die Oberfläche setzt das aus ihrem Häkchen
 
 
 # ----------------------------------------------------------------------------------------------------------------
 # Ablage der Pläne/Protokolle: Protokolle\<Ordnername>_<Kennung>\
 # ----------------------------------------------------------------------------------------------------------------
-def ablage(wurzel):
+def ablage(wurzel, anlegen=True):
     wurzel = os.path.abspath(wurzel)
     name = re.sub(r"[^\w\-]+", "_", os.path.basename(wurzel.rstrip("\\/")) or "Laufwerk").strip("_")[:40]
     kennung = hashlib.md5(os.path.normcase(wurzel).encode()).hexdigest()[:8]
     pfad = os.path.join(PROTOKOLL_WURZEL, f"{name}_{kennung}")
-    os.makedirs(pfad, exist_ok=True)
+    if anlegen:
+        os.makedirs(pfad, exist_ok=True)
     return pfad
 
 
@@ -107,6 +121,16 @@ def plane(wurzel):
         kandidaten = []
         for d in sorted(dateien):
             basis, ext = os.path.splitext(d)
+            if BERICHTE_VORANSTELLEN and BERICHT.fullmatch(d):       # Regel 5: Bericht des Foto-Taggers
+                ziel = "_" + d
+                if ziel.lower() in belegt:
+                    konflikte.append({"Ordner": ordner, "Datei": d, "Original": ziel,
+                                      "Ergebnis": "Bericht nicht umbenannt - der Name mit „_“ existiert schon"})
+                else:
+                    belegt.add(ziel.lower())
+                    zeilen.append({"Ordner": ordner, "Alt": d, "Neu": ziel, "Grund": "Bericht: „_“ vorangestellt",
+                                   "Duplikat": ""})
+                continue
             if ext.lower() not in BILD_VIDEO:
                 continue
             if SYNC_KONFLIKT.search(basis):                 # Sync-Konfliktkopie: nur auflisten
@@ -153,18 +177,27 @@ def lies(pfad):
 
 def zusammenfassung(wurzel, zeilen, konflikte):
     print(f"\nOrdner: {wurzel}")
-    print(f"Umzubenennen: {len(zeilen)} Bild-/Videodateien")
+    berichte = sum(1 for z in zeilen if z["Grund"].startswith("Bericht"))
+    print(f"Umzubenennen: {Z(len(zeilen) - berichte)} Bild-/Videodateien"
+          + (f" und {berichte} Bericht(e) des Foto-Taggers („_“ vorangestellt)" if berichte else ""))
     k = [z for z in zeilen if "existiert" in z["Grund"]]
     if k:
-        print(f"  davon {len(k)} mit Zähler, weil der Name schon existiert"
+        print(f"  davon {Z(len(k))} mit Zähler, weil der Name schon existiert"
               f" ({sum(1 for z in k if z['Duplikat'])} davon bytegleiche Duplikate)")
     for z in zeilen[:12]:
         print(f"    {z['Alt']}  ->  {z['Neu']}")
     if len(zeilen) > 12:
-        print(f"    ... {len(zeilen) - 12} weitere")
+        print(f"    ... {Z(len(zeilen) - 12)} weitere")
+    bericht_k = [z for z in konflikte if z["Ergebnis"].startswith("Bericht")]
+    sync_k = [z for z in konflikte if not z["Ergebnis"].startswith("Bericht")]
+    if sync_k:
+        ident = sum(1 for z in sync_k if z["Ergebnis"].startswith("identisch"))
+        print(f"Sync-Konfliktkopien (werden NICHT umbenannt): {Z(len(sync_k))} - {Z(ident)} identisch mit Original")
+    for z in bericht_k:
+        print(f"HINWEIS: {os.path.join(z['Ordner'], z['Datei'])} bleibt, wie er ist - „{z['Original']}“ gibt es "
+              f"schon (bei Bedarf von Hand zusammenführen oder eine der beiden Dateien umbenennen)")
     if konflikte:
-        ident = sum(1 for z in konflikte if z["Ergebnis"].startswith("identisch"))
-        print(f"Sync-Konfliktkopien (werden NICHT umbenannt): {len(konflikte)} - {ident} identisch mit Original")
+        print(f"Liste: {konflikt_datei(wurzel)}")
     print(f"Vollständiger Plan: {plan_datei(wurzel)}")
 
 
@@ -245,7 +278,7 @@ def los(wurzel):
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)
     except Exception as e:
         umgestellt = f"FEHLER ({e}) - Dateien sind umbenannt, KI-Protokoll unverändert"
-    print(f"\nUmbenannt: {len(erledigt)} | Fehler: {len(fehler)} | KI-Protokoll-Einträge umgestellt: {umgestellt}")
+    print(f"\nUmbenannt: {Z(len(erledigt))} | Fehler: {Z(len(fehler))} | KI-Protokoll-Einträge umgestellt: {Z(umgestellt)}")
     for f in fehler[:20]:
         print("  FEHLER", f)
     print(f"Rückgängig-Protokoll: {log}")
@@ -267,7 +300,7 @@ def zurueck(wurzel):
         else:
             print("  übersprungen:", neu, "(alter Name inzwischen belegt)" if os.path.exists(alt) else "(Datei fehlt)")
             uebersprungen.append(z)
-    print(f"Zurückbenannt: {len(zurueck_ok)} von {len(eintraege)}")
+    print(f"Zurückbenannt: {Z(len(zurueck_ok))} von {Z(len(eintraege))}")
     # KI-Protokoll NUR für tatsächlich zurückbenannte Dateien umstellen (Schritt 43). Früher wurde die ganze
     # Sicherung des Protokolls zurückkopiert - auch für übersprungene Dateien, deren alter Name inzwischen einer
     # ANDEREN Datei gehört (deren Einträge zeigten dann auf das falsche Foto), und Einträge aus späteren
@@ -283,10 +316,155 @@ def zurueck(wurzel):
     if uebersprungen:
         # Rest bleibt im Rückgängig-Protokoll: "Letzte Umbenennung rückgängig" versucht ihn später erneut
         schreibe(log, list(reversed(uebersprungen)), ["Ordner", "Neu", "Alt"])
-        print(f"  HINWEIS: {len(uebersprungen)} Datei(en) übersprungen - ihre KI-Protokoll-Einträge bleiben beim "
+        print(f"  HINWEIS: {Z(len(uebersprungen))} Datei(en) übersprungen - ihre KI-Protokoll-Einträge bleiben beim "
               f"neuen Namen. Nach dem Freimachen des alten Namens erneut rückgängig machen.")
     else:
         os.replace(log, log[:-4] + "_zurueckgenommen.csv")   # nicht versehentlich doppelt zurücknehmen
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Alte Berichte aufräumen (Schritt 63): je Ordner bleibt der neueste Auswertungsbericht und die Vergleichsübersicht;
+# ältere Auswertungen, Vergleichs-CSVs und gesperrt gespeicherte Übersicht-Kopien kommen in den Papierkorb.
+# Schutz: Eine Auswertung bleibt, solange sie KI-Tags eines noch vorhandenen Fotos enthält, die kein KI-Protokoll
+# kennt - der Foto-Tagger rekonstruiert daraus frühere KI-Tags (sehr alte Läufe ohne Protokoll).
+# ----------------------------------------------------------------------------------------------------------------
+AUSWERTUNG = re.compile(r"_?Tagging_Auswertung_(.+)\.csv", re.IGNORECASE)
+VERGLEICH = re.compile(r"_?Tagging_Vergleich_(.+)\.csv", re.IGNORECASE)
+UEBERSICHT_KOPIE = re.compile(r"_?Modellvergleich_Uebersicht_(.+)\.csv", re.IGNORECASE)
+
+
+def _protokolle_oberhalb(ordner):
+    """Alle KI-Protokolle im Ordner und darüber (bis zum Laufwerk) als {Ordner: Schlüsselmenge}; None, wenn
+    eines davon ein offenes Journal hat (dann ist nicht sicher, was es enthält)."""
+    gefunden, o = {}, os.path.abspath(ordner)
+    while True:
+        p = os.path.join(o, PROTOKOLL)
+        if os.path.isfile(p):
+            if os.path.exists(p + ".journal"):
+                return None
+            with open(p, encoding="utf-8") as f:
+                daten = json.load(f)
+            gefunden[o] = {os.path.normcase(k) for k in (daten if isinstance(daten, dict) else {})}
+        if os.path.dirname(o) == o:
+            return gefunden
+        o = os.path.dirname(o)
+
+
+def _wird_noch_gebraucht(csv_pfad):
+    """Grund (Text), warum eine Auswertung bleiben muss - oder ''."""
+    ordner = os.path.dirname(csv_pfad)
+    try:
+        protokolle = _protokolle_oberhalb(ordner)
+    except Exception as e:
+        return f"KI-Protokoll nicht lesbar ({e})"
+    if protokolle is None:
+        return "KI-Protokoll hat ein offenes Journal (erst den Foto-Tagger einmal laufen lassen)"
+    try:
+        with open(csv_pfad, encoding="utf-8-sig", errors="replace", newline="") as f:
+            kopf = f.readline(); f.seek(0)
+            leser = csv.DictReader(f, delimiter=";" if kopf.count(";") >= kopf.count(",") else ",")
+            # Berichte ab V26.11.20 (Spalte "Modell"): Diese Versionen schreiben das KI-Protokoll immer VOR dem Foto
+            # und setzen es beim Rückgängigmachen mit zurück - gibt es ein Protokoll, ist es maßgeblich und der
+            # Bericht wird nicht gebraucht (sonst blieben nach "Lauf rückgängig" alle älteren Berichte stehen).
+            if protokolle and "Modell" in (leser.fieldnames or []):
+                return ""
+            for z in leser:
+                if (z.get("Status") or "").strip() != "Aktualisiert":
+                    continue
+                foto = z.get("Vollstaendiger_Pfad") or (os.path.join(ordner, z.get("Ordner") or ".", z["Dateiname"])
+                                                         if z.get("Dateiname") else "")
+                if not foto or not os.path.isfile(foto):
+                    continue                                  # Foto gibt es nicht mehr - nichts zu rekonstruieren
+                bekannt = False
+                for basis, schluessel in protokolle.items():
+                    try:
+                        if os.path.normcase(os.path.relpath(foto, basis)) in schluessel:
+                            bekannt = True
+                            break
+                    except ValueError:                        # anderes Laufwerk
+                        continue
+                if not bekannt:
+                    return f"enthält KI-Tags von {os.path.basename(foto)}, die kein KI-Protokoll kennt"
+    except Exception as e:
+        return f"nicht lesbar ({e})"
+    return ""
+
+
+def plane_berichte(wurzel):
+    """(loeschen, behalten): Listen von {Ordner, Datei, Grund} für alle Berichte im Ordner und den Unterordnern."""
+    loeschen, behalten = [], []
+    for ordner, unterordner, dateien in os.walk(wurzel):
+        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+        auswertungen = sorted((d for d in dateien if AUSWERTUNG.fullmatch(d)),
+                              key=lambda d: AUSWERTUNG.fullmatch(d).group(1))     # Zeitstempel, mit oder ohne "_"
+        for d in sorted(dateien):
+            if VERGLEICH.fullmatch(d):
+                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": "Vergleichslauf (Fotos blieben unverändert)"})
+            elif UEBERSICHT_KOPIE.fullmatch(d):
+                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": "Kopie der Vergleichsübersicht (war gesperrt)"})
+        for i, d in enumerate(auswertungen):
+            if i == len(auswertungen) - 1:
+                behalten.append({"Ordner": ordner, "Datei": d, "Grund": "neuester Bericht in diesem Ordner"})
+                continue
+            grund = _wird_noch_gebraucht(os.path.join(ordner, d))
+            if grund:
+                behalten.append({"Ordner": ordner, "Datei": d, "Grund": grund})
+            else:
+                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": "älterer Bericht (neuerer vorhanden)"})
+    return loeschen, behalten
+
+
+def in_papierkorb(pfad):
+    """Datei in den Windows-Papierkorb verschieben (wiederherstellbar). Fehler als Ausnahme."""
+    if os.name != "nt":
+        raise OSError("Papierkorb nur unter Windows")
+    import ctypes
+    from ctypes import wintypes
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR),
+                    ("pTo", wintypes.LPCWSTR), ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", wintypes.BOOL),
+                    ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
+    FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI = 3, 0x4, 0x10, 0x40, 0x400
+    op = SHFILEOPSTRUCTW(None, FO_DELETE, os.path.abspath(pfad) + "\0", None,
+                         FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, False, None, None)
+    rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    if rc or op.fAnyOperationsAborted or os.path.exists(pfad):
+        raise OSError(f"Papierkorb fehlgeschlagen (Code {rc})")
+
+
+def zeige_berichte_plan(wurzel):
+    loeschen, behalten = plane_berichte(wurzel)
+    print(f"\nOrdner: {wurzel}")
+    print(f"Alte Berichte für den Papierkorb: {Z(len(loeschen))}")
+    for z in loeschen[:40]:
+        print(f"    {os.path.relpath(os.path.join(z['Ordner'], z['Datei']), wurzel)}  -  {z['Grund']}")
+    if len(loeschen) > 40:
+        print(f"    ... {Z(len(loeschen) - 40)} weitere")
+    if behalten:
+        print(f"Bleiben: {Z(len(behalten))}")
+        for z in behalten[:40]:
+            print(f"    {os.path.relpath(os.path.join(z['Ordner'], z['Datei']), wurzel)}  -  {z['Grund']}")
+    print("Die Vergleichsübersicht (_Modellvergleich_Uebersicht.csv) und das KI-Protokoll bleiben immer.")
+    return loeschen
+
+
+def berichte_aufraeumen(wurzel, liste=None):
+    """Die Berichte laut Plan in den Papierkorb (vorher erneut planen, falls keine Liste übergeben wird)."""
+    liste = plane_berichte(wurzel)[0] if liste is None else liste
+    ok, fehler = 0, []
+    for z in liste:
+        pfad = os.path.join(z["Ordner"], z["Datei"])
+        try:
+            in_papierkorb(pfad)
+            ok += 1
+        except Exception as e:
+            fehler.append(f"{pfad}: {e}")
+    # gleicher Aufbau wie "Umbenannt: n | Fehler: m" - die Oberfläche färbt die Zeile danach ein
+    print(f"\nGelöscht: {Z(ok)} | Fehler: {Z(len(fehler))} | in den Papierkorb verschoben (dort wiederherstellbar)")
+    for f in fehler[:20]:
+        print("  FEHLER", f)
+    return ok, fehler
 
 
 # ----------------------------------------------------------------------------------------------------------------

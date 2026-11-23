@@ -252,6 +252,7 @@ for felder in ({"subject": None, "tagslist": None}, {"subject": ["Hund"], "tagsl
 print("6) Hauptschleife: ein Fehler beendet nicht den Lauf")
 tmp, pp = szenario()
 bilder = {os.path.join(tmp, f"{i:02d}.jpg"): {"Subject": []} for i in range(12)}
+bilder[os.path.join(tmp, "00.jpg")] = {"Subject": ["Hund"]}       # war schon getaggt (Schritt 54)
 ft.lese_alle_metadaten = lambda o: bilder
 ft.MODELL = "m"; ft.waehle_modell = lambda: "m"
 def fake_verarbeite(pfad, meta, modell, prompt, kontext, nr, gesamt):
@@ -265,6 +266,9 @@ zeilen = list(csv.DictReader(open([os.path.join(tmp, f) for f in os.listdir(tmp)
 check("Alle 12 Bilder in der CSV, 2 mit Fehlerstatus", len(zeilen) == 12 and sum(z["Status"].startswith("Fehler unerwartet") for z in zeilen) == 2, len(zeilen))
 check("CSV hat die Spalte 'Hinweis'", "Hinweis" in zeilen[0])
 check("Zusammenfassung wird ausgegeben", "Ergebnis: Aktualisiert: 10" in puffer.getvalue(), puffer.getvalue()[-200:])
+check("Bestand nach dem Lauf: 1 vorher + 9 neu getaggt, 2 offen (Schritt 54)",
+      "Bestand nach dem Lauf: 12 Bilder | Bereits getaggt (inkl. digiKam): 10 | Offen: 2" in puffer.getvalue(),
+      [z for z in puffer.getvalue().splitlines() if z.startswith("Bestand")])
 
 tmp, pp = szenario()
 bilder = {os.path.join(tmp, f"{i:02d}.jpg"): {"Subject": []} for i in range(15)}

@@ -21,6 +21,7 @@ for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy
         sys.modules[name] = m
 spec = importlib.util.spec_from_file_location("Foto_tagger_kern", SKRIPT)
 ft = importlib.util.module_from_spec(spec); sys.modules["Foto_tagger_kern"] = ft; spec.loader.exec_module(ft)
+ft.PROBLEMBILDER_UEBERSPRINGEN = False   # Testbilder sind einfarbig - Bildprüfung testet test_v26_bildpruefung.py
 ft.GLEICHES_MODELL_UEBERSPRINGEN = False   # diese Tests taggen absichtlich mehrfach mit demselben Test-Modell
 
 et = os.environ.get("FOTO_TAGGER_EXIFTOOL") or shutil.which("exiftool")
@@ -87,7 +88,7 @@ check("In digiKam geänderte Beschreibung bleibt", beschr(digi)[0] == "In digiKa
 prot = ft.lade_ki_protokoll(os.path.join(bilder, ft.KI_PROTOKOLL_DATEI))
 check("Protokoll kennt jetzt die neue Fassung", prot["ki.jpg"].get("beschreibungen") == ["Neue, bessere Beschreibung."])
 check("digiKam-Bild gilt nicht mehr als KI-Beschreibung", not prot["digikam.jpg"].get("beschreibungen"), prot["digikam.jpg"])
-berichte = sorted(f for f in os.listdir(bilder) if f.startswith("Tagging_Auswertung_"))
+berichte = sorted(f for f in os.listdir(bilder) if f.startswith("_Tagging_Auswertung_"))
 zeilen = {z["Dateiname"]: z for z in csv.DictReader(open(os.path.join(bilder, berichte[-1]), encoding="utf-8-sig"),
                                                        delimiter=";")}
 check("CSV: Hinweis 'KI-Beschreibung ersetzt'", "KI-Beschreibung ersetzt" in zeilen["ki.jpg"]["Hinweis"], zeilen["ki.jpg"]["Hinweis"])

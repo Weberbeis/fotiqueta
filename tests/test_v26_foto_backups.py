@@ -141,8 +141,9 @@ if root is not None:
                     return
             time.sleep(0.05)
 
-    check("Reiter 'Sicherungen verwalten' vor 'Dateinamen bereinigen' (ganz rechts)",
-          gui.REITER[-2:] == ["Sicherungen verwalten", "Dateinamen bereinigen"], gui.REITER)
+    check("Reiter nach Arbeitsablauf, 'Sicherungen' vor 'Ordner bereinigen' (ganz rechts; Schritt 51)",
+          gui.REITER == ["Fotos taggen", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen", "Sicherungen",
+                         "Ordner bereinigen"], gui.REITER)
     import tkinter.font as _tf
     _reiter_schrift = _tf.Font(family=gui.REITER_SCHRIFT[0], size=gui.REITER_SCHRIFT[1])
     check("Ausgabe bricht lange Zeilen um, Folgezeilen eingerückt (Schritt 32)",
@@ -333,7 +334,7 @@ if root is not None:
           any("Neuere Läufe" in x for x in antworten) and open(p2, "rb").read() == b"ORIG-2+A+B", antworten)
     app.lauf_baum.selection_set([iid_a, iid_b])
     antworten.clear(); app.laeufe_rueckgaengig(); warte()
-    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Lauf/Läufe" in x and "2 Foto(s) (3 Sicherungen)" in x
+    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Läufe rückgängig" in x and "2 Foto(s) (3 Sicherungen)" in x
                                                               for x in antworten), antworten)
     check("Ohne Überschneidung nur die Fotoanzahl", gui.fotos_text_fuer_laeufe(
         [{"anzahl": 1, "bilder": [{"original": p1}]}, {"anzahl": 1, "bilder": [{"original": p2}]}]) == "2 Foto(s)")
@@ -400,7 +401,7 @@ if root is not None:
     app.lauf_baum.selection_set(app.lauf_baum.get_children())
     antworten.clear(); app.laeufe_loeschen(); warte(); warte()
     fb.in_papierkorb = fb_alt
-    check("Rückfragen Löschen + endgültig", any("Sicherungen von 2 Lauf/Läufen" in x for x in antworten)
+    check("Rückfragen Löschen + endgültig", any("Sicherungen von 2 Läufen" in x for x in antworten)
           and any("ENDGÜLTIG" in x for x in antworten), antworten)
     check("Lauf-Ordner gelöscht, Liste leer", fb.alle_laeufe(ls) == [] and not app.lauf_baum.get_children())
     check("Fotos bleiben", os.path.isfile(p1) and os.path.isfile(p2))

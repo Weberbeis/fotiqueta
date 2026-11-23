@@ -51,7 +51,7 @@ def lauf(tmp, bilder, ki, vergleich=False, sperr_datei=None):
 
 def csv_status(tmp, art="Auswertung"):
     import csv
-    d = sorted(glob.glob(os.path.join(tmp, f"Tagging_{art}_*.csv")))
+    d = sorted(glob.glob(os.path.join(tmp, f"_Tagging_{art}_*.csv")))
     return [z["Status"] for z in csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";")] if d else []
 
 print("A) Ortstag unter KI-Tags/ bleibt ohne Protokoll erhalten (Fehler aus v13)")

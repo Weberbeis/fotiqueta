@@ -26,6 +26,8 @@ import ntpath
 import shutil
 import ctypes
 from datetime import datetime
+import ft_zahlen
+Z = ft_zahlen.zahl          # Tausenderpunkt in der Ausgabe (Schritt 66) - kurzer Name für die vielen Meldungen
 
 ENDUNG_ORIGINAL = "_original"
 TMP_ENDUNG = ".foto_tagger_tmp"
@@ -275,7 +277,7 @@ def laeufe_loeschen(sicherungs_ordner, lauf_ids, endgueltig=False):
     if not endgueltig:
         if not in_papierkorb(ordner):
             rest = [o for o in ordner if os.path.exists(o)]
-            print(f"[Hinweis] Papierkorb nicht möglich für {len(rest)} Lauf/Läufe - nichts endgültig gelöscht.")
+            print(f"[Hinweis] Papierkorb nicht möglich für {Z(len(rest))} Lauf/Läufe - nichts endgültig gelöscht.")
             return len(ordner) - len(rest), 0, True
         geloescht, fehler = len(ordner), 0
     else:
@@ -297,20 +299,23 @@ def laeufe_loeschen(sicherungs_ordner, lauf_ids, endgueltig=False):
         print(f"   Lauf {lauf_zeit_text(os.path.basename(o))} gelöscht mit {anzahl_text(n, 'Foto', 'Fotos')} "
               f"({groesse_text(g)})")
     art = "endgültig gelöscht" if endgueltig else "in den Papierkorb verschoben"
-    print(f"\nGelöscht: {geloescht} | Fehler: {fehler} | {anzahl_text(geloescht, 'Lauf', 'Läufe')} mit zusammen "
+    print(f"\nGelöscht: {Z(geloescht)} | Fehler: {Z(fehler)} | {anzahl_text(geloescht, 'Lauf', 'Läufe')} mit zusammen "
           f"{anzahl_text(fotos, 'Foto', 'Fotos')} ({groesse_text(groesse)}) {art}")
     return geloescht, fehler, False
 
 
 def anzahl_text(n, einzahl, mehrzahl):
     """34527 -> '34527 Fotos', 1 -> '1 Foto' (ohne Tausenderpunkt)."""
-    return f"{n} " + (einzahl if n == 1 else mehrzahl)
+    return f"{Z(n)} " + (einzahl if n == 1 else mehrzahl)
 
 
 def groesse_text(n):
     for einheit in ("Bytes", "KB", "MB", "GB"):
         if n < 1024 or einheit == "GB":
-            return f"{n:.0f} {einheit}" if einheit == "Bytes" else f"{n:.1f} {einheit}".replace(".", ",")
+            if einheit == "Bytes":
+                return f"{Z(int(n))} {einheit}"
+            ganz, komma = f"{n:.1f}".split(".")
+            return f"{Z(int(ganz))},{komma} {einheit}"          # 1.234,5 GB
         n /= 1024.0
     return ""
 
@@ -430,11 +435,11 @@ def wiederherstellen(eintraege, leise=False):
     for nr, e in enumerate(eintraege, 1):
         o, s = e["original"], e["sicherung"]
         if not o:
-            print(f"[{nr}/{gesamt}] [Übersprungen] {s}: Original unbekannt")
+            print(f"[{Z(nr)}/{Z(gesamt)}] [Übersprungen] {s}: Original unbekannt")
             fehler += 1
             continue
         if not os.path.isdir(_lp(os.path.dirname(o))):
-            print(f"[{nr}/{gesamt}] [Fehler] {o}: Ordner existiert nicht mehr")
+            print(f"[{Z(nr)}/{Z(gesamt)}] [Fehler] {o}: Ordner existiert nicht mehr")
             fehler += 1
             continue
         try:
@@ -446,10 +451,10 @@ def wiederherstellen(eintraege, leise=False):
             else:                                   # Einmal-Sicherung: Stand vor dem ersten Taggen
                 aenderungen += _alte_protokoll_aenderungen(o)
             if not leise:
-                print(f"[{nr}/{gesamt}] [Wiederhergestellt] {o}")
+                print(f"[{Z(nr)}/{Z(gesamt)}] [Wiederhergestellt] {o}")
         except OSError as ex:
             fehler += 1
-            print(f"[{nr}/{gesamt}] [Fehler] {o}: {ex}")
+            print(f"[{Z(nr)}/{Z(gesamt)}] [Fehler] {o}: {ex}")
     protokoll, protokoll_fehler = _setze_ki_protokoll(aenderungen) if aenderungen else (0, [])
     if protokoll_fehler:
         # Fotos sind zurück, das KI-Protokoll nicht: als Fehler zählen, damit der Lauf NICHT als "zurückgenommen"
@@ -459,7 +464,7 @@ def wiederherstellen(eintraege, leise=False):
               "wiederholen (z. B. wenn OneDrive die Datei gerade synchronisiert).")
     if leise:
         return ok, fehler
-    print(f"\nWiederhergestellt: {ok} | Fehler: {fehler} | KI-Protokoll-Einträge angepasst: {protokoll}")
+    print(f"\nWiederhergestellt: {Z(ok)} | Fehler: {Z(fehler)} | KI-Protokoll-Einträge angepasst: {Z(protokoll)}")
     if ok:
         print("Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Sicherungen bleiben erhalten.")
     return ok, fehler
@@ -490,7 +495,7 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
                   f"zuerst diese zurücknehmen: {', '.join(lauf_zeit_text(s) for s in spaeter)}")
             gesamt_fehler += 1
             continue
-        print(f"Lauf {lauf_zeit_text(lauf_id)} ({len(bilder)} Fotos) wird zurückgenommen ...")
+        print(f"Lauf {lauf_zeit_text(lauf_id)} ({Z(len(bilder))} Fotos) wird zurückgenommen ...")
         eintraege, fehlend = [], 0
         for b in bilder:
             if not os.path.isfile(_lp(b["original"])):
@@ -502,13 +507,13 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
         fehler += fehlend                         # Schritt 43: übersprungene Fotos zählen für die Markierung mit
         gesamt_ok += ok
         gesamt_fehler += fehler
-        print(f"   {ok} Foto(s) zurückgesetzt" + (f", {fehler} Fehler" if fehler else ""))
+        print(f"   {Z(ok)} Foto(s) zurückgesetzt" + (f", {Z(fehler)} Fehler" if fehler else ""))
         # Nur vollständig zurückgenommene Läufe markieren - sonst gälten übersprungene Fotos als zurückgesetzt
         # und ältere Läufe derselben Fotos würden freigegeben.
         if not fehler:
             markiere_zurueckgenommen(ordner)
             zurueck += 1
-    print(f"\nWiederhergestellt: {gesamt_ok} | Fehler: {gesamt_fehler} | Läufe zurückgenommen: {zurueck}")
+    print(f"\nWiederhergestellt: {Z(gesamt_ok)} | Fehler: {Z(gesamt_fehler)} | Läufe zurückgenommen: {Z(zurueck)}")
     if gesamt_ok:
         print("Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Lauf-Sicherungen bleiben erhalten.")
     return gesamt_ok, gesamt_fehler, zurueck
@@ -569,7 +574,7 @@ def loeschen(eintraege, sicherungs_ordner, endgueltig=False, block=200):
             if not in_papierkorb(teil):
                 rest = [p for p in teil if os.path.exists(_lp(p))]
                 geloescht += len(teil) - len(rest)
-                print(f"[Hinweis] Papierkorb nicht möglich für {len(rest)} Datei(en) - nichts endgültig gelöscht.")
+                print(f"[Hinweis] Papierkorb nicht möglich für {Z(len(rest))} Datei(en) - nichts endgültig gelöscht.")
                 return geloescht, fehler, True
             geloescht += len(teil)
         else:
@@ -580,11 +585,11 @@ def loeschen(eintraege, sicherungs_ordner, endgueltig=False, block=200):
                 except OSError as ex:
                     fehler += 1
                     print(f"[Fehler] {p}: {ex}")
-        print(f"[{min(i + block, gesamt)}/{gesamt}] Sicherungen gelöscht")
+        print(f"[{Z(min(i + block, gesamt))}/{Z(gesamt)}] Sicherungen gelöscht")
     for ordner in sorted({os.path.dirname(p) for p in pfade}, key=len, reverse=True):
         entferne_leere_ordner(ordner, sicherungs_ordner)
     art = "endgültig gelöscht" if endgueltig else "in den Papierkorb verschoben"
     frei = sum(g for p, g in groessen.items() if not os.path.exists(_lp(p)))
-    print(f"\nGelöscht: {geloescht} | Fehler: {fehler} | "
+    print(f"\nGelöscht: {Z(geloescht)} | Fehler: {Z(fehler)} | "
           f"{anzahl_text(geloescht, 'Foto-Sicherung', 'Foto-Sicherungen')} ({groesse_text(frei)}) {art}")
     return geloescht, fehler, False
