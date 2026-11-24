@@ -67,6 +67,7 @@ prot = {"img.jpg": {"subject": ["Hund", "Wels", "Oberösterreich", "Österreich"
 with stumm(): z, kx, _ = lauf(tmp, pp, meta, ["Katze"], ortsdaten=None, protokoll=prot)
 check("Ortstags bleiben, Hund wird ersetzt", set(meta["Subject"]) == {"Urlaub2020", "Katze", "Wels", "Oberösterreich", "Österreich"}, meta["Subject"])
 check("Ortstags weiter als KI-Tags im Protokoll", {"Wels", "Oberösterreich", "Österreich"} <= set(kx["protokoll"]["img.jpg"]["subject"]))
+check("CSV-Spalte Ortsdaten_Status: kein GPS im Foto (Schritt 83)", z["Ortsdaten_Status"] == "kein GPS im Foto", z.get("Ortsdaten_Status"))
 
 tmp, pp = szenario()
 meta = {"Subject": ["Urlaub2020", "Hund", "Wels"], "City": "Linz"}   # Datei sagt jetzt Linz, nicht Wels
@@ -85,12 +86,20 @@ meta = {"Subject": ["Hund", "Wels"], "City": "Wels", "GPSLatitude": 48.1, "GPSLo
 prot = {"img.jpg": {"subject": ["Hund", "Wels"], "tagslist": []}}
 with stumm(): z, _, _ = lauf(tmp, pp, meta, ["Katze"], protokoll=prot)
 check("CSV-Hinweis bei fehlender Ortsauflösung", "Ortsauflösung ohne Ergebnis" in z["Hinweis"] and "beibehalten" in z["Hinweis"], z["Hinweis"])
+check("CSV-Spalte Ortsdaten_Status: ohne Ergebnis", z["Ortsdaten_Status"] == "ohne Ergebnis", z.get("Ortsdaten_Status"))
 
 tmp, pp = szenario()
 ft.GPS_ZU_ORT_AUFLOESEN = True
 meta = {"Subject": ["Hund"], "GPSLatitude": 47.2, "GPSLongitude": 11.4}
-with stumm(): lauf(tmp, pp, meta, ["Katze"], ortsdaten={"ort": "Rad", "bundesland": "Tirol", "land": "Österreich"})
+with stumm(): z, _, _ = lauf(tmp, pp, meta, ["Katze"], ortsdaten={"ort": "Rad", "bundesland": "Tirol", "land": "Österreich"})
 check("Mit Ortsdaten: Ortstags kommen aus der Auflösung", {"Rad", "Tirol", "Österreich", "Katze"} <= set(meta["Subject"]), meta["Subject"])
+check("CSV-Spalte Ortsdaten_Status: Ort ermittelt", z["Ortsdaten_Status"] == "Ort ermittelt", z.get("Ortsdaten_Status"))
+ft.GPS_ZU_ORT_AUFLOESEN = False
+meta = {"Subject": ["Hund"], "GPSLatitude": 47.2, "GPSLongitude": 11.4}
+with stumm(): z, _, _ = lauf(tmp, pp, meta, ["Katze"])
+check("CSV-Spalte Ortsdaten_Status: Ortsauflösung aus", z["Ortsdaten_Status"] == "Ortsauflösung aus", z.get("Ortsdaten_Status"))
+check("Spalte steht in der CSV direkt nach dem Land", ft.SPALTEN.index("Ortsdaten_Status") == ft.SPALTEN.index("Ermitteltes_Land") + 1)
+ft.GPS_ZU_ORT_AUFLOESEN = True
 
 print("2) Nominatim-Schutz (Circuit-Breaker)")
 class GeocoderRateLimited(Exception): pass

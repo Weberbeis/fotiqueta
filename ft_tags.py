@@ -36,6 +36,13 @@ def als_liste(wert):
 PERSONEN_ZWEIGE = ("people", "personen", "person")   # oberste Tags der Personen-Hierarchie (digiKam/Lightroom)
 
 
+def ist_personen_zweig(name):
+    """Schritt 72: oberster Tag einer Personen-Hierarchie - die üblichen Namen UND der eingestellte Zweig, unter
+    den die Gesichtserkennung schreibt (E.PERSONEN_ELTERNTAG, z. B. „Contacts“)."""
+    low = str(name).strip().lower()
+    return low in PERSONEN_ZWEIGE or (bool(E.PERSONEN_ELTERNTAG) and low == E.PERSONEN_ELTERNTAG.strip().lower())
+
+
 def personennamen_von(meta):
     """Alle Personennamen eines Bildes, klein geschrieben: Gesichter (RegionName/PersonInImage) UND Personen, die
     in digiKam ohne Gesichtsrahmen zugewiesen wurden - die stehen nur als 'People/Name' in der TagsList bzw. als
@@ -44,7 +51,7 @@ def personennamen_von(meta):
     for feld, trenner in (("TagsList", "/"), ("HierarchicalSubject", "|")):
         for pfad in als_liste(meta.get(feld)):
             teile = [t.strip() for t in pfad.split(trenner)]
-            if len(teile) > 1 and teile[0].lower() in PERSONEN_ZWEIGE and teile[-1]:
+            if len(teile) > 1 and ist_personen_zweig(teile[0]) and teile[-1]:
                 namen.add(teile[-1].lower())
     return namen
 
@@ -164,6 +171,12 @@ def _einzahl_formen(low):
                 yield kandidat
 
 
+def _verb_statt_mehrzahl(en_form, andere):
+    """Schritt 96: Eine KLEIN geschriebene Form auf -en/-n neben einem GROSS geschriebenen Hauptwort ist meist das
+    Verb, nicht die Mehrzahl ('fischen' zu 'Fisch', 'spielen' zu 'Spiel') - dann nicht angleichen."""
+    return (en_form[:1].islower() and andere[:1].isupper() and en_form.lower().endswith("n"))
+
+
 def einzahl_im_bestand(tag):
     """Liefert die im Bestand vorhandene Einzahl zu einer Mehrzahl ('Lagerregale' -> 'Lagerregal'), sonst None.
     Nur Begriffe, die es im Bestand schon gibt - es wird nichts Neues erfunden."""
@@ -171,7 +184,7 @@ def einzahl_im_bestand(tag):
     if not BESTAND or low in BESTAND or " " in low:
         return None
     for kandidat in _einzahl_formen(low):
-        if kandidat in BESTAND:
+        if kandidat in BESTAND and not _verb_statt_mehrzahl(tag, BESTAND[kandidat]):
             return BESTAND[kandidat]
     return None
 
@@ -186,9 +199,14 @@ def mehrzahl_im_bestand(tag):
     staemme = [low] + [low[:i] + {"a": "ä", "o": "ö", "u": "ü"}[low[i]] + low[i + 1:]
                        for i in range(len(low) - 1, -1, -1) if low[i] in "aou"]
     for endung, _ in MEHRZAHL_REGELN:
+        if endung == "n" and low.endswith(("er", "el")):
+            # Schritt 70: 'Priester' -> 'Priestern', 'Lehrer' -> 'Lehrern' wäre der Dativ, keine Grundform. Lieber nicht
+            # angleichen (auch wenn so 'Schwester'/'Schwestern' getrennt bleiben) als eine gebeugte Form verbreiten.
+            continue
         for stamm in staemme:
             kandidat = stamm + endung
-            if kandidat in BESTAND and low in _einzahl_formen(kandidat):
+            if (kandidat in BESTAND and low in _einzahl_formen(kandidat)
+                    and not _verb_statt_mehrzahl(BESTAND[kandidat], tag)):
                 return BESTAND[kandidat]
     return None
 
@@ -198,7 +216,7 @@ def wende_vokabular_an(tag, vokabular_map):
     Ein EIGENES Synonym (Oberfläche) gilt genau so, wie es eingetragen ist - auch gegen eine andere Groß-/Klein-
     schreibung in den vorhandenen Tags (z. B. 'homag = HOMAG', obwohl manche Fotos noch 'Homag' haben)."""
     low = tag.lower()
-    eigene = {k.lower(): v for k, v in E.TAG_SYNONYME.items()}
+    eigene = ft_bibliotheken.eigene_synonyme()            # Schritt 80: Feld + Bibliothek Eigene_Synonyme.txt
     if low in eigene and eigene[low]:
         return eigene[low]
     syn = ft_bibliotheken.synonyme()
@@ -351,12 +369,16 @@ def bleibende_eigene_tags(meta, alte_ki):
             if t.lower() not in alte_low or t.lower() in geschuetzt]
 
 
-def plane_tags(meta, ki_tags, kontext, schluessel):
+def plane_tags(meta, ki_tags, kontext, schluessel, feste=()):
     """
     Berechnet die neuen Tag-Listen:
     - Subject/Keywords: bisherige Einträge minus früherer KI-Tags, plus neue KI-Tags.
       Geschützt (nie entfernt) werden Personennamen und alles, was der Nutzer in digiKam vergeben hat.
     - digiKam-TagsList (nur wenn vorhanden): bisherige Pfade minus frühere KI-Pfade, plus neue KI-Pfade.
+    - feste (Schritt 114, Ordner-Angaben): kommen in jedes Foto und zählen als EIGENE Tags (nicht ki_subject, also
+      nicht ins KI-Protokoll) - „Frühere KI-Tags ersetzen“ entfernt sie später nicht.
+    - SYNONYME_AUF_VORHANDENE (Schritt 113): eigene Synonyme auch auf vorhandene Tags („waller“ -> „Waller“),
+      Personen nie; auch die Blätter der digiKam-/Lightroom-Hierarchie (außer Personen-Zweigen).
     """
     alt = ft_protokoll.hole_alte_ki(kontext, schluessel, meta)
     alte_ki_subject = {t.lower() for t in alt["subject"]}
@@ -379,7 +401,85 @@ def plane_tags(meta, ki_tags, kontext, schluessel):
     keywords = [k for k in als_liste(meta.get("Keywords")) if k.lower() not in gekuerzt]
     basis = vereinige_tags(subject + keywords, [])
     entfernt = [t for t in basis if t.lower() in alte_ki_subject and t.lower() not in geschuetzt]
+    unerw_tl = []
+    if E.UNERWUENSCHTE_AUS_VORHANDENEN:
+        # Schritt 70: unerwünschte Wörter auch aus vorhandenen Tags entfernen - Personen und digiKam-Personen-Zweige nie
+        weg = ft_bibliotheken.unerwuenscht()
+        entfernt += [t for t in basis if t.lower() in weg and t.lower() not in personen and t not in entfernt]
+
+        def unerw_pfad(p, trenner):
+            teile = [x.strip() for x in p.split(trenner)]
+            return teile[-1].lower() in weg and not ist_personen_zweig(teile[0])
+        unerw_tl = [p for p in eigene_tl if unerw_pfad(p, "/")]
+        eigene_tl = [p for p in eigene_tl if p not in unerw_tl]
+        eigene_hs = [h for h in eigene_hs if not unerw_pfad(h, "|")]
     basis = [t for t in basis if t not in entfernt]
+
+    # Schritt 113: eigene Synonyme auch auf vorhandene Tags anwenden (Personen und Personen-Zweige nie)
+    angepasst, tl_geaendert = [], False
+    if E.SYNONYME_AUF_VORHANDENE:
+        syn = ft_bibliotheken.eigene_synonyme()
+
+        def syn_ziel(t):
+            z = syn.get(str(t).strip().lower())
+            return z if z and z != t else None
+        neu_basis = []
+        for t in basis:
+            z = syn_ziel(t) if t.lower() not in personen else None
+            if z:
+                angepasst.append(f"{t} → {z}")
+            neu_basis.append(z or t)
+        basis = vereinige_tags(neu_basis, [])
+
+        def syn_pfad(p, trenner):
+            teile = p.split(trenner)
+            blatt = teile[-1].strip()
+            z = syn_ziel(blatt)
+            if z and not ist_personen_zweig(teile[0].strip()):
+                teile[-1] = teile[-1].replace(blatt, z)
+                return trenner.join(teile)
+            return p
+        alt_tl, alt_hs = list(eigene_tl), list(eigene_hs)
+        eigene_tl = vereinige_liste([syn_pfad(p, "/") for p in eigene_tl])
+        eigene_hs = vereinige_liste([syn_pfad(h, "|") for h in eigene_hs])
+        tl_geaendert = eigene_tl != alt_tl or eigene_hs != alt_hs
+        for p, q in zip(alt_tl, [syn_pfad(p, "/") for p in alt_tl]):
+            if p != q and f"{p.split('/')[-1]} → {q.split('/')[-1]}" not in angepasst:
+                angepasst.append(f"{p.split('/')[-1]} → {q.split('/')[-1]}")
+
+    # Schritt 114: feste Tags aus den Ordner-Angaben - als eigene Tags, nach dem Entfernen alter KI-Tags
+    feste = [t for t in vereinige_tags([], feste) if t.lower() not in personen]
+    feste_low = {t.lower() for t in feste}
+    # Schritt 117: feste Tags, die ein früherer Lauf aus den Ordner-Angaben schrieb und die dort nicht mehr stehen,
+    # wieder herausnehmen - NUR diese (eigene Tags aus digiKam kennt das Protokoll nicht und bleiben), Personen nie
+    alt_feste, alt_feste_tl = ft_protokoll.alte_feste(kontext, schluessel)
+    alt_feste_low = {t.lower() for t in alt_feste}
+    weg_feste = {t for t in alt_feste_low if t not in feste_low and t not in personen}
+    weg_feste_tl = []
+    if weg_feste:
+        entfernt += [t for t in basis if t.lower() in weg_feste]
+        basis = [t for t in basis if t.lower() not in weg_feste]
+        weg_feste_tl = [p for p in eigene_tl if p.split("/")[-1].strip().lower() in weg_feste
+                        and (p in alt_feste_tl or (not alt_feste_tl and "/" not in p))]
+        weg_hs = {als_hs_pfad(p) for p in weg_feste_tl}
+        eigene_tl = [p for p in eigene_tl if p not in weg_feste_tl]
+        eigene_hs = [h for h in eigene_hs if h not in weg_hs]
+    basis = vereinige_tags(basis, feste)
+    feste_tl = []
+    if feste and tagslist_alt:                           # digiKam liest die TagsList - feste Tags auch dort
+        blaetter_eigen = {p.split("/")[-1].strip().lower() for p in eigene_tl}
+        for t in feste:
+            if t.lower() not in blaetter_eigen:
+                pfad_tl = kontext["hierarchie"].get(t.lower()) if E.DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN else None
+                feste_tl.append(pfad_tl or t.replace("/", "-").replace("|", "-"))
+        eigene_tl = vereinige_liste(eigene_tl, feste_tl)
+        if hs_alt:
+            eigene_hs = vereinige_liste(eigene_hs, [als_hs_pfad(p) for p in feste_tl])
+    # Schritt 117: welche TagsList-Pfade zu festen Tags gehören (neu angelegte + früher angelegte, die bleiben)
+    feste_tl_merken = vereinige_liste(
+        feste_tl, [p for p in eigene_tl if p.split("/")[-1].strip().lower() in feste_low
+                   and (p in alt_feste_tl or ("/" not in p and p.strip().lower() in alt_feste_low))])
+
     basis_low = {t.lower() for t in basis}
     ki_neu = [t for t in vereinige_tags([], ki_tags) if t.lower() not in basis_low and t.lower() not in personen]
 
@@ -400,12 +500,21 @@ def plane_tags(meta, ki_tags, kontext, schluessel):
         tagslist_neu = eigene_tl + ki_tl
         if hs_alt:
             hs_neu = vereinige_liste(eigene_hs, [als_hs_pfad(p) for p in ki_tl])
+    elif tagslist_alt and (unerw_tl or tl_geaendert or feste_tl or weg_feste_tl):
+        # TagsList wird sonst nicht gepflegt - nur Unerwünschte raus, Synonyme (113) und feste Tags (114) hinein;
+        # frühere KI-Pfade bleiben dann stehen (wie bisher)
+        tagslist_neu = vereinige_liste(eigene_tl, [p for p in tagslist_alt if p in alte_ki_tl and p not in unerw_tl])
+        if hs_alt:
+            # Schritt 120 (externe Analyse): frühere KI-Pfade auch in der Lightroom-Hierarchie stehen lassen - sonst
+            # liefen TagsList und HierarchicalSubject auseinander (KI-Pfade fehlten nur in HierarchicalSubject)
+            unerw_hs = {als_hs_pfad(p) for p in unerw_tl}
+            hs_neu = vereinige_liste(eigene_hs, [h for h in hs_alt if h in alte_ki_hs and h not in unerw_hs])
 
     # Für Anzeige/CSV nur Tags, die wirklich verschwinden (nicht erneut von der KI vergeben)
     ki_neu_low = {t.lower() for t in ki_neu}
     entfernt_anzeige = [t for t in entfernt if t.lower() not in ki_neu_low]
     if tagslist_neu is not None:
-        entfernt_anzeige += [p for p in tagslist_alt if p in alte_ki_tl and p not in ki_tl]
+        entfernt_anzeige += [p for p in tagslist_alt if (p in alte_ki_tl or p in unerw_tl) and p not in ki_tl]
     return {
         "subject": basis + ki_neu,
         "tagslist": tagslist_neu,
@@ -415,6 +524,10 @@ def plane_tags(meta, ki_tags, kontext, schluessel):
         "alt_ki_subject": list(alt["subject"]),   # für das absturzsichere Protokoll
         "alt_ki_tagslist": list(alt["tagslist"]),
         "entfernt": entfernt_anzeige,
+        "angepasst": angepasst,                   # Schritt 113: „waller → Waller“
+        "feste": feste,                           # Schritt 114: feste Tags aus den Ordner-Angaben
+        "feste_tl": feste_tl_merken,              # Schritt 117: deren TagsList-Pfade (fürs Protokoll)
+        "feste_weg": [t for t in entfernt if t.lower() in weg_feste],    # Schritt 117: herausgenommen
     }
 
 

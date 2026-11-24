@@ -115,11 +115,13 @@ def lauf_kopf_speichern():
     os.replace(tmp, os.path.join(LAUF["ordner"], "lauf.json"))
 
 
-def starte_lauf_sicherung(modell):
-    """Legt die Kennung des Laufs fest. Der Ordner entsteht erst beim ersten geänderten Bild."""
+def starte_lauf_sicherung(modell, schreibt_immer=False):
+    """Legt die Kennung des Laufs fest. Der Ordner entsteht erst beim ersten geänderten Bild.
+    schreibt_immer=True (Schritt 107): Aufrufer schreibt auf jeden Fall in die Fotos (z. B. Gesichter-Namen) -
+    dann zählt der Modus im Reiter „Fotos taggen“ (Vergleich / Nur analysieren) nicht."""
     global LAUF
     LAUF = None
-    if not (E.schreibt_dateien() and E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER):
+    if not ((schreibt_immer or E.schreibt_dateien()) and E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER):
         return
     kennung = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     basis = os.path.join(E.SICHERUNG_ORDNER, LAEUFE_ORDNER)

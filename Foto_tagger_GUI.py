@@ -8,6 +8,9 @@ Die eigentliche Arbeit macht unverändert Foto_tagger_kern.py. Die Oberfläche s
 startet den Lauf im Hintergrund, zeigt Ausgabe und Fortschritt an und kann nach dem aktuellen Bild sauber stoppen.
 Die Einstellungen der Oberfläche werden in %APPDATA%\\Foto_tagger\\gui_einstellungen.json gespeichert.
 """
+import ast
+import collections
+import hashlib
 import os
 import re
 import sys
@@ -38,6 +41,14 @@ import Foto_tagger_kern as ft
 import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
 import foto_backups as fb              # Reiter "Sicherungen": Sicherungen auflisten, wiederherstellen, löschen
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
+import ft_gesichter                    # Gesichtserkennung (Schritt 71): Fenster „Gesichter“, Reiter „Gesichter“
+import ft_verknuepfung                 # Desktop-Verknüpfung (Schritt 75)
+import ft_ordnerangaben                # Ordner-Angaben: feste Tags + Ort je Ordner (Schritt 114)
+import numpy as np
+try:
+    from PIL import Image, ImageTk     # Fenster „Gesichter“ (Ausschnitte, Vorschau)
+except ImportError:                    # pragma: no cover
+    Image = ImageTk = None
 
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
@@ -80,14 +91,17 @@ FELDER = [
      "angewendet werden sollen.", "Fotos taggen"),
     ("PROBLEMBILDER_UEBERSPRINGEN", "bool", "Fast schwarze, weiße, einfarbige oder völlig unscharfe Bilder ohne KI überspringen",
      "Z. B. versehentlich in der Tasche ausgelöste Fotos oder ein Finger vor der Linse. Sie bleiben unverändert, stehen "
-     "am Ende des Laufs unter 'Bitte ansehen' und zählen nicht als KI-Fehler (kein Abbruch nach mehreren in Folge).",
+     "am Ende des Laufs unter 'Bitte ansehen' und im Fenster „Problemfotos“ (mit Vorschau) und zählen nicht als "
+     "KI-Fehler (kein Abbruch nach mehreren in Folge).",
      "Fotos taggen"),
     ("UNSCHAERFE_HINWEIS", "bool", "Möglicherweise unscharfe Bilder melden",
-     "Unscharfe Bilder werden trotzdem getaggt, aber im CSV-Hinweis und am Ende des Laufs unter 'Bitte ansehen' "
-     "genannt. Gewollte Unschärfe (Nebel, Nacht, Hintergrund) kann ebenfalls gemeldet werden.", "Fotos taggen"),
+     "Unscharfe Bilder werden trotzdem getaggt, aber im CSV-Hinweis, am Ende des Laufs unter 'Bitte ansehen' und im "
+     "Fenster „Problemfotos“ genannt. Gewollte Unschärfe (Nebel, Nacht, Hintergrund) kann ebenfalls gemeldet werden – "
+     "solche Fotos dort einfach abhaken.", "Fotos taggen"),
     ("UNSCHAERFE_GRENZE", "int", "Grenze für 'möglicherweise unscharf'",
      "Schärfewert der schärfsten Bildbereiche; darunter wird gemeldet. Höher = mehr Meldungen, niedriger = nur deutlich "
-     "verwackelte Bilder. Der Wert jedes gemeldeten Bildes steht im CSV-Hinweis. Standard 180.", "Fotos taggen"),
+     "verwackelte Bilder. Der Wert jedes gemeldeten Bildes steht im CSV-Hinweis und im Fenster „Problemfotos“ "
+     "(Spalte „Schärfe“ und beim einzelnen Foto). Standard 180.", "Fotos taggen"),
     ("GPS_ZU_ORT_AUFLOESEN", "bool", "GPS in Ortsnamen umwandeln (OpenStreetMap)",
      "ACHTUNG: sendet die GPS-Koordinaten an OpenStreetMap (Nominatim). Die Bilder selbst bleiben lokal. "
      "Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright).", "Fotos taggen"),
@@ -117,7 +131,8 @@ FELDER = [
      "Wichtig für die Sortierung nach Datum im Explorer.", "Metadaten schreiben"),
     ("CSV_EXPORTIEREN", "bool", "CSV-Bericht im Bilderordner speichern",
      "Semikolon-getrennt, UTF-8 - öffnet mit jeder Tabellenkalkulation (z. B. LibreOffice Calc, Microsoft Excel) "
-     "oder einem Texteditor.", "Metadaten schreiben"),
+     "oder einem Texteditor. Die Problemfotos merkt sich der Foto-Tagger auch ohne CSV-Bericht (Fenster "
+     "„Problemfotos“).", "Metadaten schreiben"),
     ("IPTC_NORMGERECHT", "bool", "IPTC-Werte normgerecht kürzen",
      "IPTC erlaubt nur begrenzte Längen (Schlagwort 64 Bytes). XMP behält immer den vollen Text.",
      "Metadaten schreiben"),
@@ -136,7 +151,9 @@ FELDER = [
     ("TAG_ANZAHL", "text", "Gewünschte Tag-Anzahl", "z. B. 4-6. Weniger Tags = weniger Vermutungen.",
      "Schlagwörter"),
     ("HAUPTKATEGORIEN", "liste", "Hauptkategorien (mit Komma getrennt)",
-     "Die KI nimmt daraus 1-2 Oberbegriffe, wenn sie eindeutig passen. Leer = aus.", "Schlagwörter"),
+     "Die KI nimmt daraus 1-2 Oberbegriffe, wenn sie eindeutig passen. Leer = aus. Schreibt die KI fast nur diese "
+     "Liste ab, fragt der Foto-Tagger einmal nach; hilft das nicht, steht das Foto im Fenster „Problemfotos“.",
+     "Schlagwörter"),
     ("UNERWUENSCHTE_TAGS", "menge", "Eigene unerwünschte Tags (mit Komma getrennt)",
      "Zusätzlich zur Bibliothek 'Unerwuenschte_Tags_Deutsch.txt': diese Tags werden verworfen.",
      "Schlagwörter"),
@@ -170,7 +187,8 @@ FELDER = [
      "Vormittags wird ein KI-Tag 'Sonnenuntergang' zu 'Sonnenaufgang', nachmittags umgekehrt; zwischen 10 und 15 Uhr "
      "fallen beide weg. Gilt überall auf der Welt.", "KI-Einstellungen"),
     ("KI_MIN_TAGS", "int", "Mindestzahl brauchbarer Tags",
-     "Weniger = Bild bleibt unverändert ('Übersprungen'), gar keine = 'Fehler KI'. 0 = Prüfung aus.",
+     "Weniger = Bild bleibt unverändert ('Übersprungen'), gar keine = 'Fehler KI'. 0 = Prüfung aus. Solche Fotos "
+     "stehen im Fenster „Problemfotos“ und lassen sich dort einzeln neu taggen.",
      "Schlagwörter"),
     ("KI_MAX_TAGS", "int", "Höchstzahl Tags", "Mehr werden abgeschnitten (die ersten zählen). 0 = keine Grenze.",
      "Schlagwörter"),
@@ -187,18 +205,77 @@ FELDER = [
     ("EXIFTOOL_ORDNER", "pfad", "ExifTool-Ordner (optional)",
      "Nur nötig, wenn ExifTool weder im PATH noch neben dieser Anwendung (auch im Unterordner 'exiftool') liegt. "
      "Der Ordner muss exiftool.exe und exiftool_files enthalten.", "KI-Einstellungen"),
+    # --- Schritt 70: Schlagwörter prüfen ---
+    ("ANLASS_AUS_ORDNER", "bool", "Anlass aus dem Ordnernamen für jedes Foto als Tag (z. B. Firmung, Hochzeit)",
+     "Steht im Ordnernamen ein Anlass wie Firmung, Taufe, Hochzeit oder Geburtstag, bekommt JEDES Foto des Ordners "
+     "diesen Tag; allgemeine Ersatzwörter der KI (Ausflug, Fest, Feier) fallen dann weg. Nur mit Ordnernamen als "
+     "Hinweis.", "Schlagwörter"),
+    ("VERWANDTSCHAFT_ERLAUBEN", "bool", "Verwandtschaft (Mutter, Bruder, Oma …) als Tag erlauben",
+     "Aus = solche Wörter werden nie zum Tag: Die KI kann Verwandtschaft nicht sehen, sie rät nur („Mutter und "
+     "Bruder“ neben einem Jugendlichen). Die echten Namen liefert die Gesichtserkennung.", "Schlagwörter"),
+    ("RECHTSCHREIBPRUEFUNG", "bool", "Rechtschreibung neuer Tags prüfen (Windows-Wörterbuch)",
+     "Korrigiert nur Eindeutiges, z. B. „Getränkbecher“ zu „Getränkebecher“, wenn die KI das Wort in der "
+     "Beschreibung richtig geschrieben hat. Unbekannte Wörter stehen als Hinweis in der CSV und am Ende des Laufs; "
+     "richtige Wörter (Marken, Namen) in der Bibliothek „Bekannte_Woerter_Deutsch.txt“ eintragen. Nutzt die in Windows "
+     "eingebaute Prüfung (deutsches Wörterbuch) - nichts wird heruntergeladen.", "Schlagwörter"),
+    ("UNBEKANNTE_TAGS_WEGLASSEN", "bool", "Wörter, die das Wörterbuch nicht kennt, weglassen",
+     "Entfernt erfundene Wörter wie „Firibekleidung“. Achtung: auch Marken und Eigennamen, die das Wörterbuch nicht "
+     "kennt (z. B. „Huracan“), fallen dann weg. Standard aus.", "Schlagwörter"),
+    ("UNERWUENSCHTE_AUS_VORHANDENEN", "bool", "Unerwünschte Wörter auch aus vorhandenen Tags entfernen",
+     "Sonst gelten die unerwünschten Wörter nur für neue KI-Tags. An = auch vorhandene Tags wie „Mutter“ oder "
+     "„Anlass“ verschwinden (nie Personennamen). Mit Sicherung wie jede Änderung.", "Schlagwörter"),
+    ("SYNONYME_AUF_VORHANDENE", "bool", "Eigene Synonyme auch auf vorhandene Tags anwenden",
+     "Sonst gelten Synonyme nur für neue KI-Tags. An = Ihre eigenen Synonyme (Feld „Eigene Synonyme“ und "
+     "„Eigene_Synonyme.txt“) ändern auch Tags, die schon im Foto stehen – z. B. „waller = Waller“ macht aus einem "
+     "alten „waller“ ein „Waller“ (auch in der digiKam-Hierarchie). Nie Personennamen, nicht die eingebaute "
+     "Bibliothek. Mit Sicherung wie jede Änderung.", "Schlagwörter"),
+    ("MARKER_OHNE_PROTOKOLL_ALS_KI", "bool", "Kopierte Ordner: frühere Foto-Tagger-Inhalte als KI-Inhalte behandeln",
+     "Gilt nur für Ordner ganz ohne Vorgeschichte (kein KI-Protokoll, keine alten Berichte), z. B. eine Kopie: Trägt "
+     "ein Foto den Foto-Tagger-Marker, werden seine Tags (und mit „Beschreibungen ersetzen“ die Beschreibung) wie "
+     "frühere KI-Tags ersetzt. Eigene Tags, die nach dem früheren Lauf dazukamen, würden mit ersetzt.",
+     "Metadaten schreiben"),
+    # --- Schritt 71: Gesichter ---
+    ("GESICHTER_IM_LAUF", "bool", "Beim Taggen die Gesichter gleich mitsuchen",
+     "Nach dem Taggen sucht der Foto-Tagger in den bearbeiteten Fotos die Gesichter (etwa 0,3 s je Foto, ohne "
+     "Grafikkarte). Danach im Fenster „Gesichter“ Namen bestätigen. Geschrieben wird erst dort. Nur im normalen "
+     "Durchlauf – nicht im Vergleichsmodus oder bei „Nur analysieren“ (dann „Gesichter im Bilderordner suchen“).",
+     "Gesichter"),
+    ("FOTO_BIBLIOTHEK", "pfad", "Foto-Bibliothek (zum Lernen der Namen)",
+     "Oberster Fotoordner, in dem Sie in digiKam Gesichter benannt haben (z. B. Ihr ganzer Bilder-Ordner). Daraus "
+     "lernt die Erkennung einmalig, wie Ihre Personen aussehen; danach nur noch neue oder geänderte Fotos.",
+     "Gesichter"),
+    ("GESICHT_MIN_PX", "int", "Mindestbreite eines Gesichts (Pixel)",
+     "Kleinere Gesichter (meist zufällig im Hintergrund) werden nicht vorgelegt. Gilt für Fotos ab 1.600 px; kleinere "
+     "Bilder anteilig, mindestens 40. Standard 80.", "Gesichter"),
+    ("GESICHT_MIN_SCHAERFE", "int", "Mindestschärfe eines Gesichts",
+     "Unschärfere Gesichter werden nicht vorgelegt. Gemessen an der Gesichtsmitte – andere Skala als die Schärfe des "
+     "ganzen Fotos. Standard 100.", "Gesichter"),
+    ("GESICHT_VORSCHLAEGE", "int", "Vorschläge",
+     "Vorsichtig: weniger Vorschläge, fast nie falsch. Großzügig: mehr Vorschläge, mehr davon zum Prüfen. "
+     "Ausgewogen (Mitte) = erprobte Voreinstellung.", "Gesichter"),
+    ("GESICHT_GRUPPIERUNG", "int", "Unbekannte gruppieren",
+     "Streng: kleine Gruppen, fast immer nur eine Person. Locker: größere Gruppen, eher gemischt. Ausgewogen (Mitte) "
+     "= erprobte Voreinstellung.", "Gesichter"),
+    ("PERSONEN_ELTERNTAG", "text", "digiKam-Zweig für Personen",
+     "Wie digiKam: „Personen/Name“. Nur ändern, wenn Ihr Personen-Zweig in digiKam anders heißt (z. B. People).",
+     "Gesichter"),
 ]
-REITER = ["Fotos taggen", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen", "Sicherungen",
+REITER = ["Fotos taggen", "Gesichter", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen", "Sicherungen",
           "Ordner bereinigen"]                            # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
-                                                         # Schritt 63, vorher "Dateinamen bereinigen")
-MIT_STARTLEISTE = REITER[:4]                    # Start/Stopp nur unter den Einstellungs-Reitern
+                                                         # Schritt 63, vorher "Dateinamen bereinigen"; "Gesichter" 71,
+                                                         # seit Schritt 90 direkt neben "Fotos taggen" - Nutzerwunsch)
+# Start/Stopp nur unter den vier Einstellungs-Reitern. Schritt 98: NICHT im Reiter „Gesichter“ - „Start“ dort startete
+# den Tagging-Lauf, der Nutzer erwartete die Gesichtserkennung (der Reiter hat eigene Knöpfe).
+MIT_STARTLEISTE = [r for r in REITER[:5] if r != "Gesichter"]
 NUR_GUI = {"PROBELAUF_AKTIV", "EXIFTOOL_ORDNER"}
 # Anzeigefilter im Reiter "Sicherungen"
 ANZEIGE_ALLE, ANZEIGE_MIT_FOTO, ANZEIGE_OHNE_FOTO = "Alle", "Nur mit Foto", "Nur ohne Foto (verwaist)"
 ANSICHT_LAEUFE, ANSICHT_FOTOS = "Läufe", "Einzelne Fotos"
 MINIMUM = {"PROBELAUF_ANZAHL": 1, "GEO_MAX_FEHLER": 0, "MAX_VORLAGE_TAGS": 0, "MAX_BILDSEITE": 0,
            "KI_MIN_TAGS": 0, "KI_MAX_TAGS": 0, "MAX_ANTWORT_TOKENS": 0, "KI_TIMEOUT": 10, "KI_MAX_FEHLER_FOLGE": 0,
-           "UNSCHAERFE_GRENZE": 0}
+           "UNSCHAERFE_GRENZE": 0, "GESICHT_MIN_PX": 40, "GESICHT_MIN_SCHAERFE": 0,
+           "GESICHT_VORSCHLAEGE": -2, "GESICHT_GRUPPIERUNG": -2}
+MAXIMUM = {"GESICHT_VORSCHLAEGE": 2, "GESICHT_GRUPPIERUNG": 2}
 BESCHRIFTUNG = {k: b for k, _, b, *_ in FELDER}
 
 
@@ -247,6 +324,8 @@ def einlesen(schluessel, typ, wert):
             raise ValueError(f"{name}: '{text}' ist keine ganze Zahl")
         if zahl < MINIMUM.get(schluessel, 0):
             raise ValueError(f"{name}: mindestens {MINIMUM.get(schluessel, 0)}")
+        if schluessel in MAXIMUM and zahl > MAXIMUM[schluessel]:
+            raise ValueError(f"{name}: höchstens {MAXIMUM[schluessel]}")
         if schluessel == "MAX_BILDSEITE" and 0 < zahl < 256:
             raise ValueError(f"{name}: 0 (nicht verkleinern) oder mindestens 256")
         return zahl
@@ -445,11 +524,36 @@ def trenne_eigene_menge(text, stand):
     return ", ".join(eigene), abgeschaltet
 
 
+LADE_FEHLER = ""      # Schritt 72: Meldung für die Oberfläche, wenn die Einstellungsdatei nicht lesbar war
+
+
 def lade_einstellungen(pfad=None):
+    """Gespeicherte Einstellungen (sonst Standardwerte). Schritt 72: Eine beschädigte Datei wird nicht mehr still
+    übergangen - sie wird als „…defekt_DATUM.json“ aufbewahrt (sonst überschriebe das nächste Speichern sie) und
+    LADE_FEHLER nennt den Grund; die Oberfläche zeigt ihn beim Start an."""
+    global LADE_FEHLER
+    LADE_FEHLER = ""
     werte = dict(STANDARD)
+    datei = pfad or einstellungs_datei()
     try:
-        with open(pfad or einstellungs_datei(), encoding="utf-8") as f:
+        with open(datei, encoding="utf-8") as f:
             gespeichert = json.load(f)
+        if not isinstance(gespeichert, dict):
+            raise ValueError("kein gültiger Inhalt")
+    except FileNotFoundError:
+        return werte                                        # erster Start
+    except (OSError, ValueError) as e:
+        kopie = os.path.splitext(datei)[0] + time.strftime("_defekt_%Y-%m-%d_%H-%M-%S.json")
+        try:
+            shutil.copy2(datei, kopie)
+            wo = f"Die Datei wurde aufbewahrt als:\n{kopie}"
+        except OSError:
+            wo = f"Die Datei liegt unter:\n{datei}"
+        LADE_FEHLER = (f"Die gespeicherten Einstellungen konnten nicht gelesen werden ({e}). Es gelten die "
+                       f"Standardwerte.\n\n{wo}\n\nÜber „Einstellungen ▾ → Automatische Sicherungen öffnen“ lässt "
+                       "sich ein früherer Stand mit „Einstellungen laden …“ zurückholen.")
+        return werte
+    try:
         for k, v in gespeichert.items():
             if k in werte and isinstance(v, type(werte[k])):
                 werte[k] = v
@@ -486,8 +590,9 @@ def lade_einstellungen(pfad=None):
                     werte["PROMPT_REGELN"] = eigene
                 except OSError:
                     pass                               # Bibliothek nicht schreibbar: Feld bleibt, wie es war
-    except Exception:
-        pass
+    except Exception as e:                             # Umstellung alter Stände: gelesene Werte bleiben gültig
+        LADE_FEHLER = (f"Einstellungen geladen, aber die Umstellung von einer älteren Version war nicht ganz möglich "
+                       f"({e}). Bitte die Reiter kurz prüfen.")
     return werte
 
 
@@ -557,6 +662,85 @@ def programm_ordner():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def programm_exe():
+    """Pfad der laufenden Foto_tagger.exe - None beim Start aus Python (dort keine Desktop-Verknüpfung)."""
+    return sys.executable if getattr(sys, "frozen", False) else None
+
+
+def arbeitsbereich(root=None):
+    """Schritt 82: (links, oben, rechts, unten) des Arbeitsbereichs - Hauptbildschirm OHNE Taskleiste."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            import ctypes.wintypes
+            r = ctypes.wintypes.RECT()
+            if ctypes.windll.user32.SystemParametersInfoW(48, 0, ctypes.byref(r), 0):     # SPI_GETWORKAREA
+                return r.left, r.top, r.right, r.bottom
+        except (OSError, AttributeError):
+            pass
+    if root is not None:
+        return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight() - 60
+    return 0, 0, 1920, 1020
+
+
+def fensterrahmen():
+    """Schritt 82: (breite, hoehe), die Windows um den Fensterinhalt legt (Ränder + Titelleiste) - geschätzt aus den
+    Systemmaßen; nach dem Anzeigen misst die Oberfläche nach."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            m = ctypes.windll.user32.GetSystemMetrics
+            rand = m(32) + m(92)                     # SM_CXFRAME + SM_CXPADDEDBORDER
+            return 2 * rand, m(4) + 2 * (m(33) + m(92))   # SM_CYCAPTION + 2 x (SM_CYFRAME + Polster)
+        except (OSError, AttributeError):
+            pass
+    return 16, 45
+
+
+def passende_geometrie(breite, hoehe, x, y, bereich, rahmen):
+    """Schritt 82: Größe und Lage so begrenzen, dass das Fenster samt Titelleiste ganz im Arbeitsbereich liegt
+    (Tk: x/y = linke obere Ecke des Rahmens, Breite/Höhe = Inhalt)."""
+    links, oben, rechts, unten = bereich
+    rb, rh = rahmen
+    breite = max(200, min(breite, rechts - links - rb))
+    hoehe = max(200, min(hoehe, unten - oben - rh))
+    x = min(max(x, links), rechts - rb - breite)
+    y = min(max(y, oben), unten - rh - hoehe)
+    return breite, hoehe, x, y
+
+
+def lies_geometrie(text):
+    """'1324x900+10+20' -> (1324, 900, 10, 20) oder None."""
+    m = re.fullmatch(r"(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)", str(text or "").strip())
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2)), int(m.group(3).replace("+-", "-").replace("--", "+")), \
+        int(m.group(4).replace("+-", "-").replace("--", "+"))
+
+
+SYMBOL_DATEI = "Foto_tagger.ico"
+
+
+def symbol_pfad():
+    """Programmsymbol (Schritt 74): in der EXE eingebettet (PyInstaller-Entpackordner), sonst neben dem Skript."""
+    for ordner in (getattr(sys, "_MEIPASS", ""), programm_ordner()):
+        if ordner and os.path.isfile(os.path.join(ordner, SYMBOL_DATEI)):
+            return os.path.join(ordner, SYMBOL_DATEI)
+    return None
+
+
+def setze_symbol(root):
+    """Symbol für Hauptfenster und alle weiteren Fenster (default=); fehlt es, bleibt das Standardsymbol."""
+    pfad = symbol_pfad()
+    if not pfad or os.name != "nt":
+        return None
+    try:
+        root.iconbitmap(default=pfad)
+        return pfad
+    except Exception:
+        return None
+
+
 def finde_exiftool(wunsch_ordner=""):
     """
     Sucht ExifTool: gewählter Ordner, Ordner der Anwendung, dessen Unterordner 'exiftool', dann PATH.
@@ -603,26 +787,31 @@ def oeffne(pfad):
 
 
 DOKUMENTE = {"Anleitung": "Anleitung_Foto_tagger", "Release Notes": "Release_Notes_Foto_tagger"}
+# Schritt 73: Die Release-Notes erscheinen nur noch als Textdatei (ab V26.11.20); ältere PDFs werden weiter gefunden.
+DOKUMENT_ENDUNGEN = {"Anleitung_Foto_tagger": ("pdf",), "Release_Notes_Foto_tagger": ("txt", "pdf")}
 
 
 def finde_dokument(praefix):
-    """PDF der Anleitung bzw. Release-Notes: neben der EXE (Windows-ZIP) oder eine Ebene darüber (EXE in "dist").
-    Bevorzugt die Datei zur laufenden Version, sonst die neueste. None, wenn keine da ist."""
+    """Anleitung (PDF) bzw. Release-Notes (TXT): neben der EXE (Windows-ZIP) oder eine Ebene darüber (EXE in
+    "dist"). Bevorzugt die Datei zur laufenden Version, sonst die neueste. None, wenn keine da ist."""
     for ordner in (programm_ordner(), os.path.dirname(programm_ordner())):
-        genau = os.path.join(ordner, f"{praefix}_V{ft.VERSION}.pdf")
-        if os.path.isfile(genau):
-            return genau
-        neueste = neueste_datei(ordner, f"{praefix}_V*.pdf")
-        if neueste:
-            return neueste
+        for endung in DOKUMENT_ENDUNGEN.get(praefix, ("pdf",)):
+            genau = os.path.join(ordner, f"{praefix}_V{ft.VERSION}.{endung}")
+            if os.path.isfile(genau):
+                return genau
+        for endung in DOKUMENT_ENDUNGEN.get(praefix, ("pdf",)):
+            neueste = neueste_datei(ordner, f"{praefix}_V*.{endung}")
+            if neueste:
+                return neueste
     return None
 
 
 def dokument_adresse(praefix):
-    """Ersatz, wenn das PDF fehlt: die Fassung im GitHub-Projekt (dort als Markdown lesbar)."""
+    """Ersatz, wenn die Datei fehlt: die Fassung im GitHub-Projekt (Anleitung als Markdown, Release-Notes als Text)."""
     if not getattr(ft, "PROJEKT_URL", ""):
         return None
-    return f"{ft.PROJEKT_URL}/blob/main/{praefix}_V{ft.VERSION}.md"
+    endung = "txt" if DOKUMENT_ENDUNGEN.get(praefix, ("pdf",))[0] == "txt" else "md"
+    return f"{ft.PROJEKT_URL}/blob/main/{praefix}_V{ft.VERSION}.{endung}"
 
 
 def oeffne_dokument(praefix):
@@ -763,6 +952,91 @@ def herunterfahren_abbrechen():
         return str(e)
 
 
+def bereinigen_vorschlag(ordner):
+    """Schritt 99 (nur lesend): Wie viele NOCH NIE GETAGGTE Bild-/Videodateien würde „Ordner bereinigen“ umbenennen?
+    Schritt 100: je Foto geprüft - es zählt nur, wer in keinem KI-Protokoll (im Ordner der Datei oder darüber) steht.
+    Vorher galt der ganze Ordner als getaggt, sobald darüber irgendein KI-Protokoll lag (z. B. von einem Lauf über den
+    Oberordner) - dann kam der Tipp nie. Ohne Inhaltsvergleich, damit die Rückfrage schnell kommt."""
+    geladen, oberhalb = {}, {}
+
+    def schluessel(o):                                     # KI-Protokoll eines Ordners: Menge der Schlüssel
+        if o not in geladen:
+            p = os.path.join(o, db.PROTOKOLL)
+            try:
+                with open(p, encoding="utf-8") as f:
+                    daten = json.load(f)
+                geladen[o] = {os.path.normcase(k) for k in (daten if isinstance(daten, dict) else {})}
+            except (OSError, ValueError):
+                geladen[o] = set()
+        return geladen[o]
+
+    def protokoll_ordner(o):                               # Ordner mit KI-Protokoll: o selbst und alle darüber
+        if o not in oberhalb:
+            oben = os.path.dirname(o)
+            darueber = protokoll_ordner(oben) if oben != o else []
+            oberhalb[o] = ([o] if os.path.isfile(os.path.join(o, db.PROTOKOLL)) else []) + darueber
+        return oberhalb[o]
+
+    try:
+        anzahl = 0
+        for wurzel, unterordner, dateien in os.walk(os.path.abspath(ordner)):
+            unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+            for d in dateien:
+                basis, ext = os.path.splitext(d)
+                if ext.lower() not in db.BILD_VIDEO or db.SYNC_KONFLIKT.search(basis) \
+                        or db.neuer_basisname(basis)[0] + ext == d:
+                    continue
+                voll = os.path.join(wurzel, d)
+                if not any(os.path.normcase(os.path.relpath(voll, po)) in schluessel(po)
+                           for po in protokoll_ordner(wurzel)):
+                    anzahl += 1
+        return anzahl
+    except Exception:
+        return 0
+
+
+def lern_ergebnis(gelesen, zu_lernen, gesamt, personen):
+    """Schritt 111: Ergebniszeile von „Namen lernen“ - nennt die WIRKLICH gelesenen Fotos (vorher stand beim Stoppen
+    „3.135 Fotos neu gelesen“, obwohl kein Foto gelesen war)."""
+    z = ft_zahlen.zahl
+    text = f"Lernsammlung {z(gesamt)} Gesichter von {z(personen)} Personen"
+    if zu_lernen is None:
+        return text + " (gestoppt beim Einlesen der digiKam-Namen – nichts geändert)."
+    if gelesen < zu_lernen:
+        return text + f" ({z(gelesen)} von {z(zu_lernen)} Fotos gelesen – gestoppt, beim nächsten Mal geht es weiter)."
+    if not zu_lernen:
+        return text + " (keine neuen oder geänderten Fotos)."
+    return text + f" ({z(gelesen)} Fotos neu gelesen)."
+
+
+def ordner_angaben_hinweis_start(ordner):
+    """Schritt 114: Zeile für die Start-Rückfrage, wenn Ordner-Angaben gelten (sonst leer)."""
+    try:
+        liste = ft_ordnerangaben.ordner_angaben_liste(ordner)
+    except OSError:
+        return ""
+    if not liste:
+        return ""
+    z = ft_zahlen.zahl
+    if len(liste) == 1:
+        a = liste[0][1]
+        teile = ([f"feste Tags {', '.join(a['tags'])}"] if a["tags"] else []) + \
+            ([f"Ort {ft_ordnerangaben.ordner_angaben_ort_text(a)}"] if ft_ordnerangaben.ordner_angaben_ort(a) else [])
+        return "\nOrdner-Angaben: " + "; ".join(teile)
+    return f"\nOrdner-Angaben: {z(len(liste))} Ordner mit festen Tags/Ort (Knopf „Ordner-Angaben“)"
+
+
+def gesichter_hinweis_start():
+    """Schritt 110: Zeile für die Start-Rückfrage (nur schreibende Läufe) - werden Gesichter mitgesucht?"""
+    if not ft.GESICHTER_IM_LAUF:
+        return "Gesichter: werden nicht mitgesucht"
+    ok, grund = ft_gesichter.verfuegbar()
+    if not ok:
+        return f"Gesichter: werden nicht gesucht – Gesichtserkennung nicht verfügbar ({grund})"
+    return ("Gesichter: werden nach dem Taggen mitgesucht (Namen kommen erst in die Fotos, wenn Sie sie im "
+            "Fenster „Gesichter“ bestätigen und schreiben)")
+
+
 def sicherungs_hinweis_start(sicherung_an, sicherung_ordner):
     """Absatz zur Sicherung für die Rückfrage vor einem schreibenden Lauf: (Text, ohne_sicherung).
     Ohne Sicherung muss klar sein, dass sich NICHTS wiederherstellen lässt (Schritt 52, Wunsch des Nutzers)."""
@@ -797,7 +1071,10 @@ def zusammenfassung_lauf(info, modus, sicherung_an, dauer="", gestoppt=False):
     if info.get("abbruch"):
         teile.append(info["abbruch"].strip())
     if info.get("ansehen"):
-        teile.append(f"Bitte ansehen: {ft_zahlen.zahl(info['ansehen'])} Foto(s) – die Liste mit Grund steht am Ende der Ausgabe.")
+        teile.append(f"Bitte ansehen: {ft_zahlen.zahl(info['ansehen'])} Foto(s) – mit Vorschau unter „Problemfotos "
+                     f"ansehen“, die Liste mit Grund steht auch am Ende der Ausgabe." if modus == "normal" else
+                     f"Bitte ansehen: {ft_zahlen.zahl(info['ansehen'])} Foto(s) – die Liste mit Grund steht am Ende "
+                     f"der Ausgabe.")
     if modus == "analyse":
         teile.append("Nur analysiert – es wurden keine Fotos verändert.")
     elif modus == "vergleich":
@@ -814,6 +1091,10 @@ def zusammenfassung_lauf(info, modus, sicherung_an, dauer="", gestoppt=False):
     else:
         teile.append("Sicherung: als „*_original“ neben den Fotos – einzelne Fotos lassen sich im Reiter "
                      "„Sicherungen“ (Ansicht „Einzelne Fotos“) zurücksetzen.")
+    if info.get("ortsdaten"):                                         # Schritt 83
+        teile.append(info["ortsdaten"])
+    if info.get("rechtschreibung"):                                   # Schritt 79
+        teile.append(info["rechtschreibung"])
     if info.get("csv"):
         teile.append("CSV-Bericht: " + os.path.basename(info["csv"]))
     return "\n\n".join(teile), warnen
@@ -971,6 +1252,40 @@ def farbe_fuer(zeile):
     return None
 
 
+def plan_umfang(plan):
+    """Schritt 104: Umfang eines Umbenennungsplans in Worten - Verschieben von Videos ausdrücklich genannt."""
+    videos = sum(1 for z in plan if db.ist_verschoben(z))
+    rest = len(plan) - videos
+    teile = []
+    if rest:
+        teile.append(f"{ft_zahlen.zahl(rest)} Datei(en) werden umbenannt")
+    if videos:
+        teile.append(f"{ft_zahlen.zahl(videos)} Video(s) werden in den Ordner „{db.VIDEO_ORDNER}“ VERSCHOBEN "
+                     f"(Unterordner-Struktur bleibt)")
+    return ", ".join(teile) + "."
+
+
+def gesichter_hinweis_umbenennen(ordner, plan):
+    """Schritt 93: Zusatz für die Rückfrage vor dem Umbenennen, wenn umzubenennende Fotos schon Gesichter-Daten
+    haben (die hängen am Dateinamen und werden NICHT umgestellt - bewusst, Bereinigen gehört an den Anfang)."""
+    fotos = [os.path.join(z["Ordner"], z["Alt"]) for z in plan
+             if z.get("Alt") and not (z.get("Grund") or "").startswith("Bericht")]
+    try:
+        mit_daten, mit_entsch = ft_gesichter.betroffene_fotos(fotos)
+    except Exception:
+        return ""
+    if not mit_daten:
+        return ""
+    text = (f"\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: {ft_zahlen.zahl(mit_daten)} dieser "
+            f"Fotos wurden schon nach Gesichtern durchsucht. Nach dem Umbenennen gelten sie als neue Fotos und werden "
+            f"neu durchsucht.")
+    if mit_entsch:
+        text += (f" Bei {ft_zahlen.zahl(mit_entsch)} Foto(s) gehen Entscheidungen verloren, die noch nicht in die "
+                 f"Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Gesicht, Später) – vorher im Fenster "
+                 f"„Gesichter“ „In Fotos schreiben“.")
+    return text + " Schon geschriebene Namen bleiben erhalten."
+
+
 def umbenennen_zusammenfassung(zeile):
     """Abschlusszeile des Reiters "Dateinamen" farbig aufteilen, statt sie wegen des Worts "Fehler" ganz rot zu
     zeigen. Liefert Zeilen aus (Text, Farbe)-Stücken - oder None, wenn es nicht diese Zeile ist."""
@@ -995,6 +1310,73 @@ def umbenennen_zusammenfassung(zeile):
 # ----------------------------------------------------------------------------------------------------------------
 # Fenster
 # ----------------------------------------------------------------------------------------------------------------
+class RollSeite(ttk.Frame):
+    """Reiterseite mit senkrechtem Rollbalken, der nur erscheint, wenn der Inhalt nicht ganz hineinpasst (Schritt 78).
+    Inhalt kommt in .inhalt; die Seite verlangt so viel Höhe wie der Inhalt - ist Platz, sieht sie aus wie vorher."""
+
+    def __init__(self, eltern, padding=0):
+        super().__init__(eltern)
+        grund = ttk.Style().lookup("TFrame", "background") or None
+        self.canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0, **({"background": grund} if grund else {}))
+        self.balken = ttk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.balken.set)
+        self.inhalt = ttk.Frame(self.canvas, padding=padding)
+        self._fenster = self.canvas.create_window(0, 0, window=self.inhalt, anchor="nw")
+        self.canvas.grid(row=0, column=0, sticky="nsew")
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+        self.inhalt.bind("<Configure>", self._inhalt_geaendert)
+        self.canvas.bind("<Configure>", self._groesse_anpassen)
+        if not getattr(eltern.winfo_toplevel(), "_rollrad", False):     # Mausrad einmal je Fenster anmelden
+            eltern.winfo_toplevel()._rollrad = True
+            self.bind_all("<MouseWheel>", RollSeite._rad, add="+")
+
+    def _inhalt_geaendert(self, _e=None):
+        b, h = self.inhalt.winfo_reqwidth(), self.inhalt.winfo_reqheight()
+        if int(self.canvas.cget("width")) != b or int(self.canvas.cget("height")) != h:
+            self.canvas.configure(width=b, height=h)
+        self._groesse_anpassen()
+
+    def _groesse_anpassen(self, _e=None):
+        breite, hoehe = self.canvas.winfo_width(), self.canvas.winfo_height()
+        noetig = self.inhalt.winfo_reqheight()
+        if breite > 1:                               # passt der Inhalt nicht: natürliche Höhe (0), sonst ausfüllen
+            self.canvas.itemconfigure(self._fenster, width=breite, height=hoehe if hoehe > noetig else 0)
+        self.canvas.configure(scrollregion=(0, 0, max(1, breite), max(hoehe, noetig)))
+        self._gemessen = noetig
+        self.after_idle(self._nachmessen)            # umbrechende Texte ändern die Höhe erst nach dem Layout
+        zu_klein = hoehe > 1 and noetig > hoehe + 1
+        if zu_klein and not self.balken.winfo_ismapped():
+            self.balken.grid(row=0, column=1, sticky="ns")
+        elif not zu_klein and self.balken.winfo_ismapped():
+            self.balken.grid_remove()
+            self.canvas.yview_moveto(0)
+
+    def _nachmessen(self):
+        try:
+            if self.inhalt.winfo_reqheight() != getattr(self, "_gemessen", None):
+                self._inhalt_geaendert()
+        except tk.TclError:
+            pass
+
+    def rollbar(self):
+        return bool(self.balken.winfo_ismapped())
+
+    @staticmethod
+    def _rad(e):
+        """Mausrad über einer Reiterseite rollt sie - außer über Elementen, die selbst rollen (Textfelder, Listen)."""
+        try:
+            w = e.widget.winfo_containing(e.x_root, e.y_root)
+        except (KeyError, tk.TclError, AttributeError):
+            return
+        selbst_rollend = w is not None and w.winfo_class() in ("Text", "Treeview", "Listbox", "TCombobox")
+        while w is not None and not isinstance(w, RollSeite):
+            w = w.master
+        if w is None or selbst_rollend or not w.rollbar():
+            return
+        w.canvas.yview_scroll(-1 if e.delta > 0 else 1, "units")
+
+
 class Hinweis:
     """Kleines Hilfefenster beim Überfahren mit der Maus."""
     def __init__(self, widget, text):
@@ -1085,6 +1467,1245 @@ def richte_lauf_knoepfe_ein():
                foreground=[("disabled", KNOPF_GESPERRT_TEXT)], relief=[("pressed", "sunken")])
 
 
+def problemfotos_merken(liste):
+    """Vor „Alte Berichte aufräumen“ (Schritt 69): Ordner, deren Problemfotos bisher nur in den Berichten stehen
+    (noch keine _Foto_tagger_Problemfotos.json), bekommen die Datei - sonst gingen die Befunde verloren."""
+    for ordner in sorted({z["Ordner"] for z in liste if db.AUSWERTUNG.fullmatch(z["Datei"])}):
+        if not os.path.exists(ft.datei_pfad(ordner)):
+            daten = ft.nach_lauf(ordner, [])
+            if daten is not None and os.path.exists(ft.datei_pfad(ordner)):
+                print(f"Problemfotos aus den Berichten gemerkt ({ft_zahlen.zahl(len(daten['fotos']))}): {ordner}")
+
+
+def im_explorer_zeigen(pfade):
+    """Ordner im Explorer öffnen und die Fotos MARKIEREN (Schritt 69). 'explorer /select,…' als Argumentliste
+    öffnete beim Nutzer nur den Ordner - daher die Windows-Funktion SHOpenFolderAndSelectItems; nur Fotos aus dem
+    Ordner des ersten werden gemeinsam markiert. Notlösung: ein einziger Befehl mit Pfad in Anführungszeichen."""
+    pfade = [os.path.normpath(p) for p in pfade]
+    if not pfade:
+        return
+    if os.name != "nt":
+        oeffne(os.path.dirname(pfade[0]))
+        return
+    import ctypes
+    try:
+        shell32, ole32 = ctypes.windll.shell32, ctypes.windll.ole32
+        ole32.CoInitialize(None)
+        parse = shell32.SHParseDisplayName
+        parse.argtypes = [ctypes.c_wchar_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p), ctypes.c_ulong,
+                          ctypes.c_void_p]
+        zeigen = shell32.SHOpenFolderAndSelectItems
+        zeigen.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p), ctypes.c_ulong]
+        ordner = os.path.dirname(pfade[0])
+        ordner_pidl = ctypes.c_void_p()
+        if parse(ordner, None, ctypes.byref(ordner_pidl), 0, None):
+            raise OSError("Ordner nicht gefunden")
+        kinder = []
+        for p in pfade:
+            if os.path.dirname(p) == ordner:
+                pidl = ctypes.c_void_p()
+                if not parse(p, None, ctypes.byref(pidl), 0, None):
+                    kinder.append(pidl)
+        feld = (ctypes.c_void_p * max(len(kinder), 1))(*[k.value for k in kinder])
+        ergebnis = zeigen(ordner_pidl, len(kinder), feld, 0)
+        for pidl in kinder + [ordner_pidl]:
+            ole32.CoTaskMemFree(pidl)
+        if ergebnis:
+            raise OSError(f"Fehler {ergebnis}")
+    except Exception:
+        subprocess.Popen(f'explorer /select,"{pfade[0]}"')
+
+
+def kurzname(name, laenge=16):
+    """Name für Kacheln: „Anna Muster“ -> „Anna M.“ (Klammerzusätze zählen nicht)."""
+    if len(name) <= laenge:
+        return name
+    teile = [t for t in name.split() if not t.startswith("(")] or name.split()
+    k = f"{teile[0]} {teile[-1][0]}." if len(teile) > 1 else name
+    return k if len(k) <= laenge else k[:laenge - 1] + "…"
+
+
+def personenbild_pfad(name):
+    return os.path.join(ft_gesichter.daten_ordner(), "personen_bilder",
+                        hashlib.sha1(name.encode("utf-8")).hexdigest()[:16] + ".jpg")
+
+
+class GesichterFenster:
+    """Fenster „Gesichter“ (Schritt 71; Vorlage: Prototyp gesichter_fenster_prototyp.py, vom Nutzer erprobt).
+    Links Gruppen (Vorschläge je Person, Unbekannte, Prüfen/Vorhanden, Später, Bestätigt, Ignoriert, Kein Gesicht),
+    Mitte die Gesichter der Gruppe, rechts Vorschau mit allen Namen, Aktionen, Rückgängig und „In Fotos schreiben“.
+    Nach jeder Entscheidung werden die Vorschläge neu berechnet; die offene Gruppe bleibt stehen („neu“-Markierung)."""
+    VH = 290
+    GROESSEN = (("Klein", 80), ("Mittel", 120), ("Groß", 160))
+    BLAU, AKTIV, GRUEN, ORANGE, GRAU = "#1f4e9a", "#1e88e5", "#2e7d32", "#b26a00", "#777777"
+
+    def __init__(self, app, od):
+        self.app, self.od = app, od
+        self.vs = ft_gesichter.Vorschlaege(od)
+        self.fenster = top = tk.Toplevel(app.root)
+        top.title(f"Gesichter – {os.path.basename(od.ordner)}")
+        top.geometry("1380x860")
+        top.protocol("WM_DELETE_WINDOW", self.schliessen)          # Schritt 88: Rückfrage bei offenen Namen
+        st = ttk.Style(top)
+        st.configure("Titel.TLabel", foreground=self.BLAU, font=("Segoe UI", 10, "bold"))
+        st.configure("Haupt.TButton", font=("Segoe UI", 10, "bold"))
+        st.configure("Gesichter.Treeview", rowheight=int(top.winfo_fpixels("0.32i")), font=("Segoe UI", 9))
+        self.gruppe, self.ansicht, self.vorher = None, [], {}
+        self.markiert, self.aktiv, self.anker = set(), None, None
+        self.bilder, self.pbilder, self.kachel_pos = {}, {}, {}
+        self.vorschau_cache = (None, None)
+        self.gross, self.zug, self.spalten = None, None, 1
+        self.kgr = tk.IntVar(value=120)
+        self.baue()
+        self.liste_fuellen()
+        erste = next((s for s, t, ks in self.gruppen_liste if ks), None)
+        if erste:
+            self.oeffne_gruppe(erste)
+
+    # ---------- Aufbau
+    def baue(self):
+        top = self.fenster
+        kopf = ttk.Frame(top, padding=(10, 6)); kopf.pack(fill="x")
+        ttk.Label(kopf, text="Gesichter", style="Titel.TLabel").pack(side="left")
+        self.l_offen = ttk.Label(kopf, text=""); self.l_offen.pack(side="left", padx=16)
+        # Schritt 119: sichtbarer Weg hinaus (vorher nur das Fensterkreuz) - fragt wie das Kreuz bei offenen Namen nach
+        b = ttk.Button(kopf, text="Schließen", command=self.schliessen)
+        b.pack(side="right", padx=(6, 0))
+        Hinweis(b, "Fenster schließen. Sind bestätigte Namen noch nicht geschrieben, kommt vorher eine Rückfrage "
+                   "(jetzt schreiben, später – bleibt gespeichert – oder abbrechen).")
+        self.b_schliessen = b                                      # für Tests
+        b = ttk.Button(kopf, text="Einstellungen …", command=self.einstellungen)
+        b.pack(side="right")
+        Hinweis(b, "Mindestgröße, Schärfe, Vorschläge und Gruppierung stehen im Reiter „Gesichter“ des Hauptfensters. "
+                   "Nach einer Änderung hier „Neu einlesen“.")
+        b = ttk.Button(kopf, text="Neu einlesen", command=self.neu_laden)
+        b.pack(side="right", padx=6)
+        Hinweis(b, "Einstellungen aus dem Reiter „Gesichter“ übernehmen und alles neu berechnen.")
+        ttk.Separator(top).pack(fill="x")
+
+        pw = ttk.PanedWindow(top, orient="horizontal"); pw.pack(fill="both", expand=True)
+        links = ttk.Frame(pw, padding=6); mitte = ttk.Frame(pw, padding=6); rechts = ttk.Frame(pw, padding=6)
+        pw.add(links, weight=0); pw.add(mitte, weight=1); pw.add(rechts, weight=0)
+
+        ttk.Label(links, text="Gruppen", style="Titel.TLabel").pack(anchor="w")
+        self.baum = ttk.Treeview(links, show="tree", selectmode="browse", height=24, style="Gesichter.Treeview")
+        self.baum.column("#0", width=int(top.winfo_fpixels("2.8i")))
+        self.baum.pack(fill="both", expand=True, pady=(4, 0))
+        self.baum.bind("<<TreeviewSelect>>", self.baum_gewaehlt)
+        self.baum.tag_configure("kopf", foreground=self.BLAU, font=("Segoe UI", 9, "bold"))
+        self.baum.tag_configure("grau", foreground="#888")
+        self.baum.tag_configure("pruefen", foreground="#c62828")
+
+        k = ttk.Frame(mitte); k.pack(fill="x")
+        self.l_pbild = ttk.Label(k); self.l_pbild.pack(side="left", padx=(0, 6))
+        self.l_gruppe = ttk.Label(k, text="", style="Titel.TLabel"); self.l_gruppe.pack(side="left")
+        k2 = ttk.Frame(mitte); k2.pack(fill="x", pady=(4, 0))
+        ttk.Button(k2, text="Alle markieren   [Strg+A]", command=self.alle_markieren).pack(side="left")
+        ttk.Button(k2, text="Auswahl aufheben", command=self.auswahl_aufheben).pack(side="left", padx=6)
+        self.b_pbild = ttk.Button(k2, text="Als Personenbild", command=self.bild_vom_aktiven)
+        self.b_pbild.pack(side="left")
+        self.t_pbild = Hinweis(self.b_pbild, "Das aktive Gesicht wird das Bild der Person.")
+        self.l_info = ttk.Label(k2, text="", foreground="#666"); self.l_info.pack(side="left", padx=8)
+        for text, wert in reversed(self.GROESSEN):
+            ttk.Radiobutton(k2, text=text, value=wert, variable=self.kgr,
+                            command=lambda: (self.zeichne_kacheln(), self.cv.focus_set())).pack(side="right")
+        ttk.Label(k2, text="Bildgröße:", foreground="#666").pack(side="right", padx=(10, 2))
+        k3 = ttk.Frame(mitte); k3.pack(fill="x", pady=(4, 0))
+        self.b_alle_ign = ttk.Button(k3, text="Alle übrigen Unbekannten ignorieren …",
+                                     command=self.alle_unbekannten_ignorieren)
+        Hinweis(self.b_alle_ign, "Ignoriert alle offenen Gesichter OHNE Vorschlag (Gruppen „Unbekannt“ und "
+                                 "„Einzelne“) auf einmal – für Feste mit vielen fremden Leuten. Rückgängig geht.")
+        rahmen = ttk.Frame(mitte); rahmen.pack(fill="both", expand=True, pady=(4, 0))
+        self.cv = tk.Canvas(rahmen, bg="white", highlightthickness=1, highlightbackground="#ccc")
+        sb = ttk.Scrollbar(rahmen, orient="vertical", command=self.cv.yview)
+        self.cv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y"); self.cv.pack(side="left", fill="both", expand=True)
+        self.cv.bind("<Configure>", lambda e: self.zeichne_kacheln())
+        self.cv.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(-e.delta // 120, "units"))
+        self.cv.bind("<ButtonPress-1>", self.maus_runter)
+        self.cv.bind("<B1-Motion>", self.maus_zieht)
+        self.cv.bind("<ButtonRelease-1>", self.maus_hoch)
+        self.cv.bind("<Double-Button-1>", lambda e: self.grossansicht())
+        self.cv.bind("<Button-3>", self.rechtsklick)
+        self.l_hinweis = ttk.Label(mitte, foreground="#666", text="")
+        self.l_hinweis.pack(anchor="w", pady=(4, 0))
+
+        unten = ttk.Frame(rechts); unten.pack(side="bottom", fill="x")
+        self.b_schreiben = tk.Button(unten, text="In Fotos schreiben", font=("Segoe UI", 11, "bold"), relief="flat",
+                                     command=self.schreiben, pady=6)
+        self.b_schreiben.pack(side="bottom", fill="x")
+        Hinweis(self.b_schreiben, "Schreibt alle bestätigten Namen als Gesichtsbereich und Personen-Tag in die Fotos – "
+                                  "so, wie digiKam sie liest. Mit Sicherung: rückgängig im Reiter „Sicherungen“.")
+        ttk.Separator(unten).pack(side="bottom", fill="x", pady=6)
+        self.b_zurueck = ttk.Button(unten, text="Rückgängig", command=self.rueckgaengig)
+        self.b_zurueck.pack(side="bottom", fill="x")
+        self.vorschau = tk.Canvas(rechts, width=440, height=self.VH, bg="#eee", highlightthickness=0, cursor="hand2")
+        self.vorschau.pack()
+        self.vorschau.bind("<Button-1>", lambda e: self.grossansicht())
+        Hinweis(self.vorschau, "Klick: ganzes Foto groß – dort gehen alle Tasten, ein Klick auf ein anderes Gesicht "
+                               "wählt es aus.")
+        self.l_foto = ttk.Label(rechts, text="", foreground="#555", wraplength=440, justify="left")
+        self.l_foto.pack(anchor="w", pady=(4, 2))
+        self.l_vorschlag = ttk.Label(rechts, text="", wraplength=440, justify="left")
+        self.l_vorschlag.pack(anchor="w", pady=(0, 6))
+        self.knoepfe = {}
+        for schl, text, taste, tip, stil in (
+                ("ok", "Bestätigen", "Enter", "", "Haupt.TButton"),
+                ("anders", "Anderer Name …", "N", "Einen bekannten Namen aus der Liste wählen.", "TButton"),
+                ("neu", "Neuer Name …", "Strg+N", "Person ist noch nicht bekannt: Namen eintippen.", "TButton"),
+                ("behalten", "digiKam-Namen behalten", "B", "Der vorhandene Name stimmt – nicht mehr vorlegen.",
+                 "TButton"),
+                ("spaeter", "Später", "S", "Name gerade nicht bekannt, aber wichtig – wird wieder vorgelegt "
+                                           "(zählt als offen).", "TButton"),
+                ("ignoriert", "Ignorieren (nicht zuordnen)", "I", "Echtes Gesicht, aber unwichtig (zufällig erwischt, "
+                                                                  "Bild an der Wand …) – wird nie wieder vorgelegt.",
+                 "TButton"),
+                ("kein", "Kein Gesicht (Fehlerkennung)", "K", "Der Gesichtsfinder hat sich geirrt – der Fund wird "
+                                                              "gemerkt und nicht mehr gezeigt.", "TButton"),
+                ("offen", "Wieder offen", "O", "Entscheidung zurücknehmen (in Später/Bestätigt/Ignoriert/Kein Gesicht).",
+                 "TButton")):
+            b = ttk.Button(rechts, text=text, style=stil, command=lambda s=schl: self.aktion(s))
+            b.pack(fill="x", pady=2, ipady=4 if schl == "ok" else 0)
+            self.knoepfe[schl] = (b, text, taste, Hinweis(b, tip))
+        ttk.Label(rechts, text="Rahmen aufziehen oder Strg/Umschalt+Klick markiert mehrere. Esc schließt.",
+                  foreground="#777", wraplength=440).pack(anchor="w", pady=(6, 0))
+        ttk.Separator(top).pack(fill="x")
+        ttk.Label(top, text="Alles lokal auf diesem Rechner. Die Gesichts-Fingerabdrücke bleiben in Ihrem Benutzerordner "
+                            "und lassen sich im Reiter „Gesichter“ jederzeit löschen.",
+                  foreground="#666", padding=(10, 3)).pack(anchor="w")
+        self.tasten_binden(top)
+
+    def tasten_binden(self, w):
+        for taste, fn in (("<Return>", lambda: self.aktion("ok")), ("n", lambda: self.aktion("anders")),
+                          ("<Control-n>", lambda: self.aktion("neu")), ("s", lambda: self.aktion("spaeter")),
+                          ("i", lambda: self.aktion("ignoriert")), ("k", lambda: self.aktion("kein")),
+                          ("o", lambda: self.aktion("offen")), ("b", lambda: self.aktion("behalten")),
+                          ("<space>", self.markiere_aktiv), ("<Control-a>", self.alle_markieren),
+                          ("<Control-z>", self.rueckgaengig),
+                          ("<Left>", lambda: self.bewege(-1)), ("<Right>", lambda: self.bewege(1)),
+                          ("<Up>", lambda: self.bewege(-self.spalten)), ("<Down>", lambda: self.bewege(self.spalten))):
+            w.bind(taste, lambda e, f=fn: self.taste(e, f))
+        w.bind("<Escape>", lambda e: w.destroy())
+
+    def taste(self, e, fn):
+        if isinstance(e.widget, (tk.Entry, ttk.Entry)):
+            return
+        if e.widget.winfo_toplevel() not in (self.fenster, self.gross):
+            return
+        if isinstance(e.widget, ttk.Treeview) and e.keysym in ("Up", "Down"):
+            return
+        fn()
+        return "break"
+
+    # ---------- Daten
+    def neu_laden(self):
+        """Einstellungen übernehmen, Daten neu lesen (z. B. nach dem Schreiben) und alles neu berechnen."""
+        fehler = uebernehme_einstellungen(self.app.werte())
+        if fehler:
+            messagebox.showerror(TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler), parent=self.fenster)
+            return
+        self.od.lade()
+        self.vs = ft_gesichter.Vorschlaege(self.od)
+        g = self.gruppe
+        self.liste_fuellen()
+        if not any(s == g for s, t, ks in self.gruppen_liste):
+            g = next((s for s, t, ks in self.gruppen_liste if ks), None)
+        if g:
+            self.oeffne_gruppe(g)
+
+    def einstellungen(self):
+        self.app.reiter.select(REITER.index("Gesichter"))
+        self.app.root.lift()
+
+    # ---------- Gruppenliste
+    def liste_fuellen(self):
+        vs = self.vs
+        self.gruppen_liste = vs.gruppen()
+        self.baum.delete(*self.baum.get_children())
+        abschnitt = None
+        for schl, titel, ks in self.gruppen_liste:
+            neu = {"v": "Vorschläge", "u": "Unbekannt", "e": "Unbekannt", "pruefen": "Schon in digiKam benannt",
+                   "vorhanden": "Schon in digiKam benannt"}.get(schl[0], "Erledigt / zurückgestellt")
+            if neu != abschnitt:
+                abschnitt = neu
+                self.baum.insert("", "end", iid=f"#{neu}", text=neu, tags=("kopf",), open=True)
+            tags = ("grau",) if schl[0] in ("ignoriert", "kein", "vorhanden") else \
+                (("pruefen",) if schl[0] == "pruefen" and ks else ())
+            bild = self.personenbild(titel, 22) if schl[0] == "v" else None
+            self.baum.insert(f"#{neu}", "end", iid=repr(schl), text=f" {titel}  ({ft_zahlen.zahl(len(ks))})",
+                             tags=tags, **({"image": bild} if bild else {}))
+        if self.gruppe and self.baum.exists(repr(self.gruppe)):
+            self.baum.selection_set(repr(self.gruppe))
+        n, f = vs.offen_zahl()
+        self.l_offen.configure(text=f"Offen: {ft_zahlen.zahl(n)} Gesichter in {ft_zahlen.zahl(f)} Fotos" if n
+                               else "Fertig – alle Gesichter erledigt")
+        z = len(vs.zu_schreiben())
+        self.b_schreiben.configure(text=f"In Fotos schreiben ({ft_zahlen.zahl(z)})",
+                                   bg="#2e7d32" if z else "#e0e0e0", fg="white" if z else "#888",
+                                   activebackground="#256628" if z else "#e0e0e0")
+        if self.od.rueck:
+            self.b_zurueck.configure(text=f"Rückgängig: {self.od.rueck[-1]['text']}   [Strg+Z]")
+            self.b_zurueck.state(["!disabled"])
+        else:
+            self.b_zurueck.configure(text="Rückgängig   [Strg+Z]"); self.b_zurueck.state(["disabled"])
+
+    def baum_gewaehlt(self, _):
+        sel = self.baum.selection()
+        if not sel or sel[0].startswith("#"):
+            return
+        schl = ast.literal_eval(sel[0])
+        if schl != self.gruppe:
+            self.oeffne_gruppe(schl)
+
+    def oeffne_gruppe(self, schl, aktiv=None):
+        self.gruppe = schl
+        eintrag = next((g for g in self.gruppen_liste if g[0] == schl), None)
+        self.ansicht = list(eintrag[2]) if eintrag else []
+        self.vorher = {k: (str(self.vs.p1[k]), self.vs.stufe(k)) for k in self.ansicht}
+        self.markiert = set()
+        self.aktiv = aktiv if aktiv in self.ansicht else (self.ansicht[0] if self.ansicht else None)
+        self.anker = self.aktiv
+        if self.baum.exists(repr(schl)):
+            self.baum.selection_set(repr(schl)); self.baum.see(repr(schl))
+        self.cv.yview_moveto(0)
+        self.zeichne_kacheln(); self.zeige_aktiv()
+        self.cv.focus_set()
+
+    # ---------- Personenbilder
+    def personenbild(self, name, groesse=48):
+        schl = (name, groesse)
+        if schl not in self.pbilder:
+            pfad = personenbild_pfad(name)
+            if not os.path.exists(pfad):                     # Ersatz: ein Gesicht dieser Person aus dem Ordner
+                k = next((k for k in range(len(self.vs.ids)) if self.vs.name_von(k) == name), None)
+                if k is None:
+                    return None
+                pfad = self.od.ausschnitt_pfad(self.vs.ids[k])
+                if not os.path.exists(pfad):
+                    return None
+            img = Image.open(pfad); img.thumbnail((groesse, groesse))
+            self.pbilder[schl] = ImageTk.PhotoImage(img)
+        return self.pbilder[schl]
+
+    def name_fuer_bild(self, k):
+        n = self.vs.name_von(k)
+        if n:
+            return n
+        if self.gruppe and self.gruppe[0] == "v":
+            return self.gruppe[1]
+        return str(self.vs.p1[k]) if self.vs.stufe(k) != "keine" else None
+
+    def bild_vom_aktiven(self):
+        if self.aktiv is not None and self.name_fuer_bild(self.aktiv):
+            self.bild_setzen(self.aktiv, self.name_fuer_bild(self.aktiv))
+
+    def rechtsklick(self, e):
+        k = self.kachel_bei(e)
+        if k is None:
+            return
+        name = self.name_fuer_bild(k)
+        menue = tk.Menu(self.fenster, tearoff=0)
+        if name:
+            menue.add_command(label=f"Als Bild für „{name}“ verwenden", command=lambda: self.bild_setzen(k, name))
+        else:
+            menue.add_command(label="Erst einen Namen zuweisen, dann als Personenbild verwenden", state="disabled")
+        menue.add_command(label="Foto öffnen", command=lambda: oeffne(self.od.voll(self.vs.foto[k])))
+        menue.add_command(label="Im Explorer zeigen", command=lambda: im_explorer_zeigen([self.od.voll(self.vs.foto[k])]))
+        menue.tk_popup(e.x_root, e.y_root)
+
+    def bild_setzen(self, k, name):
+        os.makedirs(os.path.dirname(personenbild_pfad(name)), exist_ok=True)
+        img = Image.open(self.od.ausschnitt_pfad(self.vs.ids[k])); img.thumbnail((96, 96))
+        img.save(personenbild_pfad(name), quality=88)
+        for s in [s for s in self.pbilder if s[0] == name]:
+            del self.pbilder[s]
+        self.liste_fuellen(); self.knoepfe_beschriften()
+
+    # ---------- Kacheln
+    def wort(self, k):
+        st = self.vs.stufe(k)
+        return {"hoch": ("sicher", self.GRUEN), "mittel": ("bitte prüfen", self.ORANGE)}.get(st, ("unbekannt", self.GRAU))
+
+    def kachel_texte(self, k):
+        vs, g = self.vs, (self.gruppe[0] if self.gruppe else "")
+        st = vs.status(k)
+        komma = lambda x: f"{x:.2f}".replace(".", ",")
+        if g == "pruefen":
+            _, wer, s, eigen = vs.verdacht(k)
+            return f"{kurzname(wer)}?", self.ORANGE, f"digiKam: {kurzname(str(vs.vorh[k]), 13)}"
+        if st == "name":
+            return kurzname(self.od.entsch[vs.ids[k]]["n"]), self.GRUEN, "bestätigt"
+        if st in ("vorhanden", "behalten"):
+            return kurzname(str(vs.vorh[k])), self.GRUEN, "aus digiKam"
+        if vs.stufe(k) == "keine":
+            return "unbekannt", self.GRAU, komma(vs.s1[k]) if vs.s1[k] > -1 else ""
+        wort, farbe = self.wort(k)
+        if g == "v" and str(vs.p1[k]) == self.gruppe[1]:
+            return wort, farbe, komma(vs.s1[k])
+        return kurzname(str(vs.p1[k])) + "?", farbe, f"{wort} · {komma(vs.s1[k])}"
+
+    def zeichne_kacheln(self):
+        cv = self.cv
+        cv.delete("all")
+        breite = max(1, cv.winfo_width() - 10)
+        K = self.kgr.get()
+        kw, kh = max(K, 100) + 20, K + 58
+        self.spalten = max(1, breite // kw)
+        self.kachel_pos = {}
+        for n, k in enumerate(self.ansicht):
+            x, y = 6 + (n % self.spalten) * kw, 6 + (n // self.spalten) * kh
+            self.kachel_pos[k] = (x, y, x + kw - 6, y + kh - 6)
+            if (k, K) not in self.bilder:
+                try:
+                    img = Image.open(self.od.ausschnitt_pfad(self.vs.ids[k]))
+                    f = K / max(img.size)
+                    img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS)
+                    self.bilder[(k, K)] = ImageTk.PhotoImage(img)
+                except OSError:
+                    self.bilder[(k, K)] = None
+            markiert, aktiv = k in self.markiert, k == self.aktiv
+            if aktiv:
+                cv.create_rectangle(x - 2, y - 2, x + kw - 4, y + kh - 4, outline=self.AKTIV, width=4,
+                                    fill="#d6e6fb" if markiert else "white")
+            else:
+                cv.create_rectangle(x, y, x + kw - 6, y + kh - 6, outline=self.BLAU if markiert else "#ddd",
+                                    width=2 if markiert else 1, fill="#e3edfa" if markiert else "white")
+            if markiert:
+                cv.create_text(x + kw - 14, y + 10, text="✓", fill=self.BLAU, font=("Segoe UI", 10, "bold"))
+            if self.bilder[(k, K)]:
+                cv.create_image(x + (kw - 6) // 2, y + 4 + K // 2, image=self.bilder[(k, K)])
+            z1, f1, z2 = self.kachel_texte(k)
+            cv.create_text(x + (kw - 6) // 2, y + K + 8, text=z1, fill=f1, font=("Segoe UI", 9), anchor="n")
+            cv.create_text(x + (kw - 6) // 2, y + K + 30, text=z2, fill="#999", font=("Segoe UI", 8), anchor="n")
+            if k in self.vorher and self.vs.status(k) in (None, "spaeter") and \
+                    self.vorher[k] != (str(self.vs.p1[k]), self.vs.stufe(k)):
+                cv.create_rectangle(x + 4, y + 4, x + 36, y + 20, fill="#ffb300", outline="")
+                cv.create_text(x + 20, y + 12, text="neu", fill="black", font=("Segoe UI", 8, "bold"))
+        reihen = (len(self.ansicht) + self.spalten - 1) // self.spalten
+        cv.configure(scrollregion=(0, 0, breite, max(reihen * kh + 10, cv.winfo_height())))
+        if not self.ansicht:
+            cv.create_text(breite // 2, 60, text="Diese Gruppe ist leer – nächste Gruppe links wählen.", fill="#888",
+                           font=("Segoe UI", 11))
+        self.knoepfe_beschriften()
+
+    def kachel_bei(self, e):
+        x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
+        return next((k for k, (x0, y0, x1, y1) in self.kachel_pos.items() if x0 <= x <= x1 and y0 <= y <= y1), None)
+
+    def maus_runter(self, e):
+        self.cv.focus_set()
+        self.zug = {"x": self.cv.canvasx(e.x), "y": self.cv.canvasy(e.y), "k": self.kachel_bei(e),
+                    "strg": bool(e.state & 0x4), "umsch": bool(e.state & 0x1), "rahmen": None,
+                    "vorher": set(self.markiert)}
+
+    def maus_zieht(self, e):
+        z = self.zug
+        if not z:
+            return
+        x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
+        if z["rahmen"] is None and abs(x - z["x"]) + abs(y - z["y"]) < 8:
+            return
+        x0, x1 = sorted((z["x"], x)); y0, y1 = sorted((z["y"], y))
+        drin = {k for k, (a, b, c, d) in self.kachel_pos.items() if a < x1 and c > x0 and b < y1 and d > y0}
+        self.markiert = (z["vorher"] | drin) if z["strg"] else drin
+        self.zeichne_kacheln()
+        z["rahmen"] = self.cv.create_rectangle(z["x"], z["y"], x, y, outline=self.BLAU, dash=(3, 2), width=1)
+        if e.y > self.cv.winfo_height() - 10:
+            self.cv.yview_scroll(1, "units")
+        elif e.y < 10:
+            self.cv.yview_scroll(-1, "units")
+
+    def maus_hoch(self, e):
+        z, self.zug = self.zug, None
+        if not z:
+            return
+        if z["rahmen"] is not None:
+            if self.markiert:
+                self.aktiv = next(k for k in self.ansicht if k in self.markiert)
+                self.anker = self.aktiv
+            self.zeichne_kacheln(); self.zeige_aktiv()
+            return
+        k = z["k"]
+        if k is None:
+            return
+        if z["umsch"] and self.anker in self.ansicht:
+            a, b = sorted((self.ansicht.index(self.anker), self.ansicht.index(k)))
+            self.markiert = set(self.ansicht[a:b + 1])
+        elif z["strg"]:
+            self.markiert ^= {k}; self.anker = k
+        else:
+            self.markiert = {k}; self.anker = k
+        self.aktiv = k
+        self.zeichne_kacheln(); self.zeige_aktiv()
+
+    def markiere_aktiv(self):
+        if self.aktiv is not None:
+            self.markiert ^= {self.aktiv}
+            self.zeichne_kacheln()
+
+    def alle_markieren(self):
+        self.markiert = set(self.ansicht); self.zeichne_kacheln()
+
+    def auswahl_aufheben(self):
+        self.markiert = set(); self.zeichne_kacheln()
+
+    def bewege(self, d):
+        if not self.ansicht:
+            return
+        n = self.ansicht.index(self.aktiv) if self.aktiv in self.ansicht else 0
+        self.aktiv = self.ansicht[max(0, min(len(self.ansicht) - 1, n + d))]
+        self.zeichne_kacheln(); self.zeige_aktiv(); self.sichtbar(self.aktiv)
+
+    def sichtbar(self, k):
+        pos = self.kachel_pos.get(k)
+        if not pos:
+            return
+        h = float(self.cv.cget("scrollregion").split()[3]) or 1
+        oben, unten = self.cv.canvasy(0), self.cv.canvasy(self.cv.winfo_height())
+        if pos[1] < oben or pos[3] > unten:
+            self.cv.yview_moveto(max(0, pos[1] - 10) / h)
+
+    def ziele(self):
+        if self.markiert:
+            return [k for k in self.ansicht if k in self.markiert]
+        return [self.aktiv] if self.aktiv is not None else []
+
+    def vorschlaege_fuer(self, ks):
+        vs = self.vs
+        if self.gruppe and self.gruppe[0] == "pruefen":
+            return {k: vs.verdacht(k)[1] for k in ks}
+        return {k: str(vs.p1[k]) for k in ks if vs.stufe(k) != "keine" and vs.status(k) in (None, "spaeter")}
+
+    def knoepfe_beschriften(self):
+        ks = self.ziele()
+        n = len(ks)
+        g = self.gruppe[0] if self.gruppe else ""
+        for schl, (b, text, taste, t) in self.knoepfe.items():
+            b.configure(text=f"{text}{f' ({n})' if n > 1 else ''}   [{taste}]")
+        b, _, _, tip = self.knoepfe["ok"]
+        mit = self.vorschlaege_fuer(ks)
+        namen = collections.Counter(mit.values())
+        if g in ("name", "vorhanden") or not ks:
+            b.configure(text="Bestätigen   [Enter]"); b.state(["disabled"]); tip.text = ""
+        elif not mit:
+            b.configure(text="Name zuweisen …   [Enter]"); b.state(["!disabled"])
+            tip.text = "Kein Vorschlag – öffnet die Namensauswahl."
+        else:
+            rest = n - len(mit)
+            if len(namen) == 1:
+                txt = f"Bestätigen: {kurzname(next(iter(namen)), 24)}" + (f" ({len(mit)})" if len(mit) > 1 else "")
+            else:
+                txt = f"Bestätigen: {len(mit)} Vorschläge ({len(namen)} Namen)"
+            if rest:
+                txt += f" + {rest}× Name …"
+            b.configure(text=f"{txt}   [Enter]"); b.state(["!disabled"])
+            tip.text = "\n".join(f"{z}× {nm}" for nm, z in namen.most_common()) + \
+                ("\nOhne Vorschlag: Namensauswahl öffnet sich." if rest else "")
+        self.knoepfe["offen"][0].state(["!disabled"] if g in ("spaeter", "name", "ignoriert", "kein") else ["disabled"])
+        bb = self.knoepfe["behalten"][0]
+        if g == "pruefen" and not bb.winfo_ismapped():
+            bb.pack(fill="x", pady=2, before=self.knoepfe["spaeter"][0])
+        elif g != "pruefen" and bb.winfo_ismapped():
+            bb.pack_forget()
+        if g in ("u", "e") and not self.b_alle_ign.winfo_ismapped():
+            self.b_alle_ign.pack(side="left")
+        elif g not in ("u", "e") and self.b_alle_ign.winfo_ismapped():
+            self.b_alle_ign.pack_forget()
+        titel = next((t for s, t, _ in self.gruppen_liste if s == self.gruppe), "")
+        self.l_gruppe.configure(text=f"{'Vorschlag: ' if g == 'v' else ''}{titel} ({ft_zahlen.zahl(len(self.ansicht))})")
+        pb = self.personenbild(self.gruppe[1], 40) if g == "v" else None
+        self.l_pbild.configure(image=pb or "")
+        name = self.name_fuer_bild(self.aktiv) if self.aktiv is not None else None
+        self.b_pbild.state(["!disabled"] if name else ["disabled"])
+        self.t_pbild.text = (f"Das aktive Gesicht wird das Bild für „{name}“ (Gruppenliste, Namensauswahl)." if name
+                             else "Das aktive Gesicht hat noch keinen Namen.")
+        self.l_info.configure(text=f"{len(self.markiert)} markiert" if self.markiert else "")
+        self.l_hinweis.configure(text={
+            "v": "Sichere zuerst, „bitte prüfen“ dahinter. Die Gruppe bleibt stehen; „neu“ = Vorschlag hat sich geändert.",
+            "u": "Diese Gesichter sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten.",
+            "e": "Gesichter ohne ähnliche Gesichter. Unwichtige mit I ignorieren.",
+            "pruefen": "Name aus digiKam, aber einer anderen Person deutlich ähnlicher. Enter = ändern, B = behalten.",
+            "vorhanden": "In digiKam schon benannt – nur zur Ansicht.",
+            "spaeter": "Zurückgestellt – zählt noch als offen.",
+            "name": "Bestätigt, aber noch nicht in die Fotos geschrieben. Falsches mit O zurücknehmen."}.get(g, ""))
+
+    # ---------- Vorschau und Großansicht
+    def foto_laden(self, pfad):
+        if self.vorschau_cache[0] != pfad:
+            self.vorschau_cache = (pfad, ft_gesichter.lade_bild(pfad)[0])
+        return self.vorschau_cache[1]
+
+    def beschriftung(self, k):
+        vs = self.vs
+        st = vs.status(k)
+        if st in ("ignoriert", "kein", "ausgeblendet"):
+            return "", "weg"
+        n = vs.name_von(k)
+        if n:
+            return n, "name"
+        if vs.stufe(k) != "keine":
+            return f"{vs.p1[k]}?", "vorschlag"
+        return "unbekannt", "unbekannt"
+
+    def zeichne_gesichter(self, cv, foto_rel, aktiv, f, ox, oy, schrift=8, laenge=24):
+        """Rahmen aller Gesichter eines Fotos; Namensschilder weichen einander aus."""
+        andere, flaechen, belegt = [], [], []
+        for k in np.where(self.vs.foto == foto_rel)[0]:
+            k = int(k)
+            g = self.od.g[self.vs.ids[k]]
+            gw, gh = g["groesse"]
+            bild_w = self.vorschau_cache[1].width if self.vorschau_cache[1] else gw
+            fk = f * (bild_w / gw if gw else 1)
+            b = np.asarray(g["box"]) * fk
+            x0, y0, x1, y1 = ox + b[0], oy + b[1], ox + b[0] + b[2], oy + b[1] + b[3]
+            text, art = self.beschriftung(k)
+            if art == "weg" and k != aktiv:
+                continue
+            flaechen.append((k, x0, y0, x1, y1))
+            if k == aktiv:
+                cv.create_rectangle(x0 - 1, y0 - 1, x1 + 1, y1 + 1, outline="white", width=5)
+                cv.create_rectangle(x0, y0, x1, y1, outline=self.AKTIV, width=3)
+                continue
+            farbe, strich = {"name": ("#43a047", None), "vorschlag": ("#ffb300", (4, 3))}.get(art, ("#cccccc", (3, 3)))
+            cv.create_rectangle(x0, y0, x1, y1, outline=farbe, width=2 if art == "name" else 1, dash=strich)
+            andere.append(text)
+            if not text:
+                continue
+            t = cv.create_text(x0, y1 + 3, text=kurzname(text, laenge), fill="white", anchor="nw",
+                               font=("Segoe UI", schrift, "bold" if art == "name" else "normal"))
+            bb = list(cv.bbox(t))
+            h = bb[3] - bb[1] + 2
+            for versuch in range(8):
+                if not any(bb[0] < c[2] and bb[2] > c[0] and bb[1] < c[3] and bb[3] > c[1] for c in belegt):
+                    break
+                cv.move(t, 0, -(y1 - y0) - h - 4 if versuch == 0 else h); bb = list(cv.bbox(t))
+            belegt.append(bb)
+            r = cv.create_rectangle(bb[0] - 2, bb[1] - 1, bb[2] + 2, bb[3] + 1, fill="#000000", stipple="gray50",
+                                    outline="")
+            cv.tag_lower(r, t)
+        return andere, flaechen
+
+    def zeige_aktiv(self):
+        cv = self.vorschau
+        cv.delete("all")
+        k = self.aktiv
+        if k is None:
+            self.l_foto.configure(text=""); self.l_vorschlag.configure(text="")
+            self.gross_zeichnen()
+            return
+        vs = self.vs
+        rel = str(vs.foto[k])
+        try:
+            bild = self.foto_laden(self.od.voll(rel))
+        except OSError as e:
+            self.l_foto.configure(text=f"{rel}: nicht lesbar ({e})")
+            return
+        f = min(440 / bild.width, self.VH / bild.height)
+        klein = bild.resize((max(1, int(bild.width * f)), max(1, int(bild.height * f))))
+        self.vorschau_bild = ImageTk.PhotoImage(klein)
+        ox, oy = (440 - klein.width) // 2, (self.VH - klein.height) // 2
+        cv.create_image(ox, oy, image=self.vorschau_bild, anchor="nw")
+        andere, _ = self.zeichne_gesichter(cv, rel, k, f, ox, oy, schrift=7, laenge=14)
+        g = self.od.g[vs.ids[k]]
+        self.l_foto.configure(text=f"{rel} · Gesicht {ft_zahlen.zahl(round(g['breite']))} px breit"
+                                   + (f" · auch drauf: {', '.join(a for a in andere if a)}" if any(andere) else ""))
+        komma = lambda x: f"{x:.2f}".replace(".", ",")
+        st = vs.status(k)
+        if self.gruppe and self.gruppe[0] == "pruefen":
+            _, wer, s, eigen = vs.verdacht(k)
+            t = f"digiKam sagt: {vs.vorh[k]} (Ähnlichkeit {komma(eigen)}) – sieht aber {wer} ähnlicher ({komma(s)})."
+        elif vs.name_von(k):
+            t = f"{'Bestätigt' if st == 'name' else 'In digiKam benannt'}: {vs.name_von(k)}"
+        elif vs.stufe(k) == "keine":
+            t = ("Kein Vorschlag" + (f" (am ähnlichsten: {vs.p1[k]} {komma(vs.s1[k])}, zu unsicher)"
+                                      if vs.p1[k] else " (noch nichts gelernt)"))
+        else:
+            w, _ = self.wort(k)
+            t = (f"Vorschlag: {vs.p1[k]} – {w}  (Ähnlichkeit {komma(vs.s1[k])}; "
+                 f"als Nächstes ähnlich: {vs.p2[k]} {komma(vs.s2[k])})")
+        self.l_vorschlag.configure(text=t)
+        self.gross_zeichnen()
+
+    def grossansicht(self):
+        if self.aktiv is None:
+            return
+        if self.gross and self.gross.winfo_exists():
+            self.gross.lift(); self.gross.focus_force(); return
+        top = tk.Toplevel(self.fenster)
+        top.geometry(f"{self.fenster.winfo_screenwidth() - 200}x{self.fenster.winfo_screenheight() - 200}+60+40")
+        self.gross = top
+        self.gross_cv = tk.Canvas(top, bg="#222", highlightthickness=0, cursor="hand2")
+        self.gross_cv.pack(fill="both", expand=True)
+        self.gross_l = ttk.Label(top, padding=(8, 4)); self.gross_l.pack(fill="x")
+        self.gross_cv.bind("<Configure>", lambda e: self.gross_zeichnen())
+        self.gross_cv.bind("<Button-1>", self.gross_klick)
+        self.tasten_binden(top)
+        top.bind("<Destroy>", lambda e: setattr(self, "gross", None) if e.widget is top else None)
+        top.focus_force()
+
+    def gross_zeichnen(self):
+        top = self.gross
+        if not top or not top.winfo_exists():
+            return
+        cv = self.gross_cv
+        cv.delete("all")
+        k = self.aktiv
+        if k is None:
+            top.title("Gruppe erledigt"); return
+        rel = str(self.vs.foto[k])
+        bild = self.foto_laden(self.od.voll(rel))
+        W, H = max(cv.winfo_width(), 100), max(cv.winfo_height(), 100)
+        f = min(W / bild.width, H / bild.height)
+        gross = bild.resize((max(1, int(bild.width * f)), max(1, int(bild.height * f))))
+        self.gross_bild = ImageTk.PhotoImage(gross)
+        ox, oy = (W - gross.width) // 2, (H - gross.height) // 2
+        cv.create_image(ox, oy, image=self.gross_bild, anchor="nw")
+        _, self.gross_flaechen = self.zeichne_gesichter(cv, rel, k, f, ox, oy, schrift=10)
+        top.title(rel)
+        b = self.knoepfe["ok"][0].cget("text")
+        self.gross_l.configure(text=f"{self.l_vorschlag.cget('text')}    —    Enter: {b.split('   [')[0]}    —    "
+                                    "Klick auf ein Gesicht wählt es, Esc schließt.")
+
+    def gross_klick(self, e):
+        for k, x0, y0, x1, y1 in getattr(self, "gross_flaechen", []):
+            if x0 <= e.x <= x1 and y0 <= e.y <= y1 and k != self.aktiv:
+                if k not in self.ansicht:
+                    ziel = next((s for s, t, ks in self.gruppen_liste if k in ks), None)
+                    if ziel:
+                        self.oeffne_gruppe(ziel, aktiv=k)
+                self.aktiv, self.markiert, self.anker = k, {k}, k
+                self.zeichne_kacheln(); self.zeige_aktiv(); self.sichtbar(k)
+                self.gross_cv.focus_set()
+                return
+
+    # ---------- Aktionen
+    def namen_waehlen(self, ks):
+        """Namensauswahl: oben die ähnlichsten Personen, darunter alle (Suche), je Zeile Bild + „Zuweisen“."""
+        eltern = self.gross if self.gross and self.gross.winfo_exists() else self.fenster
+        dlg = tk.Toplevel(eltern)
+        dlg.title("Name zuweisen"); dlg.transient(eltern); dlg.grab_set()
+        # Schritt 97: Größe mit der Windows-Skalierung (125/150 %) mitwachsen lassen - sonst war der Knopf abgeschnitten
+        f = max(1.0, dlg.winfo_fpixels("1i") / 96)
+        dlg.geometry(f"{int(600 * f)}x{int(660 * f)}+{self.fenster.winfo_rootx() + 380}+{self.fenster.winfo_rooty() + 60}")
+        dlg.minsize(int(460 * f), int(400 * f))
+        erg, var = {"name": None}, tk.StringVar()
+
+        def zuweisen(n):
+            erg["name"] = n; dlg.destroy()
+
+        def zeile(eltern_, name, rechts=""):
+            z = ttk.Frame(eltern_, padding=(4, 3)); z.pack(fill="x")
+            pb = self.personenbild(name, 48)
+            bl = tk.Label(z, image=pb, width=50, height=50, bg="#eee") if pb else \
+                tk.Label(z, text="?", width=6, height=3, bg="#eee", fg="#999")
+            bl.pack(side="left")
+            # Schritt 97: Knopf ZUERST packen - er behält seine volle Breite, der Text bekommt den Rest
+            ttk.Button(z, text="Zuweisen", command=lambda: zuweisen(name)).pack(side="right")
+            nl = ttk.Label(z, text=name, font=("Segoe UI", 11)); nl.pack(side="left", padx=10)
+            if rechts:
+                ttk.Label(z, text=rechts, foreground="#888").pack(side="left")
+            for w in (bl, nl):
+                w.bind("<Double-Button-1>", lambda e: zuweisen(name))
+
+        oben = ttk.Frame(dlg, padding=(10, 8)); oben.pack(fill="x")
+        ttk.Label(oben, text="Am ähnlichsten", style="Titel.TLabel").pack(anchor="w")
+        aehnlich = self.vs.aehnlichste(ks, 3)
+        for n, s in aehnlich:
+            zeile(oben, n, f"Ähnlichkeit {s:.2f}".replace(".", ","))
+        if not aehnlich:                                        # Schritt 87: leere Fläche erklären
+            ttk.Label(oben, text="Noch keine bekannten Personen – Namen unten eintippen (oder vorher im Reiter "
+                                 "„Gesichter“ „Namen lernen“).", foreground="#666", wraplength=int(540 * f)).pack(anchor="w")
+        ttk.Separator(dlg).pack(fill="x", pady=4)
+        such = ttk.Frame(dlg, padding=(10, 0)); such.pack(fill="x")
+        ttk.Label(such, text="Person suchen oder neuen Namen eintippen:", style="Titel.TLabel").pack(anchor="w")
+        ein = ttk.Entry(such, textvariable=var, font=("Segoe UI", 11)); ein.pack(fill="x", pady=4)
+        rahmen = ttk.Frame(dlg); rahmen.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        cv = tk.Canvas(rahmen, highlightthickness=0)
+        sb = ttk.Scrollbar(rahmen, orient="vertical", command=cv.yview)
+        innen = ttk.Frame(cv)
+        cv.create_window((0, 0), window=innen, anchor="nw", tags=("innen",))
+        cv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y"); cv.pack(side="left", fill="both", expand=True)
+        innen.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
+        cv.bind("<Configure>", lambda e: cv.itemconfigure("innen", width=e.width))
+        dlg.bind("<MouseWheel>", lambda e: cv.yview_scroll(-e.delta // 120, "units"))
+        alle, sichtbar = self.vs.personen(), []
+
+        def neuer_name():
+            return " ".join(var.get().split())                   # Leerzeichen bereinigt
+
+        def gleich(n):
+            return next((p for p in alle if p.lower() == n.lower()), None)
+
+        def filtern(*_):
+            for w in innen.winfo_children():
+                w.destroy()
+            sichtbar.clear()
+            neu = neuer_name()
+            if neu and not gleich(neu):
+                # Schritt 87: Eingetippter Name, den es noch nicht gibt, lässt sich direkt als neuen Namen zuweisen
+                z = ttk.Frame(innen, padding=(4, 3)); z.pack(fill="x")
+                tk.Label(z, text="+", width=3, height=1, bg="#e3ecf8", fg="#1E4E8C",
+                         font=("Segoe UI", 16, "bold")).pack(side="left")
+                ttk.Button(z, text="Neu zuweisen" + ("   [Enter]" if not any(neu.lower() in p.lower() for p in alle)
+                                                       else ""), command=lambda: zuweisen(neuer_name())).pack(side="right")
+                # Schritt 97: Text bricht um statt den Knopf zu verdrängen (lange Namen)
+                tl = ttk.Label(z, text=f"„{neu}“ als neuen Namen", font=("Segoe UI", 11))
+                tl.pack(side="left", padx=10, fill="x", expand=True)
+                tl.bind("<Configure>", lambda e: e.widget.configure(wraplength=max(80, e.width - 4)))
+            for n in alle:
+                if var.get().lower() in n.lower():
+                    zeile(innen, n); sichtbar.append(n)
+            cv.yview_moveto(0)
+        var.trace_add("write", filtern); filtern()
+
+        def enter(_e=None):
+            """Enter: genau so geschriebene Person > erste passende Person > neuer Name > ähnlichster Vorschlag."""
+            neu = neuer_name()
+            if neu:
+                zuweisen(gleich(neu) or (sichtbar[0] if sichtbar else neu))
+            elif aehnlich:
+                zuweisen(aehnlich[0][0])
+        ein.bind("<Return>", enter)
+        ein.bind("<KP_Enter>", enter)
+        dlg.bind("<Escape>", lambda e: dlg.destroy())
+        ein.focus_set(); self.fenster.wait_window(dlg)
+        return erg["name"]
+
+    def aktion(self, art):
+        ks = self.ziele()
+        if not ks:
+            return
+        g = self.gruppe[0]
+        vs = self.vs
+        if art == "ok":
+            if g in ("name", "vorhanden"):
+                return
+            mit = self.vorschlaege_fuer(ks)
+            ohne = [k for k in ks if k not in mit]
+            if ohne:
+                n = self.namen_waehlen(ohne)
+                if not n:
+                    return
+                mit.update({k: n for k in ohne})
+            vs.setze(ks, "name", mit)
+        elif art == "anders":
+            n = self.namen_waehlen(ks)
+            if not n:
+                return
+            vs.setze(ks, "name", n)
+        elif art == "neu":
+            from tkinter import simpledialog
+            n = simpledialog.askstring("Neuer Name", "Name der Person:", parent=self.gross or self.fenster)
+            if not n or not n.strip():
+                return
+            vs.setze(ks, "name", n.strip())
+        elif art == "offen":
+            if g not in ("spaeter", "name", "ignoriert", "kein"):
+                return
+            vs.setze(ks, "offen")
+        elif art == "behalten":
+            if g != "pruefen":
+                return
+            vs.setze(ks, "behalten")
+        else:
+            if g == "vorhanden":
+                return
+            vs.setze(ks, art)
+        self.nach_aktion(ks)
+
+    def nach_aktion(self, ks):
+        n = self.ansicht.index(ks[0]) if ks[0] in self.ansicht else 0
+        self.ansicht = [k for k in self.ansicht if k not in ks]
+        self.markiert -= set(ks)
+        self.aktiv = self.ansicht[min(n, len(self.ansicht) - 1)] if self.ansicht else None
+        self.anker = self.aktiv
+        self.liste_fuellen(); self.zeichne_kacheln(); self.zeige_aktiv()
+        if not self.ansicht:
+            self.l_hinweis.configure(text="Gruppe erledigt – nächste Gruppe links wählen.")
+        (self.gross_cv if self.gross and self.gross.winfo_exists() else self.cv).focus_set()
+
+    def alle_unbekannten_ignorieren(self):
+        ks = [k for s, t, g in self.gruppen_liste if s[0] in ("u", "e") for k in g]
+        if not ks:
+            return
+        if not messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(ks))} Gesichter ohne Vorschlag ignorieren?\n\n"
+                                          "Sie werden nicht mehr vorgelegt. Mit „Rückgängig“ oder in der Gruppe "
+                                          "„Ignoriert“ mit O lassen sie sich zurückholen.", parent=self.fenster):
+            return
+        self.vs.setze(ks, "ignoriert")
+        self.liste_fuellen()
+        erste = next((s for s, t, g in self.gruppen_liste if g), None)
+        if erste:
+            self.oeffne_gruppe(erste)
+
+    def rueckgaengig(self):
+        if not self.vs.rueckgaengig():
+            return
+        self.liste_fuellen()
+        self.oeffne_gruppe(self.gruppe)
+
+    def schreiben(self, bestaetigt=False, danach_schliessen=False):
+        ids = self.vs.zu_schreiben()
+        if not ids:
+            messagebox.showinfo(TITEL, "Es gibt noch keine bestätigten Namen.", parent=self.fenster)
+            return False
+        fotos = {self.od.g[i]["rel"] for i in ids}
+        # Schritt 107: gilt unabhängig vom Modus im Reiter „Fotos taggen“ (Namen werden immer geschrieben)
+        if ft.SICHERUNG_ERSTELLEN and ft.SICHERUNG_ORDNER:
+            sicherung = "mit Sicherung (rückgängig im Reiter „Sicherungen“)"
+        elif ft.SICHERUNG_ERSTELLEN:
+            sicherung = "mit Sicherung als „…_original“-Datei neben jedem Foto (kein Sicherungsordner eingestellt)"
+        else:
+            sicherung = "OHNE Sicherung (im Reiter „Sicherungen“ einschaltbar)"
+        if not bestaetigt and not messagebox.askyesno(
+                TITEL, f"{ft_zahlen.zahl(len(ids))} Namen in {ft_zahlen.zahl(len(fotos))} Fotos "
+                       f"schreiben – {sicherung}?\n\nGeschrieben werden Gesichtsbereich und "
+                       "Personen-Tag so, wie digiKam sie liest. digiKam: danach „Metadaten aus "
+                       "Dateien neu einlesen“.", parent=self.fenster):
+            return False
+        if self.app.lauf.laeuft():
+            messagebox.showinfo(TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.", parent=self.fenster)
+            return False
+        od, vs = self.od, self.vs
+        self.fenster.withdraw()                                 # während des Schreibens nichts ändern
+        if self.gross and self.gross.winfo_exists():
+            self.gross.destroy()
+
+        def fertig():
+            try:
+                if danach_schliessen:
+                    self.fenster.destroy()
+                else:
+                    self.fenster.deiconify()
+                    self.neu_laden()
+            except tk.TclError:
+                pass
+        self.app._gesichter_aufgabe(lambda: print("Ergebnis: Namen geschrieben in {} Fotos, Fehler: {}".format(
+            *ft_gesichter.schreibe_namen(od, vs))), "Namen in Fotos schreiben", nach_ende=fertig)
+        return True
+
+    def offene_namen_fragen(self, beim="Fenster"):
+        """Schritt 88: Gibt es bestätigte, noch nicht geschriebene Namen? Dann fragen. Rückgabe: 'schreiben',
+        'spaeter' (bleibt gespeichert) oder None (abbrechen). Ohne offene Namen: 'spaeter' (nichts zu tun)."""
+        ids = self.vs.zu_schreiben()
+        if not ids:
+            return "spaeter"
+        fotos = {self.od.g[i]["rel"] for i in ids}
+        z = ft_zahlen.zahl
+        wer = "das Fenster „Gesichter“" if beim == "Fenster" else "den Foto-Tagger"
+        text = (f"{z(len(ids))} bestätigte(r) Name(n) in {z(len(fotos))} Foto(s) stehen noch NICHT in den Fotos.\n\n"
+                f"„Jetzt schreiben“ schreibt sie (mit Sicherung, wenn eingeschaltet) und schließt danach {wer}. "
+                f"„Später“ schließt sofort – die Entscheidungen bleiben gespeichert, beim nächsten Öffnen des "
+                f"Fensters „Gesichter“ für diesen Ordner zeigt „In Fotos schreiben“ sie wieder an.")
+        if self.fenster.winfo_viewable():
+            self.fenster.deiconify(); self.fenster.lift()
+        return waehle_knopf(self.fenster, text, [("Jetzt schreiben", "schreiben"),
+                                                 ("Später (bleibt gespeichert)", "spaeter"), ("Abbrechen", None)],
+                            kopf="Namen noch nicht in die Fotos geschrieben", kopf_farbe=self.BLAU,
+                            symbol="question", fokus=0)
+
+    def schliessen(self):
+        """Schritt 88: Schließen-Kreuz des Fensters - bei offenen Namen erst fragen."""
+        wahl = self.offene_namen_fragen("Fenster")
+        if wahl == "schreiben":
+            self.schreiben(bestaetigt=True, danach_schliessen=True)
+        elif wahl == "spaeter":
+            if self.gross and self.gross.winfo_exists():
+                self.gross.destroy()
+            self.fenster.destroy()
+
+
+class ProblemFenster:
+    """Fenster „Problemfotos“ (Schritt 69; Vorlage: Prototyp problemfotos_prototyp.py, vom Nutzer abgenommen).
+    Zeigt die gemerkten Problemfotos des Bilderordners (ft_problemfotos) nach Grund gruppiert, mit Vorschau,
+    und bietet Öffnen, Im Explorer zeigen, Neu taggen, Abhaken und Papierkorb."""
+    VORSCHAU = (440, 280)
+
+    def __init__(self, app, ordner):
+        self.app, self.ordner = app, ordner
+        self.daten, self.liste, self.nach_id, self.bilder = ft.leer(), [], {}, {}
+        self.fenster = w = tk.Toplevel(app.root)
+        w.title(f"Problemfotos – {ordner}")
+        w.geometry("1180x720")
+        w.minsize(900, 520)
+        st = ttk.Style()
+        schrift = tkfont.nametofont("TkDefaultFont")
+        self.fett = fett = schrift.copy()
+        fett.configure(weight="bold")
+        st.configure("Problem.Treeview", rowheight=schrift.metrics("linespace") + 6)
+        st.configure("Filter.Toolbutton", padding=(10, 4))
+        st.map("Filter.Toolbutton", foreground=[("selected", REITER_FARBE), ("disabled", "#999999")],
+               font=[("selected", fett)])
+        haupt = ttk.Frame(w, padding=10)
+        haupt.pack(fill="both", expand=True)
+        haupt.columnconfigure(0, weight=1)
+        haupt.rowconfigure(2, weight=1)
+
+        kopf = ttk.Frame(haupt)
+        kopf.grid(row=0, column=0, sticky="ew")
+        kopf.columnconfigure(0, weight=1)
+        self.info = ttk.Label(kopf, font=fett, foreground=REITER_FARBE)
+        self.info.grid(row=0, column=0, sticky="w")
+        self.quelle = ttk.Label(kopf, foreground="#555555")
+        self.quelle.grid(row=1, column=0, sticky="w")
+        self.wieder_einblenden = tk.BooleanVar(value=False)
+        k = ttk.Checkbutton(kopf, text="Abgehakte Fotos wieder einblenden", variable=self.wieder_einblenden,
+                            command=self.fuelle)
+        k.grid(row=0, column=1, rowspan=2, sticky="e")
+        Hinweis(k, "Abgehakte Fotos erscheinen grau mit „✓ geprüft“. Ein Häkchen nimmt man zurück, indem man das "
+                   "Foto markiert und noch einmal „Als geprüft abhaken“ drückt.")
+
+        leiste = ttk.Frame(haupt)
+        leiste.grid(row=1, column=0, sticky="w", pady=(8, 6))
+        self.filter = tk.StringVar(value="alle")
+        self.filter_knoepfe = {}
+        for schl in ["alle"] + [g[0] for g in ft.GRUPPEN]:
+            fk = ttk.Radiobutton(leiste, variable=self.filter, value=schl, style="Filter.Toolbutton",
+                                 command=self.fuelle)
+            fk.pack(side="left", padx=(0, 4))
+            self.filter_knoepfe[schl] = fk
+
+        self.teiler = teiler = ttk.PanedWindow(haupt, orient="horizontal")
+        teiler.grid(row=2, column=0, sticky="nsew")
+        links = ttk.LabelFrame(teiler, text="Fotos zum Ansehen", style="Gruppe.TLabelframe")
+        links.columnconfigure(0, weight=1)
+        links.rowconfigure(0, weight=1)
+        self.baum = baum = ttk.Treeview(links, columns=("schaerfe", "lauf"), show="tree headings",
+                                        style="Problem.Treeview", selectmode="extended")
+        baum.heading("#0", text="Foto (relativ zum Bilderordner)")
+        baum.heading("schaerfe", text="Schärfe")
+        baum.heading("lauf", text="Lauf vom")
+        baum.column("#0", width=280, minwidth=200, stretch=True)
+        baum.column("schaerfe", width=schrift.measure("Schärfe") + 30, anchor="e", stretch=False)
+        baum.column("lauf", width=schrift.measure("30.12.2026 20:00") + 40, stretch=False)
+        baum.tag_configure("gruppe", font=fett, foreground=REITER_FARBE)
+        baum.tag_configure("abgehakt", foreground="#999999")
+        rollen = ttk.Scrollbar(links, orient="vertical", command=baum.yview)
+        baum.configure(yscrollcommand=rollen.set)
+        baum.grid(row=0, column=0, sticky="nsew")
+        rollen.grid(row=0, column=1, sticky="ns")
+        teiler.add(links, weight=3)
+        rechts = ttk.LabelFrame(teiler, text="Vorschau", style="Gruppe.TLabelframe")
+        rechts.columnconfigure(0, weight=1)
+        rechts.rowconfigure(1, weight=1)
+        self.vorschau = tk.Label(rechts, bg="#e9e9e9", width=self.VORSCHAU[0], height=self.VORSCHAU[1])
+        self.vorschau.grid(row=0, column=0, sticky="n", pady=(2, 6))
+        self.details = tk.Text(rechts, height=8, wrap="word", font=("Segoe UI", 9), relief="flat",
+                               bg=st.lookup("TFrame", "background") or "SystemButtonFace")
+        self.details.tag_configure("titel", font=("Segoe UI", 9, "bold"))
+        self.details.tag_configure("grund", foreground="#a15c00")
+        self.details.grid(row=1, column=0, sticky="nsew")
+        teiler.add(rechts, weight=2)
+
+        knoepfe = ttk.Frame(haupt)
+        knoepfe.grid(row=3, column=0, sticky="ew", pady=(8, 0))
+        self.knoepfe = {}
+        for text, befehl, hinweis in (
+                ("Öffnen", self.oeffnen, "Foto im Standard-Bildprogramm öffnen (auch per Doppelklick)."),
+                ("Im Explorer zeigen", self.explorer, "Ordner öffnen und das Foto darin markieren."),
+                ("Neu taggen", self.neu_taggen,
+                 "Die markierten Fotos mit den aktuellen Einstellungen und dem gewählten KI-Modell neu taggen – auch "
+                 "wenn sie schon getaggt sind. Mit Sicherung und eigenem CSV-Bericht wie ein normaler Lauf."),
+                ("Als geprüft abhaken", self.abhaken,
+                 "Abgehakte Fotos werden nicht mehr gemeldet (auch nicht am Ende künftiger Läufe), solange der Grund "
+                 "gleich bleibt. Noch einmal drücken nimmt das Häkchen zurück. Taste: Leertaste."),
+                ("In den Papierkorb", self.papierkorb,
+                 "Die markierten Fotos in den Windows-Papierkorb verschieben (dort wiederherstellbar). Taste: Entf.")):
+            b = ttk.Button(knoepfe, text=text, command=befehl)
+            b.pack(side="left", padx=(0, 8))
+            Hinweis(b, hinweis)
+            self.knoepfe[text] = b
+        ttk.Button(knoepfe, text="Schließen", command=self.schliessen).pack(side="right")
+        ttk.Button(knoepfe, text="Neu einlesen", command=self.neu_laden).pack(side="right", padx=(0, 8))
+        self.hinweis = ttk.Label(haupt, foreground="#555555",
+                                 text="Doppelklick öffnet das Foto · Leertaste: geprüft · Entf: Papierkorb · "
+                                      "Strg/Umschalt: mehrere markieren")
+        self.hinweis.grid(row=4, column=0, sticky="w", pady=(6, 0))
+
+        baum.bind("<<TreeviewSelect>>", self.zeige)
+        baum.bind("<Double-1>", lambda e: self.oeffnen() if baum.identify_row(e.y) in self.nach_id else None)
+        baum.bind("<Delete>", lambda e: self.papierkorb())
+        baum.bind("<space>", lambda e: self.abhaken())
+        w.bind("<Escape>", lambda e: self.schliessen())
+        w.protocol("WM_DELETE_WINDOW", self.schliessen)
+        self.neu_laden()
+        w.after(300, lambda: self.teiler.sashpos(0, 640) if w.winfo_exists() else None)
+
+    # ---------- Daten ----------
+    def neu_laden(self, ordner=None):
+        if ordner:
+            self.ordner = ordner
+            self.fenster.title(f"Problemfotos – {ordner}")
+        self.bilder.clear()
+        try:
+            self.daten = ft.lade(self.ordner)
+            self.fehler = None
+        except Exception as e:
+            self.daten, self.fehler = ft.leer(), str(e)
+        self.liste = ft.eintraege(self.daten, self.ordner)
+        self.fuelle()
+
+    def speichern(self):
+        try:
+            ft.speichere(self.ordner, self.daten)
+            return True
+        except OSError as e:
+            messagebox.showerror(TITEL, f"{ft.PROBLEMFOTOS_DATEI} konnte nicht gespeichert werden:\n{e}",
+                                 parent=self.fenster)
+            return False
+
+    def markierte(self):
+        return [self.nach_id[i] for i in self.baum.selection() if i in self.nach_id]
+
+    # ---------- Anzeige ----------
+    def fuelle(self):
+        z = ft_zahlen.zahl
+        vorher = {e["schluessel"] for e in self.markierte()}
+        self.baum.delete(*self.baum.get_children())
+        self.nach_id.clear()
+        sichtbar = [e for e in self.liste if self.wieder_einblenden.get() or not e["abgehakt"]]
+        offen = sum(1 for e in self.liste if not e["abgehakt"])
+        abgehakt = len(self.liste) - offen
+        self.filter_knoepfe["alle"].configure(text=f"Alle ({z(len(sichtbar))})")
+        for g, _, kurz in ft.GRUPPEN:
+            n = sum(1 for e in sichtbar if e["gruppe"] == g)
+            self.filter_knoepfe[g].configure(text=f"{kurz} ({z(n)})", state="normal" if n else "disabled")
+            if not n and self.filter.get() == g:
+                self.filter.set("alle")
+        self.info.configure(text=f"{z(offen)} Foto(s) zum Ansehen" + (f", {z(abgehakt)} abgehakt" if abgehakt else ""))
+        if self.fehler:
+            self.quelle.configure(text=f"{ft.PROBLEMFOTOS_DATEI} ist nicht lesbar ({self.fehler}).",
+                                  foreground=WARN_ROT)
+        elif self.liste:
+            letzter = max(e["zeit"] for e in self.liste)
+            self.quelle.configure(text=f"Gemerkte Befunde aller Läufe in diesem Ordner, je Foto der neueste – "
+                                       f"letzter Befund {self._zeit(letzter)}", foreground="#555555")
+        else:
+            self.quelle.configure(text="Keine Problemfotos in diesem Ordner.", foreground="#555555")
+        auswahl = []
+        for g, titel, _ in ft.GRUPPEN:
+            if self.filter.get() not in ("alle", g):
+                continue
+            teil = sorted((e for e in sichtbar if e["gruppe"] == g), key=lambda e: e["rel"].lower())
+            if not teil:
+                continue
+            kopf = self.baum.insert("", "end", text=f"{titel} ({z(len(teil))})", open=True, tags=("gruppe",))
+            for e in teil:
+                i = self.baum.insert(kopf, "end", text=e["rel"] + ("   ✓ geprüft" if e["abgehakt"] else ""),
+                                     values=("" if e.get("schaerfe") is None else z(e["schaerfe"]),
+                                             self._zeit(e["zeit"])),
+                                     tags=("abgehakt",) if e["abgehakt"] else ())
+                self.nach_id[i] = e
+                if e["schluessel"] in vorher:
+                    auswahl.append(i)
+        if not auswahl and self.nach_id:
+            auswahl = [next(iter(self.nach_id))]
+        if auswahl:
+            self.baum.selection_set(auswahl)
+            self.baum.focus(auswahl[0])
+            self.baum.see(auswahl[0])
+        self.zeige()
+
+    @staticmethod
+    def _zeit(text):
+        m = re.match(r"(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})", text or "")
+        return f"{m.group(3)}.{m.group(2)}.{m.group(1)} {m.group(4)}:{m.group(5)}" if m else (text or "")
+
+    def zeige(self, _=None):
+        m = self.markierte()
+        d = self.details
+        d.configure(state="normal")
+        d.delete("1.0", "end")
+        for b in self.knoepfe.values():
+            b.configure(state="normal" if m else "disabled")
+        if not m:
+            self.vorschau.configure(image="", text="")
+            d.configure(state="disabled")
+            return
+        e = m[0]
+        if e["pfad"] not in self.bilder:
+            try:
+                from PIL import Image, ImageOps, ImageTk
+                with Image.open(e["pfad"]) as roh:
+                    bild = ImageOps.exif_transpose(roh)
+                    bild.thumbnail(self.VORSCHAU)
+                    self.bilder[e["pfad"]] = ImageTk.PhotoImage(bild)
+            except Exception:
+                self.bilder[e["pfad"]] = None
+        foto = self.bilder[e["pfad"]]
+        self.vorschau.configure(image=foto or "", text="" if foto else "keine Vorschau möglich")
+        d.insert("end", os.path.basename(e["pfad"]) + "\n", "titel")
+        grund = e["grund"]
+        if e.get("schaerfe") is not None and "Schärfe" not in grund:
+            grund += f" (Schärfe {ft_zahlen.zahl(e['schaerfe'])})"
+        d.insert("end", grund + ("   ✓ geprüft" if e["abgehakt"] else "") + "\n", "grund")
+        for titel, schl in (("Beschreibung", "beschreibung"), ("Tags", "tags"), ("Modell", "modell")):
+            if e.get(schl):
+                d.insert("end", f"{titel}: ", "titel")
+                d.insert("end", e[schl] + "\n")
+        if len(m) > 1:
+            d.insert("end", f"\n{ft_zahlen.zahl(len(m))} Fotos markiert – die Knöpfe gelten für alle.", "grund")
+        d.configure(state="disabled")
+
+    # ---------- Aktionen ----------
+    def oeffnen(self):
+        for e in self.markierte()[:5]:
+            oeffne(e["pfad"])
+
+    def explorer(self):
+        m = self.markierte()
+        if m:
+            im_explorer_zeigen([e["pfad"] for e in m])
+
+    def neu_taggen(self):
+        m = self.markierte()
+        if m:
+            self.app.starten(nur_dateien=[e["pfad"] for e in m])
+
+    def abhaken(self):
+        m = self.markierte()
+        if not m:
+            return
+        alle = all(e["abgehakt"] for e in m)
+        ft.abhaken(self.daten, [e["schluessel"] for e in m], an=not alle)
+        if self.speichern():
+            self.liste = ft.eintraege(self.daten, self.ordner)
+            self.fuelle()
+
+    def papierkorb(self):
+        m = self.markierte()
+        if not m:
+            return
+        if self.app.lauf.laeuft():
+            messagebox.showinfo(TITEL, "Während eines Laufs werden keine Fotos gelöscht.", parent=self.fenster)
+            return
+        namen = "\n".join(e["rel"] for e in m[:8]) + ("\n…" if len(m) > 8 else "")
+        if not messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(m))} Foto(s) in den Papierkorb verschieben?\n\n"
+                                          f"{namen}\n\nAus dem Papierkorb lassen sie sich wiederherstellen.",
+                                   parent=self.fenster):
+            return
+        weg, fehler = [], []
+        for e in m:
+            try:
+                db.in_papierkorb(e["pfad"])
+                weg.append(e["schluessel"])
+            except Exception as ex:
+                fehler.append(f"{e['rel']}: {ex}")
+        ft.entferne(self.daten, weg)
+        self.speichern()
+        self.liste = ft.eintraege(self.daten, self.ordner)
+        self.fuelle()
+        if fehler:
+            messagebox.showerror(TITEL, "Nicht in den Papierkorb verschoben:\n\n" + "\n".join(fehler[:10]),
+                                 parent=self.fenster)
+
+    def schliessen(self):
+        self.fenster.destroy()
+        if getattr(self.app, "problem_fenster", None) is self:
+            self.app.problem_fenster = None
+
+
 class App:
     def __init__(self, root, einstellungs_pfad=None):
         self.root = root
@@ -1094,8 +2715,12 @@ class App:
         self.start_zeit = self.erstes_bild_zeit = None
         self.schliessen_nach_ende = False
         werte = lade_einstellungen(einstellungs_pfad)
+        if LADE_FEHLER:                                  # Schritt 72: nicht still mit Standardwerten weitermachen
+            meldung = LADE_FEHLER
+            root.after(400, lambda: messagebox.showwarning(TITEL, meldung))
 
         root.title(TITEL)
+        self.symbol = setze_symbol(root)
         root.geometry(f"{FENSTER_BREITE}x840")
         root.minsize(900, 640)              # vorläufig - passe_fenstergroesse misst die echte Mindestbreite
         root.protocol("WM_DELETE_WINDOW", self.beim_schliessen)
@@ -1132,6 +2757,8 @@ class App:
         self.einstellungs_menue.add_command(label="Automatische Sicherungen öffnen",
                                             command=self.auto_sicherungen_oeffnen)
         self.einstellungs_menue.add_command(label="Bibliotheken öffnen", command=self.bibliotheken_oeffnen)
+        self.einstellungs_menue.add_command(label="Desktop-Verknüpfung anlegen",
+                                            command=self.verknuepfung_anlegen)
         self.einstellungs_menue.add_separator()
         self.einstellungs_menue.add_command(label="Alle Einstellungen zurücksetzen …", command=self.standardwerte)
         einst.grid(row=2, column=2, sticky="ew", pady=(6, 0))
@@ -1143,13 +2770,14 @@ class App:
         ttk.Label(status, text="   |   ").pack(side="left")
         self.et_status = ttk.Label(status, text="ExifTool: wird geprüft ...")
         self.et_status.pack(side="left")
-        # Doku-Links rechts in der Statuszeile (öffnen das PDF neben der EXE, sonst die Fassung auf GitHub)
+        # Doku-Links rechts in der Statuszeile (öffnen die Datei neben der EXE, sonst die Fassung auf GitHub).
+        # Schritt 77: Hinweis ohne Dateiformat („… öffnen“) - das Format ist für den Nutzer unwichtig.
         self.doku_links = {}
         link_schrift = tkfont.nametofont("TkDefaultFont").copy()
         link_schrift.configure(underline=True)
         link_grund = ttk.Style().lookup("TFrame", "background")
         auf_github = " (fehlt sie neben dem Programm: im Browser auf GitHub)" if getattr(ft, "PROJEKT_URL", "") else ""
-        links = [(titel, lambda e, p=praefix: oeffne_dokument(p), f"{titel} als PDF öffnen{auf_github}")
+        links = [(titel, lambda e, p=praefix: oeffne_dokument(p), f"{titel} öffnen{auf_github}")
                  for titel, praefix in DOKUMENTE.items()]
         if getattr(ft, "PROJEKT_URL", ""):
             links.append(("Nach Updates suchen", lambda e: self.nach_updates_suchen(),
@@ -1163,7 +2791,7 @@ class App:
             link.pack(side="right")
             link.bind("<Button-1>", aktion)
             link.aktion = aktion                  # für Tests (Klicks erreichen ein verstecktes Fenster nicht)
-            Hinweis(link, hinweis)
+            link.hinweis = Hinweis(link, hinweis)
             self.doku_links[titel] = link
 
         # --- Reiter nach Arbeitsablauf (Schritt 51; Vorlage: Prototyp ui_prototyp.py, vom Nutzer abgenommen) ---
@@ -1193,17 +2821,23 @@ class App:
         reiter.pack(fill="both", expand=True)
         self.reiter = reiter
         seiten = {}
+        self.roll_seiten = {}
         for name in REITER:
-            seite = ttk.Frame(reiter, padding=6)
+            # Schritt 78: Jede Seite liegt in einer RollSeite - passt der Inhalt nicht ins Fenster (kleiner Bildschirm,
+            # Windows-Skalierung, Fenster verkleinert), erscheint ein Rollbalken statt abgeschnittener Einstellungen.
+            rolle = RollSeite(reiter, padding=6)
+            seite = rolle.inhalt
             seite.columnconfigure(0, weight=1)
             seite.columnconfigure(1, weight=1)
-            reiter.add(seite, text=name)
+            reiter.add(rolle, text=name)
             seiten[name] = seite
+            self.roll_seiten[name] = rolle
         self.bibliothek_infos = []
         self.baue_reiter_fotos_taggen(seiten["Fotos taggen"], werte)
         self.baue_reiter_metadaten(seiten["Metadaten schreiben"], werte)
         self.baue_reiter_schlagwoerter(seiten["Schlagwörter"], werte)
         self.baue_reiter_ki(seiten["KI-Einstellungen"], werte)
+        self.baue_reiter_gesichter(seiten["Gesichter"], werte)
         self.baue_reiter_sicherungen(seiten["Sicherungen"], werte)
         dateinamen = self.gruppe(seiten["Ordner bereinigen"], "Dateinamen bereinigen", 0, "voll")
         self.baue_dateinamen_reiter(dateinamen)
@@ -1227,9 +2861,22 @@ class App:
                                      "Beim Start eines Laufs werden die Reiter automatisch ausgeblendet und danach "
                                      "wieder eingeblendet. Die Grenze zwischen Reitern und Ausgabe lässt sich auch "
                                      "mit der Maus verschieben.")
-        ttk.Button(knoepfe, text="Vergleich öffnen", command=self.vergleich_oeffnen).pack(side="right")
-        ttk.Button(knoepfe, text="Bericht öffnen", command=self.bericht_oeffnen).pack(side="right", padx=6)
-        ttk.Button(knoepfe, text="Ordner öffnen", command=self.ordner_oeffnen).pack(side="right")
+        # Rechts von links nach rechts: Ordner öffnen | Bericht öffnen | Vergleich öffnen | Problemfotos (Wunsch des
+        # Nutzers: vom Allgemeinen zum Besonderen, Problemfotos ganz außen). side="right" packt von außen nach innen.
+        self.gesichter_knopf = ttk.Button(knoepfe, text="Gesichter", command=self.gesichter_oeffnen)
+        self.gesichter_knopf.pack(side="right", padx=(6, 0))
+        Hinweis(self.gesichter_knopf, "Fenster „Gesichter“: gefundene Gesichter im Bilderordner benennen, ignorieren "
+                                      "oder später entscheiden – mit dem ganzen Foto im Blick.")
+        self.gesichter_fenster = None
+        self.problem_knopf = ttk.Button(knoepfe, text="Problemfotos", command=self.problemfotos_oeffnen)
+        self.problem_knopf.pack(side="right")
+        ttk.Button(knoepfe, text="Vergleich öffnen", command=self.vergleich_oeffnen).pack(side="right", padx=6)
+        ttk.Button(knoepfe, text="Bericht öffnen", command=self.bericht_oeffnen).pack(side="right")
+        ttk.Button(knoepfe, text="Ordner öffnen", command=self.ordner_oeffnen).pack(side="right", padx=(0, 6))
+        Hinweis(self.problem_knopf, "Fotos, die man sich ansehen sollte (Fehler, unscharf, zu wenige Tags …), aus "
+                                    "allen schreibenden Läufen in diesem Ordner – mit Vorschau, Neu taggen, Abhaken "
+                                    "und Papierkorb.")
+        self.problem_fenster = None
         self._startleiste_zeigen()
 
         # --- Feste Statuszeile über der Ausgabe (Werte aus "Bestandsaufnahme: ..." und "Modell: ...") ---
@@ -1263,22 +2910,158 @@ class App:
         # Lange Zeilen umbrechen (vorher waren Tags und Ort nur per Querscrollen lesbar). Folgezeilen rücken bis hinter
         # die Bildnummer ein, damit jedes Foto als eigener Block erkennbar bleibt.
         log_schrift = tkfont.Font(family="Consolas", size=9)
-        self.log = tk.Text(ausgabe, wrap="word", font=log_schrift, state="disabled", height=12,
-                           spacing3=2)
-        self.log.grid(row=0, column=0, sticky="nsew")
-        sy = ttk.Scrollbar(ausgabe, orient="vertical", command=self.log.yview)
+        # Schritt 86: zwei Ausgaben an derselben Stelle - eine für Tagging-Läufe und Ordner-Aufgaben, eine für den
+        # Reiter „Gesichter“ (Namen lernen, Gesichter suchen). Sichtbar ist die zum gewählten Reiter; self.log ist
+        # die, in die die laufende Aufgabe schreibt.
+        # Schritt 95: dritte Ausgabe „werkzeuge“ für „Ordner bereinigen“ und „Sicherungen“ - deren Meldungen standen
+        # sonst nach dem Wechsel zurück in die Tagging-Reiter noch unten (samt Fortschrittszeile).
+        self.ausgaben = {}
+        self.status_je_ausgabe, self.status_besitzer = {}, "lauf"
+        for art in ("lauf", "gesichter", "werkzeuge"):
+            w = tk.Text(ausgabe, wrap="word", font=log_schrift, state="disabled", height=12, spacing3=2)
+            w.tag_configure("umbruch", lmargin2=log_schrift.measure("[10000/10000] "))
+            w.tag_raise("umbruch")
+            for tag, farbe in (("fehler", "#b00020"), ("warnung", "#a15c00"), ("ok", "#1b6e20"), ("info", "#555555"),
+                                ("blau", "#1E4E8C")):
+                w.tag_configure(tag, foreground=farbe)
+            self.ausgaben[art] = w
+        self.log_lauf, self.log_gesichter = self.ausgaben["lauf"], self.ausgaben["gesichter"]
+        self.log = self.log_lauf
+        self.log_lauf.grid(row=0, column=0, sticky="nsew")
+        sy = ttk.Scrollbar(ausgabe, orient="vertical", command=self.log_lauf.yview)
         sy.grid(row=0, column=1, sticky="ns")
-        self.log.configure(yscrollcommand=sy.set)
-        self.log.tag_configure("umbruch", lmargin2=log_schrift.measure("[10000/10000] "))
-        self.log.tag_raise("umbruch")
-        for tag, farbe in (("fehler", "#b00020"), ("warnung", "#a15c00"), ("ok", "#1b6e20"), ("info", "#555555"),
-                            ("blau", "#1E4E8C")):
-            self.log.tag_configure(tag, foreground=farbe)
+        self.log_lauf.configure(yscrollcommand=sy.set)
+        self.ausgabe_balken = sy
 
         self.passe_fenstergroesse(haupt)
+        self.fenster_platzieren()                        # Schritt 82: ganz sichtbar, letzte Ansicht
         self.root.after_idle(self._teiler_anpassen)
         self.root.after(200, self.pruefe_programme)
         self.root.after(100, self.lese_queue)
+        self.root.after(1500, self.verknuepfung_beim_start)
+
+    # ---------- Desktop-Verknüpfung (Schritt 75) ----------
+    def fenster_merker(self):
+        return os.path.join(os.path.dirname(self.einstellungs_pfad or einstellungs_datei()), "fenster.json")
+
+    def fenster_platzieren(self):
+        """Schritt 82: Beim Start die zuletzt benutzte Größe/Lage (auch maximiert) und den letzten Reiter herstellen -
+        immer begrenzt auf den Arbeitsbereich, damit unten nichts hinter der Taskleiste verschwindet. Ohne gemerkte
+        Ansicht: oben am Bildschirm, waagerecht mittig."""
+        bereich, rahmen = arbeitsbereich(self.root), fensterrahmen()
+        merk = ft_verknuepfung.lies_merker(self.fenster_merker())
+        geo = lies_geometrie(merk.get("geometrie"))
+        if geo:
+            b, h, x, y = geo
+        else:
+            b, h = getattr(self, "_start_groesse", (self.root.winfo_reqwidth(), self.root.winfo_reqheight()))
+            x, y = bereich[0] + (bereich[2] - bereich[0] - b - rahmen[0]) // 2, bereich[1]
+        b, h, x, y = passende_geometrie(b, h, x, y, bereich, rahmen)
+        self.root.geometry(f"{b}x{h}+{x}+{y}")
+        if merk.get("reiter") in REITER:
+            try:
+                self.reiter.select(REITER.index(merk["reiter"]))
+            except tk.TclError:
+                pass
+        if merk.get("maximiert") and os.name == "nt":
+            self.root.after(50, lambda: self.root.state("zoomed"))
+        self.root.after(300, self._fenster_nachmessen)
+
+    def _fenster_nachmessen(self):
+        """Nach dem Anzeigen: echten Rahmen messen und das Fenster notfalls noch einmal hineinschieben."""
+        try:
+            if self.root.state() != "normal" or not self.root.winfo_ismapped():
+                return
+            rb = 2 * max(0, self.root.winfo_rootx() - self.root.winfo_x())
+            rh = max(0, self.root.winfo_rooty() - self.root.winfo_y()) + rb // 2
+            g = lies_geometrie(self.root.geometry())
+            if not g or rh < 10:
+                return
+            neu = passende_geometrie(*g, arbeitsbereich(self.root), (rb, rh))
+            if neu != g:
+                self.root.geometry("{}x{}+{}+{}".format(*neu))
+        except tk.TclError:
+            pass
+
+    def fenster_merken(self):
+        """Schritt 82: Größe, Lage, maximiert und Reiter beim Schließen merken (eigene kleine Datei)."""
+        try:
+            zustand = self.root.state()
+            werte = {"reiter": self._reiter_name()}
+            if zustand == "zoomed":
+                werte["maximiert"] = True                 # Größe davor bleibt gemerkt
+            elif zustand == "normal":
+                werte.update(maximiert=False, geometrie=self.root.geometry())
+            ft_verknuepfung.schreibe_merker(self.fenster_merker(), **werte)
+        except tk.TclError:
+            pass
+
+    def verknuepfung_merker(self):
+        """Eigene kleine Datei neben den Einstellungen - „Alle Einstellungen zurücksetzen“ fragt dadurch nicht neu."""
+        return os.path.join(os.path.dirname(self.einstellungs_pfad or einstellungs_datei()), "desktop_verknuepfung.json")
+
+    def verknuepfung_beim_start(self):
+        """Nur in der EXE: einmal fragen, ob eine Desktop-Verknüpfung angelegt werden soll; zeigt eine vorhandene auf
+        einen anderen Ort (neue Version in neuem Ordner, Ordner verschoben), Umstellen anbieten - je EXE nur einmal."""
+        self.bereinigen_hinweis()                    # Schritt 94: der Tipp „Dateinamen bereinigen“ kommt als ERSTES
+        exe = programm_exe()
+        lnk = ft_verknuepfung.verknuepfung_pfad()
+        if not exe or not lnk:
+            return
+        merker = ft_verknuepfung.lies_merker(self.verknuepfung_merker())
+        stand = ft_verknuepfung.zustand(exe, lnk)
+        if stand == "fehlt" and not merker.get("gefragt"):
+            ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), gefragt=True)
+            if messagebox.askyesno(TITEL, "Soll eine Verknüpfung zum Foto-Tagger auf dem Desktop angelegt werden?\n\n"
+                                          "Das geht auch später über „Einstellungen ▾ → Desktop-Verknüpfung anlegen“."):
+                self.verknuepfung_anlegen(still=True)
+        elif stand == "veraltet" and not ft_verknuepfung.gleicher_pfad(merker.get("nicht_umstellen", ""), exe):
+            ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), nicht_umstellen=exe)
+            alt = ft_verknuepfung.ziel_von(lnk)
+            if messagebox.askyesno(TITEL, f"Die Desktop-Verknüpfung startet noch den Foto-Tagger hier:\n{alt}\n\n"
+                                          f"Soll sie auf dieses Programm umgestellt werden?\n{exe}"):
+                self.verknuepfung_anlegen(still=True)
+
+    def bereinigen_hinweis(self):
+        """Schritt 91: Nach der Installation (erster Start der EXE) EINMAL fragen, ob die Dateinamen vor dem ersten
+        Taggen bereinigt werden sollen - danach nie wieder (gleiche Merker-Datei wie die Desktop-Verknüpfung)."""
+        if not programm_exe():
+            return False
+        merker = ft_verknuepfung.lies_merker(self.verknuepfung_merker())
+        if merker.get("bereinigen_gefragt"):
+            return False
+        ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), bereinigen_gefragt=True)
+        if messagebox.askyesno(TITEL, "Tipp vor dem ersten Taggen: Sie sollten die Dateinamen Ihrer Fotos vorher "
+                                      "bereinigen.\n\nDer Reiter „Ordner bereinigen“ entfernt „(1)“, „(2)“ … "
+                                      "und ersetzt Leerzeichen in Bild- und Videonamen durch „_“ – mit einem Plan zum "
+                                      "Prüfen vorher und „Rückgängig“. Jetzt, vor dem ersten Lauf, ist der beste "
+                                      "Zeitpunkt: Dann passen Berichte und KI-Protokoll gleich zu den neuen Namen.\n\n"
+                                      "Jetzt zum Reiter „Ordner bereinigen“ wechseln?"):
+            self.reiter.select(REITER.index("Ordner bereinigen"))
+            self._reiter_gewechselt(self.reiter)
+            return True
+        return False
+
+    def verknuepfung_anlegen(self, still=False):
+        exe = programm_exe()
+        lnk = ft_verknuepfung.verknuepfung_pfad()
+        if not exe:
+            messagebox.showinfo(TITEL, "Die Desktop-Verknüpfung kann nur aus dem fertigen Programm (Foto_tagger.exe) "
+                                       "angelegt werden.")
+            return None
+        if not lnk:
+            messagebox.showwarning(TITEL, "Der Desktop-Ordner wurde nicht gefunden.")
+            return None
+        try:
+            ft_verknuepfung.lege_an(exe, lnk)
+        except OSError as e:
+            messagebox.showwarning(TITEL, f"Die Verknüpfung konnte nicht angelegt werden:\n{e}")
+            return None
+        ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), gefragt=True)
+        if not still:
+            messagebox.showinfo(TITEL, f"Verknüpfung angelegt:\n{lnk}")
+        self.schreibe(f"Desktop-Verknüpfung angelegt: {lnk}")
+        return lnk
 
     # ---------- Aufbau der Reiter (Schritt 51) ----------
     def gruppe(self, seite, titel, zeile, spalte):
@@ -1305,7 +3088,7 @@ class App:
             return
         elif typ in ("liste", "menge", "synonyme", "zeilen"):
             ttk.Label(eltern, text=text).grid(row=zeile, column=c, sticky="nw", pady=3)
-            w = tk.Text(eltern, height=3 if typ in ("synonyme", "zeilen") else 2, wrap="word", font=("Segoe UI", 9))
+            w = tk.Text(eltern, height=3 if typ == "zeilen" else 2, wrap="word", font=("Segoe UI", 9))   # Synonyme: 2 (Schritt 80)
             w.insert("1.0", werte[k])
             w.grid(row=zeile, column=c + 1, columnspan=2, sticky="ew", padx=(6, 0), pady=3)
             self.vars[k] = w
@@ -1387,7 +3170,23 @@ class App:
         uz.grid(row=5, column=0, columnspan=3, sticky="w", padx=(22, 0))
         self.kurzfeld(uz, "UNSCHAERFE_GRENZE", werte, "Grenze für „möglicherweise unscharf“:", breite=6)
 
-        g = self.gruppe(seite, "Ortsdaten (GPS & OpenStreetMap)", 1, "voll")
+        # Schritt 121: eigener Rahmen (vorher im Rahmen „Ortsdaten“ – dort sah es nach „nur Ort“ aus); der Titel sagt,
+        # dass die Angaben auch für Unterordner gelten (Nutzerwunsch 24.11.2026)
+        g = self.gruppe(seite, "Angaben zu Ordnern/Unterordnern (feste Tags & Ort)", 1, "voll")
+        oz = ttk.Frame(g)
+        oz.grid(row=0, column=0, columnspan=3, sticky="w")
+        k = ttk.Button(oz, text="Ordner-Angaben …", command=self.ordner_angaben_oeffnen)
+        k.pack(side="left")
+        Hinweis(k, "Für einen Ordner (und seine Unterordner) Tags festlegen, die in JEDES Foto geschrieben werden "
+                   "(z. B. „Wels“), und den Aufnahmeort, wenn die Fotos kein GPS haben. Beides bekommt auch die KI "
+                   "als Hinweis. Gespeichert als kleine Datei „_Foto_tagger_Ordner.json“ im jeweiligen Ordner.")
+        self.ordner_angaben_info = ttk.Label(oz, text="", foreground="#555")
+        self.ordner_angaben_info.pack(side="left", padx=(10, 0))
+        if "BILD_ORDNER" in self.vars:
+            self.vars["BILD_ORDNER"].trace_add("write", lambda *a: self.ordner_angaben_info_zeigen())
+        self.ordner_angaben_info_zeigen()
+
+        g = self.gruppe(seite, "Ortsdaten (GPS & OpenStreetMap)", 2, "voll")
         self.feld(g, "GPS_ZU_ORT_AUFLOESEN", 0, werte,
                   beschriftung="GPS-Koordinaten in Ortsnamen umwandeln (sendet nur die Koordinaten an OpenStreetMap)")
         ttk.Label(g, text=BESCHRIFTUNG["ORTSNAMEN_VORSILBEN_ENTFERNEN"] + ":").grid(row=1, column=0, sticky="w", pady=2)
@@ -1398,9 +3197,173 @@ class App:
         Hinweis(e, hilfe["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
         self.feld(g, "GEO_MAX_FEHLER", 2, werte, beschriftung=BESCHRIFTUNG["GEO_MAX_FEHLER"] + ":")
 
+    def ordner_angaben_info_zeigen(self):
+        """Schritt 114: kurze Anzeige neben dem Knopf - wie viele Ordner-Angaben für den Bilderordner gelten."""
+        try:
+            ordner = self.vars["BILD_ORDNER"].get().strip() if "BILD_ORDNER" in self.vars else ""
+            n = len(ft_ordnerangaben.ordner_angaben_liste(ordner)) if ordner and os.path.isdir(ordner) else 0
+            self.ordner_angaben_info.configure(text=f"{ft_zahlen.zahl(n)} Ordner mit Angaben" if n else "")
+        except (tk.TclError, AttributeError, OSError):
+            pass
+
+    def ordner_angaben_oeffnen(self):
+        """Schritt 114: Dialog „Ordner-Angaben“ - feste Tags und Ort je Ordner (gilt für Unterordner mit)."""
+        basis = self.vars["BILD_ORDNER"].get().strip()
+        if not basis or not os.path.isdir(basis):
+            messagebox.showerror(TITEL, "Bitte zuerst oben einen Bilderordner wählen.")
+            return
+        d = tk.Toplevel(self.root)
+        d.title("Ordner-Angaben – feste Tags & Ort")
+        d.transient(self.root)
+        self.ordner_angaben_dialog = d                          # für Tests
+        f = max(1.0, d.winfo_fpixels("1i") / 96)                # Schritt 116: gleich breit genug (mit Skalierung)
+        d.geometry(f"{int(960 * f)}x{int(560 * f)}")
+        d.minsize(int(760 * f), int(480 * f))
+        r = ttk.Frame(d, padding=12)
+        r.pack(fill="both", expand=True)
+        r.columnconfigure(1, weight=1)
+        ttk.Label(r, text="Gilt für den gewählten Ordner und alle Unterordner – auch bei späteren Läufen. Ein "
+                          "Unterordner kann eigene Angaben haben, die dann vorgehen. Feste Tags kommen in jedes "
+                          "Foto (als Ihre eigenen Tags). Der Ort gilt nur für Fotos OHNE GPS. Beides bekommt auch die "
+                          "KI als Hinweis.\nWirksam ist nur, was unten in der Liste steht – Eingaben erst mit "
+                          "„Speichern“ übernehmen.", foreground="#444", justify="left",
+                  wraplength=int(900 * f)).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
+        werte = {"ordner": tk.StringVar(value=basis), "tags": tk.StringVar(), "ort": tk.StringVar(),
+                 "bundesland": tk.StringVar(), "land": tk.StringVar()}
+        self.ordner_angaben_werte = werte                       # für Tests
+
+        def laden(*_):
+            a = ft_ordnerangaben.ordner_angaben_lesen(werte["ordner"].get())
+            werte["tags"].set(", ".join(a["tags"]))
+            for k in ("ort", "bundesland", "land"):
+                werte[k].set(a[k])
+
+        def geaendert():
+            """Schritt 116: Weichen die Felder von der gespeicherten Datei ab?"""
+            a = ft_ordnerangaben.ordner_angaben_lesen(werte["ordner"].get())
+            tags = [t.strip().lower() for t in werte["tags"].get().split(",") if t.strip()]
+            return (tags != [t.lower() for t in a["tags"]]
+                    or any(" ".join(werte[k].get().split()) != a[k] for k in ("ort", "bundesland", "land")))
+
+        def weiter_trotz_aenderung():
+            """Ungespeicherte Eingaben: fragen, ob gespeichert werden soll. False = abbrechen (nichts tun)."""
+            if not geaendert():
+                return True
+            antwort = messagebox.askyesnocancel(
+                TITEL, f"Die Eingaben für „{os.path.basename(werte['ordner'].get()) or werte['ordner'].get()}“ sind "
+                       "noch nicht gespeichert.\n\nJetzt speichern?", parent=d)
+            if antwort is None:
+                return False
+            if antwort:
+                speichern()
+            return True
+
+        def waehlen():
+            if not weiter_trotz_aenderung():
+                return
+            neu = filedialog.askdirectory(parent=d, initialdir=werte["ordner"].get(), title="Ordner wählen")
+            if neu:
+                werte["ordner"].set(os.path.normpath(neu))
+                laden()
+                markieren()
+        ttk.Label(r, text="Ordner:").grid(row=1, column=0, sticky="w", pady=3)
+        ttk.Entry(r, textvariable=werte["ordner"], state="readonly").grid(row=1, column=1, sticky="ew", padx=6)
+        ttk.Button(r, text="Durchsuchen …", command=waehlen).grid(row=1, column=2, sticky="e")
+        for z, (k, text) in enumerate((("tags", "Feste Tags (mit Komma):"), ("ort", "Ort:"),
+                                       ("bundesland", "Bundesland:"), ("land", "Land:")), 2):
+            ttk.Label(r, text=text).grid(row=z, column=0, sticky="w", pady=3)
+            ttk.Entry(r, textvariable=werte[k]).grid(row=z, column=1, columnspan=2, sticky="ew", padx=6)
+        ttk.Label(r, text="Vorhandene Angaben im Bilderordner (anklicken zum Bearbeiten):").grid(
+            row=6, column=0, columnspan=3, sticky="w", pady=(10, 2))
+        # exportselection=False: die Markierung bleibt, auch wenn man danach in ein Eingabefeld klickt (Schritt 116)
+        liste = tk.Listbox(r, height=6, activestyle="none", exportselection=False)
+        liste.grid(row=7, column=0, columnspan=3, sticky="nsew")
+        r.rowconfigure(7, weight=1)
+        eintraege = []
+
+        def liste_fuellen():
+            liste.delete(0, "end")
+            eintraege.clear()
+            for o, a in ft_ordnerangaben.ordner_angaben_liste(basis):
+                name = os.path.relpath(o, basis) if os.path.normcase(o).startswith(os.path.normcase(basis)) else o
+                teile = ([", ".join(a["tags"])] if a["tags"] else []) + \
+                    ([ft_ordnerangaben.ordner_angaben_ort_text(a)] if ft_ordnerangaben.ordner_angaben_ort(a) else [])
+                liste.insert("end", f"{'(Bilderordner)' if name == '.' else name}:  " + "  |  ".join(teile))
+                eintraege.append(o)
+
+        def markieren():
+            """Den Ordner der Felder in der Liste markieren (falls er dort steht) und „Entfernen“ danach schalten."""
+            liste.selection_clear(0, "end")
+            gesucht = os.path.normcase(os.path.normpath(werte["ordner"].get()))
+            for i, o in enumerate(eintraege):
+                if os.path.normcase(os.path.normpath(o)) == gesucht:
+                    liste.selection_set(i)
+                    liste.see(i)
+            knopf_schalten()
+
+        def knopf_schalten():
+            b_entfernen.configure(state="normal" if liste.curselection() else "disabled")
+
+        def gewaehlt(_=None):
+            sel = liste.curselection()
+            if sel and os.path.normcase(eintraege[sel[0]]) != os.path.normcase(werte["ordner"].get()):
+                if not weiter_trotz_aenderung():
+                    markieren()                                 # Auswahl zurück auf den bisherigen Ordner
+                    return
+                werte["ordner"].set(eintraege[sel[0]])
+                laden()
+            knopf_schalten()
+        liste.bind("<<ListboxSelect>>", gewaehlt)
+
+        def speichern():
+            try:
+                ft_ordnerangaben.ordner_angaben_speichern(werte["ordner"].get(), werte["tags"].get(),
+                                                         werte["ort"].get(), werte["bundesland"].get(),
+                                                         werte["land"].get())
+            except OSError as e:
+                messagebox.showerror(TITEL, f"Konnte nicht speichern: {e}", parent=d)
+                return
+            liste_fuellen()
+            markieren()
+            self.ordner_angaben_info_zeigen()
+
+        def entfernen():
+            sel = liste.curselection()
+            if not sel:
+                return
+            o = eintraege[sel[0]]
+            if not messagebox.askyesno(TITEL, f"Die Angaben für „{os.path.basename(o) or o}“ entfernen?\n\n"
+                                              "Bereits getaggte Fotos behalten die festen Tags zunächst. Beim nächsten "
+                                              "Lauf über diese Fotos werden sie wieder entfernt (Ihre eigenen Tags "
+                                              "bleiben).", parent=d):
+                return
+            werte["ordner"].set(o)
+            for k in ("tags", "ort", "bundesland", "land"):
+                werte[k].set("")
+            speichern()
+
+        def schliessen(_=None):
+            if weiter_trotz_aenderung():
+                d.destroy()
+        kn = ttk.Frame(r)
+        kn.grid(row=8, column=0, columnspan=3, sticky="e", pady=(10, 0))
+        ttk.Button(kn, text="Speichern", command=speichern).pack(side="left", padx=4)
+        b_entfernen = ttk.Button(kn, text="Markierte Angaben entfernen", command=entfernen, state="disabled")
+        b_entfernen.pack(side="left", padx=4)
+        Hinweis(b_entfernen, "Erst unten in der Liste einen Eintrag markieren.")
+        ttk.Button(kn, text="Schließen", command=schliessen).pack(side="left", padx=4)
+        self.ordner_angaben_knoepfe = {"entfernen": b_entfernen, "speichern": speichern, "liste": liste,
+                                       "geaendert": geaendert}           # für Tests
+        laden()
+        liste_fuellen()
+        markieren()
+        d.bind("<Escape>", schliessen)
+        d.protocol("WM_DELETE_WINDOW", schliessen)
+
     def baue_reiter_metadaten(self, seite, werte):
         g = self.gruppe(seite, "Vorhandene Metadaten behandeln", 0, 0)
-        for z, k in enumerate(("KI_TAGS_ERSETZEN", "KI_BESCHREIBUNG_ERSETZEN", "ALTE_CSV_AUSWERTEN")):
+        for z, k in enumerate(("KI_TAGS_ERSETZEN", "KI_BESCHREIBUNG_ERSETZEN", "ALTE_CSV_AUSWERTEN",
+                               "MARKER_OHNE_PROTOKOLL_ALS_KI")):
             self.feld(g, k, z, werte)
         g = self.gruppe(seite, "Datei- & Norm-Optionen", 0, 1)
         for z, k in enumerate(("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN", "IPTC_NORMGERECHT")):
@@ -1429,12 +3392,31 @@ class App:
         self.kurzfeld(vz, "MAX_VORLAGE_TAGS", werte, "Höchstzahl Vorlage-Tags:", breite=5)
         self.feld(g, "BESTAND_ANGLEICHEN", 3, werte)
         self.feld(g, "OBERBEGRIFFE_WEGLASSEN", 4, werte)
+        self.feld(g, "ANLASS_AUS_ORDNER", 5, werte)
 
         g = self.gruppe(seite, "Vokabular & eigene Listen", 1, "voll")
         self.feld(g, "HAUPTKATEGORIEN", 0, werte)
         self.feld(g, "UNERWUENSCHTE_TAGS", 1, werte)
         self.feld(g, "TAG_SYNONYME", 2, werte)
+        k = ttk.Button(g, text="In Bibliothek übernehmen", command=self.synonyme_in_bibliothek)   # Schritt 80
+        self.vars["TAG_SYNONYME"].grid_configure(columnspan=1)            # Feld schmaler, Knopf rechts daneben
+        k.grid(row=2, column=2, sticky="ne", padx=(10, 0), pady=3)
+        Hinweis(k, "Schreibt die eigenen Synonyme aus dem Feld in die Bibliothek „Eigene_Synonyme.txt“ und leert das "
+                   "Feld. Sie gelten dort genauso: genau so geschrieben und mit Vorrang. Bearbeiten über „Bibliotheken "
+                   "öffnen“.")
+        self.synonyme_knopf = k
         self.baue_bibliotheks_zeile(g, 3, "vokabular")
+        pz = ttk.Frame(g)                                  # Schritt 70: Prüfungen, zwei Zeilen
+        pz.grid(row=4, column=0, columnspan=3, sticky="w", pady=(4, 0))
+        self.kurzfeld(pz, "VERWANDTSCHAFT_ERLAUBEN", werte)
+        self.kurzfeld(pz, "UNERWUENSCHTE_AUS_VORHANDENEN", werte)
+        rz = ttk.Frame(g)
+        rz.grid(row=5, column=0, columnspan=3, sticky="w")
+        self.kurzfeld(rz, "RECHTSCHREIBPRUEFUNG", werte)
+        self.kurzfeld(rz, "UNBEKANNTE_TAGS_WEGLASSEN", werte)
+        sz = ttk.Frame(g)                                  # Schritt 113
+        sz.grid(row=6, column=0, columnspan=3, sticky="w")
+        self.kurzfeld(sz, "SYNONYME_AUF_VORHANDENE", werte)
 
         g = self.gruppe(seite, "digiKam-Integration", 2, "voll")
         self.feld(g, "DIGIKAM_TAGSLIST_ERGAENZEN", 0, werte)
@@ -1465,6 +3447,69 @@ class App:
         ez.grid(row=2, column=0, columnspan=6, sticky="ew", pady=(4, 0))
         ez.columnconfigure(1, weight=1)
         self.pfad_zeile(ez, 0, "EXIFTOOL_ORDNER", werte, BESCHRIFTUNG["EXIFTOOL_ORDNER"] + ":")
+
+    def baue_reiter_gesichter(self, seite, werte):
+        """Schritt 71: Gesichtserkennung - Lernen, Suchen, Fenster, Anzeige-Einstellungen, Datenschutz."""
+        g = self.gruppe(seite, "Gesichtserkennung", 0, "voll")
+        self.feld(g, "GESICHTER_IM_LAUF", 0, werte)
+        self.feld(g, "FOTO_BIBLIOTHEK", 1, werte, beschriftung=BESCHRIFTUNG["FOTO_BIBLIOTHEK"] + ":")
+        kz = ttk.Frame(g)
+        kz.grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 2))
+        for text, befehl, hilfe in (
+                ("Namen lernen", self.gesichter_lernen,
+                 "Liest alle in digiKam benannten Gesichter der Foto-Bibliothek und merkt sich, wie Ihre Personen "
+                 "aussehen. Beim ersten Mal dauert das (etwa 0,3 s je Foto mit Gesicht), danach nur neue/geänderte."),
+                ("Gesichter im Bilderordner suchen", self.gesichter_suchen,
+                 "Sucht die Gesichter im eingestellten Bilderordner (auch ohne zu taggen) – z. B. für alte, schon "
+                 "getaggte Ordner. Bereits untersuchte, unveränderte Fotos werden übersprungen."),
+                ("Fenster „Gesichter“ öffnen", self.gesichter_oeffnen,
+                 "Namen bestätigen, ändern, später, ignorieren – mit dem ganzen Foto im Blick. Geschrieben wird erst "
+                 "mit „In Fotos schreiben“ (mit Sicherung, rückgängig im Reiter „Sicherungen“).")):
+            b = ttk.Button(kz, text=text, command=befehl)
+            b.pack(side="left", padx=(0, 8))
+            Hinweis(b, hilfe)
+        # Schritt 109: eigener Stopp-Knopf - seit Schritt 98 fehlt hier die Startleiste mit „Stoppen“
+        self.gesichter_stopp_knopf = ttk.Button(kz, text="Lernen/Suchen stoppen", style="Stopp.TButton",
+                                                command=self.stoppen, state="disabled")
+        self.gesichter_stopp_knopf.pack(side="left", padx=(8, 0))
+        Hinweis(self.gesichter_stopp_knopf, "Hält „Namen lernen“ bzw. „Gesichter im Bilderordner suchen“ an. Was bis "
+                                            "dahin gelesen wurde, bleibt gespeichert – beim nächsten Mal geht es dort "
+                                            "weiter.")
+        self.gesichter_status = ttk.Label(g, text="", foreground="#555")
+        self.gesichter_status.grid(row=3, column=0, columnspan=3, sticky="w", pady=(2, 0))
+
+        g = self.gruppe(seite, "Anzeige & Vorschläge", 1, 0)
+        self.feld(g, "GESICHT_MIN_PX", 0, werte, beschriftung=BESCHRIFTUNG["GESICHT_MIN_PX"] + ":")
+        self.feld(g, "GESICHT_MIN_SCHAERFE", 1, werte, beschriftung=BESCHRIFTUNG["GESICHT_MIN_SCHAERFE"] + ":")
+        for z, (k, links, rechts) in enumerate((("GESICHT_VORSCHLAEGE", "vorsichtig", "großzügig"),
+                                                 ("GESICHT_GRUPPIERUNG", "streng", "locker")), 2):
+            ttk.Label(g, text=BESCHRIFTUNG[k] + ":").grid(row=z, column=0, sticky="w", pady=2)
+            zz = ttk.Frame(g)
+            zz.grid(row=z, column=1, columnspan=2, sticky="w", padx=(6, 0))
+            self.vars[k] = tk.IntVar(value=int(werte[k] or 0))
+            ttk.Label(zz, text=links).pack(side="left")
+            s = tk.Scale(zz, from_=-2, to=2, orient="horizontal", showvalue=False, variable=self.vars[k], length=140)
+            s.pack(side="left", padx=4)
+            ttk.Label(zz, text=rechts).pack(side="left")
+            Hinweis(s, next(f[3] for f in FELDER if f[0] == k))
+
+        def standard():
+            for k in ("GESICHT_MIN_PX", "GESICHT_MIN_SCHAERFE", "GESICHT_VORSCHLAEGE", "GESICHT_GRUPPIERUNG"):
+                self.vars[k].set(STANDARD[k] if k.startswith("GESICHT_MIN") else int(STANDARD[k]))
+        b = ttk.Button(g, text="Standardwerte", command=standard)
+        b.grid(row=4, column=0, sticky="w", pady=(6, 0))
+        Hinweis(b, "Setzt Mindestbreite, Mindestschärfe und die beiden Regler auf die erprobten Werte zurück.")
+
+        g = self.gruppe(seite, "Datenschutz & digiKam", 1, 1)
+        ttk.Label(g, text="Alles bleibt auf diesem Rechner. Die „Fingerabdrücke“ der Gesichter sind biometrische "
+                          "Daten; sie liegen nur in Ihrem Benutzerordner (%APPDATA%\\Foto_tagger\\Gesichter).",
+                  wraplength=420, foreground="#555").grid(row=0, column=0, columnspan=3, sticky="w")
+        b = ttk.Button(g, text="Lernsammlung und Gesichter-Daten löschen …", command=self.gesichter_daten_loeschen)
+        b.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 4))
+        Hinweis(b, "Löscht alle gelernten Gesichter und die Gesichter-Daten aller Ordner (nicht die Namen in den "
+                   "Fotos). Danach muss neu gelernt werden.")
+        self.feld(g, "PERSONEN_ELTERNTAG", 2, werte, breite=14, beschriftung=BESCHRIFTUNG["PERSONEN_ELTERNTAG"] + ":")
+        self.root.after(500, self.gesichter_status_zeigen)
 
     def baue_reiter_sicherungen(self, seite, werte):
         seite.rowconfigure(1, weight=1)                 # die Verwaltung nimmt den freien Platz ein
@@ -1510,7 +3555,12 @@ class App:
         if not self.einstellungen_sichtbar():
             return
         self.root.update_idletasks()
+        for rolle in getattr(self, "roll_seiten", {}).values():     # Schritt 78: Rollbalken nachmessen
+            rolle._inhalt_geaendert()
         self.teiler.sash_place(0, 0, self._teiler_soll())
+        self.root.update_idletasks()
+        for rolle in getattr(self, "roll_seiten", {}).values():
+            rolle._groesse_anpassen()
         self._zeiger_zuruecksetzen()
 
     def _zeiger_zuruecksetzen(self, _event=None):
@@ -1564,19 +3614,22 @@ class App:
         """Fensterhöhe nach dem Inhalt richten, damit Fortschritt und Ausgabe immer zu sehen sind (der höchste Reiter
         bestimmt die Höhe des oberen Teils). Auf kleinen Bildschirmen wird die Ausgabe auf weniger Zeilen verkürzt."""
         self.root.update_idletasks()
-        verfuegbar = self.root.winfo_screenheight() - 90           # Taskleiste und Titelleiste
+        links, oben, rechts, unten = arbeitsbereich(self.root)
+        verfuegbar = unten - oben - fensterrahmen()[1]                # Schritt 82: ohne Taskleiste und Titelleiste
         noetig = haupt.winfo_reqheight()
         if noetig > verfuegbar:
-            zeilen_jetzt = int(self.log.cget("height"))
-            zeile_px = max(1, self.log.winfo_reqheight() // max(1, zeilen_jetzt))
+            zeilen_jetzt = int(self.log_lauf.cget("height"))
+            zeile_px = max(1, self.log_lauf.winfo_reqheight() // max(1, zeilen_jetzt))
             zu_viel = -(-(noetig - verfuegbar) // zeile_px)        # aufgerundet: so viele Zeilen weniger
             zeilen = max(5, zeilen_jetzt - zu_viel)
-            self.log.configure(height=zeilen)
+            for w in self.ausgaben.values():
+                w.configure(height=zeilen)
             self.root.update_idletasks()
             noetig = haupt.winfo_reqheight()
         # Breite: so breit, dass Reiter, Knöpfe und Hinweistexte nebeneinander passen - höchstens Bildschirmbreite
         breite = min(max(FENSTER_BREITE, haupt.winfo_reqwidth()), self.root.winfo_screenwidth() - 40)
-        self.root.geometry(f"{breite}x{max(640, min(noetig, verfuegbar))}")
+        self._start_groesse = (breite, max(640, min(noetig, verfuegbar)))      # Schritt 82: für fenster_platzieren
+        self.root.geometry("{}x{}".format(*self._start_groesse))
         self.root.minsize(min(self.mindestbreite(), breite), 640)
 
     def mindestbreite(self):
@@ -1663,8 +3716,12 @@ class App:
                                  foreground="#1b6e20" if modelle else "#a15c00")
 
     # ---------- Lauf ----------
-    def starten(self):
+    def starten(self, nur_dateien=None):
+        """Tagging-Lauf starten. nur_dateien (Schritt 69, „Neu taggen“ im Fenster Problemfotos): nur diese Fotos,
+        immer als normaler, schreibender Lauf; Überspringen-Schalter und Probelauf gelten dafür nicht."""
         if self.lauf.laeuft():
+            if nur_dateien:
+                messagebox.showinfo(TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.")
             return
         werte = self.werte()
         fehler = uebernehme_einstellungen(werte)
@@ -1672,35 +3729,58 @@ class App:
             messagebox.showerror(TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler))
             return
         speichere_einstellungen(werte, self.einstellungs_pfad)
+        ft.NUR_DATEIEN = list(nur_dateien) if nur_dateien else None
+        if nur_dateien:                                    # gilt nur für diesen Lauf, nicht gespeichert
+            ft.NUR_ANALYSIEREN = ft.NUR_VERGLEICHEN = False
         pfad, info = finde_exiftool(einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
         if not pfad:
             messagebox.showerror(TITEL, f"ExifTool {info}.\n\nBitte ExifTool installieren (siehe Anleitung) oder im "
                                         f"Reiter 'KI-Einstellungen' den ExifTool-Ordner angeben.")
+            ft.NUR_DATEIEN = None
             return
         if ft.schreibt_dateien():
-            umfang = (f"Probelauf: höchstens {ft.PROBELAUF_ANZAHL} Bilder werden geändert."
+            umfang =(f"Neu taggen: {ft_zahlen.zahl(len(nur_dateien))} ausgewählte Foto(s) – auch wenn sie schon "
+                      f"getaggt sind." if nur_dateien else
+                      f"Probelauf: höchstens {ft.PROBELAUF_ANZAHL} Bilder werden geändert."
                       if ft.PROBELAUF_ANZAHL else "Alle passenden Bilder werden geändert.")
             ort = ("Ortsauflösung: an (Koordinaten gehen an OpenStreetMap)" if ft.GPS_ZU_ORT_AUFLOESEN
                    else "Ortsauflösung: aus")
             sicherung, ohne = sicherungs_hinweis_start(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
             kopf, rest = sicherung.split("\n", 1)        # erste Zeile = farbige Überschrift (rot AUS / grün AN)
             text = (f"{rest}\n\nOrdner: {ft.BILD_ORDNER}\nModell: {ft.MODELL or '(erstes verfügbares)'}\n"
-                    f"{umfang}\n{ort}")
+                    f"{umfang}\n{ort}\n{gesichter_hinweis_start()}{ordner_angaben_hinweis_start(ft.BILD_ORDNER)}")
             if self.herunterfahren.get():
                 text += (f"\n\nAm Ende wird der Rechner heruntergefahren "
                          f"({HERUNTERFAHREN_SEKUNDEN // 60} Minuten Vorwarnung, abbrechbar).")
+            # Schritt 99: neuer Ordner mit unsauberen Dateinamen -> Tipp „Ordner bereinigen“ + eigener Knopf
+            unsauber = 0 if nur_dateien else bereinigen_vorschlag(ft.BILD_ORDNER)
+            if unsauber:
+                text += (f"\n\nTIPP – VOR DEM ERSTEN TAGGEN: {ft_zahlen.zahl(unsauber)} noch nicht getaggte "
+                         f"Bild-/Videodatei(en) haben „(1)“, „(2)“ … oder Leerzeichen im Namen. Sie sollten den Ordner "
+                         f"vorher im Reiter „Ordner bereinigen“ bereinigen – dann passen Berichte, KI-Protokoll und "
+                         f"Gesichter von Anfang an.")
+            knoepfe = [(START_OHNE_SICHERUNG if ohne else "Starten", True)]
+            if unsauber:
+                knoepfe.append(("Zuerst Ordner bereinigen", "bereinigen"))
+            knoepfe.append(("Abbrechen", False))
             if ohne:     # ohne Sicherung: rote Warnung, eigener Gefahren-Knopf, vorausgewählt ist "Abbrechen"
-                if not waehle_knopf(self.root, text, [(START_OHNE_SICHERUNG, True), ("Abbrechen", False)],
-                                    kopf=kopf, kopf_farbe=WARN_ROT, symbol="warning", fokus=1, gefahr=(0,)):
-                    return
-            elif not waehle_knopf(self.root, text, [("Starten", True), ("Abbrechen", False)],
-                                  kopf=kopf, kopf_farbe=OK_GRUEN, symbol="question", fokus=0):
+                antwort = waehle_knopf(self.root, text, knoepfe, kopf=kopf, kopf_farbe=WARN_ROT, symbol="warning",
+                                       fokus=len(knoepfe) - 1, gefahr=(0,))
+            else:
+                antwort = waehle_knopf(self.root, text, knoepfe, kopf=kopf, kopf_farbe=OK_GRUEN, symbol="question",
+                                       fokus=0)
+            if antwort == "bereinigen":
+                self.reiter.select(REITER.index("Ordner bereinigen"))
+                self._reiter_gewechselt(self.reiter)
+            if antwort is not True:
+                ft.NUR_DATEIEN = None
                 return
         self.lauf_info, self.lauf_modus = {}, ("analyse" if ft.NUR_ANALYSIEREN else
                                                "vergleich" if ft.NUR_VERGLEICHEN else "normal")
         self.lauf_sicherung_an = bool(ft.SICHERUNG_ERSTELLEN)
         self.lauf_herunterfahren = bool(self.herunterfahren.get())
         self.aufgabe_art = "lauf"
+        self._ausgabe_fuer("lauf")                                 # Schritt 86
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
@@ -1721,6 +3801,7 @@ class App:
     def stoppen(self):
         self.lauf.stoppe()
         self.stopp_knopf.configure(state="disabled")
+        self._gesichter_stopp("disabled")
         self.fortschritt_text.configure(text="Wird nach dem aktuellen Bild gestoppt ...")
 
     def lese_queue(self):
@@ -1743,6 +3824,10 @@ class App:
         if zeile.strip().startswith(("Ergebnis:", "Umzubenennen:", "Umbenannt:", "Zurückbenannt:",
                                      "Nichts umzubenennen", "Wiederhergestellt:", "Gelöscht:")):
             self.ergebnis_text = zeile.strip()          # Tagging-Lauf und Reiter "Dateinamen" / "Sicherungen"
+        # Schritt 115: Gesichter lernen/suchen (auch nach dem Taggen) in die Fortschrittszeile - sie zeigt immer,
+        # was das Programm JETZT macht (vorher blieb „Bild 234 von 234“ stehen)
+        if zeile.strip().startswith(("Gesichter suchen", "Gesichter lernen")) and not self.lauf.stopp_gewuenscht:
+            self.fortschritt_text.configure(text=zeile.strip())
         f = lese_fortschritt(zeile)
         if not f:
             return
@@ -1789,6 +3874,10 @@ class App:
             info["ergebnis"] = z
         elif z.startswith("CSV-Auswertung gespeichert unter:"):
             info["csv"] = z.split(":", 1)[1].strip()
+        elif z.startswith("Rechtschreibung:"):                     # Schritt 79
+            info["rechtschreibung"] = z
+        elif z.startswith("Ortsdaten:"):                           # Schritt 83
+            info["ortsdaten"] = z
         elif z.startswith("[Abbruch]") or z.startswith("10 unerwartete Fehler in Folge"):
             info["abbruch"] = z
         else:
@@ -1803,10 +3892,14 @@ class App:
                                             getattr(self, "lauf_sicherung_an", True), dauer, gestoppt)
         kopf, rest = text.split("\n\n", 1)
         bericht = info.get("csv")
-        knoepfe = ([("Bericht öffnen", "bericht")] if bericht else []) + [("OK", None)]
+        problemfotos = info.get("ansehen") and getattr(self, "lauf_modus", "normal") == "normal"
+        knoepfe = (([("Problemfotos ansehen", "problemfotos")] if problemfotos else []) +
+                   ([("Bericht öffnen", "bericht")] if bericht else []) + [("OK", None)])
         wahl = waehle_knopf(self.root, rest, knoepfe, kopf=kopf, kopf_farbe=WARN_ROT if warnen else REITER_FARBE,
                             symbol="warning" if warnen else "information", fokus=len(knoepfe) - 1)
-        if wahl == "bericht" and bericht:
+        if wahl == "problemfotos":
+            self.problemfotos_oeffnen()
+        elif wahl == "bericht" and bericht:
             if os.path.isfile(bericht):
                 oeffne(bericht)
             else:
@@ -1874,13 +3967,19 @@ class App:
         self.fortschritt_text.configure(text=f"Fertig nach {dauer}{zusatz}.  {ergebnis}")
         self.start_knopf.configure(state="normal")
         self.stopp_knopf.configure(state="disabled")
+        self._gesichter_stopp("disabled")
         self.setze_dateinamen_knoepfe("normal")
         self.ergebnis_text = ""
         if self.schliessen_nach_ende:
+            speichere_einstellungen(self.werte(), self.einstellungs_pfad)   # Schritt 88: wie beim normalen Schließen
+            self.fenster_merken()
             self.root.destroy()
             return
         if getattr(self, "aufgabe_art", "") == "lauf":
             self.aufgabe_art = None
+            fenster = getattr(self, "problem_fenster", None)
+            if fenster and fenster.fenster.winfo_exists():       # Schritt 69: neue Befunde sofort zeigen
+                fenster.neu_laden()
             if getattr(self, "automatisch_eingeklappt", False):   # Schritt 58: nur zurück, was der Start einklappte
                 self.automatisch_eingeklappt = False
                 self.einstellungen_umschalten(True)
@@ -1913,18 +4012,28 @@ class App:
         Hinweis(h, "Tagging_Auswertung_…, Tagging_Vergleich_… und Modellvergleich_Uebersicht.csv werden zu "
                    "„_Tagging_Auswertung_…“ usw. Neue Berichte heißen schon so. Der Foto-Tagger findet beide "
                    "Schreibweisen. Andere CSV-Dateien bleiben unverändert.")
+        # Schritt 102: Videos in den Ordner „Videos“ verschieben (Unterordner-Struktur bleibt), Standard aus
+        self.videos_verschieben = tk.BooleanVar(value=False)
+        v = ttk.Checkbutton(seite, variable=self.videos_verschieben,
+                            text=f"Videos in den Ordner „{db.VIDEO_ORDNER}“ verschieben (Unterordner-Struktur bleibt)")
+        v.grid(row=2, column=0, columnspan=4, sticky="w", pady=(4, 0))
+        Hinweis(v, f"Verschiebt alle Videos (mp4, mov, avi, mpg …) in den Ordner „{db.VIDEO_ORDNER}“ oben im "
+                   f"Bilderordner, mit denselben Unterordnern: „Urlaub\\Film 1.mp4“ wird zu "
+                   f"„{db.VIDEO_ORDNER}\\Urlaub\\Film_1.mp4“. Die Namen werden dabei wie üblich bereinigt. Steht vorher "
+                   f"im Plan, lässt sich mit „Letzte Umbenennung rückgängig“ zurückholen. Fotos bleiben, wo sie sind.")
         leiste = ttk.Frame(seite)
-        leiste.grid(row=2, column=0, columnspan=4, sticky="w", pady=(12, 4))
+        leiste.grid(row=3, column=0, columnspan=4, sticky="w", pady=(12, 4))
         self.dateinamen_knoepfe = []
+        # Schritt 105 (Nutzerwunsch): Knöpfe in der Reihenfolge des Ablaufs - erstellen, ansehen, ausführen
         for beschriftung, befehl, hilfe in (
-                ("1. Plan erstellen", self.dateinamen_plan,
-                 "Zeigt, was umbenannt würde - ändert noch nichts."),
-                ("2. Umbenennen", self.dateinamen_umbenennen,
-                 "Erstellt den Plan neu, fragt nach und benennt dann um."),
-                ("Letzte Umbenennung rückgängig", self.dateinamen_rueckgaengig,
-                 "Stellt die Namen des letzten Laufs in diesem Ordner wieder her (inkl. KI-Protokoll)."),
+                ("Plan erstellen", self.dateinamen_plan,
+                 "Zeigt, was umbenannt bzw. verschoben würde - ändert noch nichts."),
                 ("Plan öffnen", self.dateinamen_plan_oeffnen,
                  "Öffnet den vollständigen Plan (CSV) mit dem in Windows eingestellten Programm."),
+                ("Plan ausführen", self.dateinamen_umbenennen,
+                 "Erstellt den Plan neu, fragt nach und benennt dann um (und verschiebt Videos, wenn angehakt)."),
+                ("Letzte Umbenennung rückgängig", self.dateinamen_rueckgaengig,
+                 "Stellt die Namen des letzten Laufs in diesem Ordner wieder her (inkl. KI-Protokoll und Videos)."),
                 ("Protokollordner öffnen", self.dateinamen_protokolle_oeffnen,
                  "Öffnet im Explorer den Ordner mit Plan, Konfliktkopien.csv und allen Rückgängig-Protokollen "
                  "dieses Bilderordners (auch älterer Umbenennungen).")):
@@ -1933,7 +4042,7 @@ class App:
             Hinweis(k, hilfe)
             self.dateinamen_knoepfe.append(k)
         ttk.Label(seite, text="Pläne und Rückgängig-Protokolle: " + db.PROTOKOLL_WURZEL,
-                  foreground="#666666").grid(row=3, column=0, columnspan=4, sticky="w", pady=(8, 0))
+                  foreground="#666666").grid(row=4, column=0, columnspan=4, sticky="w", pady=(8, 0))
 
     def setze_dateinamen_knoepfe(self, zustand):
         """Knöpfe der Reiter "Dateinamen" und "Sicherungen" - gesperrt, solange ein Vorgang läuft."""
@@ -1943,7 +4052,7 @@ class App:
 
     def _dateinamen_ordner(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten, bis er fertig ist.")
+            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
             return None
         ordner = self._ordner()
         if not ordner or not os.path.isdir(ordner):
@@ -1951,9 +4060,45 @@ class App:
             return None
         if hasattr(self, "berichte_voranstellen"):
             db.BERICHTE_VORANSTELLEN = bool(self.berichte_voranstellen.get())
+        if hasattr(self, "videos_verschieben"):
+            db.VIDEOS_VERSCHIEBEN = bool(self.videos_verschieben.get())          # Schritt 102
         return ordner
 
-    def _starte_aufgabe(self, funktion, titel, nach_ende=None):
+    def _ausgabe_fuer(self, art, nur_zeigen=False):
+        """Schritt 86: Ausgabe „lauf“ oder „gesichter“ sichtbar machen (an derselben Stelle, gleicher Rollbalken);
+        ohne nur_zeigen schreibt die nächste Aufgabe auch hinein."""
+        w = self.ausgaben[art]
+        if not nur_zeigen:
+            self.log = w
+            self._status_merken()
+            self.status_besitzer = art                         # Schritt 95: Fortschrittszeile gehört dieser Ausgabe
+        elif (art != self.status_besitzer and hasattr(self, "balken") and hasattr(self, "lauf")
+              and not self.lauf.laeuft()):
+            self._status_merken()                              # Schritt 95: Fortschrittszeile je Ausgabe tauschen
+            text, wert, hoechst = self.status_je_ausgabe.get(art, ("", 0, 100))
+            self.balken.stop()
+            self.balken.configure(mode="determinate", value=wert, maximum=hoechst)
+            self.fortschritt_text.configure(text=text)
+            self.status_besitzer = art
+        if not w.winfo_manager():
+            for andere in self.ausgaben.values():
+                if andere is not w and andere.winfo_manager():
+                    andere.grid_remove()
+            w.grid(row=0, column=0, sticky="nsew")
+            self.ausgabe_balken.configure(command=w.yview)
+            w.configure(yscrollcommand=self.ausgabe_balken.set)
+
+    def _status_merken(self):
+        """Schritt 95: Fortschrittszeile und Balken der Ausgabe merken, der sie gerade gehören."""
+        try:
+            self.status_je_ausgabe[self.status_besitzer] = (self.fortschritt_text.cget("text"),
+                                                            float(self.balken.cget("value")),
+                                                            float(self.balken.cget("maximum")))
+        except (tk.TclError, ValueError):
+            pass
+
+    def _starte_aufgabe(self, funktion, titel, nach_ende=None, ausgabe="werkzeuge"):
+        self._ausgabe_fuer(ausgabe)                                # Schritt 86
         self.log.configure(state="normal")
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
@@ -1978,13 +4123,13 @@ class App:
     def _plan_meldung(self, ordner):
         """Kurzes Ergebnis nach 'Plan erstellen' - auch wenn das Ausgabefenster klein ist."""
         try:
-            anzahl = len(db.lies(db.plan_datei(ordner)))
+            plan = db.lies(db.plan_datei(ordner))
         except Exception:
-            anzahl = 0
-        if anzahl:
-            messagebox.showinfo(TITEL, f"Plan erstellt: {ft_zahlen.zahl(anzahl)} Datei(en) würden umbenannt.\n\n"
+            plan = []
+        if plan:
+            messagebox.showinfo(TITEL, f"Plan erstellt: {plan_umfang(plan)}\n\n"
                                        "Einzelheiten stehen im Ausgabefenster unten oder über „Plan öffnen“.\n"
-                                       "Es wurde noch nichts geändert - umbenannt wird erst mit „2. Umbenennen“.")
+                                       "Es wurde noch nichts geändert - das geschieht erst mit „Plan ausführen“.")
         else:
             messagebox.showinfo(TITEL, "Nichts umzubenennen - alle Bild- und Videonamen sind schon sauber.")
 
@@ -2001,11 +4146,29 @@ class App:
             if not plan:
                 messagebox.showinfo(TITEL, "Nichts umzubenennen - alle Bild- und Videonamen sind schon sauber.")
                 return
-            if messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(plan))} Datei(en) in\n{ordner}\njetzt umbenennen?\n\n"
+            if messagebox.askyesno(TITEL, f"In\n{ordner}\n{plan_umfang(plan)}\n\nJetzt ausführen?\n\n"
                                           "Es wird nichts überschrieben oder gelöscht. Rückgängig ist jederzeit "
-                                          "möglich.", icon="warning"):
-                self._starte_aufgabe(lambda: db.los(ordner), "Dateinamen: Umbenennen")
+                                          "möglich." + gesichter_hinweis_umbenennen(ordner, plan), icon="warning"):
+                self._starte_aufgabe(lambda: db.los(ordner), "Dateinamen: Umbenennen",
+                                     nach_ende=lambda: self._videos_meldung(ordner))
         self._starte_aufgabe(lambda: db.erstelle_plan(ordner), "Dateinamen: Plan wird erstellt", nach_ende=fragen)
+
+    def _videos_meldung(self, ordner):
+        """Schritt 104: Nach dem Umbenennen deutlich sagen, dass und wohin Videos verschoben wurden."""
+        try:
+            log = db.letztes_log(ordner)
+            anzahl = sum(1 for z in db.lies(log) if db.ist_verschoben(z)) if log else 0
+        except Exception:
+            anzahl = 0
+        if not anzahl:
+            return
+        ziel = db.video_ordner(ordner)
+        if waehle_knopf(self.root, f"{ft_zahlen.zahl(anzahl)} Video(s) wurden in den Ordner „{db.VIDEO_ORDNER}“ "
+                                   f"verschoben – mit denselben Unterordnern wie vorher:\n{ziel}\n\n"
+                                   f"Zurückholen: „Letzte Umbenennung rückgängig“.",
+                        [(f"Ordner „{db.VIDEO_ORDNER}“ öffnen", True), ("OK", False)],
+                        kopf="VIDEOS VERSCHOBEN", kopf_farbe=OK_GRUEN, symbol="information", fokus=1):
+            oeffne(ziel)
 
     def dateinamen_rueckgaengig(self):
         ordner = self._dateinamen_ordner()
@@ -2029,7 +4192,8 @@ class App:
     def baue_berichte_rahmen(self, g):
         text = ("Verschiebt alte CSV-Berichte des Foto-Taggers in den Windows-Papierkorb – im Bilderordner und allen "
                 "Unterordnern. Je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das "
-                "KI-Protokoll. Ein älterer Bericht bleibt auch, solange der Foto-Tagger ihn noch braucht (KI-Tags sehr "
+                "KI-Protokoll. Die Problemfotos aus den alten Berichten merkt sich der Foto-Tagger vorher (Fenster "
+                "„Problemfotos“). Ein älterer Bericht bleibt auch, solange der Foto-Tagger ihn noch braucht (KI-Tags sehr "
                 "alter Läufe, die kein KI-Protokoll kennt). Vorher werden alle Dateien mit Grund aufgelistet.")
         erkl = ttk.Label(g, text=text, wraplength=700, justify="left")
         erkl.grid(row=0, column=0, columnspan=4, sticky="ew")
@@ -2054,7 +4218,10 @@ class App:
             if messagebox.askyesno(TITEL, f"{ft_zahlen.zahl(len(liste))} alte(n) Bericht(e) in\n{ordner}\nin den Papierkorb "
                                           "verschieben?\n\nDie Liste mit Grund steht im Ausgabefenster. Aus dem "
                                           "Papierkorb lassen sie sich wiederherstellen.", icon="warning"):
-                self._starte_aufgabe(lambda: db.berichte_aufraeumen(ordner, liste), "Alte Berichte: Papierkorb")
+                def aufraeumen():
+                    problemfotos_merken(liste)
+                    db.berichte_aufraeumen(ordner, liste)
+                self._starte_aufgabe(aufraeumen, "Alte Berichte: Papierkorb")
         self._starte_aufgabe(lambda: ergebnis.setdefault("liste", db.zeige_berichte_plan(ordner)),
                              "Alte Berichte: Plan wird erstellt", nach_ende=fragen)
 
@@ -2070,7 +4237,7 @@ class App:
                                        f"mit den Protokollen aller Bilderordner geöffnet:\n{db.PROTOKOLL_WURZEL}")
             oeffne(db.PROTOKOLL_WURZEL)
         else:
-            messagebox.showinfo(TITEL, "Es gibt noch keine Protokolle. Sie entstehen mit „1. Plan erstellen“.")
+            messagebox.showinfo(TITEL, "Es gibt noch keine Protokolle. Sie entstehen mit „Plan erstellen“.")
 
     # ---------- Bibliotheken (Reiter "Schlagwörter" und "KI-Einstellungen") ----------
     def baue_bibliotheks_zeile(self, seite, zeile, art="vokabular"):
@@ -2097,7 +4264,9 @@ class App:
             vokabular = [d for d in info["dateien"] if d not in info["regel_dateien"]]
             texte = {
                 "vokabular": (f"{len(vokabular)} Datei(en): {', '.join(vokabular)}\n{ft_zahlen.zahl(len(syn))} Synonyme und Marken, "
-                              f"{ft_zahlen.zahl(len(unerw))} unerwünschte Wörter - eigene Einträge oben haben Vorrang"),
+                              f"{ft_zahlen.zahl(len(unerw))} unerwünschte Wörter, {ft_zahlen.zahl(info.get('eigene', 0))} eigene Synonyme, "
+                              f"{ft_zahlen.zahl(info.get('bekannt', 0))} bekannte Wörter "
+                              f"- eigene Einträge oben haben Vorrang"),
                 "regeln": (f"{len(info['regel_dateien'])} Datei(en): {', '.join(info['regel_dateien']) or '-'}\n"
                            f"{len(info['regeln'])} Regeln für die KI - eigene Regeln oben kommen danach dazu"),
             }
@@ -2266,9 +4435,18 @@ class App:
 
     def _reiter_gewechselt(self, reiter):
         self._startleiste_zeigen()
+        # Schritt 86/95: „Gesichter“ und „Ordner bereinigen“/„Sicherungen“ haben je eine eigene Ausgabe
+        name = self._reiter_name()
+        art = ("gesichter" if name == "Gesichter" else
+               "werkzeuge" if name in ("Ordner bereinigen", "Sicherungen") else "lauf")
+        # Schritt 115: Solange etwas läuft, zeigt JEDER Reiter die Ausgabe der laufenden Aufgabe - im Reiter
+        # „Gesichter“ stand sonst während eines Laufs noch das alte „Gesichter lernen“ (Nutzer, 24.11.2026)
+        if hasattr(self, "lauf") and self.lauf.laeuft():
+            art = next((a for a, w in self.ausgaben.items() if w is self.log), art)
+        self._ausgabe_fuer(art, nur_zeigen=True)
         self.root.after_idle(self._teiler_anpassen)
         try:
-            if reiter.nametowidget(reiter.select()) is self.backup_seite and not self.lauf.laeuft():
+            if self._reiter_name() == "Sicherungen" and not self.lauf.laeuft():     # Schritt 78: Seite liegt in RollSeite
                 self.backups_aktualisieren()
         except (KeyError, tk.TclError):
             pass
@@ -2328,7 +4506,7 @@ class App:
 
     def laeufe_rueckgaengig(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten, bis er fertig ist.")
+            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
             return
         markiert = [l for l in self._markierte_laeufe() if not l["zurueckgenommen"]]
         if not markiert:
@@ -2357,7 +4535,7 @@ class App:
 
     def laeufe_loeschen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten, bis er fertig ist.")
+            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
             return
         markiert = self._markierte_laeufe()
         if not markiert:
@@ -2455,7 +4633,7 @@ class App:
 
     def backups_wiederherstellen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten, bis er fertig ist.")
+            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
             return
         markiert = self._markierte_backups()
         if not markiert:
@@ -2491,7 +4669,7 @@ class App:
 
     def backups_loeschen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten, bis er fertig ist.")
+            messagebox.showinfo(TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
             return
         markiert = self._markierte_backups()
         if not markiert:
@@ -2553,6 +4731,140 @@ class App:
     def ordner_oeffnen(self):
         if os.path.isdir(self._ordner()):
             oeffne(self._ordner())
+
+    def problemfotos_oeffnen(self):
+        """Fenster „Problemfotos“ für den eingestellten Bilderordner (Schritt 69); ist es schon offen, nach vorne
+        holen und neu einlesen."""
+        ordner = self._ordner()
+        if not ordner or not os.path.isdir(ordner):
+            messagebox.showinfo(TITEL, f"Den Bilderordner gibt es (noch) nicht: {ordner or '(nicht eingestellt)'}")
+            return None
+        f = self.problem_fenster
+        if f and f.fenster.winfo_exists():
+            f.neu_laden(ordner)
+            f.fenster.deiconify()
+            f.fenster.lift()
+            f.fenster.focus_set()
+            return f
+        self.problem_fenster = ProblemFenster(self, ordner)
+        return self.problem_fenster
+
+    # ---------- Gesichter (Schritt 71) ----------
+    def _gesichter_vorbereiten(self, ordner_noetig=True):
+        """Einstellungen übernehmen, ExifTool und Modelle prüfen. Gibt True zurück, wenn es losgehen kann."""
+        if self.lauf.laeuft():
+            messagebox.showinfo(TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.")
+            return False
+        werte = self.werte()
+        fehler = uebernehme_einstellungen(werte)
+        if fehler:
+            messagebox.showerror(TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler))
+            return False
+        speichere_einstellungen(werte, self.einstellungs_pfad)
+        ok, grund = ft_gesichter.verfuegbar()
+        if not ok:
+            messagebox.showerror(TITEL, f"Die Gesichtserkennung ist nicht verfügbar: {grund}")
+            return False
+        pfad, info = finde_exiftool(einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
+        if not pfad:
+            messagebox.showerror(TITEL, f"ExifTool: {info}")
+            return False
+        if ordner_noetig and not os.path.isdir(ft.BILD_ORDNER or ""):
+            messagebox.showerror(TITEL, f"Bilderordner nicht gefunden: {ft.BILD_ORDNER or '(leer)'}")
+            return False
+        return True
+
+    def _gesichter_aufgabe(self, funktion, titel, nach_ende=None):
+        ft.ABBRUCH_ANGEFORDERT = False
+        self._starte_aufgabe(funktion, titel, nach_ende=nach_ende, ausgabe="gesichter")
+        self.stopp_knopf.configure(state="normal")             # Lernen/Suchen lässt sich anhalten
+        self._gesichter_stopp("normal")                        # Schritt 109: auch im Reiter „Gesichter“ sichtbar
+
+    def _gesichter_stopp(self, zustand):
+        knopf = getattr(self, "gesichter_stopp_knopf", None)
+        if knopf is not None:
+            try:
+                knopf.configure(state=zustand)
+            except tk.TclError:
+                pass
+
+    def gesichter_status_zeigen(self):
+        ok, grund = ft_gesichter.verfuegbar()
+        if not ok:
+            text = f"Nicht verfügbar: {grund}"
+        else:
+            try:
+                s = ft_gesichter.lade_sammlung()
+                n, p = len(s["name"]), len(set(s["name"]))
+                text = (f"Gelernt: {ft_zahlen.zahl(n)} Gesichter von {ft_zahlen.zahl(p)} Personen."
+                        if n else "Noch nichts gelernt – zuerst „Namen lernen“ (Foto-Bibliothek angeben).")
+            except Exception as e:
+                text = f"Lernsammlung nicht lesbar ({e})"
+        try:
+            self.gesichter_status.configure(text=text)
+        except tk.TclError:
+            pass
+
+    def gesichter_lernen(self):
+        if not self._gesichter_vorbereiten(ordner_noetig=False):
+            return
+        bib = ft.FOTO_BIBLIOTHEK
+        if not bib or not os.path.isdir(bib):
+            messagebox.showerror(TITEL, "Bitte zuerst die Foto-Bibliothek angeben (der oberste Fotoordner, in dem Sie "
+                                        "in digiKam Gesichter benannt haben).")
+            return
+
+        def arbeit():
+            gelesen, zu_lernen, gesamt, personen = ft_gesichter.lerne_bibliothek(
+                bib, abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
+            print(f"Ergebnis: {lern_ergebnis(gelesen, zu_lernen, gesamt, personen)}")
+        self._gesichter_aufgabe(arbeit, "Gesichter lernen", nach_ende=self.gesichter_status_zeigen)
+
+    def gesichter_suchen(self, danach_oeffnen=True):
+        if not self._gesichter_vorbereiten():
+            return
+        ordner = ft.BILD_ORDNER
+
+        def arbeit():
+            od = ft_gesichter.OrdnerDaten(ordner)
+            n = od.suche(abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
+            print(f"Ergebnis: {ft_zahlen.zahl(n)} Fotos untersucht, {ft_zahlen.zahl(len(od.g))} Gesichter im Ordner.")
+        self._gesichter_aufgabe(arbeit, "Gesichter suchen",
+                                nach_ende=(lambda: self.gesichter_oeffnen(suchen=False)) if danach_oeffnen else None)
+
+    def gesichter_oeffnen(self, suchen=True):
+        """Fenster „Gesichter“ für den Bilderordner; noch nicht untersuchte Fotos werden vorher gesucht."""
+        if not self._gesichter_vorbereiten():
+            return None
+        if not len(ft_gesichter.lade_sammlung()["name"]) and not messagebox.askyesno(
+                TITEL, "Es wurden noch keine Namen gelernt – dann gibt es keine Vorschläge, nur Gruppen unbekannter "
+                       "Gesichter.\n\nTrotzdem öffnen? (Sonst im Reiter „Gesichter“ zuerst „Namen lernen“.)"):
+            return None
+        od = ft_gesichter.OrdnerDaten(ft.BILD_ORDNER)
+        dateien = [os.path.join(w, n) for w, _, ns in os.walk(ft.BILD_ORDNER) for n in ns
+                   if n.lower().endswith(ft.ENDUNGEN) and not n.startswith("_")]
+        if suchen and any(od.braucht_suche(p) for p in dateien):
+            self.gesichter_suchen()                            # öffnet danach selbst
+            return None
+        f = self.gesichter_fenster
+        if f and f.fenster.winfo_exists():
+            f.neu_laden()
+            f.fenster.deiconify(); f.fenster.lift(); f.fenster.focus_set()
+            return f
+        self.gesichter_fenster = GesichterFenster(self, od)
+        return self.gesichter_fenster
+
+    def gesichter_daten_loeschen(self):
+        if not messagebox.askyesno(TITEL, "Alle gelernten Gesichter und die Gesichter-Daten aller Ordner löschen?\n\n"
+                                          "Die Namen in Ihren Fotos bleiben. Danach muss neu gelernt werden.",
+                                   icon="warning"):
+            return
+        f = self.gesichter_fenster
+        if f and f.fenster.winfo_exists():
+            f.fenster.destroy()
+        n = ft_gesichter.loesche_lernsammlung()
+        messagebox.showinfo(TITEL, f"Gelöscht: {ft_zahlen.zahl(n)} Datei(en).")
+        self.gesichter_status_zeigen()
 
     def standardwerte(self):
         if not messagebox.askyesno(TITEL, "Die Einstellungen ALLER Reiter auf die Standardwerte zurücksetzen?\n\n"
@@ -2653,12 +4965,59 @@ class App:
         thread.start()
         self.root.after(200, zeigen)
 
+    def synonyme_in_bibliothek(self):
+        """Schritt 80: eigene Synonyme aus dem (kleinen) Feld in die Bibliothek Eigene_Synonyme.txt übertragen."""
+        text = self.vars["TAG_SYNONYME"].get("1.0", "end").strip()
+        if not text:
+            messagebox.showinfo(TITEL, "Im Feld „Eigene Synonyme“ steht nichts zum Übernehmen.\n\nEinträge in der "
+                                       "Bibliothek „Eigene_Synonyme.txt“ bearbeiten: „Bibliotheken öffnen“.")
+            return None
+        try:
+            eintraege = einlesen("TAG_SYNONYME", "synonyme", text)
+        except ValueError as e:
+            messagebox.showerror(TITEL, str(e))
+            return None
+        if not ft.BIBLIOTHEK_ORDNER:
+            messagebox.showwarning(TITEL, "Es ist kein Bibliotheks-Ordner eingestellt.")
+            return None
+        n = ft_zahlen.zahl(len(eintraege))
+        if not messagebox.askyesno(TITEL, f"{n} eigene(s) Synonym(e) in die Bibliothek „Eigene_Synonyme.txt“ übernehmen?"
+                                          f"\n\nSie gelten dort genauso (genau so geschrieben, mit Vorrang). Das Feld "
+                                          f"wird danach geleert. Vorher werden die Einstellungen und die Bibliothek "
+                                          f"automatisch gesichert."):
+            return None
+        try:
+            auto_sicherung(self.werte(), self.einstellungs_pfad)
+            sicherung = os.path.join(auto_sicherungs_ordner(self.einstellungs_pfad),
+                                     time.strftime("Eigene_Synonyme_%Y-%m-%d_%H-%M-%S.txt"))
+            neu, ersetzt = ft.uebernimm_eigene_synonyme(ft.BIBLIOTHEK_ORDNER, eintraege, sicherung)
+        except OSError as e:
+            messagebox.showerror(TITEL, f"Übernehmen nicht möglich:\n{e}\n\nDas Feld bleibt unverändert.")
+            return None
+        self.vars["TAG_SYNONYME"].delete("1.0", "end")
+        speichere_einstellungen(self.werte(), self.einstellungs_pfad)
+        self.bibliothek_aktualisieren()
+        messagebox.showinfo(TITEL, f"{ft_zahlen.zahl(neu)} Synonym(e) in „Eigene_Synonyme.txt“ übernommen"
+                                   + (f" ({ft_zahlen.zahl(ersetzt)} gleichnamige(r) Eintrag/Einträge dort ersetzt)"
+                                      if ersetzt else "") + ".")
+        return neu
+
     def auto_sicherungen_oeffnen(self):
         ordner = auto_sicherungs_ordner(self.einstellungs_pfad)
         os.makedirs(ordner, exist_ok=True)
         oeffne(ordner)
 
     def beim_schliessen(self):
+        # Schritt 88: offenes Fenster „Gesichter“ mit bestätigten, noch nicht geschriebenen Namen - erst fragen
+        f = getattr(self, "gesichter_fenster", None)
+        if f and f.fenster.winfo_exists() and not self.lauf.laeuft():
+            wahl = f.offene_namen_fragen("Programm")
+            if wahl is None:
+                return
+            if wahl == "schreiben":
+                if f.schreiben(bestaetigt=True, danach_schliessen=True):
+                    self.schliessen_nach_ende = True           # schließt nach dem Schreiben selbst
+                return
         if self.lauf.laeuft():
             if messagebox.askyesno(TITEL, "Ein Lauf ist aktiv. Nach dem aktuellen Bild stoppen und schließen?\n"
                                           "(Protokoll und CSV werden gespeichert.)"):
@@ -2666,6 +5025,7 @@ class App:
                 self.stoppen()
             return
         speichere_einstellungen(self.werte(), self.einstellungs_pfad)
+        self.fenster_merken()                            # Schritt 82
         self.root.destroy()
 
 

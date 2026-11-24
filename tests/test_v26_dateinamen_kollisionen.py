@@ -44,7 +44,11 @@ for alt, neu, text in [
         ("Grüße aus Wörthersee", "Grüße_aus_Wörthersee", "Umlaute und ß bleiben"),
         ("Anna & Max, 2020", "Anna_&_Max,_2020", "& und Komma bleiben"),
         ("2020.07.04 Hochzeit", "2020.07.04_Hochzeit", "Punkte im Namen bleiben"),
-        ("(1)", "(1)", "nichts übrig -> alter Name bleibt")]:
+        ("(1)", "(1)", "nichts übrig -> alter Name bleibt"),
+        ("Waller2-DSC_5536 - Kopie", "Waller2-DSC_5536-Kopie", "Schritt 101: ' - ' wird '-'"),
+        ("Astrada - Like An Ocean", "Astrada-Like_An_Ocean", "Schritt 101: Leerzeichen um '-' fallen weg"),
+        ("A -B- C", "A-B-C", "Schritt 101: auch einseitige Leerzeichen am '-'"),
+        ("Bild_-_Kopie", "Bild_-_Kopie", "Schritt 101: schon bereinigtes '_-_' bleibt")]:
     check(f"{text}: '{alt}' -> '{neu}'", db.neuer_basisname(alt)[0] == neu, db.neuer_basisname(alt))
 
 print("2) Was nicht angefasst wird")
@@ -106,6 +110,50 @@ check("Ordner 'a b' bleibt, Datei darin bereinigt", os.path.isfile(os.path.join(
 with stumm():
     db.zurueck(o)
 check("Rückgängig: alle alten Namen und Inhalte zurück", bestand(o) == vorher, bestand(o))
+
+print("8) Schritt 102: Videos in den Ordner 'Videos' verschieben (Unterordner-Struktur bleibt)")
+o = ordner_mit(["Foto 1.jpg", "Film 1.mp4", "Waller2 - JPG/clip (1).avi", "Waller2 - JPG/bild.jpg",
+                "Tief/Unter/x.MOV", "Videos/Waller2 - JPG/clip.avi",       # 'clip.avi' gibt es im Ziel schon
+                "Sub/dvd film.VOB", "Sub/aufnahme.ts"])                      # Schritt 103: .VOB/.ts sind Videos
+vorher = bestand(o)
+db.VIDEOS_VERSCHIEBEN = True
+try:
+    with stumm():
+        db.erstelle_plan(o)
+    _ausgabe = io.StringIO()
+    with contextlib.redirect_stdout(_ausgabe):
+        db.los(o)
+    nachher = bestand(o)
+    # Schritt 104: Abschluss nennt das Verschieben deutlich (Zahl in der Ergebniszeile + Zielordner)
+    check("Ergebniszeile nennt 'davon Videos verschoben: 5' und den Ordner 'Videos'",
+          "| davon Videos verschoben: 5 |" in _ausgabe.getvalue()
+          and "5 Video(s) in den Ordner „Videos“ verschoben" in _ausgabe.getvalue()
+          and os.path.join(o, "Videos") in _ausgabe.getvalue(), _ausgabe.getvalue())
+    check("Videos mit gleicher Unterordner-Struktur unter 'Videos', Namen bereinigt",
+          nachher.get(os.path.join("Videos", "Film_1.mp4")) == "INHALT:Film 1.mp4"
+          and nachher.get(os.path.join("Videos", "Tief", "Unter", "x.MOV")) == "INHALT:Tief/Unter/x.MOV"
+          and nachher.get(os.path.join("Videos", "Sub", "dvd_film.VOB")) == "INHALT:Sub/dvd film.VOB"
+          and nachher.get(os.path.join("Videos", "Sub", "aufnahme.ts")) == "INHALT:Sub/aufnahme.ts", nachher)
+    check("Name im Ziel belegt: hochgezählt, nichts überschrieben",
+          nachher.get(os.path.join("Videos", "Waller2 - JPG", "clip_1.avi")) == "INHALT:Waller2 - JPG/clip (1).avi"
+          and nachher.get(os.path.join("Videos", "Waller2 - JPG", "clip.avi")) == "INHALT:Videos/Waller2 - JPG/clip.avi",
+          nachher)
+    check("Fotos bleiben an ihrem Ort (nur Name bereinigt)", "Foto_1.jpg" in nachher
+          and os.path.join("Waller2 - JPG", "bild.jpg") in nachher and len(nachher) == len(vorher), nachher)
+    _ausgabe = io.StringIO()
+    with contextlib.redirect_stdout(_ausgabe):
+        db.zurueck(o)
+    check("Rückgängig: Videos zurück an den alten Ort, alle Inhalte wie vorher", bestand(o) == vorher, bestand(o))
+    check("Rückgängig nennt die zurückgeholten Videos", "davon 5 Video(s) aus „Videos“" in _ausgabe.getvalue(),
+          _ausgabe.getvalue())
+    check("Rückgängig: leer gewordene Videos-Unterordner entfernt, vorhandene bleiben",
+          not os.path.exists(os.path.join(o, "Videos", "Tief"))
+          and os.path.isdir(os.path.join(o, "Videos", "Waller2 - JPG")))
+    db.VIDEOS_VERSCHIEBEN = False
+    p, _, _ = plan(o)
+    check("Häkchen aus: Videos bleiben im Ordner (nur Name bereinigt)", p.get("Film 1.mp4") == "Film_1.mp4", p)
+finally:
+    db.VIDEOS_VERSCHIEBEN = False
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

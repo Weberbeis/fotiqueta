@@ -1,0 +1,543 @@
+=====================
+Foto-Tagger V26.11.24
+=====================
+
+Release-Notes – alle Freigaben seit der ersten Freigabe V26.11.20
+
+
+Über diese Version
+==================
+
+V26.11.24 (freigegeben am 24.11.2026) bringt die Gesichtserkennung: Der Foto-Tagger lernt aus den
+Namen, die Sie in digiKam vergeben haben, findet dieselben Personen in neuen Fotos wieder und
+schreibt Gesichtsrahmen und Personen-Tags so, wie digiKam sie liest – alles lokal, mit dem ganzen
+Foto im Blick und mit Sicherung. Dazu kommen das Fenster „Problemfotos“, Ordner-Angaben (feste Tags
+und bekannter Ort für einen Ordner und seine Unterordner), deutlich bessere Schlagwörter
+(Rechtschreibprüfung, Grundformen, viel größere eingebaute Bibliotheken) und ein Programmsymbol.
+Einstellungen, Bibliotheken, KI-Protokolle, Berichte und Sicherungen früherer Versionen werden
+unverändert weiterverwendet.
+
+Die Versionsnummer ist das Freigabedatum im Format JJ.MM.TT – spätere Versionen sind dadurch sofort
+zeitlich einzuordnen und sortieren sich richtig.
+
+  | Was der Foto-Tagger macht: Ein lokales KI-Modell (LM Studio) sieht sich jedes Foto an und
+  | schlägt Stichwörter und eine kurze deutsche Beschreibung vor. Der Foto-Tagger bereinigt diese
+  | Vorschläge, ergänzt den Aufnahmeort aus GPS-Daten und schreibt alles mit ExifTool in XMP und
+  | IPTC – sichtbar in digiKam und vielen Bildprogrammen. Alles läuft lokal; einzige Ausnahme ist
+  | die Ortsauflösung über OpenStreetMap (abschaltbar).
+
+
+Neu in V26.11.24 (gegenüber V26.11.23)
+======================================
+
+Das Wichtigste in Kürze
+-----------------------
+
+- Gesichtserkennung: neuer Reiter und Fenster „Gesichter“ – Namen lernen aus digiKam, Gesichter
+  suchen (auch gleich beim Taggen), Vorschläge bestätigen, ändern, später oder ignorieren, dann „In
+  Fotos schreiben“.
+- Fenster „Problemfotos“: alle gemeldeten Fotos aller Läufe an einem Ort – mit Vorschau, Öffnen, Im
+  Explorer zeigen, Neu taggen, Abhaken und Papierkorb.
+- Ordner-Angaben: feste Tags (z. B. „Wels“) und der Aufnahmeort für Fotos ohne GPS – je Ordner
+  gemerkt, gilt auch für die Unterordner und hilft der KI („Wels“ statt „Karpfen“).
+- Bessere Schlagwörter: Rechtschreibprüfung neuer Tags, Grundformen statt gebeugter Formen,
+  Verwandtschaft („Mutter“) nie als Tag, Anlass aus dem Ordnernamen für jedes Foto, eigene Synonyme
+  auf Wunsch auch für vorhandene Tags; rund dreimal so viele eingebaute Synonyme, Marken und
+  Füllwörter.
+- Ordner bereinigen: Videos auf Wunsch in einen Ordner „Videos“, mehr Videoformate, klare Knöpfe.
+- Programmsymbol und Desktop-Verknüpfung (Rückfrage beim ersten Start).
+- Klarere Anzeigen: jede Zeile sagt, ob ein Foto kein GPS hat oder die Ortsauflösung aus ist; die
+  Ausgabe zeigt immer, was gerade läuft; Restzeiten eher zu hoch geschätzt statt steigend.
+
+Gesichtserkennung
+-----------------
+
+- Grundlage: Zwei frei lizenzierte Modelle im Ordner modelle (YuNet zum Finden, MIT-Lizenz; SFace
+  für den „Fingerabdruck“ eines Gesichts, Apache-2.0-Lizenz), gerechnet mit onnxruntime auf dem
+  Prozessor (etwa 0,3 s je Foto, keine Grafikkarte nötig).
+- Namen lernen: Liest alle in digiKam benannten Gesichter der Foto-Bibliothek (oberster Fotoordner)
+  und merkt sich, wie Ihre Personen aussehen. Beim ersten Mal einige Minuten Einlesen plus etwa 0,3
+  s je Foto mit Gesicht, danach nur neue oder geänderte Fotos. Stoppbar, auch während des Einlesens.
+- Gesichter suchen: Im Bilderordner auf Knopfdruck oder gleich nach dem Taggen (Häkchen, nur im
+  normalen Durchlauf). Schon untersuchte, unveränderte Fotos werden übersprungen.
+- Fenster „Gesichter“: Gruppen nach Vorschlag („sicher“ / „bitte prüfen“), unbekannte Gesichter
+  derselben Person gruppiert, das ganze Foto mit allen Namen daneben. Bestätigen, Anderer Name,
+  Neuer Name, Später, Ignorieren, Kein Gesicht; mehrere markieren (Rahmen aufziehen, Strg+A),
+  Rückgängig. Nach jeder Entscheidung werden die Vorschläge neu berechnet – ein neu benannter Mensch
+  wird in den übrigen Fotos sofort vorgeschlagen.
+- Schreiben: „In Fotos schreiben“ schreibt Gesichtsbereich (MWG und Microsoft) und Personen-Tags so,
+  wie digiKam sie liest – immer mit Sicherung (rückgängig im Reiter „Sicherungen“), auch vorhandene
+  digiKam-Namen lassen sich korrigieren. In digiKam danach „Metadaten aus Dateien neu einlesen“.
+- Datenschutz: Alles lokal. Die Fingerabdrücke sind biometrische Daten und liegen nur in
+  %APPDATA%\Foto_tagger\Gesichter; „Lernsammlung und Gesichter-Daten löschen“ entfernt sie.
+
+Problemfotos
+------------
+
+- Fenster „Problemfotos“: Knopf in der Startleiste und in der Zusammenfassung. Fotos nach Grund
+  gruppiert (zu dunkel, unscharf, KI-Fehler …) mit Vorschau, Beschreibung und Tags. Öffnen, Im
+  Explorer zeigen, Neu taggen (nur die markierten, auch wenn schon getaggt), Als geprüft abhaken
+  (wird nicht mehr gemeldet), In den Papierkorb.
+- Dauerhaft: Die Befunde stehen in _Foto_tagger_Problemfotos.json im Bilderordner und bleiben über
+  alle Läufe erhalten.
+
+Schlagwörter und Bibliotheken
+-----------------------------
+
+- Rechtschreibung: Neue KI-Tags werden mit dem Windows-Wörterbuch geprüft; Tippfehler korrigiert
+  („Waler“ → „Waller“), unbekannte Wörter auf Wunsch weggelassen. Eigene Liste
+  Bekannte_Woerter_Deutsch.txt für Namen, Fachwörter und Mundart.
+- Grundformen: Keine Angleichung an gebeugte Formen („Priestern“), ein kleines Verb im Bestand
+  („fischen“) gilt nicht als Mehrzahl von „Fisch“.
+- Unerwünscht: Verwandtschaft („Mutter“, „Bruder“ – die KI rät sie nur) und „Anlass“ nie als Tag;
+  unerwünschte Wörter auf Wunsch auch aus vorhandenen Tags entfernen. Abgeschaltete Einträge bleiben
+  bei Updates aus.
+- Anlass aus dem Ordner: Ein Anlass im Ordnernamen („Firmung“, „Hochzeit“) wird Tag für jedes Foto
+  des Ordners.
+- Kopierte Ordner: Fotos mit Foto-Tagger-Marker, aber ohne Protokoll (z. B. Kopien) – frühere
+  KI-Inhalte werden als solche erkannt und ersetzt.
+- Eigene Synonyme: Eigene Bibliothek Eigene_Synonyme.txt (gilt genau so geschrieben, mit Vorrang),
+  Knopf „In Bibliothek übernehmen“. Neu: „Eigene Synonyme auch auf vorhandene Tags anwenden“ – z. B.
+  macht „waller = Waller“ aus einem alten „waller“ ein „Waller“, auch in der digiKam-Hierarchie (nie
+  bei Personen).
+- Eingebaute Bibliotheken: Rund 290 weitere Synonyme (englische Wörter, Mehrzahlformen), 56 Marken
+  und 32 Füllwörter („Nahaufnahme“, „idyllisch“); „berger/bergen = Berg“ entfernt. Bestehende
+  Bibliotheken bekommen nur, was ihnen fehlt.
+
+Ordner-Angaben (feste Tags und Ort)
+-----------------------------------
+
+- Wo: Reiter „Fotos taggen“, Rahmen „Angaben zu Ordnern/Unterordnern (feste Tags & Ort)“, Knopf
+  „Ordner-Angaben …“.
+- Was: Für einen Ordner feste Tags und Ort/Bundesland/Land festlegen. Gilt für den Ordner und seine
+  Unterordner, auch bei späteren Läufen; ein Unterordner kann eigene Angaben haben. Gespeichert als
+  _Foto_tagger_Ordner.json im Ordner.
+- Wirkung: Feste Tags kommen in jedes Foto (als eigene Tags). Der Ort gilt nur für Fotos ohne GPS.
+  Beides geht als Hinweis an die KI. Nimmt man einen festen Tag wieder heraus, entfernt ihn der
+  nächste Lauf aus den Fotos (nur diesen).
+
+Ordner bereinigen
+-----------------
+
+- Videos: Häkchen „Videos in den Ordner „Videos“ verschieben“ (Unterordner-Struktur bleibt,
+  rückgängig möglich), deutlich gemeldet; weitere Formate (.vob, .ts, .flv, .webm, .divx, .mod,
+  .asf, .ogv).
+- Namen: „X - Kopie“ wird „X-Kopie“ statt „X_-_Kopie“.
+- Knöpfe: „Plan erstellen“, „Plan öffnen“, „Plan ausführen“, „Letzte Umbenennung rückgängig“ – in
+  Ablauf-Reihenfolge, ohne Nummern.
+- Tipp: Beim ersten Start und vor dem Taggen eines neuen Ordners mit unsauberen Dateinamen ein Tipp
+  „Ordner bereinigen“ mit Knopf. Warnung, wenn Fotos schon Gesichter-Daten haben.
+
+Oberfläche und Anzeigen
+-----------------------
+
+- Reiter: Neue Reihenfolge: Fotos taggen, Gesichter, Metadaten schreiben, Schlagwörter,
+  KI-Einstellungen, Sicherungen, Ordner bereinigen. Reiter mit Rollbalken, wenn sie nicht ins
+  Fenster passen.
+- Ortsdaten: Jede Zeile der Ausgabe endet mit „Ort: …“, „Foto ohne GPS“, „Ortsauflösung aus“ oder
+  „Ort: keine Antwort von OpenStreetMap“ – eindeutig, ob dem Foto die Koordinaten fehlen oder die
+  Ortsauflösung abgeschaltet ist; Zeile am Laufende und CSV-Spalte Ortsdaten_Status.
+- Ausgabe: Während eines Laufs zeigt jeder Reiter die laufende Ausgabe; eigene Ausgaben für
+  „Gesichter“, „Ordner bereinigen“ und „Sicherungen“.
+- Restzeit: Bei Gesichter lernen/suchen eher zu hoch geschätzt und dann nur sinkend; „gleich fertig“
+  statt „0 min“.
+- Start-Rückfrage: Nennt auch Gesichtersuche und Ordner-Angaben.
+- Fenster: Startet ganz sichtbar, merkt Größe, Lage und Reiter. Eigenes Programmsymbol;
+  Desktop-Verknüpfung beim ersten Start (auch über „Einstellungen ▾“).
+
+Sicherheit und Robustheit
+-------------------------
+
+- Gesichter schreiben: Immer mit Sicherung – auch wenn im Reiter „Fotos taggen“ Vergleich oder
+  Analyse gewählt ist; Sicherung bleibt nach Schreibfehlern; halbe ExifTool-Zwischendateien werden
+  aufgeräumt; Stoppen wirkt vor dem nächsten Foto.
+- Hierarchie: TagsList und Lightroom-Hierarchie laufen nicht mehr auseinander, wenn die TagsList nur
+  wegen Unerwünschten, Synonymen oder festen Tags geschrieben wird.
+- EXE-Bau: Robuster unter OneDrive (keine Konfliktordner mehr); der Bau legt ExifTool und die
+  Gesichter-Modelle dazu.
+
+
+Neu in V26.11.23 (gegenüber V26.11.22)
+======================================
+
+Das Wichtigste in Kürze
+-----------------------
+
+- Neue Oberfläche: sechs Reiter nach dem Arbeitsablauf, je Reiter beschriftete Rahmen, feste
+  Statuszeile.
+- Problemfotos erkennen: Versehentliche Aufnahmen werden ohne KI übersprungen, möglicherweise
+  unscharfe gemeldet; am Ende jedes Laufs eine Liste „Bitte ansehen“ mit Grund.
+- Mehr Überblick beim Lauf: Reiter klappen beim Start ein, die Ausgabe hat fast die ganze Höhe;
+  danach eine Zusammenfassung zum Bestätigen.
+- Über Nacht: „Am Ende den Rechner herunterfahren“ mit 2 Minuten Vorwarnung.
+- Berichte zuerst: CSV-Berichte beginnen mit „_“ und stehen im Explorer vor den Fotos.
+- Ordnername als Hinweis: Die KI erfährt, in welchem Ordner das Foto liegt (z. B. „Firmung 2019“)
+  und erkennt so Anlässe und Orte, die man dem Bild allein nicht ansieht.
+
+Schlagwörter
+------------
+
+- Ordnername an die KI: Neues Häkchen im Reiter „Schlagwörter“ (Standard: an). Die Ordner vom
+  Bilderordner bis zum Foto gehen bereinigt mit: Kinder_Firmung_20190518\Messe → „Kinder Firmung
+  2019 / Messe“; allgemeine Namen wie „Bilder“, „DCIM“ oder „100CANON“ entfallen. Anlass: In einem
+  Ordner mit rund 250 Firmungsfotos stand „Firmung“ nur bei 12, dafür oft „Ausflug“, „Freunde“ oder
+  „Schüler“; mit Ordnerhinweis (Gemma 3 12B) bei 111. Vornamen aus Ordnernamen sollen weder Tag noch
+  Beschreibung werden.
+- Absicherung: Nicht jedes Modell hält sich an die Anweisung. Mehrteilige KI-Tags nur aus
+  Ordnerwörtern („Kinder Firmung“) fallen weg, der Anlass allein bleibt; Tippfehler längerer
+  Ordnerwörter („Firmaung“) werden korrigiert. Einen einzelnen Vornamen kann das Programm nicht von
+  einem Anlass unterscheiden – dafür Vornamen unter „Eigene unerwünschte Tags“ eintragen.
+- Hauptkategorien: Höchstens 2 Oberbegriffe je Foto. Schreibt die KI fast nur die Liste ab
+  („Familie, Freunde, Urlaub, Ausflug, Feier, Geburtstag“), fragt der Foto-Tagger einmal ohne die
+  Liste nach konkreten Dingen; die ersten 2 Oberbegriffe bleiben erhalten. Hilft das nicht, steht
+  das Foto unter „Bitte ansehen“. Anlass: Im Modelltest blieben bei 31 von 192 Firmungsfotos nur
+  „Familie, Freunde“ als KI-Tags.
+- Unerwünschte Tags: Gelten jetzt auch für Wörter in mehrteiligen KI-Tags („Kinder Firmung“, wenn
+  „Kinder“ unerwünscht ist); zusammengesetzte Wörter („Kinderzimmer“) bleiben.
+
+Neue Oberfläche
+---------------
+
+- Fotos taggen („Lauf“): „Modus & Umfang“ als Auswahl: Normaler Durchlauf / Vergleichsmodus (+
+  Bezeichnung) / Nur analysieren; Probelauf „nach [3] verarbeiteten Bildern stoppen“; „Welche Bilder
+  überspringen?“; „Ortsdaten (GPS & OpenStreetMap)“.
+- Metadaten schreiben („Schreiben & Sicherung“): Vorhandene Metadaten behandeln, Datei- &
+  Norm-Optionen, Berichte.
+- Schlagwörter („digiKam & Vokabular“): Tag-Anzahl (Mindest-, gewünschte und Höchstzahl in einer
+  Zeile) & Kontext, Vokabular & eigene Listen, digiKam-Integration.
+- KI-Einstellungen („KI & Programme“): Verbindung & Bildvorbereitung, inhaltliche KI-Regeln,
+  Modell-Parameter & Technik.
+- Sicherungen („Sicherungen verwalten“): Oben die Sicherungs-Einstellungen (Originale sichern,
+  Sicherungsordner), darunter die Verwaltung wie bisher.
+- Ordner bereinigen („Dateinamen bereinigen“): Rahmen „Dateinamen bereinigen“ wie bisher, dazu
+  Berichte umbenennen und „Protokollordner öffnen“; neuer Rahmen „Alte Berichte aufräumen“ (siehe
+  unten).
+
+Alle Einstellungen behalten ihre Schlüssel – gespeicherte Einstellungen gelten unverändert weiter.
+
+- Startleiste: Start/Stoppen und Ordner/Bericht/Vergleich öffnen nur unter den vier
+  Einstellungs-Reitern – in „Sicherungen“ und „Ordner bereinigen“ wären sie missverständlich.
+- Statuszeile: Fest über der Ausgabe: Bilder gesamt, Offen, Bereits getaggt (inkl. digiKam), Modell.
+  Am Ende eines schreibenden Laufs wird sie auf den neuen Stand gesetzt.
+- Platz für die Ausgabe: Der Reiterbereich ist so hoch wie der gewählte Reiter, nicht mehr wie der
+  höchste. Die Grenze zur Ausgabe lässt sich mit der Maus verschieben (je Reiter gemerkt). Beim
+  Start eines Laufs klappen die Reiter ein und kommen danach zurück; Knopf „▲ Einstellungen
+  ausblenden / ▼ einblenden“.
+- Start-Rückfrage: Eigener Absatz zur Sicherung. Ist sie aus: rote Warnung „ACHTUNG – SICHERUNG IST
+  AUS!“, gestartet wird nur mit „Auf eigene Gefahr ohne Sicherung starten“, vorausgewählt ist
+  Abbrechen.
+- Zusammenfassung: Nach jedem Lauf: Dauer, Ergebnis, Zahl der Fotos zum Ansehen, ob und wie sich der
+  Lauf rückgängig machen lässt, CSV-Bericht; Knöpfe Bericht öffnen und OK. Bei Fehlern, Abbruch oder
+  ohne Sicherung rot mit Warnsymbol.
+- Herunterfahren: Häkchen „Am Ende den Rechner herunterfahren“, gilt nur für den nächsten Lauf. Nur
+  nach normalem Ende (nicht nach eigenem Stoppen), mit 2 Minuten Vorwarnung und Herunterfahren
+  abbrechen.
+- Einstellungen ▾: Öffnet jetzt auch die Bibliotheken.
+- Texte: Richtige Einzahl/Mehrzahl („1 Lauf“, „3 Läufe“) statt „Lauf/Läufe“.
+- Fortschrittszeile: Zeigt neben der Restzeit die ungefähre Dauer je Bild: „Bild 12 von 26 – ca. 30
+  s je Bild – ca. 7 min verbleibend“ – praktisch beim Vergleich von KI-Modellen.
+- Tausenderpunkt: Große Zahlen in Ausgabe, Statuszeile, Fortschritt und Rückfragen mit Punkt (34.527
+  Bilder). CSV-Berichte bleiben ohne Punkt, damit Tabellenprogramme richtig rechnen.
+
+Problemfotos erkennen
+---------------------
+
+- Fast schwarz, fast weiß, einfarbig: Ohne KI übersprungen („Übersprungen (zu dunkel)“ usw.), Foto
+  bleibt unverändert. Zählt nicht mehr als KI-Fehler – vorher brachen 5 solche Fotos in Folge den
+  Lauf ab.
+- Völlig unscharf (Schärfe unter 20, z. B. Finger vor der Linse): Ohne KI übersprungen.
+- Möglicherweise unscharf (Schärfe unter der Grenze, Standard 180): Wird trotzdem getaggt, aber mit
+  Schärfewert im CSV-Hinweis und unter „Bitte ansehen“ gemeldet. Grenze im Reiter „Fotos taggen“
+  einstellbar.
+- Liste „Bitte ansehen (N)“: Am Ende jedes Laufs alle Fotos mit Fehler, zu wenigen KI-Tags oder
+  einem der Fälle oben – mit Pfad und Grund.
+
+Beide Prüfungen lassen sich abschalten. Erprobt an einem Testordner mit 21 Fotos, davon 8
+Problemfotos: alle 8 gemeldet, kein Fehlalarm (gute Fotos ab Schärfe 313, Problemfotos 5 bis 162).
+
+Berichte und Dateinamen
+-----------------------
+
+- Berichtsnamen: _Tagging_Auswertung_DATUM.csv, _Tagging_Vergleich_DATUM.csv,
+  _Modellvergleich_Uebersicht.csv – stehen bei Sortierung nach Name vor den Fotos. Ältere Berichte
+  ohne „_“ werden weiter gelesen; eine vorhandene alte Vergleichsübersicht wird weitergeführt.
+- Dateinamen bereinigen: Häkchen „Auch CSV-Berichte des Foto-Taggers umbenennen“: ältere Berichte
+  bekommen ein „_“, mit Plan und Rückgängig. Andere CSV-Dateien bleiben unverändert.
+- Protokollordner öffnen: Neuer Knopf: zeigt im Explorer Plan, Konfliktkopien und alle
+  Rückgängig-Protokolle dieses Bilderordners.
+- Alte Berichte aufräumen: Neuer Rahmen im Reiter „Ordner bereinigen“: je Ordner bleibt der neueste
+  Auswertungsbericht, ältere Auswertungen und Vergleichs-CSVs kommen nach Plan und Rückfrage in den
+  Windows-Papierkorb. Vergleichsübersicht, KI-Protokoll und fremde CSV-Dateien bleiben immer; alte
+  Berichte, aus denen frühere KI-Tags rekonstruiert werden, sind geschützt.
+
+KI-Anfrage
+----------
+
+- Beschreibung: Die KI soll nur beschreiben, was zu sehen ist – keine Bemerkungen über Fehlendes
+  („kein Lagerfeuer zu sehen“, wenn „Lagerfeuer“ als eigener Tag für den ganzen Anlass vergeben ist)
+  und keine Angaben zum Foto selbst („Hochformatiges Foto eines …“). Der feste Teil der Anfrage
+  ändert sich dadurch einmal.
+
+Intern
+------
+
+- Module: Foto_tagger_kern.py ist in Bausteine aufgeteilt (ft_einstellungen, ft_exiftool,
+  ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki, neu ft_bildpruefung) – der
+  Kern selbst hat noch rund 750 statt vorher rund 3.500 Zeilen; leichter zu lesen und zu prüfen. Für
+  Nutzer ändert sich nichts.
+- Entwicklungsverlauf: Wird intern geführt; die Release-Notes beginnen bei der ersten Freigabe
+  V26.11.20 und erscheinen als Textdatei.
+- Tests: Neue Prüfungen für Problembild-Erkennung, Oberfläche (Reiter, Startleiste, Trenner,
+  Einklappen), Zusammenfassung, Herunterfahren (ohne echten Befehl), Berichtsnamen und Dateinamen.
+  Kopf der Test-Gesamtdatei ohne feste Versionsnummer.
+
+
+Neu in V26.11.22 (gegenüber V26.11.21)
+======================================
+
+V26.11.22 war eine Wartungsversion (22. November 2026): vier seltene Randfälle beim Zurücknehmen und
+Umbenennen behoben, zwei Korrekturen bei den Schlagwörtern, keine neuen Funktionen.
+
+Behobene Fehler (Datenintegrität)
+---------------------------------
+
+- Journal beim Zurücknehmen gesperrt (z. B. durch OneDrive): Die Sperre wurde übergangen. Beim
+  nächsten Start setzte das liegengebliebene Journal den Stand nach dem Lauf wieder ins KI-Protokoll
+  – obwohl der Lauf als zurückgenommen galt. – Das Journal wird mit zurückgesetzt (3 Versuche).
+  Gelingt das nicht, gibt es eine Fehlermeldung und der Lauf gilt nicht als zurückgenommen; einfach
+  wiederholen.
+- Fotos mit sehr langem Pfad (über 260 Zeichen): Die Sicherung war vorhanden, aber das Foto galt als
+  „nicht mehr an diesem Ort“ und wurde nicht zurückgesetzt. – Werden wie alle anderen erkannt und
+  zurückgesetzt.
+- Lauf zurücknehmen, ein Foto fehlt inzwischen: Der Lauf wurde trotzdem als „zurückgenommen“
+  markiert – damit waren ältere Läufe derselben Fotos zum Zurücknehmen frei. – Nur vollständig
+  zurückgenommene Läufe werden markiert.
+- „Letzte Umbenennung rückgängig“, alter Name inzwischen belegt: Das Foto blieb beim neuen Namen,
+  das KI-Protokoll wurde aber komplett zurückgesetzt: Die Tags zeigten auf die fremde Datei mit dem
+  alten Namen, Einträge späterer Läufe gingen verloren. – Nur die Einträge tatsächlich
+  zurückbenannter Fotos werden umgestellt. Übersprungene Fotos bleiben samt Eintrag beim neuen Namen
+  und können später zurückbenannt werden.
+
+Weitere Änderungen
+------------------
+
+- Allgemeine Begriffe: Lieferte die KI bei einem neuen Lauf einen allgemeineren Begriff als beim
+  letzten Mal (z. B. „Fahrzeug“ statt „Auto“), gingen beide verloren: „Fahrzeug“ wurde wegen des
+  alten „Auto“ weggelassen, „Auto“ als alter KI-Tag entfernt. Jetzt zählen beim Weglassen nur Tags,
+  die im Foto bleiben.
+- Personen ohne Gesichtsrahmen: Wurde eine Person in digiKam ohne markiertes Gesicht zugewiesen (nur
+  „People/Name“), galt ihr Name bisher wie ein Sach-Tag: Das Bild zählte als „bereits getaggt“, und
+  der Name konnte in die Vorlage-Liste für die KI geraten. Jetzt werden solche Personen – wie
+  Gesichter – nie als Schlagwort behandelt, auch in der Lightroom-Hierarchie und bei vielen Personen
+  auf einem Bild.
+- Doppelstart-Schutz: Lässt er sich nicht einrichten (z. B. Temp-Ordner ohne Schreibrecht), bricht
+  ein schreibender Lauf jetzt mit klarer Meldung ab, statt ungeschützt weiterzulaufen. Analysieren
+  und Vergleichsmodus laufen weiter.
+- KI-Tags: Typografische Anführungszeichen am Rand („…“, ‚…‘, «…») werden entfernt – vorher wurde
+  ein solcher Tag ganz verworfen.
+- EXE bauen: requirements-build.txt mit den erprobten Paketversionen; EXE_erstellen.bat installiert
+  genau diese statt jeweils der neuesten – der Bau bleibt reproduzierbar.
+- Tests: Neue Regressionstests für alle oben genannten Fälle (u. a. gesperrtes Journal, Pfad über
+  260 Zeichen, belegter Name beim Rückgängigmachen) und 25 Prüfungen der Namensregeln beim
+  Umbenennen (Groß-/Kleinschreibung, Zählerreihen). Gegen V26.11.21 schlagen die neuen Tests fehl –
+  die Fehler waren also echt.
+- Kleinigkeiten: Dateien der Umbenennungs-Sicherung werden sofort geschlossen; Kopf der
+  Test-Gesamtdatei aktualisiert.
+
+
+Neu in V26.11.21 (gegenüber V26.11.20)
+======================================
+
+Das Wichtigste in Kürze
+-----------------------
+
+- Sicherer schreiben und zurücknehmen: Zeitlimit für ExifTool, Sicherungen bleiben nach
+  Schreibfehlern erhalten, ein Lauf gilt erst als zurückgenommen, wenn auch das KI-Protokoll stimmt.
+- Sicherungen verwalten: „Alle markieren“ auch bei den Läufen (nochmals drücken = Auswahl aufheben),
+  einzelne Einträge per Klick abwählen, beim Wiederherstellen Wahl zwischen ältester und neuester
+  Sicherung.
+- Hilfe direkt im Programm: Links zu Anleitung und Release-Notes, „Nach Updates suchen“ über GitHub.
+- Besser lesbar: Zeilenumbruch in der Ausgabe, Spalten und Fenster passen sich der
+  Windows-Skalierung an.
+
+Sicherheit und Robustheit
+-------------------------
+
+- Rückgängig machen: Lässt sich das KI-Protokoll nicht schreiben (z. B. weil OneDrive es gerade
+  synchronisiert), gibt es bis zu 3 Versuche. Gelingt es nicht, wird das als Fehler gemeldet und der
+  Lauf nicht als „zurückgenommen“ markiert – vorher konnten Fotos und Protokoll dann
+  auseinanderlaufen. Ein zweites Zurücknehmen ist gefahrlos.
+- ExifTool-Zeitlimit: Das Schreiben eines Fotos darf höchstens 120 Sekunden dauern. Danach wird
+  ExifTool samt Unterprozess beendet, das Foto zählt als „Fehler beim Schreiben“ und der Lauf geht
+  weiter – vorher konnte ein hängendes Laufwerk den Lauf unbegrenzt anhalten. Eine halb geschriebene
+  Zwischendatei wird entfernt. Das Einlesen ganzer Ordner hat bewusst kein Limit.
+- Sicherung nach Schreibfehler: Bleibt jetzt erhalten (vorher verworfen). Nach einem abgebrochenen
+  Schreibvorgang ist so immer der Stand vorher wiederherstellbar.
+- KI-Anfrage: Ohne festes Antwortformat wird nur noch wiederholt, wenn LM Studio genau dieses
+  ablehnt. Andere Fehler (falsches Modell, kein Bildverständnis) werden direkt gemeldet.
+
+Bewusst nicht übernommen wurden aus der Prüfung: Prüfsummen für jede Sicherung (würden jeden Lauf
+bremsen; die Größenprüfung erkennt unvollständige Kopien) und eine eigene Bild-Fähigkeitsprüfung der
+Modelle (ein Modell ohne Bildverständnis führt sofort zu „Fehler KI“, nach 5 in Folge bricht der
+Lauf ab).
+
+Oberfläche
+----------
+
+- Kopfbereich: Ohne Überschrift; rechts die Links Anleitung und Release Notes (öffnen das PDF neben
+  dem Programm, sonst die Fassung auf GitHub) und Nach Updates suchen (fragt nur auf Klick bei
+  GitHub nach; übertragen wird nur die Programmkennung).
+- Reiter: „Dateinamen“ heißt jetzt „Dateinamen bereinigen“. Reiterschrift so groß wie die übrige
+  Oberfläche.
+- Fenster: Die Mindestbreite wird aus der tatsächlichen Schrift berechnet – Reiter, Links und Knöpfe
+  bleiben auch bei 125/150 % Windows-Skalierung vollständig sichtbar.
+- Ausgabe: Lange Zeilen werden umgebrochen und eingerückt; kein Querscrollen mehr.
+- Sicherungen verwalten: Spalten „Lauf vom“, „Größe“, „Gesichert in“ und „Status“ breit genug für
+  Datum, Uhrzeit und „zurückgenommen am …“.
+- Alle markieren in beiden Ansichten; sind alle markiert, heißt der Knopf Auswahl aufheben.
+- Ein Klick markiert einen Eintrag oder hebt die Markierung auf – zum Aussortieren nach „Alle
+  markieren“. Umschalt- und Strg-Klick wie gewohnt.
+- Einzelne Fotos mit mehreren markierten Sicherungen: Auswahl Älteste Sicherung (meist das Original)
+  / Neueste Sicherung / Abbrechen statt Abbruch mit Hinweis.
+- Rückfrage beim Zurücknehmen mehrerer Läufe zählt jedes Foto nur einmal, z. B. „6 Foto(s) (9
+  Sicherungen)“.
+
+Sonstiges
+---------
+
+- EXE_erstellen.bat: Am Ende Auswahl S = Foto-Tagger starten, O = Ordner öffnen, N = beenden (nach
+  60 s automatisch); kein Explorer-Fenster und kein „beliebige Taste“ mehr.
+- Anleitung: Reiter „Dateinamen bereinigen“ ausführlich: betroffene Dateitypen, alle Regeln, Umgang
+  mit Sonderzeichen, Duplikate.
+
+
+V26.11.20 – erste Freigabe: das Wichtigste in Kürze
+===================================================
+
+- Sicherungen verwalten: neuer Reiter. Ganze Läufe lassen sich rückgängig machen – Fotos und
+  KI-Protokoll.
+- Bibliotheken: Synonyme, Marken, unerwünschte Tags und die Regeln für die KI liegen als
+  bearbeitbare Textdateien vor – auch als Grundlage für weitere Sprachen.
+- Weniger wechselnde Tags: Temperatur 0 als Standard und „Schon mit diesem KI-Modell getaggte Bilder
+  überspringen“.
+- Richtiges Modell im Protokoll: Vermerkt wird das Modell, das tatsächlich geantwortet hat.
+  Embedding-Modelle sind nicht mehr wählbar.
+- Bessere Tags: keine allgemeinen Begriffe neben genaueren, Einzahl/Mehrzahl und Schreibweise
+  passend zu den eigenen Tags.
+- Einstellungen sichern und laden, Zurücksetzen nur noch mit automatischer Sicherung.
+
+
+Funktionsumfang auf einen Blick
+===============================
+
+- KI-Verschlagwortung: 4–6 treffende Tags und eine kurze Beschreibung pro Foto mit einem lokalen
+  Bildmodell (empfohlen: qwen3-vl-8b-instruct).
+- Zusatzwissen für die KI: Aufnahmezeit und die vorhandenen eigenen Tags gehen mit, damit die KI
+  ergänzt statt widerspricht.
+- Einheitliches Vokabular: Bibliotheken für Synonyme, Marken, Füllwörter und Regeln; Vorlage aus dem
+  Bestand; Angleichung an eigene Tags.
+- Ortsauflösung: GPS → Ort, Bundesland, Land über OpenStreetMap (abschaltbar).
+- Sicheres Neutaggen: Nur frühere KI-Tags werden ersetzt; eigene Tags, Personen und Beschreibungen
+  bleiben. „Gleiches Modell überspringen“.
+- Sicherung und Rückgängig: Sicherung je Lauf, ganze Läufe oder einzelne Fotos zurücksetzen – im
+  Programm.
+- digiKam & Lightroom: Tags unter „KI-Tags/…“ in der digiKam-TagsList, Lightroom-Hierarchie wird
+  mitgepflegt.
+- Probelauf & Vergleichsmodus: Wenige Bilder testen; Modelle oder Einstellungen nebeneinander
+  vergleichen, ohne Fotos zu verändern.
+- Gesichtserkennung: Lernt aus den digiKam-Namen, schlägt Namen in neuen Fotos vor, schreibt
+  Gesichtsrahmen und Personen-Tags wie digiKam – lokal, mit Sicherung.
+- Ordner-Angaben: Feste Tags und bekannter Ort je Ordner (samt Unterordnern), auch als Hinweis an
+  die KI.
+- Problemfotos: Fast schwarze, weiße, einfarbige und völlig unscharfe Fotos ohne KI überspringen,
+  möglicherweise unscharfe melden; Fenster „Problemfotos“ mit Vorschau, Neu taggen, Abhaken und
+  Papierkorb.
+- Bericht: CSV-Auswertung jedes Laufs, Vergleichsübersicht über mehrere Läufe, Zusammenfassung zum
+  Bestätigen.
+- Ordner bereinigen: „(1)“ und Leerzeichen aus Bild- und Videonamen entfernen, ältere Berichte mit
+  „_“ versehen – mit Plan und Rückgängig; alte CSV-Berichte in den Papierkorb.
+- Oberfläche & EXE: Windows-Oberfläche mit sieben Reitern nach Arbeitsablauf, Statuszeile,
+  Fortschritt und Restzeit, Ausgabe beim Lauf in voller Höhe, Herunterfahren am Laufende;
+  eigenständige EXE mit ExifTool, Gesichter-Modellen und eigenem Programmsymbol.
+- Hilfe & Updates: Anleitung und Release-Notes direkt aus dem Programm; „Nach Updates suchen“ über
+  GitHub (nur auf Klick).
+
+
+Versionen im Überblick
+======================
+
+- V26.11.20: Finale Version – Sicherungen verwalten, Bibliotheken samt KI-Regeln, Temperatur 0 und
+  „gleiches Modell überspringen“, antwortendes Modell im Protokoll, Angleichung von Einzahl/Mehrzahl
+  und Schreibweise, Einstellungen sichern, neue Anleitung.
+- V26.11.21: Sicherheit & Bedienung – Zeitlimit für ExifTool, Sicherung bleibt nach Schreibfehlern,
+  konsistentes Zurücknehmen; Links zu Doku und Update-Prüfung, „Dateinamen bereinigen“, Markieren
+  per Klick, älteste/neueste Sicherung wählen, Zeilenumbruch, Anpassung an die Windows-Skalierung.
+- V26.11.22: Wartung – Vier Randfälle der Datenintegrität behoben (Journal beim Zurücknehmen,
+  Langpfade, fehlendes Foto, Rückgängig beim Umbenennen), Personen ohne Gesichtsrahmen nie als
+  Schlagwort, kein Tag-Verlust beim Weglassen allgemeiner Begriffe, Doppelstart-Schutz
+  verpflichtend, feste Paketversionen für den Bau.
+- V26.11.23: Oberfläche & Problemfotos – Reiter nach Arbeitsablauf, Statuszeile, Trenner und
+  Einklappen beim Lauf, Zusammenfassung, Herunterfahren am Laufende; Problemfotos ohne KI
+  überspringen, Unschärfe melden, Liste „Bitte ansehen“; Ordnername als Hinweis an die KI, höchstens
+  2 Hauptkategorien mit Nachfrage; Berichte mit „_“ vorne, alte Berichte aufräumen; Tausenderpunkt;
+  Kern in Module aufgeteilt.
+- V26.11.24: Gesichter & Schlagwörter – Gesichtserkennung mit Lernen aus digiKam, Fenster
+  „Gesichter“ und Schreiben wie digiKam; Fenster „Problemfotos“; Ordner-Angaben (feste Tags und Ort
+  je Ordner); Rechtschreibprüfung, Grundformen, eigene Synonyme auch für vorhandene Tags, größere
+  Bibliotheken; Videos verschieben; Programmsymbol und Desktop-Verknüpfung; eindeutige Ortsanzeige
+  je Foto.
+
+
+Qualitätssicherung
+==================
+
+23 Testdateien mit 1.271 Einzelprüfungen (1.268 bestanden, dazu die 3 bekannten Fehlschläge unten).
+Sie laufen ohne LM Studio, isoliert mit eigenem TEMP- und APPDATA-Ordner, und verändern keine echten
+Fotos. Der Integrationstest schreibt mit dem echten ExifTool in eigene Testbilder (JPEG, PNG, WebP).
+Alle Tests stehen auch in einer Datei (Foto_tagger_Tests_komplett.py).
+
+    python tests\alle_tests.py
+
+Ergebnis der Freigabe V26.11.24: 1.268 bestanden (V26.11.23: 925). Neu sind die Prüfungen der
+Gesichtserkennung (Rahmen-Umrechnung, Vorschläge, Gruppen, Schreiben wie digiKam mit echtem
+ExifTool, Sicherung, Fenster), des Fensters „Problemfotos“, der Schlagwort-Prüfungen und
+Rechtschreibung, der Ordner-Angaben, der Synonyme für vorhandene Tags, der Ortsanzeige, der Restzeit
+und des Stoppens. Drei Prüfungen des Start-Dialogs für den Betrieb ohne Oberfläche (Eingabe im
+Terminal) schlagen fehl – bekannt und ohne Folgen. Oberfläche und EXE sind nicht betroffen.
+
+
+Lizenz und Weitergabe
+=====================
+
+- Der Foto-Tagger steht unter der MIT-Lizenz (LICENSE) – frei nutzbar, veränderbar und weitergebbar,
+  ohne Gewährleistung.
+- Die Lizenzen aller mitgelieferten Fremdbausteine stehen in THIRD_PARTY_LICENSES.txt. Die beiden
+  Gesichter-Modelle im Ordner modelle bringen ihre Lizenztexte mit (YuNet: MIT, SFace: Apache 2.0).
+- Gegenüber OpenStreetMap meldet sich der Foto-Tagger mit einer eindeutigen Programmkennung
+  („Foto-Tagger/<Version>“, z. B. „Foto-Tagger/26.11.24“) und hält höchstens eine Anfrage pro
+  Sekunde ein. Ortsdaten © OpenStreetMap-Mitwirkende.
+- Im Reiter „Sicherungen“ ist „Nur Fotos aus dem gewählten Bilderordner“ beim Start abgewählt – es
+  werden zunächst alle Sicherungen gezeigt.
+
+
+Bekannte Einschränkungen
+========================
+
+- Die KI kann sich irren und liefert auch bei Temperatur 0 nicht immer dieselben Tags. Probelauf,
+  Vergleichsmodus und CSV-Bericht helfen beim Prüfen.
+- Die Unschärfe-Grenze hängt von Kamera und Motiv ab; gewollte Unschärfe (Nebel, Nacht, Hintergrund)
+  kann als „möglicherweise unscharf“ gemeldet werden. Solche Fotos werden trotzdem getaggt.
+- Einzahl/Mehrzahl wird nur an Tags angeglichen, die vor dem Lauf schon da waren – im selben Lauf
+  neu entstandene Formen (z. B. „Figur“ und „Figuren“) noch nicht untereinander.
+- Dateien mit falscher Endung (z. B. eine PNG-Datei als .jpg) kann ExifTool nicht beschreiben.
+- Eigene Tags werden nur umgeschrieben, wenn Sie es einschalten (eigene Synonyme auch für vorhandene
+  Tags, unerwünschte Wörter auch aus vorhandenen Tags) – sonst uneinheitliche Schreibweisen am
+  besten in digiKam vereinheitlichen.
+- Gesichtserkennung: Babys und Kleinkinder werden leicht verwechselt; gedrehte oder sehr kleine
+  Gesichter (unter 80 Pixel Breite) und unscharfe werden ausgeblendet (einstellbar). Vorschläge
+  immer kurz prüfen.
+- Die KI-Beschreibung kann kleine Grammatikfehler enthalten („an einem Waage“) – die Tags sind davon
+  nicht betroffen.
+- digiKam zeigt neue Tags und Gesichter erst nach „Metadaten aus Dateien neu einlesen“.
+- Die Ortsauflösung sendet GPS-Koordinaten an OpenStreetMap. Wer das nicht möchte, schaltet sie ab.
+- Unterstützte Formate: JPG, PNG und WebP (WebP ohne IPTC).

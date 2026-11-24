@@ -8,6 +8,7 @@ import re
 import json
 import tempfile
 import subprocess
+import time
 from datetime import datetime
 import ft_einstellungen as E
 import ft_sicherung
@@ -20,6 +21,10 @@ import ft_zahlen
 # ----------------------------------------------------------------------------
 class ExifToolZeitueberschreitung(RuntimeError):
     """ExifTool hat innerhalb des Zeitlimits nicht geantwortet und wurde beendet."""
+
+
+class ExifToolAbgebrochen(RuntimeError):
+    """Schritt 111: Der Nutzer hat gestoppt - ExifTool wurde beendet (z. B. beim Einlesen einer ganzen Bibliothek)."""
 
 
 def _beende_prozessbaum(proc):
@@ -38,10 +43,12 @@ def _beende_prozessbaum(proc):
         pass
 
 
-def run_exiftool(args, timeout=None):
+def run_exiftool(args, timeout=None, abbruch=None):
     """Startet ExifTool über eine UTF-8-Argumentdatei (sicher bei Umlauten in Pfaden und Tags).
     timeout: Sekunden (None = unbegrenzt, z. B. für das Einlesen ganzer Ordner). Bei Überschreitung wird ExifTool
-    beendet und ExifToolZeitueberschreitung geworfen."""
+    beendet und ExifToolZeitueberschreitung geworfen.
+    abbruch (Schritt 111): Funktion, die alle 0,5 s gefragt wird; liefert sie True, wird ExifTool beendet und
+    ExifToolAbgebrochen geworfen (Stoppen beim Einlesen der digiKam-Namen dauerte sonst bis zu 5 min)."""
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".args", delete=False) as tmp:
         tmp.write("\n".join(args))
         tmp_pfad = tmp.name
@@ -52,18 +59,38 @@ def run_exiftool(args, timeout=None):
             stdin=subprocess.DEVNULL,                                   # nötig, wenn ohne Konsole gestartet (EXE)
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),   # Windows: kein schwarzes Fenster je Aufruf
         )
-        try:
-            stdout, stderr = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
+        def beenden():
             _beende_prozessbaum(proc)
             try:
                 proc.communicate(timeout=30)
             except (subprocess.TimeoutExpired, OSError, ValueError):
                 pass
-            raise ExifToolZeitueberschreitung(f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
+        if abbruch is None:
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                beenden()
+                raise ExifToolZeitueberschreitung(f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
+        else:                                    # Schritt 111: in kurzen Abständen nach dem Stopp-Wunsch fragen
+            ende = None if timeout is None else time.time() + timeout
+            while True:
+                try:
+                    stdout, stderr = proc.communicate(timeout=0.5)
+                    break
+                except subprocess.TimeoutExpired:
+                    if abbruch():
+                        beenden()
+                        raise ExifToolAbgebrochen("ExifTool wurde auf Wunsch beendet")
+                    if ende is not None and time.time() > ende:
+                        beenden()
+                        raise ExifToolZeitueberschreitung(
+                            f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
         return subprocess.CompletedProcess(befehl, proc.returncode, stdout, stderr)
     finally:
-        os.remove(tmp_pfad)
+        try:                                     # Schritt 72: darf die eigentliche Meldung (z. B. Zeitüberschreitung)
+            os.remove(tmp_pfad)                  # nicht verdecken
+        except OSError:
+            pass
 
 
 def lese_alle_metadaten(ordner):
@@ -198,6 +225,11 @@ def schreibe_metadaten(pfad, beschreibung, plan, vorhandene_beschr, ortsdaten, m
                             f"{iptc_wert('Country-PrimaryLocationName', ortsdaten['land'])}")
 
     args.append(pfad)
+    schreibe_mit_exiftool(args, pfad)
+
+
+def schreibe_mit_exiftool(args, pfad):
+    """Schreibaufruf (args enden mit pfad) mit Zeitlimit und Erfolgsprüfung. Auch für Gesichter (Schritt 107)."""
     try:
         res = run_exiftool(args, timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN)
     except ExifToolZeitueberschreitung:

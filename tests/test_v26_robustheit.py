@@ -114,7 +114,11 @@ check("Zeitlimit für das Schreiben gesetzt", isinstance(ft.EXIFTOOL_TIMEOUT_SCH
       and 30 <= ft.EXIFTOOL_TIMEOUT_SCHREIBEN <= 600, ft.EXIFTOOL_TIMEOUT_SCHREIBEN)
 import inspect
 check("Einlesen ganzer Ordner ohne Zeitlimit", "timeout" not in inspect.getsource(ft.lese_alle_metadaten))
-check("Schreiben mit Zeitlimit", "timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN" in inspect.getsource(ft.schreibe_metadaten))
+# Schritt 107: Zeitlimit + Aufräumen stehen in schreibe_mit_exiftool (auch fürs Schreiben der Gesichter-Namen)
+check("Schreiben mit Zeitlimit", "schreibe_mit_exiftool(" in inspect.getsource(ft.schreibe_metadaten)
+      and "timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN" in inspect.getsource(ft.schreibe_mit_exiftool))
+check("Gesichter-Namen mit demselben Schreibweg",
+      "ft_exiftool.schreibe_mit_exiftool(" in inspect.getsource(sys.modules["ft_gesichter"]._schreibe_foto))
 if os.name == "nt":
     # Nachbildung von exiftool.exe: startet einen Unterprozess (wie perl.exe), der die Ausgabe offen hält
     haenger = os.path.join(tmp, "haenger.bat")

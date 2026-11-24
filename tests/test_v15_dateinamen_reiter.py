@@ -18,6 +18,16 @@ paket = os.path.dirname(os.path.abspath(SKRIPT))
 try:
     import tkinter as tk
     root = tk.Tk(); root.withdraw()
+    # Testfenster unsichtbar (durchsichtig) - sie sprangen sonst bei jedem Testlauf auf (Nutzer, 23.11.2026)
+    root.attributes("-alpha", 0.0)
+    _tl_init = tk.Toplevel.__init__
+    def _tl_unsichtbar(self, *a, **k):
+        _tl_init(self, *a, **k)
+        try:
+            self.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+    tk.Toplevel.__init__ = _tl_unsichtbar
 except Exception as e:
     print(f"ÜBERSPRUNGEN: kein Fenster möglich ({e})")
     print("\n0 bestanden, 0 fehlgeschlagen")
@@ -81,6 +91,10 @@ print("1) Reiter vorhanden")
 check("Reiter 'Ordner bereinigen' in der Liste", "Ordner bereinigen" in gui.REITER)
 check("Fünf Knöpfe im Reiter (mit 'Protokollordner öffnen')", len(app.dateinamen_knoepfe) == 5
       and app.dateinamen_knoepfe[-1].cget("text") == "Protokollordner öffnen")
+check("Schritt 105: Reihenfolge Plan erstellen, Plan öffnen, Plan ausführen, Rückgängig (ohne Nummern)",
+      [k.cget("text") for k in app.dateinamen_knoepfe[:4]]
+      == ["Plan erstellen", "Plan öffnen", "Plan ausführen", "Letzte Umbenennung rückgängig"],
+      [k.cget("text") for k in app.dateinamen_knoepfe])
 # Ausgabefenster muss in der Startgröße sichtbar sein (größere Reiter hatten es aus dem Fenster gedrückt)
 fenster.deiconify(); fenster.update_idletasks()
 _ende = time.time() + 1.5
@@ -116,9 +130,23 @@ check("Anderer Ordner ohne Protokolle: gemeinsamer Ordner, kein leerer Unterordn
 app.vars["BILD_ORDNER"].set(ordner)
 
 print("3) Umbenennen (Rückfrage bestätigt)")
+# Schritt 93: zwei umzubenennende Fotos sind schon nach Gesichtern durchsucht, eines mit offener Entscheidung
+_gd = os.path.join(gui.ft_gesichter.daten_ordner(), "ordner_" + gui.ft_gesichter.ordner_kennung(ordner))
+os.makedirs(_gd, exist_ok=True)
+json.dump({"fotos": {os.path.join("2020", "IMG_20200216_124109 (1).jpg"): {"mtime": 0, "ids": [1, 2]},
+                     os.path.join("2020", "urlaub 001.jpg"): {"mtime": 0, "ids": [3]}}},
+          open(os.path.join(_gd, "index.json"), "w", encoding="utf-8"))
+json.dump({"entsch": {"2": {"a": "ignorieren"}}}, open(os.path.join(_gd, "entscheidungen.json"), "w", encoding="utf-8"))
+check("Gesichter-Daten gezählt (auch Groß-/Kleinschreibung)", gui.ft_gesichter.betroffene_fotos(
+    [os.path.join(ordner, "2020", n) for n in ("IMG_20200216_124109 (1).jpg", "Urlaub 001.JPG", "IMG_Y.jpg")]) == (2, 1))
 antworten.clear()
 app.dateinamen_umbenennen(); warte()
 check("Rückfrage mit Anzahl gestellt", any("3 Datei(en)" in a for a in antworten), antworten)
+check("Rückfrage warnt: Gesichter nicht berücksichtigt (2 Fotos, 1 mit offener Entscheidung)",
+      any("ACHTUNG – Gesichter" in a and "2 dieser Fotos" in a and "Bei 1 Foto(s)" in a for a in antworten), antworten)
+import shutil as _sh; _sh.rmtree(_gd)
+check("Ohne Gesichter-Daten kein Zusatz", gui.gesichter_hinweis_umbenennen(
+    ordner, [{"Ordner": os.path.join(ordner, "2020"), "Alt": "IMG_Y.jpg", "Grund": ""}]) == "")
 check("Umbenannt", namen() == sorted(["IMG_20200216_124109.jpg", "Urlaub_001.JPG", "IMG_20251004_175527_2.jpg",
                                        "IMG_20251004_175527_1.jpg", "IMG_Y (# Name clash 2026-01-13 abc #).jpg",
                                        "IMG_Y.jpg", "Rechnung (1).pdf"]), namen())
@@ -174,6 +202,13 @@ open(os.path.join(ordner, "Modellvergleich_Uebersicht.csv"), "w").write("alt")  
 open(os.path.join(ordner, "_Modellvergleich_Uebersicht.csv"), "w").write("neu")      # -> nicht umbenennen
 vorher = sorted(os.listdir(b))
 check("Häkchen im Reiter, Standard an", app.berichte_voranstellen.get() is True)
+check("Schritt 102: Häkchen „Videos verschieben“ vorhanden, Standard aus, wird an db übergeben",
+      app.videos_verschieben.get() is False and (app.videos_verschieben.set(True), app._dateinamen_ordner(),
+                                                 db.VIDEOS_VERSCHIEBEN)[2] is True)
+app.videos_verschieben.set(False); app._dateinamen_ordner()
+_u = gui.plan_umfang([{"Neu": "a.jpg"}, {"Neu": "..\\Videos\\x.avi"}, {"Neu": "..\\Videos\\y.ts"}])
+check("Schritt 104: Planumfang nennt Umbenennen und Verschieben getrennt", "1 Datei(en) werden umbenannt" in _u
+      and "2 Video(s) werden in den Ordner „Videos“ VERSCHOBEN" in _u, _u)
 app.berichte_voranstellen.set(False)
 antworten.clear(); app.dateinamen_umbenennen(); warte()
 check("Häkchen aus: Berichte bleiben", sorted(os.listdir(b)) == vorher and any("Nichts umzubenennen" in a for a in antworten),

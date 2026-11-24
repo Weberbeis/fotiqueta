@@ -7,6 +7,7 @@ import re
 import time
 from geopy.geocoders import Nominatim
 import ft_einstellungen as E
+import ft_zahlen
 
 
 def programm_kennung():
@@ -75,3 +76,45 @@ def ermittle_ortsdaten(lat, lon):
         print(f"[Warnung] Nominatim antwortet bei {geo_fehler_folge} Bildern in Folge nicht - "
               f"Ortsauflösung wird für den Rest dieses Laufs abgeschaltet. Vorhandene Ortstags bleiben erhalten.")
     return None
+
+
+ORT_AUS_ORDNER = "Ort aus Ordner-Angaben"          # Schritt 114: Ortsdaten_Status, wenn der Ort aus der Ordner-Datei kommt
+
+
+def ort_zusatz_anzeige(status, ortsdaten):
+    """Schritt 112: eindeutiger Zusatz für die Ausgabezeile je Foto - der Nutzer muss sehen, ob das FOTO keine
+    Koordinaten hat oder die Ortsauflösung ABGESCHALTET ist (beides sah vorher gleich aus: kein Zusatz)."""
+    if ortsdaten and any(ortsdaten.get(k) for k in ("ort", "bundesland", "land")):
+        text = ", ".join(ortsdaten[k] for k in ("ort", "land") if ortsdaten.get(k)) or ortsdaten.get("bundesland", "")
+        return f" | Ort: {text}" + (" (Ordner-Angaben)" if status == ORT_AUS_ORDNER else "")
+    return {"kein GPS im Foto": " | Foto ohne GPS",
+            "Ortsauflösung aus": " | Ortsauflösung aus",
+            "ohne Ergebnis": " | Ort: keine Antwort von OpenStreetMap",
+            "abgeschaltet nach Fehlern": " | Ortsauflösung nach Fehlern abgeschaltet"}.get(status, "")
+
+
+def zusammenfassung(zeilen):
+    """Schritt 83: Zeile für das Laufende - wie viele bearbeitete Fotos GPS-Koordinaten hatten und wie viele Orte
+    ermittelt wurden. Ohne GPS in den Fotos sah ein Lauf sonst aus, als sei die Ortsauflösung kaputt."""
+    if E.NUR_ANALYSIEREN:
+        return ""
+    bearbeitet = [z for z in zeilen if not str(z.get("Status", "")).startswith(("Übersprungen", "Fehler"))]
+    if not bearbeitet:
+        return ""
+    n = ft_zahlen.zahl
+    mit_gps = [z for z in bearbeitet if z.get("GPS_Koordinaten")]
+    text = f"Ortsdaten: {n(len(mit_gps))} von {n(len(bearbeitet))} bearbeiteten Fotos mit GPS-Koordinaten"
+    aus_ordner = sum(1 for z in bearbeitet if z.get("Ortsdaten_Status") == ORT_AUS_ORDNER)      # Schritt 114
+    ordner_text = f"; {n(aus_ordner)} Foto(s) mit Ort aus den Ordner-Angaben" if aus_ordner else ""
+    aus_text = " Die Ortsauflösung ist außerdem abgeschaltet (Reiter „Fotos taggen“)." \
+        if not E.GPS_ZU_ORT_AUFLOESEN else ""                          # Schritt 112: immer nennen, wenn aus
+    if not mit_gps:
+        return (text + ordner_text + " – ohne GPS in den Fotos kann kein Ort ermittelt werden (z. B. Kamera ohne GPS, "
+                "Bilder aus Messengern)." + aus_text)
+    if not E.GPS_ZU_ORT_AUFLOESEN:
+        return text + ordner_text + " – die Ortsauflösung ist abgeschaltet (Reiter „Fotos taggen“)."
+    orte = sum(1 for z in mit_gps if z.get("Ermittelter_Ort") or z.get("Ermitteltes_Land"))
+    text += f", davon {n(orte)} mit ermitteltem Ort" + ordner_text
+    if geo_abgeschaltet:
+        text += " – die Ortsauflösung wurde nach Fehlern in Folge abgeschaltet (Internetverbindung prüfen)"
+    return text + "."

@@ -239,8 +239,9 @@ r = ft.bereinige_ki_tags(["Flugzeuge", "Smartphone", "Steeringwheel", "Katzendie
 check("Mehrzahl, Dubletten, Englisch, Kunstwörter", r == ["Flugzeug", "Handy", "Lenkrad", "Katze", "Vorfeld", "Metalldetektor"], r)
 r = ft.bereinige_ki_tags(["Telefon", "Handy", "Selbstporträt", "Selfie"], {})
 check("Gleiche Bedeutung fällt zusammen", r == ["Handy", "Selfie"], r)
-r = ft.bereinige_ki_tags(["Palmen"], {"palmen": "Palmen"})
-check("Begriffe aus dem Bestand bleiben (Palmen nicht verändert)", r == ["Palmen"], r)
+# Schritt 122: „palmen = Palme“ ist jetzt ein Synonym (Bibliothek-Synonyme gehen vor) - Beispiel ohne Synonym
+r = ft.bereinige_ki_tags(["Kakteen"], {"kakteen": "Kakteen"})
+check("Begriffe aus dem Bestand bleiben (Kakteen nicht verändert)", r == ["Kakteen"], r)
 
 print("5b) Tageszeit-Prüfung")
 ft.TAGESZEIT_PRUEFEN = True
@@ -415,7 +416,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.23", gui.TITEL == "Foto_tagger V26.11.23")
+    check("Fenstertitel V26.11.24", gui.TITEL == "Foto_tagger V26.11.24")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     class W:

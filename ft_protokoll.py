@@ -117,7 +117,64 @@ def hole_alte_ki(kontext, schluessel, meta=None):
         if ki_pfade:
             subject = ft_tags.vereinige_liste(subject, [p.split("/")[-1].strip() for p in ki_pfade])
             tagslist = list(ki_pfade)
+    if not subject and meta is not None and marker_ohne_protokoll(meta, kontext):
+        # Schritt 70: Kopie eines Ordners - der Foto-Tagger hat das Foto schon bearbeitet (Marker), aber hier gibt es
+        # weder Protokoll noch alte CSV: die vorhandenen Sach-Tags stammen dann (fast sicher) von einer früheren KI.
+        subject = ft_tags.extrahiere_vorhandene_tags(meta, nur_sach_tags=True)
+        klein = {t.lower() for t in subject}
+        tagslist = [p for p in ft_tags.als_liste(meta.get("TagsList")) if p.split("/")[-1].strip().lower() in klein]
     return {"subject": subject, "tagslist": tagslist}
+
+
+def marker_ohne_protokoll(meta, kontext):
+    """Schritt 70: True, wenn das Foto den Foto-Tagger-Marker trägt, der Ordner KEINE Vorgeschichte hat (weder
+    Protokoll noch alte Berichte - typisch für eine Kopie) und MARKER_OHNE_PROTOKOLL_ALS_KI gilt. Fehlt nur die
+    Protokolldatei, die Berichte sind aber da, entscheiden wie bisher die Berichte (eigene Inhalte bleiben geschützt)."""
+    return bool(E.MARKER_OHNE_PROTOKOLL_ALS_KI and kontext.get("ohne_vorgeschichte")
+                and any(E.MARKER in str(x) for x in ft_tags.als_liste(meta.get("HistorySoftwareAgent"))))
+
+
+FESTE_HINWEIS = "Feste Tags aus Ordner-Angaben: "        # Schritt 114/117: so steht es in der CSV-Spalte „Hinweis“
+
+
+def alte_feste(kontext, schluessel):
+    """Schritt 117: feste Tags aus Ordner-Angaben, die ein früherer Lauf in dieses Foto geschrieben hat -
+    (subject, tagslist). Aus dem Protokoll (Felder „feste“/„feste_tl“), sonst aus früheren CSV-Berichten (Läufe vor
+    Schritt 117 haben sie nur dort als Hinweis vermerkt). Unabhängig von „Frühere KI-Tags ersetzen“."""
+    eintrag = kontext["protokoll"].get(schluessel)
+    if isinstance(eintrag, dict) and "feste" in eintrag:
+        return ([str(t) for t in (eintrag.get("feste") or [])], [str(t) for t in (eintrag.get("feste_tl") or [])])
+    return list(kontext.get("alt_feste", {}).get(schluessel, [])), []
+
+
+def rekonstruiere_alte_feste(ordner):
+    """Schritt 117: feste Tags je Foto aus dem CSV-Hinweis „Feste Tags aus Ordner-Angaben: …“ früherer Berichte."""
+    ergebnis = defaultdict(set)
+    for datei in alte_auswertungen(ordner):
+        csv_ordner = os.path.dirname(datei)
+        try:
+            with open(datei, encoding="utf-8-sig", errors="replace", newline="") as f:
+                kopf = f.readline()
+                f.seek(0)
+                trenner = ";" if kopf.count(";") >= kopf.count(",") else ","
+                for z in csv.DictReader(f, delimiter=trenner):
+                    hinweis = z.get("Hinweis") or ""
+                    if FESTE_HINWEIS not in hinweis or (z.get("Status") or "").strip() not in ("Aktualisiert",
+                                                                                              "Unverändert"):
+                        continue
+                    pfad = z.get("Vollstaendiger_Pfad") or (
+                        os.path.join(csv_ordner, z.get("Ordner") or ".", z["Dateiname"]) if z.get("Dateiname") else "")
+                    if not pfad:
+                        continue
+                    try:
+                        schluessel = protokoll_schluessel(pfad)
+                    except ValueError:
+                        continue
+                    teil = hinweis.split(FESTE_HINWEIS, 1)[1].split("; ")[0]
+                    ergebnis[schluessel] |= {t.strip() for t in teil.split(",") if t.strip()}
+        except Exception as e:
+            print(f"   [Hinweis] Alte Auswertung nicht lesbar ({os.path.basename(datei)}): {e}")
+    return {k: sorted(v) for k, v in ergebnis.items()}
 
 
 def endgueltiger_eintrag(vorher_subject, vorher_tagslist, plan, beschreibungen=None, modell=None):
@@ -135,6 +192,11 @@ def endgueltiger_eintrag(vorher_subject, vorher_tagslist, plan, beschreibungen=N
         eintrag["beschreibungen"] = list(dict.fromkeys(b for b in beschreibungen if b))
     if modell:
         eintrag["modell"] = modell                   # für GLEICHES_MODELL_UEBERSPRINGEN
+    # Schritt 117: feste Tags aus Ordner-Angaben merken - fallen sie später aus den Angaben, werden sie entfernt.
+    # Das Feld steht immer da (auch leer), damit ein späterer Lauf weiß: es gibt keine festen Tags mehr.
+    eintrag["feste"] = list(plan.get("feste") or [])
+    if plan.get("feste_tl"):
+        eintrag["feste_tl"] = list(plan["feste_tl"])
     return eintrag
 
 
@@ -300,13 +362,16 @@ def bekannte_ki_beschreibungen(kontext, schluessel):
     return [b for b in bekannt if b]
 
 
-def beschreibung_ersetzbar(vorhandene, neue, kontext, schluessel):
+def beschreibung_ersetzbar(vorhandene, neue, kontext, schluessel, meta=None):
     """True, wenn die vorhandene Beschreibung vom Foto-Tagger stammt (unverändert) und durch eine ANDERE neue
     ersetzt werden soll. Eigene oder in digiKam geänderte Beschreibungen sind nie ersetzbar."""
     if not (E.KI_BESCHREIBUNG_ERSETZEN and vorhandene and neue):
         return False
     if _beschr_norm(vorhandene) == _beschr_norm(neue):
         return False                                   # gleicher Text -> nichts zu tun
+    if meta is not None and schluessel not in kontext["protokoll"] and not bekannte_ki_beschreibungen(kontext, schluessel) \
+            and marker_ohne_protokoll(meta, kontext):
+        return True                                    # Schritt 70: Kopie ohne Protokoll, Foto trägt den Marker
     v = _beschr_norm(vorhandene)
     return any(_beschr_norm(b) == v or ft_exiftool.kuerze_bytes(b, E.IPTC_GRENZEN["Caption-Abstract"]).strip() == vorhandene.strip()
                for b in bekannte_ki_beschreibungen(kontext, schluessel))

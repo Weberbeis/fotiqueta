@@ -28,8 +28,9 @@ ordner = os.path.join(tmp, "Bibliotheken")
 
 print("1) Standard-Bibliotheken anlegen und lesen")
 syn, unerw, info = ft.lade_bibliotheken(ordner)
-check("Vier Dateien angelegt (inkl. KI-Regeln)", sorted(info["dateien"]) == [
-    "KI_Regeln_Deutsch.txt", "Marken.txt", "Synonyme_Deutsch.txt", "Unerwuenschte_Tags_Deutsch.txt"], info)
+check("Sechs Dateien angelegt (inkl. KI-Regeln; Bekannte Wörter Schritt 79, Eigene Synonyme Schritt 80)",
+      sorted(info["dateien"]) == ["Bekannte_Woerter_Deutsch.txt", "Eigene_Synonyme.txt", "KI_Regeln_Deutsch.txt",
+                                  "Marken.txt", "Synonyme_Deutsch.txt", "Unerwuenschte_Tags_Deutsch.txt"], info)
 check("Alle eingebauten Synonyme und Marken enthalten",
       syn == {**ft.EINGEBAUTE_SYNONYME, **ft.EINGEBAUTE_MARKEN}, len(syn))
 check("Alle unerwünschten Wörter enthalten", unerw == set(ft.EINGEBAUTE_UNERWUENSCHTE))
@@ -75,6 +76,34 @@ ft.schalte_bibliothek_eintraege_ab(ordner, {"grasfeld", "outdoor"})
 syn, unerw, _ = ft.lade_bibliotheken(ordner)
 check("Synonym abgeschaltet", "grasfeld" not in syn)
 check("Unerwünschtes Wort abgeschaltet", "outdoor" not in unerw)
+# Schritt 108: beim nächsten Bibliotheks-Update kam das abgeschaltete Wort wieder aktiv dazu
+alt_stand = ft.BIBLIOTHEK_STAND
+ft.BIBLIOTHEK_STAND = alt_stand + 1
+ft.schreibe_standard_bibliotheken(ordner)
+ft.BIBLIOTHEK_STAND = alt_stand
+syn, unerw, _ = ft.lade_bibliotheken(ordner)
+_uz = [z.strip() for z in open(os.path.join(ordner, "Unerwuenschte_Tags_Deutsch.txt"), encoding="utf-8-sig")]
+check("Update: abgeschaltetes unerwünschtes Wort bleibt aus", "outdoor" not in unerw and "outdoor" not in _uz, unerw)
+check("Update: abgeschaltetes Synonym bleibt aus", "grasfeld" not in syn)
+check("Abgeschaltet-Hinweis: Zeile gilt als bekannt",
+      "outdoor" in sys.modules["ft_bibliotheken"]._lies_bibliothek(os.path.join(ordner, "Unerwuenschte_Tags_Deutsch.txt"))[1])
+
+print("5b) Schritt 122: Einträge aus der Nutzer-Bibliothek im Programm")
+_E = sys.modules["ft_einstellungen"]
+check("Bibliothek-Stand mindestens 22", ft.BIBLIOTHEK_STAND >= 22, ft.BIBLIOTHEK_STAND)
+check("„berger/bergen = Berg“ nicht mehr eingebaut", "berger" not in _E.EINGEBAUTE_SYNONYME
+      and "bergen" not in _E.EINGEBAUTE_SYNONYME)
+check("Neue Synonyme: dog -> Hund, backpack -> Rucksack, waller -> Waller, gardine -> Vorhang",
+      _E.EINGEBAUTE_SYNONYME.get("dog") == "Hund" and _E.EINGEBAUTE_SYNONYME.get("backpack") == "Rucksack"
+      and _E.EINGEBAUTE_SYNONYME.get("waller") == "Waller" and _E.EINGEBAUTE_SYNONYME.get("gardine") == "Vorhang")
+check("Neue Marken: Stihl, Škoda, HOMAG", _E.EINGEBAUTE_MARKEN.get("stihl") == "Stihl"
+      and _E.EINGEBAUTE_MARKEN.get("skoda") == "Škoda" and _E.EINGEBAUTE_MARKEN.get("homag") == "HOMAG")
+check("„man“ wird NICHT zur Marke MAN", "man" not in _E.EINGEBAUTE_MARKEN and "man" not in _E.EINGEBAUTE_SYNONYME)
+check("Neue unerwünschte Wörter: nahaufnahme, idyllisch", {"nahaufnahme", "idyllisch"} <= _E.EINGEBAUTE_UNERWUENSCHTE)
+_neu = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+_s, _u, _ = ft.lade_bibliotheken(_neu)
+check("Neuer Nutzer bekommt sie in den Dateien (über 450 Synonyme/Marken)", len(_s) > 450 and "dog" in _s, len(_s))
+ft.lade_bibliotheken(ordner)
 
 print("6) Ohne Bibliotheks-Ordner: eingebaute Listen")
 ft.lade_bibliotheken("")
@@ -89,11 +118,11 @@ faelle = {"Lagerregale": "Lagerregal", "Bäume": "Baum", "Häuser": "Haus", "Bre
 for wort, erwartet in faelle.items():
     check(f"{wort} -> {erwartet}", ft.einzahl_im_bestand(wort) == erwartet, ft.einzahl_im_bestand(wort))
 ft.BESTAND_ANGLEICHEN = True
-ft.BESTAND.update({"kiste": "Kiste", "zaun": "Zaun"})
-check("Testwörter stehen nicht in der Synonymliste", not {"kisten", "zäune"} & set(ft.synonyme()))
-r = ft.bereinige_ki_tags(["Kisten", "Reise", "Zäune"], {})
-check("Beim Bereinigen angewandt", r == ["Kiste", "Reise", "Zaun"], r)
-check("Für den CSV-Hinweis gemerkt", ft.LETZTE_ANGLEICHUNGEN == ["Kisten -> Kiste", "Zäune -> Zaun"],
+ft.BESTAND.update({"kiste": "Kiste", "hecke": "Hecke"})       # Schritt 122: „zäune“ ist jetzt ein Synonym
+check("Testwörter stehen nicht in der Synonymliste", not {"kisten", "hecken"} & set(ft.synonyme()))
+r = ft.bereinige_ki_tags(["Kisten", "Reise", "Hecken"], {})
+check("Beim Bereinigen angewandt", r == ["Kiste", "Reise", "Hecke"], r)
+check("Für den CSV-Hinweis gemerkt", ft.LETZTE_ANGLEICHUNGEN == ["Kisten -> Kiste", "Hecken -> Hecke"],
       ft.LETZTE_ANGLEICHUNGEN)
 ft.BESTAND_ANGLEICHEN = False
 check("Abschaltbar", ft.bereinige_ki_tags(["Kisten"], {}) == ["Kisten"])

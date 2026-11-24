@@ -113,6 +113,16 @@ print("6) Reiter im echten Fenster")
 try:
     import tkinter as tk
     root = tk.Tk(); root.withdraw()
+    # Testfenster unsichtbar (durchsichtig) - sie sprangen sonst bei jedem Testlauf auf (Nutzer, 23.11.2026)
+    root.attributes("-alpha", 0.0)
+    _tl_init = tk.Toplevel.__init__
+    def _tl_unsichtbar(self, *a, **k):
+        _tl_init(self, *a, **k)
+        try:
+            self.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+    tk.Toplevel.__init__ = _tl_unsichtbar
 except Exception as e:
     print(f"   (übersprungen: kein Fenster möglich - {e})")
     root = None
@@ -141,9 +151,10 @@ if root is not None:
                     return
             time.sleep(0.05)
 
-    check("Reiter nach Arbeitsablauf, 'Sicherungen' vor 'Ordner bereinigen' (ganz rechts; Schritt 51)",
-          gui.REITER == ["Fotos taggen", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen", "Sicherungen",
-                         "Ordner bereinigen"], gui.REITER)
+    check("Reiter nach Arbeitsablauf, 'Sicherungen' vor 'Ordner bereinigen' (ganz rechts; Schritt 51, "
+          "'Gesichter' seit Schritt 71, ab Schritt 90 neben 'Fotos taggen')",
+          gui.REITER == ["Fotos taggen", "Gesichter", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen",
+                         "Sicherungen", "Ordner bereinigen"], gui.REITER)
     import tkinter.font as _tf
     _reiter_schrift = _tf.Font(family=gui.REITER_SCHRIFT[0], size=gui.REITER_SCHRIFT[1])
     check("Ausgabe bricht lange Zeilen um, Folgezeilen eingerückt (Schritt 32)",
@@ -177,6 +188,94 @@ if root is not None:
     oben = os.path.join(tmp, "Programm", f"Release_Notes_Foto_tagger_V{ft.VERSION}.pdf"); open(oben, "wb").write(b"%PDF")
     check("Anleitung neben der EXE gefunden", gui.finde_dokument("Anleitung_Foto_tagger") == neben)
     check("Release Notes eine Ebene über der EXE (dist) gefunden", gui.finde_dokument("Release_Notes_Foto_tagger") == oben)
+    # Schritt 77: Hinweise der Doku-Links nennen kein Dateiformat
+    for _t in ("Anleitung", "Release Notes"):
+        _h = app.doku_links[_t].hinweis.text
+        check(f"Hinweis '{_t}' ohne Dateiformat", _h.startswith(f"{_t} öffnen") and "PDF" not in _h
+              and "TXT" not in _h.upper().replace("TEXT", ""), _h)
+    # Schritt 73: Release-Notes als Textdatei haben Vorrang vor einem alten PDF
+    txt = os.path.join(prog, f"Release_Notes_Foto_tagger_V{ft.VERSION}.txt"); open(txt, "w").write("Release-Notes")
+    check("Release Notes als TXT bevorzugt", gui.finde_dokument("Release_Notes_Foto_tagger") == txt)
+    check("Anleitung bleibt PDF (TXT dort nicht gesucht)", not gui.finde_dokument("Anleitung_Foto_tagger").endswith(".txt"))
+    check("GitHub-Ersatz der Release-Notes ist die TXT", gui.dokument_adresse("Release_Notes_Foto_tagger").endswith(".txt"))
+    os.remove(txt)
+    # Schritt 74: Programmsymbol
+    gui.programm_ordner = alt_ordner
+    sp = gui.symbol_pfad()
+    check("Programmsymbol Foto_tagger.ico gefunden", sp is not None and sp.endswith("Foto_tagger.ico"), sp)
+    if sp:
+        from PIL import Image as _Bild
+        with _Bild.open(sp) as _ico:
+            _groessen = set(_ico.info.get("sizes", []))
+        check("Symbol enthält 16 und 256 px", {(16, 16), (32, 32), (256, 256)} <= _groessen, _groessen)
+    check("Hauptfenster hat das Symbol", os.name != "nt" or app.symbol == sp, app.symbol)
+    gui.programm_ordner = lambda: prog
+    check("Ohne Symboldatei: kein Absturz, Standardsymbol", gui.symbol_pfad() is None and gui.setze_symbol(root) is None)
+
+    # Schritt 75: Desktop-Verknüpfung (Desktop und EXE nur im Testordner)
+    if os.name == "nt":
+        V = gui.ft_verknuepfung
+        alt_desktop, alt_exe, alt_frage, alt_info = V.desktop_ordner, gui.programm_exe, gui.messagebox.askyesno, gui.messagebox.showinfo
+        desk = os.path.join(tmp, "Desktop"); os.makedirs(desk)
+        exe = os.path.join(tmp, "Neu", "Foto_tagger.exe"); os.makedirs(os.path.dirname(exe)); open(exe, "wb").close()
+        alt_ort = os.path.join(tmp, "Alt", "Foto_tagger.exe"); os.makedirs(os.path.dirname(alt_ort)); open(alt_ort, "wb").close()
+        lnk = os.path.join(desk, V.NAME)
+        fragen, antwort = [], [True]
+        V.desktop_ordner = lambda: desk
+        gui.messagebox.askyesno = lambda *a, **k: (fragen.append(a[1]), antwort[0])[1]
+        gui.messagebox.showinfo = lambda *a, **k: None
+        try:
+            if os.path.exists(app.verknuepfung_merker()):
+                os.remove(app.verknuepfung_merker())
+            V.schreibe_merker(app.verknuepfung_merker(), bereinigen_gefragt=True)   # Hinweis aus Schritt 91 unten
+            gui.programm_exe = lambda: None
+            app.verknuepfung_beim_start()
+            check("Start aus Python: keine Rückfrage, keine Verknüpfung", not fragen and not os.path.exists(lnk))
+            gui.programm_exe = lambda: exe
+            app.verknuepfung_beim_start()
+            check("Erster Start der EXE: eine Rückfrage, Ja legt die Verknüpfung an",
+                  len(fragen) == 1 and V.gleicher_pfad(V.ziel_von(lnk), exe), (fragen, V.ziel_von(lnk)))
+            app.verknuepfung_beim_start()
+            check("Verknüpfung passt: keine weitere Rückfrage", len(fragen) == 1, fragen)
+            os.remove(lnk)
+            app.verknuepfung_beim_start()
+            check("Selbst gelöscht: nicht erneut fragen", len(fragen) == 1 and not os.path.exists(lnk), fragen)
+            V.lege_an(alt_ort, lnk)
+            app.verknuepfung_beim_start()
+            check("Zeigt auf alten Ort: Umstellen angeboten und umgestellt",
+                  len(fragen) == 2 and "umgestellt" in fragen[-1] and V.gleicher_pfad(V.ziel_von(lnk), exe), fragen)
+            V.lege_an(alt_ort, lnk); antwort[0] = False
+            gui.programm_exe = lambda: os.path.join(tmp, "Neu2", "Foto_tagger.exe")
+            app.verknuepfung_beim_start(); app.verknuepfung_beim_start()
+            check("Umstellen abgelehnt: für diese EXE nur einmal gefragt",
+                  len(fragen) == 3 and V.gleicher_pfad(V.ziel_von(lnk), alt_ort), fragen)
+            gui.programm_exe = lambda: exe
+            check("Menüpunkt legt die Verknüpfung an", app.verknuepfung_anlegen() == lnk
+                  and V.gleicher_pfad(V.ziel_von(lnk), exe))
+            gui.programm_exe = lambda: None
+            check("Menüpunkt beim Start aus Python: nur Hinweis", app.verknuepfung_anlegen() is None)
+            check("Desktop des Benutzers wird gefunden", alt_desktop() and os.path.isdir(alt_desktop()), alt_desktop())
+            # Schritt 91: einmaliger Hinweis „Dateinamen vorher bereinigen?“ nach der Installation
+            V.schreibe_merker(app.verknuepfung_merker(), bereinigen_gefragt=False)
+            fragen.clear(); antwort[0] = True
+            check("Start aus Python: kein Bereinigen-Hinweis", app.bereinigen_hinweis() is False and not fragen)
+            gui.programm_exe = lambda: exe
+            check("Erster Start der EXE: Hinweis, Ja wechselt zum Reiter „Ordner bereinigen“",
+                  app.bereinigen_hinweis() is True and len(fragen) == 1 and "Dateinamen" in fragen[0]
+                  and app._reiter_name() == "Ordner bereinigen", (fragen, app._reiter_name()))
+            check("Danach nie wieder gefragt", app.bereinigen_hinweis() is False and len(fragen) == 1)
+            # Schritt 94: nach der Installation kommt der Bereinigen-Tipp ALS ERSTES, dann die Verknüpfungsfrage
+            os.remove(app.verknuepfung_merker())
+            if os.path.exists(lnk):
+                os.remove(lnk)
+            fragen.clear(); antwort[0] = False
+            app.verknuepfung_beim_start()
+            check("Erster Start: zuerst Bereinigen-Tipp, danach Verknüpfungsfrage",
+                  len(fragen) == 2 and "Dateinamen" in fragen[0] and "Verknüpfung" in fragen[1], fragen)
+            app.reiter.select(0)
+        finally:
+            V.desktop_ordner, gui.programm_exe = alt_desktop, alt_exe
+            gui.messagebox.askyesno, gui.messagebox.showinfo = alt_frage, alt_info
     app.doku_links["Anleitung"].aktion(None)
     check("Klick auf 'Anleitung' öffnet das PDF", geoeffnet[-1:] == [("datei", neben)], geoeffnet)
     os.remove(neben); geoeffnet.clear()
@@ -304,7 +403,7 @@ if root is not None:
     app.alle_markieren_umschalten(app.lauf_baum)
     check("Nur teilweise markiert: Druck markiert alle", set(app.lauf_baum.selection()) == set(app.lauf_baum.get_children()))
     # Einzelne abwählen per Klick (Schritt 36): Klick auf eine Zeile schaltet nur diese um
-    app.backup_seite.master.select(app.backup_seite)
+    app.reiter.select(gui.REITER.index("Sicherungen"))     # Schritt 78: Seite liegt in einer RollSeite
     fenster.deiconify(); fenster.update(); time.sleep(0.2); fenster.update()
     erste = app.lauf_baum.get_children()[0]
     bbox = app.lauf_baum.bbox(erste)

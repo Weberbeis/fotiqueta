@@ -19,6 +19,16 @@ paket = os.path.dirname(os.path.abspath(SKRIPT))
 try:
     import tkinter as tk
     root = tk.Tk(); root.withdraw()
+    # Testfenster unsichtbar (durchsichtig) - sie sprangen sonst bei jedem Testlauf auf (Nutzer, 23.11.2026)
+    root.attributes("-alpha", 0.0)
+    _tl_init = tk.Toplevel.__init__
+    def _tl_unsichtbar(self, *a, **k):
+        _tl_init(self, *a, **k)
+        try:
+            self.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+    tk.Toplevel.__init__ = _tl_unsichtbar
 except Exception as e:
     print(f"ÜBERSPRUNGEN: kein Fenster möglich ({e})")
     print("\n0 bestanden, 0 fehlgeschlagen")
@@ -53,12 +63,111 @@ app.vars["TAG_SYNONYME"].delete("1.0", "end"); app.vars["TAG_SYNONYME"].insert("
 app.vars["BILD_ORDNER"].set(r"D:\Fotos")
 fenster.update()
 
+print("0) Reiter mit Rollbalken (Schritt 78)")
+app.root.geometry("1324x640+-4000+0"); app.root.deiconify(); app.root.update()   # kurz außerhalb des Bildschirms zeigen
+app.reiter.select(gui.REITER.index("Schlagwörter")); app._reiter_gewechselt(app.reiter); app.root.update()
+app._teiler_anpassen(); app.root.update()
+_r = app.roll_seiten["Schlagwörter"]
+check("Jeder Reiter liegt in einer RollSeite", set(app.roll_seiten) == set(gui.REITER)
+      and all(app.roll_seiten[n].inhalt is app.seiten[n] for n in gui.REITER))
+check("Zu kleines Fenster: Rollbalken bei 'Schlagwörter'", _r.rollbar(),
+      (_r.canvas.winfo_height(), _r.inhalt.winfo_reqheight()))
+_r.canvas.yview_moveto(1.0); app.root.update()
+check("Ganz nach unten gerollt: letzte Zeile sichtbar", abs(_r.canvas.yview()[1] - 1.0) < 0.001
+      and _r.canvas.canvasy(_r.canvas.winfo_height()) >= _r.inhalt.winfo_reqheight() - 2, _r.canvas.yview())
+app.reiter.select(gui.REITER.index("Metadaten schreiben")); app._reiter_gewechselt(app.reiter); app.root.update()
+app._teiler_anpassen(); app.root.update()
+check("Reiter, der passt: kein Rollbalken", not app.roll_seiten["Metadaten schreiben"].rollbar())
+app.reiter.select(0); app._reiter_gewechselt(app.reiter); app.root.withdraw(); app.root.update()
+
+print("0a) Fenster: Größe, Lage und Reiter werden gemerkt (Schritt 82)")
+app.root.geometry("1324x700+-4000+0"); app.root.deiconify(); app.root.update()
+app.reiter.select(gui.REITER.index("Gesichter")); app.root.update()
+app.fenster_merken()
+_merk = json.load(open(app.fenster_merker(), encoding="utf-8"))
+check("Gemerkt: Reiter, Geometrie, nicht maximiert", _merk.get("reiter") == "Gesichter" and not _merk.get("maximiert")
+      and gui.lies_geometrie(_merk.get("geometrie")) is not None, _merk)
+app.reiter.select(0); app.fenster_platzieren(); app.root.update()
+_g = gui.lies_geometrie(app.root.geometry())
+_ber = gui.arbeitsbereich(app.root)
+check("Beim Platzieren: letzter Reiter zurück, Fenster im Arbeitsbereich",
+      app._reiter_name() == "Gesichter" and _g[0] >= _ber[0] and _g[1] >= _ber[1], (app._reiter_name(), _g, _ber))
+os.remove(app.fenster_merker())
+app.reiter.select(0); app.root.withdraw(); app.root.update()
+
+print("0c) Reiter „Gesichter“ hat eine eigene Ausgabe (Schritt 86)")
+app.root.geometry("1324x900+-4000+0"); app.root.deiconify(); app.root.update()
+app.reiter.select(0); app._reiter_gewechselt(app.reiter); app.root.update()
+app.schreibe("Ergebnis: Aktualisiert: 6 (Testzeile Lauf)")
+app.reiter.select(gui.REITER.index("Gesichter")); app._reiter_gewechselt(app.reiter); app.root.update()
+check("Im Reiter „Gesichter“: Lauf-Ausgabe ausgeblendet, eigene Ausgabe leer sichtbar",
+      app.log_gesichter.winfo_ismapped() and not app.log_lauf.winfo_ismapped()
+      and app.log_gesichter.get("1.0", "end").strip() == "")
+app._ausgabe_fuer("gesichter"); app.schreibe("Gesichter: 7 Foto(s) untersucht (Testzeile)")
+app.reiter.select(0); app._reiter_gewechselt(app.reiter); app.root.update()
+check("Zurück im Tagging-Reiter: Lauf-Ausgabe wieder da, Gesichter-Zeile nicht darin",
+      app.log_lauf.winfo_ismapped() and "Testzeile Lauf" in app.log_lauf.get("1.0", "end")
+      and "Testzeile)" not in app.log_lauf.get("1.0", "end"))
+app.reiter.select(gui.REITER.index("Gesichter")); app._reiter_gewechselt(app.reiter); app.root.update()
+check("Gesichter-Ausgabe bleibt beim Hin- und Herwechseln erhalten",
+      "Gesichter: 7 Foto(s)" in app.log_gesichter.get("1.0", "end"))
+check("Rollbalken folgt der sichtbaren Ausgabe", str(app.ausgabe_balken.cget("command")).endswith("yview")
+      and app.log_gesichter.cget("yscrollcommand") != "")
+# Schritt 95: „Ordner bereinigen“/„Sicherungen“ mit eigener Ausgabe und eigener Fortschrittszeile
+app.reiter.select(0); app._reiter_gewechselt(app.reiter); app.root.update()
+app.fortschritt_text.configure(text="Fertig nach 5 s. Ergebnis: Lauf (Testzeile)")
+app.reiter.select(gui.REITER.index("Ordner bereinigen")); app._reiter_gewechselt(app.reiter); app.root.update()
+app._ausgabe_fuer("werkzeuge"); app.schreibe("Umbenannt: 9 | Fehler: 0 (Testzeile Bereinigen)")
+app.fortschritt_text.configure(text="Fertig nach 0 s.  Umbenannt: 9 | Fehler: 0"); app.balken.configure(value=100)
+app.reiter.select(0); app._reiter_gewechselt(app.reiter); app.root.update()
+check("Zurück aus „Ordner bereinigen“: Umbenennen-Meldungen unten weg, Lauf-Ausgabe und -Fortschritt wieder da",
+      app.log_lauf.winfo_ismapped() and "Testzeile Bereinigen" not in app.log_lauf.get("1.0", "end")
+      and "Testzeile Lauf" in app.log_lauf.get("1.0", "end")
+      and app.fortschritt_text.cget("text") == "Fertig nach 5 s. Ergebnis: Lauf (Testzeile)",
+      (app.fortschritt_text.cget("text"),))
+app.reiter.select(gui.REITER.index("Sicherungen")); app._reiter_gewechselt(app.reiter); app.root.update()
+check("„Sicherungen“ zeigt dieselbe Werkzeug-Ausgabe samt ihrer Fortschrittszeile",
+      app.ausgaben["werkzeuge"].winfo_ismapped() and "Testzeile Bereinigen" in app.ausgaben["werkzeuge"].get("1.0", "end")
+      and "Umbenannt: 9" in app.fortschritt_text.cget("text"), app.fortschritt_text.cget("text"))
+app._ausgabe_fuer("lauf")
+for _w in app.ausgaben.values():
+    _w.configure(state="normal"); _w.delete("1.0", "end"); _w.configure(state="disabled")
+app.reiter.select(0); app._reiter_gewechselt(app.reiter); app.root.withdraw(); app.root.update()
+
+print("0b) Eigene Synonyme: kleines Feld, Knopf „In Bibliothek übernehmen“ (Schritt 80)")
+_feld = app.vars["TAG_SYNONYME"]
+_feld_vorher = _feld.get("1.0", "end-1c")
+check("Feld 'Eigene Synonyme' ist zweizeilig", int(_feld.cget("height")) == 2, _feld.cget("height"))
+_bib_alt, ft.BIBLIOTHEK_ORDNER = ft.BIBLIOTHEK_ORDNER, tempfile.mkdtemp()
+_frage, _info, _fehler = gui.messagebox.askyesno, gui.messagebox.showinfo, gui.messagebox.showerror
+_meldungen = []
+gui.messagebox.askyesno = lambda *a, **k: True
+gui.messagebox.showinfo = lambda *a, **k: _meldungen.append(a[1])
+gui.messagebox.showerror = lambda *a, **k: _meldungen.append("FEHLER " + a[1])
+try:
+    _feld.delete("1.0", "end"); _feld.insert("1.0", "falsch ohne Gleichheitszeichen")
+    check("Fehlerhafte Zeile: nichts übernommen, Feld bleibt", app.synonyme_in_bibliothek() is None
+          and _feld.get("1.0", "end").strip() and _meldungen[-1].startswith("FEHLER"), _meldungen[-1:])
+    _feld.delete("1.0", "end"); _feld.insert("1.0", "homag = HOMAG\nhunde = Hund")
+    check("Übernehmen schreibt 2 Einträge und leert das Feld", app.synonyme_in_bibliothek() == 2
+          and _feld.get("1.0", "end").strip() == "", _meldungen[-1:])
+    _datei = open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Eigene_Synonyme.txt"), encoding="utf-8").read()
+    check("Einträge stehen in Eigene_Synonyme.txt", "homag = HOMAG" in _datei and "hunde = Hund" in _datei)
+    check("Leeres Feld: nur Hinweis", app.synonyme_in_bibliothek() is None)
+finally:
+    gui.messagebox.askyesno, gui.messagebox.showinfo, gui.messagebox.showerror = _frage, _info, _fehler
+    ft.BIBLIOTHEK_ORDNER = _bib_alt
+    ft.lade_bibliotheken(ft.BIBLIOTHEK_ORDNER)
+    _feld.delete("1.0", "end"); _feld.insert("1.0", _feld_vorher)        # spätere Prüfungen brauchen den Inhalt
+    gui.speichere_einstellungen(app.werte(), app.einstellungs_pfad)
+
 print("1) Menü 'Einstellungen' oben im Fenster")
 eintraege = [app.einstellungs_menue.entrycget(i, "label") for i in range(app.einstellungs_menue.index("end") + 1)
              if app.einstellungs_menue.type(i) == "command"]
-check("Sichern, Laden, Sicherungen öffnen, Bibliotheken (ab Schritt 51), Zurücksetzen vorhanden",
+check("Sichern, Laden, Sicherungen öffnen, Bibliotheken (ab Schritt 51), Desktop-Verknüpfung (Schritt 75), "
+      "Zurücksetzen vorhanden",
       eintraege == ["Einstellungen sichern …", "Einstellungen laden …", "Automatische Sicherungen öffnen",
-                    "Bibliotheken öffnen", "Alle Einstellungen zurücksetzen …"], eintraege)
+                    "Bibliotheken öffnen", "Desktop-Verknüpfung anlegen", "Alle Einstellungen zurücksetzen …"], eintraege)
 
 print("2) Einstellungen sichern (in Datei)")
 ziel = os.path.join(tmp, "Export", "meine.json")
@@ -140,8 +249,10 @@ sichtbar = {}
 for i, name in enumerate(gui.REITER):
     app.reiter.select(i); app._startleiste_zeigen()
     sichtbar[name] = bool(app.start_leiste.winfo_manager())
-check("Startleiste nur unter den vier Einstellungs-Reitern", sichtbar == {n: n in gui.MIT_STARTLEISTE for n in gui.REITER}
-      and gui.MIT_STARTLEISTE == gui.REITER[:4], sichtbar)
+check("Startleiste nur unter den vier Einstellungs-Reitern (nicht „Gesichter“, Schritt 98)",
+      sichtbar == {n: n in gui.MIT_STARTLEISTE for n in gui.REITER}
+      and gui.MIT_STARTLEISTE == ["Fotos taggen", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen"]
+      and not sichtbar["Gesichter"], sichtbar)
 app.aktualisiere_statuszeile("Bestandsaufnahme: 394 Bilder | Bereits getaggt (inkl. digiKam): 212 | Foto_tagger-Marker: 0 | Offen: 182")
 app.aktualisiere_statuszeile("Modell: qwen3-vl-8b-instruct")
 check("Statuszeile aus Bestandsaufnahme und Modell", [app.status_werte[k].cget("text").strip() for k in
@@ -187,7 +298,8 @@ meldungen, geoeffnet = [], []
 def dialog_attrappe(eltern, text, optionen, **k):
     meldungen.append(("WARNUNG" if k.get("symbol") == "warning" else "INFO", k.get("kopf", "") + "\n\n" + text,
                       [o[0] for o in optionen], k.get("fokus")))
-    return optionen[0][1]                                   # erster Knopf: "Bericht öffnen"
+    wahl = [o[1] for o in optionen if o[0] == "Bericht öffnen"]   # Knopf "Bericht öffnen" (Schritt 69: nicht mehr
+    return wahl[0] if wahl else optionen[0][1]                    #   der erste - davor "Problemfotos ansehen")
 gui.waehle_knopf = dialog_attrappe
 gui.oeffne = lambda p: geoeffnet.append(p)
 gui.messagebox.showerror = lambda *a, **k: meldungen.append(("FEHLER", a[1]))
@@ -204,8 +316,8 @@ for _ in range(20):
 check("Nach dem Lauf erscheint die Zusammenfassung (mit OK zu bestätigen)", len(meldungen) == 1
       and meldungen[0][0] == "INFO" and "2 Foto(s) gesichert" in meldungen[0][1]
       and "Bitte ansehen: 1 Foto(s)" in meldungen[0][1], meldungen)
-check("Knöpfe 'Bericht öffnen' und 'OK' (OK vorausgewählt)", meldungen and meldungen[0][2] == ["Bericht öffnen", "OK"]
-      and meldungen[0][3] == 1, meldungen)
+check("Knöpfe 'Problemfotos ansehen', 'Bericht öffnen' und 'OK' (OK vorausgewählt)", meldungen
+      and meldungen[0][2] == ["Problemfotos ansehen", "Bericht öffnen", "OK"] and meldungen[0][3] == 2, meldungen)
 check("'Bericht öffnen' öffnet den CSV-Bericht des Laufs", geoeffnet == [os.path.join(tmp_bericht, "T.csv")], geoeffnet)
 meldungen.clear(); app.aufgabe_art = "aufgabe"; app.lauf_beendet()
 for _ in range(10):

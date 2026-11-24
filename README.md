@@ -1,3 +1,5 @@
+<img src="docs/bilder/logo.png" alt="Foto-Tagger Logo" width="96" align="right">
+
 # Foto-Tagger
 
 **Lokale KI-Verschlagwortung für Fotos – für digiKam und jede andere Bildverwaltung.**
@@ -31,20 +33,27 @@ digiKam, der Windows-Suche und vielen Bildprogrammen.
 - **Ordner bereinigen:** „(1)“ und Leerzeichen aus Bild- und Videonamen entfernen (mit Rückgängig), alte
   CSV-Berichte in den Papierkorb.
 - **Problemfotos erkennen:** fast schwarze, weiße oder völlig unscharfe Aufnahmen ohne KI überspringen,
-  möglicherweise unscharfe melden – mit Liste „Bitte ansehen“ am Ende jedes Laufs.
+  möglicherweise unscharfe melden – im Fenster „Problemfotos“ mit Vorschau, Neu taggen, Abhaken und Papierkorb.
+- **Gesichtserkennung (lokal):** lernt aus den Namen, die in digiKam vergeben wurden, schlägt dieselben Personen in
+  neuen Fotos vor und schreibt bestätigte Namen als Gesichtsbereich und Personen-Tag so, wie digiKam sie liest –
+  mit dem ganzen Foto im Blick, mit Sicherung, ohne Grafikkarte.
+- **Ordner-Angaben:** feste Tags und bekannter Aufnahmeort für einen Ordner samt Unterordnern – auch als Hinweis
+  an die KI.
+- **Bessere Schlagwörter:** Rechtschreibprüfung neuer Tags (Windows-Wörterbuch), Grundformen, Anlass aus dem
+  Ordnernamen, eigene Synonyme auf Wunsch auch für vorhandene Tags.
 - **Hilfe im Programm:** Links zu Anleitung und Release-Notes, „Nach Updates suchen“ (nur auf Klick).
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Foto_tagger_V26.11.23_Windows.zip` herunterladen und entpacken.
-   `Foto_tagger.exe` und der Ordner `exiftool` müssen nebeneinander bleiben.
+1. Unter **Releases** die Datei `Foto_tagger_V26.11.24_Windows.zip` herunterladen und entpacken.
+   `Foto_tagger.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B. *Qwen3 VL 8B Instruct*,
    und den lokalen Server starten (`http://localhost:1234/v1`).
 3. `Foto_tagger.exe` starten, Bilderordner und Modell wählen, erst einen **Probelauf im Vergleichsmodus** machen.
 
-Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.23.pdf)** ·
-**[Release-Notes (PDF)](Release_Notes_Foto_tagger_V26.11.23.pdf)** ·
-**[Entwicklungsverlauf](Entwicklungsverlauf.md)**
+Erste Schritte: **[Schnelleinstieg (PDF)](Schnelleinstieg_Foto_tagger_V26.11.24.pdf)** ·
+Ausführlich: **[Anleitung (PDF)](Anleitung_Foto_tagger_V26.11.24.pdf)** ·
+**[Release-Notes (Text)](Release_Notes_Foto_tagger_V26.11.24.txt)**
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
 > signiert ist: *Weitere Informationen → Trotzdem ausführen*.
@@ -61,6 +70,12 @@ python Foto_tagger_GUI.py
 Die EXE baut `EXE_erstellen.bat` (mit PyInstaller) in den Ordner `dist`; ist ExifTool installiert
 (`winget install OliverBetz.ExifTool`), wird es automatisch daneben gelegt. Am Ende: **S** = starten,
 **O** = Ordner öffnen, **N** = beenden.
+
+Die zwei Modelle der Gesichtserkennung sind wegen ihrer Größe nicht im Quellcode enthalten. Für die
+Gesichtserkennung den Ordner `modelle` aus dem Windows-ZIP (Releases) neben die Quelldateien legen – oder die Dateien
+`face_detection_yunet_2023mar.onnx` (MIT) und `face_recognition_sface_2021dec.onnx` (Apache 2.0) aus dem
+[OpenCV-Modellzoo](https://github.com/opencv/opencv_zoo) in einen Ordner `modelle` legen. Ohne sie läuft alles außer
+der Gesichtserkennung.
 
 Tests (ohne LM Studio, verändern keine echten Fotos):
 
@@ -79,16 +94,24 @@ python tests\alle_tests.py
 
 | | |
 |---|---|
-| ![Schlagwörter](docs/bilder/reiter_schlagwoerter.png) | ![KI-Einstellungen](docs/bilder/reiter_ki.png) |
-| ![Sicherungen](docs/bilder/reiter_sicherungen.png) | ![Ordner bereinigen](docs/bilder/reiter_dateinamen.png) |
+| ![Gesichter](docs/bilder/reiter_gesichter.png) | ![Schlagwörter](docs/bilder/reiter_schlagwoerter.png) |
+| ![KI-Einstellungen](docs/bilder/reiter_ki.png) | ![Sicherungen](docs/bilder/reiter_sicherungen.png) |
+| ![Ordner bereinigen](docs/bilder/reiter_dateinamen.png) | ![Metadaten schreiben](docs/bilder/reiter_metadaten.png) |
 
 ## Lizenz und Quellen
 
 - Foto-Tagger: **MIT-Lizenz** – siehe [LICENSE](LICENSE). Ohne Gewährleistung.
-- Mitgelieferte Fremdbausteine (Python, Tcl/Tk, openai, Pillow, geopy, PyInstaller-Bootloader, ExifTool u. a.)
-  stehen unter ihren eigenen Lizenzen – siehe [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+- Mitgelieferte Fremdbausteine (Python, Tcl/Tk, openai, Pillow, geopy, numpy, onnxruntime, PyInstaller-Bootloader,
+  ExifTool u. a.) stehen unter ihren eigenen Lizenzen – siehe [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+- Gesichter-Modelle aus dem OpenCV-Modellzoo: YuNet (MIT) und SFace (Apache 2.0), Lizenztexte im Ordner `modelle`.
 - [ExifTool](https://exiftool.org) von Phil Harvey liest und schreibt die Metadaten.
 - Ortsdaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) (Nominatim, höchstens eine
   Anfrage pro Sekunde).
 - LM Studio und die KI-Modelle sind nicht enthalten und werden von jedem selbst heruntergeladen; es gelten deren
   Lizenzen.
+
+## Entstehung
+
+- Der Foto-Tagger wurde mit KI-Unterstützung entwickelt (Programmierung, Tests, Fehlersuche und Code-Prüfung durch
+  mehrere KI-Assistenten). Planung, Erprobung an echten Fotos und alle Entscheidungen liegen beim Herausgeber.
+- Der Foto-Tagger ist ein unabhängiges Open-Source-Projekt und nicht mit anderen Programmen ähnlichen Namens verbunden.

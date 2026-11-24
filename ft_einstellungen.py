@@ -103,6 +103,7 @@ DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN = False  # True = statt "KI-Tags/Hund" vorh
 
 
 KI_PROTOKOLL_DATEI = "Foto_tagger_KI_Tags.json"  # liegt im BILD_ORDNER – bitte nicht löschen
+PROBLEMFOTOS_DATEI = "_Foto_tagger_Problemfotos.json"   # Schritt 69: Problemfotos + abgehakte, im BILD_ORDNER
 
 
 # --- VOKABULAR-EINSTELLUNGEN (FÜR EINHEITLICHE TAGS IN DIGIKAM) ---
@@ -206,8 +207,7 @@ EINGEBAUTE_SYNONYME = {
     "steering wheel": "Lenkrad",
     "grass": "Gras",
     # Schreib- und Kunstwörter der KI
-    "berger": "Berg",
-    "bergen": "Berg",
+    # Schritt 122: „berger/bergen = Berg“ entfernt („Berger“ ist ein Name, „bergen“ ein Verb; beim Nutzer abgeschaltet)
     "verkehrskonus": "Verkehrskegel",
     "verkehrskonusse": "Verkehrskegel",
     "start-ende-bahn": "Startbahn",
@@ -441,6 +441,9 @@ EXIFTOOL_TIMEOUT_SCHREIBEN = 120         # Sekunden für das Schreiben EINES Bil
                                          #   das Bild als "Fehler Schreiben" gezählt (Lauf geht weiter). Das Einlesen
                                          #   ganzer Ordner hat bewusst kein Limit (10000 Fotos dauern länger).
 ABBRUCH_ANGEFORDERT = False              # wird von der Oberfläche gesetzt: Lauf nach dem aktuellen Bild beenden
+NUR_DATEIEN = None                       # Schritt 69 ("Neu taggen" im Fenster Problemfotos): Liste vollständiger
+                                         #   Pfade - nur diese Fotos, Überspringen-Schalter und Probelauf gelten
+                                         #   dann nicht; wird nie gespeichert und nach dem Lauf zurückgesetzt
 
 
 ENDUNGEN = (".jpg", ".jpeg", ".png", ".webp")
@@ -455,7 +458,149 @@ EINGEBAUTE_UNERWUENSCHTE = {"bild", "foto", "fotografie", "aufnahme", "hintergru
                       "freiland", "freiluft", "draußen"}
 
 
-UNERWUENSCHTE_TAGS = set()              # EIGENE unerwünschte Tags (Oberfläche) - zusätzlich zur Bibliothek
+# Schritt 122 (Nutzerwunsch 24.11.2026): Einträge aus den Bibliotheken des Nutzers, die bisher NICHT im Programm standen
+# (vermutlich aus einer früheren Version übernommen) - neue Nutzer bekamen sie nicht. Mit BIBLIOTHEK_STAND 22 ergänzen
+# bestehende Bibliotheken nur, was ihnen fehlt. Bewusst NICHT übernommen: „man = MAN“ (englisches „man“ würde sonst zur
+# LKW-Marke) und „dacia = DACIA“ (offiziell „Dacia“). Dazu die eigenen Synonyme des Nutzers „gardine(n)“, „waller“
+# und die Marke „HOMAG“.
+EINGEBAUTE_SYNONYME.update({
+    "dog": "Hund", "dogs": "Hund", "puppy": "Hund", "cat": "Katze", "cats": "Katze", "kitten": "Katze",
+    "horse": "Pferd", "horses": "Pferd", "vögel": "Vogel", "bird": "Vogel", "birds": "Vogel", "fish": "Fisch",
+    "schmetterlinge": "Schmetterling", "butterfly": "Schmetterling", "käfer": "Käfer", "bienen": "Biene",
+    "bee": "Biene", "kühe": "Kuh", "cow": "Kuh", "cows": "Kuh", "schafe": "Schaf", "sheep": "Schaf", "rehe": "Reh",
+    "hirsche": "Hirsch", "deer": "Hirsch", "enten": "Ente", "duck": "Ente", "ducks": "Ente", "schwäne": "Schwan",
+    "swan": "Schwan", "car": "Auto", "cars": "Auto", "truck": "LKW", "trucks": "LKW", "vehicle": "Fahrzeug",
+    "motorräder": "Motorrad", "motorcycle": "Motorrad", "motorbike": "Motorrad", "fahrradfahrer": "Radfahrer",
+    "bicycle": "Fahrrad", "bike": "Fahrrad", "züge": "Zug", "eisenbahn": "Zug", "train": "Zug", "busse": "Bus",
+    "straßenbahn": "Straßenbahn", "tram": "Straßenbahn", "traktoren": "Traktor", "tractor": "Traktor",
+    "bagger": "Bagger", "excavator": "Bagger", "gabelstapler": "Gabelstapler", "forklift": "Gabelstapler",
+    "airplane": "Flugzeug", "aircraft": "Flugzeug", "hubschrauber": "Hubschrauber", "helicopter": "Hubschrauber",
+    "boat": "Boot", "boats": "Boot", "schiffe": "Schiff", "ship": "Schiff", "ships": "Schiff",
+    "segelboote": "Segelboot", "sailboat": "Segelboot", "tree": "Baum", "trees": "Baum", "palmen": "Palme",
+    "palm": "Palme", "blüten": "Blüte", "flower": "Blume", "flowers": "Blume", "pflanzen": "Pflanze",
+    "plant": "Pflanze", "plants": "Pflanze", "blätter": "Blatt", "laub": "Blatt", "leaf": "Blatt", "leaves": "Blatt",
+    "pilze": "Pilz", "mushroom": "Pilz", "mushrooms": "Pilz", "gras": "Gras", "wiesen": "Wiese", "meadow": "Wiese",
+    "mountain": "Berg", "mountains": "Berg", "felsen": "Fels", "stone": "Stein", "stones": "Stein", "cloud": "Wolke",
+    "clouds": "Wolke", "wälder": "Wald", "forest": "Wald", "woods": "Wald", "seen": "See", "lake": "See",
+    "flüsse": "Fluss", "bach": "Fluss", "river": "Fluss", "wasserfälle": "Wasserfall", "waterfall": "Wasserfall",
+    "strände": "Strand", "beach": "Strand", "küste": "Küste", "coast": "Küste", "inseln": "Insel", "island": "Insel",
+    "sunshine": "Sonnenschein", "sonnenuntergänge": "Sonnenuntergang", "sunset": "Sonnenuntergang",
+    "sonnenaufgänge": "Sonnenaufgang", "sunrise": "Sonnenaufgang", "regenbogen": "Regenbogen",
+    "rainbow": "Regenbogen", "schneefall": "Schnee", "snow": "Schnee", "child": "Kind", "children": "Kind",
+    "kid": "Kind", "kids": "Kind", "babys": "Baby", "person": "Personen", "people": "Personen", "men": "Mann",
+    "woman": "Frau", "women": "Frau", "couple": "Paar", "kiss": "Kuss", "gesichter": "Gesicht", "face": "Gesicht",
+    "hände": "Hand", "hand": "Hand", "food": "Essen", "meal": "Essen", "getränke": "Trinken", "drink": "Trinken",
+    "drinks": "Trinken", "torte": "Kuchen", "cake": "Kuchen", "brötchen": "Gebäck", "semmel": "Gebäck",
+    "kaffeetasse": "Tasse", "tassen": "Tasse", "cup": "Tasse", "gläser": "Glas", "glass": "Glas", "teller": "Teller",
+    "plate": "Teller", "bottle": "Flasche", "bottles": "Flasche", "weingläser": "Weinglas", "house": "Haus",
+    "houses": "Haus", "gebäude": "Gebäude", "building": "Gebäude", "buildings": "Gebäude", "kirchen": "Kirche",
+    "church": "Kirche", "burgen": "Burg", "schlösser": "Schloss", "castle": "Burg", "brücken": "Brücke",
+    "bridge": "Brücke", "türme": "Turm", "tower": "Turm", "hütten": "Hütte", "cabin": "Hütte", "dörfer": "Dorf",
+    "village": "Dorf", "städte": "Stadt", "city": "Stadt", "town": "Stadt", "straßen": "Straße",
+    "fahrbahn": "Straße", "street": "Straße", "road": "Straße", "wege": "Weg", "pfad": "Weg", "path": "Weg",
+    "trail": "Weg", "treppen": "Treppe", "stairs": "Treppe", "fenster": "Fenster", "window": "Fenster",
+    "windows": "Fenster", "türen": "Tür", "door": "Tür", "doors": "Tür", "dächer": "Dach", "roof": "Dach",
+    "zäune": "Zaun", "fence": "Zaun", "mauern": "Mauer", "wall": "Mauer", "store": "Geschäft",
+    "restaurant": "Restaurant", "restaurants": "Restaurant", "café": "Café", "coffee shop": "Café", "chair": "Stuhl",
+    "chairs": "Stuhl", "table": "Tisch", "tables": "Tisch", "bänke": "Bank", "sitzbank": "Bank", "parkbank": "Bank",
+    "betten": "Bett", "bed": "Bett", "sofas": "Sofa", "couch": "Sofa", "shelf": "Regal", "shelves": "Regal",
+    "schränke": "Schrank", "lampen": "Lampe", "lamp": "Lampe", "kerzen": "Kerze", "candle": "Kerze",
+    "candles": "Kerze", "bücher": "Buch", "book": "Buch", "books": "Buch", "document": "Dokument",
+    "documents": "Dokument", "briefe": "Brief", "zeitungen": "Zeitung", "newspaper": "Zeitung", "taschen": "Tasche",
+    "handtasche": "Tasche", "umhängetasche": "Tasche", "bag": "Tasche", "rucksäcke": "Rucksack",
+    "backpack": "Rucksack", "basket": "Korb", "kartons": "Karton", "schachteln": "Karton", "box": "Karton",
+    "boxes": "Karton", "tent": "Zelt", "tents": "Zelt", "hinweisschild": "Schild", "sign": "Schild",
+    "signs": "Schild", "traffic cone": "Verkehrskegel", "coin": "Münze", "coins": "Münze", "bargeld": "Geld",
+    "phone": "Handy", "cellphone": "Handy", "mobile phone": "Handy", "bildschirme": "Bildschirm",
+    "monitor": "Bildschirm", "screen": "Bildschirm", "laptops": "Laptop", "notebook": "Laptop",
+    "tastaturen": "Tastatur", "keyboard": "Tastatur", "kameras": "Kamera", "camera": "Kamera", "uhren": "Uhr",
+    "clock": "Uhr", "watch": "Uhr", "brillen": "Brille", "glasses": "Brille", "hüte": "Hut", "hat": "Hut",
+    "schuhe": "Schuh", "shoes": "Schuh", "runway": "Startbahn", "pipes": "Rohr", "logs": "Baumstamm",
+    "boards": "Brett", "werkstätten": "Werkstatt", "workshop": "Werkstatt", "maschinen": "Maschine",
+    "machine": "Maschine", "machines": "Maschine", "werkzeuge": "Werkzeug", "tool": "Werkzeug", "tools": "Werkzeug",
+    "schrauben": "Schraube", "screw": "Schraube", "screws": "Schraube", "kabel": "Kabel", "cable": "Kabel",
+    "cables": "Kabel", "gardine": "Vorhang", "gardinen": "Vorhänge", "waller": "Waller",
+})
+EINGEBAUTE_MARKEN.update({
+    "apple": "Apple", "samsung": "Samsung", "sony": "Sony", "canon": "Canon", "nikon": "Nikon",
+    "fujifilm": "Fujifilm", "leica": "Leica", "panasonic": "Panasonic", "olympus": "Olympus", "dji": "DJI",
+    "microsoft": "Microsoft", "lenovo": "Lenovo", "dell": "Dell", "acer": "Acer", "msi": "MSI",
+    "logitech": "Logitech", "bosch": "Bosch", "makita": "Makita", "festool": "Festool", "hilti": "Hilti",
+    "stihl": "Stihl", "kärcher": "Kärcher", "karcher": "Kärcher", "siemens": "Siemens", "miele": "Miele",
+    "liebherr": "Liebherr", "nespresso": "Nespresso", "weber": "Weber", "adidas": "Adidas", "nike": "Nike",
+    "puma": "Puma", "volkswagen": "Volkswagen", "audi": "Audi", "opel": "Opel", "skoda": "Škoda", "škoda": "Škoda",
+    "ford": "Ford", "toyota": "Toyota", "hyundai": "Hyundai", "kia": "Kia", "volvo": "Volvo", "porsche": "Porsche",
+    "scania": "Scania", "john deere": "John Deere", "fendt": "Fendt", "claas": "Claas",
+    "bauhaus": "BAUHAUS", "hornbach": "HORNBACH", "aldi": "ALDI", "hofer": "Hofer", "lidl": "Lidl", "rewe": "REWE",
+    "edeka": "EDEKA", "spar": "SPAR", "homag": "HOMAG",
+})
+EINGEBAUTE_UNERWUENSCHTE |= {
+    "ansicht", "außenansicht", "close-up", "closeup", "detail", "detailaufnahme", "farbenfroh", "freundlich",
+    "gemütlich", "großaufnahme", "hell", "hübsch", "idyllisch", "innenansicht", "innenaufnahme", "innenraum",
+    "kontrast", "licht", "malerisch", "nahaufnahme", "perspektive", "porträtaufnahme", "schatten", "schnappschuss",
+    "schön", "snapshot", "stimmung", "stimmungsvoll", "tageslicht", "vordergrund", "weitwinkel", "übersicht",
+}
+
+
+UNERWUENSCHTE_TAGS = set()             # EIGENE unerwünschte Tags (Oberfläche) - zusätzlich zur Bibliothek
+
+
+# Schritt 70: Foto trägt den Foto-Tagger-Marker, aber im Ordner gibt es kein Protokoll dazu (z. B. kopierter Ordner):
+# True = die vorhandenen Sach-Tags (und mit KI_BESCHREIBUNG_ERSETZEN die Beschreibung) gelten als frühere KI-Inhalte und
+# werden ersetzt. Eigene Tags, die NACH dem früheren Lauf dazukamen, würden dann mit ersetzt (Sicherung greift).
+MARKER_OHNE_PROTOKOLL_ALS_KI = True
+
+
+# Schritt 70: True = Unerwünschte Tags (Bibliothek, eigene, Verwandtschaft) auch aus den VORHANDENEN Tags eines Fotos
+# entfernen, nicht nur aus neuen KI-Tags. Standard aus: vorhandene Tags sind meist eigene.
+UNERWUENSCHTE_AUS_VORHANDENEN = False
+
+
+# Schritt 113: True = EIGENE Synonyme (Feld + Eigene_Synonyme.txt, nicht die eingebaute Bibliothek) auch auf die
+# VORHANDENEN Tags anwenden („waller = Waller“ ändert ein altes „waller“). Personen nie. Standard aus.
+SYNONYME_AUF_VORHANDENE = False
+
+
+# Schritt 71: Gesichtserkennung (ft_gesichter) - alles lokal; Fingerabdrücke in %APPDATA%\Foto_tagger\Gesichter
+GESICHTER_IM_LAUF = True                 # beim Taggen die Gesichter gleich mitsuchen (~0,3 s je Foto, Prozessor)
+FOTO_BIBLIOTHEK = ""                     # oberster Fotoordner: daraus lernt die Erkennung die digiKam-Namen
+GESICHT_MIN_PX = 80                      # Mindestbreite eines Gesichts (Original-Pixel, Fotos ab 1.600 px)
+GESICHT_MIN_SCHAERFE = 100               # Mindestschärfe der Gesichtsmitte
+GESICHT_VORSCHLAEGE = 0                  # -2 sehr vorsichtig ... 0 ausgewogen ... 2 sehr großzügig
+GESICHT_GRUPPIERUNG = 0                  # -2 sehr streng ... 0 ausgewogen ... 2 sehr locker (Unbekannte gruppieren)
+PERSONEN_ELTERNTAG = "Personen"          # digiKam-Zweig für Personen-Tags („Personen/Name“)
+
+
+# Schritt 70: Rechtschreibprüfung neuer KI-Tags mit der in Windows eingebauten Prüfung (ft_rechtschreibung).
+# Korrigiert nur, was eindeutig ist (ein Buchstabe, Wort steht so in der KI-Beschreibung oder im Bestand).
+RECHTSCHREIBPRUEFUNG = True
+RECHTSCHREIBUNG_SPRACHE = "de-DE"
+UNBEKANNTE_TAGS_WEGLASSEN = False        # True = Wörter, die das Wörterbuch nicht kennt, weglassen (Achtung: Marken)
+
+
+# Schritt 70: Anlass aus dem Ordnernamen als Tag für jedes Foto des Ordners (nur mit ORDNERNAME_AN_KI)
+ANLASS_AUS_ORDNER = True
+ANLAESSE = {a.lower(): a for a in (
+    "Firmung", "Taufe", "Erstkommunion", "Kommunion", "Konfirmation", "Hochzeit", "Polterabend", "Verlobung",
+    "Geburtstag", "Jubiläum", "Weihnachten", "Weihnachtsfeier", "Ostern", "Silvester", "Fasching", "Karneval",
+    "Beerdigung", "Begräbnis", "Maturafeier", "Matura", "Abiturfeier", "Abschlussfeier", "Sponsion", "Promotion",
+    "Schulanfang", "Einschulung", "Babyparty", "Muttertag", "Vatertag", "Nikolaus", "Advent", "Erntedank",
+    "Maibaum", "Zeltfest", "Feuerwehrfest", "Sommerfest", "Gartenparty", "Grillfest", "Messe", "Urlaub")}
+ANLASS_ERSATZ = {"ausflug", "fest", "feier", "event", "veranstaltung", "party", "anlass"}   # fallen dann weg
+
+
+# Schritt 70: immer unerwünscht (auch mit eigener Bibliothek) - Wörter, die die KI aus unserem Hinweistext übernimmt
+IMMER_UNERWUENSCHT = {"anlass", "anlässe", "ordner", "ordnername", "testordner"}
+
+
+# Schritt 70: Verwandtschaft kann die KI nicht sehen, nur raten ("Mutter und Bruder" neben einem Jugendlichen).
+# Mit der Gesichtserkennung kommen die echten Namen. True = solche Wörter trotzdem als Tag zulassen.
+VERWANDTSCHAFT_ERLAUBEN = False
+VERWANDTSCHAFT = {"mutter", "mütter", "vater", "väter", "bruder", "brüder", "schwester", "schwestern", "sohn", "söhne",
+                  "tochter", "töchter", "oma", "omas", "opa", "opas", "großmutter", "großvater", "großeltern",
+                  "enkel", "enkelin", "enkelkind", "enkelkinder", "onkel", "tante", "tanten", "cousin", "cousine",
+                  "neffe", "nichte", "ehemann", "ehefrau", "mama", "papa", "geschwister", "eltern", "schwiegermutter",
+                  "schwiegervater", "schwager", "schwägerin", "stiefmutter", "stiefvater"}
 
 
 # IPTC erlaubt pro Eintrag nur eine bestimmte Anzahl BYTES (Umlaute zählen in UTF-8 doppelt).
@@ -504,7 +649,8 @@ SPALTEN = [
     "Ordner", "Dateiname", "Vorher_Beschreibung", "Vorher_Tags_und_Personen",
     "Neu_Beschreibung", "Gesamte_Bereinigte_Tags", "KI_Tags_neu", "KI_Tags_entfernt",
     "digiKam_TagsList_neu", "GPS_Koordinaten",
-    "Ermittelter_Ort", "Ermitteltes_Bundesland", "Ermitteltes_Land", "Vollstaendiger_Pfad", "Hinweis",
+    "Ermittelter_Ort", "Ermitteltes_Bundesland", "Ermitteltes_Land", "Ortsdaten_Status",      # Schritt 83
+    "Vollstaendiger_Pfad", "Hinweis",
     "Modell", "KI_Antwort_Tags",
 ]
 

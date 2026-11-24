@@ -259,7 +259,7 @@ def ordner_hinweis(pfad):
     if not begriffe:
         return ""
     return (f" Das Foto liegt im Ordner \"{' / '.join(begriffe)}\" (vom Besitzer benannt). Nutze den Ordnernamen nur, "
-            "um Anlass und Ort einzuordnen; passt ein Anlass oder Ort daraus zum Bild, darf er ein Tag sein. "
+            "um Ereignis und Ort einzuordnen; passt ein Ereignis oder Ort daraus zum Bild, darf er ein Tag sein. "
             "Ordnernamen enthalten oft Vornamen: Verwende keine Personennamen als Tag und nenne sie nicht in der "
             "Beschreibung. Keine Jahreszahlen als Tag.")
 
@@ -314,6 +314,37 @@ def pruefe_ordner_tags(ki_tags, pfad):
     hinweise = ([f"Ordnername-Tag weggelassen: {', '.join(weg)}"] if weg else []) + \
                ([f"Schreibweise wie im Ordner: {', '.join(korrigiert)}"] if korrigiert else [])
     return (list(dict.fromkeys(neu)) if hinweise else ki_tags), "; ".join(hinweise)
+
+
+def anlaesse_im_ordner(pfad):
+    """Schritt 70: Anlässe (E.ANLAESSE), die als Wort in den Ordnernamen vorkommen - vom obersten Ordner zum Foto
+    ('Firmung_Max/Messe' -> ['Firmung', 'Messe']), höchstens zwei. Auch zusammengesetzt am Wortanfang
+    ('Geburtstagsfeier' -> 'Geburtstag'), nie mitten im Wort."""
+    gefunden = []
+    for b in ordner_begriffe(pfad):
+        for w in b.split():
+            low = w.lower()
+            for a in sorted(E.ANLAESSE, key=len, reverse=True):
+                if low == a or (low.startswith(a) and len(low) - len(a) >= 3):
+                    if E.ANLAESSE[a] not in gefunden:
+                        gefunden.append(E.ANLAESSE[a])
+                    break
+    return gefunden[:2]
+
+
+def anlass_aus_ordner(ki_tags, pfad):
+    """Fehlen Anlässe aus dem Ordnernamen unter den KI-Tags, kommen sie vorne dazu; allgemeine Ersatzbegriffe der KI
+    (E.ANLASS_ERSATZ, z. B. 'Ausflug', 'Fest') fallen dann weg. Gibt (tags, 'hinzugefügte Anlässe'|'') zurück."""
+    if not (E.ORDNERNAME_AN_KI and E.ANLASS_AUS_ORDNER):
+        return ki_tags, ""
+    anlaesse = anlaesse_im_ordner(pfad)
+    if not anlaesse:
+        return ki_tags, ""
+    klein = {a.lower() for a in anlaesse}
+    rest = [t for t in ki_tags if t.lower() not in E.ANLASS_ERSATZ or t.lower() in klein]
+    vorhanden = {t.lower() for t in ki_tags}
+    neu = [a for a in anlaesse if a.lower() not in vorhanden]
+    return list(dict.fromkeys(neu + rest)), ", ".join(neu)
 
 
 def aufnahmezeit_hinweis(meta):

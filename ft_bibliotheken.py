@@ -12,19 +12,31 @@ import ft_einstellungen as E
 # Bibliotheken (ab V26.11.20): Synonyme, Marken und unerwünschte Tags als Textdateien im Ordner BIBLIOTHEK_ORDNER.
 #   Synonyme_Deutsch.txt, Marken.txt          eine Zeile pro Eintrag:  alt = neu
 #   Unerwuenschte_Tags_Deutsch.txt            ein Wort pro Zeile (oder mit Komma getrennt)
+#   Bekannte_Woerter_Deutsch.txt              ein Wort pro Zeile: gilt bei der Rechtschreibprüfung immer als richtig
+#   Eigene_Synonyme.txt                       alt = neu, gilt GENAU SO geschrieben und hat Vorrang (wie das Feld)
 #   KI_Regeln_Deutsch.txt                     eine Regel für die KI pro Zeile (Reihenfolge = Nummerierung im Prompt)
 #   Jede weitere *.txt wird mitgelesen (Name beginnt mit "Unerwuenscht" -> unerwünschte Tags, mit "KI_Regeln" ->
-#   Regeln für die KI, sonst Synonyme).
+#   Regeln für die KI, mit "Bekannt" -> bekannte Wörter (Schritt 79), mit "Eigene" -> eigene Synonyme
+#   (Schritt 80), sonst Synonyme).
 #   Zeilen mit # sind Kommentare. "# alt = neu" schaltet einen Eintrag ab - er wird bei Updates NICHT wieder ergänzt.
 # Wirksam ist: Bibliotheken (alphabetisch) + eigene Einträge aus den Einstellungen (die haben Vorrang).
 # ---------------------------------------------------------------------------------------------------------------
-BIBLIOTHEK_STAND = 21                    # erhöhen, wenn neue eingebaute Einträge dazukommen
+BIBLIOTHEK_STAND = 22                    # erhöhen, wenn neue eingebaute Einträge dazukommen (22: Schritt 122)
 
 
 BIBLIOTHEK_SYNONYME = None               # aus den Dateien geladen (None = eingebaute Listen verwenden)
 
 
 BIBLIOTHEK_UNERWUENSCHT = None
+
+
+BIBLIOTHEK_BEKANNT = None               # Schritt 79: Wörter, die die Rechtschreibprüfung nie meldet
+
+
+BIBLIOTHEK_EIGENE = None                # Schritt 80: eigene Synonyme aus Eigene_Synonyme*.txt (wie das Feld)
+
+
+EIGENE_SYNONYME_DATEI = "Eigene_Synonyme.txt"
 
 
 BIBLIOTHEK_KI_REGELN = None              # aus KI_Regeln*.txt geladen (None = EINGEBAUTE_KI_REGELN verwenden)
@@ -52,6 +64,11 @@ STANDARD_BIBLIOTHEKEN = {
     "Synonyme_Deutsch.txt": ("synonyme", "Synonyme (Deutsch): Mehrzahl, Englisch, gleiche Bedeutung -> ein Begriff"),
     "Marken.txt": ("marken", "Marken in offizieller Schreibweise"),
     "Unerwuenschte_Tags_Deutsch.txt": ("unerwuenscht", "Unerwünschte Tags (Füllwörter ohne Suchwert)"),
+    "Bekannte_Woerter_Deutsch.txt": ("bekannt", "Bekannte Wörter - gelten bei der Rechtschreibprüfung neuer Tags immer "
+                                                "als richtig (Marken, Namen, Fachwörter, Mundart)"),
+    EIGENE_SYNONYME_DATEI: ("eigene", "Eigene Synonyme - gelten GENAU SO geschrieben (auch Groß-/Kleinschreibung) und "
+                                      "haben Vorrang vor allen anderen Bibliotheken; übernommen aus dem Feld "
+                                      "„Eigene Synonyme“ oder hier selbst eingetragen"),
 }
 
 
@@ -60,6 +77,8 @@ def _eingebaut(art):
         return dict(E.EINGEBAUTE_SYNONYME)
     if art == "marken":
         return dict(E.EINGEBAUTE_MARKEN)
+    if art in ("bekannt", "eigene"):
+        return {}                          # Schritt 79/80: anfangs leer - füllt der Nutzer
     return {w: None for w in sorted(E.EINGEBAUTE_UNERWUENSCHTE)}
 
 
@@ -79,6 +98,9 @@ def _lies_bibliothek(pfad):
                 continue
             aus = z.startswith("#")
             z = z.lstrip("#").strip()
+            if aus:   # Schritt 108: Hinweis von schalte_bibliothek_eintraege_ab entfernen - sonst galt „# outdoor
+                #   (abgeschaltet …)“ wegen der Leerzeichen als Kommentar und das Wort kam beim nächsten Update zurück
+                z = re.sub(r"\s+\(abgeschaltet\b[^)]*\)\s*$", "", z)
             if not z or (aus and not re.search(r"\S\s*(=|->)\s*\S", z) and " " in z):
                 continue                               # leere Zeile oder normaler Kommentartext
             if re.search(r"\s*(=|->)\s*", z):
@@ -105,11 +127,14 @@ def schreibe_standard_bibliotheken(ordner):
         if not os.path.exists(pfad):
             kopf = [f"# Foto-Tagger Bibliothek: {titel}",
                     f"# Bibliothek-Stand: {BIBLIOTHEK_STAND}",
-                    "# Eine Zeile pro Eintrag" + (": alt = neu" if art != "unerwuenscht" else " (ein Wort)") +
-                    ". Groß-/Kleinschreibung links ist egal.",
-                    "# Abschalten: ein # davor setzen (nicht löschen) - dann wird der Eintrag bei Updates nicht wieder ergänzt.",
-                    "# Neue Programmversionen ergänzen hier nur FEHLENDE Einträge; eigene Änderungen bleiben.",
-                    "# Weitere Bibliotheken: einfach eine weitere .txt-Datei in diesen Ordner legen.", ""]
+                    "# Eine Zeile pro Eintrag" + (": alt = neu" if art not in ("unerwuenscht", "bekannt") else " (ein Wort)") +
+                    ". Groß-/Kleinschreibung links ist egal."]
+            if art in ("bekannt", "eigene"):         # Schritt 84: nur eigene Einträge - das Programm ergänzt hier nie
+                kopf += ["# Ein # davor schaltet einen Eintrag ab, ohne ihn zu löschen.", ""]
+            else:
+                kopf += ["# Abschalten: ein # davor setzen (nicht löschen) - dann wird der Eintrag bei Updates nicht wieder ergänzt.",
+                         "# Neue Programmversionen ergänzen hier nur FEHLENDE Einträge; eigene Änderungen bleiben.",
+                         "# Weitere Bibliotheken: einfach eine weitere .txt-Datei in diesen Ordner legen.", ""]
             with open(pfad, "w", encoding="utf-8") as f:
                 f.write("\n".join(kopf + [_bibliothek_zeile(k, v) for k, v in eingebaut.items()]) + "\n")
             continue
@@ -233,15 +258,16 @@ def lade_bibliotheken(ordner=None):
     """Liest alle *.txt im Bibliotheks-Ordner. Gibt (synonyme, unerwuenscht, info) zurück und setzt die globalen
     Bibliotheks-Listen. info: {"dateien": [...], "regeln": [...], "regel_dateien": [...]}. Ohne Ordner: eingebaute
     Listen."""
-    global BIBLIOTHEK_SYNONYME, BIBLIOTHEK_UNERWUENSCHT, BIBLIOTHEK_KI_REGELN
+    global BIBLIOTHEK_SYNONYME, BIBLIOTHEK_UNERWUENSCHT, BIBLIOTHEK_KI_REGELN, BIBLIOTHEK_BEKANNT, BIBLIOTHEK_EIGENE
     ordner = E.BIBLIOTHEK_ORDNER if ordner is None else ordner
     if not ordner:
-        BIBLIOTHEK_SYNONYME, BIBLIOTHEK_UNERWUENSCHT, BIBLIOTHEK_KI_REGELN = None, None, None
+        BIBLIOTHEK_SYNONYME, BIBLIOTHEK_UNERWUENSCHT, BIBLIOTHEK_KI_REGELN, BIBLIOTHEK_BEKANNT = None, None, None, None
+        BIBLIOTHEK_EIGENE = None
         return ({**E.EINGEBAUTE_SYNONYME, **E.EINGEBAUTE_MARKEN}, set(E.EINGEBAUTE_UNERWUENSCHTE),
-                {"dateien": [], "regeln": list(E.EINGEBAUTE_KI_REGELN), "regel_dateien": []})
+                {"dateien": [], "regeln": list(E.EINGEBAUTE_KI_REGELN), "regel_dateien": [], "bekannt": 0, "eigene": 0})
     schreibe_standard_bibliotheken(ordner)
     schreibe_ki_regeln(ordner)
-    syn, unerw, regeln, dateien, regel_dateien = {}, set(), [], [], []
+    syn, unerw, regeln, dateien, regel_dateien, bekannt, eigene = {}, set(), [], [], [], set(), {}
     for name in sorted(os.listdir(ordner)):
         pfad = os.path.join(ordner, name)
         if not name.lower().endswith(".txt") or not os.path.isfile(pfad):
@@ -255,23 +281,69 @@ def lade_bibliotheken(ordner=None):
                 eintraege, _, _ = _lies_bibliothek(pfad)
                 if name.lower().startswith("unerwuenscht"):
                     unerw |= set(eintraege)
+                elif name.lower().startswith("bekannt"):
+                    bekannt |= set(eintraege)
+                elif name.lower().startswith("eigene"):
+                    eigene.update({k: v for k, v in eintraege.items() if v})
                 else:
                     syn.update({k: v for k, v in eintraege.items() if v})
         except (OSError, UnicodeDecodeError) as e:
             print(f"[Hinweis] Bibliothek {name} nicht lesbar ({e}) - wird übersprungen.")
             continue
         dateien.append(name)
-    BIBLIOTHEK_SYNONYME, BIBLIOTHEK_UNERWUENSCHT, BIBLIOTHEK_KI_REGELN = syn, unerw, regeln
-    return syn, unerw, {"dateien": dateien, "regeln": regeln, "regel_dateien": regel_dateien}
+    BIBLIOTHEK_SYNONYME, BIBLIOTHEK_UNERWUENSCHT, BIBLIOTHEK_KI_REGELN, BIBLIOTHEK_BEKANNT = syn, unerw, regeln, bekannt
+    BIBLIOTHEK_EIGENE = eigene
+    return syn, unerw, {"dateien": dateien, "regeln": regeln, "regel_dateien": regel_dateien, "bekannt": len(bekannt),
+                        "eigene": len(eigene)}
 
 
 def synonyme():
     """Wirksame Synonyme: Bibliotheken (oder eingebaute Listen) + eigene Einträge (Vorrang)."""
     basis = BIBLIOTHEK_SYNONYME if BIBLIOTHEK_SYNONYME is not None else {**E.EINGEBAUTE_SYNONYME, **E.EINGEBAUTE_MARKEN}
-    return {**basis, **{k.lower(): v for k, v in E.TAG_SYNONYME.items()}}
+    return {**basis, **eigene_synonyme()}
+
+
+def eigene_synonyme():
+    """Schritt 80: eigene Synonyme = Bibliothek Eigene_Synonyme*.txt + Feld „Eigene Synonyme“ (Feld hat Vorrang).
+    Sie gelten genau so geschrieben - auch gegen eine andere Schreibweise in den vorhandenen Tags."""
+    return {**(BIBLIOTHEK_EIGENE or {}), **{k.lower(): v for k, v in E.TAG_SYNONYME.items()}}
+
+
+def uebernimm_eigene_synonyme(ordner, eintraege, sicherung=None):
+    """Schritt 80: Einträge {alt: neu} aus dem Feld in Eigene_Synonyme.txt schreiben. Gleiche Schlüssel, die dort
+    schon aktiv stehen, bekommen ein # davor (ersetzt). sicherung = Pfad für eine Kopie der Datei vorher.
+    Gibt (neu, ersetzt) zurück."""
+    import shutil
+    import time
+    schreibe_standard_bibliotheken(ordner)
+    pfad = os.path.join(ordner, EIGENE_SYNONYME_DATEI)
+    if sicherung:
+        os.makedirs(os.path.dirname(sicherung), exist_ok=True)
+        shutil.copy2(pfad, sicherung)
+    schluessel = {k.lower() for k in eintraege}
+    zeilen, ersetzt = [], 0
+    with open(pfad, encoding="utf-8-sig") as f:
+        for zeile in f.read().splitlines():
+            z = zeile.strip()
+            k = re.split(r"\s*(?:=|->)\s*", z, maxsplit=1)[0].lower() if z and not z.startswith("#") else None
+            if k in schluessel:
+                zeilen.append(f"# {z}   (ersetzt am {time.strftime('%d.%m.%Y')})")
+                ersetzt += 1
+            else:
+                zeilen.append(zeile)
+    zeilen += [f"# --- übernommen aus der Oberfläche am {time.strftime('%d.%m.%Y %H:%M')} ---"]
+    zeilen += [f"{k} = {v}" for k, v in eintraege.items()]
+    _schreibe_atomar(pfad, "\n".join(zeilen) + "\n")
+    return len(eintraege), ersetzt
 
 
 def unerwuenscht():
     """Wirksame unerwünschte Tags: Bibliotheken (oder eingebaute Liste) + eigene."""
     basis = BIBLIOTHEK_UNERWUENSCHT if BIBLIOTHEK_UNERWUENSCHT is not None else E.EINGEBAUTE_UNERWUENSCHTE
-    return set(basis) | {t.lower() for t in E.UNERWUENSCHTE_TAGS}
+    feste = set(E.IMMER_UNERWUENSCHT) | (set() if E.VERWANDTSCHAFT_ERLAUBEN else set(E.VERWANDTSCHAFT))   # Schritt 70
+    return set(basis) | feste | {t.lower() for t in E.UNERWUENSCHTE_TAGS}
+
+
+def bekannte_woerter():
+    """Schritt 79: Wörter aus Bekannte_Woerter*.txt (klein geschrieben) - die Rechtschreibprüfung meldet sie nie."""
+    return set(BIBLIOTHEK_BEKANNT or ())

@@ -113,7 +113,8 @@ vm = {}
 check("Text mit {Platzhalter} vor dem JSON",
       ft.parse_ki_antwort('Format {beschreibung, tags}: {"beschreibung": "x", "tags": ["Hund", "Wiese", "Baum"]}', vm)[1] == ["Hund", "Wiese", "Baum"])
 check("Fremdes JSON-Objekt davor wird übergangen",
-      ft.parse_ki_antwort('{"hinweis": 1} {"beschreibung": "y", "tags": ["Igel", "Laub"]}', vm) == ("Y", ["Igel", "Laub"]))
+      ft.parse_ki_antwort('{"hinweis": 1} {"beschreibung": "y", "tags": ["Igel", "Moos"]}', vm) == ("Y", ["Igel", "Moos"]))
+# (Schritt 122: Beispielwort „Laub“ ersetzt - ist jetzt Synonym für „Blatt“)
 check("Verschachtelt: inneres Objekt mit tags", ft.parse_ki_antwort('{"ergebnis": {"tags": ["Katze", "Sofa"]}}', vm)[1] == ["Katze", "Sofa"])
 try: ft.parse_ki_antwort('{kaputt} und {"auch": "nichts"}', vm); r = "kein Fehler"
 except ValueError as e: r = "ValueError"

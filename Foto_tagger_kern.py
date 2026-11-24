@@ -1,15 +1,15 @@
 """
-Foto_tagger V26.11.23 (Oberfläche & Problemfotos, entstanden aus der Entwicklungsreihe v1-v15)
+Foto_tagger V26.11.24 (Gesichter & Schlagwörter, entstanden aus der Entwicklungsreihe v1-v15)
 KI-Verschlagwortung mit LM Studio (lokal) + ExifTool + optionaler Ortsauflösung
-+ konsistentem Tag-Vokabular (digiKam-Bestand, Hauptkategorien & Synonyme).
++ konsistentem Tag-Vokabular (digiKam-Bestand, Hauptkategorien & Synonyme) + lokaler Gesichtserkennung.
 
-Version V26.11.23, freigegeben am 23.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68).
-Release-Notes: Release_Notes_Foto_tagger_V26.11.23.pdf, Anleitung: Anleitung_Foto_tagger_V26.11.23.pdf
+Version V26.11.24, freigegeben am 24.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123).
+Release-Notes: Release_Notes_Foto_tagger_V26.11.24.txt, Anleitung: Anleitung_Foto_tagger_V26.11.24.pdf
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
-Entwicklungsverlauf (Schritt für Schritt, Zusammenfassung nach Bereichen, Neu in v6-v15): Entwicklungsverlauf.md
+Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
 
-Benötigt:  pip install openai pillow geopy
+Benötigt:  pip install openai pillow geopy numpy onnxruntime   (feste Versionen für den Bau: requirements-build.txt)
 """
 import os
 import re
@@ -22,7 +22,7 @@ from datetime import datetime
 import gc
 import types
 
-VERSION = "26.11.23"
+VERSION = "26.11.24"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -38,7 +38,8 @@ _HIER = os.path.dirname(os.path.abspath(__file__))
 if _HIER not in sys.path:
     sys.path.insert(0, _HIER)
 _MODULNAMEN = ('ft_einstellungen', 'ft_exiftool', 'ft_sicherung', 'ft_protokoll', 'ft_bibliotheken', 'ft_tags', 'ft_ort', 'ft_ki',
-               'ft_bildpruefung', 'ft_zahlen')
+               'ft_bildpruefung', 'ft_zahlen', 'ft_problemfotos', 'ft_rechtschreibung', 'ft_gesichter',
+               'ft_verknuepfung', 'ft_ordnerangaben')
 for _n in _MODULNAMEN:
     sys.modules.pop(_n, None)
 import ft_einstellungen as E
@@ -52,8 +53,13 @@ import ft_ort
 import ft_ki
 import ft_bildpruefung
 import ft_zahlen
+import ft_problemfotos
+import ft_rechtschreibung
+import ft_gesichter
+import ft_verknuepfung
+import ft_ordnerangaben
 _MODULE = (E, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki, ft_bildpruefung,
-           ft_zahlen)
+           ft_zahlen, ft_problemfotos, ft_rechtschreibung, ft_gesichter, ft_verknuepfung, ft_ordnerangaben)
 
 
 def __getattr__(name):
@@ -109,6 +115,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     lat, lon = meta.get("GPSLatitude"), meta.get("GPSLongitude")
     gps_str = f"{lat}, {lon}" if (lat is not None and lon is not None) else ""
     praefix = f"[{ft_zahlen.zahl(nr)}/{ft_zahlen.zahl(gesamt)}]"
+    angaben = ft_ordnerangaben.ordner_angaben_fuer_foto(pfad)             # Schritt 114: feste Tags + Ort je Ordner
 
     zeile = {
         "Zeitpunkt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -122,6 +129,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         "KI_Tags_neu": "", "KI_Tags_entfernt": "", "digiKam_TagsList_neu": "",
         "GPS_Koordinaten": gps_str,
         "Ermittelter_Ort": "", "Ermitteltes_Bundesland": "", "Ermitteltes_Land": "",
+        # Schritt 83: warum (k)ein Ort ermittelt wurde - leere Ortsspalten sahen sonst wie ein Fehler aus
+        "Ortsdaten_Status": "nicht abgefragt" if gps_str else "kein GPS im Foto",
         "Vollstaendiger_Pfad": pfad, "Hinweis": "",
         "Modell": modell or "", "KI_Antwort_Tags": "",
     }
@@ -170,7 +179,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     ft_ki.LETZTES_ANTWORT_MODELL = None
     try:
         zusatz = (ft_ki.ordner_hinweis(pfad) + ft_ki.aufnahmezeit_hinweis(meta)          # Ordnername: Schritt 60
-                  + ft_ki.kontext_hinweis(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta)["subject"]))
+                  + ft_ki.kontext_hinweis(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta)["subject"])
+                  + ft_ordnerangaben.ordner_angaben_hinweis(angaben, mit_ort=not gps_str))   # Schritt 114
         beschreibung, ki_tags = ft_ki.analysiere_bild(pfad, modell, prompt_text + zusatz, vokabular_map)
     except ft_ki.BildFehler as e:
         print(f"{praefix} [Bild nicht lesbar] {rel_pfad}: {e}")
@@ -246,6 +256,18 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         return fertig(f"Übersprungen (zu wenige KI-Tags: {len(ki_tags)}, mindestens {E.KI_MIN_TAGS})",
                       Neu_Beschreibung=beschreibung)
 
+    # Schritt 70: Anlass aus dem Ordnernamen ("Firmung_Max" -> "Firmung") als Tag für JEDES Foto des Ordners -
+    # die KI nannte ihn sonst nur bei einem Teil der Fotos und griff zu "Ausflug"/"Fest". Zählt nicht für die Mindestzahl.
+    ki_tags, anlass = ft_ki.anlass_aus_ordner(ki_tags, pfad)
+    if anlass:
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], f"Anlass aus Ordnername: {anlass}") if h)
+    # Schritt 70: Rechtschreibung neuer Tags (Windows-Prüfung); bekannte Begriffe werden nicht geprüft
+    bekannt = set(vokabular_map) | set(ft_tags.BESTAND) | {h.lower() for h in E.HAUPTKATEGORIEN} | \
+        ft_bibliotheken.bekannte_woerter()                                   # Schritt 79: eigene Liste
+    ki_tags, rs_hinweis = ft_rechtschreibung.pruefe_tags(ki_tags, beschreibung, bekannt)
+    if rs_hinweis:
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], rs_hinweis) if h)
+
     # Allgemeine Begriffe weglassen, wenn ein genauerer schon da ist ("Fahrzeug" neben "Lkw") - vor den Ortstags
     # Verglichen wird nur mit Tags, die bleiben - nicht mit alten KI-Tags, die gleich ersetzt werden
     eigene_sach_tags = ft_tags.bleibende_eigene_tags(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta))
@@ -256,6 +278,14 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
 
     # Ort erst nach erfolgreicher KI-Antwort abfragen (keine Anfragen für Bilder, die ohnehin scheitern)
     ortsdaten = ft_ort.ermittle_ortsdaten(lat, lon) if (E.GPS_ZU_ORT_AUFLOESEN and gps_str) else None
+    if gps_str:                                                                  # Schritt 83
+        zeile["Ortsdaten_Status"] = ("Ortsauflösung aus" if not E.GPS_ZU_ORT_AUFLOESEN else "Ort ermittelt" if ortsdaten
+                                     else "abgeschaltet nach Fehlern" if ft_ort.geo_abgeschaltet else "ohne Ergebnis")
+    elif ft_ordnerangaben.ordner_angaben_ort(angaben):
+        # Schritt 114: Foto ohne GPS, aber der Ort steht in den Ordner-Angaben - geht nicht ins Internet, gilt daher
+        # auch bei abgeschalteter Ortsauflösung. Echte Koordinaten haben immer Vorrang.
+        ortsdaten = ft_ordnerangaben.ordner_angaben_ort(angaben)
+        zeile["Ortsdaten_Status"] = ft_ort.ORT_AUS_ORDNER
 
     if ortsdaten:
         ki_tags += ft_tags.ort_tags(ortsdaten, vokabular_map)
@@ -271,14 +301,25 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         if ort_hinweis:
             zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ort_hinweis) if h)
 
-    plan = ft_tags.plane_tags(meta, ki_tags, kontext, schluessel)
+    plan = ft_tags.plane_tags(meta, ki_tags, kontext, schluessel, feste=angaben["tags"])
+    if plan.get("angepasst"):                                                   # Schritt 113
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "Synonym auf vorhandene Tags: "
+                                                 + ", ".join(plan["angepasst"])) if h)
+    if plan.get("feste"):                                                       # Schritt 114
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "Feste Tags aus Ordner-Angaben: "
+                                                 + ", ".join(plan["feste"])) if h)
+    if plan.get("feste_weg"):                                                   # Schritt 117
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "Feste Tags entfernt (nicht mehr in den "
+                                                 "Ordner-Angaben): " + ", ".join(plan["feste_weg"])) if h)
+    ort_anzeige = ft_ort.ort_zusatz_anzeige(zeile["Ortsdaten_Status"], ortsdaten)    # Schritt 112
+    angepasst_info = f" (angepasst: {', '.join(plan['angepasst'])})" if plan.get("angepasst") else ""
     vorher_subject, vorher_tagslist = ft_protokoll.protokoll_listen(kontext["protokoll"].get(schluessel))
 
     # Beschreibung: eine eigene bleibt immer. Eine vom Foto-Tagger geschriebene (seitdem unverändert) wird ersetzt,
     # wenn KI_BESCHREIBUNG_ERSETZEN an ist - "vorhanden" gilt dann für das Schreiben als leer.
     ki_beschr_alt = vorhandene_beschr and any(ft_protokoll._beschr_norm(b) == ft_protokoll._beschr_norm(vorhandene_beschr)
                                               for b in ft_protokoll.bekannte_ki_beschreibungen(kontext, schluessel))
-    beschr_ersetzen = ft_protokoll.beschreibung_ersetzbar(vorhandene_beschr, beschreibung, kontext, schluessel)
+    beschr_ersetzen = ft_protokoll.beschreibung_ersetzbar(vorhandene_beschr, beschreibung, kontext, schluessel, meta)
     vorhanden_fuer_schreiben = "" if beschr_ersetzen else vorhandene_beschr
     schreibt_beschr = bool(beschreibung and not vorhanden_fuer_schreiben)
     beschr_danach = [beschreibung] if schreibt_beschr else ([vorhandene_beschr] if ki_beschr_alt else [])
@@ -289,7 +330,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
 
     # Vergleichsmodus: zeigen, was geschrieben WÜRDE - Bild, Protokoll und Sicherung bleiben unberührt
     if E.NUR_VERGLEICHEN:
-        print(f"{praefix} [Vergleich] {rel_pfad} -> {beschreibung} [{zeile['KI_Antwort_Tags']}]")
+        print(f"{praefix} [Vergleich] {rel_pfad} -> {beschreibung} [{zeile['KI_Antwort_Tags']}]"
+              f"{angepasst_info}{ort_anzeige}")
         return fertig(
             "Vergleich", ortsdaten,
             Neu_Beschreibung=beschreibung,
@@ -307,7 +349,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
                                                                        beschr_danach, modell))
         except OSError as e:   # unkritisch: die Datei bleibt ja unverändert, das alte Protokoll stimmt weiter
             print(f"{praefix} [Warnung] Protokoll nicht aktualisiert ({e})")
-        print(f"{praefix} [Unverändert] {rel_pfad}")
+        print(f"{praefix} [Unverändert] {rel_pfad}{ort_anzeige}")
         return fertig(
             "Unverändert", ortsdaten,
             Gesamte_Bereinigte_Tags=tags_anzeige,
@@ -331,6 +373,11 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         "zeit": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "status": "pending",
     }
+    # Schritt 117: feste Tags (alt + neu) auch im pending-Eintrag - bricht der Lauf ab, sind beide Fassungen bekannt
+    alt_feste, alt_feste_tl = ft_protokoll.alte_feste(kontext, schluessel)
+    pending["feste"] = ft_tags.vereinige_liste(alt_feste, plan.get("feste") or [])
+    if alt_feste_tl or plan.get("feste_tl"):
+        pending["feste_tl"] = ft_tags.vereinige_liste(alt_feste_tl, plan.get("feste_tl") or [])
     # Beide Fassungen merken (alte KI-Beschreibung + neue): Bricht der Lauf beim Schreiben ab, ist die Beschreibung
     # im Bild weiterhin als "vom Foto-Tagger" erkennbar - egal, welche von beiden drinsteht.
     pending_beschr = ([vorhandene_beschr] if ki_beschr_alt else []) + ([beschreibung] if schreibt_beschr else [])
@@ -364,9 +411,9 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         kontext["protokoll"][schluessel] = fertig_eintrag
         print(f"{praefix} [Warnung] Abschluss-Eintrag nicht ins Journal geschrieben ({e}) - pending-Eintrag bleibt gültig")
 
-    ort_info = f" | Ort: {ortsdaten['ort']}, {ortsdaten['land']}" if ortsdaten and ortsdaten["ort"] else ""
     entfernt_info = f" (ersetzt: {', '.join(plan['entfernt'])})" if plan["entfernt"] else ""
-    print(f"{praefix} [Fertig] {rel_pfad} -> {beschreibung} [{tags_anzeige}]{entfernt_info}{ort_info}")
+    print(f"{praefix} [Fertig] {rel_pfad} -> {beschreibung} [{tags_anzeige}]{entfernt_info}{angepasst_info}"
+          f"{ort_anzeige}")
     return fertig(
         "Aktualisiert", ortsdaten,
         ExifTool_Marker_Details=et_details or f"Neu gesetzt: {E.MARKER}",
@@ -493,7 +540,7 @@ class LaufSperre:
         except OSError:
             self.datei.close()
             self.datei = None
-            raise RuntimeError("Foto_tagger läuft auf diesem PC bereits. Bitte warten, bis der andere Lauf fertig ist.")
+            raise RuntimeError("Foto_tagger läuft auf diesem PC bereits. Bitte warten Sie, bis der andere Lauf fertig ist.")
 
     def freigeben(self):
         if not self.datei:
@@ -510,6 +557,33 @@ class LaufSperre:
             pass
         self.datei.close()
         self.datei = None
+
+
+def gesichter_nach_lauf(zeilen):
+    """Schritt 71: nach einem schreibenden Lauf die Gesichter der bearbeiteten Fotos suchen (Fenster „Gesichter“).
+    Fehler hier stören den Lauf nie - die Tags sind schon geschrieben."""
+    ok, grund = ft_gesichter.verfuegbar()
+    if not ok:
+        print(f"[Hinweis] Gesichtserkennung übersprungen: {grund}")
+        return
+    pfade = [z["Vollstaendiger_Pfad"] for z in zeilen
+             if z.get("Vollstaendiger_Pfad") and not str(z.get("Status", "")).startswith("Fehler")]
+    if not pfade:
+        return
+    try:
+        z = ft_zahlen.zahl
+        # Schritt 115: sofort sagen, was jetzt passiert - vorher kam erst am Ende eine Zeile (Nutzer sah nichts)
+        dauer = len(pfade) * 0.3
+        print(f"Gesichter suchen in {z(len(pfade))} bearbeiteten Foto(s) … "
+              f"({'etwa ' + ft_zahlen.restzeit_text(dauer * 1.2).replace('noch ca. ', '') if dauer >= 60 else 'kurz'}"
+              f", Stoppen möglich)")
+        od = ft_gesichter.OrdnerDaten(E.BILD_ORDNER)
+        n = od.suche(dateien=pfade, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
+        offen, fotos = ft_gesichter.Vorschlaege(od).offen_zahl()
+        print(f"Gesichter: {z(n)} Foto(s) untersucht – offen: {z(offen)} Gesichter in {z(fotos)} Fotos "
+              f"(Fenster „Gesichter“)" if offen else f"Gesichter: {z(n)} Foto(s) untersucht – nichts offen.")
+    except Exception as e:
+        print(f"[Hinweis] Gesichtersuche nicht möglich ({e}) - die Tags sind trotzdem geschrieben.")
 
 
 def main():
@@ -542,15 +616,36 @@ def main():
         except RuntimeError as e:
             print(f"[Abbruch] {e}")
             return
+    # Schritt 69: "Neu taggen" aus dem Fenster Problemfotos - nur die gewählten Fotos, auch wenn sie schon getaggt
+    # sind; Überspringen-Schalter und Probelauf gelten dafür nicht (danach wieder wie eingestellt).
+    erzwungen = {}
+    if E.NUR_DATEIEN is not None:
+        for name in ERZWUNGEN_AUS:
+            erzwungen[name] = getattr(E, name)
+            setattr(E, name, 0 if name == "PROBELAUF_ANZAHL" else False)
     try:
         _lauf()
     finally:
+        for name, wert in erzwungen.items():
+            setattr(E, name, wert)
+        E.NUR_DATEIEN = None
         if sperre:
             sperre.freigeben()
 
 
+ERZWUNGEN_AUS = ("EXIFTOOL_MARKER_UEBERSPRINGEN", "BEREITS_GETAGGTE_UEBERSPRINGEN", "GLEICHES_MODELL_UEBERSPRINGEN",
+                 "PROBLEMBILDER_UEBERSPRINGEN", "PROBELAUF_ANZAHL")
+
+
 def _lauf():
     print(f"Scanne Ordner inkl. Unterordner: {E.BILD_ORDNER} ...")
+    ft_ordnerangaben.ordner_angaben_cache_leeren()                        # Schritt 114: Angaben frisch lesen
+    for o, a in ft_ordnerangaben.ordner_angaben_liste(E.BILD_ORDNER):
+        teile = ([f"Tags: {', '.join(a['tags'])}"] if a["tags"] else []) + \
+            ([f"Ort: {ft_ordnerangaben.ordner_angaben_ort_text(a)}"] if ft_ordnerangaben.ordner_angaben_ort(a) else [])
+        innen = os.path.normcase(os.path.abspath(o)).startswith(os.path.normcase(os.path.abspath(E.BILD_ORDNER)))
+        print(f"Ordner-Angaben {os.path.relpath(o, E.BILD_ORDNER) if innen else o}: "
+              + " | ".join(teile))
     try:
         alle_meta = ft_exiftool.lese_alle_metadaten(E.BILD_ORDNER)
     except RuntimeError as e:
@@ -578,9 +673,15 @@ def _lauf():
     try:
         b_syn, b_unerw, b_info = ft_bibliotheken.lade_bibliotheken()
         if b_info["dateien"]:
-            print(f"Bibliotheken: {len(b_info['dateien'])} Datei(en), {ft_zahlen.zahl(len(b_syn))} Synonyme, "
-                  f"{ft_zahlen.zahl(len(b_unerw))} unerwünschte Wörter (+ eigene: {len(E.TAG_SYNONYME)} / {len(E.UNERWUENSCHTE_TAGS)}), "
-                  f"{len(b_info['regeln'])} KI-Regeln (+ eigene: {len(E.PROMPT_REGELN)})")
+            # Schritt 85: verständlich statt „(+ eigene: 0 / 8)“; eigene Synonyme = Feld + Eigene_Synonyme.txt
+            z = ft_zahlen.zahl
+            eigene_syn = len(ft_bibliotheken.eigene_synonyme())
+            print(f"Bibliotheken: {len(b_info['dateien'])} Dateien – {z(len(b_syn))} Synonyme und Marken"
+                  f"{f' + {z(eigene_syn)} eigene' if eigene_syn else ''}, "
+                  f"{z(len(b_unerw))} unerwünschte Wörter"
+                  f"{f' + {z(len(E.UNERWUENSCHTE_TAGS))} eigene' if E.UNERWUENSCHTE_TAGS else ''}, "
+                  f"{z(b_info.get('bekannt', 0))} bekannte Wörter, {len(b_info['regeln'])} KI-Regeln"
+                  f"{f' + {len(E.PROMPT_REGELN)} eigene' if E.PROMPT_REGELN else ''}")
     except OSError as e:
         ft_bibliotheken.lade_bibliotheken("")                         # eingebaute Listen
         print(f"[Hinweis] Bibliotheken nicht lesbar ({e}) - es gelten die eingebauten Listen.")
@@ -604,7 +705,12 @@ def _lauf():
         "alt_csv": alt_csv,
         "alt_csv_beschr": (ft_protokoll.rekonstruiere_alte_ki_beschreibungen(E.BILD_ORDNER)
                            if (E.ALTE_CSV_AUSWERTEN and E.KI_BESCHREIBUNG_ERSETZEN) else {}),
+        "alt_feste": ft_protokoll.rekonstruiere_alte_feste(E.BILD_ORDNER),          # Schritt 117
     }
+    # Schritt 70: Ordner ohne jede Vorgeschichte (kein Protokoll, keine alten Berichte) - z. B. eine Kopie. Nur dann
+    # gelten Inhalte von Fotos mit Foto-Tagger-Marker als frühere KI-Inhalte (MARKER_OHNE_PROTOKOLL_ALS_KI).
+    kontext["ohne_vorgeschichte"] = not protokoll and not alt_csv and not kontext["alt_csv_beschr"] \
+        and not list(ft_protokoll.alte_auswertungen(E.BILD_ORDNER))
     ft_tags.BESTAND = ft_tags.sammle_bestand(alle_meta, kontext) if E.BESTAND_ANGLEICHEN else {}
 
     z = ft_zahlen.zahl
@@ -654,22 +760,32 @@ def _lauf():
                   f"          Server in LM Studio starten (Developer -> Status: Running) und Modell laden.")
             return
 
+    zu_bearbeiten = sorted(alle_meta.items())
+    if E.NUR_DATEIEN is not None:                 # Schritt 69: "Neu taggen" - nur die gewählten Fotos
+        gewaehlt = {os.path.normcase(os.path.abspath(p)) for p in E.NUR_DATEIEN}
+        zu_bearbeiten = [(p, m) for p, m in zu_bearbeiten if os.path.normcase(os.path.abspath(p)) in gewaehlt]
+        print(f"NEU TAGGEN: {z(len(zu_bearbeiten))} ausgewählte Foto(s) - auch wenn sie schon getaggt sind.")
+        if len(zu_bearbeiten) < len(gewaehlt):
+            print(f"[Hinweis] {z(len(gewaehlt) - len(zu_bearbeiten))} ausgewählte Foto(s) nicht (mehr) im Bilderordner.")
+        gesamt_lauf = len(zu_bearbeiten)
+    else:
+        gesamt_lauf = gesamt
     zeilen = []
     bearbeitet = 0
     unerwartet_in_folge = 0
     ki_fehler_folge = 0
     ft_sicherung.starte_lauf_sicherung(modell)
     try:
-        for nr, (pfad, meta) in enumerate(sorted(alle_meta.items()), 1):
+        for nr, (pfad, meta) in enumerate(zu_bearbeiten, 1):
             if E.ABBRUCH_ANGEFORDERT:
                 print("Abbruch angefordert - Lauf wird beendet, bisheriger Stand wird gespeichert.")
                 break
             try:
-                zeile = verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt)
+                zeile = verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt_lauf)
                 unerwartet_in_folge = 0
             except Exception as e:   # unerwarteter Fehler bei EINEM Bild beendet nicht den ganzen Lauf
                 unerwartet_in_folge += 1
-                print(f"[{z(nr)}/{z(gesamt)}] [Unerwarteter Fehler] {os.path.relpath(pfad, E.BILD_ORDNER)}: "
+                print(f"[{z(nr)}/{z(gesamt_lauf)}] [Unerwarteter Fehler] {os.path.relpath(pfad, E.BILD_ORDNER)}: "
                       f"{type(e).__name__}: {e}")
                 zeile = {k: "" for k in E.SPALTEN}
                 zeile.update({
@@ -722,11 +838,28 @@ def _lauf():
                           and not ft_tags.hat_sach_tags_oder_beschreibung(alle_meta.get(z["Vollstaendiger_Pfad"]) or {}))
                 print(f"Bestand nach dem Lauf: {z(gesamt)} Bilder | Bereits getaggt (inkl. digiKam): {z(getaggt + neu)} | "
                       f"Offen: {z(gesamt - getaggt - neu)}")
-            ansehen = ft_bildpruefung.liste_zum_ansehen(zeilen)          # Schritt 49: Liste am Laufende
+            # Schritt 69: Befunde schreibender Läufe für das Fenster "Problemfotos" merken; dort abgehakte Fotos
+            # (gleicher Grund) erscheinen nicht mehr in der Liste
+            daten = ft_problemfotos.nach_lauf(E.BILD_ORDNER, zeilen) if E.schreibt_dateien() else None
+            abgehakt = ft_problemfotos.abgehakte_schluessel(daten) if daten else set()
+            zu_melden = [z for z in zeilen
+                         if ft_problemfotos.schluessel(ft_problemfotos.rel_aus_zeile(z)) not in abgehakt]
+            ansehen = ft_bildpruefung.liste_zum_ansehen(zu_melden)       # Schritt 49: Liste am Laufende
+            weggelassen = len(ft_bildpruefung.liste_zum_ansehen(zeilen)) - len(ansehen)
+            rs = ft_rechtschreibung.zusammenfassung(zl.get("Hinweis", "") for zl in zeilen)   # Schritt 79
+            if rs:
+                print(rs)
+            orte = ft_ort.zusammenfassung(zeilen)                 # Schritt 83
+            if orte:
+                print(orte)
             if ansehen:
                 print(f"Bitte ansehen ({z(len(ansehen))}):")
                 for eintrag in ansehen:
                     print("  " + eintrag)
+            if weggelassen:
+                print(f"({z(weggelassen)} bereits abgehakte(s) Foto(s) nicht aufgeführt - Fenster „Problemfotos“)")
+            if E.schreibt_dateien() and E.GESICHTER_IM_LAUF and not E.ABBRUCH_ANGEFORDERT:
+                gesichter_nach_lauf(zeilen)                    # Schritt 71
         if E.CSV_EXPORTIEREN:
             speichere_csv_bericht(zeilen, E.BILD_ORDNER)
         if E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN and zeilen and modell:

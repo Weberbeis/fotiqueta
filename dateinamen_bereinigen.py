@@ -15,9 +15,13 @@ Regeln:
      in Konfliktkopien.csv gemeldet (kein Hochzählen - sonst würde eine falsche Übersicht weitergeführt).
   6. Sync-Konfliktkopien "(# Name clash ... #)" / "(# Edit conflict ... #)" werden NICHT umbenannt, sondern in
      Konfliktkopien.csv aufgelistet (mit Vergleich zum Original) - die gehören von Hand geprüft.
-  7. Foto_tagger_KI_Tags.json (KI-Protokoll des Foto-Taggers) wird auf die neuen Namen umgestellt
+  7. Foto_tagger_KI_Tags.json (KI-Protokoll des Foto-Taggers) wird auf die neuen Namen umgestellt, ebenso
+     _Foto_tagger_Problemfotos.json (Fenster „Problemfotos“, Schritt 69)
      (vorher gesichert). "zurueck" stellt die Einträge nur für tatsächlich zurückbenannte Dateien wieder um;
      ist ein alter Name inzwischen belegt, bleiben Datei und Eintrag beim neuen Namen (späterer Versuch möglich).
+  8. Optional (VIDEOS_VERSCHIEBEN, Schritt 102): Videos werden in den Ordner "Videos" oben im Bilderordner
+     verschoben, die Unterordner-Struktur bleibt ("Sub\\a.avi" -> "Videos\\Sub\\a.avi"); "zurueck" holt sie zurück
+     und entfernt leer gewordene Unterordner von "Videos".
 
 Bedienung:
   Einfach:   Ordner auf "Dateinamen_bereinigen.bat" ziehen -> Plan wird angezeigt -> mit "j" bestätigen.
@@ -38,15 +42,24 @@ Z = ft_zahlen.zahl          # Tausenderpunkt in der Ausgabe (Schritt 66) - kurze
 
 BILD_VIDEO = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".tif", ".tiff", ".bmp", ".dng",
               ".cr2", ".cr3", ".nef", ".arw", ".orf", ".rw2", ".raf",
-              ".mp4", ".mov", ".avi", ".mkv", ".m4v", ".3gp", ".mts", ".m2ts", ".wmv", ".mpg", ".mpeg"}
+              ".mp4", ".mov", ".avi", ".mkv", ".m4v", ".3gp", ".mts", ".m2ts", ".wmv", ".mpg", ".mpeg",
+              ".vob", ".flv", ".webm", ".divx", ".mod", ".asf", ".ogv", ".ts"}   # Schritt 103: weitere Videoformate
 # In einer EXE (PyInstaller) liegt __file__ in einem temporären Ordner - dann zählt der Ordner der EXE
 HIER = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
 PROTOKOLL_WURZEL = os.path.join(HIER, "Protokolle")   # die Foto-Tagger-Oberfläche setzt hier ihren eigenen Ordner
 PROTOKOLL = "Foto_tagger_KI_Tags.json"
-SYNC_KONFLIKT = re.compile(r"\s*\(#.*#\)")
+SYNC_KONFLIKT = re.compile(r"\s*\(#.*?#\)")      # Schritt 72: nicht gierig - zwei Marker -> Text dazwischen bleibt
 # Regel 5: CSV-Berichte des Foto-Taggers mit dem alten Namen (ohne "_" am Anfang)
 BERICHT = re.compile(r"(Tagging_(Auswertung|Vergleich)_.+|Modellvergleich_Uebersicht(_.+)?)\.csv", re.IGNORECASE)
 BERICHTE_VORANSTELLEN = True          # die Oberfläche setzt das aus ihrem Häkchen
+# Schritt 102: Videos auf Wunsch in den Ordner "Videos" oben im Bilderordner VERSCHIEBEN, die Unterordner-Struktur
+# bleibt erhalten: <Bilderordner>\Sub\a.avi -> <Bilderordner>\Videos\Sub\a.avi (Name dabei wie üblich bereinigt).
+# Rückgängig wie beim Umbenennen. Die Oberfläche setzt den Schalter aus ihrem Häkchen.
+VIDEOS_VERSCHIEBEN = False
+VIDEO_ORDNER = "Videos"
+VIDEO = {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".3gp", ".mts", ".m2ts", ".wmv", ".mpg", ".mpeg",
+         ".vob", ".flv", ".webm", ".divx", ".mod", ".asf", ".ogv", ".ts"}   # Schritt 103: .VOB blieb liegen; .ts (Nutzer)
+assert VIDEO <= BILD_VIDEO
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -81,7 +94,10 @@ def letztes_log(wurzel):
 # ----------------------------------------------------------------------------------------------------------------
 def neuer_basisname(basis):
     ohne_zaehler = re.sub(r"\s*\(\d+\)", "", basis)
-    neu = re.sub(r"\s+", "_", ohne_zaehler.strip())
+    # Schritt 101 (Nutzerwunsch): Leerzeichen um einen Bindestrich fallen weg - „X - Kopie“ wird „X-Kopie“ statt
+    # „X_-_Kopie“. Nur echte Leerzeichen; schon bereinigte Namen mit „_-_“ bleiben unverändert.
+    neu = re.sub(r"\s*-\s*", "-", ohne_zaehler.strip())
+    neu = re.sub(r"\s+", "_", neu)
     neu = re.sub(r"_{2,}", "_", neu).strip("_")
     return neu or basis, ohne_zaehler != basis
 
@@ -98,6 +114,8 @@ def naechster_name(neu_basis, ext, belegt):
     """Freien Namen finden: 'X_1' belegt -> 'X_2' (hochzählen); sonst 'X' belegt -> 'X_1', 'X_2' ..."""
     if (neu_basis + ext).lower() not in belegt:
         return neu_basis + ext
+    # Bewusst nur 1-2 Ziffern als Zähler: längere Endungen sind Bildnummern oder Uhrzeiten der Kamera
+    # ('IMG_123', 'IMG_20200218_170855') und dürfen nicht hochgezählt werden ('IMG_124' wäre ein anderes Foto).
     m = re.fullmatch(r"(.*)_(\d{1,2})", neu_basis)
     stamm, n = (m.group(1), int(m.group(2))) if m else (neu_basis, 0)
     while True:
@@ -113,12 +131,33 @@ def gleich(a, b):
         return False
 
 
+def ist_verschoben(z):
+    """Schritt 104: Plan-/Protokollzeile, bei der die Datei den Ordner wechselt (Video nach „Videos“)."""
+    return "\\" in z.get("Neu", "") or "/" in z.get("Neu", "")
+
+
+def video_ordner(wurzel):
+    return os.path.join(os.path.abspath(wurzel), VIDEO_ORDNER)
+
+
+def video_ziel(wurzel, ordner):
+    """Schritt 102: Zielordner eines Videos aus `ordner` - gleiche Unterordner-Struktur unter <wurzel>\\Videos.
+    None, wenn das Video schon im Videos-Ordner liegt."""
+    basis = os.path.normpath(os.path.join(os.path.abspath(wurzel), VIDEO_ORDNER))
+    o = os.path.normpath(os.path.abspath(ordner))
+    if os.path.normcase(o) == os.path.normcase(basis) or os.path.normcase(o).startswith(os.path.normcase(basis) + os.sep):
+        return None
+    return os.path.normpath(os.path.join(basis, os.path.relpath(o, os.path.abspath(wurzel))))
+
+
 def plane(wurzel):
     zeilen, konflikte = [], []
+    belegt_ziel = {}                                       # Schritt 102: Videos-Zielordner -> belegte Namen
     for ordner, unterordner, dateien in os.walk(wurzel):
         unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
         belegt = {d.lower() for d in dateien}
         kandidaten = []
+        ziel_ordner = video_ziel(wurzel, ordner) if VIDEOS_VERSCHIEBEN else None
         for d in sorted(dateien):
             basis, ext = os.path.splitext(d)
             if BERICHTE_VORANSTELLEN and BERICHT.fullmatch(d):       # Regel 5: Bericht des Foto-Taggers
@@ -143,6 +182,19 @@ def plane(wurzel):
                 konflikte.append({"Ordner": ordner, "Datei": d, "Original": os.path.basename(orig), "Ergebnis": st})
                 continue
             neu_basis, hatte_zaehler = neuer_basisname(basis)
+            if ziel_ordner and ext.lower() in VIDEO:           # Schritt 102: Video verschieben (auch mit sauberem Namen)
+                if ziel_ordner not in belegt_ziel:
+                    belegt_ziel[ziel_ordner] = ({x.lower() for x in os.listdir(ziel_ordner)}
+                                                if os.path.isdir(ziel_ordner) else set())
+                ziel = naechster_name(neu_basis, ext, belegt_ziel[ziel_ordner])
+                belegt_ziel[ziel_ordner].add(ziel.lower())
+                grund = ["Video nach „" + os.path.relpath(ziel_ordner, os.path.abspath(wurzel)) + "“ verschoben"]
+                if ziel != d:
+                    grund.append("Name bereinigt")
+                zeilen.append({"Ordner": ordner, "Alt": d, "Neu": os.path.relpath(os.path.join(ziel_ordner, ziel), ordner),
+                               "Grund": "; ".join(grund), "Duplikat": ""})
+                belegt.discard(d.lower())
+                continue
             if neu_basis + ext != d:
                 kandidaten.append((d, neu_basis, ext, hatte_zaehler))
         belegt -= {d.lower() for d, *_ in kandidaten}       # umbenannte Dateien geben ihren Namen frei
@@ -184,8 +236,14 @@ def zusammenfassung(wurzel, zeilen, konflikte):
     if k:
         print(f"  davon {Z(len(k))} mit Zähler, weil der Name schon existiert"
               f" ({sum(1 for z in k if z['Duplikat'])} davon bytegleiche Duplikate)")
+    videos = sum(1 for z in zeilen if z["Grund"].startswith("Video nach"))
+    if videos:
+        print(f"  davon {Z(videos)} Video(s), die in den Ordner „{VIDEO_ORDNER}“ verschoben werden "
+              f"(Unterordner-Struktur bleibt)")
     for z in zeilen[:12]:
-        print(f"    {z['Alt']}  ->  {z['Neu']}")
+        ziel = (os.path.relpath(os.path.join(z["Ordner"], z["Neu"]), os.path.abspath(wurzel))
+                if z["Grund"].startswith("Video nach") else z["Neu"])
+        print(f"    {z['Alt']}  ->  {ziel}")
     if len(zeilen) > 12:
         print(f"    ... {Z(len(zeilen) - 12)} weitere")
     bericht_k = [z for z in konflikte if z["Ergebnis"].startswith("Bericht")]
@@ -251,7 +309,54 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung):
     return umgestellt
 
 
+PROBLEMFOTOS = "_Foto_tagger_Problemfotos.json"   # Schritt 69: gemerkte Problemfotos (ft_problemfotos) im Bilderordner
+# Muss zu ft_einstellungen.PROBLEMFOTOS_DATEI passen (bewusst nicht importiert: diese Datei bleibt eigenständig).
+
+
+def stelle_problemfotos_um(erledigt, wurzel):
+    """Gemerkte Problemfotos auf die neuen Namen umstellen (sonst fielen umbenannte Fotos aus dem Fenster
+    „Problemfotos“, samt Häkchen). Schlüssel = normcase(relativer Pfad), dazu "rel" mit Schreibweise."""
+    geladen, umgestellt, o = {}, 0, None
+    for z in erledigt:
+        o, w = os.path.abspath(z["Ordner"]), os.path.abspath(wurzel)
+        while True:
+            p = os.path.join(o, PROBLEMFOTOS)
+            if os.path.isfile(p):
+                if p not in geladen:
+                    try:
+                        with open(p, encoding="utf-8") as f:
+                            geladen[p] = json.load(f)
+                    except Exception as e:
+                        print(f"  HINWEIS: {p} nicht lesbar ({e}) - Problemfotos nicht umgestellt")
+                        geladen[p] = None
+                daten = geladen[p]
+                if isinstance(daten, dict):
+                    basis = os.path.dirname(p)
+                    rel_neu = os.path.relpath(os.path.join(z["Ordner"], z["Neu"]), basis)
+                    alt = os.path.normcase(os.path.relpath(os.path.join(z["Ordner"], z["Alt"]), basis))
+                    neu = os.path.normcase(rel_neu)
+                    fotos, geprueft = daten.get("fotos") or {}, daten.get("geprueft") or {}
+                    if alt in fotos and neu not in fotos:
+                        fotos[neu] = dict(fotos.pop(alt), rel=rel_neu)
+                        umgestellt += 1
+                    if alt in geprueft and neu not in geprueft:
+                        geprueft[neu] = geprueft.pop(alt)
+            if os.path.normcase(o) == os.path.normcase(w) or os.path.dirname(o) == o:
+                break
+            o = os.path.dirname(o)
+    for p, daten in geladen.items():
+        if isinstance(daten, dict):
+            tmp = p + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(daten, f, ensure_ascii=False, indent=1)
+            os.replace(tmp, p)
+    return umgestellt
+
+
 def los(wurzel):
+    if not os.path.isfile(plan_datei(wurzel)):                     # Schritt 72: verständlich statt Traceback
+        print("Kein Plan vorhanden – bitte zuerst „plan“ ausführen (in der Oberfläche: „Plan erstellen“).")
+        return
     plan = lies(plan_datei(wurzel))
     if not plan:
         print("Nichts umzubenennen.")
@@ -267,6 +372,7 @@ def los(wurzel):
                 raise FileNotFoundError("Quelle fehlt")
             if os.path.exists(neu):
                 raise FileExistsError("Ziel existiert inzwischen")
+            os.makedirs(os.path.dirname(os.path.abspath(neu)), exist_ok=True)   # Schritt 102: Videos-Unterordner
             os.rename(alt, neu)                              # os.rename überschreibt unter Windows nie
             erledigt.append({"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})
         except Exception as e:
@@ -278,7 +384,17 @@ def los(wurzel):
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)
     except Exception as e:
         umgestellt = f"FEHLER ({e}) - Dateien sind umbenannt, KI-Protokoll unverändert"
-    print(f"\nUmbenannt: {Z(len(erledigt))} | Fehler: {Z(len(fehler))} | KI-Protokoll-Einträge umgestellt: {Z(umgestellt)}")
+    try:
+        stelle_problemfotos_um(erledigt, wurzel)
+    except Exception as e:
+        print(f"  HINWEIS: Problemfotos nicht auf die neuen Namen umgestellt ({e})")
+    verschoben = sum(1 for z in erledigt if ist_verschoben(z))          # Schritt 104: Videos deutlich nennen
+    print(f"\nUmbenannt: {Z(len(erledigt))} | Fehler: {Z(len(fehler))}"
+          + (f" | davon Videos verschoben: {Z(verschoben)}" if verschoben else "")
+          + f" | KI-Protokoll-Einträge umgestellt: {Z(umgestellt)}")
+    if verschoben:
+        print(f"{Z(verschoben)} Video(s) in den Ordner „{VIDEO_ORDNER}“ verschoben (Unterordner-Struktur erhalten): "
+              f"{video_ordner(wurzel)}")
     for f in fehler[:20]:
         print("  FEHLER", f)
     print(f"Rückgängig-Protokoll: {log}")
@@ -294,13 +410,32 @@ def zurueck(wurzel):
     for z in reversed(eintraege):
         neu, alt = os.path.join(z["Ordner"], z["Neu"]), os.path.join(z["Ordner"], z["Alt"])
         if os.path.isfile(neu) and not os.path.exists(alt):
-            os.rename(neu, alt)
+            try:
+                os.rename(neu, alt)
+            except OSError as e:
+                # Schritt 72: eine gesperrte Datei (digiKam, OneDrive) bricht nicht mehr alles ab - sonst blieben
+                # die schon zurückbenannten Fotos ohne Umstellung im KI-Protokoll
+                print("  übersprungen:", neu, f"({e})")
+                uebersprungen.append(z)
+                continue
             # umgekehrte Richtung: im KI-Protokoll wird der jetzige (neue) Name wieder zum alten
             zurueck_ok.append({"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]})
+            # Schritt 102: leer gewordene Unterordner von „Videos“ wieder entfernen (nur leere, nie mehr)
+            o = os.path.dirname(os.path.abspath(neu))
+            basis = os.path.normcase(os.path.normpath(os.path.join(os.path.abspath(wurzel), VIDEO_ORDNER)))
+            while os.path.normcase(o) == basis or os.path.normcase(o).startswith(basis + os.sep):
+                try:
+                    os.rmdir(o)                              # schlägt fehl, wenn noch etwas darin liegt
+                except OSError:
+                    break
+                o = os.path.dirname(o)
         else:
             print("  übersprungen:", neu, "(alter Name inzwischen belegt)" if os.path.exists(alt) else "(Datei fehlt)")
             uebersprungen.append(z)
-    print(f"Zurückbenannt: {Z(len(zurueck_ok))} von {Z(len(eintraege))}")
+    zurueck_videos = sum(1 for z in zurueck_ok if ist_verschoben({"Neu": z["Alt"]}))    # Schritt 104
+    print(f"Zurückbenannt: {Z(len(zurueck_ok))} von {Z(len(eintraege))}"
+          + (f" (davon {Z(zurueck_videos)} Video(s) aus „{VIDEO_ORDNER}“ an den alten Ort zurückgeholt)"
+             if zurueck_videos else ""))
     # KI-Protokoll NUR für tatsächlich zurückbenannte Dateien umstellen (Schritt 43). Früher wurde die ganze
     # Sicherung des Protokolls zurückkopiert - auch für übersprungene Dateien, deren alter Name inzwischen einer
     # ANDEREN Datei gehört (deren Einträge zeigten dann auf das falsche Foto), und Einträge aus späteren
@@ -313,6 +448,10 @@ def zurueck(wurzel):
             print(f"KI-Protokoll-Einträge zurückgestellt: {umgestellt}")
         except Exception as e:
             print(f"  FEHLER: KI-Protokoll nicht angepasst ({e}) - die Dateien tragen wieder die alten Namen.")
+        try:
+            stelle_problemfotos_um(zurueck_ok, wurzel)
+        except Exception as e:
+            print(f"  HINWEIS: Problemfotos nicht auf die alten Namen zurückgestellt ({e})")
     if uebersprungen:
         # Rest bleibt im Rückgängig-Protokoll: "Letzte Umbenennung rückgängig" versucht ihn später erneut
         schreibe(log, list(reversed(uebersprungen)), ["Ordner", "Neu", "Alt"])
