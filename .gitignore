@@ -1,0 +1,22 @@
+# Build-Ergebnisse (die EXE kommt als ZIP unter "Releases")
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+
+# Persönliche Arbeitsnotizen
+CLAUDE.md
+
+# Laufzeitdateien, falls versehentlich hier erzeugt
+Fotiqueta_KI_Tags.json
+Fotiqueta_KI_Tags.json.journal
+Tagging_Auswertung_*.csv
+Tagging_Vergleich_*.csv
+Modellvergleich_Uebersicht.csv
+_Tagging_Auswertung_*.csv
+_Tagging_Vergleich_*.csv
+_Modellvergleich_Uebersicht*.csv
+_Fotiqueta_Problemfotos.json
+_Fotiqueta_Ordner.json
+_Fotiqueta_geprueft.json
