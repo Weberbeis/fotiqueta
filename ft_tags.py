@@ -1,0 +1,714 @@
+"""Fotiqueta: Tags: vorhandene Tags, Personen, Vokabular, Bereinigen, Angleichen, Tag-Planung.
+
+Teil des Kerns (Fotiqueta_kern.py) - seit Schritt 48 ein eigenes Modul. Einstellungen werden als E.NAME
+gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderungen von Oberfläche und Tests
+über den Kern (ft.NAME = ...) überall ankommen."""
+import re
+from collections import Counter, defaultdict
+import ft_einstellungen as E
+import ft_exiftool
+import ft_protokoll
+import ft_bibliotheken
+
+
+# ----------------------------------------------------------------------------
+# Tags & Vokabular
+# ----------------------------------------------------------------------------
+def text_aus(wert):
+    if wert is None:
+        return ""
+    if isinstance(wert, list):
+        return " ".join(str(x) for x in wert).strip()
+    return re.sub(r"\s+", " ", str(wert)).strip()
+
+
+def als_liste(wert):
+    """
+    ExifTool-JSON liefert Listen, bei nur einem Eintrag aber einen String. Ein einzelner String ist EIN Eintrag
+    und wird nie an Kommas zerschnitten ("Müller, Anna" bleibt ein Tag). Mehrere Einträge kommen als Liste.
+    """
+    if wert is None or wert == "":
+        return []
+    teile = wert if isinstance(wert, list) else [wert]
+    return [str(t).strip() for t in teile if str(t).strip()]
+
+
+PERSONEN_ZWEIGE = ("people", "personen", "person")   # oberste Tags der Personen-Hierarchie (digiKam/Lightroom)
+
+
+def ist_personen_zweig(name):
+    """Schritt 72: oberster Tag einer Personen-Hierarchie - die üblichen Namen UND der eingestellte Zweig, unter
+    den die Gesichtserkennung schreibt (E.PERSONEN_ELTERNTAG, z. B. „Contacts“)."""
+    low = str(name).strip().lower()
+    return low in PERSONEN_ZWEIGE or (bool(E.PERSONEN_ELTERNTAG) and low == E.PERSONEN_ELTERNTAG.strip().lower())
+
+
+def personennamen_von(meta):
+    """Alle Personennamen eines Bildes, klein geschrieben: Gesichter (RegionName/PersonInImage) UND Personen, die
+    in digiKam ohne Gesichtsrahmen zugewiesen wurden - die stehen nur als 'People/Name' in der TagsList bzw. als
+    'People|Name' in der Lightroom-Hierarchie. Die Anzahl der Personen pro Bild spielt keine Rolle."""
+    namen = {p.lower() for feld in ("RegionName", "PersonInImage") for p in als_liste(meta.get(feld))}
+    for feld, trenner in (("TagsList", "/"), ("HierarchicalSubject", "|")):
+        for pfad in als_liste(meta.get(feld)):
+            teile = [t.strip() for t in pfad.split(trenner)]
+            if len(teile) > 1 and ist_personen_zweig(teile[0]) and teile[-1]:
+                namen.add(teile[-1].lower())
+    return namen
+
+
+def hat_sach_tags_oder_beschreibung(meta):
+    """True, wenn das Bild Sach-Tags oder eine Beschreibung hat. Reine Gesichter/Personen zählen nicht."""
+    return bool(extrahiere_vorhandene_tags(meta, nur_sach_tags=True)
+                or text_aus(meta.get("Description") or meta.get("Caption-Abstract")))
+
+
+def extrahiere_vorhandene_tags(meta, nur_sach_tags=False):
+    """
+    Vorhandene XMP-/IPTC-/digiKam-Tags inkl. Personen. Hierarchien ('Tiere/Hund') -> nur 'Hund'.
+    Wenn nur_sach_tags=True, werden Personen ignoriert: Gesichtsnamen (RegionName/PersonInImage) UND
+    gleichnamige Einträge in Subject/Keywords/TagsList (digiKam legt Personen auch unter TagsList ab).
+    (Nur für Anzeige, CSV und Vokabular – geschrieben wird über plane_tags.)
+    """
+    felder = ("Subject", "Keywords", "TagsList") if nur_sach_tags else (
+        "Subject", "Keywords", "TagsList", "RegionName", "PersonInImage"
+    )
+    personen = personennamen_von(meta) if nur_sach_tags else set()
+    tags = []
+    for feld in felder:
+        for t in als_liste(meta.get(feld)):
+            if feld == "TagsList":
+                t = t.split("/")[-1].strip()
+            if t and t.lower() not in personen:
+                tags.append(t)
+    return list(dict.fromkeys(tags))
+
+
+def sammle_vokabular_aus_bestand(alle_meta):
+    """
+    Sammelt die häufigsten bestehenden Sach-Tags aus der Sammlung (ohne Personennamen),
+    damit die KI bestehende digiKam-Begriffe bevorzugt wiederverwendet.
+    """
+    if not E.VORHANDENE_TAGS_ALS_VORLAGE:
+        return []
+
+    personennamen = set()
+    for meta in alle_meta.values():
+        personennamen |= personennamen_von(meta)
+
+    zaehler = Counter()
+    schreibweisen = defaultdict(Counter)
+    weg = ft_bibliotheken.unerwuenscht()
+    for meta in alle_meta.values():
+        for tag in extrahiere_vorhandene_tags(meta, nur_sach_tags=True):
+            low = tag.lower()
+            if low in personennamen or low in weg:
+                continue
+            zaehler[low] += 1
+            schreibweisen[low][tag] += 1
+
+    # Gibt es mehrere Schreibweisen (HOMAG / Homag), gilt die häufigste - nicht die zuerst gefundene
+    return [schreibweisen[low].most_common(1)[0][0] for low, _ in zaehler.most_common(E.MAX_VORLAGE_TAGS)]
+
+
+def sammle_bestand(alle_meta, kontext):
+    """Alle EIGENEN Sach-Tags der Sammlung (klein -> häufigste Schreibweise) - ohne Personen und ohne frühere
+    KI-Tags. Grundlage für die Angleichung von KI-Tags an vorhandene Begriffe (BESTAND_ANGLEICHEN)."""
+    zaehler = defaultdict(Counter)
+    for pfad, meta in alle_meta.items():
+        personen = personennamen_von(meta)
+        try:
+            alte_ki = {t.lower() for t in ft_protokoll.hole_alte_ki(kontext, ft_protokoll.protokoll_schluessel(pfad), meta)["subject"]}
+        except ValueError:
+            alte_ki = set()
+        for tag in extrahiere_vorhandene_tags(meta, nur_sach_tags=True):
+            low = tag.lower()
+            if low not in personen and low not in alte_ki:
+                zaehler[low][tag] += 1
+    return {low: c.most_common(1)[0][0] for low, c in zaehler.items()}
+
+
+def sammle_hierarchie(alle_meta):
+    """Blattname -> häufigster vorhandener digiKam-Pfad (z. B. 'hund' -> 'Tiere/Hund'), ohne KI- und Personen-Tags."""
+    pfade = defaultdict(Counter)
+    for meta in alle_meta.values():
+        personen = personennamen_von(meta)
+        for p in als_liste(meta.get("TagsList")):
+            if E.DIGIKAM_KI_ELTERNTAG and p.startswith(E.DIGIKAM_KI_ELTERNTAG + "/"):
+                continue
+            blatt = p.split("/")[-1].strip().lower()
+            if blatt and blatt not in personen:
+                pfade[blatt][p] += 1
+    return {blatt: c.most_common(1)[0][0] for blatt, c in pfade.items()}
+
+
+BESTAND = {}                             # alle vorhandenen Sach-Tags des Laufs: klein -> Schreibweise
+
+
+LETZTE_ANGLEICHUNGEN = []                # für den CSV-Hinweis: ["Lagerregale -> Lagerregal", ...]
+
+
+def _ohne_umlaut(wort):
+    """Letzten Umlaut zurücksetzen: 'bäum' -> 'baum', 'häus' -> 'haus' (Mehrzahl mit Umlaut)."""
+    for i in range(len(wort) - 1, -1, -1):
+        if wort[i] in "äöü":
+            return wort[:i] + {"ä": "a", "ö": "o", "ü": "u"}[wort[i]] + wort[i + 1:]
+    return wort
+
+
+# (Endung, Mindestlänge der Einzahl) - Mindestlängen verhindern Fehlgriffe wie Reise->Reis, Eisen->Eis, Rinde->Rind
+MEHRZAHL_REGELN = (("en", 5), ("n", 4), ("er", 4), ("e", 5), ("s", 4))
+
+
+def _einzahl_formen(low):
+    """Mögliche Einzahl-Formen eines kleingeschriebenen Wortes nach MEHRZAHL_REGELN (mit Mindestlängen)."""
+    for endung, minimum in MEHRZAHL_REGELN:
+        if not low.endswith(endung):
+            continue
+        basis = low[:-len(endung)]
+        for kandidat in dict.fromkeys((basis, _ohne_umlaut(basis))):
+            umlaut = kandidat != basis
+            if len(kandidat) >= minimum or (umlaut and len(kandidat) >= 4):
+                yield kandidat
+
+
+def _verb_statt_mehrzahl(en_form, andere):
+    """Schritt 96: Eine KLEIN geschriebene Form auf -en/-n neben einem GROSS geschriebenen Hauptwort ist meist das
+    Verb, nicht die Mehrzahl ('fischen' zu 'Fisch', 'spielen' zu 'Spiel') - dann nicht angleichen."""
+    return (en_form[:1].islower() and andere[:1].isupper() and en_form.lower().endswith("n"))
+
+
+def einzahl_im_bestand(tag):
+    """Liefert die im Bestand vorhandene Einzahl zu einer Mehrzahl ('Lagerregale' -> 'Lagerregal'), sonst None.
+    Nur Begriffe, die es im Bestand schon gibt - es wird nichts Neues erfunden."""
+    low = tag.lower()
+    if not BESTAND or low in BESTAND or " " in low:
+        return None
+    for kandidat in _einzahl_formen(low):
+        if kandidat in BESTAND and not _verb_statt_mehrzahl(tag, BESTAND[kandidat]):
+            return BESTAND[kandidat]
+    return None
+
+
+def mehrzahl_im_bestand(tag):
+    """Umkehrung von einzahl_im_bestand: liefert die im Bestand vorhandene Mehrzahl zu einer Einzahl der KI
+    ('Brett' -> 'Bretter', 'Palette' -> 'Paletten', 'Baum' -> 'Bäume'), sonst None. Es gelten dieselben Regeln
+    und Mindestlängen (kein 'Reis' -> 'Reise', kein 'Eis' -> 'Eisen')."""
+    low = tag.lower()
+    if not BESTAND or low in BESTAND or " " in low:
+        return None
+    staemme = [low] + [low[:i] + {"a": "ä", "o": "ö", "u": "ü"}[low[i]] + low[i + 1:]
+                       for i in range(len(low) - 1, -1, -1) if low[i] in "aou"]
+    for endung, _ in MEHRZAHL_REGELN:
+        if endung == "n" and low.endswith(("er", "el")):
+            # Schritt 70: 'Priester' -> 'Priestern', 'Lehrer' -> 'Lehrern' wäre der Dativ, keine Grundform. Lieber nicht
+            # angleichen (auch wenn so 'Schwester'/'Schwestern' getrennt bleiben) als eine gebeugte Form verbreiten.
+            continue
+        for stamm in staemme:
+            kandidat = stamm + endung
+            if (kandidat in BESTAND and low in _einzahl_formen(kandidat)
+                    and not _verb_statt_mehrzahl(BESTAND[kandidat], tag)):
+                return BESTAND[kandidat]
+    return None
+
+
+def wende_vokabular_an(tag, vokabular_map):
+    """Normalisiert einen KI-Tag über Synonyme und gleicht ihn mit bestehenden Vokabular-Tags ab.
+    Ein EIGENES Synonym (Oberfläche) gilt genau so, wie es eingetragen ist - auch gegen eine andere Groß-/Klein-
+    schreibung in den vorhandenen Tags (z. B. 'homag = HOMAG', obwohl manche Fotos noch 'Homag' haben)."""
+    low = tag.lower()
+    eigene = ft_bibliotheken.eigene_synonyme()            # Schritt 80: Feld + Bibliothek Eigene_Synonyme.txt
+    if low in eigene and eigene[low]:
+        return eigene[low]
+    syn = ft_bibliotheken.synonyme()
+    if low in syn:
+        tag = syn[low]
+        low = tag.lower()
+    if low in vokabular_map:
+        return vokabular_map[low]
+    if low in BESTAND:
+        return BESTAND[low]
+    if E.BESTAND_ANGLEICHEN:
+        form = einzahl_im_bestand(tag) or mehrzahl_im_bestand(tag)
+        if form:
+            LETZTE_ANGLEICHUNGEN.append(f"{tag} -> {form}")
+            return form
+    return tag
+
+
+FREMDE_SCHRIFT = re.compile(r"[^\u0000-ɏ‐-―]")   # alles außer lateinischer Schrift (inkl. Umlaute, é, ñ)
+
+
+TYPO_ANFUEHRUNGSZEICHEN = "„“”‚‘’«»‹›"   # „ “ ” ‚ ‘ ’ « » ‹ ›
+
+
+def normalisiere_schreibweise(t):
+    """'FLUGZEUG' -> 'Flugzeug', 'TEILnehmer' -> 'Teilnehmer'. Abkürzungen bis 3 Buchstaben (LKW, USA, BMW) bleiben.
+    Marken mit besonderer Schreibweise (IKEA, LEGO, iPhone) stellt danach die Synonymliste wieder her."""
+    woerter = []
+    for w in t.split(" "):
+        if (w.isupper() and len(w) > 3) or re.fullmatch(r"[A-ZÄÖÜ]{2,}[a-zäöüß]+", w):
+            w = w[0] + w[1:].lower()
+        woerter.append(w)
+    return " ".join(woerter)
+
+
+def bereinige_ki_tags(tags, vokabular_map):
+    ergebnis = []
+    weg = ft_bibliotheken.unerwuenscht()
+    del LETZTE_ANGLEICHUNGEN[:]
+    for t in tags:
+        # auch typografische Anführungszeichen am Rand entfernen - sonst verwirft FREMDE_SCHRIFT den ganzen Tag
+        t = re.sub(r"\s+", " ", str(t)).strip(" .,;:#\"' -" + TYPO_ANFUEHRUNGSZEICHEN)
+        if len(t) < 2 or len(t) > 40 or t.lower() in weg:
+            continue
+        if FREMDE_SCHRIFT.search(t):          # z. B. chinesische Zeichen - als Tag unbrauchbar
+            continue
+        t = normalisiere_schreibweise(t)
+        if t.islower():
+            t = t[0].upper() + t[1:]
+        t = wende_vokabular_an(t, vokabular_map)
+        if t.lower() in weg:
+            continue
+        # Schritt 61: unerwünschte Wörter auch in mehrteiligen Tags ('Kinder Firmung', wenn 'Kinder' unerwünscht ist)
+        if " " in t and any(w in weg for w in t.lower().split()):
+            continue
+        ergebnis.append(t)
+    return list(dict.fromkeys(ergebnis))
+
+
+def begrenze_hauptkategorien(ki_tags):
+    """Schritt 62: Höchstens MAX_HAUPTKATEGORIEN Begriffe aus HAUPTKATEGORIEN je Foto unter den KI-Tags - die ersten
+    bleiben (die KI nennt das Wichtigste zuerst). Gibt (behaltene_tags, weggelassene_tags) zurück."""
+    if not E.MAX_HAUPTKATEGORIEN or not E.HAUPTKATEGORIEN:
+        return ki_tags, []
+    kategorien = {str(k).lower() for k in E.HAUPTKATEGORIEN}
+    behalten, weg, anzahl = [], [], 0
+    for t in ki_tags:
+        if t.lower() in kategorien:
+            anzahl += 1
+            if anzahl > E.MAX_HAUPTKATEGORIEN:
+                weg.append(t)
+                continue
+        behalten.append(t)
+    return behalten, weg
+
+
+KATEGORIEN_SCHABLONE_MIN = 4             # Schritt 67: ab so vielen Hauptkategorien in einer Antwort ...
+KATEGORIEN_SCHABLONE_REST = 1            # ... und höchstens so vielen anderen Tags gilt sie als abgeschriebene Liste
+                                         #   ("Familie, Freunde, Urlaub, Ausflug, Haus, Hecke" ist brauchbar)
+
+
+def ist_kategorien_schablone(ki_tags):
+    """Schritt 67: True, wenn die KI im Wesentlichen die Liste der Hauptkategorien abgeschrieben hat - z. B.
+    'Familie, Freunde, Urlaub, Ausflug, Feier, Geburtstag' bei einem Gruppenfoto. Nach der Grenze aus Schritt 62
+    blieben davon nur 'Familie, Freunde' ohne einen konkreten Tag."""
+    if not E.HAUPTKATEGORIEN or not ki_tags:
+        return False
+    kategorien = {str(k).lower() for k in E.HAUPTKATEGORIEN}
+    anzahl = sum(1 for t in ki_tags if t.lower() in kategorien)
+    return anzahl >= KATEGORIEN_SCHABLONE_MIN and len(ki_tags) - anzahl <= KATEGORIEN_SCHABLONE_REST
+
+
+def entferne_oberbegriffe(ki_tags, vorhandene):
+    """
+    Allgemeine KI-Tags weglassen, wenn ein genauerer Begriff schon da ist - in den eigenen Tags oder den KI-Tags:
+      1. Liste OBERBEGRIFFE ("Fahrzeug" neben "Lkw", "Tiere" neben "Hund")
+      2. zusammengesetzte Wörter: "Rohr" neben "Kanalrohr", "Holz" neben "Brennholz" (Oberbegriff mind. 4 Buchstaben,
+         damit z. B. "Tor" neben "Traktor" oder "Hof" neben "Bahnhof" bleibt)
+    Nur für KI-Sach-Tags gedacht (Ortstags kommen erst danach dazu - "Österreich" neben "Oberösterreich" bleibt).
+    Gibt (behaltene_tags, weggelassene_tags) zurück.
+    """
+    if not E.OBERBEGRIFFE_WEGLASSEN:
+        return list(ki_tags), []
+    alle = {t.lower() for t in list(ki_tags) + list(vorhandene)}
+    genauer = {k.lower(): {u.lower() for u in v} for k, v in E.OBERBEGRIFFE.items()}
+    behalten, weg = [], []
+    for t in ki_tags:
+        low = t.lower()
+        andere = alle - {low}
+        if low in genauer and genauer[low] & andere:
+            weg.append(t)
+        elif len(low) >= 4 and " " not in low and any(
+                a.endswith(low) and len(a) > len(low) + 2 and " " not in a for a in andere):
+            weg.append(t)
+        else:
+            behalten.append(t)
+    return behalten, weg
+
+
+def _formen_lose(low):
+    """Schritt 139: Einzahl-Kandidaten mit kurzer Mindestlänge (3) - nur für den Vergleich ZWEIER Tags im selben Foto
+    ('Felsen'/'Fels', 'Berge'/'Berg', 'Bäume'/'Baum'). Fehlgriffe wie Eisen/Eis sind hier kaum möglich, weil beide
+    Wörter zugleich am Foto stehen müssten."""
+    for endung in ("en", "n", "er", "e", "s"):
+        if low.endswith(endung):
+            basis = low[:-len(endung)]
+            for kandidat in dict.fromkeys((basis, _ohne_umlaut(basis))):
+                if len(kandidat) >= 3:
+                    yield kandidat
+
+
+def ist_formen_paar(a, b):
+    """True, wenn a und b Einzahl und Mehrzahl desselben Worts sind ('Fels'/'Felsen', 'Pflanze'/'Pflanzen').
+    Nicht bei mehrteiligen Tags und nicht, wenn die kleingeschriebene -n-Form eher das Verb ist ('fischen'/'Fisch')."""
+    la, lb = a.lower(), b.lower()
+    if la == lb or " " in la or " " in lb:
+        return False
+    if la in _formen_lose(lb):
+        return not _verb_statt_mehrzahl(b, a)
+    if lb in _formen_lose(la):
+        return not _verb_statt_mehrzahl(a, b)
+    return False
+
+
+def entferne_formen_dubletten(ki_tags, vorhandene):
+    """Schritt 139: KI-Tag weglassen, wenn das Foto dieselbe Sache schon in der anderen Form trägt (eigener Tag
+    'Felsen', KI ergänzt 'Fels' - 118× in einem Vergleichslauf). Die vorhandene Schreibweise gewinnt; unter neuen
+    KI-Tags gewinnt der erste. Gibt (behaltene_tags, weggelassene_tags) zurück. Gehört zum Häkchen „Einzahl/Mehrzahl
+    an vorhandene Tags angleichen“ (BESTAND_ANGLEICHEN)."""
+    if not E.BESTAND_ANGLEICHEN:
+        return list(ki_tags), []
+    behalten, weg = [], []
+    for t in ki_tags:
+        if any(ist_formen_paar(t, v) for v in list(vorhandene) + behalten):
+            weg.append(t)
+        else:
+            behalten.append(t)
+    return behalten, weg
+
+
+def vereinige_tags(vorhandene, neue):
+    """Vorhandene Tags bleiben unverändert (auch Groß-/Kleinschreibung), neue werden ohne Duplikate ergänzt."""
+    gesamt = {}
+    for t in list(vorhandene) + list(neue):
+        gesamt.setdefault(t.lower(), t)
+    return list(gesamt.values())
+
+
+def als_hs_pfad(tagslist_pfad):
+    """digiKam-TagsList-Pfad 'KI-Tags/Hund' -> Lightroom-HierarchicalSubject 'KI-Tags|Hund'."""
+    return "|".join(teil.strip() for teil in str(tagslist_pfad).split("/"))
+
+
+def geschuetzte_tags(meta, alte_ki_tl):
+    """Nie als alter KI-Tag entfernt (klein geschrieben): Personen und die Blätter der eigenen digiKam- UND
+    Lightroom-Hierarchie (alles außer früheren KI-Pfaden)."""
+    alte_ki_tl = set(alte_ki_tl)
+    alte_ki_hs = {als_hs_pfad(p) for p in alte_ki_tl}
+    return (personennamen_von(meta)
+            | {p.split("/")[-1].strip().lower() for p in als_liste(meta.get("TagsList")) if p not in alte_ki_tl}
+            | {h.split("|")[-1].strip().lower() for h in als_liste(meta.get("HierarchicalSubject")) if h not in alte_ki_hs})
+
+
+def schutz_namen(schutz):
+    """Schritt 140: Einzel-Tags der Schutzliste (ohne Zweig-Einträge „Zweig/*“)."""
+    return {s for s in schutz if not s.endswith("/*")}
+
+
+def pfad_geschuetzt(pfad, trenner, schutz):
+    """Schritt 140: TagsList-/Hierarchie-Pfad geschützt? Blatt steht auf der Schutzliste oder der Pfad liegt in einem
+    geschützten Zweig („Vereine/*“ schützt „Vereine/Feuerwehr“, auch „Vereine|Feuerwehr“)."""
+    if not schutz:
+        return False
+    teile = [x.strip().lower() for x in str(pfad).split(trenner)]
+    if teile[-1] in schutz:
+        return True
+    for s in schutz:
+        if s.endswith("/*"):
+            zweig = [x.strip() for x in s[:-2].split("/")]
+            if len(teile) > len(zweig) and teile[:len(zweig)] == zweig:
+                return True
+    return False
+
+
+def ort_tags_von(meta):
+    """Schritt 124: Ortstags eines Fotos (klein): Ort/Bundesland/Land der Datei und Blätter der Zweige „Orte/…“."""
+    orte = {v.lower() for v in ort_aus_datei(meta).values() if v}
+    for feld, trenner in (("TagsList", "/"), ("HierarchicalSubject", "|")):
+        for p in als_liste(meta.get(feld)):
+            teile = [x.strip() for x in str(p).split(trenner)]
+            if len(teile) > 1 and teile[0].lower() in E.ORT_ZWEIGE and teile[-1]:
+                orte.add(teile[-1].lower())
+    return orte
+
+
+def bleibt_beim_ersetzen(pfad, trenner, personen, orte):
+    """Schritt 124: bleibt dieser TagsList-/Hierarchie-Pfad bei „Alle Tags ersetzen“? Personen- und Orts-Zweige,
+    Personennamen und Ortstags ja, alles andere nein."""
+    teile = [x.strip() for x in str(pfad).split(trenner)]
+    return (ist_personen_zweig(teile[0]) or (len(teile) > 1 and teile[0].lower() in E.ORT_ZWEIGE)
+            or teile[-1].lower() in personen or teile[-1].lower() in orte)
+
+
+def bleibende_eigene_tags(meta, alte_ki):
+    """Subject/Keywords, die nach dem Lauf sicher im Bild bleiben: ohne frühere KI-Tags (die werden ersetzt), außer
+    sie sind geschützt. Grundlage für 'allgemeine Begriffe weglassen' - sonst fiel z. B. ein neuer KI-Tag 'Fahrzeug'
+    wegen eines alten KI-Tags 'Auto' weg, der im selben Schritt gelöscht wurde (beide verloren, Schritt 45)."""
+    voll = ft_bibliotheken.geschuetzte_tags()                         # Schritt 140
+    schutz = schutz_namen(voll) | {p.split(t)[-1].strip().lower() for f, t in (("TagsList", "/"),
+                                   ("HierarchicalSubject", "|")) for p in als_liste(meta.get(f))
+                                   if pfad_geschuetzt(p, t, voll)}
+    if E.ALLE_TAGS_ERSETZEN:                              # Schritt 124: es bleiben nur Personen und Ortstags
+        bleibt = personennamen_von(meta) | ort_tags_von(meta) | schutz
+        return [t for t in als_liste(meta.get("Subject")) + als_liste(meta.get("Keywords")) if t.lower() in bleibt]
+    alte_low = {t.lower() for t in alte_ki["subject"]}
+    geschuetzt = geschuetzte_tags(meta, alte_ki["tagslist"]) | schutz
+    return [t for t in als_liste(meta.get("Subject")) + als_liste(meta.get("Keywords"))
+            if t.lower() not in alte_low or t.lower() in geschuetzt]
+
+
+def plane_tags(meta, ki_tags, kontext, schluessel, feste=()):
+    """
+    Berechnet die neuen Tag-Listen:
+    - Subject/Keywords: bisherige Einträge minus früherer KI-Tags, plus neue KI-Tags.
+      Geschützt (nie entfernt) werden Personennamen und alles, was der Nutzer in digiKam vergeben hat.
+    - digiKam-TagsList (nur wenn vorhanden): bisherige Pfade minus frühere KI-Pfade, plus neue KI-Pfade.
+    - feste (Schritt 114, Ordner-Angaben): kommen in jedes Foto und zählen als EIGENE Tags (nicht ki_subject, also
+      nicht ins KI-Protokoll) - „Frühere KI-Tags ersetzen“ entfernt sie später nicht.
+    - SYNONYME_AUF_VORHANDENE (Schritt 113): eigene Synonyme auch auf vorhandene Tags („waller“ -> „Waller“),
+      Personen nie; auch die Blätter der digiKam-/Lightroom-Hierarchie (außer Personen-Zweigen).
+    """
+    alt = ft_protokoll.hole_alte_ki(kontext, schluessel, meta)
+    alte_ki_subject = {t.lower() for t in alt["subject"]}
+    alte_ki_tl = set(alt["tagslist"])
+
+    personen = personennamen_von(meta)
+    # Schritt 140: Schutzliste - diese Tags/Zweige fallen nie weg (frühere KI-Tags, Unerwünschte, „Alle ersetzen“)
+    schutz = ft_bibliotheken.geschuetzte_tags()
+    s_namen = schutz_namen(schutz)
+    tagslist_alt = als_liste(meta.get("TagsList"))
+    eigene_tl = [p for p in tagslist_alt if p not in alte_ki_tl or pfad_geschuetzt(p, "/", schutz)]
+
+    # Lightroom-Hierarchie (Trenner "|"): eigene Einträge = alles außer früheren KI-Pfaden
+    hs_alt = als_liste(meta.get("HierarchicalSubject"))
+    # Blätter geschützter Zweige („Vereine/Feuerwehr“) gelten auch als Schlagwort geschützt (sonst bliebe der
+    # TagsList-Pfad stehen, das Subject „Feuerwehr“ fiele aber weg)
+    s_namen = s_namen | {p.split("/")[-1].strip().lower() for p in tagslist_alt if pfad_geschuetzt(p, "/", schutz)} \
+        | {h.split("|")[-1].strip().lower() for h in hs_alt if pfad_geschuetzt(h, "|", schutz)}
+    alte_ki_hs = {als_hs_pfad(p) for p in alte_ki_tl}
+    eigene_hs = [h for h in hs_alt if h not in alte_ki_hs or pfad_geschuetzt(h, "|", schutz)]
+
+    geschuetzt = geschuetzte_tags(meta, alte_ki_tl) | s_namen
+
+    # Basis = XMP-Subject (voller Text) + IPTC-Keywords, die keine gekürzte Fassung eines Subject-Eintrags sind
+    subject = als_liste(meta.get("Subject"))
+    gekuerzt = {ft_exiftool.kuerze_bytes(t, E.IPTC_GRENZEN["Keywords"]).lower() for t in subject}
+    keywords = [k for k in als_liste(meta.get("Keywords")) if k.lower() not in gekuerzt]
+    basis = vereinige_tags(subject + keywords, [])
+    entfernt = [t for t in basis if t.lower() in alte_ki_subject and t.lower() not in geschuetzt]
+    # Schritt 140: was ohne Schutzliste weggefallen wäre (für Hinweis/CSV)
+    bewahrt = [t for t in basis if t.lower() in alte_ki_subject and t.lower() in s_namen]
+    unerw_tl = []
+    if E.UNERWUENSCHTE_AUS_VORHANDENEN:
+        # Schritt 70: unerwünschte Wörter auch aus vorhandenen Tags entfernen - Personen und digiKam-Personen-Zweige nie
+        weg = ft_bibliotheken.unerwuenscht()
+        entfernt += [t for t in basis if t.lower() in weg and t.lower() not in personen and t not in entfernt
+                     and t.lower() not in s_namen]
+        bewahrt += [t for t in basis if t.lower() in weg and t.lower() in s_namen and t not in bewahrt]
+
+        def unerw_pfad(p, trenner):
+            teile = [x.strip() for x in p.split(trenner)]
+            return (teile[-1].lower() in weg and not ist_personen_zweig(teile[0])
+                    and not pfad_geschuetzt(p, trenner, schutz))
+        unerw_tl = [p for p in eigene_tl if unerw_pfad(p, "/")]
+        eigene_tl = [p for p in eigene_tl if p not in unerw_tl]
+        eigene_hs = [h for h in eigene_hs if not unerw_pfad(h, "|")]
+    if E.ALLE_TAGS_ERSETZEN:
+        # Schritt 124: alle vorhandenen Sach-Tags ersetzen - Personen und Ortstags bleiben (Schritt 140: und Geschützte)
+        orte = ort_tags_von(meta)
+        entfernt += [t for t in basis if t.lower() not in personen and t.lower() not in orte and t not in entfernt
+                     and t.lower() not in s_namen]
+        bewahrt += [t for t in basis if t.lower() in s_namen and t.lower() not in personen and t.lower() not in orte
+                    and t not in bewahrt]
+        alle_tl = [p for p in eigene_tl if not bleibt_beim_ersetzen(p, "/", personen, orte)
+                   and not pfad_geschuetzt(p, "/", schutz)]
+        unerw_tl += [p for p in alle_tl if p not in unerw_tl]
+        eigene_tl = [p for p in eigene_tl if p not in alle_tl]
+        eigene_hs = [h for h in eigene_hs if bleibt_beim_ersetzen(h, "|", personen, orte)
+                     or pfad_geschuetzt(h, "|", schutz)]
+    basis = [t for t in basis if t not in entfernt]
+
+    # Schritt 113: eigene Synonyme auch auf vorhandene Tags anwenden (Personen und Personen-Zweige nie)
+    angepasst, tl_geaendert = [], False
+    if E.SYNONYME_AUF_VORHANDENE:
+        syn = ft_bibliotheken.eigene_synonyme()
+
+        def syn_ziel(t):
+            z = syn.get(str(t).strip().lower())
+            return z if z and z != t else None
+        neu_basis = []
+        for t in basis:
+            z = syn_ziel(t) if t.lower() not in personen else None
+            if z:
+                angepasst.append(f"{t} → {z}")
+            neu_basis.append(z or t)
+        basis = vereinige_tags(neu_basis, [])
+
+        def syn_pfad(p, trenner):
+            teile = p.split(trenner)
+            blatt = teile[-1].strip()
+            z = syn_ziel(blatt)
+            if z and not ist_personen_zweig(teile[0].strip()):
+                teile[-1] = teile[-1].replace(blatt, z)
+                return trenner.join(teile)
+            return p
+        alt_tl, alt_hs = list(eigene_tl), list(eigene_hs)
+        eigene_tl = vereinige_liste([syn_pfad(p, "/") for p in eigene_tl])
+        eigene_hs = vereinige_liste([syn_pfad(h, "|") for h in eigene_hs])
+        tl_geaendert = eigene_tl != alt_tl or eigene_hs != alt_hs
+        for p, q in zip(alt_tl, [syn_pfad(p, "/") for p in alt_tl]):
+            if p != q and f"{p.split('/')[-1]} → {q.split('/')[-1]}" not in angepasst:
+                angepasst.append(f"{p.split('/')[-1]} → {q.split('/')[-1]}")
+
+    # Schritt 114: feste Tags aus den Ordner-Angaben - als eigene Tags, nach dem Entfernen alter KI-Tags
+    feste = [t for t in vereinige_tags([], feste) if t.lower() not in personen]
+    feste_low = {t.lower() for t in feste}
+    # Schritt 117: feste Tags, die ein früherer Lauf aus den Ordner-Angaben schrieb und die dort nicht mehr stehen,
+    # wieder herausnehmen - NUR diese (eigene Tags aus digiKam kennt das Protokoll nicht und bleiben), Personen nie
+    alt_feste, alt_feste_tl = ft_protokoll.alte_feste(kontext, schluessel)
+    alt_feste_low = {t.lower() for t in alt_feste}
+    weg_feste = {t for t in alt_feste_low if t not in feste_low and t not in personen}
+    weg_feste_tl = []
+    if weg_feste:
+        entfernt += [t for t in basis if t.lower() in weg_feste]
+        basis = [t for t in basis if t.lower() not in weg_feste]
+        weg_feste_tl = [p for p in eigene_tl if p.split("/")[-1].strip().lower() in weg_feste
+                        and (p in alt_feste_tl or (not alt_feste_tl and "/" not in p))]
+        weg_hs = {als_hs_pfad(p) for p in weg_feste_tl}
+        eigene_tl = [p for p in eigene_tl if p not in weg_feste_tl]
+        eigene_hs = [h for h in eigene_hs if h not in weg_hs]
+    basis = vereinige_tags(basis, feste)
+    feste_tl = []
+    if feste and tagslist_alt:                           # digiKam liest die TagsList - feste Tags auch dort
+        blaetter_eigen = {p.split("/")[-1].strip().lower() for p in eigene_tl}
+        for t in feste:
+            if t.lower() not in blaetter_eigen:
+                pfad_tl = kontext["hierarchie"].get(t.lower()) if E.DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN else None
+                feste_tl.append(pfad_tl or t.replace("/", "-").replace("|", "-"))
+        eigene_tl = vereinige_liste(eigene_tl, feste_tl)
+        if hs_alt:
+            eigene_hs = vereinige_liste(eigene_hs, [als_hs_pfad(p) for p in feste_tl])
+    # Schritt 117: welche TagsList-Pfade zu festen Tags gehören (neu angelegte + früher angelegte, die bleiben)
+    feste_tl_merken = vereinige_liste(
+        feste_tl, [p for p in eigene_tl if p.split("/")[-1].strip().lower() in feste_low
+                   and (p in alt_feste_tl or ("/" not in p and p.strip().lower() in alt_feste_low))])
+
+    basis_low = {t.lower() for t in basis}
+    ki_neu = [t for t in vereinige_tags([], ki_tags) if t.lower() not in basis_low and t.lower() not in personen]
+
+    # Lightroom-Hierarchie wird nur gepflegt, wenn sie vorhanden ist UND die TagsList ergänzt wird
+    tagslist_neu, ki_tl, hs_neu = None, [], None
+    if E.DIGIKAM_TAGSLIST_ERGAENZEN and tagslist_alt:
+        blaetter = {p.split("/")[-1].strip().lower() for p in eigene_tl}
+        blaetter |= {h.split("|")[-1].strip().lower() for h in eigene_hs}
+        for t in ki_neu:
+            if t.lower() in blaetter:
+                continue
+            pfad_tl = kontext["hierarchie"].get(t.lower()) if E.DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN else None
+            if not pfad_tl:
+                name = t.replace("/", "-").replace("|", "-")
+                pfad_tl = f"{E.DIGIKAM_KI_ELTERNTAG}/{name}" if E.DIGIKAM_KI_ELTERNTAG else name
+            if pfad_tl not in eigene_tl and pfad_tl not in ki_tl:
+                ki_tl.append(pfad_tl)
+        tagslist_neu = eigene_tl + ki_tl
+        if hs_alt:
+            hs_neu = vereinige_liste(eigene_hs, [als_hs_pfad(p) for p in ki_tl])
+    elif tagslist_alt and (unerw_tl or tl_geaendert or feste_tl or weg_feste_tl
+                           or (E.ALLE_TAGS_ERSETZEN and any(p in alte_ki_tl for p in tagslist_alt))):
+        # TagsList wird sonst nicht gepflegt - nur Unerwünschte raus, Synonyme (113) und feste Tags (114) hinein;
+        # frühere KI-Pfade bleiben dann stehen (wie bisher)
+        # Schritt 124: bei „Alle Tags ersetzen“ auch die früheren KI-Pfade heraus
+        tagslist_neu = vereinige_liste(eigene_tl, [p for p in tagslist_alt if p in alte_ki_tl and p not in unerw_tl
+                                                   and not E.ALLE_TAGS_ERSETZEN])
+        if hs_alt:
+            # Schritt 120 (externe Analyse): frühere KI-Pfade auch in der Lightroom-Hierarchie stehen lassen - sonst
+            # liefen TagsList und HierarchicalSubject auseinander (KI-Pfade fehlten nur in HierarchicalSubject)
+            unerw_hs = {als_hs_pfad(p) for p in unerw_tl}
+            hs_neu = vereinige_liste(eigene_hs, [h for h in hs_alt if h in alte_ki_hs and h not in unerw_hs
+                                                 and not E.ALLE_TAGS_ERSETZEN])
+
+    if E.ALLE_TAGS_ERSETZEN and hs_alt and not tagslist_alt and set(eigene_hs) != set(hs_alt):
+        hs_neu = eigene_hs              # Schritt 124: nur Lightroom-Hierarchie (ohne TagsList) - sonst blieben die alten
+    # Für Anzeige/CSV nur Tags, die wirklich verschwinden (nicht erneut von der KI vergeben)
+    ki_neu_low = {t.lower() for t in ki_neu}
+    entfernt_anzeige = [t for t in entfernt if t.lower() not in ki_neu_low]
+    if tagslist_neu is not None:
+        entfernt_anzeige += [p for p in tagslist_alt if (p in alte_ki_tl or p in unerw_tl) and p not in ki_tl]
+    return {
+        "subject": basis + ki_neu,
+        "tagslist": tagslist_neu,
+        "hierarchicalsubject": hs_neu,
+        "ki_subject": ki_neu,
+        "ki_tagslist": ki_tl,
+        "alt_ki_subject": list(alt["subject"]),   # für das absturzsichere Protokoll
+        "alt_ki_tagslist": list(alt["tagslist"]),
+        "entfernt": entfernt_anzeige,
+        "angepasst": angepasst,                   # Schritt 113: „waller → Waller“
+        "feste": feste,                           # Schritt 114: feste Tags aus den Ordner-Angaben
+        "feste_tl": feste_tl_merken,              # Schritt 117: deren TagsList-Pfade (fürs Protokoll)
+        "feste_weg": [t for t in entfernt if t.lower() in weg_feste],    # Schritt 117: herausgenommen
+        "geschuetzt": bewahrt,                    # Schritt 140: blieb nur wegen der Schutzliste
+    }
+
+
+def vereinige_liste(*listen):
+    """Mehrere Listen zusammenführen, Reihenfolge behalten, Duplikate (exakt) entfernen."""
+    return list(dict.fromkeys(x for liste in listen for x in liste))
+
+
+def ort_tags(ortsdaten, vokabular_map):
+    """
+    Ortsnamen als Tags. Bewusst OHNE Synonym-Liste (ein Ort "Rad" darf nicht zu "Fahrrad" werden);
+    nur Leerraum bereinigen und die Schreibweise an bereits vorhandene Tags angleichen.
+    """
+    ergebnis = []
+    for t in (ortsdaten.get("ort"), ortsdaten.get("bundesland"), ortsdaten.get("land")):
+        t = re.sub(r"\s+", " ", str(t or "")).strip()
+        if t and len(t) <= 40:
+            ergebnis.append(vokabular_map.get(t.lower(), t))
+    return list(dict.fromkeys(ergebnis))
+
+
+def ort_aus_datei(meta):
+    """Die Ortsfelder, die in der Datei stehen (XMP bevorzugt, IPTC nur bei Bundesland/Land als Ersatz)."""
+    return {
+        "ort": text_aus(meta.get("City")),
+        "bundesland": text_aus(meta.get("State")) or text_aus(meta.get("Province-State")),
+        "land": text_aus(meta.get("Country")) or text_aus(meta.get("Country-PrimaryLocationName")),
+    }
+
+
+def behalte_ort_tags(meta, alte_ki_subject, vokabular_map):
+    """
+    Die Ortsauflösung hat nichts geliefert: Früher gesetzte Ortstags bleiben erhalten, wenn sie zu den
+    Ortsfeldern der Datei passen. Sonst würden sie beim Ersetzen der alten KI-Tags verschwinden.
+    """
+    alt_low = {t.lower() for t in alte_ki_subject}
+    return [t for t in ort_tags(ort_aus_datei(meta), vokabular_map) if t.lower() in alt_low]
+
+
+def ist_unveraendert(plan, meta, beschreibung, vorhandene_beschr, ortsdaten, et_status):
+    """
+    True, wenn ein Schreibvorgang nichts ändern würde. Dann bleibt die Datei unangetastet (kein neues
+    MetadataDate, kein erneuter OneDrive-Upload). Listen werden als Mengen verglichen (Reihenfolge egal).
+    """
+    if et_status != "Ja":                                   # Marker fehlt -> muss gesetzt werden
+        return False
+    if set(plan["subject"]) != set(als_liste(meta.get("Subject"))):
+        return False
+    if ft_exiftool.iptc_moeglich(meta.get("SourceFile", "")) and \
+            set(ft_exiftool.iptc_liste(plan["subject"])) != set(als_liste(meta.get("Keywords"))):
+        return False
+    if plan["tagslist"] is not None and set(plan["tagslist"]) != set(als_liste(meta.get("TagsList"))):
+        return False
+    if plan.get("hierarchicalsubject") is not None and \
+            set(plan["hierarchicalsubject"]) != set(als_liste(meta.get("HierarchicalSubject"))):
+        return False
+    if not vorhandene_beschr and beschreibung:              # neue Beschreibung würde geschrieben
+        return False
+    if ortsdaten:
+        datei = ort_aus_datei(meta)
+        for feld in ("ort", "bundesland", "land"):
+            if ortsdaten.get(feld) and text_aus(ortsdaten[feld]) != datei[feld]:
+                return False
+    return True

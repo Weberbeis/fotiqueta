@@ -1,0 +1,1085 @@
+"""Fotiqueta: Gesichtserkennung (seit Schritt 71) - alles lokal, ohne Grafikkarte.
+
+Modelle (Ordner „modelle“ neben dem Programm): YuNet findet Gesichter (MIT), SFace berechnet je Gesicht einen
+„Fingerabdruck“ aus 128 Zahlen (Apache 2.0); beide laufen über onnxruntime auf dem Prozessor (~0,3 s je Foto).
+
+Lernsammlung (%APPDATA%\\Fotiqueta\\Gesichter\\sammlung.npz): Fingerabdrücke aller in digiKam (oder hier)
+benannten Gesichter der Foto-Bibliothek (E.FOTO_BIBLIOTHEK). Biometrische Daten - verlassen den Rechner nie,
+löschbar über loesche_lernsammlung(). Wächst mit jedem geschriebenen Namen.
+
+Gesichter je Ordner (%APPDATA%\\Fotiqueta\\Gesichter\\ordner_<kennung>\\): alle gefundenen Gesichter ab 40 px
+(Fingerabdruck, Rahmen, Breite, Schärfe, Name laut digiKam), Ausschnitte für die Anzeige und die Entscheidungen des
+Fensters „Gesichter“ (Name bestätigt, später, ignoriert, kein Gesicht). Gefiltert wird erst beim Anzeigen.
+
+Schreiben (schreibe_namen): wie digiKam - Gesichtsbereich (XMP-mwg-rs RegionInfo und XMP-MP RegionInfoMP),
+Personen-Tag „Personen/Name“ (TagsList, LastKeywordXMP), „Personen|Name“ (HierarchicalSubject, CatalogSets) und der
+Name in Subject/Keywords. Mit Lauf-Sicherung (Reiter „Sicherungen“: rückgängig). Bei gedrehten Fotos beziehen sich
+die Rahmen - wie bei digiKam - auf das UNgedrehte Bild.
+"""
+import collections
+import hashlib
+import json
+import os
+import re
+import sys
+import threading
+import time
+
+import numpy as np
+
+import ft_einstellungen as E
+import ft_exiftool
+import ft_protokoll
+import ft_sicherung
+import ft_zahlen
+
+YUNET_DATEI = "face_detection_yunet_2023mar.onnx"
+SFACE_DATEI = "face_recognition_sface_2021dec.onnx"
+EINGABE = 640                     # feste Eingabegröße von YuNet 2023mar
+FUND_GRENZE = 0.6                 # YuNet: ab hier überhaupt ein Fund
+GESICHT_SICHERHEIT = 0.8          # erst ab hier ein Gesicht (kein benanntes Gesicht des Nutzers lag darunter)
+NMS_GRENZE = 0.3
+SUCH_SEITE = 1600                 # ganzes Bild auf diese Länge, in Kacheln à 640 durchsuchen
+UNTERGRENZE_PX = 40               # kleiner wird gar nicht gespeichert (SFace erkennt darunter kaum etwas)
+AUSSCHNITT_PX = 170               # gespeicherte Ausschnitte für die Anzeige
+ABSTAND = 0.05                    # sicherer Vorschlag braucht so viel Abstand zur zweitähnlichsten Person
+PRUEF_ABSTAND = 0.08              # vorhandener Name: andere Person so viel ähnlicher -> „Prüfen“
+VORSCHLAG_STUFEN = {-2: (0.70, 0.55), -1: (0.65, 0.50), 0: (0.60, 0.45), 1: (0.55, 0.42), 2: (0.50, 0.40)}
+GRUPPEN_STUFEN = {-2: 0.60, -1: 0.55, 0: 0.50, 1: 0.45, 2: 0.40}
+DATEN_VERSION = 1
+ZIEL = np.array([[38.2946, 51.6963], [73.5318, 51.5014], [56.0252, 71.7366],
+                 [41.5493, 92.3655], [70.7299, 92.2041]], dtype=np.float64)   # ArcFace-Ziel der 5 Merkmale
+
+_sitzungen = {}
+_sperre = threading.Lock()
+
+
+# ------------------------------------------------------------------ Pfade und Modelle
+def programm_ordner():
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def modell_pfad(datei):
+    return os.path.join(programm_ordner(), "modelle", datei)
+
+
+def verfuegbar():
+    """(True, '') oder (False, Grund) - Modelle und onnxruntime vorhanden?"""
+    for d in (YUNET_DATEI, SFACE_DATEI):
+        if not os.path.isfile(modell_pfad(d)):
+            return False, f"Modell fehlt: modelle\\{d}"
+    try:
+        import onnxruntime  # noqa: F401
+    except ImportError:
+        return False, "onnxruntime ist nicht installiert"
+    return True, ""
+
+
+def daten_ordner():
+    basis = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(basis, "Fotiqueta", "Gesichter")
+
+
+def _sitzung(datei):
+    with _sperre:
+        if datei not in _sitzungen:
+            import onnxruntime as ort
+            so = ort.SessionOptions()
+            so.log_severity_level = 3
+            _sitzungen[datei] = ort.InferenceSession(modell_pfad(datei), so, providers=["CPUExecutionProvider"])
+        return _sitzungen[datei]
+
+
+# ------------------------------------------------------------------ Bild laden
+def lade_bild(pfad):
+    """Foto wie angezeigt (EXIF-Drehung angewendet), RGB; dazu der Faktor zur Originalauflösung."""
+    from PIL import Image, ImageOps
+    with Image.open(pfad) as roh:                     # Schritt 120: Datei sofort wieder freigeben (Windows/OneDrive)
+        original = max(roh.size)
+        if roh.format == "JPEG":
+            roh.draft("RGB", (2400, 2400))
+        bild = ImageOps.exif_transpose(roh).convert("RGB")      # eigenes, vollständig geladenes Bild
+    return bild, original / max(bild.size)
+
+
+# ------------------------------------------------------------------ YuNet
+def _nms(boxen, scores):
+    if not len(boxen):
+        return []
+    x1, y1 = boxen[:, 0], boxen[:, 1]
+    x2, y2 = x1 + boxen[:, 2], y1 + boxen[:, 3]
+    flaeche = boxen[:, 2] * boxen[:, 3]
+    reihe = scores.argsort()[::-1]
+    behalten = []
+    while len(reihe):
+        i = reihe[0]
+        behalten.append(i)
+        xx1 = np.maximum(x1[i], x1[reihe[1:]]); yy1 = np.maximum(y1[i], y1[reihe[1:]])
+        xx2 = np.minimum(x2[i], x2[reihe[1:]]); yy2 = np.minimum(y2[i], y2[reihe[1:]])
+        schnitt = np.clip(xx2 - xx1, 0, None) * np.clip(yy2 - yy1, 0, None)
+        iou_w = schnitt / (flaeche[i] + flaeche[reihe[1:]] - schnitt + 1e-9)
+        innen = schnitt / (np.minimum(flaeche[i], flaeche[reihe[1:]]) + 1e-9)
+        reihe = reihe[1:][(iou_w <= NMS_GRENZE) & (innen <= 0.6)]
+    return behalten
+
+
+def _yunet_640(bild):
+    sess = _sitzung(YUNET_DATEI)
+    leinwand = np.zeros((EINGABE, EINGABE, 3), dtype=np.float32)
+    a = np.asarray(bild, dtype=np.float32)
+    leinwand[:a.shape[0], :a.shape[1]] = a[:, :, ::-1]
+    aus = dict(zip([o.name for o in sess.get_outputs()],
+                   sess.run(None, {"input": leinwand.transpose(2, 0, 1)[None]})))
+    boxen, scores, punkte = [], [], []
+    for s in (8, 16, 32):
+        n = EINGABE // s
+        idx = np.arange(n * n)
+        r, c = (idx // n).astype(np.float32), (idx % n).astype(np.float32)
+        sc = np.sqrt(np.clip(aus[f"cls_{s}"][0, :, 0], 0, 1) * np.clip(aus[f"obj_{s}"][0, :, 0], 0, 1))
+        ok = sc >= FUND_GRENZE
+        if not ok.any():
+            continue
+        bb = aus[f"bbox_{s}"][0][ok]; kp = aus[f"kps_{s}"][0][ok]; rr, cc = r[ok], c[ok]
+        cx, cy = (cc + bb[:, 0]) * s, (rr + bb[:, 1]) * s
+        w, h = np.exp(bb[:, 2]) * s, np.exp(bb[:, 3]) * s
+        boxen.append(np.stack([cx - w / 2, cy - h / 2, w, h], 1))
+        p = np.empty((len(cc), 5, 2), dtype=np.float32)
+        for k in range(5):
+            p[:, k, 0] = (kp[:, 2 * k] + cc) * s
+            p[:, k, 1] = (kp[:, 2 * k + 1] + rr) * s
+        punkte.append(p); scores.append(sc[ok])
+    if not boxen:
+        return []
+    boxen, scores, punkte = np.concatenate(boxen), np.concatenate(scores), np.concatenate(punkte)
+    return [(boxen[i], float(scores[i]), punkte[i]) for i in _nms(boxen, scores)]
+
+
+def finde_gesichter(bild):
+    """Alle Gesichter: einmal verkleinert (große) + Kacheln à 640 (kleine). [(box[x,y,w,h], sicherheit, punkte)]."""
+    from PIL import Image
+    W, H = bild.size
+    funde = []
+    f = EINGABE / max(W, H)
+    klein = bild.resize((max(1, round(W * f)), max(1, round(H * f))), Image.BILINEAR)
+    for b, sc, p in _yunet_640(klein):
+        funde.append((b / f, sc, p / f))
+    g = min(1.0, SUCH_SEITE / max(W, H))
+    if max(W, H) * g > EINGABE * 1.2:
+        gross = bild.resize((round(W * g), round(H * g)), Image.BILINEAR) if g < 1 else bild
+        GW, GH = gross.size
+        schritt = EINGABE - 160
+        xs = sorted(set(list(range(0, max(1, GW - EINGABE), schritt)) + [max(0, GW - EINGABE)]))
+        ys = sorted(set(list(range(0, max(1, GH - EINGABE), schritt)) + [max(0, GH - EINGABE)]))
+        for y0 in ys:
+            for x0 in xs:
+                for b, sc, p in _yunet_640(gross.crop((x0, y0, min(GW, x0 + EINGABE), min(GH, y0 + EINGABE)))):
+                    b = b.copy(); b[0] += x0; b[1] += y0
+                    p = p.copy(); p[:, 0] += x0; p[:, 1] += y0
+                    funde.append((b / g, sc, p / g))
+    if not funde:
+        return []
+    boxen = np.array([x[0] for x in funde]); scores = np.array([x[1] for x in funde])
+    return [funde[i] for i in _nms(boxen, scores)]
+
+
+# ------------------------------------------------------------------ Ausrichten, Fingerabdruck, Schärfe
+def _aehnlichkeit(src, dst):
+    n = len(src)
+    ms, md = src.mean(0), dst.mean(0)
+    sc, dc = src - ms, dst - md
+    U, S, Vt = np.linalg.svd(dc.T @ sc / n)
+    d = np.sign(np.linalg.det(U @ Vt)) or 1.0
+    D = np.diag([1.0, d])
+    R = U @ D @ Vt
+    skala = np.trace(np.diag(S) @ D) / ((sc ** 2).sum() / n)
+    return np.hstack([skala * R, (md - skala * R @ ms)[:, None]])
+
+
+def ausrichten(bild, punkte):
+    from PIL import Image
+    M = _aehnlichkeit(np.asarray(punkte, dtype=np.float64), ZIEL)
+    A, t = M[:, :2], M[:, 2]
+    Ai = np.linalg.inv(A); ti = -Ai @ t
+    return bild.transform((112, 112), Image.AFFINE, data=(Ai[0, 0], Ai[0, 1], ti[0], Ai[1, 0], Ai[1, 1], ti[1]),
+                          resample=Image.BILINEAR)
+
+
+def fingerabdruck(gesicht):
+    a = np.asarray(gesicht, dtype=np.float32).transpose(2, 0, 1)[None]
+    v = _sitzung(SFACE_DATEI).run(None, {"data": a})[0][0]
+    return (v / (np.linalg.norm(v) + 1e-9)).astype(np.float32)
+
+
+def gesicht_schaerfe(gesicht):
+    """Laplace-Varianz der Gesichtsmitte im 112-px-Ausschnitt (andere Skala als die Schärfe des ganzen Fotos)."""
+    from PIL import ImageFilter, ImageStat
+    grau = gesicht.convert("L").crop((20, 24, 92, 104))
+    lap = grau.filter(ImageFilter.Kernel((3, 3), [0, 1, 0, 1, -4, 1, 0, 1, 0], scale=1, offset=128))
+    return ImageStat.Stat(lap.crop((1, 1, lap.width - 1, lap.height - 1))).var[0]
+
+
+def mindestbreite(lange_seite, min_px=None):
+    """E.GESICHT_MIN_PX für Fotos ab 1.600 px; kleinere Bilder anteilig, nie unter 40 px."""
+    min_px = E.GESICHT_MIN_PX if min_px is None else min_px
+    return min_px if lange_seite >= 1600 else max(min(UNTERGRENZE_PX, min_px), min_px * lange_seite / 1600)
+
+
+# ------------------------------------------------------------------ Rahmen (digiKam/MWG) <-> Bild
+def iou(a, b):
+    x1, y1 = max(a[0], b[0]), max(a[1], b[1])
+    x2, y2 = min(a[0] + a[2], b[0] + b[2]), min(a[1] + a[3], b[1] + b[3])
+    s = max(0, x2 - x1) * max(0, y2 - y1)
+    return s / (a[2] * a[3] + b[2] * b[3] - s + 1e-9)
+
+
+def mwg_zu_box(area, W, H, orientierung):
+    """MWG-Bereich (Mitte X/Y, W/H normalisiert, bezogen auf das UNgedrehte Bild) -> Pixelbox im angezeigten Bild."""
+    x, y, w, h = float(area["X"]), float(area["Y"]), float(area["W"]), float(area["H"])
+    if orientierung == 6:
+        x, y, w, h = 1 - y, x, h, w
+    elif orientierung == 8:
+        x, y, w, h = y, 1 - x, h, w
+    elif orientierung == 3:
+        x, y = 1 - x, 1 - y
+    return np.array([(x - w / 2) * W, (y - h / 2) * H, w * W, h * H])
+
+
+def box_zu_mwg(box, W, H, orientierung):
+    """Umkehrung von mwg_zu_box: Pixelbox im angezeigten Bild -> MWG-Bereich des UNgedrehten Bildes."""
+    x, y = (box[0] + box[2] / 2) / W, (box[1] + box[3] / 2) / H
+    w, h = box[2] / W, box[3] / H
+    if orientierung == 6:
+        x, y, w, h = y, 1 - x, h, w
+    elif orientierung == 8:
+        x, y, w, h = 1 - y, x, h, w
+    elif orientierung == 3:
+        x, y = 1 - x, 1 - y
+    return {"X": round(x, 6), "Y": round(y, 6), "W": round(w, 6), "H": round(h, 6)}
+
+
+def zuordnen(box, funde, benutzt):
+    """Bestes gefundenes Gesicht für einen Rahmen: Mitte im (etwas größeren) Rahmen, höchste Überlappung."""
+    bester, wert = None, 0.0
+    for i, f in enumerate(funde):
+        b = f[0]
+        if i in benutzt:
+            continue
+        cx, cy = b[0] + b[2] / 2, b[1] + b[3] / 2
+        rx, ry, rw, rh = box[0] - box[2] * 0.2, box[1] - box[3] * 0.2, box[2] * 1.4, box[3] * 1.4
+        if not (rx <= cx <= rx + rw and ry <= cy <= ry + rh):
+            continue
+        w = iou(box, b) + 0.01
+        if w > wert:
+            bester, wert = i, w
+    return bester
+
+
+RAHMEN_PAKET = 400                    # Schritt 181: Fotos je ExifTool-Aufruf beim Einlesen der digiKam-Namen
+
+
+def lies_rahmen(ziel, dateien=None, abbruch=None, fortschritt=None, wofuer="Gesichter suchen"):
+    """Benannte Gesichtsrahmen (MWG) per ExifTool: {normcase(pfad): {"pfad", "orientierung", "rahmen":
+    [(name, area)]}}. ziel = Ordner (rekursiv) oder None mit dateien = Liste von Fotos.
+    abbruch (Schritt 111): Stopp-Abfrage - wirft ft_exiftool.ExifToolAbgebrochen.
+    Schritt 181 (Nutzer 28.11.2026, 17.788 Fotos: „Kann man hier einen Fortschritt / Restzeit anzeigen?“): in Paketen
+    zu RAHMEN_PAKET Fotos statt EINES Aufrufs über alle - dazwischen meldet `fortschritt` „<wofuer> – Namen aus digiKam
+    einlesen: 2.400/17.788 Fotos, noch ca. 4 min“ (vorher minutenlang nur „Gesichter suchen …“)."""
+    if dateien is None:
+        dateien = [os.path.join(w, n) for w, _, ns in os.walk(ziel) for n in ns if n.lower().endswith(E.ENDUNGEN)]
+    dateien = list(dateien)
+    erg, z = {}, ft_zahlen.zahl
+    start, uhr = time.time(), ft_zahlen.Restzeit()
+    for a in range(0, len(dateien), RAHMEN_PAKET):
+        teil = dateien[a:a + RAHMEN_PAKET]
+        args = ["-j", "-n", "-struct", "-q", "-q", "-XMP-mwg-rs:RegionInfo", "-Orientation"] + teil
+        res = ft_exiftool.run_exiftool(args, abbruch=abbruch) if abbruch else ft_exiftool.run_exiftool(args)
+        for f in json.loads(res.stdout or "[]") if (res.stdout or "").strip() else []:
+            liste = (f.get("RegionInfo") or {}).get("RegionList") or []
+            liste = liste if isinstance(liste, list) else [liste]
+            rahmen = [(str(r["Name"]), r["Area"]) for r in liste
+                      if r.get("Name") and r.get("Area") and r.get("Type", "Face") == "Face"
+                      and r["Area"].get("Unit", "normalized") == "normalized"]
+            p = os.path.normpath(f["SourceFile"])
+            erg[os.path.normcase(p)] = {"pfad": p, "orientierung": int(f.get("Orientation") or 1), "rahmen": rahmen}
+        fertig = a + len(teil)
+        if fortschritt and len(dateien) > RAHMEN_PAKET:
+            text = f"{wofuer} – Namen aus digiKam einlesen: {z(fertig)}/{z(len(dateien))} Fotos"
+            if fertig < len(dateien):
+                text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, fertig, len(dateien)))
+            fortschritt(text)
+    return erg
+
+
+def gesichter_eines_fotos(pfad, rahmen=None):
+    """Alle Gesichter eines Fotos ab 40 px: [{"v", "box", "breite", "schaerfe", "sicherheit", "lang", "name",
+    "ausschnitt" (PIL)}]. name = Name laut digiKam-Rahmen (oder '')."""
+    from PIL import Image
+    bild, faktor = lade_bild(pfad)
+    W, H = bild.size
+    funde = [f for f in finde_gesichter(bild) if f[1] >= GESICHT_SICHERHEIT and f[0][2] * faktor >= UNTERGRENZE_PX]
+    namen = {}
+    if rahmen:
+        benutzt = set()
+        for name, area in rahmen["rahmen"]:
+            k = zuordnen(mwg_zu_box(area, W, H, rahmen["orientierung"]), funde, benutzt)
+            if k is not None:
+                benutzt.add(k); namen[k] = name
+    erg = []
+    for k, (b, sc, p) in enumerate(funde):
+        gesicht = ausrichten(bild, p)
+        m = max(b[2], b[3]) * 0.3
+        aus = bild.crop((int(b[0] - m), int(b[1] - m), int(b[0] + b[2] + m), int(b[1] + b[3] + m)))
+        aus.thumbnail((AUSSCHNITT_PX, AUSSCHNITT_PX), Image.LANCZOS)
+        erg.append({"v": fingerabdruck(gesicht), "box": (b / 1.0).astype(np.float32), "breite": float(b[2] * faktor),
+                    "schaerfe": float(gesicht_schaerfe(gesicht)), "sicherheit": sc, "lang": float(max(W, H) * faktor),
+                    "name": namen.get(k, ""), "ausschnitt": aus, "bildgroesse": (W, H)})
+    return erg
+
+
+# ------------------------------------------------------------------ Lernsammlung
+def sammlung_pfad():
+    return os.path.join(daten_ordner(), "sammlung.npz")
+
+
+def lade_sammlung():
+    """{"v": (n,128), "name": [...], "pfad": [...]} - leer, wenn noch nicht gelernt."""
+    p = sammlung_pfad()
+    if not os.path.exists(p):
+        return {"v": np.zeros((0, 128), np.float32), "name": np.array([], dtype=str), "pfad": np.array([], dtype=str),
+                "stand": {}}
+    with np.load(p, allow_pickle=False) as z:              # Schritt 169: Datei sofort wieder freigeben
+        stand = json.loads(str(z["stand"])) if "stand" in z.files else {}
+        return {"v": z["v"], "name": z["name"].astype(str), "pfad": z["pfad"].astype(str), "stand": stand}
+
+
+def speichere_sammlung(s):
+    os.makedirs(daten_ordner(), exist_ok=True)
+    tmp = sammlung_pfad() + ".tmp.npz"
+    np.savez_compressed(tmp, v=np.asarray(s["v"], np.float32).reshape(-1, 128), name=np.asarray(s["name"], dtype=str),
+                        pfad=np.asarray(s["pfad"], dtype=str), stand=np.array(json.dumps(s["stand"])))
+    daten_ersetzen(tmp, sammlung_pfad())
+
+
+DATEN_ERSETZEN_VERSUCHE, DATEN_ERSETZEN_PAUSE = 8, 0.25
+
+
+def daten_ersetzen(tmp, ziel):
+    """os.replace mit kurzer Wiederholung (Schritt 169): Unter Windows schlägt das Ersetzen fehl, solange ein anderer
+    Thread die Zieldatei gerade liest (Hintergrund-Auffrischung der Seite „Gesichter“) oder OneDrive sie kurz sperrt."""
+    for versuch in range(DATEN_ERSETZEN_VERSUCHE):
+        try:
+            os.replace(tmp, ziel)
+            return
+        except PermissionError:
+            if versuch == DATEN_ERSETZEN_VERSUCHE - 1:
+                raise
+            time.sleep(DATEN_ERSETZEN_PAUSE)
+
+
+def loesche_lernsammlung():
+    """Lernsammlung und alle Gesichter-Daten löschen (Datenschutz). Schritt 169: Datei für Datei mit Wiederholung
+    (eine gerade gelesene Datei lässt sich unter Windows kurz nicht löschen) - Rückgabe (gelöscht, nicht gelöscht),
+    damit die Meldung nie „alles gelöscht“ sagt, wenn etwas übrig blieb."""
+    geloescht, uebrig = 0, []
+    if not os.path.isdir(daten_ordner()):
+        return 0, []
+    for wurzel, _, dateien in os.walk(daten_ordner(), topdown=False):
+        for d in dateien:
+            p = os.path.join(wurzel, d)
+            for versuch in range(DATEN_ERSETZEN_VERSUCHE):
+                try:
+                    os.remove(p)
+                    geloescht += 1
+                    break
+                except FileNotFoundError:
+                    break
+                except OSError:
+                    if versuch == DATEN_ERSETZEN_VERSUCHE - 1:
+                        uebrig.append(p)
+                    else:
+                        time.sleep(DATEN_ERSETZEN_PAUSE)
+        try:
+            os.rmdir(wurzel)
+        except OSError:
+            pass
+    return geloescht, uebrig
+
+
+def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
+    """Lernsammlung aus allen benannten Gesichtern der Foto-Bibliothek aufbauen bzw. ergänzen: nur Fotos, die neu
+    sind oder sich seit dem letzten Lernen geändert haben. Gibt (fotos_gelesen, fotos_zu_lernen, gesichter_gesamt,
+    personen) zurück - Schritt 111: gelesen = wirklich bearbeitet (beim Stoppen weniger als zu_lernen)."""
+    s = lade_sammlung()
+    fortschritt(f"Gesichter lernen: lese Namen aus digiKam in {bibliothek} … (dauert bei großen Bibliotheken einige "
+                f"Minuten, Stoppen möglich)")
+    try:
+        rahmen = lies_rahmen(bibliothek, abbruch=abbruch, fortschritt=fortschritt, wofuer="Gesichter lernen")
+    except ft_exiftool.ExifToolAbgebrochen:
+        fortschritt("Lernen abgebrochen (beim Einlesen der digiKam-Namen) – die Lernsammlung ist unverändert.")
+        return 0, None, len(s["v"]), len(set(s["name"]))       # None = gestoppt, bevor gezählt war
+    alle = {k: r for k, r in rahmen.items() if r["rahmen"]}
+    stand = dict(s["stand"])
+    zu_tun = []
+    for k, r in alle.items():
+        try:
+            mt = os.path.getmtime(r["pfad"])
+        except OSError:
+            continue
+        if stand.get(k) != round(mt, 2):
+            zu_tun.append((k, r, round(mt, 2)))
+    weg = {k for k in stand if k not in alle}                     # Rahmen entfernt oder Foto gelöscht
+    behalten = np.array([os.path.normcase(p) not in weg and os.path.normcase(p) not in {k for k, _, _ in zu_tun}
+                         for p in s["pfad"]], dtype=bool) if len(s["pfad"]) else np.zeros(0, bool)
+    v, name, pfad = list(s["v"][behalten]), list(s["name"][behalten]), list(s["pfad"][behalten])
+    for k in weg:
+        stand.pop(k, None)
+    start = time.time()
+    bild_ordner = os.path.join(daten_ordner(), "personen_bilder")
+    os.makedirs(bild_ordner, exist_ok=True)
+    groesstes = {}                                            # Personenbild: größtes Gesicht je Person
+    z = ft_zahlen.zahl
+    uhr = ft_zahlen.Restzeit()
+    gelesen = 0
+    for nr, (k, r, mt) in enumerate(zu_tun, 1):
+        if abbruch():
+            fortschritt("Lernen abgebrochen – der bisherige Stand ist gespeichert.")
+            break
+        gelesen = nr
+        try:
+            for g in gesichter_eines_fotos(r["pfad"], r):
+                if g["name"]:
+                    v.append(g["v"]); name.append(g["name"]); pfad.append(r["pfad"])
+                    ziel = os.path.join(bild_ordner, hashlib.sha1(g["name"].encode("utf-8")).hexdigest()[:16] + ".jpg")
+                    if not os.path.exists(ziel) or g["name"] in groesstes:
+                        if g["breite"] > groesstes.get(g["name"], 0):
+                            groesstes[g["name"]] = g["breite"]
+                            bild = g["ausschnitt"].copy(); bild.thumbnail((96, 96))
+                            bild.save(ziel, quality=88)
+            stand[k] = mt
+        except Exception as e:
+            fortschritt(f"[Hinweis] Gesichter nicht lesbar: {r['pfad']} ({e})")
+        if nr % 50 == 0 or nr == len(zu_tun):
+            text = f"Gesichter lernen: {z(nr)}/{z(len(zu_tun))} Fotos"
+            if nr < len(zu_tun):
+                text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun)))
+            fortschritt(text)
+            if nr % 500 == 0:
+                speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
+    speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
+    return gelesen, len(zu_tun), len(v), len(set(name))
+
+
+def sammlung_ergaenzen(eintraege):
+    """Nach dem Schreiben: [(pfad, name, v)] in die Lernsammlung aufnehmen (Stand des Fotos aktualisieren)."""
+    s = lade_sammlung()
+    v, name, pfad, stand = list(s["v"]), list(s["name"]), list(s["pfad"]), dict(s["stand"])
+    for p, n, vec in eintraege:
+        v.append(vec); name.append(n); pfad.append(p)
+        try:
+            stand[os.path.normcase(os.path.normpath(p))] = round(os.path.getmtime(p), 2)
+        except OSError:
+            pass
+    speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
+
+
+# ------------------------------------------------------------------ Gesichter je Ordner
+def _lies_json(pfad):
+    """JSON-Datei lesen (Datei sofort wieder schließen); fehlt sie: {}."""
+    if not os.path.exists(pfad):
+        return {}
+    with open(pfad, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def ordner_kennung(ordner):
+    return hashlib.sha1(os.path.normcase(os.path.normpath(ordner)).encode("utf-8")).hexdigest()[:12]
+
+
+def hat_daten(ordner=None):
+    """Schritt 163/169: Gibt es Gesichter-Daten zu DIESEM Bilderordner (er wurde schon nach Gesichtern durchsucht)?
+    Nur Dateiprüfung (kein onnxruntime, kein Einlesen). Die Lernsammlung allein zählt nicht mehr: ohne Daten zum
+    Ordner gibt es dort keine offenen Gesichter - vorher durchsuchte z. B. jeder Programmstart und jeder halb getippte
+    Pfad („C:\\“) den ganzen Ordner bzw. das ganze Laufwerk, sobald einmal gelernt war."""
+    return bool(ordner) and os.path.exists(os.path.join(daten_ordner(), "ordner_" + ordner_kennung(ordner),
+                                                        "index.json"))
+
+
+def betroffene_fotos(pfade):
+    """Schritt 93 (nur lesend): Wie viele dieser Fotos haben schon Gesichter-Daten (im Fenster „Gesichter“
+    durchsucht) und bei wie vielen davon gibt es Entscheidungen, die noch nicht in die Fotos geschrieben sind?
+    Für den Hinweis vor dem Umbenennen in „Ordner bereinigen“ - die Daten hängen am Dateinamen. -> (mit_daten,
+    mit_entscheidungen)"""
+    basis = daten_ordner()
+    cache = {}                                          # Ordner -> (fotos {normcase(rel): ids}, ids mit Entscheidung)
+
+    def daten(o):
+        if o not in cache:
+            d = os.path.join(basis, "ordner_" + ordner_kennung(o))
+            if os.path.isdir(d):
+                fotos = {os.path.normcase(r): f.get("ids", [])
+                         for r, f in (_lies_json(os.path.join(d, "index.json")).get("fotos") or {}).items()}
+                entsch = {int(k) for k in (_lies_json(os.path.join(d, "entscheidungen.json")).get("entsch") or {})}
+                cache[o] = (fotos, entsch)
+            else:
+                cache[o] = None
+        return cache[o]
+
+    mit_daten = mit_entsch = 0
+    for p in pfade:
+        p = os.path.abspath(p)
+        o = os.path.dirname(p)
+        while True:                                     # Gesichter-Ordner kann auch ein Oberordner sein
+            dat = daten(o)
+            if dat:
+                ids = dat[0].get(os.path.normcase(os.path.relpath(p, o)))
+                if ids is not None:
+                    mit_daten += 1
+                    mit_entsch += any(i in dat[1] for i in ids)
+                    break
+            oben = os.path.dirname(o)
+            if oben == o:
+                break
+            o = oben
+    return mit_daten, mit_entsch
+
+
+class OrdnerDaten:
+    """Gesichter eines Bilderordners samt Entscheidungen. Fotos werden nur (neu) untersucht, wenn sie neu sind oder
+    sich geändert haben; Entscheidungen gehen dabei über die Rahmenposition auf die neu gefundenen Gesichter über."""
+
+    def __init__(self, ordner):
+        self.ordner = os.path.normpath(ordner)
+        self.pfad = os.path.join(daten_ordner(), "ordner_" + ordner_kennung(ordner))
+        self.bilder = os.path.join(self.pfad, "bilder")
+        os.makedirs(self.bilder, exist_ok=True)
+        self.index_datei = os.path.join(self.pfad, "index.json")
+        self.daten_datei = os.path.join(self.pfad, "gesichter.npz")
+        self.entsch_datei = os.path.join(self.pfad, "entscheidungen.json")
+        self.lade()
+
+    # ---- laden/speichern
+    def lade(self):
+        idx = _lies_json(self.index_datei)
+        self.fotos = idx.get("fotos", {})              # rel -> {"mtime", "ids": [...]}
+        self.naechste_id = idx.get("naechste_id", 0)
+        self.g = {}                                    # id -> {"rel","v","box","breite","schaerfe","lang","name","groesse"}
+        if os.path.exists(self.daten_datei):
+            # Schritt 169: jedes Feld EINMAL lesen und die Datei sofort schließen - NpzFile liest bei jedem z[...]
+            # das ganze Feld neu (vorher je Gesicht 9-mal: 2.000 Gesichter ≈ 6 s und ~2 GB); offen gehalten
+            # verhinderte die Datei außerdem unter Windows das Speichern anderer Threads
+            with np.load(self.daten_datei, allow_pickle=False) as z:
+                ids, rel, v, box = z["id"], z["rel"], z["v"], z["box"]
+                info, name, groesse = z["info"], z["name"], z["groesse"]
+            for k, i in enumerate(ids):
+                self.g[int(i)] = {"rel": str(rel[k]), "v": v[k], "box": box[k],
+                                  "breite": float(info[k][0]), "schaerfe": float(info[k][1]),
+                                  "lang": float(info[k][2]), "name": str(name[k]),
+                                  "groesse": (int(groesse[k][0]), int(groesse[k][1]))}
+        d = _lies_json(self.entsch_datei)
+        self.entsch = {int(k): e for k, e in d.get("entsch", {}).items()}
+        self.rueck = [{"text": r["text"], "alt": {int(k): a for k, a in r["alt"].items()}} for r in d.get("rueck", [])]
+
+    def speichere(self):
+        ids = sorted(self.g)
+        tmp = self.daten_datei + ".tmp.npz"
+        np.savez_compressed(
+            tmp, id=np.array(ids, dtype=np.int64),
+            v=np.array([self.g[i]["v"] for i in ids], np.float32).reshape(-1, 128),
+            rel=np.array([self.g[i]["rel"] for i in ids], dtype=str),
+            box=np.array([self.g[i]["box"] for i in ids], np.float32).reshape(-1, 4),
+            info=np.array([(self.g[i]["breite"], self.g[i]["schaerfe"], self.g[i]["lang"]) for i in ids],
+                          np.float32).reshape(-1, 3),
+            name=np.array([self.g[i]["name"] for i in ids], dtype=str),
+            groesse=np.array([self.g[i]["groesse"] for i in ids], np.int32).reshape(-1, 2))
+        daten_ersetzen(tmp, self.daten_datei)
+        self._json(self.index_datei, {"version": DATEN_VERSION, "fotos": self.fotos, "naechste_id": self.naechste_id})
+        self.speichere_entscheidungen()
+
+    def speichere_entscheidungen(self):
+        self._json(self.entsch_datei, {"entsch": self.entsch, "rueck": self.rueck[-200:]})
+
+    @staticmethod
+    def _json(pfad, daten):
+        tmp = pfad + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(daten, f, ensure_ascii=False)
+        daten_ersetzen(tmp, pfad)
+
+    def voll(self, rel):
+        return os.path.join(self.ordner, rel)
+
+    def ausschnitt_pfad(self, i):
+        return os.path.join(self.bilder, f"{i}.jpg")
+
+    # ---- suchen
+    def braucht_suche(self, pfad):
+        rel = os.path.relpath(pfad, self.ordner)
+        try:
+            mt = round(os.path.getmtime(pfad), 2)
+        except OSError:
+            return False
+        return self.fotos.get(rel, {}).get("mtime") != mt
+
+    def foto_aufnehmen(self, pfad, rahmen=None):
+        """Ein Foto (neu) untersuchen. Entscheidungen alter Gesichter gehen auf die neuen über (Rahmen überlappt)."""
+        rel = os.path.relpath(pfad, self.ordner)
+        alte = {i: self.g[i] for i in self.fotos.get(rel, {}).get("ids", []) if i in self.g}
+        neue_ids = []
+        for g in gesichter_eines_fotos(pfad, rahmen):
+            i = self.naechste_id
+            self.naechste_id += 1
+            g["ausschnitt"].save(self.ausschnitt_pfad(i), quality=88)
+            self.g[i] = {"rel": rel, "v": g["v"], "box": g["box"], "breite": g["breite"], "schaerfe": g["schaerfe"],
+                         "lang": g["lang"], "name": g["name"], "groesse": g["bildgroesse"]}
+            neue_ids.append(i)
+        for a, ga in alte.items():                      # Entscheidungen übertragen
+            e = self.entsch.pop(a, None)
+            if e is not None:
+                ziel = max(neue_ids, key=lambda j: iou(ga["box"], self.g[j]["box"]), default=None)
+                if ziel is not None and iou(ga["box"], self.g[ziel]["box"]) > 0.4:
+                    if not (e["a"] == "name" and self.g[ziel]["name"] == e.get("n")):   # inzwischen geschrieben
+                        self.entsch[ziel] = e
+            self.g.pop(a, None)
+            try:
+                os.remove(self.ausschnitt_pfad(a))
+            except OSError:
+                pass
+        self.fotos[rel] = {"mtime": round(os.path.getmtime(pfad), 2), "ids": neue_ids}
+
+    def suche(self, dateien=None, fortschritt=print, abbruch=lambda: False, mit_namen=True):
+        """Alle (oder die genannten) Fotos des Ordners untersuchen, die neu sind oder sich geändert haben."""
+        ganz = dateien is None
+        if ganz:
+            dateien = [os.path.join(w, n) for w, _, ns in os.walk(self.ordner) for n in ns
+                       if n.lower().endswith(E.ENDUNGEN) and not n.startswith("_")]
+        zu_tun = [p for p in dateien if self.braucht_suche(p)]
+        if ganz:                                       # gelöschte/verschobene Fotos vergessen
+            for rel in [r for r in self.fotos if not os.path.exists(self.voll(r))]:
+                for i in self.fotos[rel]["ids"]:
+                    self.g.pop(i, None); self.entsch.pop(i, None)
+                del self.fotos[rel]
+        if not zu_tun:
+            return 0
+        if mit_namen and len(zu_tun) > RAHMEN_PAKET:   # Schritt 181: sagen, was jetzt passiert
+            fortschritt(f"Gesichter suchen – Namen aus digiKam einlesen ({ft_zahlen.zahl(len(zu_tun))} Fotos, "
+                        f"Stoppen möglich) …")
+        try:                                           # Schritt 111: auch das Einlesen der Namen lässt sich stoppen
+            rahmen = lies_rahmen(None, zu_tun, abbruch=abbruch, fortschritt=fortschritt) if mit_namen else {}
+        except ft_exiftool.ExifToolAbgebrochen:
+            fortschritt("Suche abgebrochen (beim Einlesen der digiKam-Namen).")
+            return 0
+        start = time.time()
+        z, uhr, gelesen = ft_zahlen.zahl, ft_zahlen.Restzeit(), 0
+        for nr, p in enumerate(zu_tun, 1):
+            if abbruch():
+                fortschritt("Suche abgebrochen – der bisherige Stand ist gespeichert.")
+                break
+            gelesen = nr
+            try:
+                self.foto_aufnehmen(p, rahmen.get(os.path.normcase(os.path.normpath(p))))
+            except Exception as e:
+                fortschritt(f"[Hinweis] Gesichter nicht lesbar: {os.path.relpath(p, self.ordner)} ({e})")
+            if nr % 25 == 0 or nr == len(zu_tun):
+                text = f"Gesichter suchen: {z(nr)}/{z(len(zu_tun))} Fotos"
+                if nr < len(zu_tun):
+                    text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun)))
+                fortschritt(text)
+                self.speichere()
+        self.speichere()
+        return gelesen                                 # Schritt 111: wirklich untersuchte Fotos (beim Stoppen weniger)
+
+
+# ------------------------------------------------------------------ Vorschläge und Gruppen
+class Vorschlaege:
+    """Vorschläge, Gruppen und Entscheidungen über den Gesichtern eines Ordners (ohne Oberfläche)."""
+
+    def __init__(self, od, sammlung=None):
+        self.od = od
+        s = sammlung or lade_sammlung()
+        self.G, self.gnamen = np.asarray(s["v"], np.float32).reshape(-1, 128), np.asarray(s["name"], dtype=str)
+        gpfade = collections.defaultdict(list)
+        for j, p in enumerate(s["pfad"]):
+            gpfade[os.path.normcase(os.path.normpath(str(p)))].append(j)
+        self.ids = sorted(od.g)
+        self.pos = {i: k for k, i in enumerate(self.ids)}
+        self.v = np.array([od.g[i]["v"] for i in self.ids], np.float32).reshape(-1, 128)
+        self.foto = np.array([od.g[i]["rel"] for i in self.ids], dtype=str)
+        self.vorh = np.array([od.g[i]["name"] for i in self.ids], dtype=str)
+        self.selbes = [gpfade.get(os.path.normcase(od.voll(od.g[i]["rel"])), []) for i in self.ids]
+        self.einstellen()
+
+    # ---- Einstellungen
+    def einstellen(self):
+        self.sicher, self.unsicher = VORSCHLAG_STUFEN[int(E.GESICHT_VORSCHLAEGE)]
+        self.gruppe_grenze = GRUPPEN_STUFEN[int(E.GESICHT_GRUPPIERUNG)]
+        sichtbar = []
+        for i in self.ids:
+            g = self.od.g[i]
+            sichtbar.append(g["breite"] >= mindestbreite(g["lang"]) and g["schaerfe"] >= E.GESICHT_MIN_SCHAERFE)
+        self.sichtbar = np.array(sichtbar, dtype=bool)
+        self.berechne()
+
+    # ---- Zustand
+    def status(self, k):
+        e = self.od.entsch.get(self.ids[k])
+        if e:
+            return e["a"]
+        if self.vorh[k]:
+            return "vorhanden"
+        return None if self.sichtbar[k] else "ausgeblendet"
+
+    def name_von(self, k):
+        e = self.od.entsch.get(self.ids[k], {})
+        if e.get("a") == "name":
+            return e["n"]
+        if self.vorh[k] and e.get("a") in (None, "behalten"):
+            return str(self.vorh[k])
+        return None
+
+    def personen(self):
+        neu = {e["n"] for e in self.od.entsch.values() if e["a"] == "name"}
+        return sorted(set(self.gnamen) | neu | {n for n in self.vorh if n}, key=str.lower)
+
+    # ---- Berechnung
+    def berechne(self):
+        n = len(self.ids)
+        best = [self.pos[i] for i, e in self.od.entsch.items() if e["a"] == "name" and i in self.pos]
+        C = np.vstack([self.G, self.v[best]]) if best else self.G
+        namen = np.concatenate([self.gnamen, np.array([self.od.entsch[self.ids[k]]["n"] for k in best], dtype=str)]) \
+            if best else self.gnamen
+        self.p1 = np.array([""] * n, dtype=object); self.p2 = np.array([""] * n, dtype=object)
+        self.s1 = np.full(n, -1.0); self.s2 = np.full(n, -1.0)
+        if not len(C) or not n:
+            self.pnamen = np.array([], dtype=str); self.P = np.zeros((n, 0))
+            self.regel_aenderungen = 0
+            return
+        S = self.v @ C.T
+        for k, idx in enumerate(self.selbes):
+            if idx:
+                S[k, idx] = -1.0
+        for j, b in enumerate(best):
+            S[self.foto == self.foto[b], len(self.G) + j] = -1.0
+        reihe = np.argsort(namen, kind="stable")
+        ns = namen[reihe]
+        starts = np.r_[0, np.where(ns[1:] != ns[:-1])[0] + 1]
+        self.pnamen = ns[starts]
+        self.P = np.maximum.reduceat(S[:, reihe], starts, axis=1)
+        top = np.argsort(-self.P, axis=1)[:, :6]
+        r = np.arange(n)
+        self.p1 = self.pnamen[top[:, 0]].astype(object)
+        self.s1 = self.P[r, top[:, 0]].copy()
+        if self.P.shape[1] > 1:
+            self.p2 = self.pnamen[top[:, 1]].astype(object)
+            self.s2 = self.P[r, top[:, 1]].copy()
+        ohne_regel = self.p1.copy()
+        # je Foto jeder Name höchstens einmal vorschlagen (bestätigte/vorhandene Namen sind vergeben)
+        pidx = {p: j for j, p in enumerate(self.pnamen)}
+        for f in set(self.foto):
+            ks = np.where(self.foto == f)[0]
+            kand = [k for k in ks if self.status(k) in (None, "spaeter")]
+            if not kand:
+                continue
+            vergeben = {self.name_von(k) for k in ks if self.name_von(k)}
+            paare = sorted(((self.P[k, j], k, j) for k in kand for j in top[k]), reverse=True)
+            fertig = {}
+            for s, k, j in paare:
+                if k in fertig or self.pnamen[j] in vergeben:
+                    continue
+                fertig[k] = j; vergeben.add(self.pnamen[j])
+            for k in kand:
+                j = fertig.get(k)
+                if j is None:
+                    self.s1[k] = min(self.s1[k], self.unsicher - 0.01)
+                    continue
+                zeile = self.P[k].copy(); zeile[j] = -9
+                for nm in vergeben - {self.pnamen[j]}:
+                    if nm in pidx:
+                        zeile[pidx[nm]] = -9
+                j2 = int(np.argmax(zeile))
+                self.p1[k], self.s1[k] = self.pnamen[j], self.P[k, j]
+                self.p2[k], self.s2[k] = self.pnamen[j2], self.P[k, j2]
+        self.regel_aenderungen = sum(1 for k in range(n) if self.status(k) in (None, "spaeter")
+                                     and self.p1[k] != ohne_regel[k])
+
+    def stufe(self, k):
+        if self.s1[k] >= self.sicher and self.s1[k] - self.s2[k] >= ABSTAND:
+            return "hoch"
+        return "mittel" if self.s1[k] >= self.unsicher else "keine"
+
+    def aehnlichste(self, ks, n=3):
+        if not self.P.shape[1]:
+            return []
+        werte = self.P[ks].mean(axis=0)
+        return [(str(self.pnamen[j]), float(werte[j])) for j in np.argsort(-werte)[:n]]
+
+    def verdacht(self, k):
+        name = str(self.vorh[k])
+        if not self.P.shape[1]:
+            return False, "", 0.0, 0.0
+        j = np.where(self.pnamen == name)[0]
+        eigen = float(self.P[k, j[0]]) if len(j) else -1.0
+        top = int(np.argmax(np.where(self.pnamen == name, -9, self.P[k])))
+        return (self.P[k, top] >= self.sicher and self.P[k, top] - eigen >= PRUEF_ABSTAND,
+                str(self.pnamen[top]), float(self.P[k, top]), eigen)
+
+    def unbekannte_gruppieren(self, unbek):
+        """Streng: ein Gesicht kommt nur in eine Gruppe, wenn es den MEISTEN darin ähnelt (keine Ketten)."""
+        if not unbek:
+            return []
+        unbek = np.array(unbek)
+        S = self.v[unbek] @ self.v[unbek].T
+        np.fill_diagonal(S, -1)
+        T = self.gruppe_grenze
+        frei = np.ones(len(unbek), bool)
+        gruppen = []
+        for s in np.argsort(-(S >= T).sum(1)):
+            if not frei[s]:
+                continue
+            frei[s] = False
+            g, fotos = [s], {self.foto[unbek[s]]}
+            for j in np.argsort(-S[s]):
+                if S[s, j] < T:
+                    break
+                if not frei[j] or self.foto[unbek[j]] in fotos:
+                    continue
+                sim = S[j, g]
+                if sim.mean() >= T * 0.9 and (sim >= T - 0.1).mean() >= 0.6:
+                    g.append(j); frei[j] = False; fotos.add(self.foto[unbek[j]])
+            gruppen.append([int(unbek[x]) for x in g])
+        return gruppen
+
+    def gruppen(self):
+        """[(schlüssel, titel, [k])] - k = Position (nicht id)."""
+        n = len(self.ids)
+        offen = [k for k in range(n) if self.status(k) is None]
+        vors, unbek = collections.defaultdict(list), []
+        for k in offen:
+            (vors[str(self.p1[k])] if self.stufe(k) != "keine" else unbek).append(k)
+        erg = [(("v", nm), nm, sorted(ks, key=lambda k: (self.stufe(k) != "hoch", -self.s1[k])))
+               for nm, ks in sorted(vors.items(), key=lambda x: (-len(x[1]), x[0].lower()))]
+        haufen = self.unbekannte_gruppieren(unbek)
+        for z, h in enumerate(sorted([h for h in haufen if len(h) > 1], key=len, reverse=True), 1):
+            erg.append((("u", z), f"Unbekannt {z}", h))
+        einzeln = [h[0] for h in haufen if len(h) == 1]
+        if einzeln:
+            erg.append((("e",), "Einzelne", einzeln))
+        vorhanden = [k for k in range(n) if self.status(k) == "vorhanden"]
+        if vorhanden:
+            erg.append((("pruefen",), "Prüfen", [k for k in vorhanden if self.verdacht(k)[0]]))
+            erg.append((("vorhanden",), "Vorhanden", sorted(vorhanden, key=lambda k: self.vorh[k].lower())))
+        for a, titel in (("spaeter", "Später"), ("name", "Bestätigt"), ("ignoriert", "Ignoriert"),
+                         ("kein", "Kein Gesicht")):
+            erg.append(((a,), titel, sorted(self.pos[i] for i, e in self.od.entsch.items()
+                                            if e["a"] == a and i in self.pos)))
+        return erg
+
+    # ---- Entscheidungen
+    def setze(self, ks, aktion, name=None):
+        ids = [self.ids[k] for k in ks]
+        if aktion == "name":
+            zaehl = collections.Counter(name[k] if isinstance(name, dict) else name for k in ks)
+            text = ", ".join(f"{z}× {n}" for n, z in zaehl.most_common(2)) + (" …" if len(zaehl) > 2 else "") \
+                + " bestätigt"
+        else:
+            text = f"{len(ks)}× " + {"spaeter": "später", "ignoriert": "ignoriert", "kein": "kein Gesicht",
+                                     "offen": "wieder offen", "behalten": "digiKam-Name behalten"}[aktion]
+        self.od.rueck.append({"text": text, "alt": {i: self.od.entsch.get(i) for i in ids}})
+        for k, i in zip(ks, ids):
+            if aktion == "offen":
+                self.od.entsch.pop(i, None)
+            elif aktion == "name":
+                self.od.entsch[i] = {"a": "name", "n": name[k] if isinstance(name, dict) else name}
+            else:
+                self.od.entsch[i] = {"a": aktion}
+        self.od.speichere_entscheidungen()
+        self.berechne()
+
+    def rueckgaengig(self):
+        if not self.od.rueck:
+            return False
+        for i, alt in self.od.rueck.pop()["alt"].items():
+            if alt is None:
+                self.od.entsch.pop(i, None)
+            else:
+                self.od.entsch[i] = alt
+        self.od.speichere_entscheidungen()
+        self.berechne()
+        return True
+
+    def offen_zahl(self):
+        ks = [k for k in range(len(self.ids)) if self.status(k) in (None, "spaeter")]
+        return len(ks), len({self.foto[k] for k in ks})
+
+    def zu_schreiben(self):
+        return [i for i, e in self.od.entsch.items() if e["a"] == "name" and i in self.pos]
+
+
+# ------------------------------------------------------------------ Schreiben
+def _struktur(text):
+    """Wert für ExifTool-Strukturen maskieren: , ] } und | brauchen ein vorangestelltes | (ExifTool-Doku)."""
+    return re.sub(r"([,\]}|])", r"|\1", str(text))
+
+
+def _protokoll_fuer(pfad):
+    """KI-Protokoll des Fotos (nächstes in den Elternordnern) und sein Eintrag - damit „Lauf rückgängig“ den
+    Eintrag unverändert zurückschreibt statt ihn zu löschen."""
+    ordner = os.path.dirname(os.path.abspath(pfad))
+    while True:
+        p = os.path.join(ordner, E.KI_PROTOKOLL_DATEI)
+        # Schritt 137: auch ein offenes Journal zählt (nach Abbruch/Tag-Editor) - vorher wurde nur die JSON gelesen
+        # und ein veralteter Eintrag gesichert; „Lauf rückgängig“ setzte das Protokoll dann falsch zurück
+        if os.path.isfile(p) or os.path.isfile(ft_protokoll.journal_pfad(p)):
+            schl = os.path.normcase(os.path.relpath(pfad, ordner))
+            try:
+                eintrag = ft_protokoll.lade_ki_protokoll(p).get(schl)
+            except (OSError, ValueError):
+                eintrag = None
+            return p, schl, eintrag
+        eltern = os.path.dirname(ordner)
+        if eltern == ordner:
+            return None, None, None
+        ordner = eltern
+
+
+def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORDERT):
+    """Alle bestätigten Namen eines Ordners in die Fotos schreiben (wie digiKam). Gibt (ok, fehler) zurück.
+    Schritt 120: „Stoppen“ wirkt vor dem nächsten Foto - bereits geschriebene bleiben, die übrigen bleiben bestätigt
+    (Entscheidungen gespeichert) und lassen sich später schreiben."""
+    ids = vs.zu_schreiben()
+    nach_foto = collections.defaultdict(list)
+    for i in ids:
+        nach_foto[od.g[i]["rel"]].append(i)
+    if not nach_foto:
+        return 0, 0
+    # Schritt 107: schreibt immer in die Fotos - auch wenn im Reiter „Fotos taggen“ Vergleich/Analyse gewählt ist
+    ft_sicherung.starte_lauf_sicherung(ft_sicherung.MODELL_GESICHTER, schreibt_immer=True,
+                                       art=ft_sicherung.ART_GESICHTER)
+    ok = fehler = 0
+    gelernt = []
+    z = ft_zahlen.zahl
+    try:
+        for nr, (rel, gids) in enumerate(sorted(nach_foto.items()), 1):
+            if abbruch():
+                fortschritt(f"Schreiben gestoppt – {z(ok)} Foto(s) geschrieben, die Namen in den übrigen "
+                            f"{z(len(nach_foto) - nr + 1)} Foto(s) bleiben bestätigt (später „In Fotos schreiben“).")
+                break
+            pfad = od.voll(rel)
+            stand = {"gesichert": False, "schreibt": False}
+            try:
+                _schreibe_foto(pfad, [(od.g[i], od.entsch[i]["n"]) for i in gids], stand)
+                for i in gids:
+                    od.g[i]["name"] = od.entsch.pop(i)["n"]
+                    gelernt.append((pfad, od.g[i]["name"], od.g[i]["v"]))
+                od.fotos[rel]["mtime"] = round(os.path.getmtime(pfad), 2)
+                ok += 1
+                fortschritt(f"[{z(nr)}/{z(len(nach_foto))}] [Namen geschrieben] {rel}: "
+                            + ", ".join(od.g[i]["name"] for i in gids))
+            except Exception as e:
+                fehler += 1
+                # Schritt 107 (wie der Kern, Schritt 29): Sicherung nur verwerfen, wenn sie für DIESES Foto angelegt
+                # wurde und ExifTool noch nicht losgeschrieben hat. Scheitert das Schreiben selbst (z. B. Zeitlimit),
+                # ist nicht sicher, dass das Foto unversehrt ist - dann bleibt die Sicherung.
+                if stand["gesichert"] and not stand["schreibt"] and ft_sicherung.LAUF:
+                    ft_sicherung.verwirf_lauf_sicherung(pfad)
+                fortschritt(f"[{z(nr)}/{z(len(nach_foto))}] [Fehler Schreiben] {rel}: {e}")
+    finally:
+        ft_sicherung.beende_lauf_sicherung()
+        od.rueck = []                                  # Entscheidungen sind jetzt in den Fotos
+        od.speichere()
+        if gelernt:
+            sammlung_ergaenzen(gelernt)
+    return ok, fehler
+
+
+def _schreibe_foto(pfad, neu, stand=None):
+    """neu = [(gesicht, name)]: Rahmen ergänzen oder (bei vorhandenem Rahmen) umbenennen, Personen-Tags anpassen.
+    stand (dict): bekommt "gesichert" (Lauf-Sicherung angelegt) und "schreibt" (ExifTool schreibt) - für die
+    Fehlerbehandlung in schreibe_namen."""
+    stand = {} if stand is None else stand
+    res = ft_exiftool.run_exiftool(["-j", "-n", "-struct", "-XMP-mwg-rs:RegionInfo", "-Orientation", "-XMP:TagsList",
+                                    "-XMP-lr:HierarchicalSubject", "-XMP-microsoft:LastKeywordXMP",
+                                    "-XMP-mediapro:CatalogSets", "-XMP:Subject", "-IPTC:Keywords",
+                                    "-XMP:HistorySoftwareAgent", pfad])
+    meta = json.loads(res.stdout)[0]
+    o = int(meta.get("Orientation") or 1)
+    ri = meta.get("RegionInfo") or {}
+    liste = ri.get("RegionList") or []
+    liste = [dict(r) for r in (liste if isinstance(liste, list) else [liste])]
+    dim = ri.get("AppliedToDimensions") or {}
+    alte_namen = collections.Counter(r.get("Name") for r in liste if r.get("Name"))
+    for g, name in neu:
+        W, H = g["groesse"]
+        k = None
+        for j, r in enumerate(liste):                  # vorhandener Rahmen an derselben Stelle -> umbenennen
+            a = r.get("Area") or {}
+            if r.get("Type", "Face") == "Face" and a.get("Unit", "normalized") == "normalized" and \
+                    iou(mwg_zu_box(a, W, H, o), g["box"]) > 0.3:
+                k = j
+                break
+        if k is not None:
+            liste[k]["Name"] = name
+        else:
+            liste.append({"Area": dict(box_zu_mwg(g["box"], W, H, o), Unit="normalized"), "Name": name,
+                          "Type": "Face"})
+    if not dim:
+        from PIL import Image
+        with Image.open(pfad) as b:                    # Rohmaße (ohne Drehung), wie digiKam
+            dim = {"W": b.size[0], "H": b.size[1], "Unit": "pixel"}
+    neue_namen = collections.Counter(r.get("Name") for r in liste if r.get("Name"))
+    weg = {n for n in alte_namen if n not in neue_namen}
+    dazu = [n for n in neue_namen if n not in alte_namen]
+
+    def bereich(r):
+        a = r["Area"]
+        teile = ",".join(f"{k}={_struktur(a[k])}" for k in ("X", "Y", "W", "H") if k in a)
+        unit = _struktur(a.get("Unit", "normalized"))
+        rest = ",".join(f"{k}={_struktur(v)}" for k, v in r.items() if k in ("Name", "Type", "Description"))
+        return "{Area={" + teile + f",Unit={unit}}}" + ("," + rest if rest else "") + "}"
+    mwg = ("{AppliedToDimensions={W=" + str(dim.get("W")) + ",H=" + str(dim.get("H")) + ",Unit=pixel},RegionList=["
+           + ",".join(bereich(r) for r in liste) + "]}")
+
+    def rechteck(r):
+        a = r["Area"]
+        x, y = float(a["X"]) - float(a["W"]) / 2, float(a["Y"]) - float(a["H"]) / 2
+        return _struktur(f"{x:.6f}, {y:.6f}, {float(a['W']):.6f}, {float(a['H']):.6f}")
+    mp = "{Regions=[" + ",".join("{PersonDisplayName=" + _struktur(r["Name"]) + ",Rectangle=" + rechteck(r) + "}"
+                                 for r in liste if r.get("Name") and r.get("Type", "Face") == "Face") + "]}"
+
+    def liste_von(feld):
+        w = meta.get(feld)
+        return [str(x) for x in (w if isinstance(w, list) else ([w] if w not in (None, "") else []))]
+    wurzel = E.PERSONEN_ELTERNTAG
+
+    def pfade(feld, trenner):
+        alt = [p for p in liste_von(feld) if not (p.startswith(wurzel + trenner) and p.split(trenner)[-1] in weg)]
+        return alt + [f"{wurzel}{trenner}{n}" for n in dazu if f"{wurzel}{trenner}{n}" not in alt]
+    subject = [t for t in liste_von("Subject") if t not in weg] + [n for n in dazu if n not in liste_von("Subject")]
+    args = ["-m", "-charset", "iptc=UTF8", "-codedcharacterset=utf8"]
+    # Schritt 107 (wie schreibe_metadaten): Sicherung an, aber kein Sicherungsordner -> ExifTool legt
+    # „<foto>_original“ daneben an; sonst (Lauf-Sicherung oder Sicherung aus) wird das Foto direkt ersetzt.
+    if not (E.SICHERUNG_ERSTELLEN and not E.SICHERUNG_ORDNER):
+        args.append("-overwrite_original")
+    if E.DATEIDATUM_ERHALTEN:
+        args.insert(0, "-P")
+    args += ["-XMP-mwg-rs:RegionInfo=" + mwg, "-XMP-MP:RegionInfoMP=" + mp]
+    args += ft_exiftool.listen_args("XMP:TagsList", pfade("TagsList", "/"))
+    args += ft_exiftool.listen_args("XMP-lr:HierarchicalSubject", pfade("HierarchicalSubject", "|"))
+    args += ft_exiftool.listen_args("XMP-microsoft:LastKeywordXMP", pfade("LastKeywordXMP", "/"))
+    args += ft_exiftool.listen_args("XMP-mediapro:CatalogSets", pfade("CatalogSets", "|"))
+    args += ft_exiftool.listen_args("XMP:Subject", subject)
+    if ft_exiftool.iptc_moeglich(pfad):
+        kw = [t for t in liste_von("Keywords") if t not in weg] + [n for n in dazu if n not in liste_von("Keywords")]
+        args += ft_exiftool.listen_args("IPTC:Keywords", ft_exiftool.iptc_liste(kw))
+    if E.MARKER not in " ".join(liste_von("HistorySoftwareAgent")):
+        args += [f"-XMP:HistorySoftwareAgent-={E.MARKER}", f"-XMP:HistorySoftwareAgent+={E.MARKER}"]
+    if E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER:
+        if ft_sicherung.LAUF is None:                  # Schritt 107: nie still ohne die versprochene Sicherung schreiben
+            raise RuntimeError("Lauf-Sicherung nicht bereit - Foto nicht geschrieben")
+        p, schl, eintrag = _protokoll_fuer(pfad)
+        ft_sicherung.sichere_fuer_lauf(pfad, eintrag, p, schl)
+        stand["gesichert"] = True
+    args.append(pfad)
+    stand["schreibt"] = True
+    ft_exiftool.schreibe_mit_exiftool(args, pfad)      # Zeitlimit, „_exiftool_tmp“ aufräumen, Erfolg prüfen

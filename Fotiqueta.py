@@ -1,0 +1,213 @@
+"""
+Fotiqueta - grafische Oberfläche (Windows) für Fotiqueta_kern.py
+
+Start ohne EXE:  python Fotiqueta.py          (Fotiqueta_kern.py muss im selben Ordner liegen)
+EXE bauen:       EXE_erstellen.bat doppelklicken     ->  dist\\Fotiqueta.exe
+
+Die eigentliche Arbeit macht unverändert Fotiqueta_kern.py. Die Oberfläche setzt nur dessen Einstellungen,
+startet den Lauf im Hintergrund, zeigt Ausgabe und Fortschritt an und kann nach dem aktuellen Bild sauber stoppen.
+Die Einstellungen der Oberfläche werden in %APPDATA%\\Fotiqueta\\gui_einstellungen.json gespeichert.
+"""
+import os
+import sys
+import gc
+import types
+
+# Ohne Konsole (EXE / pythonw) gibt es kein stdout - Ausgaben dürfen trotzdem nicht abstürzen
+class _Stumm:
+    def write(self, *_):
+        return 0
+
+    def flush(self):
+        pass
+
+
+if sys.stdout is None:
+    sys.stdout = _Stumm()
+if sys.stderr is None:
+    sys.stderr = _Stumm()
+
+import Fotiqueta_kern as ft
+try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
+    import tkinter as tk
+    import tkinter.font as tkfont
+    from tkinter import ttk, filedialog, messagebox
+except ImportError:                    # pragma: no cover
+    tk = tkfont = ttk = filedialog = messagebox = None
+
+# --- Module der Oberfläche (seit Schritt 149) -------------------------------------------------------------------
+# Die Oberfläche ist auf Module verteilt: gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_gesichter, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_haupt.
+# Tests und Hilfsskripte sprechen weiterhin nur diese Datei an (gui.waehle_knopf = Attrappe, gui.App(...), gui.X lesen).
+# Damit das überall ankommt, ist diese Datei eine "Fassade" - genau wie der Kern (Schritt 48):
+#   - Lesen (gui.NAME): Steht NAME nicht hier, wird er im zuständigen Modul gelesen - immer der aktuelle Wert.
+#   - Setzen (gui.NAME = Wert): wird in jedes Modul geschrieben, in dem NAME steht; steht er nirgends, in alle.
+# Bei jedem Laden dieser Datei werden die Module frisch geladen (eigener Zustand, passend zum gerade geladenen Kern).
+_HIER = os.path.dirname(os.path.abspath(__file__))
+if _HIER not in sys.path:
+    sys.path.insert(0, _HIER)
+_MODULNAMEN = ('gui_einstellungen', 'gui_system', 'gui_dialoge', 'gui_texte', 'gui_stil', 'gui_problemfotos', 'gui_gesichter', 'gui_tageditor', 'gui_seite_einstellungen', 'gui_seite_gesichter', 'gui_seite_sicherungen', 'gui_seite_bereinigen', 'gui_haupt')
+for _n in _MODULNAMEN:
+    sys.modules.pop(_n, None)
+import gui_einstellungen
+import gui_system
+import gui_dialoge
+import gui_texte
+import gui_stil
+import gui_problemfotos
+import gui_gesichter
+import gui_tageditor
+import gui_seite_einstellungen
+import gui_seite_gesichter
+import gui_seite_sicherungen
+import gui_seite_bereinigen
+import gui_haupt
+_MODULE = (gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_gesichter, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_haupt)
+
+
+def __getattr__(name):
+    """gui.NAME lesen, wenn NAME in einem Modul steht (PEP 562)."""
+    for m in _MODULE:
+        if name in m.__dict__:
+            return m.__dict__[name]
+    raise AttributeError(f"Fotiqueta hat kein Attribut {name!r}")
+
+
+class _Fassade(types.ModuleType):
+    """gui.NAME = Wert / del gui.NAME an die Module weitergeben (siehe oben)."""
+    def __setattr__(self, name, wert):
+        ziele = [m for m in _MODULE if name in m.__dict__]
+        if name in self.__dict__ or not ziele:
+            super().__setattr__(name, wert)
+        for m in ziele or _MODULE:
+            setattr(m, name, wert)
+
+    def __delattr__(self, name):
+        gefunden = name in self.__dict__
+        if gefunden:
+            super().__delattr__(name)
+        for m in _MODULE:
+            if name in m.__dict__:
+                delattr(m, name)
+                gefunden = True
+        if not gefunden:
+            raise AttributeError(name)
+
+
+def _eigenes_modul():
+    """Das Modulobjekt dieser Datei (Tests laden sie auch unter anderem Namen, ohne Eintrag in sys.modules)."""
+    for o in gc.get_referrers(globals()):
+        if isinstance(o, types.ModuleType) and o.__dict__ is globals():
+            return o
+    raise RuntimeError("Modulobjekt der Oberfläche nicht gefunden")
+
+
+_eigenes_modul().__class__ = _Fassade
+
+
+PROGRAMM_SPERRE = None   # Schritt 137: bleibt bis zum Programmende gehalten (endet auch bei Absturz von selbst)
+
+
+def programm_sperre_erwerben(pfad=None):
+    """Schritt 137: nur EIN Programmfenster je PC. Rückgabe "ok" (Sperre gehalten), "laeuft" (ein anderes Fenster von
+    Fotiqueta ist schon offen) oder "unmoeglich" (Sperrdatei nicht anlegbar - dann startet das Programm trotzdem;
+    schreibende Läufe schützt weiterhin die Lauf-Sperre)."""
+    global PROGRAMM_SPERRE
+    sperre = ft.LaufSperre(pfad or ft.PROGRAMM_SPERR_DATEI)
+    try:
+        sperre.erwerben()
+    except ft.SperreNichtMoeglich:
+        return "unmoeglich"
+    except RuntimeError:
+        return "laeuft"
+    PROGRAMM_SPERRE = sperre
+    return "ok"
+
+
+def vorhandenes_fenster_zeigen():
+    """Das schon offene Hauptfenster nach vorne holen (gleiche Version = gleicher Fenstertitel). True, wenn gefunden."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        h = user32.FindWindowW(None, gui_einstellungen.TITEL)
+        if not h:
+            return False
+        if user32.IsIconic(h):
+            user32.ShowWindow(h, 9)             # SW_RESTORE: minimiertes Fenster wiederherstellen
+        user32.SetForegroundWindow(h)
+        return True
+    except Exception:
+        return False
+
+
+def hinweis_im_vordergrund(titel, text):
+    """Schritt 147: Hinweis, der IMMER im Vordergrund bleibt (Nutzer 27.11.2026). Anlass: Der Hinweis des zweiten
+    Programmstarts lag unbemerkt hinter anderen Fenstern; solange er offen war, lief der zweite Start weiter und
+    hielt dist\\Fotiqueta.exe gesperrt – der EXE-Bau brach mit „noch geöffnet“ ab, obwohl das Hauptfenster zu war.
+    Windows: MessageBoxW mit MB_TOPMOST | MB_SETFOREGROUND; sonst das übliche tk-Fenster."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, text, titel, 0x40 | 0x10000 | 0x40000)  # Info, Vordergrund, oben
+            return
+        except Exception:
+            pass
+    r = tk.Tk()
+    r.withdraw()
+    try:
+        r.attributes("-topmost", True)
+    except tk.TclError:
+        pass
+    messagebox.showinfo(titel, text, parent=r)
+    r.destroy()
+
+
+def starte_gui():
+    if tk is None:
+        print("tkinter fehlt - bitte Python von python.org installieren (enthält tkinter).")
+        return
+    if os.name == "nt":
+        try:                                   # scharfe Schrift auf hochauflösenden Bildschirmen
+            import ctypes
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except Exception:
+            pass
+    if programm_sperre_erwerben() == "laeuft":
+        # Schritt 137: ein zweites Fenster würde dieselben Fotos, Sicherungen und KI-Protokolle beschreiben (Tag-Editor,
+        # Gesichter, Ordner bereinigen haben keine eigene Sperre) - lieber das offene Fenster zeigen
+        gezeigt = vorhandenes_fenster_zeigen()
+        hinweis_im_vordergrund(gui_einstellungen.TITEL, "Fotiqueta ist bereits geöffnet."
+                               + (" Das offene Fenster wurde nach vorne geholt." if gezeigt else
+                                  "\nBitte das vorhandene Fenster verwenden (Taskleiste)."))
+        return
+    root = tk.Tk()
+    gui_haupt.App(root)
+    root.mainloop()
+    programm_beenden()
+
+
+def programm_beenden():
+    """Nach dem Schließen des Hauptfensters (Nutzer 27.11.2026: „Ein Programm kann offen bleiben, obwohl es beendet
+    wird“): noch laufende ExifTool-Prozesse beenden, die Programm-Sperre freigeben und den Prozess sicher beenden -
+    auch wenn ein Hintergrund-Thread (Anfrage an LM Studio, Einlesen, Vorschaubilder) noch arbeitet. Einstellungen
+    und Fenster-Lage sind zu diesem Zeitpunkt schon gespeichert."""
+    try:
+        ft.beende_alle()
+    except Exception:
+        pass
+    try:
+        if PROGRAMM_SPERRE is not None:
+            PROGRAMM_SPERRE.freigeben()
+    except Exception:
+        pass
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+    except Exception:
+        pass
+    os._exit(0)
+
+
+if __name__ == "__main__":
+    starte_gui()

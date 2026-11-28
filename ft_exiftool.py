@@ -1,0 +1,278 @@
+"""Fotiqueta: ExifTool aufrufen, Metadaten lesen und schreiben, IPTC-Grenzen.
+
+Teil des Kerns (Fotiqueta_kern.py) - seit Schritt 48 ein eigenes Modul. Einstellungen werden als E.NAME
+gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderungen von Oberfläche und Tests
+über den Kern (ft.NAME = ...) überall ankommen."""
+import os
+import re
+import json
+import tempfile
+import subprocess
+import threading
+import time
+from datetime import datetime
+import ft_einstellungen as E
+import ft_sicherung
+import ft_tags
+import ft_zahlen
+
+
+# ----------------------------------------------------------------------------
+# ExifTool
+# ----------------------------------------------------------------------------
+class ExifToolZeitueberschreitung(RuntimeError):
+    """ExifTool hat innerhalb des Zeitlimits nicht geantwortet und wurde beendet."""
+
+
+class ExifToolAbgebrochen(RuntimeError):
+    """Schritt 111: Der Nutzer hat gestoppt - ExifTool wurde beendet (z. B. beim Einlesen einer ganzen Bibliothek)."""
+
+
+def _beende_prozessbaum(proc):
+    """Beendet ExifTool samt Unterprozessen: exiftool.exe startet unter Windows ein eigenes perl.exe - ein
+    einfaches kill() ließe das weiterlaufen und die Ausgabe-Pipes offen (dann hinge das Warten darauf)."""
+    if os.name == "nt":
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True,
+                           stdin=subprocess.DEVNULL, timeout=30,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
+LAUFENDE = set()            # gerade laufende ExifTool-Prozesse (für beende_alle beim Programmende)
+_LAUFENDE_LOCK = threading.Lock()
+
+
+def beende_alle():
+    """Beim Beenden von Fotiqueta (Nutzer 27.11.2026: „Ein Programm kann offen bleiben, obwohl es beendet wird“):
+    alle noch laufenden ExifTool-Prozesse samt perl.exe beenden - sonst liefen sie unsichtbar weiter (z. B. beim
+    Einlesen einer ganzen Foto-Bibliothek). Gibt die Anzahl zurück."""
+    with _LAUFENDE_LOCK:
+        procs = list(LAUFENDE)
+    for proc in procs:
+        if proc.poll() is None:
+            _beende_prozessbaum(proc)
+    return len(procs)
+
+
+def run_exiftool(args, timeout=None, abbruch=None):
+    """Startet ExifTool über eine UTF-8-Argumentdatei (sicher bei Umlauten in Pfaden und Tags).
+    timeout: Sekunden (None = unbegrenzt, z. B. für das Einlesen ganzer Ordner). Bei Überschreitung wird ExifTool
+    beendet und ExifToolZeitueberschreitung geworfen.
+    abbruch (Schritt 111): Funktion, die alle 0,5 s gefragt wird; liefert sie True, wird ExifTool beendet und
+    ExifToolAbgebrochen geworfen (Stoppen beim Einlesen der digiKam-Namen dauerte sonst bis zu 5 min)."""
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".args", delete=False) as tmp:
+        tmp.write("\n".join(args))
+        tmp_pfad = tmp.name
+    befehl = [E.EXIFTOOL, "-charset", "utf8", "-charset", "filename=utf8", "-@", tmp_pfad]
+    proc = None
+    try:
+        proc = subprocess.Popen(
+            befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="ignore",
+            stdin=subprocess.DEVNULL,                                   # nötig, wenn ohne Konsole gestartet (EXE)
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),   # Windows: kein schwarzes Fenster je Aufruf
+        )
+        with _LAUFENDE_LOCK:
+            LAUFENDE.add(proc)
+        def beenden():
+            _beende_prozessbaum(proc)
+            try:
+                proc.communicate(timeout=30)
+            except (subprocess.TimeoutExpired, OSError, ValueError):
+                pass
+        if abbruch is None:
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                beenden()
+                raise ExifToolZeitueberschreitung(f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
+        else:                                    # Schritt 111: in kurzen Abständen nach dem Stopp-Wunsch fragen
+            ende = None if timeout is None else time.time() + timeout
+            while True:
+                try:
+                    stdout, stderr = proc.communicate(timeout=0.5)
+                    break
+                except subprocess.TimeoutExpired:
+                    if abbruch():
+                        beenden()
+                        raise ExifToolAbgebrochen("ExifTool wurde auf Wunsch beendet")
+                    if ende is not None and time.time() > ende:
+                        beenden()
+                        raise ExifToolZeitueberschreitung(
+                            f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
+        return subprocess.CompletedProcess(befehl, proc.returncode, stdout, stderr)
+    finally:
+        if proc is not None:
+            with _LAUFENDE_LOCK:
+                LAUFENDE.discard(proc)
+        try:                                     # Schritt 72: darf die eigentliche Meldung (z. B. Zeitüberschreitung)
+            os.remove(tmp_pfad)                  # nicht verdecken
+        except OSError:
+            pass
+
+
+def lese_alle_metadaten(ordner):
+    """Liest Metadaten, digiKam-Felder, GPS und Marker aller Bilder in einem Durchlauf."""
+    args = ["-r", "-j", "-n"]
+    for e in E.ENDUNGEN:
+        args += ["-ext", e.lstrip(".")]
+    args += [
+        "-XMP:Subject", "-IPTC:Keywords", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
+        "-XMP:RegionName", "-XMP:PersonInImage",
+        "-XMP:Description", "-IPTC:Caption-Abstract",
+        "-GPSLatitude", "-GPSLongitude",
+        "-EXIF:DateTimeOriginal", "-EXIF:CreateDate", "-XMP:DateCreated",   # Aufnahmezeit für die KI (v15)
+        # Ortsfelder: XMP (voller Text, Schlüssel City/State/Country) und IPTC-Felder mit eigenem Namen
+        "-XMP:City", "-XMP:State", "-XMP:Country", "-IPTC:Province-State", "-IPTC:Country-PrimaryLocationName",
+        "-XMP:CreatorTool", "-EXIF:Software", "-XMP:HistorySoftwareAgent",
+        ordner,
+    ]
+    res = run_exiftool(args)
+    fehler = [z.strip() for z in (res.stderr or "").splitlines()
+              if z.strip().lower().startswith("error") or "can't locate" in z.lower()]
+    if not (res.stdout or "").strip():
+        if fehler:   # ExifTool selbst ist kaputt (z. B. exiftool_files fehlt) - NICHT als "0 Bilder" ausgeben
+            raise RuntimeError("ExifTool konnte nicht lesen: " + " | ".join(fehler[:3]))
+        return {}
+    if fehler:
+        print(f"[Hinweis] ExifTool meldet {ft_zahlen.zahl(len(fehler))} Lesefehler, z. B.: {fehler[0]}")
+    ergebnis = {}
+    for eintrag in json.loads(res.stdout):
+        src = eintrag.get("SourceFile", "")
+        if src.lower().endswith(E.ENDUNGEN):
+            ergebnis[os.path.normpath(src)] = eintrag
+    return ergebnis
+
+
+def pruefe_exiftool_ergebnis(res):
+    """
+    Wertet die Zusammenfassung von ExifTool aus. Wichtig: "0 image files updated" enthält ebenfalls den Text
+    "image files updated" – deshalb wird die ZAHL gelesen. Erfolg = mindestens 1 Bild aktualisiert oder unverändert.
+    """
+    text = f"{res.stdout or ''}\n{res.stderr or ''}"
+
+    def zahl(muster):
+        treffer = re.search(muster, text)
+        return int(treffer.group(1)) if treffer else 0
+
+    if zahl(r"(\d+)\s+image files updated") + zahl(r"(\d+)\s+image files unchanged") >= 1:
+        return
+    zeilen = [z.strip() for z in text.splitlines()
+              if z.strip().lower().startswith(("error", "warning")) or "weren't updated" in z]
+    meldung = " | ".join(zeilen) or text.strip() or "ExifTool-Fehler (keine Ausgabe)"
+    if "already exists" in meldung:
+        meldung += (" -> Eine '*_original'-Sicherung neben dem Bild existiert schon. "
+                    "Für wiederholtes Taggen SICHERUNG_ORDNER setzen.")
+    raise RuntimeError(meldung)
+
+
+def kuerze_bytes(text, max_bytes):
+    """Kürzt Text auf max_bytes UTF-8-Bytes, ohne ein Zeichen (z. B. Umlaut) zu zerschneiden."""
+    roh = str(text).encode("utf-8")
+    if len(roh) <= max_bytes:
+        return str(text)
+    return roh[:max_bytes].decode("utf-8", errors="ignore").rstrip(" ,;-")
+
+
+def iptc_wert(feld, text):
+    if not E.IPTC_NORMGERECHT:
+        return text
+    return kuerze_bytes(text, E.IPTC_GRENZEN[feld])
+
+
+def iptc_liste(werte):
+    """Keywords für IPTC: jeden Eintrag kürzen, dabei entstehende Doppelte entfernen."""
+    return ft_tags.vereinige_tags([], [iptc_wert("Keywords", w) for w in werte if iptc_wert("Keywords", w)])
+
+
+def iptc_moeglich(pfad):
+    """False für Formate, in die kein IPTC geschrieben wird (siehe OHNE_IPTC)."""
+    return not str(pfad).lower().endswith(E.OHNE_IPTC)
+
+
+def listen_args(tag, werte):
+    """Leert ein Listenfeld und schreibt jeden Wert einzeln (sicher auch bei Kommas im Tag)."""
+    return [f"-{tag}="] + [f"-{tag}={w}" for w in werte]
+
+
+def schreibe_metadaten(pfad, beschreibung, plan, vorhandene_beschr, ortsdaten, marker_vorhanden=False):
+    """Schreibt Tags, Beschreibung, Ortsdaten und (falls noch nicht vorhanden) den Marker; prüft den ExifTool-Erfolg."""
+    jetzt = datetime.now().strftime("%Y:%m:%d %H:%M:%S")
+
+    args = ["-m", "-charset", "iptc=UTF8", "-codedcharacterset=utf8"]
+    if E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER:
+        if ft_sicherung.LAUF is None:                          # außerhalb eines Laufs (Einzelaufruf): Sicherung wie bisher
+            ft_sicherung.sichere_original(pfad, bild_bearbeitet=marker_vorhanden)
+        # im Lauf hat verarbeite_bild den Stand vorher schon in den Lauf-Ordner gesichert
+        args.append("-overwrite_original")
+    elif not E.SICHERUNG_ERSTELLEN:
+        args.append("-overwrite_original")
+    if E.DATEIDATUM_ERHALTEN:
+        args.insert(0, "-P")
+    mit_iptc = iptc_moeglich(pfad)
+
+    args += listen_args("XMP:Subject", plan["subject"])
+    if mit_iptc:
+        args += listen_args("IPTC:Keywords", iptc_liste(plan["subject"]))
+    if plan["tagslist"] is not None:
+        args += listen_args("XMP:TagsList", plan["tagslist"])
+    if plan.get("hierarchicalsubject") is not None:
+        args += listen_args("XMP-lr:HierarchicalSubject", plan["hierarchicalsubject"])
+    if not marker_vorhanden:   # nur einmal setzen - sonst wächst die Bearbeitungshistorie (xmpMM:History) mit jedem Lauf
+        args += [f"-XMP:HistorySoftwareAgent-={E.MARKER}", f"-XMP:HistorySoftwareAgent+={E.MARKER}"]
+    args.append(f"-XMP:MetadataDate={jetzt}")
+
+    if not vorhandene_beschr and beschreibung:
+        args.append(f"-XMP:Description={beschreibung}")
+        if mit_iptc:
+            args.append(f"-IPTC:Caption-Abstract={iptc_wert('Caption-Abstract', beschreibung)}")
+
+    if ortsdaten:
+        if ortsdaten.get("ort"):
+            args.append(f"-XMP:City={ortsdaten['ort']}")
+            if mit_iptc:
+                args.append(f"-IPTC:City={iptc_wert('City', ortsdaten['ort'])}")
+        if ortsdaten.get("bundesland"):
+            args.append(f"-XMP:State={ortsdaten['bundesland']}")
+            if mit_iptc:
+                args.append(f"-IPTC:Province-State={iptc_wert('Province-State', ortsdaten['bundesland'])}")
+        if ortsdaten.get("land"):
+            args.append(f"-XMP:Country={ortsdaten['land']}")
+            if mit_iptc:
+                args.append(f"-IPTC:Country-PrimaryLocationName="
+                            f"{iptc_wert('Country-PrimaryLocationName', ortsdaten['land'])}")
+
+    args.append(pfad)
+    schreibe_mit_exiftool(args, pfad)
+
+
+def schreibe_mit_exiftool(args, pfad):
+    """Schreibaufruf (args enden mit pfad) mit Zeitlimit und Erfolgsprüfung. Auch für Gesichter (Schritt 107)."""
+    try:
+        res = run_exiftool(args, timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN)
+    except ExifToolZeitueberschreitung:
+        # ExifTool schreibt erst in "<bild>_exiftool_tmp" und ersetzt dann das Bild. Wurde es mittendrin beendet,
+        # bleibt die halbe Zwischendatei liegen - und ließe jeden weiteren Schreibversuch dieses Bildes scheitern.
+        rest = ft_sicherung.lang_pfad(pfad) + "_exiftool_tmp"
+        if os.path.exists(rest):
+            try:
+                os.remove(rest)
+            except OSError:
+                pass
+        raise
+    pruefe_exiftool_ergebnis(res)
+
+
+def pruefe_exiftool_marker(meta):
+    """Nur der eigene Fotiqueta-Marker zählt (MetadataDate setzen auch digiKam, Lightroom & Co.)."""
+    history = meta.get("HistorySoftwareAgent")
+    if history:
+        h = ", ".join(str(x) for x in history) if isinstance(history, list) else str(history)
+        if "fotiqueta" in h.lower():
+            return "Ja", h
+    return "Nein", ""
