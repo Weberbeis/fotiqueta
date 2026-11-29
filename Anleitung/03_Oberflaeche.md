@@ -1,6 +1,6 @@
 # Fotiqueta – Oberfläche
 
-*Teil 03 der Anleitung · Stand: Version V26.11.28 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 03 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Die Oberfläche – Überblick
 
@@ -10,7 +10,8 @@ die gewählte **Seite**. Die Seitenleiste folgt dem Arbeitsablauf:
 | Gruppe | Seite | Wofür |
 |---|---|---|
 | **WORKFLOW** | **Fotos taggen** | Modus wählen, Optionen prüfen, Lauf starten – mit vier Unterreitern ([Fotos taggen](04_Fotos_taggen.md)). |
-| | **Gesichter** | Namen aus digiKam lernen, Gesichter suchen, Vorschläge bestätigen ([Gesichter](05_Gesichter.md)). Das Zahl-Schild nennt die offenen Gesichter im Bilderordner. |
+| | **Gesichter** | Benannte Gesichter lernen, Gesichter suchen, Vorschläge bestätigen ([Gesichter](05_Gesichter.md)). Das Zahl-Schild nennt die offenen Gesichter im Bilderordner. |
+| | **Haustiere** | Hunde und Katzen suchen, die eigenen Tiere benennen und wiedererkennen ([Gesichter & Haustiere](05_Gesichter.md)). Das Zahl-Schild nennt die offenen Tiere im Bilderordner. |
 | | **Tag-Editor** | Tags, Beschreibung und Ort vieler Fotos von Hand bearbeiten ([Tag-Editor](06_Tag_Editor.md)). |
 | **WERKZEUGE** | **Sicherungen** | Läufe und einzelne Fotos zurückholen ([Sicherungen](11_Sicherungen.md)). Das Zahl-Schild nennt die Läufe, die sich noch rückgängig machen lassen. |
 | | **Ordner bereinigen** | Dateinamen aufräumen, Ordnerstruktur `JJJJ\MM` bauen ([Ordner bereinigen](12_Ordner_bereinigen.md)). |
@@ -41,7 +42,7 @@ Unterreiter. Fehlt die Anleitung neben dem Programm, öffnet sich die Fassung au
 | Element | Zweck |
 |---|---|
 | Logo und Name | Fotiqueta – der lokale Foto-Tagger. |
-| Bilderordner / Durchsuchen … | Ordner, der bearbeitet wird – **inklusive aller Unterordner**. Gilt für alle Seiten (Taggen, Gesichter suchen, Tag-Editor, Ordner bereinigen, Sicherungen). |
+| Bilderordner / Durchsuchen … | Ordner, der bearbeitet wird – **inklusive aller Unterordner**. Gilt für alle Seiten (Taggen, Gesichter und Tiere suchen, Tag-Editor, Ordner bereinigen, Sicherungen). |
 | KI-Modell | Bild-Modell des gewählten KI-Servers. Ein Klick ins Feld öffnet die Liste; dabei fragt Fotiqueta den Server neu – auch eben erst heruntergeladene Modelle erscheinen ohne Neustart. Reine Text- und Embedding-Modelle werden nicht angezeigt. |
 | Prüfen | Fragt KI-Server und ExifTool neu ab und aktualisiert die Modellliste. |
 | Schild KI-Server | Grün **„LM Studio · 3 Modelle“** (bzw. „Ollama · …“), rot, wenn der Server nicht erreichbar ist, grau **„KI aus“**, wenn unter „Technik & System“ „Ohne KI“ gewählt ist. |
@@ -79,7 +80,7 @@ Unter der Aktionsleiste stehen die **Statuswerte** – aus der Bestandsaufnahme 
 |---|---|
 | Bilder gesamt | Alle Fotos im Bilderordner samt Unterordnern (Dateiendungen laut Einstellungen). |
 | Offen | Fotos ohne Sach-Tags und ohne Beschreibung – also noch ohne Verschlagwortung. |
-| Getaggt (inkl. digiKam) | Fotos mit mindestens einem Sach-Tag oder einer Beschreibung – egal ob von Fotiqueta, aus digiKam oder einem anderen Programm. Reine Personennamen zählen nicht. Offen + Getaggt = Bilder gesamt. |
+| Getaggt (inkl. digiKam) | Fotos mit mindestens einem Sach-Tag oder einer Beschreibung – egal ob von Fotiqueta oder aus einem anderen Programm (z. B. digiKam). Reine Personennamen zählen nicht. Offen + Getaggt = Bilder gesamt. |
 | Restzeit / je Bild | Während des Laufs: geschätzte Restzeit und Durchschnitt je Foto. |
 
 Am Ende eines Laufs, der Fotos verändert, werden die Werte auf den neuen Stand gesetzt (Zeile „Bestand nach dem Lauf:
@@ -87,7 +88,8 @@ Am Ende eines Laufs, der Fotos verändert, werden die Werte auf den neuen Stand 
 
 Darunter erscheint beim ersten Lauf ein schmaler **Fortschrittsbalken** mit der Zeile „Bild x von y – ca. … je Bild –
 ca. … verbleibend“. Die Dauer je Bild ist der Durchschnitt seit dem ersten Bild; übersprungene Bilder gehen schnell und
-zählen nicht mit. Bei langen Aufgaben (Gesichter lernen und suchen) ist die Restzeit am Anfang bewusst etwas großzügig
+zählen nicht mit. Beim Schreiben von Namen („In Fotos schreiben“) heißt die Zeile „Foto x von y“. Bei langen Aufgaben (Gesichter
+lernen und suchen, Tiere suchen) ist die Restzeit am Anfang bewusst etwas großzügig
 geschätzt und sinkt dann; kurz vor dem Ende steht „gleich fertig“. Ab 60 Minuten steht die Zeit in Stunden
 („1 h 12 min“). Große Zahlen erscheinen mit Tausenderpunkt (34.527), in den CSV-Berichten ohne.
 
@@ -120,7 +122,7 @@ fett, „Bitte ansehen“ oder ein Abbruch als farbiger Kasten, die Sicherung gr
 Zeile, der Bericht klein und grau. Von dort kommen Sie mit einem Knopf direkt zu den Problemfotos. War das Fenster beim
 Laufende minimiert, blinkt Fotiqueta in der Taskleiste.
 
-**Protokoll der Werkzeuge:** Die Seiten „Gesichter“, „Sicherungen“ und „Ordner bereinigen“ haben unten ein eigenes,
+**Protokoll der Werkzeuge:** Die Seiten „Gesichter“, „Haustiere“, „Sicherungen“ und „Ordner bereinigen“ haben unten ein eigenes,
 einklappbares Protokoll („▸ Protokoll anzeigen“). Ist unter dem Inhalt genug Platz, klappt es von selbst auf.
 Fortschrittsmeldungen („Gesichter suchen: 1.250/17.788 Fotos …“) stehen dort je Phase nur in **einer** Zeile, die
 sich laufend aktualisiert – Hinweise und Ergebnis gehen so nicht unter. Was

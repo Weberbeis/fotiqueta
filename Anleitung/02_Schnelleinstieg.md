@@ -1,6 +1,6 @@
 # Fotiqueta – Schnelleinstieg
 
-*Teil 02 der Anleitung · Stand: Version V26.11.28 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 02 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 **Der erste Start in zehn Schritten – ohne alle Einzelheiten. Mehr dazu jeweils in den verlinkten Teilen.**
 
@@ -40,7 +40,8 @@ Seite **„Ordner bereinigen“**, Schritt 1: **Plan erstellen**, kurz ansehen, 
 
 Was die KI nicht sehen kann, geben Sie vor: über **Feste Tags & Ort …** je Ordner den Anlass, die Tierart oder den Ort
 für Fotos ohne GPS, im **Tag-Editor** einzelne Fotos. Diese Tags stehen sicher im Foto und gehen als Hinweis an die
-KI; auch ein sprechender Ordnername hilft (im Test sank die falsche Fischart „Karpfen“ damit von 27 auf 7 Fotos).
+KI; auch ein aussagekräftiger Ordnername wie „Waller Donau“ hilft (im Test sank die falsche Fischart „Karpfen“ damit
+von 27 auf 7 Fotos).
 *Mehr dazu: [Tag-Editor](06_Tag_Editor.md).*
 
 ## 6. Erst ausprobieren
@@ -59,15 +60,17 @@ geschrieben wird.
 ## 8. Ergebnis ansehen
 
 Am Ende erscheint eine Zusammenfassung. Über **Problemfotos** sehen Sie verwackelte oder sonst auffällige Fotos, im
-**Tag-Editor** korrigieren Sie einzelne Tags. In **digiKam** danach „Metadaten aus Dateien neu einlesen“.
-*Mehr dazu: [Problemfotos](07_Problemfotos.md), [digiKam](13_digiKam.md), [Ergebnisse prüfen und Fehlerbehebung](14_Hilfe.md).*
+**Tag-Editor** korrigieren Sie einzelne Tags. Nutzen Sie eine Fotoverwaltung, lesen Sie dort danach die Metadaten neu
+ein. *Mehr dazu: [Problemfotos](07_Problemfotos.md), [digiKam & andere Fotoprogramme](13_digiKam.md),
+[Ergebnisse prüfen und Fehlerbehebung](14_Hilfe.md).*
 
-## 9. Gesichter (optional)
+## 9. Gesichter und Haustiere (optional)
 
-Seite **„Gesichter“**: die **Foto-Bibliothek** angeben (oberster Ordner mit Ihren digiKam-Namen), dann die drei
-Schritte **Namen lernen** (beim ersten Mal etwa 20 Minuten), **Gesichter suchen** und **Gesichter zuordnen**. Die
-bestätigten Namen schreibt **In Fotos schreiben** – immer mit Sicherung.
-*Mehr dazu: [Gesichter](05_Gesichter.md).*
+Seite **„Gesichter“**: die **Foto-Bibliothek** angeben (oberster Ordner mit schon benannten Gesichtern), dann die drei
+Schritte **Namen lernen** (beim ersten Mal etwa 20 Minuten), **Gesichter suchen** und **Gesichter zuordnen**. Seite
+**„Haustiere“**: **Tiere suchen**, dann unter **Tiere zuordnen** eine Gruppe ähnlicher Tiere einmal benennen – danach
+kommen Vorschläge. Bestätigte Namen schreibt jeweils **In Fotos schreiben** – immer mit Sicherung.
+*Mehr dazu: [Gesichter & Haustiere](05_Gesichter.md).*
 
 ## 10. Wenn etwas nicht passt
 

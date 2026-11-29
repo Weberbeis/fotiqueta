@@ -1,16 +1,16 @@
 # Fotiqueta – Installation
 
-*Teil 01 der Anleitung · Stand: Version V26.11.28 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 01 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Was wird benötigt?
 
 | Bestandteil | Wozu | Woher |
 |---|---|---|
 | **Fotiqueta-Paket** (`Fotiqueta.exe` + Ordner `exiftool` und `modelle`) | Das Programm mit Oberfläche. ExifTool zum Lesen und Schreiben der Bilddaten und die zwei Modelle der Gesichtserkennung sind enthalten. | Windows-ZIP von GitHub (Releases) |
-| **LM Studio** (oder Ollama) | Führt das KI-Modell lokal aus. Ohne KI-Server gehen Gesichter, Tag-Editor und Werkzeuge trotzdem (siehe unten). | lmstudio.ai bzw. ollama.com (kostenlos) |
+| **LM Studio** (oder Ollama) | Führt das KI-Modell lokal aus. Ohne KI-Server gehen Gesichter, Haustiere, Tag-Editor und Werkzeuge trotzdem (siehe unten). | lmstudio.ai bzw. ollama.com (kostenlos) |
 | **Ein Bild-KI-Modell** (Vision) | Das „Gehirn“, das die Fotos ansieht. Empfohlen: **qwen3-vl-8b-nsfw-caption-v4.5** (sachlich, rät keine Tierarten) oder **vision-deepresearch-8b** (liest Schrift und Etiketten am besten) – Begründung in [KI & Kontext, Modelle, Technik](10_KI.md). | im KI-Server herunterladen (LM Studio: „Erkunden“, Ollama: `ollama pull …`) |
 | *Python 3.14* (optional) | Nur zum Selbstbauen oder zum Start ohne EXE. | python.org |
-| *digiKam* (optional) | Bildverwaltung, in der die Tags besonders gut genutzt werden können ([digiKam](13_digiKam.md)). | digikam.org |
+| *Fotoverwaltung* (optional) | Fotiqueta braucht keine – die Tags stehen in den Fotos. Wer eine nutzt (z. B. digiKam oder Lightroom), sieht dort alles ([digiKam & andere Fotoprogramme](13_digiKam.md)). | z. B. digikam.org |
 
 **Hardware**
 
@@ -77,7 +77,7 @@ Unter **Technik & System › KI-Server** wählen Sie, womit Fotiqueta die Fotos 
 |---|---|---|
 | **LM Studio** (Vorgabe) | Mit Oberfläche zum Suchen und Laden von Modellen; die Modellempfehlungen dieser Anleitung beziehen sich darauf. | Wie oben beschrieben; Adresse `http://127.0.0.1:1234/v1`. |
 | **Ollama** | Schlank, läuft im Hintergrund, Modelle per Befehl. | Ollama installieren (Befehl unten), ein Bild-Modell holen, z. B. `ollama pull qwen3-vl:8b-instruct`, in den Ollama-Einstellungen die Kontextlänge auf etwa 8192 stellen. Fotiqueta schlägt beim Wechsel die Adresse `http://127.0.0.1:11434/v1` vor. |
-| **Ohne KI** | Nur Gesichter, Tag-Editor, feste Tags & Ort, Ordner bereinigen, Sicherungen – ohne automatisches Taggen. | Nichts. Die Modellauswahl ist ausgegraut, oben steht grau „KI aus“, unter „Fotos taggen“ geht nur „Nur analysieren“ – keine Fehlermeldungen, weil kein Modell da ist. |
+| **Ohne KI** | Nur Gesichter, Haustiere, Tag-Editor, feste Tags & Ort, Ordner bereinigen, Sicherungen – ohne automatisches Taggen. | Nichts. Die Modellauswahl ist ausgegraut, oben steht grau „KI aus“, unter „Fotos taggen“ geht nur „Nur analysieren“ – keine Fehlermeldungen, weil kein Modell da ist. |
 
 **Ollama installieren** (offizieller Weg, in PowerShell; danach prüft `ollama --version` die Installation):
 
@@ -107,7 +107,7 @@ Mit zwei Knöpfen unter **Technik & System › Programm** nehmen Sie alles mit, 
    Bilderordner auf einem anderen Laufwerk). Diese einmal anpassen: Bilderordner oben, Foto-Bibliothek unter
    „Gesichter“, Sicherungsordner unter „Technik & System“ (dort hilft auch **Standard**).
 
-> **Sicherheit:** Eingespielt werden nur Einstellungen, Bibliotheken als Textdateien und Gesichter-Daten. Nicht
+> **Sicherheit:** Eingespielt werden nur Einstellungen, Bibliotheken als Textdateien, Gesichter- und Tier-Daten. Nicht
 > übernommen werden der **ExifTool-Ordner** und eine **KI-Adresse, die nicht auf diesem Rechner liegt** – beides gilt
 > für diesen Rechner (eine untergeschobene Datei könnte sonst ein fremdes Programm starten oder Fotos an einen fremden
 > Server schicken). Fotiqueta nennt nach dem Import, was es deshalb nicht übernommen hat. Importieren Sie nur eigene
@@ -118,7 +118,8 @@ Mit zwei Knöpfen unter **Technik & System › Programm** nehmen Sie alles mit, 
 | alle Einstellungen (auch eigene Synonyme, unerwünschte und geschützte Tags, KI-Regeln) | Fensterposition und Desktop-Verknüpfung (passen nur zum alten Rechner) |
 | alle Bibliotheken (Textdateien, auch selbst ergänzte) | Rückgängig-Protokolle von „Ordner bereinigen“ |
 | Einstellungen des Tag-Editors (z. B. Kachelgröße) | automatische Einstellungs-Sicherungen |
-| auf Wunsch: die Gesichter-Daten | die Sicherungen der Läufe (meist sehr groß – bei Bedarf den Sicherungsordner selbst kopieren) |
+| die Tier-Daten (gelernte Haustiere, Funde und Entscheidungen je Ordner) | die Sicherungen der Läufe (meist sehr groß – bei Bedarf den Sicherungsordner selbst kopieren) |
+| auf Wunsch: die Gesichter-Daten | |
 
 **Was mit den Fotos mitwandert:** KI-Protokoll, Berichte, feste Tags & Ort je Ordner und die Problemfotos liegen
 **in den Fotoordnern selbst** – kopieren Sie die Fotos wie gewohnt, kommt das alles mit.
@@ -131,6 +132,9 @@ Gesichtsbilder) sind **biometrische Daten**: Deshalb kommen sie nur mit, wenn Si
 die Export-Datei dann sorgfältig aufbewahren und nicht weitergeben. „Lernsammlung und Gesichter-Daten löschen …“
 entfernt auch die automatischen Sicherungen vor einem Import, die Gesichter-Daten enthalten.
 
+**Tier-Daten:** Sie sind keine biometrischen Daten von Personen und kommen deshalb immer mit. Wie bei den Gesichtern
+passen Funde und Entscheidungen nur bei demselben Pfad des Bilderordners.
+
 > **Nur die Einstellungen?** „Einstellungen sichern …“ und „Einstellungen laden …“ speichern bzw. laden nur die
 > Einstellungen als JSON-Datei (ohne Bibliotheken und Gesichter) – praktisch, um verschiedene Einstellungen
 > auszuprobieren.
@@ -142,10 +146,10 @@ Nur nötig, um den Programmcode zu ändern oder die EXE neu zu erzeugen.
 | Datei / Ordner | Inhalt |
 |---|---|
 | `Fotiqueta.py` | Startdatei der Oberfläche (klein; die Oberfläche selbst steckt in den `gui_*.py`). |
-| `gui_*.py` | Die Oberfläche: Stil, Kopf und Seitenleiste, die Seiten (Fotos taggen, Gesichter, Sicherungen, Ordner bereinigen, Technik & System) und die Fenster Tag-Editor, Gesichter zuordnen und Problemfotos. |
+| `gui_*.py` | Die Oberfläche: Stil, Kopf und Seitenleiste, die Seiten (Fotos taggen, Gesichter, Haustiere, Sicherungen, Ordner bereinigen, Technik & System) und die Fenster Tag-Editor, Gesichter zuordnen, Tiere zuordnen und Problemfotos. |
 | `Fotiqueta_kern.py` | Der eigentliche Ablauf: Verarbeitung der Fotos und eines Laufs. |
-| `ft_*.py` | Die Bausteine des Kerns: Einstellungen, ExifTool, Sicherung, KI-Protokoll, Bibliotheken, Tags, Ort, KI, Bildprüfung, Problemfotos, Rechtschreibung, Gesichter, Ordner-Angaben, Tag-Editor, Desktop-Verknüpfung, Zahlen. |
-| `modelle\` | Die zwei Modelle der Gesichtserkennung (YuNet, SFace) samt Lizenztexten – der Bau legt sie neben die EXE. |
+| `ft_*.py` | Die Bausteine des Kerns: Einstellungen, ExifTool, Sicherung, KI-Protokoll, Bibliotheken, Tags, Ort, KI, Bildprüfung, Problemfotos, Rechtschreibung, Gesichter, Haustiere, Ordner-Angaben, Tag-Editor, Desktop-Verknüpfung, Zahlen. |
+| `modelle\` | Die Modelle der Gesichtserkennung (YuNet, SFace) und der Tiererkennung (NanoDet, DINOv2) samt Lizenztexten – der Bau legt sie neben die EXE. |
 | `Fotiqueta.ico` | Das Programmsymbol (wird in die EXE eingebettet). |
 | `foto_backups.py` | Logik der Seite „Sicherungen“. |
 | `dateinamen_bereinigen.py` | Logik der Seite „Ordner bereinigen“. |

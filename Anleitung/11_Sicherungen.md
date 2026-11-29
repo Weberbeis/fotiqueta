@@ -1,12 +1,12 @@
 # Fotiqueta – Sicherungen und Rückgängig
 
-*Teil 11 der Anleitung · Stand: Version V26.11.28 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 11 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Sicherungen“
 
 **Fotiqueta sichert immer.** Bevor ein Foto geändert wird, kommt sein bisheriger Stand in den Sicherungsordner –
 **je Lauf** in einen eigenen Ordner, samt KI-Protokoll. Das gilt für jeden Weg, auf dem Fotiqueta schreibt: Fotos
-taggen, Problemfotos neu taggen, Gesichter zuordnen und den Tag-Editor. Ein Abschalten gibt es nicht.
+taggen, Problemfotos neu taggen, Gesichter zuordnen, Tiere zuordnen und den Tag-Editor. Ein Abschalten gibt es nicht.
 
 **Sicherungs-Einstellungen:** Der *Sicherungsordner* ist mit `Fotiqueta_Sicherung` in Ihrem Benutzerordner
 vorbelegt (derselbe Wert wie unter „Technik & System“). Wählen Sie einen Ordner **außerhalb von OneDrive** und außerhalb
@@ -32,6 +32,7 @@ inzwischen gelöscht oder verschoben wurden). Die **Art** sagt, woher der Lauf s
 | Fotos taggen | einen normalen Durchlauf |
 | Problemfotos neu taggen | „Neu taggen“ im Fenster „Problemfotos“ |
 | Gesichter zuordnen | „In Fotos schreiben“ im Fenster „Gesichter zuordnen“ |
+| Tiere zuordnen | „In Fotos schreiben“ im Fenster „Tiere zuordnen“ |
 | Tag-Editor | „In ausgewählte Fotos schreiben“ im Tag-Editor |
 
 Das Zahl-Schild bei „Sicherungen“ in der Seitenleiste nennt die Läufe, die sich noch rückgängig machen lassen.
@@ -51,12 +52,15 @@ oder umbenannt. Das „?“ daneben erklärt die Ansichten.
 
 - **Ganzer Lauf:** Seite „Sicherungen“ → Ansicht **Läufe** → Lauf markieren → **Markierte Läufe rückgängig machen**.
   Fotos und KI-Protokoll werden auf den Stand vor dem Lauf gesetzt – auch nach dem Tag-Editor oder nach „Gesichter
-  zuordnen“.
+  zuordnen“ bzw. „Tiere zuordnen“.
 - **Einzelne Fotos:** Ansicht **Einzelne Fotos** → **Markierte wiederherstellen**. Hat ein Foto mehrere Sicherungen
   (aus mehreren Läufen), wählen Sie **Älteste Sicherung** (meist das Original) oder **Neueste Sicherung**. Tipp:
   *Alle markieren*, dann die Fotos anklicken, die bleiben sollen, wie sie sind.
-- **Nur die KI-Tags in digiKam:** Eltern-Tag „KI-Tags“ löschen und Metadaten schreiben lassen.
-- **Danach in digiKam:** „Metadaten aus Dateien neu einlesen“ ([digiKam](13_digiKam.md)).
+- **Nur die KI-Tags in der Fotoverwaltung:** In digiKam z. B. den Eltern-Tag „KI-Tags“ löschen und die Metadaten
+  schreiben lassen.
+- **Danach in der Fotoverwaltung:** die Metadaten neu einlesen ([digiKam & andere Fotoprogramme](13_digiKam.md)).
+- Nach „Lauf rückgängig“ werden die zurückgesetzten Fotos unter „Gesichter“ und „Haustiere“ beim nächsten Suchen neu
+  untersucht – so passen die gespeicherten Namen wieder zur Datei.
 - **Platz freigeben:** Wenn alles passt, alte Läufe mit **Markierte Läufe löschen** in den Papierkorb verschieben.
 
 ---

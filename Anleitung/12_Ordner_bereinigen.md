@@ -1,14 +1,14 @@
 # Fotiqueta – Ordner bereinigen
 
-*Teil 12 der Anleitung · Stand: Version V26.11.28 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 12 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Ordner bereinigen“
 
-Am besten **vor** dem ersten Taggen und vor der Gesichtersuche: erst die Namen aufräumen, dann ansehen, was übrig
+Am besten **vor** dem ersten Taggen und vor der Gesichter- und Tiersuche: erst die Namen aufräumen, dann ansehen, was übrig
 bleibt, zuletzt die Ordnerstruktur bauen. Jeder Schritt erstellt erst einen **Plan** (verändert nichts) und führt ihn
 dann nach einer Rückfrage aus; alles lässt sich rückgängig machen. Beim ersten Start und vor dem Taggen eines neuen
-Ordners mit unsauberen Namen erinnert Fotiqueta daran. Haben Fotos schon Gesichter-Daten, warnt es vor dem
-Umbenennen. Die Seite hat unten ein eigenes Protokoll; die „?“ an den Schritten erklären sie kurz.
+Ordners mit unsauberen Namen erinnert Fotiqueta daran. Haben Fotos schon Gesichter- oder Tier-Daten, warnt es
+vor dem Umbenennen. Die Seite hat unten ein eigenes Protokoll; die „?“ an den Schritten erklären sie kurz.
 
 > **Tipp:** Beim ersten Mal an einer **Kopie** des Ordners ausprobieren.
 
@@ -31,7 +31,7 @@ andere Dateien (PDF, Dokumente …) und die Dateiendung bleiben unverändert** �
 
 **Sonderzeichen:** Außer Leerzeichen und den Zählern bleibt alles, wie es ist – Umlaute, ß, Akzente, `&`, `,`,
 `'`, `+`, `-`, `.`, `!` und Klammern mit Text. Beispiel: `Grüße aus Wörthersee.jpg` → `Grüße_aus_Wörthersee.jpg`.
-Für Windows, OneDrive und digiKam ist das kein Problem.
+Für Windows, OneDrive und Fotoverwaltungen ist das kein Problem.
 
 Zwei Häkchen erweitern Schritt 1:
 
@@ -46,13 +46,17 @@ Zwei Häkchen erweitern Schritt 1:
 
 Knöpfe: **Plan erstellen** (verändert nichts, meldet die Anzahl), **Plan öffnen** (CSV mit altem und neuem Namen, Grund
 und – wenn ein Name schon vergeben war – ob beide Dateien **bytegleich** sind), **Plan ausführen** (mit Rückfrage).
-Das KI-Protokoll und die Liste der Problemfotos werden automatisch auf die neuen Namen umgestellt (vorher gesichert).
+Das KI-Protokoll und die Liste der Problemfotos werden automatisch auf die neuen Namen umgestellt (vorher gesichert) –
+auch die in Oberordnern, wenn Sie früher über einen höheren Ordner getaggt haben und jetzt nur einen Unterordner
+bereinigen. Umbenennungen, deren Ziel gerade erst frei wird (z. B. `IMG_0001 (1).jpg` → `IMG_0001.jpg`, während
+`IMG_0001.jpg` nach Datum umbenannt wird), gelingen unabhängig von der Reihenfolge.
 
 ### Schritt 2 – Übrig gebliebene ansehen
 
 Nach „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3) zeigt Schritt 2, was **nicht**
 automatisch umbenannt oder einsortiert wird und warum: **Serienbilder**, **Live-Fotos**, **Fotos ohne
-Aufnahmedatum**, Kopien, deren Original bleibt. **Liste öffnen** öffnet sie als CSV – zum Nachbearbeiten von Hand.
+Aufnahmedatum** (auch ein unmögliches Datum wie Monat oder Tag „00“ von Kameras mit falscher Uhr), Kopien, deren
+Original bleibt. **Liste öffnen** öffnet sie als CSV – zum Nachbearbeiten von Hand.
 
 ### Schritt 3 – Ordnerstruktur bauen
 

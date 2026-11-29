@@ -1,6 +1,6 @@
 # Fotiqueta – Fotos taggen
 
-*Teil 04 der Anleitung · Stand: Version V26.11.28 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 04 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Fotos taggen“ – Unterreiter „Durchlauf“
 
@@ -33,7 +33,7 @@ Was im gewählten Modus nicht wirken kann, ist ausgegraut – z. B. die Bezeichn
 | Einstellung | Wirkung / Empfehlung |
 |---|---|
 | **Schon mit diesem KI-Modell getaggte Bilder überspringen** | Standard: an. Ein erneuter Lauf mit demselben Modell liefert nur andere, nicht bessere Tags. Mit einem neuen Modell werden die Fotos automatisch neu getaggt ([KI & Kontext, Modelle, Technik](10_KI.md)). Ausschalten, wenn geänderte Synonyme oder Regeln auf schon getaggte Fotos wirken sollen. |
-| Alle bereits getaggten Bilder überspringen | Fotos mit Tags oder Beschreibung (auch aus digiKam) werden ausgelassen – Personen allein zählen nicht. Für Nachträge neuer Fotos. |
+| Alle bereits getaggten Bilder überspringen (inkl. digiKam) | Fotos mit Tags oder Beschreibung (auch aus anderen Programmen) werden ausgelassen – Personen allein zählen nicht (steht im Hinweis am Häkchen). Für Nachträge neuer Fotos. |
 | Alle von Fotiqueta bearbeiteten Bilder überspringen | Zum Fortsetzen nach einem Abbruch. |
 | **Fast schwarze, weiße, einfarbige oder völlig unscharfe Bilder ohne KI überspringen** | Standard: an. Vor der KI wird jedes Foto kurz technisch geprüft. Versehentliche Aufnahmen (z. B. in der Tasche ausgelöst, Finger vor der Linse) bleiben unverändert, landen bei den Problemfotos und zählen nicht als KI-Fehler. |
 | **Möglicherweise unscharfe Bilder melden** + **Grenze** | Standard: an, Grenze 180. Unscharfe Fotos werden trotzdem getaggt, aber im Bericht und bei den Problemfotos genannt – mit ihrem Schärfewert. Gewollte Unschärfe (Nebel, Nacht, Hintergrund) kann ebenfalls gemeldet werden. Höhere Grenze = mehr Meldungen. |
@@ -42,7 +42,7 @@ Sehr große Fotos (z. B. 200 Megapixel aus neuen Handys) werden normal verarbeit
 
 ### Feste Tags & Ort je Ordner
 
-Manches weiß nur der Fotograf: was auf den Fotos eines Ordners zu sehen ist („Wels“, nicht „Karpfen“), zu welchem
+Manches weiß nur der Fotograf: was auf den Fotos eines Ordners zu sehen ist („Waller“, nicht „Karpfen“), zu welchem
 Anlass sie entstanden sind oder wo, wenn die Kamera kein GPS hatte. Dafür gibt es zwei Knöpfe:
 
 - **Feste Tags & Ort …** öffnet einen kleinen Dialog für einen Ordner – schnell, wenn Sie nur einen Ordner
@@ -52,13 +52,13 @@ Anlass sie entstanden sind oder wo, wenn die Kamera kein GPS hatte. Dafür gibt 
 
 | Feld | Wirkung |
 |---|---|
-| Feste Tags (mit Komma) | Kommen in **jedes** Foto des Ordners, egal was die KI meint – als Ihre eigenen Tags (sie stehen nicht im KI-Protokoll und werden von „Frühere KI-Tags ersetzen“ nicht entfernt). Auch in die digiKam-TagsList. Synonyme und unerwünschte Wörter gelten für sie nicht – sie werden genau so geschrieben. |
+| Feste Tags (mit Komma) | Kommen in **jedes** Foto des Ordners, egal was die KI meint – als Ihre eigenen Tags (sie stehen nicht im KI-Protokoll und werden von „Frühere KI-Tags ersetzen“ nicht entfernt). Auch in die Tagliste der Hierarchie (TagsList), wenn das Foto eine hat. Synonyme und unerwünschte Wörter gelten für sie nicht – sie werden genau so geschrieben. |
 | Ort / Bundesland / Land | Wird wie ein über OpenStreetMap ermittelter Ort geschrieben (Ortsfelder und Ortstags) – **nur bei Fotos ohne GPS**; echte Koordinaten haben Vorrang. Geht nicht ins Internet und gilt deshalb auch bei abgeschalteter Ortsauflösung. |
 
 - **Gilt für den Ordner und alle Unterordner**, auch bei späteren Läufen. Ein Unterordner kann eigene Angaben haben;
   je Feld gewinnt die nächstgelegene Angabe (z. B. eigene Tags im Unterordner, Ort vom Oberordner).
-- **Beides geht auch als Hinweis an die KI** – sie schreibt dann eher „Wels“ in Tags und Beschreibung. Im Test mit
-  einem Ordner voller Welsfotos schrieb ein Modell ohne Hinweis bei 27 Fotos „Karpfen“, mit Hinweis noch bei 7.
+- **Beides geht auch als Hinweis an die KI** – sie schreibt dann eher „Waller“ in Tags und Beschreibung. Im Test mit
+  einem Ordner voller Wallerfotos schrieb ein Modell ohne Hinweis bei 27 Fotos „Karpfen“, mit Hinweis noch bei 7.
 - Im Dialog gilt nur, was in der Liste unten steht – Eingaben erst mit **Speichern** übernehmen. Beim Schließen oder
   beim Wechsel des Ordners mit ungespeicherten Eingaben fragt der Dialog nach. **Markierte Angaben entfernen** geht nur,
   wenn in der Liste ein Eintrag markiert ist.
@@ -76,15 +76,15 @@ Anlass sie entstanden sind oder wo, wenn die Kamera kein GPS hatte. Dafür gibt 
 | Einstellung | Wirkung / Empfehlung |
 |---|---|
 | GPS-Koordinaten in Ortsnamen umwandeln | Ort, Bundesland, Land als Tags. **Sendet die Koordinaten an OpenStreetMap.** Aus = alles bleibt lokal. Fotos mit den Platzhalter-Koordinaten 0, 0 (manche Apps und Messenger) gelten als „ohne GPS“ – dafür wird nichts gesendet. |
-| Vorsilben entfernen | Mit Komma getrennt, z. B. „Parroquia“: „Parroquia San José“ → „San José“. |
+| Vorsilben entfernen | Mit Komma getrennt. Standard: „Parroquia, Gemeinde, Marktgemeinde, Stadtgemeinde“ – z. B. „Marktgemeinde Musterdorf“ → „Musterdorf“, „Parroquia San José“ → „San José“. Nur ganze Wörter am Anfang („Gemeindeberg“ bleibt). |
 | Abschalten nach Fehlern in Folge | Schutz bei Ausfall von OpenStreetMap (0 = nie). |
 
 ## Start, Rückfrage und Zusammenfassung
 
 **Vor einem schreibenden Lauf** fragt Fotiqueta nach – **nur** beim normalen Durchlauf; im Vergleichsmodus und bei
 „Nur analysieren“ wird nichts geschrieben, daher kommt dort keine Rückfrage. Oben steht grün **„SICHERUNG IST AN“** und
-wohin gesichert wird, darunter Ordner, Modell, Umfang (Probelauf oder alle), Ortsauflösung, ob die **Gesichter** nach
-dem Taggen mitgesucht werden, welche **festen Tags & Orte** gelten und ob **„ALLE vorhandenen Tags ersetzen“** an ist.
+wohin gesichert wird, darunter Ordner, Modell, Umfang (Probelauf oder alle), Ortsauflösung, ob die **Gesichter** und
+die **Tiere** nach dem Taggen mitgesucht werden, welche **festen Tags & Orte** gelten und ob **„ALLE vorhandenen Tags ersetzen“** an ist.
 Hat ein neuer Ordner noch unsaubere Dateinamen („(1)“, Leerzeichen), steht dort ein **Tipp** mit dem Knopf **„Zuerst
 Ordner bereinigen“**. Knöpfe: **Starten** (vorausgewählt), ggf. **Zuerst Ordner bereinigen**, **Abbrechen**.
 
@@ -98,19 +98,19 @@ des Berichts. Gibt es Problemfotos, ist **„Problemfotos ansehen (N)“** der h
 
 ## Empfohlener Arbeitsablauf
 
-1. **digiKam schließen.** KI-Server starten (LM Studio: Modell laden, Server einschalten).
+1. **Fotoverwaltung schließen** (z. B. digiKam). KI-Server starten (LM Studio: Modell laden, Server einschalten).
 2. In Fotiqueta Bilderordner und Modell wählen, **Prüfen**. Der Sicherungsordner ist vorbelegt
    (`Fotiqueta_Sicherung` im Benutzerordner); ändern unter „Technik & System“.
 3. **Ordner bereinigen** – vor dem ersten Taggen ([Ordner bereinigen](12_Ordner_bereinigen.md)).
 4. **Gute Vorgaben machen:** feste Tags & Ort für Ordner, deren Anlass, Tierart oder Ort Sie kennen; einzelne Fotos im
-   Tag-Editor. Sprechende Ordnernamen helfen der KI ebenfalls.
+   Tag-Editor. Aussagekräftige Ordnernamen („Waller Donau“) helfen der KI ebenfalls.
 5. **Probelauf im Vergleichsmodus**, z. B. 50 Fotos – nichts wird verändert. Ergebnis mit *Bericht öffnen* bzw.
    *Vergleich öffnen* ansehen.
 6. Passt es: **Normaler Durchlauf**, Probelauf mit z. B. 20 Fotos – jetzt wird geschrieben.
 7. Stichproben ansehen. Passt alles: Probelauf aus, den ganzen Ordner taggen.
-8. **Problemfotos** ansehen, im **Tag-Editor** nachbessern, unter **Gesichter zuordnen** die Vorschläge bestätigen und
-   **In Fotos schreiben**.
-9. In digiKam die **Metadaten aus den Dateien neu einlesen** ([digiKam](13_digiKam.md)).
+8. **Problemfotos** ansehen, im **Tag-Editor** nachbessern, unter **Gesichter zuordnen** bzw. **Tiere zuordnen**
+   die Vorschläge bestätigen und **In Fotos schreiben**.
+9. In Ihrer Fotoverwaltung die **Metadaten aus den Dateien neu einlesen** ([digiKam & andere Fotoprogramme](13_digiKam.md)).
 
 > **Neue Fotos später nachtaggen:** einfach erneut laufen lassen – „Schon mit diesem KI-Modell getaggte Bilder
 > überspringen“ lässt bereits getaggte Fotos aus. Wer nur ganz leere Fotos will: „Alle bereits getaggten Bilder

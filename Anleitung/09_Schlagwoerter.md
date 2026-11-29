@@ -1,6 +1,6 @@
 # Fotiqueta – Schlagwörter und Bibliotheken
 
-*Teil 09 der Anleitung · Stand: Version V26.11.28 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 09 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Unterreiter „Schlagwörter“
 
@@ -15,10 +15,10 @@ Vorlage, Hauptkategorien), steht unter [KI & Kontext](10_KI.md).
 | | Allgemeine Begriffe weglassen, wenn ein genauerer da ist | Kein „Fahrzeug“ neben „LKW“, kein „Rohr“ neben „Kanalrohr“. Eigene Tags und Ortstags werden nie entfernt. |
 | | Anlass aus dem Ordnernamen für jedes Foto als Tag | Standard: an. Steht ein Anlass im Ordnernamen („Firmung“, „Hochzeit“, „Geburtstag“ …), bekommt **jedes** Foto des Ordners diesen Tag – die KI nennt ihn sonst nur bei einem Teil der Fotos und greift zu „Ausflug“ oder „Fest“. Zählt nicht für die Mindestzahl. |
 | Prüfung | Rechtschreibung neuer Tags prüfen (Windows-Wörterbuch) | Standard: an. Siehe „Rechtschreibung“ unten. |
-| | Wörter, die das Wörterbuch nicht kennt, weglassen | Standard: aus. Streng: unbekannte Wörter fallen weg – auch Marken und seltene, aber richtige Wörter. |
+| | Wörter, die das Wörterbuch nicht kennt, weglassen | Standard: aus. Streng: unbekannte Wörter fallen weg – auch Marken und seltene, aber richtige Wörter. Bleiben danach weniger KI-Tags als die Mindestzahl (oder gar keiner), bleibt das Foto unverändert – frühere KI-Tags werden dann nicht ohne Ersatz entfernt. |
 | | Verwandtschaft (Mutter, Bruder, Oma …) als Tag erlauben | Standard: aus. Die KI kann Verwandtschaft nicht sehen, sie rät nur („Mutter und Bruder“ neben einem Jugendlichen). Echte Namen liefert die Gesichtserkennung. |
-| | Unerwünschte Wörter auch aus vorhandenen Tags entfernen | Standard: aus. Sonst gelten unerwünschte Wörter nur für neue KI-Tags; an = auch vorhandene Tags wie „Mutter“ verschwinden (nie Personennamen, nie geschützte Tags). Mit Sicherung. |
-| | Eigene Synonyme auch auf vorhandene Tags anwenden | Standard: aus. An = Ihre **eigenen** Synonyme (Feld und `Eigene_Synonyme.txt`, nicht die eingebaute Bibliothek) ändern auch Tags, die schon im Foto stehen – z. B. macht `waller = Waller` aus einem alten „waller“ ein „Waller“, auch in der digiKam-Hierarchie. Nie bei Personen. Das Protokoll zeigt „(angepasst: waller → Waller)“. Mit Sicherung. |
+| | Unerwünschte Wörter auch aus vorhandenen Tags entfernen | Standard: aus. Sonst gelten unerwünschte Wörter nur für neue KI-Tags; an = auch vorhandene Tags wie „Mutter“ verschwinden (nie Personen- oder Tiernamen, nie geschützte Tags). Mit Sicherung. |
+| | Eigene Synonyme auch auf vorhandene Tags anwenden | Standard: aus. An = Ihre **eigenen** Synonyme (Feld und `Eigene_Synonyme.txt`, nicht die eingebaute Bibliothek) ändern auch Tags, die schon im Foto stehen – z. B. macht `waller = Waller` aus einem alten „waller“ ein „Waller“, auch in der Tag-Hierarchie. Nie bei Personen- oder Tiernamen. Das Protokoll zeigt „(angepasst: waller → Waller)“. Mit Sicherung. |
 | Eigene Listen & Bibliotheken | Unerwünschte Tags (mit Komma getrennt) | Zusätzlich zur Bibliothek – diese Wörter werden nie geschrieben, auch nicht als Teil eines mehrteiligen KI-Tags („Kinder Firmung“ fällt weg, wenn „Kinder“ unerwünscht ist; „Kinderzimmer“ bleibt). Vornamen aus Ordnernamen am besten hier eintragen. |
 | | Eigene Synonyme (eine Zeile je Eintrag: alt = neu) | Haben Vorrang vor den Bibliotheken und gelten genau so geschrieben, z. B. `homag = HOMAG`. **In Bibliothek übernehmen** schreibt sie nach `Eigene_Synonyme.txt` und leert das Feld – dort wirken sie genauso. |
 | | Geschützte Tags (Schutzliste aktiv) | Siehe „Schutzliste“ unten. **In Bibliothek übernehmen** schreibt die Einträge nach `Geschuetzte_Tags.txt`. |
@@ -34,8 +34,9 @@ nicht wegfallen, tragen Sie sie in die **Schutzliste** ein. Solange **„Schutzl
 Tags überall stehen, wo vorhandene Tags wegfallen könnten: bei „ALLE vorhandenen Tags ersetzen“, bei „Frühere KI-Tags
 ersetzen“ und bei „Unerwünschte Wörter auch aus vorhandenen Tags entfernen“.
 
-- Ein Tag je Zeile, im Feld oder in `Geschuetzte_Tags.txt`. **`Vereine/*`** schützt einen ganzen digiKam-/Lightroom-Zweig
-  (z. B. „Vereine/Feuerwehr“).
+- Ein Tag je Zeile, im Feld oder in `Geschuetzte_Tags.txt`. **`Vereine/*`** schützt einen ganzen Zweig der Tag-Hierarchie
+  (z. B. „Vereine/Feuerwehr“). Auch feste Tags je Ordner, die aus den Angaben genommen wurden, bleiben stehen, wenn
+  sie auf der Schutzliste sind.
 - Im **Tag-Editor** schützt ein Rechtsklick auf einen Tag ihn sofort („Tag schützen“ / „Schutz aufheben“,
   [Tag-Editor](06_Tag_Editor.md)).
 - Die Start-Zeile eines Laufs nennt die Zahl der geschützten Tags; das Protokoll zeigt „geschützt: …“.
