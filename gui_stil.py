@@ -681,8 +681,10 @@ def lade_logo(pfad, groesse):
 # Seiten der neuen Oberfläche: Schlüssel, Symbol, Titel, Untertitel, Gruppe in der Seitenleiste
 SEITEN = (("taggen", "🏷", "Fotos taggen", "Modus wählen, Optionen prüfen, Start. Fotos werden nur im normalen "
                                            "Durchlauf verändert.", "WORKFLOW"),
-          ("gesichter", "☺", "Gesichter", "Namen aus digiKam lernen, Gesichter finden, Vorschläge bestätigen – alles "
+          ("gesichter", "☺", "Gesichter", "Benannte Gesichter lernen, Gesichter finden, Vorschläge bestätigen – alles "
                                           "lokal auf diesem Rechner.", "WORKFLOW"),
+          ("haustiere", "🐾", "Haustiere", "Hunde und Katzen finden, die eigenen Tiere wiedererkennen und benennen – "
+                                           "alles lokal.", "WORKFLOW"),          # Schritt 188
           ("tageditor", "✎", "Tag-Editor", "Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten – mit "
                                            "Sicherung und Rückgängig.", "WORKFLOW"),
           ("sicherungen", "⟲", "Sicherungen", "Läufe und einzelne Fotos auf den Stand vor dem Taggen zurückholen.",
@@ -739,6 +741,6 @@ MODUS_AUS = {"vergleich": ("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN
 # Bisherige Reiternamen -> Seite und Unterreiter der neuen Oberfläche (Fenster-Merker, Hinweise, Tests)
 REITER_ORT = {"Fotos taggen": ("taggen", "durchlauf"), "KI-Einstellungen": ("taggen", "ki"),
               "Schlagwörter": ("taggen", "tags"), "Metadaten schreiben": ("taggen", "meta"),
-              "Gesichter": ("gesichter", None), "Tag-Editor": ("tageditor", None),
+              "Gesichter": ("gesichter", None), "Haustiere": ("haustiere", None), "Tag-Editor": ("tageditor", None),
               "Sicherungen": ("sicherungen", None), "Ordner bereinigen": ("bereinigen", None),
               "Technik & System": ("system", None)}

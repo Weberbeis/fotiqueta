@@ -72,7 +72,9 @@ def im_explorer_zeigen(pfade):
         if ergebnis:
             raise OSError(f"Fehler {ergebnis}")
     except Exception:
-        subprocess.Popen(f'explorer /select,"{pfade[0]}"')
+        # Schritt 200 (externe Prüfung, bewusst so gelassen): als EIN Text - als Argumentliste öffnete der Explorer beim
+        # Nutzer nur den Ordner, ohne das Foto zu markieren (Schritt 69). „"“ kann in Windows-Dateinamen nicht vorkommen.
+        subprocess.Popen(f'explorer /select,"{os.path.normpath(pfade[0])}"')
 
 
 class ProblemFenster:

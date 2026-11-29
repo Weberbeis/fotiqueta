@@ -61,16 +61,17 @@ def sichere_original(pfad, bild_bearbeitet=False):
     unbearbeiteten Bild entstehen; nur dann wird sie repariert.)
     """
     ziel = lang_pfad(sicherungs_ziel(pfad))
+    lp = lang_pfad(pfad)          # Schritt 200 (externe Prüfung): auch die QUELLE mit langem Pfad (über 260 Zeichen)
     if os.path.exists(ziel):
-        if bild_bearbeitet or not ist_teilkopie(ziel, pfad):
+        if bild_bearbeitet or not ist_teilkopie(ziel, lp):
             return                        # gültige Sicherung vorhanden - das allererste Original bleibt
         print(f"   [Hinweis] Unvollständige Sicherung gefunden und ersetzt: {ziel}")
     os.makedirs(os.path.dirname(ziel), exist_ok=True)
     tmp = ziel + ".fotiqueta_tmp"
     try:
-        shutil.copy2(pfad, tmp)
-        if os.path.getsize(tmp) != os.path.getsize(pfad):
-            raise OSError(f"Sicherung unvollständig ({os.path.getsize(tmp)} von {os.path.getsize(pfad)} Bytes)")
+        shutil.copy2(lp, tmp)
+        if os.path.getsize(tmp) != os.path.getsize(lp):
+            raise OSError(f"Sicherung unvollständig ({os.path.getsize(tmp)} von {os.path.getsize(lp)} Bytes)")
         os.replace(tmp, ziel)
     finally:
         if os.path.exists(tmp):
@@ -100,10 +101,12 @@ ART_TAGGEN = "Fotos taggen"
 ART_NEU_TAGGEN = "Problemfotos neu taggen"
 ART_GESICHTER = "Gesichter zuordnen"
 ART_TAGEDITOR = "Tag-Editor"
+ART_TIERE = "Tiere zuordnen"         # Schritt 187
 # Was Gesichter und Tag-Editor als "modell" in den Kopf schreiben (Schritt 163: an EINER Stelle - lauf_art erkennt
 # daran auch ältere Läufe ohne "art")
 MODELL_GESICHTER = "Gesichter"
 MODELL_TAGEDITOR = "Tag-Editor"
+MODELL_TIERE = "Tiere"
 
 
 def lang_pfad(pfad):
@@ -181,7 +184,8 @@ def sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel):
     try:
         shutil.copy2(lang_pfad(pfad), tmp)
         if os.path.getsize(tmp) != os.path.getsize(lang_pfad(pfad)):
-            raise OSError(f"Sicherung unvollständig ({os.path.getsize(tmp)} von {os.path.getsize(pfad)} Bytes)")
+            raise OSError(f"Sicherung unvollständig ({os.path.getsize(tmp)} von {os.path.getsize(lang_pfad(pfad))} "
+                          f"Bytes)")
         os.chmod(tmp, 0o666)                      # Schreibschutz des Bildes nicht in die Sicherung übernehmen
         os.replace(tmp, lz)
     finally:

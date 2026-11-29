@@ -49,7 +49,7 @@ EDITOR_EINSTELLUNGS_DATEI = "tag_editor.json"   # Fenster-Einstellungen (Kachelg
 
 # ------------------------------------------------------------------ Einlesen
 def _editor_args_lesen(mit_unter):
-    args = ["-j", "-n"]
+    args = ["-j", "-n"] + ft_exiftool.JSONQ               # Schritt 199: Schlagwörter wie „24.10“ bleiben Text
     for e in E.ENDUNGEN:
         args += ["-ext", e.lstrip(".")]
     if mit_unter:
@@ -64,7 +64,7 @@ def _editor_json(res):
         if fehler:
             raise RuntimeError("ExifTool konnte nicht lesen: " + " | ".join(fehler[:3]))
         return []
-    return json.loads(res.stdout)
+    return ft_exiftool.json_laden(res.stdout)
 
 
 def _editor_im_sicherungsordner(pfad):
@@ -94,7 +94,7 @@ def editor_lies_ordner(ordner, mit_unter=False, abbruch=None):
 
 def editor_lies_foto(pfad):
     """Metadaten EINES Fotos frisch lesen (vor dem Schreiben - es könnte inzwischen z. B. in digiKam geändert sein)."""
-    daten = _editor_json(ft_exiftool.run_exiftool(["-j", "-n"] + list(EDITOR_LESEFELDER) + [pfad],
+    daten = _editor_json(ft_exiftool.run_exiftool(["-j", "-n"] + ft_exiftool.JSONQ + list(EDITOR_LESEFELDER) + [pfad],
                                                   timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN))
     if not daten:
         raise RuntimeError("Foto nicht lesbar")
@@ -111,7 +111,9 @@ def _editor_hat_gps(meta):
 def editor_info(meta):
     """Was der Editor von einem Foto zeigt: Sach-Tags (ohne Personen), Personen, Beschreibung, Ort, GPS ja/nein."""
     pfad = os.path.normpath(meta.get("SourceFile", ""))
-    personen_low = ft_tags.personennamen_von(meta)
+    # Schritt 193 (Code-Prüfung): Tiernamen („Haustiere/…“) sind hier normale Tags - seit Schritt 187 zählten sie als
+    # Personen, wurden aus den Tags gefiltert, aber nirgends gezeigt (unsichtbar, nicht korrigierbar)
+    personen_low = ft_tags.personennamen_von(meta, mit_tieren=False)
     subject = ft_tags.als_liste(meta.get("Subject"))
     gekuerzt = {ft_exiftool.kuerze_bytes(t, E.IPTC_GRENZEN["Keywords"]).lower() for t in subject}
     kandidaten = subject + [k for k in ft_tags.als_liste(meta.get("Keywords")) if k.lower() not in gekuerzt]
@@ -144,7 +146,7 @@ def editor_info(meta):
 
 def editor_hierarchie(infos):
     """Blatt -> häufigster vorhandener Pfad im eingelesenen Ordner (ohne KI- und Personen-Zweige), für neue Tags."""
-    return ft_tags.sammle_hierarchie({p: i["meta"] for p, i in infos.items()})
+    return ft_tags.sammle_hierarchie({p: i["meta"] for p, i in infos.items()}, mit_tieren=False)
 
 
 # ------------------------------------------------------------------ Änderungen vormerken (schreibt nichts)
@@ -170,7 +172,7 @@ def editor_tags(info, a):
 
 
 def _editor_personen(info):
-    return {p.lower() for p in info["personen"]} | ft_tags.personennamen_von(info["meta"])
+    return {p.lower() for p in info["personen"]} | ft_tags.personennamen_von(info["meta"], mit_tieren=False)
 
 
 def _editor_sauber(tag):
@@ -272,8 +274,13 @@ def editor_ort_setzen(info, a, ort):
 
 
 def editor_beschreibung_setzen(info, a, text):
-    text = str(text or "").strip()
-    a["beschreibung"] = None if text == (info["beschreibung"] or "").strip() else text
+    # Schritt 200: Zeilenumbrüche werden zu Leerzeichen (Nutzerentscheid) - so zeigt auch die Änderungsliste, was
+    # geschrieben wird (ft_exiftool.run_exiftool tut dasselbe zur Sicherheit für jedes Argument)
+    roh = str(text or "")
+    text = " ".join(roh.split()) if ("\n" in roh or "\r" in roh) else roh.strip()
+    vorher = (info["beschreibung"] or "").strip()
+    # eine schon mehrzeilige Beschreibung im Foto, die nicht angefasst wurde, gilt nicht als Änderung
+    a["beschreibung"] = None if text == vorher or text == " ".join(vorher.split()) else text
     return True
 
 
@@ -302,7 +309,7 @@ def editor_plan(meta, a, hierarchie=None):
     {"listen": {ExifTool-Feld: [werte]} (nur geänderte), "beschreibung": str|None, "ort": {...}|None,
      "tags_geaendert": bool, "tags": [alle Sach-Tags danach]}"""
     hierarchie = hierarchie or {}
-    personen = ft_tags.personennamen_von(meta)
+    personen = ft_tags.personennamen_von(meta, mit_tieren=False)     # Schritt 193: Tiernamen hier bearbeitbar
     weg = {w for w in a["weg"] if w not in personen}
     umb = {k: v for k, v in a["umbenannt"].items() if k not in personen}
     neu = [t for t in a["neu"] if t.lower() not in personen]

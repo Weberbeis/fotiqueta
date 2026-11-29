@@ -403,6 +403,8 @@ class TagEditorFenster:
         self.fenster.title(f"Tag-Editor – {self.ordner}")
         self.oa_laden()
         self.auswahl, self.tag_filter = set(), None
+        self.thumb_gen += 1                            # Schritt 200: laufendes Laden der alten Vorschaubilder beenden
+        self.bilder.clear()                            # … und sie freigeben (vorher wuchs der Speicher je Ordner)
         self.neu_laden()
 
     def oa_laden(self):

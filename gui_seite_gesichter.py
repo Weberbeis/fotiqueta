@@ -33,8 +33,8 @@ class SeiteGesichter:
         # umrahmt (Nutzer 27.11.2026: „Wie komme ich am schnellsten zu „Gesichter zuordnen“?“), offene Schritte rot
         S = gui_stil
         g = self.gruppe(seite, "In drei Schritten", 0, "voll")
-        ttk.Label(g, text="Foto-Bibliothek = oberster Ordner ALLER Fotos mit digiKam-Namen (zum Lernen). Bilderordner = "
-                          "der Ordner oben, der gerade bearbeitet wird.", foreground=S.GRAU).grid(
+        ttk.Label(g, text="Foto-Bibliothek = oberster Ordner ALLER Fotos mit benannten Gesichtern (zum Lernen). "
+                          "Bilderordner = der Ordner oben, der gerade bearbeitet wird.", foreground=S.GRAU).grid(
             row=0, column=0, columnspan=3, sticky="w", pady=(0, 4))
         self.feld(g, "FOTO_BIBLIOTHEK", 1, werte, beschriftung=gui_einstellungen.BESCHRIFTUNG["FOTO_BIBLIOTHEK"] + ":")
         self.gs_schritte = tk.Frame(g, bg=S.KARTE)
@@ -42,7 +42,8 @@ class SeiteGesichter:
         self.gs_karten = {}
         for i, (schl, nr, titel, text, befehl, hilfe) in enumerate((
                 ("lernen", "1", "Namen lernen", "Einmalig ~20 min, danach nur Neues", self.gesichter_lernen,
-                 "Liest alle in digiKam benannten Gesichter der Foto-Bibliothek und merkt sich, wie Ihre Personen "
+                 "Liest alle schon benannten Gesichter der Foto-Bibliothek (z. B. aus digiKam oder von Fotiqueta "
+                 "geschrieben) und merkt sich, wie Ihre Personen "
                  "aussehen. Beim ersten Mal dauert das (etwa 0,3 s je Foto mit Gesicht), danach nur neue/geänderte."),
                 ("suchen", "2", "Gesichter suchen", "im Bilderordner samt Unterordnern",
                  self.gesichter_suchen,
@@ -135,7 +136,7 @@ class SeiteGesichter:
         b.grid(row=4, column=0, sticky="w", pady=(6, 0))
         gui_dialoge.Hinweis(b, "Setzt Mindestbreite, Mindestschärfe und die beiden Regler auf die erprobten Werte zurück.")
 
-        g = self.gruppe(seite, "Datenschutz & digiKam", 2, "voll")
+        g = self.gruppe(seite, "Datenschutz & Personen-Zweig", 2, "voll")    # Doku-Runde 201: allgemeiner
         ttk.Label(g, text="Alles bleibt auf diesem Rechner. Die „Fingerabdrücke“ der Gesichter sind biometrische "
                           "Daten; sie liegen nur in Ihrem Benutzerordner (%APPDATA%\\Fotiqueta\\Gesichter).",
                   wraplength=gui_stil.px(900), foreground=gui_stil.GRAU).grid(row=0, column=0, columnspan=3, sticky="w")
@@ -359,7 +360,7 @@ class SeiteGesichter:
             zustaende = {"lernen": s1, "suchen": s2, "zuordnen": s3}
             if s1[0] == "warten":
                 text = ("⚠  Zuerst oben die Foto-Bibliothek angeben – den obersten Ordner aller Fotos mit "
-                        "digiKam-Namen.")
+                        "benannten Gesichtern.")
                 art, weiter = "fehler", "Foto-Bibliothek wählen →"
 
                 def aktion():
@@ -412,8 +413,8 @@ class SeiteGesichter:
             return
         bib = ft.FOTO_BIBLIOTHEK
         if not bib or not os.path.isdir(bib):
-            messagebox.showerror(gui_einstellungen.TITEL, "Bitte zuerst die Foto-Bibliothek angeben (der oberste Fotoordner, in dem Sie "
-                                        "in digiKam Gesichter benannt haben).")
+            messagebox.showerror(gui_einstellungen.TITEL, "Bitte zuerst die Foto-Bibliothek angeben (der oberste Fotoordner, in dem "
+                                        "Gesichter benannt sind – z. B. in digiKam).")
             return
 
         def arbeit():
@@ -457,7 +458,7 @@ class SeiteGesichter:
                 return None
         f = self.gesichter_fenster
         if f and f.fenster.winfo_exists():
-            f.neu_laden()
+            f.neu_laden(od)                                    # Schritt 199: auch nach Wechsel des Bilderordners
             f.fenster.deiconify(); f.fenster.lift(); f.fenster.focus_set()
             return f
         self.gesichter_fenster = gui_gesichter.GesichterFenster(self, od)

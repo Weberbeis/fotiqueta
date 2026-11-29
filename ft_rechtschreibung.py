@@ -62,15 +62,17 @@ def _pruefer():
                                     ctypes.byref(_guid("8E018A9D-2415-4677-BF08-794EA61F94BB")), ctypes.byref(fabrik))
         if hr != 0 or not fabrik:
             raise OSError(f"SpellCheckerFactory: {hr:#x}")
-        unterstuetzt = ctypes.c_int(0)
-        _methode(fabrik.value, 4, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_int))(E.RECHTSCHREIBUNG_SPRACHE,
-                                                                                    ctypes.byref(unterstuetzt))
-        if not unterstuetzt.value:
-            raise OSError(f"Sprache {E.RECHTSCHREIBUNG_SPRACHE} nicht installiert")
-        pruefer = ctypes.c_void_p()
-        _methode(fabrik.value, 5, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(E.RECHTSCHREIBUNG_SPRACHE,
-                                                                                       ctypes.byref(pruefer))
-        _freigeben(fabrik.value)
+        try:                                           # Schritt 200 (externe Prüfung): Fabrik IMMER freigeben
+            unterstuetzt = ctypes.c_int(0)
+            _methode(fabrik.value, 4, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_int))(E.RECHTSCHREIBUNG_SPRACHE,
+                                                                                        ctypes.byref(unterstuetzt))
+            if not unterstuetzt.value:
+                raise OSError(f"Sprache {E.RECHTSCHREIBUNG_SPRACHE} nicht installiert")
+            pruefer = ctypes.c_void_p()
+            _methode(fabrik.value, 5, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(E.RECHTSCHREIBUNG_SPRACHE,
+                                                                                           ctypes.byref(pruefer))
+        finally:
+            _freigeben(fabrik.value)
         if not pruefer:
             raise OSError("kein Prüfer")
         _ort.pruefer = pruefer.value
@@ -91,7 +93,8 @@ def ist_richtig(wort):
     if not p:
         return None
     fehler = ctypes.c_void_p()
-    if _methode(p, 4, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(wort, ctypes.byref(fehler)) != 0:
+    if _methode(p, 4, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(wort, ctypes.byref(fehler)) != 0 \
+            or not fehler.value:                       # Schritt 200: nie über einen Null-Zeiger aufrufen
         return None
     eins = ctypes.c_void_p()
     hr = _methode(fehler.value, 3, ctypes.POINTER(ctypes.c_void_p))(ctypes.byref(eins))

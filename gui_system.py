@@ -155,9 +155,10 @@ def finde_exiftool(wunsch_ordner=""):
 
 
 def lade_modelle(url):
-    """Modelle des KI-Servers (LM Studio bzw. Ollama, ft.KI_SERVER) mit der angegebenen Adresse (kurzer Timeout)."""
-    ft.LM_STUDIO_URL = url
-    return ft.modell_liste()
+    """Modelle des KI-Servers (LM Studio bzw. Ollama, ft.KI_SERVER) mit der angegebenen Adresse (kurzer Timeout).
+    Schritt 200 (externe Prüfung): die Adresse wird nur übergeben - vorher setzte „Prüfen“ (im Hintergrund-Thread)
+    ft.LM_STUDIO_URL um, auch während eines Laufs."""
+    return ft.modell_liste(url=url)
 
 
 def neueste_datei(ordner, muster):
@@ -238,6 +239,8 @@ def oeffne_adresse(adresse):
 HILFE_TEILE = {("taggen", "durchlauf"): "04_Fotos_taggen", ("taggen", "ki"): "10_KI",
                ("taggen", "tags"): "09_Schlagwoerter", ("taggen", "meta"): "08_Metadaten_schreiben",
                ("gesichter", None): "05_Gesichter", ("tageditor", None): "06_Tag_Editor",
+               # Schritt 188: bis zur Doku-Runde (eigener Teil) der Teil „Gesichter“ - gleiche Bedienung
+               ("haustiere", None): "05_Gesichter",
                ("sicherungen", None): "11_Sicherungen", ("bereinigen", None): "12_Ordner_bereinigen",
                ("system", None): "10_KI"}
 

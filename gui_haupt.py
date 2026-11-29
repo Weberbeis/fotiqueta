@@ -31,6 +31,7 @@ import gui_seite_einstellungen
 import gui_seite_gesichter
 import gui_seite_sicherungen
 import gui_seite_bereinigen
+import gui_tiere                       # Schritt 188: Seite „Haustiere“, Fenster „Tiere zuordnen“
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -175,7 +176,7 @@ class StartStopp:
             k.sperren(True)
 
 
-class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteGesichter, gui_seite_sicherungen.SeiteSicherungen, gui_seite_bereinigen.SeiteBereinigen):
+class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteGesichter, gui_tiere.SeiteHaustiere, gui_seite_sicherungen.SeiteSicherungen, gui_seite_bereinigen.SeiteBereinigen):
     def __init__(self, root, einstellungs_pfad=None):
         self.root = root
         self.einstellungs_pfad = einstellungs_pfad
@@ -204,7 +205,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.hilfe_links, self.feld_widgets, self._baut_unter = {}, {}, None
         root.bind("<F1>", self.hilfe_oeffnen)            # Schritt 152: Hilfe zur sichtbaren Seite
         self.automatisch_eingeklappt = False
-        self.gesichter_fenster = self.tageditor_fenster = self.problem_fenster = None
+        self.gesichter_fenster = self.tageditor_fenster = self.problem_fenster = self.tiere_fenster = None
         self.kopf(werte)
         haupt = tk.Frame(root, bg=gui_stil.BG)
         haupt.pack(fill="both", expand=True)
@@ -215,6 +216,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.baue_ausgabe()                    # Fortschritt + Ausgaben: EIN Satz, wandert zur sichtbaren Seite
         self.baue_seite_taggen(werte)
         self.baue_reiter_gesichter(self.werkzeug_seite("gesichter", "Gesichter"), werte)
+        self.baue_seite_haustiere(self.werkzeug_seite("haustiere", "Haustiere"), werte)     # Schritt 188
         self.baue_seite_tageditor()
         self.baue_reiter_sicherungen(self.werkzeug_seite("sicherungen", "Sicherungen"), werte)
         self.baue_seite_bereinigen(self.werkzeug_seite("bereinigen", "Ordner bereinigen"))   # Schritt 158
@@ -555,7 +557,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # bereinigen, Sicherungen). Sichtbar ist die zur Seite passende; self.log ist die der laufenden Aufgabe.
         self.ausgaben = {}
         self.status_je_ausgabe, self.status_besitzer = {}, "lauf"
-        for art in ("lauf", "gesichter", "werkzeuge"):
+        for art in ("lauf", "gesichter", "tiere", "werkzeuge"):   # Schritt 199: „Haustiere“ mit eigenem Protokoll
             w = tk.Text(ausgabe, wrap="word", font=log_schrift, state="disabled", height=5, spacing3=2,
                         bg=S.LOG_GRUND, fg=S.TEXT, relief="flat", highlightthickness=1, highlightbackground=S.RAND,
                         padx=8, pady=5)
@@ -963,8 +965,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         seite.columnconfigure(1, weight=1)
         self.baue_technik(seite, werte)
         g = self.gruppe(seite, "Programm", 2, "voll")
-        gui_dialoge.Hinweis(g, "„Alles exportieren“: Einstellungen, alle Bibliotheken, Tag-Editor und auf Wunsch die "
-                               "Gesichter-Daten in EINE ZIP-Datei – auf einem neuen Rechner mit „Alles importieren“ "
+        gui_dialoge.Hinweis(g, "„Alles exportieren“: Einstellungen, alle Bibliotheken, Tag-Editor, Tier-Daten und auf "
+                               "Wunsch die Gesichter-Daten in EINE ZIP-Datei – auf einem neuen Rechner mit „Alles importieren“ "
                                "einspielen und weitermachen. „Einstellungen sichern/laden“: nur die Einstellungen (JSON). "
                                "Vor Import und Zurücksetzen wird automatisch gesichert.")
         k = tk.Frame(g, bg=S.KARTE)
@@ -1494,7 +1496,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             sicherung, ohne = gui_texte.sicherungs_hinweis_start(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
             kopf, rest = sicherung.split("\n", 1)        # erste Zeile = farbige Überschrift (rot AUS / grün AN)
             text = (f"{rest}\n\nOrdner: {ft.BILD_ORDNER}\nModell: {ft.MODELL or '(erstes verfügbares)'}\n"
-                    f"{umfang}\n{ort}\n{gui_texte.gesichter_hinweis_start()}{gui_texte.ordner_angaben_hinweis_start(ft.BILD_ORDNER)}"
+                    f"{umfang}\n{ort}\n{gui_texte.gesichter_hinweis_start()}\n{gui_texte.tiere_hinweis_start()}"
+                    f"{gui_texte.ordner_angaben_hinweis_start(ft.BILD_ORDNER)}"
                     f"{gui_texte.alle_tags_hinweis_start()}")
             if self.herunterfahren.get():
                 text += (f"\n\nAm Ende wird der Rechner heruntergefahren "
@@ -1549,6 +1552,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.lauf.stoppe()
         self.stopp_knopf.configure(state="disabled")
         self._gesichter_stopp("disabled")
+        self._tiere_stopp("disabled")
         self.fortschritt_text.configure(text="Wird nach dem aktuellen Bild gestoppt ...")
 
     def lese_queue(self):
@@ -1578,7 +1582,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             self.ergebnis_text = zeile.strip()          # Tagging-Lauf und Reiter "Dateinamen" / "Sicherungen"
         # Schritt 115: Gesichter lernen/suchen (auch nach dem Taggen) in die Fortschrittszeile - sie zeigt immer,
         # was das Programm JETZT macht (vorher blieb „Bild 234 von 234“ stehen)
-        if zeile.strip().startswith(("Gesichter suchen", "Gesichter lernen")) and not self.lauf.stopp_gewuenscht:
+        # Schritt 193 (Code-Prüfung): ebenso „Tiere suchen/lernen“ (auch die Tiersuche nach dem Taggen)
+        if zeile.strip().startswith(("Gesichter suchen", "Gesichter lernen", "Tiere suchen", "Tiere lernen")) and \
+                not self.lauf.stopp_gewuenscht:
             self.fortschritt_text.configure(text=zeile.strip())
             # Schritt 181: „… 2.400/17.788 Fotos“ - der Balken zeigt den echten Stand statt nur Bewegung
             m = re.search(r"(\d[\d.]*)/(\d[\d.]*) Fotos", zeile)
@@ -1593,7 +1599,14 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if not f:
             return
         nr, gesamt = f
-        ziel = min(ft.PROBELAUF_ANZAHL, gesamt) if ft.PROBELAUF_ANZAHL else 0
+        # Schritt 195 (Nutzer 28.11.2026: Balken beim „In Fotos schreiben“ „läuft nur hin und her“): Aufgaben
+        # (Namen schreiben …) starten den Balken unbestimmt - kommt eine Zeile „[3/64] …“, zeigt er ab dann den
+        # echten Stand. Der Probelauf gilt nur für Tagging-Läufe, nicht für Aufgaben.
+        aufgabe = getattr(self, "aufgabe_art", "") == "aufgabe"
+        if aufgabe and nr is not None and str(self.balken.cget("mode")) == "indeterminate":
+            self.balken.stop()
+            self.balken.configure(mode="determinate")
+        ziel = min(ft.PROBELAUF_ANZAHL, gesamt) if ft.PROBELAUF_ANZAHL and not aufgabe else 0
         self.balken.configure(maximum=max(ziel or gesamt, 1))
         if nr is None:
             return
@@ -1618,7 +1631,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             self.balken.configure(value=nr)
             if self.erstes_bild_zeit is None:
                 self.erstes_bild_zeit = jetzt
-            text = f"Bild {ft_zahlen.zahl(nr)} von {ft_zahlen.zahl(gesamt)}"
+            text = f"{'Foto' if aufgabe else 'Bild'} {ft_zahlen.zahl(nr)} von {ft_zahlen.zahl(gesamt)}"
             if nr > 1:
                 pro_bild = (jetzt - self.erstes_bild_zeit) / (nr - 1)
                 text += (f"  -  ca. {gui_texte.dauer_je_bild_text(pro_bild)} je Bild"
@@ -1746,17 +1759,34 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.start_knopf.configure(state="normal")
         self.stopp_knopf.configure(state="disabled")
         self._gesichter_stopp("disabled")
+        self._tiere_stopp("disabled")
         self.setze_dateinamen_knoepfe("normal")
         self.uebrig_zeigen()                                   # Schritt 158: „Ordner bereinigen“, Schritt 2
         # Schritt 162/163: Zahl-Schild „Gesichter“ nach JEDER Aufgabe - Lauf (Gesichter gleich mitsuchen), aber auch
         # „Ordner bereinigen“ (Gesichter-Daten hängen an den Dateipfaden)
         self.gesichter_status_zeigen(erzwingen=True)
+        self.tiere_status_zeigen(erzwingen=True)                # Schritt 188: Zahl-Schild „Haustiere“
         self.ergebnis_text = ""
+        if self.schliessen_nach_ende and getattr(self, "_schliessen_erneut_fragen", False):
+            self.schliessen_nach_ende = self._schliessen_erneut_fragen = False   # Schritt 199: nächstes Fenster fragen
+            self.root.after(50, self.beim_schliessen)
+            return
         if self.schliessen_nach_ende:
             gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)   # Schritt 88: wie beim normalen Schließen
             self.fenster_merken()
             self.alles_beenden()
             return
+        # Schritt 199 (Code-Prüfung): offene Fenster „Gesichter/Tiere zuordnen“ nach einem Lauf (die Suche am Laufende
+        # hat geänderte Fotos neu untersucht: neue IDs, übertragene Entscheidungen) und nach Werkzeugen (Lauf
+        # rückgängig, Ordner bereinigen) neu laden - sonst arbeiteten sie mit veralteten Daten weiter
+        if getattr(self, "aufgabe_art", "") == "lauf" or self.log is self.ausgaben.get("werkzeuge"):
+            for name in ("gesichter_fenster", "tiere_fenster"):
+                fz = getattr(self, name, None)
+                try:
+                    if fz and fz.fenster.winfo_exists():
+                        fz.neu_laden()
+                except tk.TclError:
+                    pass
         if getattr(self, "aufgabe_art", "") == "lauf":
             self.aufgabe_art = None
             fenster = getattr(self, "problem_fenster", None)
@@ -1839,7 +1869,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
     def _reiter_gewechselt(self, _reiter=None):
         # Schritt 86/95: „Gesichter“ und „Ordner bereinigen“/„Sicherungen“ haben je eine eigene Ausgabe
         name = self._reiter_name()
-        art = ("gesichter" if name == "Gesichter" else
+        # Schritt 199 (Code-Prüfung): „Haustiere“ hat ein eigenes Protokoll - vorher teilte es sich eins mit „Gesichter“,
+        # und eine Aufgabe auf der einen Seite löschte das Protokoll der anderen
+        art = ("gesichter" if name == "Gesichter" else "tiere" if name == "Haustiere" else
                "werkzeuge" if name in ("Ordner bereinigen", "Sicherungen") else "lauf")
         # Schritt 115: Solange etwas läuft, zeigt JEDER Reiter die Ausgabe der laufenden Aufgabe - im Reiter
         # „Gesichter“ stand sonst während eines Laufs noch das alte „Gesichter lernen“ (Nutzer, 24.11.2026)
@@ -1849,6 +1881,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.root.after_idle(self._teiler_anpassen)
         if name == "Gesichter" and not (hasattr(self, "lauf") and self.lauf.laeuft()):
             self.gesichter_status_zeigen()                     # Schritt 155: Stand der drei Schritte auffrischen
+        if name == "Haustiere" and not (hasattr(self, "lauf") and self.lauf.laeuft()):
+            self.tiere_status_zeigen()                         # Schritt 188
         if name == "Ordner bereinigen":
             self.uebrig_zeigen()                               # Schritt 158: Stand von Schritt 2
         try:
@@ -1906,7 +1940,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.")
             return None
         werte = self.werte()
-        fehler = gui_einstellungen.uebernehme_einstellungen(werte)
+        # Schritt 200 (externe Prüfung): wie beim Schreiben im Tag-Editor nur prüfen, was er braucht - ungültige
+        # KI-Einstellungen (z. B. leere Tag-Anzahl) blockierten sonst schon das Öffnen
+        fehler = gui_einstellungen.uebernehme_einstellungen(werte, pruefe=gui_einstellungen.TAGEDITOR_PRUEFT)
         if fehler:
             messagebox.showerror(gui_einstellungen.TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler))
             return None
@@ -2087,6 +2123,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             teile.append("die Einstellungen des Tag-Editors")
         if info["gesichter"]:
             teile.append(f"die Gesichter-Daten ({z(info['gesichter'])} Dateien – biometrisch, sorgfältig aufbewahren)")
+        if info.get("tiere"):                                   # Schritt 192
+            teile.append(f"die Tier-Daten ({z(info['tiere'])} Dateien)")
         messagebox.showinfo(gui_einstellungen.TITEL, f"Exportiert nach:\n{pfad}\n\nEnthalten: {', '.join(teile)}.\n\n"
                             "Auf dem neuen Rechner: Fotiqueta starten, „Technik & System“ → „Alles importieren …“. Die "
                             "Fotos (mit ihren KI-Protokollen und festen Tags) kopieren Sie wie gewohnt; die Sicherungen "
@@ -2098,11 +2136,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if self.lauf.laeuft():
             messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig ist.")
             return None
-        offen = [f for f in (getattr(self, "gesichter_fenster", None), getattr(self, "tageditor_fenster", None))
+        offen = [f for f in (getattr(self, "gesichter_fenster", None), getattr(self, "tageditor_fenster", None),
+                             getattr(self, "tiere_fenster", None))
                  if f is not None and not getattr(f, "geschlossen", False) and f.fenster.winfo_exists()]
         if offen:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Bitte zuerst die Fenster „Gesichter zuordnen“ bzw. „Tag-Editor“ "
-                                                         "schließen – ihre Daten werden beim Import ersetzt.")
+            messagebox.showinfo(gui_einstellungen.TITEL, "Bitte zuerst die Fenster „Gesichter zuordnen“, „Tiere zuordnen“ "
+                                                         "bzw. „Tag-Editor“ schließen – ihre Daten werden beim Import "
+                                                         "ersetzt.")
             return None
         if pfad is None:
             start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
@@ -2123,6 +2163,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                 f"{kopf.get('erstellt', '?')}) übernehmen?\n\nErsetzt werden alle Einstellungen, gleichnamige "
                 "Bibliotheken und die Tag-Editor-Einstellungen" + (" sowie ALLE Gesichter-Daten" if
                                                                      kopf.get("mit_gesichter") else "")
+                # Schritt 199 (Code-Prüfung): klar sagen, dass ALLE Tier-Daten dieses Rechners ersetzt werden
+                + (" sowie ALLE Tier-Daten (auch hier gelernte Tiere und noch nicht geschriebene Namen)"
+                   if kopf.get("mit_tieren") else "")
                 + ".\nDer bisherige Stand wird vorher automatisch gesichert."):
             return None
         gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
@@ -2147,9 +2190,11 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         except Exception:
             pass
         self.gesichter_status_zeigen(erzwingen=True)
+        self.tiere_status_zeigen(erzwingen=True)                # Schritt 192
         z = ft_zahlen.zahl
         text = (f"Übernommen: alle Einstellungen, {z(info['bibliotheken'])} Bibliotheksdatei(en)"
-                + (f", Gesichter-Daten ({z(info['gesichter'])} Dateien)" if info["gesichter"] else "") + ".")
+                + (f", Gesichter-Daten ({z(info['gesichter'])} Dateien)" if info["gesichter"] else "")
+                + (f", Tier-Daten ({z(info['tiere'])} Dateien)" if info.get("tiere") else "") + ".")
         if info["fehlend"]:
             text += ("\n\nDiese Ordner gibt es auf diesem Rechner nicht – bitte anpassen:\n"
                      + "\n".join(f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {p}" for k, p in info["fehlend"])
@@ -2222,15 +2267,21 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                     self.schliessen_nach_ende = True
                 return
         # Schritt 88: offenes Fenster „Gesichter“ mit bestätigten, noch nicht geschriebenen Namen - erst fragen
-        f = getattr(self, "gesichter_fenster", None)
-        if f and f.fenster.winfo_exists() and not self.lauf.laeuft():
-            wahl = f.offene_namen_fragen("Programm")
-            if wahl is None:
-                return
-            if wahl == "schreiben":
-                if f.schreiben(bestaetigt=True, danach_schliessen=True):
-                    self.schliessen_nach_ende = True           # schließt nach dem Schreiben selbst
-                return
+        # (Schritt 188: ebenso „Tiere zuordnen“)
+        fenster = [getattr(self, "gesichter_fenster", None), getattr(self, "tiere_fenster", None)]
+        for nr, f in enumerate(fenster):
+            if f and f.fenster.winfo_exists() and not self.lauf.laeuft():
+                wahl = f.offene_namen_fragen("Programm")
+                if wahl is None:
+                    return
+                if wahl == "schreiben":
+                    if f.schreiben(bestaetigt=True, danach_schliessen=True):
+                        self.schliessen_nach_ende = True       # schließt nach dem Schreiben selbst
+                        # Schritt 199 (Code-Prüfung): hat das ANDERE Fenster auch noch offene Namen, nach dem Schreiben
+                        # noch einmal fragen - vorher schloss das Programm ohne Rückfrage zum Fenster „Tiere zuordnen“
+                        self._schliessen_erneut_fragen = any(
+                            g and g.fenster.winfo_exists() and g.vs.zu_schreiben() for g in fenster[nr + 1:])
+                    return
         if self.lauf.laeuft():
             if messagebox.askyesno(gui_einstellungen.TITEL, "Ein Lauf ist aktiv. Nach dem aktuellen Bild stoppen und schließen?\n"
                                           "(Protokoll und CSV werden gespeichert.)"):

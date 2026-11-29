@@ -11,6 +11,7 @@ import Fotiqueta_kern as ft
 import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import ft_gesichter                    # Gesichtserkennung (Schritt 71): Fenster „Gesichter“, Reiter „Gesichter“
+import ft_tiere                        # Haustiere (Schritt 187): Start-Rückfrage nennt die Tiersuche
 import ft_ordnerangaben                # Ordner-Angaben: feste Tags + Ort je Ordner (Schritt 114)
 
 
@@ -63,7 +64,7 @@ def lern_ergebnis(gelesen, zu_lernen, gesamt, personen):
     z = ft_zahlen.zahl
     text = f"Lernsammlung {z(gesamt)} Gesichter von {z(personen)} Personen"
     if zu_lernen is None:
-        return text + " (gestoppt beim Einlesen der digiKam-Namen – nichts geändert)."
+        return text + " (gestoppt beim Einlesen der vorhandenen Namen – nichts geändert)."
     if gelesen < zu_lernen:
         return text + f" ({z(gelesen)} von {z(zu_lernen)} Fotos gelesen – gestoppt, beim nächsten Mal geht es weiter)."
     if not zu_lernen:
@@ -117,6 +118,18 @@ def gesichter_suche_frage(offen, gesamt):
             "Abbrechen = nichts tun")
 
 
+def tiere_suche_frage(offen, gesamt):
+    """Schritt 188: Rückfrage vor dem Öffnen des Fensters „Tiere zuordnen“, wenn Fotos noch nicht durchsucht sind."""
+    z = ft_zahlen.zahl
+    minuten = round(offen * 0.12 / 60)                         # etwa 0,12 s je Foto (Prozessor)
+    dauer = "unter 1 min" if minuten < 1 else "ca. " + ft_zahlen.minuten_text(minuten)
+    return (f"{z(offen)} von {z(gesamt)} {'Foto' if gesamt == 1 else 'Fotos'} im Bilderordner "
+            f"{'ist' if offen == 1 else 'sind'} noch nicht nach Tieren durchsucht (Dauer: {dauer}).\n\n"
+            "Ja = jetzt suchen und das Fenster danach öffnen\n"
+            "Nein = sofort öffnen (diese Fotos fehlen dann im Fenster)\n"
+            "Abbrechen = nichts tun")
+
+
 def gesichter_hinweis_start():
     """Schritt 110: Zeile für die Start-Rückfrage (nur schreibende Läufe) - werden Gesichter mitgesucht?"""
     if not ft.GESICHTER_IM_LAUF:
@@ -126,6 +139,17 @@ def gesichter_hinweis_start():
         return f"Gesichter: werden nicht gesucht – Gesichtserkennung nicht verfügbar ({grund})"
     return ("Gesichter: werden nach dem Taggen mitgesucht (Namen kommen erst in die Fotos, wenn Sie sie im "
             "Fenster „Gesichter“ bestätigen und schreiben)")
+
+
+def tiere_hinweis_start():
+    """Schritt 187: Zeile für die Start-Rückfrage (nur schreibende Läufe) - werden Tiere mitgesucht?"""
+    if not ft.TIERE_IM_LAUF:
+        return "Tiere: werden nicht mitgesucht"
+    ok, grund = ft_tiere.verfuegbar()
+    if not ok:
+        return f"Tiere: werden nicht gesucht – Tiererkennung nicht verfügbar ({grund})"
+    return ("Tiere: werden nach dem Taggen mitgesucht (Namen kommen erst in die Fotos, wenn Sie sie unter "
+            "„Haustiere“ bestätigen und schreiben)")
 
 
 def sicherungs_hinweis_start(sicherung_an, sicherung_ordner):
@@ -218,7 +242,9 @@ def fotos_text_fuer_laeufe(laeufe):
     return f"{ft_zahlen.zahl(sicherungen)} Foto(s)"
 
 
-_FORTSCHRITT_ART = re.compile(r"^(Gesichter (?:suchen|lernen)(?: – Namen aus digiKam einlesen)?): \d[\d.]*/\d[\d.]* Fotos")
+_FORTSCHRITT_ART = re.compile(r"^((?:Gesichter|Tiere) (?:suchen|lernen)"
+                              r"(?: – (?:Namen aus den Fotos|Namen aus digiKam|Tiernamen) einlesen)?): "
+                              r"\d[\d.]*/\d[\d.]* Fotos")
 
 
 def fortschritt_art(zeile):
@@ -303,9 +329,23 @@ def gesichter_hinweis_umbenennen(ordner, plan):
     try:
         mit_daten, mit_entsch = ft_gesichter.betroffene_fotos(fotos)
     except Exception:
-        return ""
+        mit_daten = mit_entsch = 0
+    # Schritt 193 (Code-Prüfung): auch die Tier-Daten hängen am Dateinamen (Bestätigt, Ignoriert, Kein Tier, Später)
+    try:
+        t_daten, t_entsch = ft_gesichter.betroffene_fotos(fotos, basis=ft_tiere.daten_ordner())
+    except Exception:
+        t_daten = t_entsch = 0
+    tiere = ""
+    if t_daten:
+        tiere = (f"\n\nACHTUNG – Tiere: {ft_zahlen.zahl(t_daten)} dieser Fotos wurden schon nach Tieren durchsucht und "
+                 f"werden danach neu durchsucht.")
+        if t_entsch:
+            tiere += (f" Bei {ft_zahlen.zahl(t_entsch)} Foto(s) gehen Entscheidungen verloren, die noch nicht in die "
+                      f"Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Tier, Später) – vorher unter "
+                      f"„Haustiere“ › „Tiere zuordnen“ „In Fotos schreiben“.")
+        tiere += " Schon geschriebene Tiernamen bleiben erhalten."
     if not mit_daten:
-        return ""
+        return tiere
     text = (f"\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: {ft_zahlen.zahl(mit_daten)} dieser "
             f"Fotos wurden schon nach Gesichtern durchsucht. Nach dem Umbenennen gelten sie als neue Fotos und werden "
             f"neu durchsucht.")
@@ -313,7 +353,7 @@ def gesichter_hinweis_umbenennen(ordner, plan):
         text += (f" Bei {ft_zahlen.zahl(mit_entsch)} Foto(s) gehen Entscheidungen verloren, die noch nicht in die "
                  f"Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Gesicht, Später) – vorher im Fenster "
                  f"„Gesichter“ „In Fotos schreiben“.")
-    return text + " Schon geschriebene Namen bleiben erhalten."
+    return text + " Schon geschriebene Namen bleiben erhalten." + tiere
 
 
 def umbenennen_zusammenfassung(zeile):

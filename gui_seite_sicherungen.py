@@ -164,7 +164,8 @@ class SeiteSicherungen:
         self.lauf_rahmen, self.lauf_baum = baum((
             ("lauf", "Lauf vom", 130, False, "30.12.2026 20:00"),
             ("art", "Art", 120, False, max((ft_sicherung.ART_TAGGEN, ft_sicherung.ART_NEU_TAGGEN,
-                                             ft_sicherung.ART_GESICHTER, ft_sicherung.ART_TAGEDITOR), key=len)),
+                                             ft_sicherung.ART_GESICHTER, ft_sicherung.ART_TAGEDITOR,
+                                             ft_sicherung.ART_TIERE), key=len)),
             ("ordner", "Bilderordner", 380, True, ""),
             ("fotos", "Fotos", 60, False, "888888"), ("groesse", "Größe", 80, False, "888,8 MB"),
             ("status", "Status", 250, False, max((gui_stil.LAUF_STATUS_UNVOLLSTAENDIG, "zurückgenommen am 30.12.2026 20:00"),

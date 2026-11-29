@@ -75,8 +75,8 @@ class SeiteEinstellungen:
         g = self.gruppe(seite, "Welche Bilder überspringen?", 0, 1)
         for z, k in enumerate(("GLEICHES_MODELL_UEBERSPRINGEN", "BEREITS_GETAGGTE_UEBERSPRINGEN",
                                "EXIFTOOL_MARKER_UEBERSPRINGEN", "PROBLEMBILDER_UEBERSPRINGEN", "UNSCHAERFE_HINWEIS")):
-            beschriftung = {"BEREITS_GETAGGTE_UEBERSPRINGEN": "Alle bereits getaggten Bilder überspringen (inkl. digiKam; "
-                                                              "Personen allein zählen nicht)",
+            # Schritt 197 (Nutzer 29.11.2026): „…Personen allein zählen nicht)“ wurde rechts abgeschnitten - steht im Hinweis
+            beschriftung = {"BEREITS_GETAGGTE_UEBERSPRINGEN": "Alle bereits getaggten Bilder überspringen (inkl. digiKam)",
                             "EXIFTOOL_MARKER_UEBERSPRINGEN": "Alle von Fotiqueta bearbeiteten Bilder überspringen"}.get(k)
             self.feld(g, k, z, werte, beschriftung=beschriftung)
         uz = ttk.Frame(g)
@@ -301,7 +301,7 @@ class SeiteEinstellungen:
         self.alle_tags_hinweis.bind("<Button-1>", lambda e: None if self._sicherungsordner_gesetzt()
                                     else self.zeige_seite("sicherungen"))
         # digiKam (vorher unter „Schlagwörter“): bestimmt, wie die Tags geschrieben werden - in EINER Zeile
-        g = self.gruppe(seite, "digiKam", 2, "voll")
+        g = self.gruppe(seite, "Tag-Hierarchie", 2, "voll")   # Doku-Runde 201: allgemeiner (vorher „digiKam“)
         dz = ttk.Frame(g)
         dz.grid(row=0, column=0, columnspan=3, sticky="w")
         self.kurzfeld(dz, "DIGIKAM_TAGSLIST_ERGAENZEN", werte)

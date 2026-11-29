@@ -52,12 +52,69 @@ class GesichterFenster:
     VH = 290
     GROESSEN = (("Klein", 80), ("Mittel", 120), ("Groß", 160))
     BLAU, AKTIV, GRUEN, ORANGE, GRAU = "#1f4e9a", "#1e88e5", "#2e7d32", "#b26a00", "#777777"
+    # Schritt 188: alles, was das Tier-Fenster (gui_tiere.TiereFenster) anders macht, steht hier an EINER Stelle
+    SEITE = "gesichter"
+    T = {
+        "titel": "Gesichter zuordnen", "einer": "Gesicht", "viele": "Gesichter", "bild": "Personenbild",
+        "fenster": "das Fenster „Gesichter“", "fenster_des": "Fensters „Gesichter“", "wer_ist": "Name der Person:",
+        "einst_tip": "Mindestgröße, Schärfe, Vorschläge und Gruppierung stehen auf der Seite „Gesichter“ des "
+                     "Hauptfensters. Nach einer Änderung hier „Neu einlesen“.",
+        "neu_einlesen_tip": "Einstellungen von der Seite „Gesichter“ übernehmen und alles neu berechnen.",
+        "alle_ign_tip": "Ignoriert alle offenen Gesichter OHNE Vorschlag (Gruppen „Unbekannt“ und „Einzelne“) auf "
+                        "einmal – für Feste mit vielen fremden Leuten. Rückgängig geht.",
+        "schreiben_tip": "Schreibt alle bestätigten Namen als Gesichtsbereich und Personen-Tag in die Fotos – im "
+                         "üblichen Standard, den z. B. digiKam und Lightroom lesen. Mit Sicherung: rückgängig unter "
+                         "„Sicherungen“.",
+        "vorschau_tip": "Klick: ganzes Foto groß – dort gehen alle Tasten, ein Klick auf ein anderes Gesicht wählt es "
+                        "aus.",
+        "neu_tip": "Person ist noch nicht bekannt: Namen eintippen.",
+        "behalten": "Vorhandenen Namen behalten",            # Doku-Runde 201: ohne „digiKam“
+        "ignor_tip": "Echtes Gesicht, aber unwichtig (zufällig erwischt, Bild an der Wand …) – wird nie wieder "
+                     "vorgelegt.",
+        "kein": "Kein Gesicht (Fehlerkennung)",
+        "kein_tip": "Der Gesichtsfinder hat sich geirrt – der Fund wird gemerkt und nicht mehr gezeigt.",
+        "offen_tip": "Entscheidung zurücknehmen (in Später/Bestätigt/Ignoriert/Kein Gesicht).",
+        "datenschutz": "🔒 Alles lokal auf diesem Rechner. Die Gesichts-Fingerabdrücke bleiben in Ihrem Benutzerordner "
+                       "und lassen sich auf der Seite „Gesichter“ jederzeit löschen.",
+        # Schritt 198: „Schon in den Fotos benannt“ - auch von Fotiqueta geschriebene Namen (vorher „… in digiKam …“)
+        "benannt_abschnitt": "Schon in den Fotos benannt", "quelle": "Im Foto", "aus_quelle": "aus dem Foto",
+        "benannt": "Im Foto benannt", "quelle_sagt": "Im Foto steht",
+        "hinweis_u": "Diese Gesichter sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten.",
+        "hinweis_e": "Gesichter ohne ähnliche Gesichter. Unwichtige mit I ignorieren.",
+        "hinweis_pruefen": "Name aus dem Foto, aber einer anderen Person deutlich ähnlicher. Enter = ändern, "
+                           "B = behalten.",
+        "hinweis_vorhanden": "Im Foto schon benannt – nur zur Ansicht.",
+        "keine_bekannten": "Noch keine bekannten Personen – Namen unten eintippen (oder vorher auf der Seite "
+                           "„Gesichter“ „Namen lernen“).",
+        "suchen": "Person suchen oder neuen Namen eintippen:",
+        "ohne_vorschlag_ign": "Gesichter ohne Vorschlag ignorieren?",
+        "geschrieben_wird": "Geschrieben werden Gesichtsbereich und Personen-Tag im üblichen Standard (lesen z. B. "
+                            "digiKam und Lightroom).",
+    }
+
+    def vorschlaege_klasse(self):
+        return ft_gesichter.Vorschlaege
+
+    def bild_pfad(self, name):
+        return personenbild_pfad(name)
+
+    def groesse_text(self, g):
+        return f"Gesicht {ft_zahlen.zahl(round(g['breite']))} px breit"
+
+    def namen_schreiben(self, od, vs):
+        return ft_gesichter.schreibe_namen(od, vs)
+
+    def aufgabe(self, funktion, titel, nach_ende=None):
+        self.app._gesichter_aufgabe(funktion, titel, nach_ende=nach_ende)
+
+    def seite_auffrischen(self):
+        self.app.gesichter_status_zeigen(erzwingen=True)
 
     def __init__(self, app, od):
         self.app, self.od = app, od
-        self.vs = ft_gesichter.Vorschlaege(od)
+        self.vs = self.vorschlaege_klasse()(od)
         self.fenster = top = tk.Toplevel(app.root)
-        top.title(f"Gesichter zuordnen – {os.path.basename(od.ordner)}")
+        top.title(f"{self.T['titel']} – {os.path.basename(od.ordner)}")
         # Startgröße mit der Bildschirmskalierung (feste 1380 x 860 Pixel waren bei 150 % zu klein)
         # im Arbeitsbereich mittig (nicht hinter der Taskleiste - Nutzer 27.11.2026)
         gui_dialoge.fenster_mittig(top, None, gui_stil.px(1380), gui_stil.px(860))
@@ -85,7 +142,7 @@ class GesichterFenster:
         top = self.fenster
         S = gui_stil
         # Kopf wie im Hauptfenster: Logo + „Gesichter zuordnen“ (Nutzer 27.11.2026, alle drei Fenster einheitlich)
-        self.kopf, mitte_kopf, kopf = S.fenster_kopf(top, "Gesichter zuordnen", gui_system.symbol_pfad())
+        self.kopf, mitte_kopf, kopf = S.fenster_kopf(top, self.T["titel"], gui_system.symbol_pfad())
         self.l_offen = tk.Label(mitte_kopf, text="", font=(S.SCHRIFT, 10), fg=S.TEXT, bg=S.KARTE)
         self.l_offen.pack(side="left")
         # Schritt 119: sichtbarer Weg hinaus (vorher nur das Fensterkreuz) - fragt wie das Kreuz bei offenen Namen nach
@@ -96,11 +153,10 @@ class GesichterFenster:
         self.b_schliessen = b                                      # für Tests
         b = ttk.Button(kopf, text="Einstellungen …", command=self.einstellungen)
         b.pack(side="right")
-        gui_dialoge.Hinweis(b, "Mindestgröße, Schärfe, Vorschläge und Gruppierung stehen auf der Seite „Gesichter“ des Hauptfensters. "
-                   "Nach einer Änderung hier „Neu einlesen“.")
+        gui_dialoge.Hinweis(b, self.T["einst_tip"])
         b = ttk.Button(kopf, text="Neu einlesen", command=self.neu_laden)
         b.pack(side="right", padx=6)
-        gui_dialoge.Hinweis(b, "Einstellungen von der Seite „Gesichter“ übernehmen und alles neu berechnen.")
+        gui_dialoge.Hinweis(b, self.T["neu_einlesen_tip"])
 
         pw = ttk.PanedWindow(top, orient="horizontal")
         pw.pack(fill="both", expand=True, padx=S.px(10), pady=(S.px(10), S.px(4)))
@@ -122,9 +178,9 @@ class GesichterFenster:
         k2 = ttk.Frame(mitte); k2.pack(fill="x", pady=(4, 0))
         ttk.Button(k2, text="Alle markieren   [Strg+A]", command=self.alle_markieren).pack(side="left")
         ttk.Button(k2, text="Auswahl aufheben", command=self.auswahl_aufheben).pack(side="left", padx=6)
-        self.b_pbild = ttk.Button(k2, text="Als Personenbild", command=self.bild_vom_aktiven)
+        self.b_pbild = ttk.Button(k2, text=f"Als {self.T['bild']}", command=self.bild_vom_aktiven)
         self.b_pbild.pack(side="left")
-        self.t_pbild = gui_dialoge.Hinweis(self.b_pbild, "Das aktive Gesicht wird das Bild der Person.")
+        self.t_pbild = gui_dialoge.Hinweis(self.b_pbild, f"Das aktive {self.T['einer']} wird das {self.T['bild']}.")
         self.l_info = ttk.Label(k2, text="", foreground="#666"); self.l_info.pack(side="left", padx=8)
         for text, wert in reversed(self.GROESSEN):
             ttk.Radiobutton(k2, text=text, value=wert, variable=self.kgr,
@@ -133,8 +189,7 @@ class GesichterFenster:
         k3 = ttk.Frame(mitte); k3.pack(fill="x", pady=(4, 0))
         self.b_alle_ign = ttk.Button(k3, text="Alle übrigen Unbekannten ignorieren …",
                                      command=self.alle_unbekannten_ignorieren)
-        gui_dialoge.Hinweis(self.b_alle_ign, "Ignoriert alle offenen Gesichter OHNE Vorschlag (Gruppen „Unbekannt“ und "
-                                 "„Einzelne“) auf einmal – für Feste mit vielen fremden Leuten. Rückgängig geht.")
+        gui_dialoge.Hinweis(self.b_alle_ign, self.T["alle_ign_tip"])
         rahmen = ttk.Frame(mitte); rahmen.pack(fill="both", expand=True, pady=(4, 0))
         self.cv = tk.Canvas(rahmen, bg="white", highlightthickness=0)
         sb = ttk.Scrollbar(rahmen, orient="vertical", command=self.cv.yview, style="Duenn.Vertical.TScrollbar")
@@ -154,16 +209,14 @@ class GesichterFenster:
         self.b_schreiben = tk.Button(unten, text="In Fotos schreiben", font=("Segoe UI", 11, "bold"), relief="flat",
                                      bd=0, command=self.schreiben, pady=7)
         self.b_schreiben.pack(side="bottom", fill="x")
-        gui_dialoge.Hinweis(self.b_schreiben, "Schreibt alle bestätigten Namen als Gesichtsbereich und Personen-Tag in die Fotos – "
-                                  "so, wie digiKam sie liest. Mit Sicherung: rückgängig unter „Sicherungen“.")
+        gui_dialoge.Hinweis(self.b_schreiben, self.T["schreiben_tip"])
         ttk.Separator(unten).pack(side="bottom", fill="x", pady=6)
         self.b_zurueck = ttk.Button(unten, text="Rückgängig", command=self.rueckgaengig)
         self.b_zurueck.pack(side="bottom", fill="x")
         self.vorschau = tk.Canvas(rechts, width=440, height=self.VH, bg=S.BG, highlightthickness=0, cursor="hand2")
         self.vorschau.pack()
         self.vorschau.bind("<Button-1>", lambda e: self.grossansicht())
-        gui_dialoge.Hinweis(self.vorschau, "Klick: ganzes Foto groß – dort gehen alle Tasten, ein Klick auf ein anderes Gesicht "
-                               "wählt es aus.")
+        gui_dialoge.Hinweis(self.vorschau, self.T["vorschau_tip"])
         self.l_foto = ttk.Label(rechts, text="", foreground="#555", wraplength=440, justify="left")
         self.l_foto.pack(anchor="w", pady=(4, 2))
         self.l_vorschlag = ttk.Label(rechts, text="", wraplength=440, justify="left")
@@ -172,25 +225,20 @@ class GesichterFenster:
         for schl, text, taste, tip, stil in (
                 ("ok", "Bestätigen", "Enter", "", "Haupt.TButton"),
                 ("anders", "Anderer Name …", "N", "Einen bekannten Namen aus der Liste wählen.", "TButton"),
-                ("neu", "Neuer Name …", "Strg+N", "Person ist noch nicht bekannt: Namen eintippen.", "TButton"),
-                ("behalten", "digiKam-Namen behalten", "B", "Der vorhandene Name stimmt – nicht mehr vorlegen.",
+                ("neu", "Neuer Name …", "Strg+N", self.T["neu_tip"], "TButton"),
+                ("behalten", self.T["behalten"], "B", "Der vorhandene Name stimmt – nicht mehr vorlegen.",
                  "TButton"),
                 ("spaeter", "Später", "S", "Name gerade nicht bekannt, aber wichtig – wird wieder vorgelegt "
                                            "(zählt als offen).", "TButton"),
-                ("ignoriert", "Ignorieren (nicht zuordnen)", "I", "Echtes Gesicht, aber unwichtig (zufällig erwischt, "
-                                                                  "Bild an der Wand …) – wird nie wieder vorgelegt.",
-                 "TButton"),
-                ("kein", "Kein Gesicht (Fehlerkennung)", "K", "Der Gesichtsfinder hat sich geirrt – der Fund wird "
-                                                              "gemerkt und nicht mehr gezeigt.", "TButton"),
-                ("offen", "Wieder offen", "O", "Entscheidung zurücknehmen (in Später/Bestätigt/Ignoriert/Kein Gesicht).",
-                 "TButton")):
+                ("ignoriert", "Ignorieren (nicht zuordnen)", "I", self.T["ignor_tip"], "TButton"),
+                ("kein", self.T["kein"], "K", self.T["kein_tip"], "TButton"),
+                ("offen", "Wieder offen", "O", self.T["offen_tip"], "TButton")):
             b = ttk.Button(rechts, text=text, style=stil, command=lambda s=schl: self.aktion(s))
             b.pack(fill="x", pady=2, ipady=4 if schl == "ok" else 0)
             self.knoepfe[schl] = (b, text, taste, gui_dialoge.Hinweis(b, tip))
         ttk.Label(rechts, text="Rahmen aufziehen oder Strg/Umschalt+Klick markiert mehrere. Esc schließt.",
                   foreground="#777", wraplength=440).pack(anchor="w", pady=(6, 0))
-        tk.Label(top, text="🔒 Alles lokal auf diesem Rechner. Die Gesichts-Fingerabdrücke bleiben in Ihrem Benutzerordner "
-                           "und lassen sich auf der Seite „Gesichter“ jederzeit löschen.",
+        tk.Label(top, text=self.T["datenschutz"],
                  font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.BG, padx=S.px(12), pady=S.px(4)).pack(anchor="w")
         self.tasten_binden(top)
 
@@ -219,14 +267,25 @@ class GesichterFenster:
         return "break"
 
     # ---------- Daten
-    def neu_laden(self):
-        """Einstellungen übernehmen, Daten neu lesen (z. B. nach dem Schreiben) und alles neu berechnen."""
+    def neu_laden(self, od=None):
+        """Einstellungen übernehmen, Daten neu lesen (z. B. nach dem Schreiben) und alles neu berechnen.
+        Schritt 199 (Code-Prüfung): od = Daten eines ANDEREN Bilderordners - vorher zeigte ein offenes Fenster nach dem
+        Wechsel des Bilderordners weiter den alten Ordner."""
         fehler = gui_einstellungen.uebernehme_einstellungen(self.app.werte())
         if fehler:
             messagebox.showerror(gui_einstellungen.TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler), parent=self.fenster)
             return
-        self.od.lade()
-        self.vs = ft_gesichter.Vorschlaege(self.od)
+        if od is not None and os.path.normcase(od.ordner) != os.path.normcase(self.od.ordner):
+            self.od = od
+            self.gruppe, self.markiert, self.aktiv, self.anker = None, set(), None, None
+            self.fenster.title(f"{self.T['titel']} – {os.path.basename(od.ordner)}")
+        else:
+            self.od.lade()
+        # Schritt 199 (Code-Prüfung): Kachelbilder sind nach der POSITION gemerkt - nach einer Neusuche verschieben sich
+        # die Positionen, ohne Leeren zeigten Kacheln das Bild eines anderen Funds neben dem neuen Vorschlag
+        self.bilder = {}
+        self.vorschau_cache = (None, None)
+        self.vs = self.vorschlaege_klasse()(self.od)
         g = self.gruppe
         self.liste_fuellen()
         if not any(s == g for s, t, ks in self.gruppen_liste):
@@ -237,7 +296,7 @@ class GesichterFenster:
     def einstellungen(self):
         """Schritt 169: zeigt die Seite „Gesichter“ (Anzeige & Vorschläge) - vorher Reiter der alten Oberfläche, seit
         Schritt 151 ohne Wirkung (AttributeError)."""
-        self.app.zeige_seite("gesichter")
+        self.app.zeige_seite(getattr(self, "SEITE", "gesichter"))
         self.app.root.deiconify()
         self.app.root.lift()
 
@@ -245,24 +304,30 @@ class GesichterFenster:
     def liste_fuellen(self):
         vs = self.vs
         self.gruppen_liste = vs.gruppen()
+        # Schritt 199 (Code-Prüfung): zugeklappte Abschnitte bleiben zu - die Liste wird nach jeder Entscheidung neu
+        # aufgebaut, vorher klappte z. B. „Schon … benannt“ (80+ Personen) jedes Mal wieder auf
+        zu = {i for i in self.baum.get_children() if not self.baum.item(i, "open")}
         self.baum.delete(*self.baum.get_children())
         abschnitt = None
         for schl, titel, ks in self.gruppen_liste:
-            neu = {"v": "Vorschläge", "u": "Unbekannt", "e": "Unbekannt", "pruefen": "Schon in digiKam benannt",
-                   "vorhanden": "Schon in digiKam benannt"}.get(schl[0], "Erledigt / zurückgestellt")
+            neu = {"v": "Vorschläge", "u": "Unbekannt", "e": "Unbekannt", "pruefen": self.T["benannt_abschnitt"],
+                   "vorhanden": self.T["benannt_abschnitt"]}.get(schl[0], "Erledigt / zurückgestellt")
             if neu != abschnitt:
                 abschnitt = neu
-                self.baum.insert("", "end", iid=f"#{neu}", text=neu, tags=("kopf",), open=True)
-            tags = ("grau",) if schl[0] in ("ignoriert", "kein", "vorhanden") else \
+                self.baum.insert("", "end", iid=f"#{neu}", text=neu, tags=("kopf",), open=f"#{neu}" not in zu)
+            tags = ("grau",) if schl[0] in ("ignoriert", "kein") else \
                 (("pruefen",) if schl[0] == "pruefen" and ks else ())
-            bild = self.personenbild(titel, 22) if schl[0] == "v" else None
+            # Schritt 190: auch die vorhandenen Namen (je Name eine Gruppe) mit Personen-/Tierbild
+            bild = self.personenbild(titel, 22) if schl[0] in ("v", "vorhanden") else None
             self.baum.insert(f"#{neu}", "end", iid=repr(schl), text=f" {titel}  ({ft_zahlen.zahl(len(ks))})",
                              tags=tags, **({"image": bild} if bild else {}))
         if self.gruppe and self.baum.exists(repr(self.gruppe)):
             self.baum.selection_set(repr(self.gruppe))
         n, f = vs.offen_zahl()
-        self.l_offen.configure(text=f"Offen: {ft_zahlen.zahl(n)} Gesichter in {ft_zahlen.zahl(f)} Fotos" if n
-                               else "Fertig – alle Gesichter erledigt")
+        # Schritt 199: Einzahl („Offen: 1 Tier in 1 Foto“ statt „1 Tiere in 1 Fotos“)
+        self.l_offen.configure(text=f"Offen: {ft_zahlen.zahl(n)} {self.T['einer'] if n == 1 else self.T['viele']} in "
+                                    f"{ft_zahlen.zahl(f)} {'Foto' if f == 1 else 'Fotos'}" if n
+                               else f"Fertig – alle {self.T['viele']} erledigt")
         z = len(vs.zu_schreiben())
         self.b_schreiben.configure(text=f"In Fotos schreiben ({ft_zahlen.zahl(z)})",
                                    bg=gui_stil.GRUEN if z else "#e9edf3", fg="white" if z else gui_stil.HELLGRAU,
@@ -300,7 +365,7 @@ class GesichterFenster:
     def personenbild(self, name, groesse=48):
         schl = (name, groesse)
         if schl not in self.pbilder:
-            pfad = personenbild_pfad(name)
+            pfad = self.bild_pfad(name)
             if not os.path.exists(pfad):                     # Ersatz: ein Gesicht dieser Person aus dem Ordner
                 k = next((k for k in range(len(self.vs.ids)) if self.vs.name_von(k) == name), None)
                 if k is None:
@@ -316,7 +381,7 @@ class GesichterFenster:
         n = self.vs.name_von(k)
         if n:
             return n
-        if self.gruppe and self.gruppe[0] == "v":
+        if self.gruppe and self.gruppe[0] in ("v", "vorhanden") and len(self.gruppe) > 1:
             return self.gruppe[1]
         return str(self.vs.p1[k]) if self.vs.stufe(k) != "keine" else None
 
@@ -333,15 +398,15 @@ class GesichterFenster:
         if name:
             menue.add_command(label=f"Als Bild für „{name}“ verwenden", command=lambda: self.bild_setzen(k, name))
         else:
-            menue.add_command(label="Erst einen Namen zuweisen, dann als Personenbild verwenden", state="disabled")
+            menue.add_command(label=f"Erst einen Namen zuweisen, dann als {self.T['bild']} verwenden", state="disabled")
         menue.add_command(label="Foto öffnen", command=lambda: gui_system.oeffne(self.od.voll(self.vs.foto[k])))
         menue.add_command(label="Im Explorer zeigen", command=lambda: gui_problemfotos.im_explorer_zeigen([self.od.voll(self.vs.foto[k])]))
         menue.tk_popup(e.x_root, e.y_root)
 
     def bild_setzen(self, k, name):
-        os.makedirs(os.path.dirname(personenbild_pfad(name)), exist_ok=True)
+        os.makedirs(os.path.dirname(self.bild_pfad(name)), exist_ok=True)
         img = Image.open(self.od.ausschnitt_pfad(self.vs.ids[k])); img.thumbnail((96, 96))
-        img.save(personenbild_pfad(name), quality=88)
+        img.save(self.bild_pfad(name), quality=88)
         for s in [s for s in self.pbilder if s[0] == name]:
             del self.pbilder[s]
         self.liste_fuellen(); self.knoepfe_beschriften()
@@ -357,11 +422,14 @@ class GesichterFenster:
         komma = lambda x: f"{x:.2f}".replace(".", ",")
         if g == "pruefen":
             _, wer, s, eigen = vs.verdacht(k)
-            return f"{kurzname(wer)}?", self.ORANGE, f"digiKam: {kurzname(str(vs.vorh[k]), 13)}"
+            return f"{kurzname(wer)}?", self.ORANGE, f"{self.T['quelle']}: {kurzname(str(vs.vorh[k]), 13)}"
         if st == "name":
             return kurzname(self.od.entsch[vs.ids[k]]["n"]), self.GRUEN, "bestätigt"
         if st in ("vorhanden", "behalten"):
-            return kurzname(str(vs.vorh[k])), self.GRUEN, "aus digiKam"
+            return kurzname(str(vs.vorh[k])), self.GRUEN, self.T["aus_quelle"]
+        doppelt = getattr(vs, "doppelt", {}).get(k)            # Schritt 194
+        if doppelt and st in (None, "spaeter"):
+            return "doppelt?", self.ORANGE, f"wie {kurzname(doppelt[0], 12)} {komma(doppelt[1])}"
         if vs.stufe(k) == "keine":
             return "unbekannt", self.GRAU, komma(vs.s1[k]) if vs.s1[k] > -1 else ""
         wort, farbe = self.wort(k)
@@ -504,9 +572,10 @@ class GesichterFenster:
     def knoepfe_beschriften(self):
         ks = self.ziele()
         n = len(ks)
+        z = ft_zahlen.zahl                             # Schritt 199: Tausenderpunkt auch auf den Knöpfen
         g = self.gruppe[0] if self.gruppe else ""
         for schl, (b, text, taste, t) in self.knoepfe.items():
-            b.configure(text=f"{text}{f' ({n})' if n > 1 else ''}   [{taste}]")
+            b.configure(text=f"{text}{f' ({z(n)})' if n > 1 else ''}   [{taste}]")
         b, _, _, tip = self.knoepfe["ok"]
         mit = self.vorschlaege_fuer(ks)
         namen = collections.Counter(mit.values())
@@ -518,13 +587,13 @@ class GesichterFenster:
         else:
             rest = n - len(mit)
             if len(namen) == 1:
-                txt = f"Bestätigen: {kurzname(next(iter(namen)), 24)}" + (f" ({len(mit)})" if len(mit) > 1 else "")
+                txt = f"Bestätigen: {kurzname(next(iter(namen)), 24)}" + (f" ({z(len(mit))})" if len(mit) > 1 else "")
             else:
-                txt = f"Bestätigen: {len(mit)} Vorschläge ({len(namen)} Namen)"
+                txt = f"Bestätigen: {z(len(mit))} Vorschläge ({z(len(namen))} Namen)"
             if rest:
-                txt += f" + {rest}× Name …"
+                txt += f" + {z(rest)}× Name …"
             b.configure(text=f"{txt}   [Enter]"); b.state(["!disabled"])
-            tip.text = "\n".join(f"{z}× {nm}" for nm, z in namen.most_common()) + \
+            tip.text = "\n".join(f"{z(anz)}× {nm}" for nm, anz in namen.most_common()) + \
                 ("\nOhne Vorschlag: Namensauswahl öffnet sich." if rest else "")
         self.knoepfe["offen"][0].state(["!disabled"] if g in ("spaeter", "name", "ignoriert", "kein") else ["disabled"])
         bb = self.knoepfe["behalten"][0]
@@ -538,19 +607,19 @@ class GesichterFenster:
             self.b_alle_ign.pack_forget()
         titel = next((t for s, t, _ in self.gruppen_liste if s == self.gruppe), "")
         self.l_gruppe.configure(text=f"{'Vorschlag: ' if g == 'v' else ''}{titel} ({ft_zahlen.zahl(len(self.ansicht))})")
-        pb = self.personenbild(self.gruppe[1], 40) if g == "v" else None
+        pb = self.personenbild(self.gruppe[1], 40) if g in ("v", "vorhanden") and len(self.gruppe) > 1 else None
         self.l_pbild.configure(image=pb or "")
         name = self.name_fuer_bild(self.aktiv) if self.aktiv is not None else None
         self.b_pbild.state(["!disabled"] if name else ["disabled"])
-        self.t_pbild.text = (f"Das aktive Gesicht wird das Bild für „{name}“ (Gruppenliste, Namensauswahl)." if name
-                             else "Das aktive Gesicht hat noch keinen Namen.")
-        self.l_info.configure(text=f"{len(self.markiert)} markiert" if self.markiert else "")
+        self.t_pbild.text = (f"Das aktive {self.T['einer']} wird das Bild für „{name}“ (Gruppenliste, Namensauswahl)."
+                             if name else f"Das aktive {self.T['einer']} hat noch keinen Namen.")
+        self.l_info.configure(text=f"{z(len(self.markiert))} markiert" if self.markiert else "")
         self.l_hinweis.configure(text={
             "v": "Sichere zuerst, „bitte prüfen“ dahinter. Die Gruppe bleibt stehen; „neu“ = Vorschlag hat sich geändert.",
-            "u": "Diese Gesichter sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten.",
-            "e": "Gesichter ohne ähnliche Gesichter. Unwichtige mit I ignorieren.",
-            "pruefen": "Name aus digiKam, aber einer anderen Person deutlich ähnlicher. Enter = ändern, B = behalten.",
-            "vorhanden": "In digiKam schon benannt – nur zur Ansicht.",
+            "u": self.T["hinweis_u"],
+            "e": self.T["hinweis_e"],
+            "pruefen": self.T["hinweis_pruefen"],
+            "vorhanden": self.T["hinweis_vorhanden"],
             "spaeter": "Zurückgestellt – zählt noch als offen.",
             "name": "Bestätigt, aber noch nicht in die Fotos geschrieben. Falsches mit O zurücknehmen."}.get(g, ""))
 
@@ -632,22 +701,28 @@ class GesichterFenster:
         cv.create_image(ox, oy, image=self.vorschau_bild, anchor="nw")
         andere, _ = self.zeichne_gesichter(cv, rel, k, f, ox, oy, schrift=7, laenge=14)
         g = self.od.g[vs.ids[k]]
-        self.l_foto.configure(text=f"{rel} · Gesicht {ft_zahlen.zahl(round(g['breite']))} px breit"
+        self.l_foto.configure(text=f"{rel} · {self.groesse_text(g)}"
                                    + (f" · auch drauf: {', '.join(a for a in andere if a)}" if any(andere) else ""))
         komma = lambda x: f"{x:.2f}".replace(".", ",")
         st = vs.status(k)
         if self.gruppe and self.gruppe[0] == "pruefen":
             _, wer, s, eigen = vs.verdacht(k)
-            t = f"digiKam sagt: {vs.vorh[k]} (Ähnlichkeit {komma(eigen)}) – sieht aber {wer} ähnlicher ({komma(s)})."
+            t = (f"{self.T['quelle_sagt']}: {vs.vorh[k]} (Ähnlichkeit {komma(eigen)}) – sieht aber {wer} ähnlicher "
+                 f"({komma(s)}).")
         elif vs.name_von(k):
-            t = f"{'Bestätigt' if st == 'name' else 'In digiKam benannt'}: {vs.name_von(k)}"
+            t = f"{'Bestätigt' if st == 'name' else self.T['benannt']}: {vs.name_von(k)}"
+        elif getattr(vs, "doppelt", {}).get(k):
+            name_d, s_d = vs.doppelt[k]
+            t = (f"Gleicht {name_d} ({komma(s_d)}) – {name_d} ist in diesem Foto schon vergeben, vermutlich doppelt "
+                 f"erkannt. Mit I ignorieren (oder K = Fehlerkennung); ist es doch ein anderes, Namen zuweisen.")
         elif vs.stufe(k) == "keine":
             t = ("Kein Vorschlag" + (f" (am ähnlichsten: {vs.p1[k]} {komma(vs.s1[k])}, zu unsicher)"
                                       if vs.p1[k] else " (noch nichts gelernt)"))
         else:
             w, _ = self.wort(k)
-            t = (f"Vorschlag: {vs.p1[k]} – {w}  (Ähnlichkeit {komma(vs.s1[k])}; "
-                 f"als Nächstes ähnlich: {vs.p2[k]} {komma(vs.s2[k])})")
+            # Schritt 193: ohne zweiten Namen (nur EIN bekannter Name) kein „als Nächstes ähnlich:  -1,00“
+            t = (f"Vorschlag: {vs.p1[k]} – {w}  (Ähnlichkeit {komma(vs.s1[k])}"
+                 + (f"; als Nächstes ähnlich: {vs.p2[k]} {komma(vs.s2[k])})" if vs.p2[k] else ")"))
         self.l_vorschlag.configure(text=t)
         self.gross_zeichnen()
 
@@ -689,7 +764,7 @@ class GesichterFenster:
         top.title(rel)
         b = self.knoepfe["ok"][0].cget("text")
         self.gross_l.configure(text=f"{self.l_vorschlag.cget('text')}    —    Enter: {b.split('   [')[0]}    —    "
-                                    "Klick auf ein Gesicht wählt es, Esc schließt.")
+                                    f"Klick auf ein {self.T['einer']} wählt es, Esc schließt.")
 
     def gross_klick(self, e):
         for k, x0, y0, x1, y1 in getattr(self, "gross_flaechen", []):
@@ -739,11 +814,10 @@ class GesichterFenster:
         for n, s in aehnlich:
             zeile(oben, n, f"Ähnlichkeit {s:.2f}".replace(".", ","))
         if not aehnlich:                                        # Schritt 87: leere Fläche erklären
-            ttk.Label(oben, text="Noch keine bekannten Personen – Namen unten eintippen (oder vorher auf der Seite "
-                                 "„Gesichter“ „Namen lernen“).", foreground="#666", wraplength=int(540 * f)).pack(anchor="w")
+            ttk.Label(oben, text=self.T["keine_bekannten"], foreground="#666", wraplength=int(540 * f)).pack(anchor="w")
         ttk.Separator(dlg).pack(fill="x", pady=4)
         such = ttk.Frame(dlg, padding=(10, 0)); such.pack(fill="x")
-        ttk.Label(such, text="Person suchen oder neuen Namen eintippen:", style="Titel.TLabel").pack(anchor="w")
+        ttk.Label(such, text=self.T["suchen"], style="Titel.TLabel").pack(anchor="w")
         ein = ttk.Entry(such, textvariable=var, font=("Segoe UI", 11)); ein.pack(fill="x", pady=4)
         rahmen = ttk.Frame(dlg); rahmen.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         cv = tk.Canvas(rahmen, highlightthickness=0)
@@ -822,7 +896,7 @@ class GesichterFenster:
             vs.setze(ks, "name", n)
         elif art == "neu":
             from tkinter import simpledialog
-            n = simpledialog.askstring("Neuer Name", "Name der Person:", parent=self.gross or self.fenster)
+            n = simpledialog.askstring("Neuer Name", self.T["wer_ist"], parent=self.gross or self.fenster)
             if not n or not n.strip():
                 return
             vs.setze(ks, "name", n.strip())
@@ -855,7 +929,9 @@ class GesichterFenster:
         ks = [k for s, t, g in self.gruppen_liste if s[0] in ("u", "e") for k in g]
         if not ks:
             return
-        if not messagebox.askyesno(gui_einstellungen.TITEL, f"{ft_zahlen.zahl(len(ks))} Gesichter ohne Vorschlag ignorieren?\n\n"
+        frage = self.T['ohne_vorschlag_ign'] if len(ks) != 1 else \
+            self.T['ohne_vorschlag_ign'].replace(self.T['viele'], self.T['einer'], 1)    # Schritt 199: Einzahl
+        if not messagebox.askyesno(gui_einstellungen.TITEL, f"{ft_zahlen.zahl(len(ks))} {frage}\n\n"
                                           "Sie werden nicht mehr vorgelegt. Mit „Rückgängig“ oder in der Gruppe "
                                           "„Ignoriert“ mit O lassen sie sich zurückholen.", parent=self.fenster):
             return
@@ -887,8 +963,7 @@ class GesichterFenster:
         if not bestaetigt and not messagebox.askyesno(
                 gui_einstellungen.TITEL, f"{ft_zahlen.zahl(len(ids))} Namen in {ft_zahlen.zahl(len(fotos))} "
                        f"{'Foto' if len(fotos) == 1 else 'Fotos'} "
-                       f"schreiben – {sicherung}?\n\nGeschrieben werden Gesichtsbereich und "
-                       "Personen-Tag so, wie digiKam sie liest. digiKam: danach „Metadaten aus "
+                       f"schreiben – {sicherung}?\n\n{self.T['geschrieben_wird']} digiKam: danach „Metadaten aus "
                        "Dateien neu einlesen“.", parent=self.fenster):
             return False
         if self.app.lauf.laeuft():
@@ -908,8 +983,8 @@ class GesichterFenster:
                     self.neu_laden()
             except tk.TclError:
                 pass
-        self.app._gesichter_aufgabe(lambda: print(gui_texte.schreib_ergebnis("Namen", *ft_gesichter.schreibe_namen(od, vs))),
-                                    "Namen in Fotos schreiben", nach_ende=fertig)
+        self.aufgabe(lambda: print(gui_texte.schreib_ergebnis("Namen", *self.namen_schreiben(od, vs))),
+                     "Namen in Fotos schreiben", nach_ende=fertig)
         # Schritt 170 (Nutzer 28.11.2026: „sonst denkt man, das Programm ist abgestürzt“): das Fenster verschwindet -
         # also das Hauptfenster mit dem Fortschritt nach vorne holen. Schritt 175: ERST die Aufgabe starten (sonst
         # las eine Auffrischung beim Seitenwechsel die Gesichter-Daten, die das Schreiben ersetzt), die Seite nur
@@ -917,9 +992,10 @@ class GesichterFenster:
         self.hauptfenster_zeigen()
         return True
 
-    def hauptfenster_zeigen(self, seite="gesichter"):
-        """Hauptfenster sichtbar und vorne; zeigt die sichtbare Seite keinen Fortschritt, die Seite „Gesichter“."""
-        gui_dialoge.hauptfenster_zeigen(self.app, seite)
+    def hauptfenster_zeigen(self, seite=""):
+        """Hauptfenster sichtbar und vorne; zeigt die sichtbare Seite keinen Fortschritt, die eigene Seite
+        („Gesichter“ bzw. „Haustiere“). seite=None: ohne Seitenwechsel."""
+        gui_dialoge.hauptfenster_zeigen(self.app, getattr(self, "SEITE", "gesichter") if seite == "" else seite)
 
     def offene_namen_fragen(self, beim="Fenster"):
         """Schritt 88: Gibt es bestätigte, noch nicht geschriebene Namen? Dann fragen. Rückgabe: 'schreiben',
@@ -929,11 +1005,11 @@ class GesichterFenster:
             return "spaeter"
         fotos = {self.od.g[i]["rel"] for i in ids}
         z = ft_zahlen.zahl
-        wer = "das Fenster „Gesichter“" if beim == "Fenster" else "Fotiqueta"
+        wer = self.T["fenster"] if beim == "Fenster" else "Fotiqueta"
         text = (f"{z(len(ids))} bestätigte(r) Name(n) in {z(len(fotos))} Foto(s) stehen noch NICHT in den Fotos.\n\n"
                 f"„Jetzt schreiben“ schreibt sie (mit Sicherung, wenn eingeschaltet) und schließt danach {wer}. "
                 f"„Später“ schließt sofort – die Entscheidungen bleiben gespeichert, beim nächsten Öffnen des "
-                f"Fensters „Gesichter“ für diesen Ordner zeigt „In Fotos schreiben“ sie wieder an.")
+                f"{self.T['fenster_des']} für diesen Ordner zeigt „In Fotos schreiben“ sie wieder an.")
         # Schritt 180 (Nutzer 28.11.2026: Fenster minimiert, Hauptfenster schließen -> „ich sehe keine Rückfrage“):
         # vorher nur nach vorne geholt, wenn es schon sichtbar war - minimiert blieb die Rückfrage mit ihm unsichtbar
         gui_dialoge.fenster_nach_vorne(self.fenster)
@@ -948,7 +1024,10 @@ class GesichterFenster:
         if e.widget is not self.fenster or getattr(self.app, "beendet", False):
             return
         try:
-            self.app.root.after(200, lambda: self.app.gesichter_status_zeigen(erzwingen=True))
+            # Schritt 188: eigene Seite (Gesichter bzw. Haustiere); Attrappen ohne die Methode -> Gesichter
+            auffrischen = getattr(self, "seite_auffrischen", None) or \
+                (lambda: self.app.gesichter_status_zeigen(erzwingen=True))
+            self.app.root.after(200, auffrischen)
         except (tk.TclError, AttributeError):
             pass
 

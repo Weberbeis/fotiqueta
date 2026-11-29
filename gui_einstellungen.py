@@ -13,6 +13,7 @@ import shutil
 import zipfile
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in Meldungen (Schritt 175)
+import ft_tiere                        # Schritt 192: Tier-Daten im Umzug (nicht in der Fassade des Kerns)
 import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
 
 
@@ -234,7 +235,8 @@ FELDER = [
      "gleich mitsuchen“ an ist.",
      "Gesichter"),
     ("FOTO_BIBLIOTHEK", "pfad", "Foto-Bibliothek (zum Lernen der Namen)",
-     "Oberster Fotoordner, in dem Sie in digiKam Gesichter benannt haben (z. B. Ihr ganzer Bilder-Ordner). Daraus "
+     "Oberster Fotoordner mit benannten Gesichtern – z. B. in digiKam oder schon mit Fotiqueta benannt (meist Ihr "
+     "ganzer Bilder-Ordner). Daraus "
      "lernt die Erkennung einmalig, wie Ihre Personen aussehen; danach nur noch neue oder geänderte Fotos.",
      "Gesichter"),
     ("GESICHT_MIN_PX", "int", "Mindestbreite eines Gesichts (Pixel)",
@@ -249,21 +251,48 @@ FELDER = [
     ("GESICHT_GRUPPIERUNG", "int", "Unbekannte gruppieren",
      "Streng: kleine Gruppen, fast immer nur eine Person. Locker: größere Gruppen, eher gemischt. Ausgewogen (Mitte) "
      "= erprobte Voreinstellung.", "Gesichter"),
-    ("PERSONEN_ELTERNTAG", "text", "digiKam-Zweig für Personen",
-     "Wie digiKam: „Personen/Name“. Nur ändern, wenn Ihr Personen-Zweig in digiKam anders heißt (z. B. People).",
+    ("PERSONEN_ELTERNTAG", "text", "Zweig für Personennamen",
+     "Wie in digiKam üblich: „Personen/Name“. Nur ändern, wenn Ihr Personen-Zweig anders heißt (z. B. People).",
      "Gesichter"),
+    # --- Schritt 188: Haustiere ---
+    ("TIERE_IM_LAUF", "bool", "Beim Taggen die Tiere gleich mitsuchen",
+     "Nach dem Taggen sucht Fotiqueta in den bearbeiteten Fotos Hunde und Katzen (etwa 0,12 s je Foto, ohne "
+     "Grafikkarte). Benannt und geschrieben wird erst unter „Haustiere“ › „Tiere zuordnen“. Nur im normalen "
+     "Durchlauf; im Vergleichsmodus nur mit „auch im Vergleichsmodus“, bei „Nur analysieren“ nie.", "Haustiere"),
+    ("TIERE_IM_VERGLEICH", "bool", "auch im Vergleichsmodus",
+     "Sucht die Tiere auch nach einem Vergleichslauf – erst nach dem letzten Foto, damit die Zeit je Foto für den "
+     "Modellvergleich unverfälscht bleibt. In die Fotos wird dabei nichts geschrieben; die gefundenen Tiere stehen "
+     "danach unter „Haustiere“ bereit. Wirkt nur, wenn „Beim Taggen die Tiere gleich mitsuchen“ an ist.", "Haustiere"),
+    ("TIER_MIN_PX", "int", "Mindestgröße eines Tiers (Pixel)",
+     "Kleinere Tiere (weit weg, im Hintergrund) werden nicht vorgelegt. Gemessen an der kürzeren Seite des Tiers, "
+     "bezogen auf ein Foto mit 1.600 px langer Seite. Standard 64.", "Haustiere"),
+    ("TIER_MIN_SCHAERFE", "int", "Mindestschärfe eines Tiers",
+     "Verwischte Tiere werden nicht vorgelegt. Gemessen am Tier selbst – eigene Skala, nicht vergleichbar mit der "
+     "Schärfe der Gesichter. Dunkle Tiere haben von Natur aus niedrigere Werte. Standard 40 (an echten Fotos "
+     "abgestimmt: kein scharfer Hund lag darunter). 0 = aus.", "Haustiere"),
+    ("TIER_VORSCHLAEGE", "int", "Vorschläge",
+     "Vorsichtig: weniger Vorschläge, fast nie falsch. Großzügig: mehr Vorschläge, mehr davon zum Prüfen. "
+     "Ausgewogen (Mitte) = im Blindtest erprobte Voreinstellung.", "Haustiere"),
+    ("TIER_GRUPPIERUNG", "int", "Unbekannte gruppieren",
+     "Streng: kleine Gruppen, fast immer nur ein Tier. Locker: größere Gruppen, eher gemischt. Ausgewogen (Mitte) "
+     "= Voreinstellung.", "Haustiere"),
+    ("TIERE_ELTERNTAG", "text", "Zweig für Tiernamen",
+     "„Haustiere/Name“ – bewusst nicht „Tiere“: dort stehen in digiKam oft Tierarten („Tiere/Hund“), die sonst als "
+     "Namen gelten würden. Alles unter diesem Zweig gilt als Tiername – deshalb dort keine Tierarten ablegen "
+     "(nicht „Haustiere/Hund“). Auch verschachtelt möglich („Tiere/Haustiere“). Nur ändern, wenn Ihr Zweig für "
+     "Tiernamen anders heißt.", "Haustiere"),
 ]
 
 
-REITER = ["Fotos taggen", "Gesichter", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen", "Sicherungen",
-          "Ordner bereinigen"]                            # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
+REITER = ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen",
+          "Sicherungen", "Ordner bereinigen"]  # Schritt 188: „Haustiere“                        # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
 
 
                                                          # Schritt 63, vorher "Dateinamen bereinigen"; "Gesichter" 71,
                                                          # seit Schritt 90 direkt neben "Fotos taggen" - Nutzerwunsch)
 # Start/Stopp nur unter den vier Einstellungs-Reitern. Schritt 98: NICHT auf der Seite „Gesichter“ - „Start“ dort startete
 # den Tagging-Lauf, der Nutzer erwartete die Gesichtserkennung (der Reiter hat eigene Knöpfe).
-MIT_STARTLEISTE = [r for r in REITER[:5] if r != "Gesichter"]
+MIT_STARTLEISTE = [r for r in REITER[:6] if r not in ("Gesichter", "Haustiere")]
 
 
 NUR_GUI = {"PROBELAUF_AKTIV", "EXIFTOOL_ORDNER"}
@@ -279,10 +308,11 @@ ANSICHT_LAEUFE, ANSICHT_FOTOS = "Läufe", "Einzelne Fotos"
 MINIMUM = {"PROBELAUF_ANZAHL": 1, "GEO_MAX_FEHLER": 0, "MAX_VORLAGE_TAGS": 0, "MAX_BILDSEITE": 0,
            "KI_MIN_TAGS": 0, "KI_MAX_TAGS": 0, "MAX_ANTWORT_TOKENS": 0, "KI_TIMEOUT": 10, "KI_MAX_FEHLER_FOLGE": 0,
            "UNSCHAERFE_GRENZE": 0, "GESICHT_MIN_PX": 40, "GESICHT_MIN_SCHAERFE": 0,
-           "GESICHT_VORSCHLAEGE": -2, "GESICHT_GRUPPIERUNG": -2}
+           "GESICHT_VORSCHLAEGE": -2, "GESICHT_GRUPPIERUNG": -2, "TIER_MIN_PX": 16, "TIER_MIN_SCHAERFE": 0, "TIER_VORSCHLAEGE": -2,
+           "TIER_GRUPPIERUNG": -2}
 
 
-MAXIMUM = {"GESICHT_VORSCHLAEGE": 2, "GESICHT_GRUPPIERUNG": 2}
+MAXIMUM = {"GESICHT_VORSCHLAEGE": 2, "GESICHT_GRUPPIERUNG": 2, "TIER_VORSCHLAEGE": 2, "TIER_GRUPPIERUNG": 2}
 
 
 BESCHRIFTUNG = {k: b for k, _, b, *_ in FELDER}
@@ -405,6 +435,15 @@ def uebernehme_einstellungen(werte, pruefe=None):
             fehler.append("Gewünschte Tag-Anzahl darf nicht leer sein")
         else:
             neu.pop("TAG_ANZAHL", None)
+    # Schritt 199 (Code-Prüfung): Tier-Zweig nie leer (sonst „/Luna“, nie wieder erkannt) und ohne Leerzeichen am Rand
+    teile = [t.strip() for t in re.split(r"[/|]", str(neu.get("TIERE_ELTERNTAG", ""))) if t.strip()]
+    if "TIERE_ELTERNTAG" in neu:
+        if teile:
+            neu["TIERE_ELTERNTAG"] = "/".join(teile)
+        elif zaehlt("TIERE_ELTERNTAG"):
+            fehler.append("Zweig für Tiernamen darf nicht leer sein (Standard: Haustiere)")
+        else:
+            neu.pop("TIERE_ELTERNTAG", None)
     if neu.get("EXIFTOOL_ORDNER") and not os.path.isdir(neu["EXIFTOOL_ORDNER"]):
         fehler.append(f"ExifTool-Ordner nicht gefunden: {neu['EXIFTOOL_ORDNER']}")
     if fehler:
@@ -638,10 +677,24 @@ def speichere_einstellungen(werte, pfad=None):
     try:
         pfad = pfad or einstellungs_datei()
         os.makedirs(os.path.dirname(pfad), exist_ok=True)
-        with open(pfad, "w", encoding="utf-8") as f:
+        # Schritt 200 (externe Prüfung): erst in eine Zwischendatei, dann ersetzen - ein Absturz mitten im Schreiben
+        # hinterließ sonst eine leere/kaputte Einstellungsdatei
+        tmp = f"{pfad}.{os.getpid()}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(dict(werte, _synonyme_stand=SYNONYME_STAND), f, ensure_ascii=False, indent=1)
+        for versuch in range(5):                       # OneDrive/Virenscanner sperren kurz
+            try:
+                os.replace(tmp, pfad)
+                break
+            except PermissionError:
+                if versuch == 4:
+                    raise
+                time.sleep(0.2)
     except OSError:
-        pass
+        try:
+            os.remove(tmp)
+        except (OSError, NameError):
+            pass
 
 
 # ---------- Persönliche Einstellungen sichern / laden ----------
@@ -706,11 +759,13 @@ UMZUG_TAGEDITOR = "tag_editor.json"
 UMZUG_PFADE = ("BILD_ORDNER", "SICHERUNG_ORDNER", "FOTO_BIBLIOTHEK", "EXIFTOOL_ORDNER")
 # Schritt 175 (Code-Prüfung): nur diese Dateiarten werden eingespielt - eine untergeschobene Export-Datei konnte sonst
 # z. B. eine „exiftool.exe“ in die Bibliotheken legen und per Einstellung beim nächsten Start ausführen lassen
-UMZUG_ENDUNGEN = {"Bibliotheken": (".txt",), "Gesichter": (".npz", ".json", ".jpg")}
+UMZUG_ENDUNGEN = {"Bibliotheken": (".txt",), "Gesichter": (".npz", ".json", ".jpg"),
+                  "Tiere": (".npz", ".json", ".jpg")}     # Schritt 192: Tier-Daten (immer dabei, nicht biometrisch)
 # Nicht übernommen (gelten für DIESEN Rechner): ExifTool-Ordner (ein mitgebrachter Pfad könnte auf ein fremdes
 # Programm zeigen); die KI-Adresse nur, wenn sie lokal ist (sonst gingen die Fotos an einen fremden Server)
 UMZUG_NICHT_UEBERNEHMEN = ("EXIFTOOL_ORDNER",)
 UMZUG_MAX_VOR_IMPORT = 3              # automatische Sicherungen vor einem Import, die aufgehoben werden
+UMZUG_MAX_BYTES = 4 * 2 ** 30         # Schritt 200: höchstens 4 GB entpackt (große Gesichter-Daten passen gut hinein)
 UMZUG_STAGING = "_Import_Zwischenstand"
 
 
@@ -735,7 +790,8 @@ def _umzug_dateien(ordner, praefix):
 
 
 def exportiere_alles(werte, ziel, mit_gesichter=False):
-    """Schreibt die Umzugs-ZIP. Gibt {"bibliotheken": n, "gesichter": n, "tag_editor": bool} zurück; wirft OSError.
+    """Schreibt die Umzugs-ZIP. Gibt {"bibliotheken": n, "gesichter": n, "tiere": n, "tag_editor": bool} zurück; wirft
+    OSError. Schritt 192: die Tier-Daten (Lernsammlung, Funde je Ordner) kommen immer mit - keine biometrischen Daten.
     Schritt 175: scheitert das Schreiben, bleibt keine halbe „….tmp“ liegen (sie könnte Gesichter-Daten enthalten);
     Dateien mit Datum vor 1980 brechen nicht mehr ab (strict_timestamps=False)."""
     teile = _umzug_dateien(ft.BIBLIOTHEK_ORDNER, "Bibliotheken/")
@@ -745,12 +801,15 @@ def exportiere_alles(werte, ziel, mit_gesichter=False):
         teile.append((UMZUG_TAGEDITOR, te))
     ges = _umzug_dateien(ft.daten_ordner(), "Gesichter/") if mit_gesichter else []
     teile += ges
+    tiere = _umzug_dateien(ft_tiere.daten_ordner(), "Tiere/")
+    teile += tiere
     os.makedirs(os.path.dirname(os.path.abspath(ziel)), exist_ok=True)
     tmp = ziel + ".tmp"
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
             z.writestr(UMZUG_KENNUNG, json.dumps({"fotiqueta": ft.VERSION, "erstellt": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                                  "mit_gesichter": bool(ges)}, ensure_ascii=False, indent=1))
+                                                  "mit_gesichter": bool(ges), "mit_tieren": bool(tiere)},
+                                                 ensure_ascii=False, indent=1))
             z.writestr(UMZUG_EINSTELLUNGEN, json.dumps(dict(werte, _synonyme_stand=SYNONYME_STAND),
                                                        ensure_ascii=False, indent=1))
             for name, p in teile:
@@ -762,7 +821,7 @@ def exportiere_alles(werte, ziel, mit_gesichter=False):
         except OSError:
             pass
         raise
-    return {"bibliotheken": n_bib, "gesichter": len(ges), "tag_editor": os.path.isfile(te)}
+    return {"bibliotheken": n_bib, "gesichter": len(ges), "tiere": len(tiere), "tag_editor": os.path.isfile(te)}
 
 
 def lies_umzug(pfad):
@@ -776,6 +835,9 @@ def lies_umzug(pfad):
             kopf = json.loads(z.read(UMZUG_KENNUNG).decode("utf-8"))
             if UMZUG_EINSTELLUNGEN not in z.namelist() or not isinstance(kopf, dict):
                 raise KeyError(UMZUG_EINSTELLUNGEN)
+            # Schritt 199 (Code-Prüfung): ob Tier-Daten drin sind, steht im Inhalt (auch bei Exporten ohne Kennung) -
+            # für die Rückfrage, die dann klar „ALLE Tier-Daten“ nennt
+            kopf["mit_tieren"] = any(n.startswith("Tiere/") for n in z.namelist())
     except KeyError:
         raise ValueError("Die Datei ist kein Fotiqueta-Export (es fehlen die Einstellungen bzw. die Kennung).")
     except Exception as e:                    # BadZipFile, zlib.error, RuntimeError (Kennwort), NotImplementedError …
@@ -800,6 +862,8 @@ def _umzug_ziel(name, einstellungs_pfad):
             return os.path.join(ft.BIBLIOTHEK_ORDNER, *teile[1:])
         if teile[0] == "Gesichter":
             return os.path.join(ft.daten_ordner(), *teile[1:])
+        if teile[0] == "Tiere":                           # Schritt 192
+            return os.path.join(ft_tiere.daten_ordner(), *teile[1:])
     return None
 
 
@@ -845,11 +909,18 @@ def importiere_alles(pfad, einstellungs_pfad=None):
     basis = os.path.dirname(einstellungs_pfad)
     staging = os.path.join(basis, UMZUG_STAGING)
     shutil.rmtree(staging, ignore_errors=True)
-    zaehler, plan, nicht_uebernommen = {"bibliotheken": 0, "gesichter": 0}, [], []
+    zaehler, plan, nicht_uebernommen = {"bibliotheken": 0, "gesichter": 0, "tiere": 0}, [], []
     try:
         # 1) prüfen und entpacken - noch nichts ersetzt
         try:
             with zipfile.ZipFile(pfad) as z:
+                # Schritt 200 (externe Prüfung): Größengrenze - eine manipulierte/defekte ZIP füllt sonst die Platte.
+                # zipfile liest je Eintrag nie mehr als dessen angegebene Größe, die Summe genügt als Prüfung.
+                gesamt = sum(i.file_size for i in z.infolist() if _umzug_ziel(i.filename, einstellungs_pfad))
+                if gesamt > UMZUG_MAX_BYTES:
+                    raise ValueError(f"Die Datei ist zu groß ({gesamt // 2 ** 20:,} MB entpackt, höchstens "
+                                     f"{UMZUG_MAX_BYTES // 2 ** 20:,} MB). Es wurde nichts geändert."
+                                     .replace(",", "."))
                 for info in z.infolist():
                     ziel = _umzug_ziel(info.filename, einstellungs_pfad)
                     if ziel is None:
@@ -859,7 +930,7 @@ def importiere_alles(pfad, einstellungs_pfad=None):
                     with z.open(info) as quelle, open(zwischen, "wb") as f:
                         shutil.copyfileobj(quelle, f)       # prüft dabei die CRC jedes Eintrags
                     plan.append((info.filename, zwischen, ziel))
-        except OSError:
+        except (OSError, ValueError):                       # ValueError: Größengrenze (Meldung schon verständlich)
             raise
         except Exception as e:                # BadZipFile (CRC), zlib.error, EOFError, RuntimeError, …
             raise ValueError(f"Die Datei ist beschädigt oder nicht lesbar ({e}). Es wurde nichts geändert.")
@@ -887,22 +958,62 @@ def importiere_alles(pfad, einstellungs_pfad=None):
         vorher = os.path.join(sich_ordner, time.strftime("Vor_Import_%Y-%m-%d_%H-%M-%S.zip"))
         exportiere_alles(alt, vorher, mit_gesichter=mit_ges)
         _vor_import_aufraeumen(sich_ordner)
-        # 3) einspielen
-        if mit_ges:
-            _, uebrig = ft.loesche_lernsammlung()
-            if uebrig:
-                raise OSError(f"Gesichter-Daten gerade in Benutzung ({ft_zahlen.zahl(len(uebrig))} Datei(en)). Der "
-                              f"vorherige Stand liegt in: {vorher}")
-        for name, zwischen, ziel in plan:
-            os.makedirs(os.path.dirname(ziel), exist_ok=True)
-            try:
-                os.replace(zwischen, ziel)
-            except OSError:
-                shutil.copy2(zwischen, ziel)      # anderes Laufwerk o. Ä.
-            if name.startswith("Bibliotheken/"):
-                zaehler["bibliotheken"] += 1
-            elif name.startswith("Gesichter/"):
-                zaehler["gesichter"] += 1
+        # 3) einspielen. Schritt 193 (Code-Prüfung): Gesichter- und Tier-Daten werden ersetzt (kein Gemisch), aber
+        # erst BEISEITE gelegt (Ordner umbenannt) - klappt das für einen nicht (Datei in Benutzung), kommt alles zurück
+        # und nichts ist geändert. Vorher waren die Gesichter-Daten schon gelöscht, wenn das Löschen der Tier-Daten
+        # danach scheiterte.
+        beiseite = []
+        ersetzen = [(ft.daten_ordner(), "Gesichter")] if mit_ges else []
+        if any(n.startswith("Tiere/") for n, _, _ in plan):
+            ersetzen.append((ft_tiere.daten_ordner(), "Tier"))
+        def zurueck_legen():
+            for a_o, o in reversed(beiseite):
+                try:
+                    shutil.rmtree(o, ignore_errors=True)        # halb eingespielte Daten weg
+                    os.replace(a_o, o)
+                except OSError:
+                    pass
+        for ordner, was in ersetzen:
+            if not os.path.isdir(ordner):
+                continue
+            alt_ordner = ordner + ".vor_import"
+            shutil.rmtree(alt_ordner, ignore_errors=True)
+            # Schritt 199 (Code-Prüfung): mehrmals versuchen - eine Hintergrund-Auffrischung kann eine Datei kurz offen
+            # halten (wie ft_gesichter.daten_ersetzen; vorher scheiterte der Import sofort)
+            for versuch in range(ft.DATEN_ERSETZEN_VERSUCHE):
+                try:
+                    os.replace(ordner, alt_ordner)
+                    beiseite.append((alt_ordner, ordner))
+                    break
+                except OSError:
+                    if versuch < ft.DATEN_ERSETZEN_VERSUCHE - 1:
+                        time.sleep(ft.DATEN_ERSETZEN_PAUSE)
+                        continue
+                    zurueck_legen()
+                    raise OSError(f"{was}-Daten gerade in Benutzung. Es wurde nichts eingespielt. Der vorherige Stand "
+                                  f"liegt zusätzlich in: {vorher}")
+        try:
+            for name, zwischen, ziel in plan:
+                os.makedirs(os.path.dirname(ziel), exist_ok=True)
+                try:
+                    os.replace(zwischen, ziel)
+                except OSError:
+                    shutil.copy2(zwischen, ziel)      # anderes Laufwerk o. Ä.
+                if name.startswith("Bibliotheken/"):
+                    zaehler["bibliotheken"] += 1
+                elif name.startswith("Gesichter/"):
+                    zaehler["gesichter"] += 1
+                elif name.startswith("Tiere/"):
+                    zaehler["tiere"] += 1
+        except OSError as e:
+            # Schritt 199 (Code-Prüfung): scheitert das Einspielen (volle Platte …), kommen die beiseitegelegten
+            # Gesichter-/Tier-Daten zurück - vorher blieb „….vor_import“ liegen und die Daten fehlten
+            zurueck_legen()
+            raise OSError(f"Einspielen fehlgeschlagen ({e}). Gesichter- und Tier-Daten sind wieder wie vorher; "
+                          f"Einstellungen und Bibliotheken ggf. teilweise übernommen. Der vorherige Stand liegt in: "
+                          f"{vorher}")
+        for alt_ordner, _ in beiseite:                     # erst jetzt die alten Daten weg (Stand liegt im Vor_Import)
+            shutil.rmtree(alt_ordner, ignore_errors=True)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     werte = lade_einstellungen(einstellungs_pfad)          # gleiche Prüfung und Umstellung wie beim Programmstart

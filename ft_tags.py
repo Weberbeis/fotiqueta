@@ -43,15 +43,39 @@ def ist_personen_zweig(name):
     return low in PERSONEN_ZWEIGE or (bool(E.PERSONEN_ELTERNTAG) and low == E.PERSONEN_ELTERNTAG.strip().lower())
 
 
-def personennamen_von(meta):
+def ist_tiere_zweig(name):
+    """Schritt 187: oberster Tag der Tiernamen („Haustiere/Luna“, E.TIERE_ELTERNTAG) - Tiernamen sind wie Personen
+    geschützt (nie ersetzt/entfernt, nie Vorlage für die KI)."""
+    return bool(E.TIERE_ELTERNTAG) and str(name).strip().lower() == E.TIERE_ELTERNTAG.strip().lower()
+
+
+def tiere_zweig_teile():
+    """Schritt 199 (Code-Prüfung): der eingestellte Tier-Zweig als Liste, klein und ohne Leerzeichen - auch
+    verschachtelt („Tiere/Haustiere“ -> ['tiere', 'haustiere']); leer, wenn nichts eingestellt ist."""
+    return [x.strip().lower() for x in re.split(r"[/|]", str(E.TIERE_ELTERNTAG or "")) if x.strip()]
+
+
+def ist_tiere_pfad(teile):
+    """Schritt 199 (Code-Prüfung): liegt dieser Pfad (Liste der Teile) UNTER dem Tier-Zweig, mit einem Namen darunter?
+    Vorher wurde nur der erste Teil verglichen - mit einem verschachtelten Zweig („Tiere/Haustiere“) wurden die
+    geschriebenen Namen nie erkannt, und der Tag „Haustiere“ allein galt schon als Tiername."""
+    w = tiere_zweig_teile()
+    return (bool(w) and len(teile) > len(w) and [str(t).strip().lower() for t in teile[:len(w)]] == w
+            and bool(str(teile[-1]).strip()))
+
+
+def personennamen_von(meta, mit_tieren=True):
     """Alle Personennamen eines Bildes, klein geschrieben: Gesichter (RegionName/PersonInImage) UND Personen, die
     in digiKam ohne Gesichtsrahmen zugewiesen wurden - die stehen nur als 'People/Name' in der TagsList bzw. als
-    'People|Name' in der Lightroom-Hierarchie. Die Anzahl der Personen pro Bild spielt keine Rolle."""
+    'People|Name' in der Lightroom-Hierarchie. Die Anzahl der Personen pro Bild spielt keine Rolle.
+    Schritt 187: dazu die Tiernamen („Haustiere/Luna“) - sie werden überall wie Personennamen geschützt.
+    Schritt 193: mit_tieren=False für den Tag-Editor - dort sind Tiernamen normale, sichtbare Tags."""
     namen = {p.lower() for feld in ("RegionName", "PersonInImage") for p in als_liste(meta.get(feld))}
     for feld, trenner in (("TagsList", "/"), ("HierarchicalSubject", "|")):
         for pfad in als_liste(meta.get(feld)):
             teile = [t.strip() for t in pfad.split(trenner)]
-            if len(teile) > 1 and ist_personen_zweig(teile[0]) and teile[-1]:
+            if len(teile) > 1 and (ist_personen_zweig(teile[0]) or (mit_tieren and ist_tiere_pfad(teile))) \
+                    and teile[-1]:
                 namen.add(teile[-1].lower())
     return namen
 
@@ -127,11 +151,13 @@ def sammle_bestand(alle_meta, kontext):
     return {low: c.most_common(1)[0][0] for low, c in zaehler.items()}
 
 
-def sammle_hierarchie(alle_meta):
-    """Blattname -> häufigster vorhandener digiKam-Pfad (z. B. 'hund' -> 'Tiere/Hund'), ohne KI- und Personen-Tags."""
+def sammle_hierarchie(alle_meta, mit_tieren=True):
+    """Blattname -> häufigster vorhandener digiKam-Pfad (z. B. 'hund' -> 'Tiere/Hund'), ohne KI- und Personen-Tags.
+    Schritt 199 (Code-Prüfung): mit_tieren=False für den Tag-Editor - dort sind Tiernamen normale Tags, ein dort
+    ergänzter Tiername kommt so unter „Haustiere/…“ statt flach als eigener Wurzel-Tag."""
     pfade = defaultdict(Counter)
     for meta in alle_meta.values():
-        personen = personennamen_von(meta)
+        personen = personennamen_von(meta, mit_tieren=mit_tieren)
         for p in als_liste(meta.get("TagsList")):
             if E.DIGIKAM_KI_ELTERNTAG and p.startswith(E.DIGIKAM_KI_ELTERNTAG + "/"):
                 continue
@@ -436,7 +462,8 @@ def bleibt_beim_ersetzen(pfad, trenner, personen, orte):
     """Schritt 124: bleibt dieser TagsList-/Hierarchie-Pfad bei „Alle Tags ersetzen“? Personen- und Orts-Zweige,
     Personennamen und Ortstags ja, alles andere nein."""
     teile = [x.strip() for x in str(pfad).split(trenner)]
-    return (ist_personen_zweig(teile[0]) or (len(teile) > 1 and teile[0].lower() in E.ORT_ZWEIGE)
+    return (ist_personen_zweig(teile[0]) or ist_tiere_pfad(teile)
+            or (len(teile) > 1 and teile[0].lower() in E.ORT_ZWEIGE)
             or teile[-1].lower() in personen or teile[-1].lower() in orte)
 
 
@@ -508,7 +535,7 @@ def plane_tags(meta, ki_tags, kontext, schluessel, feste=()):
 
         def unerw_pfad(p, trenner):
             teile = [x.strip() for x in p.split(trenner)]
-            return (teile[-1].lower() in weg and not ist_personen_zweig(teile[0])
+            return (teile[-1].lower() in weg and not ist_personen_zweig(teile[0]) and not ist_tiere_pfad(teile)
                     and not pfad_geschuetzt(p, trenner, schutz))
         unerw_tl = [p for p in eigene_tl if unerw_pfad(p, "/")]
         eigene_tl = [p for p in eigene_tl if p not in unerw_tl]
@@ -548,7 +575,7 @@ def plane_tags(meta, ki_tags, kontext, schluessel, feste=()):
             teile = p.split(trenner)
             blatt = teile[-1].strip()
             z = syn_ziel(blatt)
-            if z and not ist_personen_zweig(teile[0].strip()):
+            if z and not ist_personen_zweig(teile[0].strip()) and not ist_tiere_pfad(teile):
                 teile[-1] = teile[-1].replace(blatt, z)
                 return trenner.join(teile)
             return p
@@ -567,13 +594,15 @@ def plane_tags(meta, ki_tags, kontext, schluessel, feste=()):
     # wieder herausnehmen - NUR diese (eigene Tags aus digiKam kennt das Protokoll nicht und bleiben), Personen nie
     alt_feste, alt_feste_tl = ft_protokoll.alte_feste(kontext, schluessel)
     alt_feste_low = {t.lower() for t in alt_feste}
-    weg_feste = {t for t in alt_feste_low if t not in feste_low and t not in personen}
+    # Schritt 200 (externe Prüfung): Tags der Schutzliste fallen auch hier nie weg
+    weg_feste = {t for t in alt_feste_low if t not in feste_low and t not in personen and t not in s_namen}
     weg_feste_tl = []
     if weg_feste:
         entfernt += [t for t in basis if t.lower() in weg_feste]
         basis = [t for t in basis if t.lower() not in weg_feste]
         weg_feste_tl = [p for p in eigene_tl if p.split("/")[-1].strip().lower() in weg_feste
-                        and (p in alt_feste_tl or (not alt_feste_tl and "/" not in p))]
+                        and (p in alt_feste_tl or (not alt_feste_tl and "/" not in p))
+                        and not pfad_geschuetzt(p, "/", schutz)]
         weg_hs = {als_hs_pfad(p) for p in weg_feste_tl}
         eigene_tl = [p for p in eigene_tl if p not in weg_feste_tl]
         eigene_hs = [h for h in eigene_hs if h not in weg_hs]
