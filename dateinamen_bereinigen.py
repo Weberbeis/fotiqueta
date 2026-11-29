@@ -101,7 +101,10 @@ def lies_aufnahmedaten(pfade):
             datum = None
             for feld in ("DateTimeOriginal", "CreateDate"):
                 treffer = _DATUM.match(str(m.get(feld) or ""))
-                if treffer and not treffer.group(1).startswith("0000"):
+                # Schritt 200 (externe Prüfung): auch Monat und Tag prüfen - Kameras mit falscher Uhr schreiben
+                # „2020:00:00“, das ergab Ordner „2020\00“ bzw. Namen „IMG_20200000_…“
+                if treffer and not treffer.group(1).startswith("0000") and 1 <= int(treffer.group(2)) <= 12 \
+                        and 1 <= int(treffer.group(3)) <= 31:
                     datum = treffer.group(0)
                     break
             ergebnis[os.path.normcase(os.path.abspath(m.get("SourceFile", "")))] = {
@@ -390,12 +393,16 @@ def zusammenfassung(wurzel, zeilen, konflikte):
 # Umbenennen / Rückgängig
 # ----------------------------------------------------------------------------------------------------------------
 def finde_protokolle(ordner, wurzel):
-    gefunden, o, wurzel = [], os.path.abspath(ordner), os.path.abspath(wurzel)
+    """KI-Protokolle des Ordners und ALLER Elternordner. Schritt 200 (externe Prüfung): bis zum Laufwerk hinauf (wie
+    _protokolle_oberhalb) - wurde vorher über einen Oberordner getaggt und jetzt nur ein Unterordner bereinigt, blieb
+    das Protokoll im Oberordner auf den alten Namen; die früheren KI-Tags galten danach als eigene. wurzel bleibt
+    nur aus Kompatibilität."""
+    gefunden, o = [], os.path.abspath(ordner)
     while True:
         p = os.path.join(o, PROTOKOLL)
         if os.path.isfile(p):
             gefunden.append(p)
-        if os.path.normcase(o) == os.path.normcase(wurzel) or os.path.dirname(o) == o:
+        if os.path.dirname(o) == o:
             return gefunden
         o = os.path.dirname(o)
 
@@ -410,12 +417,22 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung):
                           f"(erst Fotiqueta einmal laufen lassen)")
                     geladen[p] = None
                     continue
+                # Schritt 200: ein unlesbares Protokoll (z. B. in einem Oberordner) wird übersprungen - es blockiert
+                # nicht mehr das Umstellen der übrigen
+                try:
+                    with open(p, encoding="utf-8") as f:
+                        inhalt = json.load(f)
+                    if not isinstance(inhalt, dict):
+                        raise ValueError("kein gültiger Inhalt")
+                except (OSError, ValueError) as e:
+                    print(f"  HINWEIS: {p} nicht lesbar ({e}) - dieses KI-Protokoll wird nicht angepasst")
+                    geladen[p] = None
+                    continue
                 os.makedirs(sicherung, exist_ok=True)
                 kopie = hashlib.md5(p.lower().encode()).hexdigest()[:12] + "_" + PROTOKOLL
                 shutil.copy2(p, os.path.join(sicherung, kopie))
                 index[kopie] = p
-                with open(p, encoding="utf-8") as f:
-                    geladen[p] = json.load(f)
+                geladen[p] = inhalt
             daten = geladen[p]
             if daten is None:
                 continue
@@ -445,7 +462,7 @@ def stelle_problemfotos_um(erledigt, wurzel):
     „Problemfotos“, samt Häkchen). Schlüssel = normcase(relativer Pfad), dazu "rel" mit Schreibweise."""
     geladen, umgestellt, o = {}, 0, None
     for z in erledigt:
-        o, w = os.path.abspath(z["Ordner"]), os.path.abspath(wurzel)
+        o = os.path.abspath(z["Ordner"])
         while True:
             p = os.path.join(o, PROBLEMFOTOS)
             if os.path.isfile(p):
@@ -468,7 +485,7 @@ def stelle_problemfotos_um(erledigt, wurzel):
                         umgestellt += 1
                     if alt in geprueft and neu not in geprueft:
                         geprueft[neu] = geprueft.pop(alt)
-            if os.path.normcase(o) == os.path.normcase(w) or os.path.dirname(o) == o:
+            if os.path.dirname(o) == o:                # Schritt 200: bis zum Laufwerk (wie finde_protokolle)
                 break
             o = os.path.dirname(o)
     for p, daten in geladen.items():
@@ -492,20 +509,41 @@ def los(wurzel):
     log = os.path.join(ablage(wurzel), f"Rueckgaengig_{zeit}.csv")
     sicherung = os.path.join(ablage(wurzel), f"KI_Protokoll_Sicherung_{zeit}")
     erledigt, fehler = [], []
-    for i, z in enumerate(plan, 1):
-        alt, neu = os.path.join(z["Ordner"], z["Alt"]), os.path.join(z["Ordner"], z["Neu"])
-        try:
-            if not os.path.isfile(alt):
-                raise FileNotFoundError("Quelle fehlt")
-            if os.path.exists(neu):
-                raise FileExistsError("Ziel existiert inzwischen")
-            os.makedirs(os.path.dirname(os.path.abspath(neu)), exist_ok=True)   # Schritt 102: Videos-Unterordner
-            os.rename(alt, neu)                              # os.rename überschreibt unter Windows nie
-            erledigt.append({"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})
-        except Exception as e:
-            fehler.append(f"{alt}: {e}")
-        if i % 100 == 0:
-            schreibe(log, erledigt, ["Ordner", "Neu", "Alt"])
+
+    def schluessel(o, n):
+        return os.path.normcase(os.path.abspath(os.path.join(o, n)))
+    # Schritt 200 (externe Prüfung): Ziel ist der ALTE Name einer anderen, noch nicht umbenannten Datei des Plans
+    # (z. B. „IMG_0001 (1).jpg“ -> „IMG_0001.jpg“, während „IMG_0001.jpg“ nach Datum umbenannt wird) - dann später noch
+    # einmal versuchen statt „Ziel existiert inzwischen“ (vorher hing es an der alphabetischen Reihenfolge)
+    noch_offen = {schluessel(z["Ordner"], z["Alt"]) for z in plan}
+    offen, nr = list(plan), 0
+    while offen:
+        zurueck_gestellt, weiter = [], False
+        for z in offen:
+            alt, neu = os.path.join(z["Ordner"], z["Alt"]), os.path.join(z["Ordner"], z["Neu"])
+            try:
+                if not os.path.isfile(alt):
+                    raise FileNotFoundError("Quelle fehlt")
+                if os.path.exists(neu):
+                    ziel = schluessel(z["Ordner"], z["Neu"])
+                    if ziel in noch_offen and ziel != schluessel(z["Ordner"], z["Alt"]):
+                        zurueck_gestellt.append(z)
+                        continue
+                    raise FileExistsError("Ziel existiert inzwischen")
+                os.makedirs(os.path.dirname(os.path.abspath(neu)), exist_ok=True)   # Schritt 102: Videos-Unterordner
+                os.rename(alt, neu)                              # os.rename überschreibt unter Windows nie
+                erledigt.append({"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})
+                weiter = True
+            except Exception as e:
+                fehler.append(f"{alt}: {e}")
+            noch_offen.discard(schluessel(z["Ordner"], z["Alt"]))
+            nr += 1
+            if nr % 100 == 0:
+                schreibe(log, erledigt, ["Ordner", "Neu", "Alt"])
+        if zurueck_gestellt and not weiter:            # Kreis (A -> B, B -> A): nicht auflösbar, ehrlich melden
+            fehler += [f"{os.path.join(z['Ordner'], z['Alt'])}: Ziel existiert inzwischen" for z in zurueck_gestellt]
+            break
+        offen = zurueck_gestellt
     schreibe(log, erledigt, ["Ordner", "Neu", "Alt"])
     try:
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)

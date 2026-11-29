@@ -59,7 +59,9 @@ def entferne_denktext(text):
     """
     text = text or ""
     if "</think>" in text:
-        return text.rsplit("</think>", 1)[1]
+        text = text.rsplit("</think>", 1)[1]
+    # Schritt 200 (externe Prüfung): auch ein ZWEITER, abgeschnittener Denkblock nach dem ersten </think> - sonst kam nur
+    # „kein JSON“ statt des Hinweises auf MAX_ANTWORT_TOKENS
     if "<think>" in text:
         raise ValueError("Denkvorgang nicht abgeschlossen (Antwort abgeschnitten?) - "
                          "MAX_ANTWORT_TOKENS oder KI_TIMEOUT erhöhen")

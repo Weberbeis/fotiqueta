@@ -66,6 +66,10 @@ def run_exiftool(args, timeout=None, abbruch=None):
     beendet und ExifToolZeitueberschreitung geworfen.
     abbruch (Schritt 111): Funktion, die alle 0,5 s gefragt wird; liefert sie True, wird ExifTool beendet und
     ExifToolAbgebrochen geworfen (Stoppen beim Einlesen der digiKam-Namen dauerte sonst bis zu 5 min)."""
+    # Schritt 200 (externe Prüfung): in der Argumentdatei ist jede Zeile ein eigenes Argument - ein Zeilenumbruch in
+    # einem Wert (z. B. zweizeilige Beschreibung im Tag-Editor) brach ExifTool ab bzw. wurde zu weiteren Argumenten.
+    # Nutzerentscheid 29.11.2026: Zeilenumbrüche werden zu Leerzeichen (die Beschreibung steht dann in einer Zeile).
+    args = [re.sub(r"[ \t]*[\r\n]+[ \t]*", " ", str(a)) for a in args]
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".args", delete=False) as tmp:
         tmp.write("\n".join(args))
         tmp_pfad = tmp.name
@@ -116,9 +120,46 @@ def run_exiftool(args, timeout=None, abbruch=None):
             pass
 
 
+# Schritt 199 (Code-Prüfung): Felder mit freiem Text - sie kommen per „-api StructFormat=JSONQ“ immer als Text.
+# Ohne JSONQ las ExifTool Schlagwörter wie „24.10“ oder „true“ als Zahl bzw. Wahrheitswert (24.1, True), und jeder
+# KI-Lauf/Tag-Editor schrieb sie verändert zurück. Alle übrigen Felder werden wieder wie früher umgewandelt.
+TEXT_FELDER = {"Subject", "Keywords", "TagsList", "HierarchicalSubject", "LastKeywordXMP", "CatalogSets",
+               "RegionName", "PersonInImage", "Description", "Caption-Abstract", "Title", "ObjectName",
+               "City", "State", "Country", "Province-State", "Country-PrimaryLocationName", "Sub-location",
+               "CreatorTool", "Software", "HistorySoftwareAgent", "SourceFile"}
+JSONQ = ["-api", "StructFormat=JSONQ"]
+_ZAHL = re.compile(r"^-?(0|[1-9]\d{0,14})(\.\d{1,16})?([eE][-+]?\d{1,3})?$")
+
+
+def _wie_frueher(wert):
+    """Ein per JSONQ als Text gelieferter Wert so, wie ExifTool ihn ohne JSONQ geliefert hätte (Zahl/Wahrheitswert)."""
+    if isinstance(wert, list):
+        return [_wie_frueher(w) for w in wert]
+    if isinstance(wert, str):
+        if wert in ("true", "false"):
+            return wert == "true"
+        if _ZAHL.match(wert):
+            try:
+                return int(wert) if re.fullmatch(r"-?\d+", wert) else float(wert)
+            except ValueError:
+                return wert
+    return wert
+
+
+def json_laden(text):
+    """JSON einer Ausgabe mit JSONQ lesen: Textfelder (TEXT_FELDER) bleiben Text, alle anderen wie ohne JSONQ."""
+    daten = json.loads(text)
+    for eintrag in daten if isinstance(daten, list) else []:
+        if isinstance(eintrag, dict):
+            for k in list(eintrag):
+                if k.split(":")[-1] not in TEXT_FELDER:
+                    eintrag[k] = _wie_frueher(eintrag[k])
+    return daten
+
+
 def lese_alle_metadaten(ordner):
     """Liest Metadaten, digiKam-Felder, GPS und Marker aller Bilder in einem Durchlauf."""
-    args = ["-r", "-j", "-n"]
+    args = ["-r", "-j", "-n"] + JSONQ
     for e in E.ENDUNGEN:
         args += ["-ext", e.lstrip(".")]
     args += [
@@ -142,7 +183,13 @@ def lese_alle_metadaten(ordner):
     if fehler:
         print(f"[Hinweis] ExifTool meldet {ft_zahlen.zahl(len(fehler))} Lesefehler, z. B.: {fehler[0]}")
     ergebnis = {}
-    for eintrag in json.loads(res.stdout):
+    try:
+        daten = json_laden(res.stdout)
+    except ValueError as e:
+        # Schritt 200 (externe Prüfung): abgeschnittene Ausgabe (ExifTool mittendrin abgebrochen) - sauberer Abbruch des
+        # Laufs („[Abbruch] …“) statt eines Absturzes
+        raise RuntimeError(f"ExifTool lieferte unvollständige Daten ({e}) - bitte den Lauf neu starten")
+    for eintrag in daten:
         src = eintrag.get("SourceFile", "")
         if src.lower().endswith(E.ENDUNGEN):
             ergebnis[os.path.normpath(src)] = eintrag

@@ -48,6 +48,12 @@ def _lp(pfad):
     return "\\\\?\\UNC\\" + p[2:] if p.startswith("\\\\") else "\\\\?\\" + p
 
 
+def _lp_lang(pfad):
+    """Schritt 200: Langpfad-Schreibweise nur für wirklich lange Pfade (KI-Protokolle liegen in den Fotoordnern, nicht
+    im Sicherungsordner - meist kurz); kurze Pfade bleiben, wie sie sind."""
+    return _lp(pfad) if pfad and len(os.path.abspath(pfad)) > 240 else pfad
+
+
 def _kurz(pfad):
     """Langpfad-Präfix für Anzeige und Vergleiche wieder entfernen."""
     if pfad.startswith("\\\\?\\UNC\\"):
@@ -221,6 +227,8 @@ def lauf_art(kopf):
         return ft_sicherung.ART_GESICHTER
     if modell == ft_sicherung.MODELL_TAGEDITOR:
         return ft_sicherung.ART_TAGEDITOR
+    if modell == ft_sicherung.MODELL_TIERE:
+        return ft_sicherung.ART_TIERE
     return ft_sicherung.ART_TAGGEN
 
 
@@ -341,11 +349,11 @@ def groesse_text(n):
 def _lade_protokoll(p):
     """KI-Protokoll inkl. Journal (wie Fotiqueta es lädt)."""
     daten = {}
-    if os.path.isfile(p):
-        with open(p, encoding="utf-8") as f:
+    if os.path.isfile(_lp_lang(p)):                         # Schritt 200: lange Pfade (über 260 Zeichen)
+        with open(_lp_lang(p), encoding="utf-8") as f:
             daten = json.load(f)
-    if os.path.isfile(p + ".journal"):
-        with open(p + ".journal", encoding="utf-8") as f:
+    if os.path.isfile(_lp_lang(p + ".journal")):
+        with open(_lp_lang(p + ".journal"), encoding="utf-8") as f:
             for zeile in f:
                 try:
                     e = json.loads(zeile)
@@ -369,7 +377,9 @@ def _setze_ki_protokoll(aenderungen):
         nach_protokoll.setdefault(p, []).append((k, wert))
     geaendert, fehlgeschlagen = 0, []
     for p, liste_ in nach_protokoll.items():
-        if not os.path.isfile(p) and all(w is None for _, w in liste_):
+        # Schritt 200 (externe Prüfung): auch ein allein stehendes Journal (erster Lauf abgestürzt) zählt
+        if not os.path.isfile(_lp_lang(p)) and not os.path.isfile(_lp_lang(p + ".journal")) \
+                and all(w is None for _, w in liste_):
             continue
         for versuch in range(1, PROTOKOLL_VERSUCHE + 1):
             tmp = p + TMP_ENDUNG
@@ -383,15 +393,15 @@ def _setze_ki_protokoll(aenderungen):
                     elif daten.get(k) != wert:
                         daten[k] = wert
                         anzahl += 1
-                with open(tmp, "w", encoding="utf-8") as f:
+                with open(_lp_lang(tmp), "w", encoding="utf-8") as f:
                     json.dump(daten, f, ensure_ascii=False, indent=1)
-                os.replace(tmp, p)
+                os.replace(_lp_lang(tmp), _lp_lang(p))
                 # Das Journal MUSS weg (Schritt 43): Es enthält den Stand NACH dem Lauf und hat beim Laden Vorrang
                 # vor der JSON-Datei - bliebe es liegen, käme beim nächsten Start der alte Stand zurück. Scheitert
                 # das Löschen, gilt die Anpassung als fehlgeschlagen (neuer Versuch bzw. Fehlermeldung); ein
                 # späterer Versuch liest JSON + Journal erneut und setzt den gewünschten Stand wieder darüber.
-                if os.path.isfile(p + ".journal"):
-                    os.remove(p + ".journal")
+                if os.path.isfile(_lp_lang(p + ".journal")):
+                    os.remove(_lp_lang(p + ".journal"))
                 geaendert += anzahl
                 break
             except ValueError as e:                # Protokoll unlesbar - ein neuer Versuch hilft nicht
@@ -399,9 +409,9 @@ def _setze_ki_protokoll(aenderungen):
                 fehlgeschlagen.append(p)
                 break
             except OSError as e:
-                if os.path.exists(tmp):
+                if os.path.exists(_lp_lang(tmp)):
                     try:
-                        os.remove(tmp)
+                        os.remove(_lp_lang(tmp))
                     except OSError:
                         pass
                 if versuch < PROTOKOLL_VERSUCHE:
@@ -418,7 +428,7 @@ def _alte_protokoll_aenderungen(original):
     ordner = os.path.dirname(os.path.abspath(original))
     while True:
         p = os.path.join(ordner, KI_PROTOKOLL)
-        if os.path.isfile(p):
+        if os.path.isfile(_lp_lang(p)) or os.path.isfile(_lp_lang(p + ".journal")):   # Schritt 200: auch nur ein Journal
             aenderungen.append((p, os.path.normcase(os.path.relpath(original, ordner)), None))
         eltern = os.path.dirname(ordner)
         if eltern == ordner:
@@ -455,11 +465,26 @@ def _kopiere_zurueck(sicherung, original):
                 pass
 
 
+def _erkennung_neu_untersuchen(pfade):
+    """Schritt 199 (Code-Prüfung): wiederhergestellte Fotos in den Gesichter- und Tier-Daten als „neu untersuchen“
+    markieren - das Wiederherstellen behält das Änderungsdatum, die gespeicherten Namen passten sonst nicht mehr zur
+    Datei (z. B. Tiername „Luna“ zurückgenommen, die Daten sagten weiter „Luna“). Darf das Wiederherstellen nie
+    stören."""
+    try:
+        import ft_gesichter
+        import ft_tiere
+        ft_gesichter.fotos_neu_untersuchen(pfade)
+        ft_gesichter.fotos_neu_untersuchen(pfade, ft_tiere.daten_ordner())
+    except Exception as ex:                           # noqa: BLE001 - nur ein Hinweis
+        print(f"[Hinweis] Gesichter-/Tier-Daten nicht angepasst ({ex}) - ggf. dort neu suchen.")
+
+
 def wiederherstellen(eintraege, leise=False):
     """Sicherungen über die Bilder kopieren und das KI-Protokoll passend zurücksetzen.
     Gibt (ok, fehler) zurück und schreibt einen Bericht in die Ausgabe. leise=True: nur Fehlerzeilen, keine
     Zusammenfassung (für das Zurücknehmen ganzer Läufe)."""
     ok, fehler, aenderungen = 0, 0, []
+    zurueck = []
     gesamt = len(eintraege)
     for nr, e in enumerate(eintraege, 1):
         o, s = e["original"], e["sicherung"]
@@ -474,6 +499,7 @@ def wiederherstellen(eintraege, leise=False):
         try:
             _kopiere_zurueck(s, o)
             ok += 1
+            zurueck.append(o)
             ki = e.get("ki")
             if ki and ki.get("protokoll"):          # Lauf-Sicherung: Eintrag von vor dem Lauf zurück
                 aenderungen.append((ki["protokoll"], ki["schluessel"], ki.get("ki_vorher")))
@@ -484,6 +510,8 @@ def wiederherstellen(eintraege, leise=False):
         except OSError as ex:
             fehler += 1
             print(f"[{Z(nr)}/{Z(gesamt)}] [Fehler] {o}: {ex}")
+    if zurueck:
+        _erkennung_neu_untersuchen(zurueck)
     protokoll, protokoll_fehler = _setze_ki_protokoll(aenderungen) if aenderungen else (0, [])
     if protokoll_fehler:
         # Fotos sind zurück, das KI-Protokoll nicht: als Fehler zählen, damit der Lauf NICHT als "zurückgenommen"

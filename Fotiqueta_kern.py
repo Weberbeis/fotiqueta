@@ -1,10 +1,10 @@
 """
-Fotiqueta V26.11.28 (neuer Name, neue Oberfläche, Tag-Editor & KI-Server; früher „Foto-Tagger“)
+Fotiqueta V26.11.29 (Haustiere wiedererkennen, gründlich geprüft; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
-+ konsistentem Tag-Vokabular (digiKam-Bestand, Hauptkategorien & Synonyme) + lokaler Gesichtserkennung.
++ konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.11.28, freigegeben am 28.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185).
-Release-Notes: Release_Notes_Fotiqueta_V26.11.28.txt, Anleitung: Ordner Anleitung (Einstieg 00_Uebersicht.pdf)
+Version V26.11.29, freigegeben am 29.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202).
+Release-Notes: Release_Notes_Fotiqueta_V26.11.29.txt, Anleitung: Ordner Anleitung (Einstieg 00_Uebersicht.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
@@ -22,7 +22,7 @@ from datetime import datetime
 import gc
 import types
 
-VERSION = "26.11.28"
+VERSION = "26.11.29"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -39,7 +39,7 @@ if _HIER not in sys.path:
     sys.path.insert(0, _HIER)
 _MODULNAMEN = ('ft_einstellungen', 'ft_exiftool', 'ft_sicherung', 'ft_protokoll', 'ft_bibliotheken', 'ft_tags', 'ft_ort', 'ft_ki',
                'ft_bildpruefung', 'ft_zahlen', 'ft_problemfotos', 'ft_rechtschreibung', 'ft_gesichter',
-               'ft_verknuepfung', 'ft_ordnerangaben', 'ft_tageditor')
+               'ft_verknuepfung', 'ft_ordnerangaben', 'ft_tageditor', 'ft_tiere')
 for _n in _MODULNAMEN:
     sys.modules.pop(_n, None)
 import ft_einstellungen as E
@@ -59,6 +59,8 @@ import ft_gesichter
 import ft_verknuepfung
 import ft_ordnerangaben
 import ft_tageditor
+import ft_tiere   # Schritt 186: bewusst NICHT in _MODULE - seine Namen spiegeln ft_gesichter (verfuegbar, ABSTAND …);
+#                   nur als ft_tiere.NAME ansprechen. In _MODULNAMEN, damit es mit ft_gesichter neu geladen wird.
 _MODULE = (E, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki, ft_bildpruefung,
            ft_zahlen, ft_problemfotos, ft_rechtschreibung, ft_gesichter, ft_verknuepfung, ft_ordnerangaben,
            ft_tageditor)
@@ -272,6 +274,14 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     ki_tags, rs_hinweis = ft_rechtschreibung.pruefe_tags(ki_tags, beschreibung, bekannt)
     if rs_hinweis:
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], rs_hinweis) if h)
+    # Schritt 200 (externe Prüfung): „Unbekannte weglassen“ kann KI-Tags entfernen - die Mindestzahl gilt auch danach,
+    # sonst wurden frühere KI-Tags ersetzt, ohne dass genug neue kamen (bei 0 sogar ganz ohne Ersatz gelöscht)
+    rest = [t for t in ki_tags if not anlass or t.lower() != anlass.lower()]
+    if not rest or len(rest) + len(zu_viele) < E.KI_MIN_TAGS:
+        print(f"{praefix} [Übersprungen (zu wenige KI-Tags)] {rel_pfad}: nach der Rechtschreibprüfung {len(rest)} von "
+              f"mindestens {E.KI_MIN_TAGS} - Bild bleibt unverändert")
+        return fertig(f"Übersprungen (zu wenige KI-Tags: {len(rest)}, mindestens {E.KI_MIN_TAGS})",
+                      Neu_Beschreibung=beschreibung)
 
     # Allgemeine Begriffe weglassen, wenn ein genauerer schon da ist ("Fahrzeug" neben "Lkw") - vor den Ortstags
     # Verglichen wird nur mit Tags, die bleiben - nicht mit alten KI-Tags, die gleich ersetzt werden
@@ -285,6 +295,11 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     if doppelt:
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
                                      "Doppelt (Einzahl/Mehrzahl) weggelassen: " + ", ".join(doppelt)) if h)
+    if not [t for t in ki_tags if not anlass or t.lower() != anlass.lower()]:
+        # Schritt 200: alle KI-Tags fielen als Oberbegriff/Doppelung weg - nichts ersetzen (frühere KI-Tags bleiben)
+        print(f"{praefix} [Übersprungen (zu wenige KI-Tags)] {rel_pfad}: nach dem Abgleich mit den vorhandenen Tags "
+              f"bleibt kein neuer KI-Tag - Bild bleibt unverändert")
+        return fertig(f"Übersprungen (zu wenige KI-Tags: 0, mindestens {E.KI_MIN_TAGS})", Neu_Beschreibung=beschreibung)
 
     # Ort erst nach erfolgreicher KI-Antwort abfragen (keine Anfragen für Bilder, die ohnehin scheitern)
     ortsdaten = ft_ort.ermittle_ortsdaten(lat, lon) if (E.GPS_ZU_ORT_AUFLOESEN and gps_str) else None
@@ -614,6 +629,44 @@ def gesichter_nach_lauf(zeilen):
               + (" - die Tags sind trotzdem geschrieben." if E.schreibt_dateien() else "."))
 
 
+def tiere_im_lauf_suchen():
+    """Schritt 187: Tiere nach dem Lauf suchen? Normaler (schreibender) Durchlauf mit TIERE_IM_LAUF; Schritt 189: im
+    Vergleichsmodus nur zusätzlich mit TIERE_IM_VERGLEICH (wie die Gesichter: erst nach dem letzten Foto, die Suche
+    schreibt nichts in die Fotos). Nie bei „Nur analysieren“."""
+    if not E.TIERE_IM_LAUF:
+        return False
+    if E.schreibt_dateien():
+        return True
+    return bool(E.TIERE_IM_VERGLEICH and E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN)
+
+
+def tiere_nach_lauf(zeilen):
+    """Schritt 187: nach einem schreibenden Lauf die Tiere der bearbeiteten Fotos suchen (Seite „Haustiere“).
+    Fehler hier stören den Lauf nie - die Tags sind schon geschrieben."""
+    ok, grund = ft_tiere.verfuegbar()
+    if not ok:
+        print(f"[Hinweis] Tiersuche übersprungen: {grund}")
+        return
+    pfade = [z["Vollstaendiger_Pfad"] for z in zeilen
+             if z.get("Vollstaendiger_Pfad") and not str(z.get("Status", "")).startswith("Fehler")]
+    if not pfade:
+        return
+    try:
+        z = ft_zahlen.zahl
+        dauer = len(pfade) * 0.12
+        print(f"Tiere suchen in {z(len(pfade))} bearbeiteten Foto(s) … "
+              f"({'etwa ' + ft_zahlen.restzeit_text(dauer * 1.2).replace('noch ca. ', '') if dauer >= 60 else 'kurz'}"
+              f", Stoppen möglich)")
+        od = ft_tiere.TierDaten(E.BILD_ORDNER)
+        n = od.suche(dateien=pfade, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
+        offen, fotos = ft_tiere.TierVorschlaege(od).offen_zahl()
+        print(f"Tiere: {z(n)} Foto(s) untersucht – offen: {z(offen)} Tiere in {z(fotos)} Fotos (Seite „Haustiere“)"
+              if offen else f"Tiere: {z(n)} Foto(s) untersucht – nichts offen.")
+    except Exception as e:
+        print(f"[Hinweis] Tiersuche nicht möglich ({e})"
+              + (" - die Tags sind trotzdem geschrieben." if E.schreibt_dateien() else "."))
+
+
 def main():
     """Ein Lauf: Einstellungen frisch übernehmen, Grundprüfungen, Sperre gegen Doppelstart, dann der eigentliche Lauf."""
     E.ABBRUCH_ANGEFORDERT = False                     # ein Stopp aus einem früheren Lauf gilt nicht für diesen
@@ -907,6 +960,8 @@ def _lauf():
                 print(f"({z(weggelassen)} bereits abgehakte(s) Foto(s) nicht aufgeführt - Fenster „Problemfotos“)")
             if gesichter_im_lauf_suchen() and not E.ABBRUCH_ANGEFORDERT:
                 gesichter_nach_lauf(zeilen)                    # Schritt 71
+            if tiere_im_lauf_suchen() and not E.ABBRUCH_ANGEFORDERT:
+                tiere_nach_lauf(zeilen)                        # Schritt 187
         if E.CSV_EXPORTIEREN:
             speichere_csv_bericht(zeilen, E.BILD_ORDNER)
         if E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN and zeilen and modell:

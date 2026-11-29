@@ -71,7 +71,10 @@ UNVERAENDERTE_NICHT_SCHREIBEN = True     # True = Bild nicht anfassen, wenn der 
 GEO_MAX_FEHLER = 3                       # Ortsauflösung nach so vielen Bildern IN FOLGE ohne Antwort abschalten (0 = nie)
 
 
-ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia"]  # Verwaltungs-Vorsilben, die OpenStreetMap manchmal voranstellt:
+# Schritt 199 (Nutzer 29.11.2026): dazu „Gemeinde“, „Marktgemeinde“, „Stadtgemeinde“ (Österreich, OpenStreetMap-Feld
+# municipality: „Marktgemeinde Musterdorf“ -> „Musterdorf“)
+ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia", "Gemeinde", "Marktgemeinde", "Stadtgemeinde"]
+#                                        Verwaltungs-Vorsilben, die OpenStreetMap manchmal voranstellt:
 
 
                                          #   "Parroquia San José" -> "San José" (gilt für Ort und Bundesland)
@@ -607,6 +610,18 @@ GESICHT_MIN_SCHAERFE = 100               # Mindestschärfe der Gesichtsmitte
 GESICHT_VORSCHLAEGE = 0                  # -2 sehr vorsichtig ... 0 ausgewogen ... 2 sehr großzügig
 GESICHT_GRUPPIERUNG = 0                  # -2 sehr streng ... 0 ausgewogen ... 2 sehr locker (Unbekannte gruppieren)
 PERSONEN_ELTERNTAG = "Personen"          # digiKam-Zweig für Personen-Tags („Personen/Name“)
+
+# Schritt 186: Haustiere wiedererkennen (ft_tiere) - Hund/Katze finden (NanoDet), Tier wiedererkennen (DINOv2);
+# alles lokal, Daten in %APPDATA%\Fotiqueta\Tiere. Geschrieben wird nur der Tag „Haustiere/Name“ (kein Rahmen).
+TIERE_IM_LAUF = True                     # Schritt 187: beim Taggen die Tiere gleich mitsuchen (~0,12 s je Foto)
+TIERE_IM_VERGLEICH = False               # Schritt 189: auch im Vergleichsmodus (nach dem letzten Foto, schreibt nichts)
+# digiKam-Zweig für Tiernamen („Haustiere/Luna“). NICHT „Tiere“ (Nutzerentscheid 28.11.2026): unter „Tiere“ stehen in
+# digiKam oft Tierarten („Tiere/Hund“, „Tiere/Karpfen“) - die würden sonst als Namen gelesen und geschützt
+TIERE_ELTERNTAG = "Haustiere"
+TIER_MIN_PX = 64                         # Mindestgröße (kürzere Seite des Tiers, bezogen auf 1.600 px lange Seite)
+TIER_MIN_SCHAERFE = 40                   # Schritt 191: Mindestschärfe (eigene Skala; 2024/2025 kein echter Hund < 46)
+TIER_VORSCHLAEGE = 0                     # -2 sehr vorsichtig ... 0 ausgewogen ... 2 sehr großzügig
+TIER_GRUPPIERUNG = 0                     # -2 sehr streng ... 0 ausgewogen ... 2 sehr locker (Unbekannte gruppieren)
 
 
 # Schritt 70: Rechtschreibprüfung neuer KI-Tags mit der in Windows eingebauten Prüfung (ft_rechtschreibung).

@@ -5,14 +5,14 @@ rem selben Ordner wie diese Datei. Dazu kommen ExifTool und die Gesichtserkennun
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Fotiqueta V26.11.28 - EXE erstellen
+title Fotiqueta V26.11.29 - EXE erstellen
 
 if not exist "Fotiqueta.py" (echo FEHLER: Fotiqueta.py fehlt in %CD% & goto ende)
 if not exist "Fotiqueta_kern.py" (echo FEHLER: Fotiqueta_kern.py fehlt in %CD% & goto ende)
 if not exist "dateinamen_bereinigen.py" (echo FEHLER: dateinamen_bereinigen.py fehlt in %CD% & goto ende)
 if not exist "foto_backups.py" (echo FEHLER: foto_backups.py fehlt in %CD% & goto ende)
-for %%m in (einstellungen exiftool sicherung protokoll bibliotheken tags ort ki bildpruefung zahlen problemfotos rechtschreibung gesichter verknuepfung ordnerangaben tageditor) do if not exist "ft_%%m.py" (echo FEHLER: ft_%%m.py fehlt in %CD% & goto ende)
-for %%m in (einstellungen system dialoge texte stil problemfotos gesichter tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
+for %%m in (einstellungen exiftool sicherung protokoll bibliotheken tags ort ki bildpruefung zahlen problemfotos rechtschreibung gesichter verknuepfung ordnerangaben tageditor tiere) do if not exist "ft_%%m.py" (echo FEHLER: ft_%%m.py fehlt in %CD% & goto ende)
+for %%m in (einstellungen system dialoge texte stil problemfotos gesichter tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen tiere haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
 if not exist "requirements-build.txt" (echo FEHLER: requirements-build.txt fehlt in %CD% & goto ende)
 rem Programmsymbol (Schritt 74): wird in die EXE eingebettet (Explorer/Taskleiste) und fuer die Fenster mitgegeben.
 set "SYMBOL="
@@ -77,20 +77,25 @@ echo     oder den Ordner, der in der Oberflaeche angegeben wird.
 echo     Tipp: "winget install OliverBetz.ExifTool" ausfuehren und neu bauen.
 
 :exiftool_fertig
-rem Gesichtserkennung (Schritt 71): die beiden Modelle samt Lizenztexten liegen im Ordner "modelle" neben der EXE.
-echo     Modelle fuer die Gesichtserkennung dazulegen ...
-set "MODELLE="
-if exist "modelle\face_recognition_sface_2021dec.onnx" if exist "modelle\face_detection_yunet_2023mar.onnx" set "MODELLE=1"
-if not defined MODELLE goto keine_modelle
+rem Gesichtserkennung (Schritt 71) und Tiererkennung (Schritt 186): die Modelle samt Lizenztexten liegen im Ordner
+rem "modelle" neben der EXE. Schritt 199: jede Erkennung einzeln pruefen - vorher kannte die Pruefung nur die
+rem Gesichter-Modelle (fehlende Tier-Modelle blieben unbemerkt, ein fehlendes Gesichter-Modell loeschte alle).
+echo     Modelle fuer Gesichter- und Tiererkennung dazulegen ...
+if not exist "modelle\*.onnx" goto keine_modelle
 robocopy "modelle" "dist\modelle" /MIR /R:2 /W:1 /NJH /NJS /NFL /NDL /NP >nul
 if errorlevel 8 (echo FEHLER beim Kopieren der Modelle nach dist\modelle. & goto ende)
-if not exist "dist\modelle\face_recognition_sface_2021dec.onnx" (echo FEHLER: dist\modelle ist unvollstaendig. & goto ende)
-if not exist "dist\modelle\face_detection_yunet_2023mar.onnx" (echo FEHLER: dist\modelle ist unvollstaendig. & goto ende)
-echo     Modelle nach dist\modelle kopiert.
+set "GES_OK=1"
+if not exist "dist\modelle\face_recognition_sface_2021dec.onnx" set "GES_OK="
+if not exist "dist\modelle\face_detection_yunet_2023mar.onnx" set "GES_OK="
+set "TIER_OK=1"
+if not exist "dist\modelle\object_detection_nanodet_2022nov.onnx" set "TIER_OK="
+if not exist "dist\modelle\dinov2_small_int8.onnx" set "TIER_OK="
+if defined GES_OK (echo     Gesichtserkennung: Modelle kopiert.) else (echo HINWEIS: Gesichter-Modelle fehlen - die Gesichtserkennung ist in der EXE nicht verfuegbar.)
+if defined TIER_OK (echo     Tiererkennung: Modelle kopiert.) else (echo HINWEIS: Tier-Modelle fehlen - die Tiererkennung ist in der EXE nicht verfuegbar.)
 goto modelle_fertig
 :keine_modelle
 if exist "dist\modelle" rd /s /q "dist\modelle"
-echo     Ordner "modelle" fehlt oder ist unvollstaendig - die Gesichtserkennung ist in der EXE dann nicht verfuegbar.
+echo     Ordner "modelle" fehlt - Gesichter- und Tiererkennung sind in der EXE dann nicht verfuegbar.
 :modelle_fertig
 rem OneDrive-Konfliktordner aus frueheren Baeufen melden (z. B. "exiftool (# Name clash ... #)").
 for /d %%k in ("dist\*Name clash*" "dist\*Edit conflict*") do echo HINWEIS: OneDrive-Konfliktordner gefunden, bitte loeschen: %%k
