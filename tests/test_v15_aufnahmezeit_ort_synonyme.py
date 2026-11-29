@@ -219,6 +219,16 @@ check("Groß-/Kleinschreibung egal", ft.bereinige_ortsname("parroquia  San José
 check("Nur ganzes Wort (Parroquiano bleibt)", ft.bereinige_ortsname("Parroquiano Sur") == "Parroquiano Sur")
 check("Nur die Vorsilbe allein bleibt stehen", ft.bereinige_ortsname("Parroquia") == "Parroquia")
 check("Andere Orte unverändert", ft.bereinige_ortsname("Hallbergmoos") == "Hallbergmoos")
+_e_quelle = open(os.path.join(os.path.dirname(os.path.abspath(SKRIPT)), "ft_einstellungen.py"),
+                 encoding="utf-8").read()                                  # Standard im Programm
+check("Schritt 199: Standard enthält Gemeinde/Marktgemeinde/Stadtgemeinde",
+      'ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia", "Gemeinde", "Marktgemeinde", "Stadtgemeinde"]' in _e_quelle)
+ft.ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia", "Gemeinde", "Marktgemeinde", "Stadtgemeinde"]
+check("Schritt 199: Marktgemeinde Musterdorf -> Musterdorf",
+      ft.bereinige_ortsname("Marktgemeinde Musterdorf") == "Musterdorf")
+check("Schritt 199: Gemeinde Beispielstadt -> Beispielstadt",
+      ft.bereinige_ortsname("Gemeinde Beispielstadt") == "Beispielstadt")
+check("Schritt 199: Gemeindeberg bleibt (nur ganzes Wort)", ft.bereinige_ortsname("Gemeindeberg") == "Gemeindeberg")
 ft.ORTSNAMEN_VORSILBEN_ENTFERNEN = []
 check("Liste leer: nichts entfernt", ft.bereinige_ortsname("Parroquia San José") == "Parroquia San José")
 ft.ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia"]
@@ -356,7 +366,8 @@ except ImportError:
 if not gui_da:
     print("  (Oberfläche/tkinter nicht vorhanden - Teil 6 und 7 entfallen)")
 else:
-    ft.AUFNAHMEZEIT_AN_KI = True; ft.ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia"]   # Standard wie im Skript
+    ft.AUFNAHMEZEIT_AN_KI = True   # Standard wie im Skript (Schritt 199: Vorsilben mit Gemeinde/Markt-/Stadtgemeinde)
+    ft.ORTSNAMEN_VORSILBEN_ENTFERNEN = ["Parroquia", "Gemeinde", "Marktgemeinde", "Stadtgemeinde"]
     sys.modules["Fotiqueta_kern"] = ft
     sys.path.insert(0, paket)                       # dateinamen_bereinigen.py liegt neben der Oberfläche
     gspec = importlib.util.spec_from_file_location("gui", gui_datei)
@@ -373,8 +384,9 @@ else:
     gui.speichere_einstellungen(dict(w, TAG_SYNONYME="meins = Meins"), pf)
     w2 = gui.lade_einstellungen(pf)
     check("Nach dem Speichern: eigene Einträge unverändert", w2["TAG_SYNONYME"] == "meins = Meins", w2["TAG_SYNONYME"])
-    check("Neue Felder haben Standardwerte", w2["AUFNAHMEZEIT_AN_KI"] is True and w2["ORTSNAMEN_VORSILBEN_ENTFERNEN"] == "Parroquia"
-          and w2["TAGESZEIT_PRUEFEN"] is True)
+    check("Neue Felder haben Standardwerte", w2["AUFNAHMEZEIT_AN_KI"] is True
+          and w2["ORTSNAMEN_VORSILBEN_ENTFERNEN"] == "Parroquia, Gemeinde, Marktgemeinde, Stadtgemeinde"
+          and w2["TAGESZEIT_PRUEFEN"] is True, w2["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
     json.dump({"TAG_SYNONYME": "hunde = Hund", "_synonyme_stand": 15}, open(pf, "w", encoding="utf-8"))
     gui.lade_einstellungen(pf)
     check("Marken-Synonyme kommen aus der Bibliothek", ft.lade_bibliotheken(ft.BIBLIOTHEK_ORDNER)[0].get("ikea") == "IKEA")
@@ -416,7 +428,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.28", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.11.28")
+    check("Fenstertitel V26.11.29", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.11.29")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     class W:

@@ -656,8 +656,8 @@ finally:
     _fg.ft_exiftool.run_exiftool = _alt_run
 check("900 Fotos in Paketen zu 400 (3 Aufrufe), alle gelesen", _aufrufe == [400, 400, 100] and len(_erg) == 900,
       (_aufrufe, len(_erg)))
-check("Fortschritt „Gesichter suchen – Namen aus digiKam einlesen: 400/900 Fotos, …“ mit Restzeit, am Ende ohne",
-      len(_meld) == 3 and _meld[0].startswith("Gesichter suchen – Namen aus digiKam einlesen: 400/900 Fotos, ")
+check("Fortschritt „Gesichter suchen – Namen aus den Fotos einlesen: 400/900 Fotos, …“ mit Restzeit, am Ende ohne",
+      len(_meld) == 3 and _meld[0].startswith("Gesichter suchen – Namen aus den Fotos einlesen: 400/900 Fotos, ")
       and _meld[-1].endswith("900/900 Fotos"), _meld)
 _meld.clear(); _fg.ft_exiftool.run_exiftool = _fake_run
 try:
@@ -670,6 +670,18 @@ app.aktualisiere_fortschritt("Gesichter suchen – Namen aus digiKam einlesen: 2
 check("Balken zeigt den echten Stand (2.400 von 17.788)",
       str(app.balken.cget("mode")) == "determinate" and int(float(app.balken.cget("maximum"))) == 17788
       and int(float(app.balken.cget("value"))) == 2400, (app.balken.cget("mode"), app.balken.cget("value")))
+# Schritt 195: „In Fotos schreiben“ (Aufgabe, Balken unbestimmt gestartet) - „[3/64] …“ zeigt den echten Stand,
+# auch wenn ein Probelauf eingestellt ist (der gilt nur fürs Taggen)
+_alt_art, _alt_probe = getattr(app, "aufgabe_art", None), ft.PROBELAUF_ANZAHL
+app.aufgabe_art, ft.PROBELAUF_ANZAHL = "aufgabe", 3
+app.balken.configure(mode="indeterminate", value=0, maximum=100); app.balken.start(15)
+app.erstes_bild_zeit = None
+app.aktualisiere_fortschritt("[3/64] [Namen geschrieben] a.jpg: Luna")
+check("Schreiben: Balken bestimmt, 3 von 64, Text „Foto 3 von 64“ (kein „Probelauf“)",
+      str(app.balken.cget("mode")) == "determinate" and int(float(app.balken.cget("maximum"))) == 64
+      and int(float(app.balken.cget("value"))) == 3 and app.fortschritt_text.cget("text").startswith("Foto 3 von 64"),
+      (app.balken.cget("mode"), app.balken.cget("maximum"), app.balken.cget("value"), app.fortschritt_text.cget("text")))
+app.aufgabe_art, ft.PROBELAUF_ANZAHL = _alt_art, _alt_probe
 
 print("5n) Schritt 183: Fortschrittszeilen ersetzen sich im Protokoll, Hinweise bleiben")
 app.log.configure(state="normal"); app.log.delete("1.0", "end"); app.log.configure(state="disabled")

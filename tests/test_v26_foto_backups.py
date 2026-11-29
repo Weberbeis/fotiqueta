@@ -152,9 +152,9 @@ if root is not None:
             time.sleep(0.05)
 
     check("Reiter nach Arbeitsablauf, 'Sicherungen' vor 'Ordner bereinigen' (ganz rechts; Schritt 51, "
-          "'Gesichter' seit Schritt 71, ab Schritt 90 neben 'Fotos taggen')",
-          gui.REITER == ["Fotos taggen", "Gesichter", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen",
-                         "Sicherungen", "Ordner bereinigen"], gui.REITER)
+          "'Gesichter' seit Schritt 71, ab Schritt 90 neben 'Fotos taggen'; 'Haustiere' seit Schritt 188)",
+          gui.REITER == ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schlagwörter",
+                         "KI-Einstellungen", "Sicherungen", "Ordner bereinigen"], gui.REITER)
     import tkinter.font as _tf
     _reiter_schrift = _tf.Font(family=gui.REITER_SCHRIFT[0], size=gui.REITER_SCHRIFT[1])
     check("Ausgabe bricht lange Zeilen um, Folgezeilen eingerückt (Schritt 32)",

@@ -135,8 +135,10 @@ try:
     if os.path.isdir(teile):
         mds = sorted(f for f in os.listdir(teile) if f.endswith(".md"))
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
-        check("16 Teile 00-15 als Markdown, 06 = Tag-Editor", [m[:2] for m in mds] == [f"{i:02d}" for i in range(16)]
-              and "06_Tag_Editor.md" in mds, mds)
+        # Doku-Runde 201: dazu die Einleitung als eigenes Dokument 00_Einleitung (neben 00_Uebersicht)
+        check("Teile 00-15 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor",
+              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(16)] and len(mds) == 17
+              and "06_Tag_Editor.md" in mds and "00_Einleitung.md" in mds, mds)
         import re as _re
         kaputt = [(m, z) for m in mds for z in _re.findall(r"\]\(([\w.-]+\.md)\)",
                   open(os.path.join(teile, m), encoding="utf-8-sig").read()) if z not in mds]

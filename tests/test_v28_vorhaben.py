@@ -89,7 +89,8 @@ try:
 finally:
     ft_gesichter.lies_rahmen = alt_lr
 check("Stopp beim Einlesen: nichts gelesen, zu_lernen unbekannt (None)", erg[:2] == (0, None), erg)
-check("... Meldung „beim Einlesen der digiKam-Namen“", "beim Einlesen der digiKam-Namen" in aus.getvalue(), aus.getvalue())
+check("... Meldung „beim Einlesen der vorhandenen Namen“", "beim Einlesen der vorhandenen Namen" in aus.getvalue(),
+      aus.getvalue())
 try:
     import Fotiqueta as gui
 except Exception as e:                                   # ohne tkinter

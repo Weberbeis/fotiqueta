@@ -87,7 +87,7 @@ _g0 = gui.lies_geometrie(app.root.geometry())
 app.root.geometry(f"{_g0[0]}x{_g0[1]}+-4000+0"); app.root.deiconify(); app.root.update()
 _rollt = []
 for _ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
-        (s, None) for s in ("gesichter", "tageditor", "sicherungen", "bereinigen", "system")]:
+        (s, None) for s in ("gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system")]:
     app.zeige_seite(*_ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
     for _n, _rb in app.roll_seiten.items():
         if _rb.winfo_ismapped() and _rb.rollbar():
@@ -313,7 +313,7 @@ titel = [r.cget("text") for r in rahmen(app.seiten_flaeche)]
 check("Beschriftete Rahmen wie im Prototyp (Schritt 152)", all(t in titel for t in (
     "Ablauf", "Welche Bilder überspringen?", "Feste Tags & Ort je Ordner (gilt auch für Unterordner)",
     "Ortsdaten (GPS & OpenStreetMap)", "Was die KI erfährt", "Inhaltliche Regeln für die KI", "Hauptkategorien",
-    "Tag-Anzahl & Angleichen", "Prüfung", "Eigene Listen & Bibliotheken", "digiKam",       # 27.11.2026: ohne
+    "Tag-Anzahl & Angleichen", "Prüfung", "Eigene Listen & Bibliotheken", "Tag-Hierarchie",  # 27.11.2026: ohne
     "Vorhandene Metadaten", "Datei, Norm & Bericht", "Alle vorhandenen Tags ersetzen",    #   scrollen, enger
     "Sicherungs-Einstellungen", "Gesicherte Läufe & einzelne Fotos verwalten",   # „Ordner bereinigen“: Schritt-
     "KI-Server & Modell-Parameter", "Pfade", "Programm")), titel)                  #   Karten (Schritt 158, test_v15)
@@ -452,7 +452,8 @@ check("Start und Aktionen nur auf der Seite „Fotos taggen“ (nicht in den Wer
       str(app.start_stopp.knopf).startswith(str(app.ansichten["taggen"]))
       and str(app.problem_knopf).startswith(str(app.ansichten["taggen"])))
 check("Seitenleiste: Workflow, Werkzeuge, System in der Reihenfolge des Prototyps",
-      list(app.nav) == ["taggen", "gesichter", "tageditor", "sicherungen", "bereinigen", "system"], list(app.nav))
+      list(app.nav) == ["taggen", "gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system"],
+      list(app.nav))                                     # Schritt 188: „Haustiere“ nach „Gesichter“
 # Start/Stopp als EIN Knopf (Nutzer 27.11.2026)
 _k, _aufrufe = app.start_stopp.knopf, []
 _alt_start, _alt_stopp, _alt_laeuft = app.starten, app.stoppen, app.lauf.laeuft
