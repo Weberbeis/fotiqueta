@@ -428,7 +428,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.29", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.11.29")
+    check("Fenstertitel V26.11.30", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.11.30")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     class W:

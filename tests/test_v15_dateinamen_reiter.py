@@ -129,13 +129,22 @@ check("Noch keine Liste: grauer Hinweis, kein Ordner angelegt", app.uebrig_stand
       and "Noch keine Liste" in app.uebrig_schild.cget("text") and not os.path.exists(db.PROTOKOLL_WURZEL),
       app.uebrig_schild.cget("text"))
 _ab = db.ablage(ordner)
+# Schritt 205: gezählt werden nur noch vorhandene Dateien (nach Gruppe, Namen aus der Sprachdatei); alte Listen ohne
+# Spalte „Art“ werden weiter verstanden
+_uebrig_dateien = [os.path.join(ordner, f"_uebrig_{i}.jpg") for i in range(4)]
+for _p in _uebrig_dateien:
+    open(_p, "wb").close()
 db.schreibe(os.path.join(_ab, "Nicht_umbenannt.csv"),
-            [{"Ordner": ordner, "Datei": f"IMG_{i}.jpg", "Grund": g} for i, g in
-             enumerate(["Serienbild", "Serienbild", "Live-Foto (IMG_1.MOV daneben)"])], ["Ordner", "Datei", "Grund"])
+            [{"Ordner": ordner, "Datei": os.path.basename(p), "Grund": g} for p, g in
+             zip(_uebrig_dateien, ["Serienbild", "Serienbild", "Live-Foto (IMG_1.MOV daneben)"])]
+            + [{"Ordner": ordner, "Datei": "gibt_es_nicht.jpg", "Grund": "Serienbild"}], ["Ordner", "Datei", "Grund"])
 app.uebrig_zeigen()
-check("Liste mit 3 Dateien: oranges Schild mit Gründen", app.uebrig_stand() == (3, {"Serienbild": 2, "Live-Foto": 1})
-      and "3 Dateien übrig:  Serienbild 2 · Live-Foto 1" in app.uebrig_schild.cget("text")
+check("Liste mit 3 Dateien: oranges Schild mit Gründen (fehlende Datei zählt nicht)",
+      app.uebrig_stand() == (3, {"serie": 2, "live": 1})
+      and "3 Dateien übrig:  Serienbilder 2 · Live-Fotos 1" in app.uebrig_schild.cget("text")
       and app.uebrig_schild.cget("fg") == gui.WARN, (app.uebrig_stand(), app.uebrig_schild.cget("text")))
+for _p in _uebrig_dateien:
+    os.remove(_p)
 db.schreibe(os.path.join(_ab, "Nicht_umbenannt.csv"), [], ["Ordner", "Datei", "Grund"])
 app.uebrig_zeigen()
 check("Leere Liste: grün „Nichts übrig“", "Nichts übrig" in app.uebrig_schild.cget("text")

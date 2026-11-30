@@ -1,0 +1,149 @@
+{
+  "_info": [
+    "Fotiqueta: Texte des Programms (Sprache: Deutsch) - nach Bereichen gegliedert.",
+    "Andere Sprache: Datei kopieren (z. B. Texte_fr.json) und NUR die Texte übersetzen; fehlt ein Text, gilt der aus Texte_de.json.",
+    "Felder „muster“ sind reguläre Ausdrücke für Dateinamen (ohne Endung) und bleiben in allen Sprachen gleich.",
+    "Reihenfolge der Konfliktkopien zählt: das erste passende Muster gewinnt.",
+    "Platzhalter in geschweiften Klammern ({am}, {zusatz}, {anzahl}, {wann}, {original}, {datum}) nicht übersetzen.",
+    "Bereiche: allgemein, konfliktkopien (Ordner bereinigen + Nacharbeiten), nacharbeiten. Weitere Module bekommen eigene Bereiche."
+  ],
+  "sprache": "Deutsch",
+  "allgemein": {
+    "am": " am {datum}"
+  },
+  "konfliktkopien": [
+    {
+      "programm": "Sync-Programm",
+      "art": "Namenskonflikt",
+      "muster": "\\s*\\(#\\s*Name clash\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+      "warum": "Beim Synchronisieren{am} kam ein Foto gleichen Namens dazu, obwohl schon eines da war. Das Sync-Programm hat nichts überschrieben, sondern die zweite Fassung mit dem Zusatz „{zusatz}“ daneben gelegt."
+    },
+    {
+      "programm": "Sync-Programm",
+      "art": "Bearbeitungskonflikt",
+      "muster": "\\s*\\(#\\s*Edit conflict\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+      "warum": "Das Foto wurde{am} an zwei Stellen gleichzeitig geändert. Das Sync-Programm konnte nicht entscheiden, welche Fassung gilt, und hat die zweite mit dem Zusatz „{zusatz}“ daneben gelegt."
+    },
+    {
+      "programm": "Nextcloud",
+      "art": "Konfliktkopie",
+      "muster": "\\s*\\(conflicted copy\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2})(?:\\s+\\d{6})?\\)",
+      "warum": "Nextcloud hat{am} zwei verschiedene Fassungen dieses Fotos gefunden (auf dem Server und auf einem Gerät). Statt eine zu überschreiben, liegt die zweite mit dem Zusatz „{zusatz}“ daneben."
+    },
+    {
+      "programm": "Dropbox",
+      "art": "Konfliktkopie",
+      "muster": "\\s*\\([^()]*(?:conflicted copy|Konfliktkopie)(?:[^()]*?(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^()]*\\)",
+      "warum": "Dropbox hat{am} eine zweite Fassung gefunden – das Foto wurde wohl auf zwei Geräten geändert, bevor sie sich abgleichen konnten. Die zweite Fassung liegt mit dem Zusatz „{zusatz}“ daneben."
+    },
+    {
+      "programm": "Syncthing",
+      "art": "Konfliktkopie",
+      "muster": "\\.sync-conflict-(?P<datum>\\d{8})-\\d{6}(?:-[A-Z0-9]{7})?",
+      "warum": "Syncthing hat{am} festgestellt, dass das Foto auf zwei Geräten verschieden geändert wurde. Die ältere Fassung liegt mit dem Zusatz „{zusatz}“ daneben."
+    },
+    {
+      "programm": "Sync-Programm",
+      "art": "Konfliktkopie",
+      "muster": "\\s*\\(#[^#]*#\\)",
+      "warum": "Das Sync-Programm hat{am} eine zweite Fassung dieses Fotos mit dem Zusatz „{zusatz}“ daneben gelegt, statt das vorhandene zu überschreiben."
+    }
+  ],
+  "nacharbeiten": {
+    "warum": {
+      "original_fehlt": "Das Original „{original}“ liegt nicht (mehr) in diesem Ordner – die Kopie ist die einzige Fassung.",
+      "serie": "{anzahl} Fotos wurden in derselben Sekunde aufgenommen ({wann}). Nach dem Datum bekämen sie denselben Namen – welches zuerst kam, ist nicht sicher. Darum wurden sie nicht automatisch umbenannt.",
+      "ohne_datum": "Im Foto steht kein Aufnahmedatum (oft: Bild aus einem Messenger, Scan oder Bildschirmfoto). Darum bleibt der Name – auf Wunsch von Hand umbenennen.",
+      "live": "Zu diesem Foto gehört ein kurzes Video (Live-Foto). Foto und Video bleiben bewusst unverändert, damit sie zusammenpassen – meist ist nichts zu tun: abhaken.",
+      "kopie": "Das ist eine Kopie eines Kamerafotos. Sie folgt ihrem Original – solange das Original nicht umbenannt wird, bleibt auch die Kopie.",
+      "konflikt_daneben": "Neben diesem Foto liegt eine Konfliktkopie. Es wird erst umbenannt, wenn die Kopie geklärt ist – sonst wüsste man nicht mehr, wozu sie gehört.",
+      "anderes": "Bleibt unverändert, bis der genannte Grund erledigt ist."
+    },
+    "gruppen": {
+      "konflikt": [
+        "Konfliktkopien – mit dem Original vergleichen",
+        "Konfliktkopien"
+      ],
+      "serie": [
+        "Serienbilder – mehrere Fotos in derselben Sekunde",
+        "Serienbilder"
+      ],
+      "ohne_datum": [
+        "Kein Aufnahmedatum",
+        "Ohne Datum"
+      ],
+      "live": [
+        "Live-Fotos",
+        "Live-Fotos"
+      ],
+      "anderes": [
+        "Sonstige (Kopie, Konfliktkopie daneben …)",
+        "Sonstige"
+      ]
+    },
+    "pruefliste": {
+      "bild": "Bildinhalt (alle Bildpunkte)",
+      "masse": "Bildgröße",
+      "bytes": "Dateigröße",
+      "datum": "Aufnahmedatum",
+      "tags": "Tags",
+      "beschreibung": "Beschreibung",
+      "ort": "Ort",
+      "personen": "Personen",
+      "bewertung": "Bewertung"
+    },
+    "befund": {
+      "identisch": [
+        "✓ Kopie und Original sind identisch (Byte für Byte)",
+        "Empfehlung: „Kopie löschen“ – im Original fehlt nichts."
+      ],
+      "technisch": [
+        "✓ Inhaltlich gleich – Bild, Tags und alle Angaben stimmen überein",
+        "Empfehlung: „Kopie löschen“ – im Original fehlt nichts."
+      ],
+      "metadaten": [
+        "Bild gleich, aber Tags oder Angaben verschieden",
+        "Empfehlung: die Fassung mit den richtigen Tags behalten (siehe unten), die andere löschen."
+      ],
+      "groesse": [
+        "Bild verschieden – andere Bildgröße",
+        "Empfehlung: beide groß ansehen (Doppelklick). Ist eine verkleinert, meist die größere behalten."
+      ],
+      "bild": [
+        "Bild verschieden – andere Bildpunkte",
+        "Empfehlung: beide groß ansehen (Doppelklick) – vielleicht bearbeitet. Im Zweifel „Beide behalten“."
+      ],
+      "original_fehlt": [
+        "Original fehlt",
+        "Empfehlung: „Kopie behalten“ – sie bekommt den Namen des Originals."
+      ],
+      "doppelt": [
+        "✗ Doppelt – beide Fotos sind inhaltlich gleich",
+        "Empfehlung: eines markieren und „In den Papierkorb“."
+      ],
+      "serie": [
+        "Serienbild – verschiedene Aufnahmen",
+        "Empfehlung: „Trotzdem nach Datum umbenennen“ – alle bleiben, mit „_1“, „_2“ … unterschieden."
+      ]
+    },
+    "technisch": "Unterschiedlich sind nur {anzahl} interne Kennungen (z. B. {beispiele}). Die setzen Sync-Programme und Apps bei jedem Speichern neu – für Bild, Tags und Fotoverwaltung ohne Bedeutung.",
+    "technisch_auch": "Außerdem {anzahl} interne Kennungen verschieden (ohne Bedeutung).",
+    "neuer": {
+      "a": "Zuletzt geändert: die Kopie.",
+      "b": "Zuletzt geändert: das Original."
+    },
+    "warum_titel": "Warum steht das hier?"
+  },
+  "einstellungen": {
+    "vorgaben": {
+      "kopf": "NEUE VORGABEN",
+      "uebernommen": "Diese Version bringt bessere Vorgaben mit. Übernommen, weil Sie diese Einstellungen nie selbst geändert hatten:",
+      "frage": "Für diese Einstellungen gibt es neue Vorgaben. Sie hatten sie selbst geändert – sollen die neuen Vorgaben gelten?",
+      "zeile": "• {feld}:  „{alt}“  →  „{neu}“",
+      "sicherung": "Ihre bisherigen Einstellungen sind gesichert (Einstellungen ▾ → Einstellungen laden …).",
+      "ja": "Neue Vorgaben übernehmen",
+      "nein": "Meine Werte behalten",
+      "ok": "OK"
+    }
+  }
+}

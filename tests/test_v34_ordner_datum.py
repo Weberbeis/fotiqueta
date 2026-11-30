@@ -97,6 +97,7 @@ try:
     with contextlib.redirect_stdout(io.StringIO()):
         plan = db.erstelle_plan(w)
     check("Häkchen aus: keine Datum-Umbenennung", not plan, plan)
+    check("Schritt 204: Häkchen aus: alte Liste „Nicht umbenannt“ entfernt", not os.path.exists(db.uebrig_datei(w)))
 
     print("3) Umbenennen ausführen und rückgängig")
     db.NACH_DATUM_UMBENENNEN = True
@@ -212,6 +213,27 @@ try:
           neu.get("DSC08427 - Kopie.jpg") == "IMG_20230321_110000_Kopie.jpg", neu)
     check("Eigener Name mit „Kopie“ bleibt (nur Leerzeichen bereinigt)", neu.get("Urlaub - Kopie.jpg") == "Urlaub-Kopie.jpg",
           neu)
+
+    print("7) Schritt 203: Kameraname mit Sync-Konfliktkopie daneben behält seinen Namen")
+    w5 = tempfile.mkdtemp()
+    for n in ("DSCF2986.JPG", "DSCF2986 (# Name clash 2026-01-16 abc #).JPG", "DSCF2986 - Kopie.JPG", "DSCF2987.JPG"):
+        leer(os.path.join(w5, n))
+    DATEN.update({"dscf2986.jpg": ("2017:07:27 17:03:11", False, False),
+                  "dscf2986 - kopie.jpg": ("2017:07:27 17:03:11", False, False),
+                  "dscf2987.jpg": ("2017:07:27 17:03:15", False, False)})
+    db.NACH_DATUM_UMBENENNEN = True
+    with contextlib.redirect_stdout(io.StringIO()):
+        plan = db.erstelle_plan(w5)
+    db.NACH_DATUM_UMBENENNEN = False
+    neu = {z["Alt"]: z["Neu"] for z in plan}
+    uebrig = {z["Datei"]: z["Grund"] for z in db.lies(db.uebrig_datei(w5))}
+    check("Original mit Konfliktkopie bleibt, steht mit Grund in der Liste", "DSCF2986.JPG" not in neu
+          and uebrig.get("DSCF2986.JPG", "").startswith("Konfliktkopie daneben"), (neu, uebrig))
+    check("Seine „Kopie“ folgt ihm (bleibt bis auf die Leerzeichen-Regel)",
+          neu.get("DSCF2986 - Kopie.JPG") == "DSCF2986-Kopie.JPG"
+          and uebrig.get("DSCF2986 - Kopie.JPG", "").startswith("Kopie (Original"), (neu, uebrig))
+    check("Konfliktkopie selbst bleibt, Foto ohne Konfliktkopie wird umbenannt",
+          not any("Name clash" in a for a in neu) and neu.get("DSCF2987.JPG") == "IMG_20170727_170315.JPG", neu)
 finally:
     db.DATUM_LESER, db.NACH_DATUM_UMBENENNEN, db.PROTOKOLL_WURZEL, db.VIDEOS_VERSCHIEBEN = alt
 

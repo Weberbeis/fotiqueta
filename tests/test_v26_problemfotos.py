@@ -270,7 +270,7 @@ pfz.fenster.withdraw(); pfz.fenster.update()
 def texte():
     return [pfz.baum.item(i, "text") for i in pfz.baum.get_children()] + \
            [pfz.baum.item(k, "text") for i in pfz.baum.get_children() for k in pfz.baum.get_children(i)]
-check("Fenster zeigt 3 offene Fotos, 1 abgehakt", pfz.info.cget("text") == "3 Foto(s) zum Ansehen, 1 abgehakt",
+check("Fenster zeigt 3 offene Fotos, 1 abgehakt", pfz.info.cget("text") == "3 Fotos zum Ansehen, 1 abgehakt",
       pfz.info.cget("text"))
 check("Gruppen mit Anzahl, abgehaktes Foto ausgeblendet", "Möglicherweise unscharf (2)" in texte()
       and "KI nennt fast nur Hauptkategorien (1)" in texte() and not any("c.jpg" in t for t in texte()), texte())

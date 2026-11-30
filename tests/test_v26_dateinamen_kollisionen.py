@@ -57,6 +57,11 @@ p, _, _ = plan(o)
 check("PDF und Text bleiben", "Bericht (1).pdf" not in p and "Notiz 1.txt" not in p, p)
 check("Ordnername bleibt, Bild darin wird bereinigt, Endung .JPG bleibt", p == {"Bild 1.JPG": "Bild_1.JPG"}, p)
 
+o = ordner_mit(["Ready__For_Love_.mpg"])
+_, zeilen, _ = plan(o)
+check("Schritt 204: nur „_“ bereinigt -> Grund nicht leer",
+      [(z["Neu"], z["Grund"]) for z in zeilen] == [("Ready_For_Love.mpg", "„_“ bereinigt")], zeilen)
+
 print("3) Groß-/Kleinschreibung (Windows unterscheidet sie bei Namen nicht)")
 o = ordner_mit(["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg"])
 p, _, _ = plan(o)
@@ -88,6 +93,18 @@ print("6) Sync-Konfliktkopien werden nicht umbenannt")
 o = ordner_mit(["Foto.jpg", "Foto (# Name clash 2024-05-01 #).jpg"])
 p, _, konflikte = plan(o)
 check("Konfliktkopie nicht im Plan, aber aufgelistet", not p and len(konflikte) == 1, (p, konflikte))
+# Schritt 203: Original schon in einem früheren Lauf bereinigt („Foto 1.jpg“ -> „Foto_1.jpg“)
+o = ordner_mit(["Foto_1.jpg", "Foto 1 (# Name clash 2024-05-01 #).jpg", "Weg 2 (# Name clash 2024-05-01 #).jpg"])
+with open(os.path.join(o, "Foto 1 (# Name clash 2024-05-01 #).jpg"), "w", encoding="utf-8") as f:
+    f.write("INHALT:Foto_1.jpg")                     # bytegleich mit dem Original
+p, _, konflikte = plan(o)
+k = {z["Datei"]: z for z in konflikte}
+z = k.get("Foto 1 (# Name clash 2024-05-01 #).jpg", {})
+check("Schritt 203: Original unter dem bereinigten Namen gefunden und verglichen",
+      z.get("Original") == "Foto_1.jpg" and z.get("Ergebnis", "").startswith("identisch"), konflikte)
+check("Schritt 203: ohne Original weiter „Original fehlt“ (alter Name genannt)",
+      k.get("Weg 2 (# Name clash 2024-05-01 #).jpg", {}).get("Ergebnis") == "Original fehlt"
+      and k["Weg 2 (# Name clash 2024-05-01 #).jpg"]["Original"] == "Weg 2.jpg", konflikte)
 
 print("7) Umbenennen und Rückgängig: nie überschreiben, alles zurück")
 namen = ["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg", "Bild_9.jpg", "Bild_10.jpg", "Bild_9 (1).jpg", "a b/c d (1).png"]

@@ -1,0 +1,149 @@
+{
+  "_info": [
+    "Fotiqueta: textos del programa (idioma: español), agrupados por áreas.",
+    "Otro idioma: copiar este archivo (p. ej. Texte_fr.json) y traducir SOLO los textos; si falta un texto, se usa el de Texte_de.json.",
+    "Los campos «muster» son expresiones regulares para nombres de archivo (sin extensión) y son iguales en todos los idiomas.",
+    "El orden de las copias en conflicto importa: gana el primer patrón que coincida.",
+    "No traducir los marcadores entre llaves ({am}, {zusatz}, {anzahl}, {wann}, {original}, {datum}).",
+    "Áreas: allgemein, konfliktkopien (limpiar carpeta + revisar), nacharbeiten. Otros módulos tendrán sus propias áreas."
+  ],
+  "sprache": "Español",
+  "allgemein": {
+    "am": " el {datum}"
+  },
+  "konfliktkopien": [
+    {
+      "programm": "Programa de sincronización",
+      "art": "Conflicto de nombre",
+      "muster": "\\s*\\(#\\s*Name clash\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+      "warum": "Al sincronizar{am} llegó una foto con el mismo nombre, aunque ya había una. El programa de sincronización no sobrescribió nada, sino que colocó la segunda versión al lado con el añadido «{zusatz}»."
+    },
+    {
+      "programm": "Programa de sincronización",
+      "art": "Conflicto de edición",
+      "muster": "\\s*\\(#\\s*Edit conflict\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+      "warum": "La foto se modificó{am} en dos lugares a la vez. El programa de sincronización no pudo decidir qué versión vale y colocó la segunda al lado con el añadido «{zusatz}»."
+    },
+    {
+      "programm": "Nextcloud",
+      "art": "Copia en conflicto",
+      "muster": "\\s*\\(conflicted copy\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2})(?:\\s+\\d{6})?\\)",
+      "warum": "Nextcloud encontró{am} dos versiones distintas de esta foto (en el servidor y en un dispositivo). En lugar de sobrescribir una, la segunda está al lado con el añadido «{zusatz}»."
+    },
+    {
+      "programm": "Dropbox",
+      "art": "Copia en conflicto",
+      "muster": "\\s*\\([^()]*(?:conflicted copy|Konfliktkopie)(?:[^()]*?(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^()]*\\)",
+      "warum": "Dropbox encontró{am} una segunda versión: probablemente la foto se modificó en dos dispositivos antes de sincronizarse. La segunda versión está al lado con el añadido «{zusatz}»."
+    },
+    {
+      "programm": "Syncthing",
+      "art": "Conflicto de sincronización",
+      "muster": "\\.sync-conflict-(?P<datum>\\d{8})-\\d{6}(?:-[A-Z0-9]{7})?",
+      "warum": "Syncthing detectó{am} que la foto se modificó de forma distinta en dos dispositivos. La versión más antigua está al lado con el añadido «{zusatz}»."
+    },
+    {
+      "programm": "Programa de sincronización",
+      "art": "Copia en conflicto",
+      "muster": "\\s*\\(#[^#]*#\\)",
+      "warum": "El programa de sincronización colocó{am} una segunda versión de esta foto al lado con el añadido «{zusatz}», en lugar de sobrescribir la existente."
+    }
+  ],
+  "nacharbeiten": {
+    "warum": {
+      "original_fehlt": "El original «{original}» no está (o ya no está) en esta carpeta: la copia es la única versión.",
+      "serie": "{anzahl} fotos se tomaron en el mismo segundo ({wann}). Por fecha tendrían el mismo nombre y no se sabe cuál fue primero. Por eso no se renombraron automáticamente.",
+      "ohne_datum": "La foto no tiene fecha de toma (a menudo: imagen de un mensajero, escaneo o captura de pantalla). El nombre se mantiene; si quiere, renómbrela a mano.",
+      "live": "A esta foto pertenece un vídeo corto (Live Photo). Foto y vídeo se dejan sin cambios a propósito para que sigan juntos; normalmente no hay nada que hacer: marcar como revisada.",
+      "kopie": "Es una copia de una foto de cámara. Sigue a su original: mientras el original no se renombre, la copia tampoco.",
+      "konflikt_daneben": "Junto a esta foto hay una copia en conflicto. Solo se renombrará cuando se resuelva la copia; si no, nadie sabría a qué pertenece.",
+      "anderes": "Se mantiene sin cambios hasta que se resuelva el motivo indicado."
+    },
+    "gruppen": {
+      "konflikt": [
+        "Copias en conflicto – comparar con el original",
+        "Copias en conflicto"
+      ],
+      "serie": [
+        "Ráfagas – varias fotos en el mismo segundo",
+        "Ráfagas"
+      ],
+      "ohne_datum": [
+        "Sin fecha de toma",
+        "Sin fecha"
+      ],
+      "live": [
+        "Live Photos",
+        "Live Photos"
+      ],
+      "anderes": [
+        "Otros (copia, copia en conflicto al lado …)",
+        "Otros"
+      ]
+    },
+    "pruefliste": {
+      "bild": "Contenido (todos los píxeles)",
+      "masse": "Tamaño de imagen",
+      "bytes": "Tamaño de archivo",
+      "datum": "Fecha de toma",
+      "tags": "Etiquetas",
+      "beschreibung": "Descripción",
+      "ort": "Lugar",
+      "personen": "Personas",
+      "bewertung": "Valoración"
+    },
+    "befund": {
+      "identisch": [
+        "✓ Copia y original son idénticos (byte a byte)",
+        "Recomendación: «Borrar copia»: al original no le falta nada."
+      ],
+      "technisch": [
+        "✓ Mismo contenido: imagen, etiquetas y datos coinciden",
+        "Recomendación: «Borrar copia»: al original no le falta nada."
+      ],
+      "metadaten": [
+        "Misma imagen, pero etiquetas o datos distintos",
+        "Recomendación: conservar la versión con las etiquetas correctas (ver abajo) y borrar la otra."
+      ],
+      "groesse": [
+        "Imagen distinta – otro tamaño",
+        "Recomendación: ver ambas en grande (doble clic). Si una está reducida, conservar la mayor."
+      ],
+      "bild": [
+        "Imagen distinta – otros píxeles",
+        "Recomendación: ver ambas en grande (doble clic), quizá editada. En caso de duda, «Conservar ambas»."
+      ],
+      "original_fehlt": [
+        "Falta el original",
+        "Recomendación: «Conservar copia»: recibe el nombre del original."
+      ],
+      "doppelt": [
+        "✗ Duplicada: ambas fotos tienen el mismo contenido",
+        "Recomendación: marcar una y «A la papelera»."
+      ],
+      "serie": [
+        "Ráfaga – tomas distintas",
+        "Recomendación: «Renombrar por fecha igualmente»: todas se conservan, diferenciadas con «_1», «_2» …"
+      ]
+    },
+    "technisch": "Solo difieren {anzahl} identificadores internos (p. ej. {beispiele}). Los programas de sincronización y las apps los cambian al guardar: no importan para la imagen, las etiquetas ni la gestión de fotos.",
+    "technisch_auch": "Además difieren {anzahl} identificadores internos (sin importancia).",
+    "neuer": {
+      "a": "Último cambio: la copia.",
+      "b": "Último cambio: el original."
+    },
+    "warum_titel": "¿Por qué aparece aquí?"
+  },
+  "einstellungen": {
+    "vorgaben": {
+      "kopf": "NUEVOS VALORES PREDETERMINADOS",
+      "uebernommen": "Esta versión trae mejores valores predeterminados. Aplicados porque usted nunca había cambiado estos ajustes:",
+      "frage": "Hay nuevos valores predeterminados para estos ajustes. Usted los había cambiado: ¿deben aplicarse los nuevos?",
+      "zeile": "• {feld}:  «{alt}»  →  «{neu}»",
+      "sicherung": "Sus ajustes anteriores están guardados (Ajustes ▾ → Cargar ajustes …).",
+      "ja": "Aplicar los nuevos valores",
+      "nein": "Conservar mis valores",
+      "ok": "Aceptar"
+    }
+  }
+}

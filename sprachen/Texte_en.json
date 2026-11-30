@@ -1,0 +1,149 @@
+{
+  "_info": [
+    "Fotiqueta: program texts (language: English), grouped by area.",
+    "Other language: copy this file (e.g. Texte_fr.json) and translate ONLY the texts; a missing text falls back to Texte_de.json.",
+    "“muster” fields are regular expressions for file names (without extension) and stay the same in every language.",
+    "Order of the conflict copies matters: the first matching pattern wins.",
+    "Do not translate placeholders in braces ({am}, {zusatz}, {anzahl}, {wann}, {original}, {datum}).",
+    "Areas: allgemein, konfliktkopien (folder clean-up + follow-up), nacharbeiten. Further modules get their own areas."
+  ],
+  "sprache": "English",
+  "allgemein": {
+    "am": " on {datum}"
+  },
+  "konfliktkopien": [
+    {
+      "programm": "Sync program",
+      "art": "Name clash",
+      "muster": "\\s*\\(#\\s*Name clash\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+      "warum": "While syncing{am}, a photo with the same name arrived although one was already there. The sync program did not overwrite anything but placed the second version next to it with the suffix “{zusatz}”."
+    },
+    {
+      "programm": "Sync program",
+      "art": "Edit conflict",
+      "muster": "\\s*\\(#\\s*Edit conflict\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+      "warum": "The photo was changed in two places at the same time{am}. The sync program could not decide which version wins and placed the second one next to it with the suffix “{zusatz}”."
+    },
+    {
+      "programm": "Nextcloud",
+      "art": "Conflicted copy",
+      "muster": "\\s*\\(conflicted copy\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2})(?:\\s+\\d{6})?\\)",
+      "warum": "Nextcloud found two different versions of this photo{am} (on the server and on a device). Instead of overwriting one, the second lies next to it with the suffix “{zusatz}”."
+    },
+    {
+      "programm": "Dropbox",
+      "art": "Conflicted copy",
+      "muster": "\\s*\\([^()]*(?:conflicted copy|Konfliktkopie)(?:[^()]*?(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^()]*\\)",
+      "warum": "Dropbox found a second version{am} – the photo was probably changed on two devices before they could sync. The second version lies next to it with the suffix “{zusatz}”."
+    },
+    {
+      "programm": "Syncthing",
+      "art": "Sync conflict",
+      "muster": "\\.sync-conflict-(?P<datum>\\d{8})-\\d{6}(?:-[A-Z0-9]{7})?",
+      "warum": "Syncthing noticed{am} that the photo was changed differently on two devices. The older version lies next to it with the suffix “{zusatz}”."
+    },
+    {
+      "programm": "Sync program",
+      "art": "Conflict copy",
+      "muster": "\\s*\\(#[^#]*#\\)",
+      "warum": "The sync program placed a second version of this photo next to it{am} with the suffix “{zusatz}” instead of overwriting the existing one."
+    }
+  ],
+  "nacharbeiten": {
+    "warum": {
+      "original_fehlt": "The original “{original}” is not (or no longer) in this folder – the copy is the only version.",
+      "serie": "{anzahl} photos were taken in the same second ({wann}). Named by date they would get the same name – which came first is uncertain. That is why they were not renamed automatically.",
+      "ohne_datum": "The photo has no capture date (often: image from a messenger, scan or screenshot). The name stays – rename it by hand if you like.",
+      "live": "A short video belongs to this photo (Live Photo). Photo and video are deliberately left unchanged so they stay together – usually nothing to do: tick it off.",
+      "kopie": "This is a copy of a camera photo. It follows its original – as long as the original is not renamed, the copy stays as well.",
+      "konflikt_daneben": "A conflict copy lies next to this photo. It will only be renamed once the copy is resolved – otherwise nobody would know where the copy belongs.",
+      "anderes": "Stays unchanged until the reason given is resolved."
+    },
+    "gruppen": {
+      "konflikt": [
+        "Conflict copies – compare with the original",
+        "Conflict copies"
+      ],
+      "serie": [
+        "Burst photos – several photos in the same second",
+        "Burst photos"
+      ],
+      "ohne_datum": [
+        "No capture date",
+        "No date"
+      ],
+      "live": [
+        "Live Photos",
+        "Live Photos"
+      ],
+      "anderes": [
+        "Other (copy, conflict copy next to it …)",
+        "Other"
+      ]
+    },
+    "pruefliste": {
+      "bild": "Image content (all pixels)",
+      "masse": "Image size",
+      "bytes": "File size",
+      "datum": "Capture date",
+      "tags": "Tags",
+      "beschreibung": "Description",
+      "ort": "Location",
+      "personen": "People",
+      "bewertung": "Rating"
+    },
+    "befund": {
+      "identisch": [
+        "✓ Copy and original are identical (byte for byte)",
+        "Recommendation: “Delete copy” – nothing is missing in the original."
+      ],
+      "technisch": [
+        "✓ Same content – image, tags and all details match",
+        "Recommendation: “Delete copy” – nothing is missing in the original."
+      ],
+      "metadaten": [
+        "Same image, but different tags or details",
+        "Recommendation: keep the version with the right tags (see below), delete the other."
+      ],
+      "groesse": [
+        "Different image – other image size",
+        "Recommendation: view both large (double-click). If one is scaled down, usually keep the larger one."
+      ],
+      "bild": [
+        "Different image – other pixels",
+        "Recommendation: view both large (double-click) – maybe edited. If in doubt, “Keep both”."
+      ],
+      "original_fehlt": [
+        "Original missing",
+        "Recommendation: “Keep copy” – it gets the original's name."
+      ],
+      "doppelt": [
+        "✗ Duplicate – both photos have the same content",
+        "Recommendation: select one and “Move to recycle bin”."
+      ],
+      "serie": [
+        "Burst photo – different shots",
+        "Recommendation: “Rename by date anyway” – all stay, told apart by “_1”, “_2” …"
+      ]
+    },
+    "technisch": "Only {anzahl} internal identifiers differ (e.g. {beispiele}). Sync programs and apps reset them on every save – irrelevant for image, tags and photo management.",
+    "technisch_auch": "Also {anzahl} internal identifiers differ (irrelevant).",
+    "neuer": {
+      "a": "Last changed: the copy.",
+      "b": "Last changed: the original."
+    },
+    "warum_titel": "Why is this listed?"
+  },
+  "einstellungen": {
+    "vorgaben": {
+      "kopf": "NEW DEFAULTS",
+      "uebernommen": "This version comes with better defaults. Applied because you had never changed these settings yourself:",
+      "frage": "There are new defaults for these settings. You had changed them yourself – should the new defaults apply?",
+      "zeile": "• {feld}:  “{alt}”  →  “{neu}”",
+      "sicherung": "Your previous settings are backed up (Settings ▾ → Load settings …).",
+      "ja": "Apply new defaults",
+      "nein": "Keep my values",
+      "ok": "OK"
+    }
+  }
+}
