@@ -1,10 +1,10 @@
 """
-Fotiqueta V26.11.29 (Haustiere wiedererkennen, gründlich geprüft; früher „Foto-Tagger“)
+Fotiqueta V26.11.30 (Nacharbeiten, neue Vorgaben nach Updates, einheitliche Optik; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.11.29, freigegeben am 29.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202).
-Release-Notes: Release_Notes_Fotiqueta_V26.11.29.txt, Anleitung: Ordner Anleitung (Einstieg 00_Uebersicht.pdf)
+Version V26.11.30, freigegeben am 30.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209).
+Release-Notes: Release_Notes_Fotiqueta_V26.11.30.txt, Anleitung: Ordner Anleitung (Einstieg 00_Uebersicht.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
@@ -22,7 +22,7 @@ from datetime import datetime
 import gc
 import types
 
-VERSION = "26.11.29"
+VERSION = "26.11.30"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -39,7 +39,7 @@ if _HIER not in sys.path:
     sys.path.insert(0, _HIER)
 _MODULNAMEN = ('ft_einstellungen', 'ft_exiftool', 'ft_sicherung', 'ft_protokoll', 'ft_bibliotheken', 'ft_tags', 'ft_ort', 'ft_ki',
                'ft_bildpruefung', 'ft_zahlen', 'ft_problemfotos', 'ft_rechtschreibung', 'ft_gesichter',
-               'ft_verknuepfung', 'ft_ordnerangaben', 'ft_tageditor', 'ft_tiere')
+               'ft_verknuepfung', 'ft_ordnerangaben', 'ft_tageditor', 'ft_tiere', 'ft_sprache', 'ft_nacharbeiten')
 for _n in _MODULNAMEN:
     sys.modules.pop(_n, None)
 import ft_einstellungen as E
@@ -61,6 +61,8 @@ import ft_ordnerangaben
 import ft_tageditor
 import ft_tiere   # Schritt 186: bewusst NICHT in _MODULE - seine Namen spiegeln ft_gesichter (verfuegbar, ABSTAND …);
 #                   nur als ft_tiere.NAME ansprechen. In _MODULNAMEN, damit es mit ft_gesichter neu geladen wird.
+import ft_sprache        # Schritt 205: Texte aus sprachen\Texte_<kürzel>.json - nur als ft_sprache.NAME
+import ft_nacharbeiten   # Schritt 205: ebenso nicht in _MODULE (Namen wie GRUPPEN gibt es schon) - ft_nacharbeiten.NAME
 _MODULE = (E, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki, ft_bildpruefung,
            ft_zahlen, ft_problemfotos, ft_rechtschreibung, ft_gesichter, ft_verknuepfung, ft_ordnerangaben,
            ft_tageditor)

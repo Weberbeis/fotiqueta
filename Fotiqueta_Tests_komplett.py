@@ -2527,7 +2527,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.29", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.11.29")
+    check("Fenstertitel V26.11.30", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.11.30")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     class W:
@@ -2744,13 +2744,22 @@ check("Noch keine Liste: grauer Hinweis, kein Ordner angelegt", app.uebrig_stand
       and "Noch keine Liste" in app.uebrig_schild.cget("text") and not os.path.exists(db.PROTOKOLL_WURZEL),
       app.uebrig_schild.cget("text"))
 _ab = db.ablage(ordner)
+# Schritt 205: gezählt werden nur noch vorhandene Dateien (nach Gruppe, Namen aus der Sprachdatei); alte Listen ohne
+# Spalte „Art“ werden weiter verstanden
+_uebrig_dateien = [os.path.join(ordner, f"_uebrig_{i}.jpg") for i in range(4)]
+for _p in _uebrig_dateien:
+    open(_p, "wb").close()
 db.schreibe(os.path.join(_ab, "Nicht_umbenannt.csv"),
-            [{"Ordner": ordner, "Datei": f"IMG_{i}.jpg", "Grund": g} for i, g in
-             enumerate(["Serienbild", "Serienbild", "Live-Foto (IMG_1.MOV daneben)"])], ["Ordner", "Datei", "Grund"])
+            [{"Ordner": ordner, "Datei": os.path.basename(p), "Grund": g} for p, g in
+             zip(_uebrig_dateien, ["Serienbild", "Serienbild", "Live-Foto (IMG_1.MOV daneben)"])]
+            + [{"Ordner": ordner, "Datei": "gibt_es_nicht.jpg", "Grund": "Serienbild"}], ["Ordner", "Datei", "Grund"])
 app.uebrig_zeigen()
-check("Liste mit 3 Dateien: oranges Schild mit Gründen", app.uebrig_stand() == (3, {"Serienbild": 2, "Live-Foto": 1})
-      and "3 Dateien übrig:  Serienbild 2 · Live-Foto 1" in app.uebrig_schild.cget("text")
+check("Liste mit 3 Dateien: oranges Schild mit Gründen (fehlende Datei zählt nicht)",
+      app.uebrig_stand() == (3, {"serie": 2, "live": 1})
+      and "3 Dateien übrig:  Serienbilder 2 · Live-Fotos 1" in app.uebrig_schild.cget("text")
       and app.uebrig_schild.cget("fg") == gui.WARN, (app.uebrig_stand(), app.uebrig_schild.cget("text")))
+for _p in _uebrig_dateien:
+    os.remove(_p)
 db.schreibe(os.path.join(_ab, "Nicht_umbenannt.csv"), [], ["Ordner", "Datei", "Grund"])
 app.uebrig_zeigen()
 check("Leere Liste: grün „Nichts übrig“", "Nichts übrig" in app.uebrig_schild.cget("text")
@@ -3570,6 +3579,11 @@ p, _, _ = plan(o)
 check("PDF und Text bleiben", "Bericht (1).pdf" not in p and "Notiz 1.txt" not in p, p)
 check("Ordnername bleibt, Bild darin wird bereinigt, Endung .JPG bleibt", p == {"Bild 1.JPG": "Bild_1.JPG"}, p)
 
+o = ordner_mit(["Ready__For_Love_.mpg"])
+_, zeilen, _ = plan(o)
+check("Schritt 204: nur „_“ bereinigt -> Grund nicht leer",
+      [(z["Neu"], z["Grund"]) for z in zeilen] == [("Ready_For_Love.mpg", "„_“ bereinigt")], zeilen)
+
 print("3) Groß-/Kleinschreibung (Windows unterscheidet sie bei Namen nicht)")
 o = ordner_mit(["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg"])
 p, _, _ = plan(o)
@@ -3601,6 +3615,18 @@ print("6) Sync-Konfliktkopien werden nicht umbenannt")
 o = ordner_mit(["Foto.jpg", "Foto (# Name clash 2024-05-01 #).jpg"])
 p, _, konflikte = plan(o)
 check("Konfliktkopie nicht im Plan, aber aufgelistet", not p and len(konflikte) == 1, (p, konflikte))
+# Schritt 203: Original schon in einem früheren Lauf bereinigt („Foto 1.jpg“ -> „Foto_1.jpg“)
+o = ordner_mit(["Foto_1.jpg", "Foto 1 (# Name clash 2024-05-01 #).jpg", "Weg 2 (# Name clash 2024-05-01 #).jpg"])
+with open(os.path.join(o, "Foto 1 (# Name clash 2024-05-01 #).jpg"), "w", encoding="utf-8") as f:
+    f.write("INHALT:Foto_1.jpg")                     # bytegleich mit dem Original
+p, _, konflikte = plan(o)
+k = {z["Datei"]: z for z in konflikte}
+z = k.get("Foto 1 (# Name clash 2024-05-01 #).jpg", {})
+check("Schritt 203: Original unter dem bereinigten Namen gefunden und verglichen",
+      z.get("Original") == "Foto_1.jpg" and z.get("Ergebnis", "").startswith("identisch"), konflikte)
+check("Schritt 203: ohne Original weiter „Original fehlt“ (alter Name genannt)",
+      k.get("Weg 2 (# Name clash 2024-05-01 #).jpg", {}).get("Ergebnis") == "Original fehlt"
+      and k["Weg 2 (# Name clash 2024-05-01 #).jpg"]["Original"] == "Weg 2.jpg", konflikte)
 
 print("7) Umbenennen und Rückgängig: nie überschreiben, alles zurück")
 namen = ["foto.jpg", "FOTO (2).JPG", "Foto (1).jpg", "Bild_9.jpg", "Bild_10.jpg", "Bild_9 (1).jpg", "a b/c d (1).png"]
@@ -5145,7 +5171,7 @@ pfz.fenster.withdraw(); pfz.fenster.update()
 def texte():
     return [pfz.baum.item(i, "text") for i in pfz.baum.get_children()] + \
            [pfz.baum.item(k, "text") for i in pfz.baum.get_children() for k in pfz.baum.get_children(i)]
-check("Fenster zeigt 3 offene Fotos, 1 abgehakt", pfz.info.cget("text") == "3 Foto(s) zum Ansehen, 1 abgehakt",
+check("Fenster zeigt 3 offene Fotos, 1 abgehakt", pfz.info.cget("text") == "3 Fotos zum Ansehen, 1 abgehakt",
       pfz.info.cget("text"))
 check("Gruppen mit Anzahl, abgehaktes Foto ausgeblendet", "Möglicherweise unscharf (2)" in texte()
       and "KI nennt fast nur Hauptkategorien (1)" in texte() and not any("c.jpg" in t for t in texte()), texte())
@@ -8058,6 +8084,7 @@ try:
     with contextlib.redirect_stdout(io.StringIO()):
         plan = db.erstelle_plan(w)
     check("Häkchen aus: keine Datum-Umbenennung", not plan, plan)
+    check("Schritt 204: Häkchen aus: alte Liste „Nicht umbenannt“ entfernt", not os.path.exists(db.uebrig_datei(w)))
 
     print("3) Umbenennen ausführen und rückgängig")
     db.NACH_DATUM_UMBENENNEN = True
@@ -8173,6 +8200,27 @@ try:
           neu.get("DSC08427 - Kopie.jpg") == "IMG_20230321_110000_Kopie.jpg", neu)
     check("Eigener Name mit „Kopie“ bleibt (nur Leerzeichen bereinigt)", neu.get("Urlaub - Kopie.jpg") == "Urlaub-Kopie.jpg",
           neu)
+
+    print("7) Schritt 203: Kameraname mit Sync-Konfliktkopie daneben behält seinen Namen")
+    w5 = tempfile.mkdtemp()
+    for n in ("DSCF2986.JPG", "DSCF2986 (# Name clash 2026-01-16 abc #).JPG", "DSCF2986 - Kopie.JPG", "DSCF2987.JPG"):
+        leer(os.path.join(w5, n))
+    DATEN.update({"dscf2986.jpg": ("2017:07:27 17:03:11", False, False),
+                  "dscf2986 - kopie.jpg": ("2017:07:27 17:03:11", False, False),
+                  "dscf2987.jpg": ("2017:07:27 17:03:15", False, False)})
+    db.NACH_DATUM_UMBENENNEN = True
+    with contextlib.redirect_stdout(io.StringIO()):
+        plan = db.erstelle_plan(w5)
+    db.NACH_DATUM_UMBENENNEN = False
+    neu = {z["Alt"]: z["Neu"] for z in plan}
+    uebrig = {z["Datei"]: z["Grund"] for z in db.lies(db.uebrig_datei(w5))}
+    check("Original mit Konfliktkopie bleibt, steht mit Grund in der Liste", "DSCF2986.JPG" not in neu
+          and uebrig.get("DSCF2986.JPG", "").startswith("Konfliktkopie daneben"), (neu, uebrig))
+    check("Seine „Kopie“ folgt ihm (bleibt bis auf die Leerzeichen-Regel)",
+          neu.get("DSCF2986 - Kopie.JPG") == "DSCF2986-Kopie.JPG"
+          and uebrig.get("DSCF2986 - Kopie.JPG", "").startswith("Kopie (Original"), (neu, uebrig))
+    check("Konfliktkopie selbst bleibt, Foto ohne Konfliktkopie wird umbenannt",
+          not any("Name clash" in a for a in neu) and neu.get("DSCF2987.JPG") == "IMG_20170727_170315.JPG", neu)
 finally:
     db.DATUM_LESER, db.NACH_DATUM_UMBENENNEN, db.PROTOKOLL_WURZEL, db.VIDEOS_VERSCHIEBEN = alt
 
@@ -10325,6 +10373,492 @@ check("Tag-Editor öffnen prüft nur, was er braucht (TAGEDITOR_PRUEFT)",
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
+
+# ====================================================================================================
+# tests/test_v39_nacharbeiten.py
+# ====================================================================================================
+DATEIEN['test_v39_nacharbeiten.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 205: Fenster „Nacharbeiten“ - Sprachdateien sprachen\Texte_<kürzel>.json (ft_sprache), Erkennung der
+# Konfliktkopien (auch Nextcloud/Dropbox/Syncthing), Spalte „Art“ in den Listen, Vergleich Kopie <-> Original,
+# Aktionen mit Rückgängig-Protokoll, Abhaken, Fenster und Knopf auf der Seite „Ordner bereinigen“.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, io, json, shutil, tempfile, importlib.util, contextlib
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+try:
+    from PIL import Image, ImageDraw
+except ImportError:
+    print("ÜBERSPRUNGEN: Pillow fehlt"); sys.exit(0)
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import ft_sprache as SP
+import ft_nacharbeiten as N
+import dateinamen_bereinigen as db
+import ft_exiftool as FX
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+db.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+NS = types.SimpleNamespace
+
+print("1) Sprachdateien (ft_sprache)")
+check("Drei Sprachen vorhanden", SP.verfuegbar() == ["de", "en", "es"], SP.verfuegbar())
+de = SP.laden("de")
+def schluessel(d, pfad=()):
+    erg = set()
+    if isinstance(d, dict):
+        for k, v in d.items():
+            if not k.startswith("_"):
+                erg |= {pfad + (k,)} | schluessel(v, pfad + (k,))
+    return erg
+for kuerzel in ("en", "es"):
+    andere = SP.laden(kuerzel)
+    fehlt = schluessel(de) - schluessel(andere)
+    check(f"{kuerzel}: alle Schlüssel aus de vorhanden", not fehlt, sorted(fehlt)[:5])
+    check(f"{kuerzel}: Erkennungsmuster identisch mit de",
+          [k["muster"] for k in andere["konfliktkopien"]] == [k["muster"] for k in de["konfliktkopien"]])
+    import re as _re
+    platz = lambda t: sorted(_re.findall(r"\{(\w+)\}", t))
+    abw = [k for k in de["nacharbeiten"]["warum"]
+           if platz(de["nacharbeiten"]["warum"][k]) != platz(andere["nacharbeiten"]["warum"][k])]
+    check(f"{kuerzel}: Platzhalter unverändert übernommen", not abw, abw)
+check("Text mit Platzhaltern", SP.text("nacharbeiten", "warum", "serie", anzahl=2, wann="X").startswith("2 Fotos"))
+check("Fehlender Text: Ersatz bzw. letzter Schlüssel", SP.text("gibt", "es", "nicht", ersatz="E") == "E"
+      and SP.text("gibt", "nicht") == "nicht")
+check("Falscher Platzhalter bricht nicht ab", SP.fuellen("a {x} b", y=1) == "a {x} b")
+SP.SPRACHE = "es"
+check("Spanisch gewählt: spanischer Text", SP.text("nacharbeiten", "warum", "live").startswith("A esta foto"))
+SP.SPRACHE = "xx"
+check("Unbekannte Sprache: Rückfall Deutsch", SP.text("nacharbeiten", "warum", "live").startswith("Zu diesem Foto"))
+SP.SPRACHE = "de"
+
+print("2) Konfliktkopien erkennen (Muster der Sprachdatei)")
+for name, art, orig, datum in (
+        ("IMG_1 (# Name clash 2026-01-13 uu6nikC #).jpg", "Namenskonflikt", "IMG_1.jpg", "13.01.2026"),
+        ("IMG_1 (# Edit conflict 2026-11-17 0om42gC #).jpg", "Bearbeitungskonflikt", "IMG_1.jpg", "17.11.2026"),
+        ("Foto (conflicted copy 2026-01-13 120000).jpg", "Nextcloud", "Foto.jpg", "13.01.2026"),
+        ("Foto (Annas conflicted copy 2026-01-13).jpg", "Dropbox", "Foto.jpg", "13.01.2026"),
+        ("Foto (Konfliktkopie von PC-Anna 2026-01-13).jpg", "Dropbox", "Foto.jpg", "13.01.2026"),
+        ("Foto.sync-conflict-20260113-120000-ABCDEFG.jpg", "Syncthing", "Foto.jpg", "13.01.2026"),
+        ("Foto (# irgendwas #).jpg", "Konfliktkopie", "Foto.jpg", "")):
+    w = N.konflikt_warum(name)
+    ist = (w[1] if w and w[0] == "Sync-Programm" else w[0]) if w else None
+    check(f"{name} -> {art}, Original {orig}, Datum {datum or '-'}",
+          ist == art and N.ohne_zusatz(name) == orig and w[4] == datum, (w, N.ohne_zusatz(name)))
+for name in ("Foto (Kopie).jpg", "Urlaub-Anna.jpg", "Foto (1).jpg", "Konfliktkopie.jpg"):
+    check(f"{name} ist KEINE Konfliktkopie", N.konflikt_warum(name) is None and not db.SYNC_KONFLIKT.search(
+        os.path.splitext(name)[0]))
+check("Erklärtext nennt Datum und Zusatz", "am 13.01.2026" in N.konflikt_warum(
+    "IMG_1 (# Name clash 2026-01-13 abc #).jpg")[3] and "(# Name clash 2026-01-13 abc #)" in N.konflikt_warum(
+    "IMG_1 (# Name clash 2026-01-13 abc #).jpg")[3])
+
+print("3) „Ordner bereinigen“: alle Konfliktkopien gelistet, Spalte „Art“")
+def bild(pfad, farbe=(200, 50, 50), groesse=(64, 48), text=None):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    img = Image.new("RGB", groesse, farbe)
+    if text:
+        ImageDraw.Draw(img).text((2, 2), text, fill=(255, 255, 255))
+    img.save(pfad, "JPEG", quality=90)
+w = tempfile.mkdtemp()
+bild(os.path.join(w, "Foto.jpg"))
+shutil.copy2(os.path.join(w, "Foto.jpg"), os.path.join(w, "Foto (conflicted copy 2026-01-13 120000).jpg"))
+bild(os.path.join(w, "Foto.sync-conflict-20260113-120000-ABCDEFG.jpg"), text="x")
+bild(os.path.join(w, "Weg (Annas conflicted copy 2026-01-13).jpg"))
+with contextlib.redirect_stdout(io.StringIO()):
+    db.erstelle_plan(w)
+k = {z["Datei"]: z for z in db.lies(db.konflikt_datei(w))}
+check("Drei Konfliktkopien gelistet, nicht im Plan",
+      len(k) == 3 and not any("conflict" in z["Alt"] for z in db.lies(db.plan_datei(w))), list(k))
+check("Art identisch / abweichend / original_fehlt",
+      k["Foto (conflicted copy 2026-01-13 120000).jpg"]["Art"] == "identisch"
+      and k["Foto.sync-conflict-20260113-120000-ABCDEFG.jpg"]["Art"] == "abweichend"
+      and k["Weg (Annas conflicted copy 2026-01-13).jpg"]["Art"] == "original_fehlt", k)
+DATEN = {}
+db.DATUM_LESER = lambda pfade: {os.path.normcase(os.path.abspath(p)): {
+    "datum": DATEN.get(os.path.basename(p).lower()), "serie": False, "live": False} for p in pfade}
+w2 = tempfile.mkdtemp()
+for n in ("IMG_0001.jpg", "IMG_0002.jpg", "IMG_0003.jpg"):
+    bild(os.path.join(w2, n), text=n)
+DATEN.update({"img_0001.jpg": "2015:05:13 18:20:16", "img_0002.jpg": "2015:05:13 18:20:16"})
+db.NACH_DATUM_UMBENENNEN = True
+with contextlib.redirect_stdout(io.StringIO()):
+    db.erstelle_plan(w2)
+db.NACH_DATUM_UMBENENNEN = False
+u = {z["Datei"]: z for z in db.lies(db.uebrig_datei(w2))}
+check("Nicht_umbenannt.csv mit Spalte „Art“ (serie, ohne_datum)",
+      u["IMG_0001.jpg"]["Art"] == "serie" and u["IMG_0003.jpg"]["Art"] == "ohne_datum", u)
+
+print("4) Einträge laden, Stand, Abhaken")
+META = {}
+_alt_run = FX.run_exiftool
+def falsches_exiftool(args, **k):
+    pfade = [a for a in args if os.path.isabs(a)]
+    if "-G1" in args:
+        return NS(stdout=json.dumps([dict(META.get(os.path.basename(p), {}), SourceFile=p) for p in pfade]),
+                  returncode=0, stderr="")
+    return NS(stdout=json.dumps([{"SourceFile": p, "DateTimeOriginal": DATEN.get(os.path.basename(p).lower(), ""),
+                                  "SubSecTimeOriginal": {"img_0001.jpg": "50", "img_0002.jpg": "10"}.get(
+                                      os.path.basename(p).lower(), "")} for p in pfade]), returncode=0, stderr="")
+FX.run_exiftool = falsches_exiftool
+e = N.lade_eintraege(w2)
+check("Serie + ohne Datum geladen", sorted((x["gruppe"], x["datei"]) for x in e) ==
+      [("ohne_datum", "IMG_0003.jpg"), ("serie", "IMG_0001.jpg"), ("serie", "IMG_0002.jpg")], e)
+s = {x["datei"]: x for x in e}
+check("Serie: Partner und Vorschlag nach Sekundenbruchteil (0002 vor 0001)",
+      s["IMG_0002.jpg"]["vorschlag"] == "IMG_20150513_182016.jpg"
+      and s["IMG_0001.jpg"]["vorschlag"] == "IMG_20150513_182016_1.jpg"
+      and [p["datei"] for p in s["IMG_0001.jpg"]["partner"]] == ["IMG_0002.jpg"], s)
+st = N.stand(w2)
+check("Stand: 3 offen", st == {"offen": 3, "abgehakt": 0, "gruppen": {"serie": 2, "ohne_datum": 1}}, st)
+N.speichere_geprueft(w2, {N.schluessel(os.path.join(w2, "IMG_0003.jpg"))})
+check("Abgehakt zählt nicht mehr als offen, bleibt gespeichert",
+      N.stand(w2)["offen"] == 2 and N.stand(w2)["abgehakt"] == 1 and len(N.lade_geprueft(w2)) == 1)
+check("Ohne Listen: None", N.stand(tempfile.mkdtemp()) is None)
+alte = tempfile.mkdtemp()
+bild(os.path.join(alte, "a.jpg"))
+db.schreibe(os.path.join(db.ablage(alte), "Nicht_umbenannt.csv"),
+            [{"Ordner": alte, "Datei": "a.jpg", "Grund": "Live-Foto (Video gleichen Namens daneben)"}],
+            ["Ordner", "Datei", "Grund"])
+check("Alte Liste ohne „Art“ wird verstanden", N.lade_eintraege(alte)[0]["gruppe"] == "live")
+
+print("5) Vergleich Kopie <-> Original")
+v = tempfile.mkdtemp()
+bild(os.path.join(v, "o.jpg"))
+shutil.copy2(os.path.join(v, "o.jpg"), os.path.join(v, "gleich.jpg"))
+with open(os.path.join(v, "o.jpg"), "rb") as f:
+    roh = f.read()
+with open(os.path.join(v, "meta.jpg"), "wb") as f:               # gleiche Bildpunkte, anderer Kommentar-Block
+    f.write(roh[:2] + b"\xff\xfe\x00\x06test" + roh[2:])
+bild(os.path.join(v, "anders.jpg"), farbe=(10, 200, 10))
+bild(os.path.join(v, "klein.jpg"), groesse=(32, 24))
+r = N.vergleiche(os.path.join(v, "gleich.jpg"), os.path.join(v, "o.jpg"))
+check("Byte für Byte gleich: identisch", r["art"] == "identisch", r["art"])
+META.update({"meta.jpg": {"XMP-xmpMM:InstanceID": "a", "XMP-dc:Subject": ["Haus"]},
+             "o.jpg": {"XMP-xmpMM:InstanceID": "b", "XMP-dc:Subject": ["Haus"]}})
+r = N.vergleiche(os.path.join(v, "meta.jpg"), os.path.join(v, "o.jpg"))
+check("Nur interne Kennung anders: technisch", r["art"] == "technisch" and r["technisch"] == ["InstanceID"], r)
+META["meta.jpg"] = {"XMP-xmpMM:InstanceID": "a", "XMP-dc:Subject": ["Haus", "Bucht"],
+                    "XMP-dc:Description": "Festung"}
+r = N.vergleiche(os.path.join(v, "meta.jpg"), os.path.join(v, "o.jpg"))
+pr = {n: g for n, g, _ in r["pruefung"]}
+check("Tags/Beschreibung anders: metadaten, Prüfliste, Tags nur in der Kopie",
+      r["art"] == "metadaten" and pr["bild"] is True and pr["tags"] is False and pr["beschreibung"] is False
+      and pr["personen"] is None and r["nur_a"] == ["Bucht"] and r["werte"]["beschreibung"] == (["Festung"], []), r)
+check("Andere Bildpunkte: bild", N.vergleiche(os.path.join(v, "anders.jpg"), os.path.join(v, "o.jpg"))["art"] == "bild")
+check("Andere Größe: groesse", N.vergleiche(os.path.join(v, "klein.jpg"), os.path.join(v, "o.jpg"))["art"] == "groesse")
+
+print("6) Aktionen: Umbenennen mit Rückgängig, Kopie behalten, beide behalten, Serie, Namen prüfen")
+a = tempfile.mkdtemp()
+bild(os.path.join(a, "IMG_1.jpg"), text="o")
+bild(os.path.join(a, "IMG_1 (# Name clash 2026-01-13 x #).jpg"), text="k")
+bild(os.path.join(a, "IMG_2.jpg"))
+with open(os.path.join(a, db.PROTOKOLL), "w", encoding="utf-8") as _f:        # Schlüssel wie im Programm (normcase)
+    json.dump({os.path.normcase("IMG_2.jpg"): {"subject": ["X"]}}, _f)
+erledigt, fehler = N.umbenennen(a, [(a, "IMG_2.jpg", "Garten.jpg")])
+check("Umbenannt, Rückgängig-Protokoll geschrieben, KI-Protokoll umgestellt",
+      erledigt and not fehler and os.path.isfile(os.path.join(a, "Garten.jpg")) and db.letztes_log(a)
+      and os.path.normcase("Garten.jpg") in json.load(open(os.path.join(a, db.PROTOKOLL), encoding="utf-8")),
+      (erledigt, fehler))
+check("Nie überschreiben: Ziel vorhanden -> Fehler",
+      N.umbenennen(a, [(a, "Garten.jpg", "IMG_1.jpg")])[1] and os.path.isfile(os.path.join(a, "Garten.jpg")))
+with contextlib.redirect_stdout(io.StringIO()):
+    db.zurueck(a)
+check("„Letzte Umbenennung rückgängig“ holt den alten Namen zurück", os.path.isfile(os.path.join(a, "IMG_2.jpg"))
+      and os.path.normcase("IMG_2.jpg") in json.load(open(os.path.join(a, db.PROTOKOLL), encoding="utf-8")))
+korb = tempfile.mkdtemp()
+weg = lambda p: shutil.move(p, os.path.join(korb, os.path.basename(p)))
+eintrag = {"gruppe": "konflikt", "ordner": a, "datei": "IMG_1 (# Name clash 2026-01-13 x #).jpg",
+           "pfad": os.path.join(a, "IMG_1 (# Name clash 2026-01-13 x #).jpg"), "original": os.path.join(a, "IMG_1.jpg")}
+check("Beide behalten: Name des Originals mit „_1“", N.beide_name(eintrag) == "IMG_1_1.jpg", N.beide_name(eintrag))
+erledigt, fehler = N.kopie_behalten(a, eintrag, papierkorb_funktion=weg)
+check("Kopie behalten: Original im Papierkorb, Kopie trägt seinen Namen",
+      not fehler and os.path.isfile(os.path.join(korb, "IMG_1.jpg")) and os.path.isfile(os.path.join(a, "IMG_1.jpg"))
+      and not os.path.exists(eintrag["pfad"]), (erledigt, fehler))
+def kaputt(p):
+    raise OSError("gesperrt")
+bild(eintrag["pfad"], text="k2")
+erledigt, fehler = N.kopie_behalten(a, eintrag, papierkorb_funktion=kaputt)
+check("Papierkorb schlägt fehl: nichts umbenannt", not erledigt and fehler and os.path.isfile(eintrag["pfad"]))
+e = N.lade_eintraege(w2)
+serie = next(x for x in e if x["datei"] == "IMG_0001.jpg")
+erledigt, fehler = N.serie_umbenennen(w2, serie)
+check("Serie trotzdem nach Datum umbenannt (beide Fotos)",
+      not fehler and sorted(os.listdir(w2)) >= ["IMG_0003.jpg", "IMG_20150513_182016.jpg", "IMG_20150513_182016_1.jpg"]
+      and not os.path.exists(os.path.join(w2, "IMG_0001.jpg")), (erledigt, fehler, os.listdir(w2)))
+check("Danach fallen sie aus der Liste", [x["datei"] for x in N.lade_eintraege(w2)] == ["IMG_0003.jpg"])
+for name, gut in (("Garten", True), ("", False), ("a:b", False), ("Foto.", False), ("x/y", False)):
+    check(f"Name „{name}“ {'gültig' if gut else 'ungültig'}", (N.name_pruefen(name) == "") == gut)
+
+print("7) Oberfläche: Knopf, Schild, Fenster, Aktionen")
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw()
+    root.attributes("-alpha", 0.0)
+    _tl_init = tk.Toplevel.__init__
+    def _tl_unsichtbar(self, *a, **k):
+        _tl_init(self, *a, **k)
+        try:
+            self.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+    tk.Toplevel.__init__ = _tl_unsichtbar
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+    FX.run_exiftool = _alt_run
+    print(f"\n{ok} bestanden, {fail} fehlgeschlagen"); sys.exit(1 if fail else 0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+meldungen, ja = [], [True]
+gui.messagebox.showinfo = lambda *a, **k: meldungen.append(("INFO", a[1] if len(a) > 1 else ""))
+gui.messagebox.showerror = lambda *a, **k: meldungen.append(("FEHLER", a[1] if len(a) > 1 else ""))
+gui.messagebox.askyesno = lambda *a, **k: (meldungen.append(("FRAGE", a[1] if len(a) > 1 else "")), ja[0])[1]
+pf = os.path.join(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+fenster = tk.Toplevel(root); fenster.withdraw()
+app = gui.App(fenster, pf)
+fenster.update()
+NM = sys.modules["ft_nacharbeiten"]
+DBM = sys.modules["dateinamen_bereinigen"]
+DBM.PROTOKOLL_WURZEL = db.PROTOKOLL_WURZEL
+sys.modules["ft_exiftool"].run_exiftool = falsches_exiftool
+check("Knopf „Nacharbeiten …“ in Schritt 2 (blau)", app.nacharbeiten_knopf.cget("text") == "Nacharbeiten …"
+      and str(app.nacharbeiten_knopf.cget("style")) == "Primaer.TButton")
+g = tempfile.mkdtemp()
+bild(os.path.join(g, "IMG_5.jpg"))
+shutil.copy2(os.path.join(g, "IMG_5.jpg"), os.path.join(g, "IMG_5 (# Name clash 2026-01-13 q #).jpg"))
+bild(os.path.join(g, "ohne.jpg"), text="o")
+with contextlib.redirect_stdout(io.StringIO()):
+    DBM.erstelle_plan(g)
+DBM.schreibe(DBM.uebrig_datei(g), [{"Ordner": g, "Datei": "ohne.jpg", "Grund": "kein Aufnahmedatum",
+                                    "Art": "ohne_datum"}], DBM.UEBRIG_FELDER)
+app.vars["BILD_ORDNER"].set(g)
+app.uebrig_zeigen()
+check("Schild zählt Konfliktkopie + übriges Foto", "2 Dateien übrig:  Konfliktkopien 1 · Ohne Datum 1"
+      in app.uebrig_schild.cget("text"), app.uebrig_schild.cget("text"))
+nf = app.nacharbeiten_oeffnen()
+nf.fenster.withdraw(); nf.fenster.update()
+check("Fenster zeigt 2 Dateien, Konfliktkopie zuerst gewählt", nf.info.cget("text") == "2 Dateien zum Nacharbeiten"
+      and nf.markierte()[0]["gruppe"] == "konflikt", nf.info.cget("text"))
+inhalt = nf.details.get("1.0", "end")
+check("Befund identisch + Empfehlung + „Warum steht das hier?“", "identisch" in inhalt and "Empfehlung" in inhalt
+      and "Warum steht das hier?" in inhalt, inhalt[:300])
+check("Schilder: Konfliktkopie orange, Original grün",
+      nf.titel[0].cget("text") == "Konfliktkopie" and nf.titel[0].cget("fg") == gui.WARN
+      and nf.titel[1].cget("text") == "Original" and nf.titel[1].cget("fg") == gui.GRUEN)
+check("Zusatz unter dem linken Bild", nf.zusatz[0].cget("text") == "Zusatz: (# Name clash 2026-01-13 q #)",
+      nf.zusatz[0].cget("text"))
+knoepfe = [k.cget("text") for k in nf.aktionen.winfo_children()]
+check("Aktionen der Konfliktkopie", knoepfe[:3] == ["Kopie löschen", "Kopie statt Original behalten", "Beide behalten"],
+      knoepfe)
+_erste = nf.baum.selection()
+_ordner_id = next(i for i, k in nf.knoten.items() if k[1])
+nf.baum.selection_set(_ordner_id); nf.fenster.update(); nf.zeige()
+_txt = nf.details.get("1.0", "end")
+check("Klick auf einen Ordner: Übersicht statt leerer Fläche, Vorschau ausgeblendet",
+      "Eine Datei links anklicken" in _txt and not nf.bild[0].winfo_manager()
+      and [k.cget("text") for k in nf.aktionen.winfo_children()] == ["Ordner im Explorer öffnen"], _txt[:200])
+_gruppe_id = next(i for i, k in nf.knoten.items() if not k[1])
+nf.baum.selection_set(_gruppe_id); nf.fenster.update(); nf.zeige()
+check("Klick auf eine Gruppe: Übersicht mit allen Dateien", "Konfliktkopien" in nf.details.get("1.0", "end")
+      and "IMG_5.jpg" in nf.details.get("1.0", "end"))
+nf.baum.selection_set(_erste); nf.fenster.update(); nf.zeige()
+check("Wieder eine Datei: Vorschau sichtbar", bool(nf.bild[0].winfo_manager()))
+geloescht = []
+DBM.in_papierkorb = lambda p: (geloescht.append(p), os.remove(p))
+meldungen.clear()
+nf.kopie_loeschen()
+check("Kopie löschen: Rückfrage, Papierkorb, Liste neu", any(m[0] == "FRAGE" for m in meldungen)
+      and geloescht and not os.path.exists(os.path.join(g, "IMG_5 (# Name clash 2026-01-13 q #).jpg"))
+      and nf.info.cget("text") == "1 Datei zum Nacharbeiten", (meldungen, nf.info.cget("text")))
+check("Schild auf der Seite aufgefrischt", "1 Datei übrig" in app.uebrig_schild.cget("text"),
+      app.uebrig_schild.cget("text"))
+nf.abhaken()
+check("Abhaken: nichts mehr offen, gespeichert", nf.info.cget("text").startswith("0 Dateien")
+      and len(NM.lade_geprueft(g)) == 1 and "Nichts übrig" in app.uebrig_schild.cget("text"), nf.info.cget("text"))
+zweites = app.nacharbeiten_oeffnen()
+check("Zweites Öffnen holt dasselbe Fenster", zweites is nf)
+nf.schliessen()
+check("Schließen räumt auf", app.nacharbeiten_fenster is None)
+meldungen.clear()
+app.vars["BILD_ORDNER"].set(tempfile.mkdtemp())
+check("Ordner ohne Listen: Hinweis statt Fenster", app.nacharbeiten_oeffnen() is None
+      and any("noch nichts nachzuarbeiten" in m[1] for m in meldungen), meldungen)
+FX.run_exiftool = _alt_run
+sys.modules["ft_exiftool"].run_exiftool = _alt_run
+root.destroy()
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v40_vorgaben.py
+# ====================================================================================================
+DATEIEN['test_v40_vorgaben.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 206: neue Vorgaben bei Updates - nie geänderte Werte bekommen die neue Vorgabe still (mit Sicherung),
+# selbst geänderte bleiben und werden einmal erfragt; persönliche Felder bleiben immer; „_vorgaben“ wird gespeichert.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, glob, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0)
+    _tl_init = tk.Toplevel.__init__
+    def _tl_unsichtbar(self, *a, **k):
+        _tl_init(self, *a, **k)
+        try:
+            self.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+    tk.Toplevel.__init__ = _tl_unsichtbar
+except Exception as ex:
+    root = None
+gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+GE = sys.modules["gui_einstellungen"]
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+V = "ORTSNAMEN_VORSILBEN_ENTFERNEN"
+NEU = GE.STANDARD[V]
+def datei(inhalt):
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "gui_einstellungen.json")
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(inhalt, f)
+    return p
+
+print("1) Abgleich der Vorgaben")
+check("Vorgabe der Vorsilben enthält Gemeinde & Co.", "Gemeinde" in NEU and "Marktgemeinde" in NEU, NEU)
+w = dict(GE.STANDARD, **{V: "Parroquia"})
+GE.gleiche_vorgaben_ab(w, {V: "Parroquia"})
+check("Alte Datei, Wert = frühere Vorgabe „Parroquia“: neue Vorgabe still übernommen",
+      w[V] == NEU and GE.VORGABEN_UEBERNOMMEN == [(V, "Parroquia", NEU)] and not GE.NEUE_VORGABEN,
+      (w[V], GE.VORGABEN_UEBERNOMMEN))
+w = dict(GE.STANDARD, **{V: "Parroquia, Comune"})
+GE.gleiche_vorgaben_ab(w, {V: "Parroquia, Comune"})
+check("Selbst geändert: Wert bleibt, wird erfragt", w[V] == "Parroquia, Comune"
+      and GE.NEUE_VORGABEN == [(V, "Parroquia, Comune", NEU)], GE.NEUE_VORGABEN)
+w = dict(GE.STANDARD, **{V: "Parroquia ,Gemeinde,Marktgemeinde,  Stadtgemeinde"})
+GE.gleiche_vorgaben_ab(w, {V: w[V]})
+check("Schon die neue Vorgabe (andere Leerzeichen): nichts zu tun", not GE.VORGABEN_UEBERNOMMEN and not GE.NEUE_VORGABEN)
+w = dict(GE.STANDARD, KI_MAX_TOKENS="999")
+GE.gleiche_vorgaben_ab(w, {"KI_MAX_TOKENS": "999"} if "KI_MAX_TOKENS" in GE.STANDARD else {})
+check("Ohne gespeicherte Vorgaben und ohne frühere: eigener Wert bleibt, keine Frage",
+      not GE.VORGABEN_UEBERNOMMEN and not GE.NEUE_VORGABEN)
+k = next(k for k, v in GE.gespeicherte_vorgaben().items() if isinstance(v, str) and v and k != V)
+w = dict(GE.STANDARD, **{k: "ALT"})
+GE.gleiche_vorgaben_ab(w, {k: "ALT", "_vorgaben": {k: "ALT"}})
+check(f"Gespeicherte Vorgabe „ALT“ geändert ({k}): Wert = alte Vorgabe -> neue", w[k] == GE.STANDARD[k]
+      and GE.VORGABEN_UEBERNOMMEN, (k, w[k]))
+w = dict(GE.STANDARD, **{k: "EIGEN"})
+GE.gleiche_vorgaben_ab(w, {k: "EIGEN", "_vorgaben": {k: "ALT"}})
+check("… selbst geändert: bleibt, wird erfragt", w[k] == "EIGEN" and GE.NEUE_VORGABEN)
+w = dict(GE.STANDARD, BILD_ORDNER=r"D:\Fotos")
+GE.gleiche_vorgaben_ab(w, {"BILD_ORDNER": r"D:\Fotos", "_vorgaben": {"BILD_ORDNER": r"C:\x"}})
+check("Persönliche Felder (Bilderordner) nie angefasst", w["BILD_ORDNER"] == r"D:\Fotos"
+      and not GE.NEUE_VORGABEN and "BILD_ORDNER" not in GE.gespeicherte_vorgaben())
+
+print("2) Laden und Speichern")
+p = datei({V: "Parroquia", "_synonyme_stand": GE.SYNONYME_STAND})
+werte = GE.lade_einstellungen(p, start=True)
+sich = glob.glob(os.path.join(GE.auto_sicherungs_ordner(p), "Einstellungen_*.json"))
+check("Beim Start: übernommen und vorher gesichert (mit dem alten Wert)", werte[V] == NEU and len(sich) == 1
+      and json.load(open(sich[0], encoding="utf-8"))[V] == "Parroquia", (werte[V], sich))
+p2 = datei({V: "Parroquia"})
+GE.lade_einstellungen(p2)
+check("Ohne start (z. B. Import): übernommen, aber keine Sicherung daneben",
+      not os.path.isdir(GE.auto_sicherungs_ordner(p2)))
+GE.speichere_einstellungen(werte, p)
+gesp = json.load(open(p, encoding="utf-8"))
+check("Gespeichert mit „_vorgaben“ (ohne persönliche Felder)", gesp.get("_vorgaben", {}).get(V) == NEU
+      and "BILD_ORDNER" not in gesp["_vorgaben"])
+GE.lade_einstellungen(p, start=True)
+check("Danach keine Meldung mehr", not GE.VORGABEN_UEBERNOMMEN and not GE.NEUE_VORGABEN)
+
+print("3) Oberfläche: Meldung beim Start")
+if root is None:
+    print("ÜBERSPRUNGEN: kein Fenster möglich")
+else:
+    gui.lade_modelle = lambda url: []
+    antworten, gefragt = [True], []
+    gui.waehle_knopf = lambda eltern, text, optionen, **k: (gefragt.append((text, [o[0] for o in optionen],
+                                                                             k.get("kopf"))), antworten[0])[1]
+    import time as _time
+    def starte(pfad):
+        """App starten und warten, bis die Meldung (kurz nach dem Start) gekommen ist."""
+        gefragt.clear()
+        f = tk.Toplevel(root); f.withdraw()
+        a = gui.App(f, pfad)
+        ende = _time.time() + 5
+        while not gefragt and _time.time() < ende:
+            root.update(); _time.sleep(0.05)
+        return a
+    p3 = datei({V: "Parroquia, Comune", "_synonyme_stand": GE.SYNONYME_STAND,
+                "LM_STUDIO_URL": "http://localhost:1234/v1"})
+    app = starte(p3)
+    check("Meldung kommt beim Start von selbst", len(gefragt) == 1, gefragt)
+    text, knoepfe, kopf = gefragt[-1] if gefragt else ("", [], "")
+    check("Meldung nennt beides (übernommen: Adresse; Frage: Vorsilben), Knöpfe übernehmen/behalten",
+          "Vorsilben" in text and "localhost" in text and text.index("localhost") < text.index("Vorsilben")
+          and knoepfe == ["Neue Vorgaben übernehmen", "Meine Werte behalten"] and kopf == "NEUE VORGABEN",
+          (text, knoepfe, kopf))
+    check("Adresse neu im Feld", app.vars["LM_STUDIO_URL"].get() == GE.STANDARD["LM_STUDIO_URL"])
+    feld = app.vars[V]
+    wert = feld.get("1.0", "end").strip() if isinstance(feld, tk.Text) else feld.get()
+    check("„Übernehmen“: neue Vorgabe im Feld und gespeichert", wert == NEU
+          and json.load(open(p3, encoding="utf-8"))[V] == NEU, wert)
+    app2 = starte(p3)
+    check("Nächster Start: keine Meldung mehr", not gefragt and app2.vorgaben_melden() is None)
+    p4 = datei({V: "Parroquia, Comune", "_synonyme_stand": GE.SYNONYME_STAND})
+    antworten[0] = False
+    app3 = starte(p4)
+    feld = app3.vars[V]
+    wert = feld.get("1.0", "end").strip() if isinstance(feld, tk.Text) else feld.get()
+    GE.lade_einstellungen(p4)
+    check("„Meine Werte behalten“: Wert bleibt, gespeichert, nicht noch einmal gefragt",
+          len(gefragt) == 1 and wert == "Parroquia, Comune"
+          and json.load(open(p4, encoding="utf-8"))[V] == "Parroquia, Comune" and not GE.NEUE_VORGABEN, wert)
+    root.destroy()
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+
 
 
 

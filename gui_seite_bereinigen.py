@@ -7,6 +7,7 @@ Startdatei (gui.NAME = ...) überall ankommen.
 import os
 import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
+import ft_nacharbeiten                 # Schritt 205: Stand für Schritt 2 (Fenster „Nacharbeiten“)
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -18,6 +19,7 @@ import gui_system
 import gui_dialoge
 import gui_texte
 import gui_problemfotos
+import gui_nacharbeiten
 import gui_stil
 
 
@@ -81,15 +83,21 @@ class SeiteBereinigen:
         # --- 2 Übrig gebliebene ansehen
         i = self.schritt_karte(
             seite, 1, 2, "Übrig gebliebene ansehen",
-            "Was nicht automatisch umbenannt bzw. einsortiert wurde, steht mit Grund in „Nicht_umbenannt.csv“ "
-            "(Protokollordner) – zum Nacharbeiten von Hand. Die Liste entsteht mit „Plan erstellen“ (Schritt 1, mit "
-            "„nach Aufnahmedatum“) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
-            "Serienbilder, Live-Fotos, Fotos ohne Aufnahmedatum, eigene Namen.")
+            "Was nicht automatisch umbenannt bzw. einsortiert wurde (Konfliktkopien.csv, Nicht_umbenannt.csv im "
+            "Protokollordner), zeigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und "
+            "Empfehlung – zum Löschen, Behalten oder Umbenennen mit einem Klick. Die Listen entstehen mit „Plan "
+            "erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+            "Konfliktkopien, Serienbilder, Live-Fotos, Fotos ohne Aufnahmedatum.")
         self.uebrig_schild = tk.Label(i, text="", font=(S.SCHRIFT, 9), padx=S.px(10), pady=S.px(6), anchor="w",
-                                      justify="left")
+                                      justify="left", cursor="hand2")
         self.uebrig_schild.grid(row=0, column=0, sticky="ew")
-        _, k2 = leiste(i, (("Liste öffnen", self.uebrig_oeffnen,
-                            "Öffnet „Nicht_umbenannt.csv“ mit dem in Windows eingestellten Programm.", "TButton"),), 1)
+        self.uebrig_schild.bind("<Button-1>", lambda e: self.nacharbeiten_oeffnen())
+        _, k2 = leiste(i, (("Nacharbeiten …", self.nacharbeiten_oeffnen,
+                            "Öffnet das Fenster „Nacharbeiten“: Konfliktkopien mit dem Original vergleichen, "
+                            "Serienbilder und übrige Fotos ansehen und mit einem Klick erledigen (Papierkorb, "
+                            "Umbenennen – rückgängig wie jede Umbenennung).", "Primaer.TButton"),
+                           ("Liste öffnen", self.uebrig_oeffnen,
+                            "Öffnet „Nicht_umbenannt.csv“ mit dem in Windows eingestellten Programm.", "TButton")), 1)
 
         # --- 3 Ordnerstruktur bauen (Schritt 142, bewusst getrennt vom Umbenennen)
         i = self.schritt_karte(
@@ -144,7 +152,7 @@ class SeiteBereinigen:
                    "Fotiqueta findet beide Schreibweisen. Andere CSV-Dateien bleiben unverändert.")
         # Reihenfolge der Liste wie bisher (Tests, Sperren während eines Vorgangs)
         self.dateinamen_knoepfe = k1 + k4[:2] + k3
-        self.uebrig_knopf = k2[0]
+        self.nacharbeiten_knopf, self.uebrig_knopf = k2[0], k2[1]
         self.berichte_knoepfe = [k4[2]]
         self.uebrig_zeigen()
 
@@ -153,20 +161,16 @@ class SeiteBereinigen:
         return db.ablage(ordner, anlegen=False) if ordner and os.path.isdir(ordner) else None
 
     def uebrig_stand(self):
-        """(Anzahl, {Grund: Anzahl}) aus „Nicht_umbenannt.csv“ des Bilderordners; None = noch keine Liste."""
-        ablage = self._ablage_ohne_anlegen()
-        pfad = os.path.join(ablage, "Nicht_umbenannt.csv") if ablage else None
-        if not pfad or not os.path.isfile(pfad):
+        """(offen, {Gruppe: Anzahl}) aus Konfliktkopien.csv + Nicht_umbenannt.csv des Bilderordners - nur noch
+        vorhandene, nicht abgehakte Dateien (Schritt 205, ft_nacharbeiten.stand); None = noch keine Liste."""
+        ordner = self._ordner()
+        if not ordner or not os.path.isdir(ordner):
             return None
         try:
-            zeilen = db.lies(pfad)
+            st = ft_nacharbeiten.stand(ordner)
         except Exception:
             return None
-        gruende = {}
-        for z in zeilen:
-            g = (z.get("Grund") or "").split(" (")[0] or "anderer Grund"
-            gruende[g] = gruende.get(g, 0) + 1
-        return len(zeilen), gruende
+        return None if st is None else (st["offen"], st["gruppen"])
 
     def uebrig_zeigen(self):
         """Schritt 2: Stand der übrig gebliebenen Dateien (orange = etwas zu tun, grün = nichts übrig, grau = noch keine
@@ -180,10 +184,12 @@ class SeiteBereinigen:
             text, fg, bg = "Noch keine Liste – sie entsteht mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan " \
                            "erstellen“ (Schritt 3).", S.GRAU, S.KPI_GRUND
         elif not st[0]:
-            text, fg, bg = "✓  Nichts übrig – alles umbenannt bzw. einsortiert.", S.GRUEN, S.GRUEN_HELL
+            text, fg, bg = "✓  Nichts übrig – alles umbenannt, einsortiert oder abgehakt.", S.GRUEN, S.GRUEN_HELL
         else:
-            teile = " · ".join(f"{g} {z(n)}" for g, n in sorted(st[1].items(), key=lambda x: -x[1]))
-            text = f"{z(st[0])} {'Datei' if st[0] == 1 else 'Dateien'} übrig:  {teile}"
+            # Schritt 205: Gruppen in fester Reihenfolge, Namen aus der Sprachdatei; Klick öffnet „Nacharbeiten“
+            teile = " · ".join(f"{gui_nacharbeiten.nt_paar('gruppen', g)[1] or g} {z(st[1][g])}"
+                               for g in ft_nacharbeiten.GRUPPEN if st[1].get(g))
+            text = f"{z(st[0])} {'Datei' if st[0] == 1 else 'Dateien'} übrig:  {teile}   →  Nacharbeiten"
             fg, bg = S.WARN, S.WARN_HELL
         self.uebrig_schild.configure(text=text, fg=fg, bg=bg)
 
@@ -196,6 +202,31 @@ class SeiteBereinigen:
             messagebox.showinfo(gui_einstellungen.TITEL, "Für diesen Ordner gibt es noch keine Liste der übrig gebliebenen "
                                                          "Dateien. Sie entsteht mit „Plan erstellen“ (Schritt 1, mit "
                                                          "„nach Aufnahmedatum“) bzw. „Struktur-Plan erstellen“ (Schritt 3).")
+
+    def nacharbeiten_oeffnen(self):
+        """Fenster „Nacharbeiten“ (Schritt 205) für den Bilderordner; ist es schon offen, nach vorne holen und neu
+        einlesen."""
+        ordner = self._ordner()
+        if not ordner or not os.path.isdir(ordner):
+            messagebox.showinfo(gui_einstellungen.TITEL, f"Den Bilderordner gibt es (noch) nicht: {ordner or '(nicht eingestellt)'}")
+            return None
+        if self.uebrig_stand() is None:
+            messagebox.showinfo(gui_einstellungen.TITEL, "Für diesen Ordner gibt es noch nichts nachzuarbeiten. Die Listen "
+                                                         "entstehen mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan "
+                                                         "erstellen“ (Schritt 3).")
+            return None
+        f = getattr(self, "nacharbeiten_fenster", None)
+        try:
+            if f and f.fenster.winfo_exists():
+                f.neu_laden(ordner)
+                f.fenster.deiconify()
+                f.fenster.lift()
+                f.fenster.focus_set()
+                return f
+        except tk.TclError:
+            pass
+        self.nacharbeiten_fenster = gui_nacharbeiten.NacharbeitenFenster(self, ordner)
+        return self.nacharbeiten_fenster
 
     def setze_dateinamen_knoepfe(self, zustand):
         """Knöpfe der Reiter "Dateinamen" und "Sicherungen" - gesperrt, solange ein Vorgang läuft."""

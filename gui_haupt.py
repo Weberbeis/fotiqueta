@@ -14,6 +14,7 @@ import traceback
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import ft_verknuepfung                 # Desktop-Verknüpfung (Schritt 75)
+import ft_sprache                      # Schritt 206: Texte der Meldung „Neue Vorgaben“ (sprachen\Texte_<kürzel>.json)
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -184,10 +185,14 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.vars = {}
         self.start_zeit = self.erstes_bild_zeit = None
         self.schliessen_nach_ende = False
-        werte = gui_einstellungen.lade_einstellungen(einstellungs_pfad)
+        werte = gui_einstellungen.lade_einstellungen(einstellungs_pfad, start=True)
         if gui_einstellungen.LADE_FEHLER:                                  # Schritt 72: nicht still mit Standardwerten weitermachen
             meldung = gui_einstellungen.LADE_FEHLER
             root.after(400, lambda: messagebox.showwarning(gui_einstellungen.TITEL, meldung))
+        # Schritt 206: neue Vorgaben nach einem Update melden bzw. erfragen (Listen gelten für DIESEN Start)
+        self.vorgaben_meldung = (list(gui_einstellungen.VORGABEN_UEBERNOMMEN), list(gui_einstellungen.NEUE_VORGABEN))
+        if any(self.vorgaben_meldung):
+            root.after(700, self.vorgaben_melden)
 
         root.title(gui_einstellungen.TITEL)
         self.symbol = gui_system.setze_symbol(root)
@@ -206,6 +211,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         root.bind("<F1>", self.hilfe_oeffnen)            # Schritt 152: Hilfe zur sichtbaren Seite
         self.automatisch_eingeklappt = False
         self.gesichter_fenster = self.tageditor_fenster = self.problem_fenster = self.tiere_fenster = None
+        self.nacharbeiten_fenster = None                    # Schritt 205
         self.kopf(werte)
         haupt = tk.Frame(root, bg=gui_stil.BG)
         haupt.pack(fill="both", expand=True)
@@ -563,8 +569,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                         padx=8, pady=5)
             w.tag_configure("umbruch", lmargin2=log_schrift.measure("[10000/10000] "))
             w.tag_raise("umbruch")
-            for tag, farbe in (("fehler", "#b00020"), ("warnung", "#a15c00"), ("ok", "#1b6e20"), ("info", "#555555"),
-                                ("blau", "#1E4E8C")):
+            for tag, farbe in (("fehler", S.ROT), ("warnung", S.WARN), ("ok", S.GRUEN), ("info", S.GRAU),   # Designregel 9
+                                ("blau", S.AKZENT_DUNKEL)):
                 w.tag_configure(tag, foreground=farbe)
             self.ausgaben[art] = w
         self.log_lauf, self.log_gesichter = self.ausgaben["lauf"], self.ausgaben["gesichter"]
@@ -1967,6 +1973,39 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         ft.ABBRUCH_ANGEFORDERT = False
         self._starte_aufgabe(funktion, titel, nach_ende=nach_ende)
         self.stopp_knopf.configure(state="normal")             # Schreiben lässt sich vor dem nächsten Foto stoppen
+
+    def vorgaben_melden(self):
+        """Schritt 206: still übernommene neue Vorgaben nennen und für selbst geänderte Werte nachfragen. Rückgabe:
+        True = neue Vorgaben übernommen, False = eigene behalten, None = nur gemeldet."""
+        uebernommen, neue = getattr(self, "vorgaben_meldung", ([], []))
+        if not uebernommen and not neue:
+            return None
+        t = lambda schl, **w: ft_sprache.text("einstellungen", "vorgaben", schl, **w)
+        kurz = lambda w: (str(w)[:60] + "…") if len(str(w)) > 60 else str(w)
+        zeile = lambda k, alt, neu: t("zeile", feld=gui_einstellungen.BESCHRIFTUNG.get(k, k).rstrip(":"),
+                                       alt=kurz(alt), neu=kurz(neu))
+        teile = []
+        if uebernommen:
+            teile += [t("uebernommen")] + [zeile(*u) for u in uebernommen] + [t("sicherung"), ""]
+        if neue:
+            teile += [t("frage")] + [zeile(*n) for n in neue]
+        optionen = [(t("ja"), True), (t("nein"), False)] if neue else [(t("ok"), None)]
+        antwort = gui_dialoge.waehle_knopf(self.root, "\n".join(teile).strip(), optionen, kopf=t("kopf"),
+                                           kopf_farbe=gui_system.OK_GRUEN, symbol="information", fokus=0)
+        if neue and antwort:
+            for k, _, neu in neue:
+                v = self.vars.get(k)
+                if v is None:
+                    continue
+                if isinstance(v, tk.Text):
+                    v.delete("1.0", "end")
+                    v.insert("1.0", neu)
+                else:
+                    v.set(neu)
+        if neue or uebernommen:            # gespeichert wird mit den jetzigen Vorgaben -> nicht noch einmal fragen
+            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
+        self.vorgaben_meldung = ([], [])
+        return bool(antwort) if neue else None
 
     def standardwerte(self):
         if not messagebox.askyesno(gui_einstellungen.TITEL, "ALLE Einstellungen auf die Standardwerte zurücksetzen?\n\n"

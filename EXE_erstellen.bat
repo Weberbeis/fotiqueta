@@ -5,14 +5,16 @@ rem selben Ordner wie diese Datei. Dazu kommen ExifTool und die Gesichtserkennun
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Fotiqueta V26.11.29 - EXE erstellen
+title Fotiqueta V26.11.30 - EXE erstellen
 
 if not exist "Fotiqueta.py" (echo FEHLER: Fotiqueta.py fehlt in %CD% & goto ende)
 if not exist "Fotiqueta_kern.py" (echo FEHLER: Fotiqueta_kern.py fehlt in %CD% & goto ende)
 if not exist "dateinamen_bereinigen.py" (echo FEHLER: dateinamen_bereinigen.py fehlt in %CD% & goto ende)
 if not exist "foto_backups.py" (echo FEHLER: foto_backups.py fehlt in %CD% & goto ende)
-for %%m in (einstellungen exiftool sicherung protokoll bibliotheken tags ort ki bildpruefung zahlen problemfotos rechtschreibung gesichter verknuepfung ordnerangaben tageditor tiere) do if not exist "ft_%%m.py" (echo FEHLER: ft_%%m.py fehlt in %CD% & goto ende)
-for %%m in (einstellungen system dialoge texte stil problemfotos gesichter tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen tiere haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
+for %%m in (einstellungen exiftool sicherung protokoll bibliotheken tags ort ki bildpruefung zahlen problemfotos rechtschreibung gesichter verknuepfung ordnerangaben tageditor tiere sprache nacharbeiten) do if not exist "ft_%%m.py" (echo FEHLER: ft_%%m.py fehlt in %CD% & goto ende)
+for %%m in (einstellungen system dialoge texte stil problemfotos nacharbeiten gesichter tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen tiere haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
+rem Schritt 205: Texte und Erkennungsmuster in sprachen\Texte_<kuerzel>.json - kommen in die EXE (--add-data)
+if not exist "sprachen\Texte_de.json" (echo FEHLER: sprachen\Texte_de.json fehlt in %CD% & goto ende)
 if not exist "requirements-build.txt" (echo FEHLER: requirements-build.txt fehlt in %CD% & goto ende)
 rem Programmsymbol (Schritt 74): wird in die EXE eingebettet (Explorer/Taskleiste) und fuer die Fenster mitgegeben.
 set "SYMBOL="
@@ -40,7 +42,7 @@ rem Ordner "build" ("Zugriff verweigert"). Nur die fertige EXE landet hier in "d
 set "ARBEIT=%LOCALAPPDATA%\Fotiqueta_build"
 if exist "dist\Fotiqueta.exe" del /q "dist\Fotiqueta.exe" 2>nul
 if exist "dist\Fotiqueta.exe" (echo FEHLER: dist\Fotiqueta.exe ist noch geoeffnet - bitte Fotiqueta schliessen. & goto ende)
-%PY% -m PyInstaller --noconfirm --clean --onefile --windowed --name Fotiqueta --collect-submodules openai --collect-all onnxruntime %SYMBOL% --workpath "%ARBEIT%" --distpath "%CD%\dist" "%CD%\Fotiqueta.py"
+%PY% -m PyInstaller --noconfirm --clean --onefile --windowed --name Fotiqueta --collect-submodules openai --collect-all onnxruntime %SYMBOL% --add-data "%CD%\sprachen;sprachen" --workpath "%ARBEIT%" --distpath "%CD%\dist" "%CD%\Fotiqueta.py"
 if errorlevel 1 (echo FEHLER beim Bauen. & goto ende)
 if exist "build" rd /s /q "build" 2>nul
 

@@ -98,7 +98,7 @@ class SeiteEinstellungen:
         k.pack(side="left", padx=(6, 0))
         gui_dialoge.Hinweis(k, "Öffnet den Tag-Editor für den Bilderordner: feste Tags & Ort je Ordner bearbeiten und gleich in "
                    "die vorhandenen Fotos schreiben, Tags und Ort einzelner oder vieler Fotos korrigieren.")
-        self.ordner_angaben_info = ttk.Label(oz, text="", foreground="#555")
+        self.ordner_angaben_info = ttk.Label(oz, text="", foreground=gui_stil.GRAU)
         self.ordner_angaben_info.pack(side="left", padx=(10, 0))
         if "BILD_ORDNER" in self.vars:
             self.vars["BILD_ORDNER"].trace_add("write", lambda *a: self.ordner_angaben_info_zeigen())
@@ -144,7 +144,7 @@ class SeiteEinstellungen:
                           "Unterordner kann eigene Angaben haben, die dann vorgehen. Feste Tags kommen in jedes "
                           "Foto (als Ihre eigenen Tags). Der Ort gilt nur für Fotos OHNE GPS. Beides bekommt auch die "
                           "KI als Hinweis.\nWirksam ist nur, was unten in der Liste steht – Eingaben erst mit "
-                          "„Speichern“ übernehmen.", foreground="#444", justify="left",
+                          "„Speichern“ übernehmen.", foreground=gui_stil.GRAU, justify="left",
                   wraplength=int(900 * f)).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 8))
         werte = {"ordner": tk.StringVar(value=basis), "tags": tk.StringVar(), "ort": tk.StringVar(),
                  "bundesland": tk.StringVar(), "land": tk.StringVar()}

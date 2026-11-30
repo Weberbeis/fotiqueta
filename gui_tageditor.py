@@ -97,7 +97,7 @@ class TagEditorFenster:
     # Nutzer (Erprobung 24.11.2026): jede Stufe größer – das bisherige „Mittel“ ist jetzt „Klein“
     GROESSEN = (("Klein", 120), ("Mittel", 180), ("Groß", 240))
     # Schritt 152: Farben der neuen Oberfläche (Logo-Blau, Grau aus gui_stil)
-    BLAU, GRUEN, ROT, GRAU = gui_stil.AKZENT, "#2e7d32", "#B00020", gui_stil.GRAU
+    BLAU, GRUEN, ROT, GRAU = gui_stil.AKZENT, gui_stil.GRUEN, gui_stil.ROT, gui_stil.GRAU     # Designregel 9
 
     def __init__(self, app, ordner):
         self.app = app
@@ -224,7 +224,7 @@ class TagEditorFenster:
         self.cv.bind("<ButtonRelease-1>", self.maus_hoch)
         self.cv.bind("<Double-Button-1>", self.doppelklick)
         ttk.Label(mitte, text="Strg/Umschalt+Klick oder Rahmen aufziehen: mehrere · Doppelklick: groß · Esc: Auswahl "
-                              "und Filter aufheben", foreground="#777").pack(anchor="w")
+                              "und Filter aufheben", foreground=gui_stil.GRAU).pack(anchor="w")
 
         # --- rechts: Vorschau, Tags, Beschreibung, Ort, Schreiben
         unten = ttk.Frame(rechts)

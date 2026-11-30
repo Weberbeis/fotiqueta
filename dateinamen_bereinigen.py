@@ -14,7 +14,8 @@ Regeln:
      Explorer vor den Fotos stehen. Gibt es den Namen mit "_" schon, bleibt der Bericht, wie er ist, und wird
      in Konfliktkopien.csv gemeldet (kein Hochzählen - sonst würde eine falsche Übersicht weitergeführt).
   6. Sync-Konfliktkopien "(# Name clash ... #)" / "(# Edit conflict ... #)" werden NICHT umbenannt, sondern in
-     Konfliktkopien.csv aufgelistet (mit Vergleich zum Original) - die gehören von Hand geprüft.
+     Konfliktkopien.csv aufgelistet (mit Vergleich zum Original) - die gehören von Hand geprüft. Seit Schritt 205
+     auch die von Nextcloud, Dropbox und Syncthing (Muster in sprachen\\Texte_de.json, Bereich „konfliktkopien“).
   7. Fotiqueta_KI_Tags.json (KI-Protokoll von Fotiqueta) wird auf die neuen Namen umgestellt, ebenso
      _Fotiqueta_Problemfotos.json (Fenster „Problemfotos“, Schritt 69)
      (vorher gesichert). "zurueck" stellt die Einträge nur für tatsächlich zurückbenannte Dateien wieder um;
@@ -39,6 +40,7 @@ bleibt der neueste Auswertungsbericht, die Vergleichsübersicht und jeder Berich
 import os, re, sys, csv, json, shutil, hashlib
 from datetime import datetime
 import ft_zahlen
+import ft_sprache                      # Schritt 205: Texte und Muster aus sprachen\Texte_<kürzel>.json
 Z = ft_zahlen.zahl          # Tausenderpunkt in der Ausgabe (Schritt 66) - kurzer Name für die vielen Meldungen
 
 BILD_VIDEO = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".tif", ".tiff", ".bmp", ".dng",
@@ -49,7 +51,20 @@ BILD_VIDEO = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".tif"
 HIER = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
 PROTOKOLL_WURZEL = os.path.join(HIER, "Protokolle")   # die Fotiqueta-Oberfläche setzt hier ihren eigenen Ordner
 PROTOKOLL = "Fotiqueta_KI_Tags.json"
-SYNC_KONFLIKT = re.compile(r"\s*\(#.*?#\)")      # Schritt 72: nicht gierig - zwei Marker -> Text dazwischen bleibt
+# Schritt 205: Erkennungsmuster der Sync-Konfliktkopien stehen im Bereich „konfliktkopien“ der Sprachdateien
+# sprachen\Texte_<kürzel>.json (ft_sprache) - die Muster sind in allen Sprachen gleich, gelesen wird die deutsche.
+
+
+def _konflikt_regex():
+    """Alle Muster der Sprachdatei in EINEM Ausdruck (Gruppennamen entfernt - sie dürfen sich nicht wiederholen);
+    ohne Datei das bisherige „(# … #)“. Schritt 72: nicht gierig - zwei Marker -> Text dazwischen bleibt."""
+    liste = ft_sprache.eintrag("konfliktkopien", sprache=ft_sprache.RUECKFALL) or []
+    muster = [k.get("muster", "") for k in liste if isinstance(k, dict) and k.get("muster")]
+    muster = [re.sub(r"\(\?P<\w+>", "(", m) for m in muster] or [r"\s*\(#.*?#\)"]
+    return re.compile("|".join(f"(?:{m})" for m in muster))
+
+
+SYNC_KONFLIKT = _konflikt_regex()
 # Regel 5: CSV-Berichte von Fotiqueta mit dem alten Namen (ohne "_" am Anfang)
 BERICHT = re.compile(r"(Tagging_(Auswertung|Vergleich)_.+|Modellvergleich_Uebersicht(_.+)?)\.csv", re.IGNORECASE)
 BERICHTE_VORANSTELLEN = True          # die Oberfläche setzt das aus ihrem Häkchen
@@ -76,7 +91,16 @@ DATUM_LESER = None                     # Funktion(pfade) -> {normcase(pfad): {..
 # „DSC08425 Kopie 2“) - Gruppe 1 = Name des Originals
 KOPIE_NAME = re.compile(r"(.+?)[\s_]*-?[\s_]*Kopie(?:[\s_]*\(?\d{1,3}\)?)?", re.IGNORECASE)
 LETZTE_UEBRIG = []                     # Fotos, die nicht umbenannt/einsortiert wurden (mit Grund) - für die Liste
-UEBRIG_FELDER = ["Ordner", "Datei", "Grund"]
+# Schritt 205: „Art“ = fester Schlüssel je Grund (live, serie, ohne_datum, kopie, konflikt_daneben) - das Fenster
+# „Nacharbeiten“ entscheidet daran, nicht am (später übersetzten) Text in „Grund“ (Regel 8)
+UEBRIG_FELDER = ["Ordner", "Datei", "Grund", "Art"]
+
+
+KONFLIKT_FELDER = ["Ordner", "Datei", "Original", "Ergebnis", "Art"]   # Art: abweichend|identisch|original_fehlt|bericht
+
+
+def _uebrig(ordner, datei, grund, art):
+    LETZTE_UEBRIG.append({"Ordner": ordner, "Datei": datei, "Grund": grund, "Art": art})
 _DATUM = re.compile(r"(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})")
 
 
@@ -115,38 +139,44 @@ def lies_aufnahmedaten(pfade):
 
 def datum_umbenennungen(wurzel):
     """Schritt 141: {normcase(pfad): neuer_basisname} für reine Kameranamen; Übergangene kommen mit Grund nach
-    LETZTE_UEBRIG (kein Aufnahmedatum, Serienbild, Live-Foto)."""
+    LETZTE_UEBRIG (kein Aufnahmedatum, Serienbild, Live-Foto, Konfliktkopie daneben)."""
     kandidaten, kopien = [], []
     for ordner, unterordner, dateien in os.walk(wurzel):
         unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
         namen = {os.path.splitext(d)[0].lower(): d for d in dateien if os.path.splitext(d)[1].lower() in VIDEO}
         fotos = {os.path.splitext(d)[0].lower(): d for d in dateien if os.path.splitext(d)[1].lower() in DATUM_ENDUNGEN}
+        # Schritt 203: Originale mit einer Sync-Konfliktkopie daneben behalten ihren Namen, bis die Kopie von Hand
+        # geklärt ist - sonst zeigt „DSCF2986 (# Name clash … #).JPG“ auf ein Original, das es nicht mehr gibt
+        mit_konflikt = {(SYNC_KONFLIKT.sub("", os.path.splitext(d)[0]) + os.path.splitext(d)[1]).lower()
+                        for d in dateien if SYNC_KONFLIKT.search(os.path.splitext(d)[0])}
         for d in sorted(dateien):
             basis, ext = os.path.splitext(d)
             if ext.lower() not in DATUM_ENDUNGEN or SYNC_KONFLIKT.search(basis):
                 continue
+            k = KOPIE_NAME.fullmatch(basis)
+            if d.lower() in mit_konflikt and (KAMERA_NAME.fullmatch(basis) or (k and KAMERA_NAME.fullmatch(k.group(1)))):
+                _uebrig(ordner, d, "Konfliktkopie daneben (erst von Hand klären)", "konflikt_daneben")
+                continue
             if KAMERA_NAME.fullmatch(basis):
                 kandidaten.append((ordner, d, basis.lower() in namen))
-            else:
-                k = KOPIE_NAME.fullmatch(basis)                # Umbau-Schritt 4: „DSC08425 - Kopie.jpg“
-                if k and KAMERA_NAME.fullmatch(k.group(1)):
-                    kopien.append((ordner, d, fotos.get(k.group(1).lower())))
+            elif k and KAMERA_NAME.fullmatch(k.group(1)):      # Umbau-Schritt 4: „DSC08425 - Kopie.jpg“
+                kopien.append((ordner, d, fotos.get(k.group(1).lower())))
     infos = lies_aufnahmedaten([os.path.join(o, d) for o, d, _ in kandidaten + kopien])
     neu, sekunden = {}, {}
     for ordner, d, mit_video in kandidaten:
         pfad = os.path.normcase(os.path.abspath(os.path.join(ordner, d)))
         info = infos.get(pfad) or {}
-        grund = ("Live-Foto (Video gleichen Namens daneben)" if mit_video else "Live-Foto" if info.get("live")
-                 else "Serienbild" if info.get("serie") else "kein Aufnahmedatum" if not info.get("datum") else "")
+        grund, art = (("Live-Foto (Video gleichen Namens daneben)", "live") if mit_video else
+                      ("Live-Foto", "live") if info.get("live") else ("Serienbild", "serie") if info.get("serie")
+                      else ("kein Aufnahmedatum", "ohne_datum") if not info.get("datum") else ("", ""))
         if grund:
-            LETZTE_UEBRIG.append({"Ordner": ordner, "Datei": d, "Grund": grund})
+            _uebrig(ordner, d, grund, art)
             continue
         sekunden.setdefault((os.path.normcase(ordner), info["datum"]), []).append((ordner, d, pfad))
     for (_, datum), fotos in sekunden.items():
         if len(fotos) > 1:                     # mehrere Fotos in derselben Sekunde = Serie: lieber unverändert
             for ordner, d, _ in fotos:
-                LETZTE_UEBRIG.append({"Ordner": ordner, "Datei": d,
-                                      "Grund": "Serienbild (mehrere Fotos in derselben Sekunde)"})
+                _uebrig(ordner, d, "Serienbild (mehrere Fotos in derselben Sekunde)", "serie")
             continue
         t = _DATUM.match(datum).groups()
         neu[fotos[0][2]] = f"IMG_{t[0]}{t[1]}{t[2]}_{t[3]}{t[4]}{t[5]}"
@@ -159,14 +189,13 @@ def datum_umbenennungen(wurzel):
             if orig_pfad in neu:
                 neu[pfad] = neu[orig_pfad] + "_Kopie"
             else:
-                LETZTE_UEBRIG.append({"Ordner": ordner, "Datei": d,
-                                      "Grund": f"Kopie (Original {original} wird nicht umbenannt)"})
+                _uebrig(ordner, d, f"Kopie (Original {original} wird nicht umbenannt)", "kopie")
             continue
         info = infos.get(pfad) or {}                       # ohne Original: nach dem eigenen Aufnahmedatum
-        grund = ("Live-Foto" if info.get("live") else "Serienbild" if info.get("serie")
-                 else "kein Aufnahmedatum" if not info.get("datum") else "")
+        grund, art = (("Live-Foto", "live") if info.get("live") else ("Serienbild", "serie") if info.get("serie")
+                      else ("kein Aufnahmedatum", "ohne_datum") if not info.get("datum") else ("", ""))
         if grund:
-            LETZTE_UEBRIG.append({"Ordner": ordner, "Datei": d, "Grund": grund})
+            _uebrig(ordner, d, grund, art)
             continue
         t = _DATUM.match(info["datum"]).groups()
         neu[pfad] = f"IMG_{t[0]}{t[1]}{t[2]}_{t[3]}{t[4]}{t[5]}_Kopie"
@@ -272,6 +301,19 @@ def live_videos(ordner, dateien):
             if os.path.splitext(d)[1].lower() in VIDEO and os.path.splitext(d)[0].lower() in fotos}
 
 
+def konflikt_original(ordner, basis, ext):
+    """Pfad des Originals einer Sync-Konfliktkopie. Schritt 203: steht das Original nicht unter dem alten Namen,
+    dann unter dem schon bereinigten („IMG_1 1 (# Name clash … #).jpg“ -> „IMG_1_1.jpg“ aus einem früheren Lauf);
+    sonst der Pfad unter dem alten Namen (existiert dann nicht = „Original fehlt“)."""
+    alt = SYNC_KONFLIKT.sub("", basis)
+    orig = os.path.join(ordner, alt + ext)
+    if not os.path.isfile(orig):
+        bereinigt = os.path.join(ordner, neuer_basisname(alt)[0] + ext)
+        if os.path.isfile(bereinigt):
+            return bereinigt
+    return orig
+
+
 def plane(wurzel):
     zeilen, konflikte = [], []
     belegt_ziel = {}                                       # Schritt 102: Videos-Zielordner -> belegte Namen
@@ -288,7 +330,7 @@ def plane(wurzel):
             if BERICHTE_VORANSTELLEN and BERICHT.fullmatch(d):       # Regel 5: Bericht von Fotiqueta
                 ziel = "_" + d
                 if ziel.lower() in belegt:
-                    konflikte.append({"Ordner": ordner, "Datei": d, "Original": ziel,
+                    konflikte.append({"Ordner": ordner, "Datei": d, "Original": ziel, "Art": "bericht",
                                       "Ergebnis": "Bericht nicht umbenannt - der Name mit „_“ existiert schon"})
                 else:
                     belegt.add(ziel.lower())
@@ -298,13 +340,16 @@ def plane(wurzel):
             if ext.lower() not in BILD_VIDEO:
                 continue
             if SYNC_KONFLIKT.search(basis):                 # Sync-Konfliktkopie: nur auflisten
-                orig = os.path.join(ordner, SYNC_KONFLIKT.sub("", basis) + ext)
+                orig = konflikt_original(ordner, basis, ext)
                 if not os.path.isfile(orig):
-                    st = "Original fehlt"
+                    art, st = "original_fehlt", "Original fehlt"
+                elif gleich(orig, os.path.join(ordner, d)):
+                    art, st = "identisch", "identisch mit Original - kann gelöscht werden"
                 else:
-                    st = ("identisch mit Original - kann gelöscht werden" if gleich(orig, os.path.join(ordner, d))
-                          else "weicht vom Original ab - von Hand prüfen")
-                konflikte.append({"Ordner": ordner, "Datei": d, "Original": os.path.basename(orig), "Ergebnis": st})
+                    art, st = "abweichend", "weicht vom Original ab - von Hand prüfen"
+                # Schritt 205: „Art“ ist ein fester Schlüssel (sprachunabhängig, Regel 8) - „Ergebnis“ nur Anzeige
+                konflikte.append({"Ordner": ordner, "Datei": d, "Original": os.path.basename(orig), "Art": art,
+                                  "Ergebnis": st})
                 continue
             neu_basis, hatte_zaehler = neuer_basisname(basis)
             datum_basis = nach_datum.get(os.path.normcase(os.path.abspath(os.path.join(ordner, d))))
@@ -333,6 +378,8 @@ def plane(wurzel):
             if hatte_zaehler: grund.append("(n) entfernt")
             if re.search(r"\s", SYNC_KONFLIKT.sub("", os.path.splitext(d)[0]).replace("(", "").replace(")", "")):
                 grund.append("Leerzeichen -> _")
+            if not grund:               # Schritt 204: sonst bleibt nur „__“ -> „_“ bzw. „_“ am Rand (Grund war leer)
+                grund.append("„_“ bereinigt")
             konflikt_mit = (neu_basis + ext) if (neu_basis + ext).lower() in belegt else ""
             ziel = naechster_name(neu_basis, ext, belegt)
             duplikat = ""
@@ -795,12 +842,17 @@ def zeige_uebrig(wurzel, was):
 def erstelle_plan(wurzel):
     zeilen, konflikte = plane(wurzel)
     schreibe(plan_datei(wurzel), zeilen, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
-    schreibe(konflikt_datei(wurzel), konflikte, ["Ordner", "Datei", "Original", "Ergebnis"])
+    schreibe(konflikt_datei(wurzel), konflikte, KONFLIKT_FELDER)
     zusammenfassung(wurzel, zeilen, konflikte)
     if NACH_DATUM_UMBENENNEN:                                                   # Schritt 141
         datum = sum(1 for z in zeilen if z["Grund"].startswith("nach Aufnahmedatum"))
         print(f"Nach Aufnahmedatum umbenannt werden: {Z(datum)} Foto(s) mit reinem Kameranamen")
         zeige_uebrig(wurzel, "nach Datum umbenannt")
+    else:                       # Schritt 204: keine veraltete Liste eines früheren Plans mit Datum stehen lassen
+        try:
+            os.remove(uebrig_datei(wurzel))
+        except FileNotFoundError:
+            pass
     return zeilen
 
 
@@ -830,8 +882,10 @@ def plane_einsortieren(wurzel):
         # Video eines Live-Fotos: kommt mit seinem Foto in denselben Monatsordner (nicht nach „Videos“)
         datum = datum_von(live[d.lower()]) if d.lower() in live else datum_von(d)
         if not datum:
-            LETZTE_UEBRIG.append({"Ordner": wurzel, "Datei": d, "Grund": "kein Aufnahmedatum" if d.lower() not in live
-                                  else "Live-Foto (Foto ohne Aufnahmedatum – bleibt beim Foto)"})
+            if d.lower() not in live:
+                _uebrig(wurzel, d, "kein Aufnahmedatum", "ohne_datum")
+            else:
+                _uebrig(wurzel, d, "Live-Foto (Foto ohne Aufnahmedatum – bleibt beim Foto)", "live")
             continue
         teil = os.path.join(datum[:4], datum[5:7])
         if ext.lower() in VIDEO and d.lower() not in live:

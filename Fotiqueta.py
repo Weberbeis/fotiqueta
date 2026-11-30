@@ -36,7 +36,7 @@ except ImportError:                    # pragma: no cover
     tk = tkfont = ttk = filedialog = messagebox = None
 
 # --- Module der Oberfläche (seit Schritt 149) -------------------------------------------------------------------
-# Die Oberfläche ist auf Module verteilt: gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_gesichter, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_haupt.
+# Die Oberfläche ist auf Module verteilt: gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_nacharbeiten, gui_gesichter, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_haupt.
 # Tests und Hilfsskripte sprechen weiterhin nur diese Datei an (gui.waehle_knopf = Attrappe, gui.App(...), gui.X lesen).
 # Damit das überall ankommt, ist diese Datei eine "Fassade" - genau wie der Kern (Schritt 48):
 #   - Lesen (gui.NAME): Steht NAME nicht hier, wird er im zuständigen Modul gelesen - immer der aktuelle Wert.
@@ -45,7 +45,7 @@ except ImportError:                    # pragma: no cover
 _HIER = os.path.dirname(os.path.abspath(__file__))
 if _HIER not in sys.path:
     sys.path.insert(0, _HIER)
-_MODULNAMEN = ('gui_einstellungen', 'gui_system', 'gui_dialoge', 'gui_texte', 'gui_stil', 'gui_problemfotos', 'gui_gesichter', 'gui_tageditor', 'gui_seite_einstellungen', 'gui_seite_gesichter', 'gui_seite_sicherungen', 'gui_seite_bereinigen', 'gui_tiere', 'gui_haupt')
+_MODULNAMEN = ('gui_einstellungen', 'gui_system', 'gui_dialoge', 'gui_texte', 'gui_stil', 'gui_problemfotos', 'gui_nacharbeiten', 'gui_gesichter', 'gui_tageditor', 'gui_seite_einstellungen', 'gui_seite_gesichter', 'gui_seite_sicherungen', 'gui_seite_bereinigen', 'gui_tiere', 'gui_haupt')
 for _n in _MODULNAMEN:
     sys.modules.pop(_n, None)
 import gui_einstellungen
@@ -54,6 +54,7 @@ import gui_dialoge
 import gui_texte
 import gui_stil
 import gui_problemfotos
+import gui_nacharbeiten
 import gui_gesichter
 import gui_tageditor
 import gui_seite_einstellungen
@@ -62,7 +63,7 @@ import gui_seite_sicherungen
 import gui_seite_bereinigen
 import gui_tiere
 import gui_haupt
-_MODULE = (gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_gesichter, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_tiere, gui_haupt)
+_MODULE = (gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_nacharbeiten, gui_gesichter, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_tiere, gui_haupt)
 
 
 def __getattr__(name):

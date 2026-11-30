@@ -598,13 +598,64 @@ def trenne_eigene_menge(text, stand):
 
 LADE_FEHLER = ""      # Schritt 72: Meldung für die Oberfläche, wenn die Einstellungsdatei nicht lesbar war
 
+# ---------- Schritt 206: neue Vorgaben bei Updates ----------
+# Nutzer 30.11.2026: gespeicherte Werte haben immer Vorrang - eine verbesserte Programm-Vorgabe kam deshalb nie an
+# (Vorsilben: gespeichert „Parroquia“, Vorgabe seit Schritt 199 „Parroquia, Gemeinde, Marktgemeinde, Stadtgemeinde“).
+# Jetzt wird mit den Einstellungen gespeichert, welche Vorgaben dabei galten („_vorgaben“). Beim Laden je Feld:
+#   Wert = frühere Vorgabe (nie selbst geändert)  -> neue Vorgabe still übernehmen (VORGABEN_UEBERNOMMEN)
+#   Wert selbst geändert, Vorgabe inzwischen neu  -> Wert bleibt, einmal nachfragen (NEUE_VORGABEN)
+# Persönliche Felder (Ordner, Modell) bleiben immer. Vorher wird automatisch gesichert (beim Programmstart).
+VORGABEN_PERSOENLICH = {"BILD_ORDNER", "MODELL", "SICHERUNG_ORDNER", "FOTO_BIBLIOTHEK", "EXIFTOOL_ORDNER"}
+# Frühere Vorgaben für Einstellungen, die noch ohne „_vorgaben“ gespeichert wurden (vor Schritt 206). Ergänzen, wenn
+# sich eine Vorgabe ändert, damit auch ältere Einstellungen sie bekommen.
+FRUEHERE_VORGABEN = {
+    "ORTSNAMEN_VORSILBEN_ENTFERNEN": ("Parroquia",),                  # bis Schritt 198
+    "LM_STUDIO_URL": ("http://localhost:1234/v1",),                    # bis Schritt 132
+}
+VORGABEN_UEBERNOMMEN = []   # [(Schlüssel, bisheriger Wert, neue Vorgabe)] - still übernommen
+NEUE_VORGABEN = []          # [(Schlüssel, eigener Wert, neue Vorgabe)] - Nutzer fragen
 
-def lade_einstellungen(pfad=None):
+
+def _vorgabe_gleich(a, b):
+    """Werte vergleichen, ohne dass Leerzeichen um Kommas oder Groß-/Kleinschreibung bei Wahr/Falsch zählen."""
+    norm = lambda w: re.sub(r"\s*,\s*", ", ", str(w).strip()) if not isinstance(w, bool) else w
+    return norm(a) == norm(b)
+
+
+def gespeicherte_vorgaben():
+    """Die Vorgaben, die beim Speichern mitgeschrieben werden."""
+    return {k: v for k, v in STANDARD.items() if k not in NUR_GUI and k not in VORGABEN_PERSOENLICH}
+
+
+def gleiche_vorgaben_ab(werte, gespeichert):
+    """Schritt 206: neue Programm-Vorgaben in geladene Werte übernehmen (siehe oben). Füllt VORGABEN_UEBERNOMMEN und
+    NEUE_VORGABEN; ändert werte direkt."""
+    del VORGABEN_UEBERNOMMEN[:], NEUE_VORGABEN[:]
+    alte = gespeichert.get("_vorgaben") if isinstance(gespeichert.get("_vorgaben"), dict) else {}
+    for k, neu in gespeicherte_vorgaben().items():
+        if k not in gespeichert or k not in werte:
+            continue                                          # nie gespeichert: gilt ohnehin die Vorgabe
+        # mitgespeicherte Vorgabe gilt allein; die Liste früherer Vorgaben nur für Einstellungen von vor Schritt 206
+        # (sonst würde nach „Meine Werte behalten“ bei jedem Start wieder gefragt)
+        frueher = [alte[k]] if k in alte else list(FRUEHERE_VORGABEN.get(k, ()))
+        frueher = [f for f in frueher if not _vorgabe_gleich(f, neu)]
+        if not frueher or _vorgabe_gleich(werte[k], neu):
+            continue                                          # Vorgabe unverändert bzw. Wert schon neu
+        if any(_vorgabe_gleich(werte[k], f) for f in frueher):
+            VORGABEN_UEBERNOMMEN.append((k, werte[k], neu))
+            werte[k] = neu
+        else:
+            NEUE_VORGABEN.append((k, werte[k], neu))
+
+
+def lade_einstellungen(pfad=None, start=False):
     """Gespeicherte Einstellungen (sonst Standardwerte). Schritt 72: Eine beschädigte Datei wird nicht mehr still
     übergangen - sie wird als „…defekt_DATUM.json“ aufbewahrt (sonst überschriebe das nächste Speichern sie) und
-    LADE_FEHLER nennt den Grund; die Oberfläche zeigt ihn beim Start an."""
+    LADE_FEHLER nennt den Grund; die Oberfläche zeigt ihn beim Start an. start=True (Programmstart): vor dem
+    Übernehmen neuer Vorgaben automatisch sichern (Schritt 206)."""
     global LADE_FEHLER
     LADE_FEHLER = ""
+    del VORGABEN_UEBERNOMMEN[:], NEUE_VORGABEN[:]
     werte = dict(STANDARD)
     datei = pfad or einstellungs_datei()
     try:
@@ -667,6 +718,13 @@ def lade_einstellungen(pfad=None):
                     werte["PROMPT_REGELN"] = eigene
                 except OSError:
                     pass                               # Bibliothek nicht schreibbar: Feld bleibt, wie es war
+        vorher = dict(werte)
+        gleiche_vorgaben_ab(werte, gespeichert)        # Schritt 206
+        if VORGABEN_UEBERNOMMEN and start:
+            try:
+                auto_sicherung(vorher, datei)
+            except OSError:
+                pass
     except Exception as e:                             # Umstellung alter Stände: gelesene Werte bleiben gültig
         LADE_FEHLER = (f"Einstellungen geladen, aber die Umstellung von einer älteren Version war nicht ganz möglich "
                        f"({e}). Bitte die Einstellungen kurz prüfen.")
@@ -681,7 +739,8 @@ def speichere_einstellungen(werte, pfad=None):
         # hinterließ sonst eine leere/kaputte Einstellungsdatei
         tmp = f"{pfad}.{os.getpid()}.tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(dict(werte, _synonyme_stand=SYNONYME_STAND), f, ensure_ascii=False, indent=1)
+            json.dump(dict(werte, _synonyme_stand=SYNONYME_STAND, _vorgaben=gespeicherte_vorgaben()), f,
+                      ensure_ascii=False, indent=1)
         for versuch in range(5):                       # OneDrive/Virenscanner sperren kurz
             try:
                 os.replace(tmp, pfad)
@@ -710,7 +769,7 @@ def exportiere_einstellungen(werte, pfad):
     """Schreibt alle Einstellungen (inkl. eigener Synonyme, unerwünschter Tags, KI-Regeln) in eine JSON-Datei.
     Wirft OSError, wenn das Schreiben scheitert."""
     os.makedirs(os.path.dirname(os.path.abspath(pfad)), exist_ok=True)
-    daten = dict(werte, _synonyme_stand=SYNONYME_STAND, _fotiqueta=ft.VERSION,
+    daten = dict(werte, _synonyme_stand=SYNONYME_STAND, _fotiqueta=ft.VERSION, _vorgaben=gespeicherte_vorgaben(),
                  _gesichert=time.strftime("%Y-%m-%d %H:%M:%S"))
     with open(pfad, "w", encoding="utf-8") as f:
         json.dump(daten, f, ensure_ascii=False, indent=1)

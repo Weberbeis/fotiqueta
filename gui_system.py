@@ -267,7 +267,8 @@ def oeffne_hilfe(teil):
     return None
 
 
-WARN_ROT, OK_GRUEN = "#B00020", "#1B6E20"
+# Designregel 9: dieselben Werte wie gui_stil.ROT / gui_stil.GRUEN (gui_system darf gui_stil nicht importieren)
+WARN_ROT, OK_GRUEN = "#c62828", "#166534"
 
 
 HERUNTERFAHREN_SEKUNDEN = 120       # Vorwarnzeit vor dem Herunterfahren nach einem Lauf (Schritt 53)

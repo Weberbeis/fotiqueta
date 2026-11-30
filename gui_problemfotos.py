@@ -97,7 +97,7 @@ class ProblemFenster:
         fett.configure(weight="bold")
         st.configure("Problem.Treeview", rowheight=schrift.metrics("linespace") + 6)
         st.configure("Filter.Toolbutton", padding=(10, 4))
-        st.map("Filter.Toolbutton", foreground=[("selected", gui_dialoge.REITER_FARBE), ("disabled", "#999999")],
+        st.map("Filter.Toolbutton", foreground=[("selected", gui_dialoge.REITER_FARBE), ("disabled", gui_stil.HELLGRAU)],
                font=[("selected", fett)])
         # Schritt 154: Design des Programms - Kopf mit Logo + „Problemfotos“, Inhalt als weiße Karte auf hellem Grund
         gui_stil.karten_stil(w)
@@ -112,7 +112,7 @@ class ProblemFenster:
         kopf.columnconfigure(0, weight=1)
         self.info = ttk.Label(kopf, font=fett, foreground=gui_dialoge.REITER_FARBE)
         self.info.grid(row=0, column=0, sticky="w")
-        self.quelle = ttk.Label(kopf, foreground="#555555")
+        self.quelle = ttk.Label(kopf, foreground=gui_stil.GRAU)
         self.quelle.grid(row=1, column=0, sticky="w")
         self.wieder_einblenden = tk.BooleanVar(value=False)
         k = ttk.Checkbutton(kopf, text="Abgehakte Fotos wieder einblenden", variable=self.wieder_einblenden,
@@ -145,7 +145,7 @@ class ProblemFenster:
         baum.column("schaerfe", width=schrift.measure("Schärfe") + 30, anchor="e", stretch=False)
         baum.column("lauf", width=schrift.measure("30.12.2026 20:00") + 40, stretch=False)
         baum.tag_configure("gruppe", font=fett, foreground=gui_stil.AKZENT_DUNKEL)
-        baum.tag_configure("abgehakt", foreground="#999999")
+        baum.tag_configure("abgehakt", foreground=gui_stil.HELLGRAU)
         rollen = ttk.Scrollbar(links, orient="vertical", command=baum.yview, style="Duenn.Vertical.TScrollbar")
         baum.configure(yscrollcommand=gui_stil.rollbalken_bei_bedarf(rollen))     # nur, wenn nötig
         baum.grid(row=0, column=0, sticky="nsew")
@@ -159,7 +159,7 @@ class ProblemFenster:
         self.details = tk.Text(rechts, height=8, wrap="word", font=("Segoe UI", 9), relief="flat",
                                bg=gui_stil.KARTE, fg=gui_stil.TEXT, highlightthickness=0)
         self.details.tag_configure("titel", font=("Segoe UI", 9, "bold"))
-        self.details.tag_configure("grund", foreground="#a15c00")
+        self.details.tag_configure("grund", foreground=gui_stil.WARN)
         self.details.grid(row=1, column=0, sticky="nsew")
         teiler.add(rechts, weight=2)
 
@@ -183,7 +183,7 @@ class ProblemFenster:
             self.knoepfe[text] = b
         ttk.Button(knoepfe, text="Schließen", command=self.schliessen).pack(side="right")
         ttk.Button(knoepfe, text="Neu einlesen", command=self.neu_laden).pack(side="right", padx=(0, 8))
-        self.hinweis = ttk.Label(haupt, foreground="#555555",
+        self.hinweis = ttk.Label(haupt, foreground=gui_stil.GRAU,
                                  text="Doppelklick öffnet das Foto · Leertaste: geprüft · Entf: Papierkorb · "
                                       "Strg/Umschalt: mehrere markieren")
         self.hinweis.grid(row=4, column=0, sticky="w", pady=(6, 0))
@@ -238,16 +238,17 @@ class ProblemFenster:
             self.filter_knoepfe[g].configure(text=f"{kurz} ({z(n)})", state="normal" if n else "disabled")
             if not n and self.filter.get() == g:
                 self.filter.set("alle")
-        self.info.configure(text=f"{z(offen)} Foto(s) zum Ansehen" + (f", {z(abgehakt)} abgehakt" if abgehakt else ""))
+        self.info.configure(text=f"{z(offen)} {'Foto' if offen == 1 else 'Fotos'} zum Ansehen"     # Einzahl/Mehrzahl
+                                 + (f", {z(abgehakt)} abgehakt" if abgehakt else ""))
         if self.fehler:
             self.quelle.configure(text=f"{ft.PROBLEMFOTOS_DATEI} ist nicht lesbar ({self.fehler}).",
                                   foreground=gui_system.WARN_ROT)
         elif self.liste:
             letzter = max(e["zeit"] for e in self.liste)
             self.quelle.configure(text=f"Gemerkte Befunde aller Läufe in diesem Ordner, je Foto der neueste – "
-                                       f"letzter Befund {self._zeit(letzter)}", foreground="#555555")
+                                       f"letzter Befund {self._zeit(letzter)}", foreground=gui_stil.GRAU)
         else:
-            self.quelle.configure(text="Keine Problemfotos in diesem Ordner.", foreground="#555555")
+            self.quelle.configure(text="Keine Problemfotos in diesem Ordner.", foreground=gui_stil.GRAU)
         auswahl = []
         for g, titel, _ in ft.GRUPPEN:
             if self.filter.get() not in ("alle", g):

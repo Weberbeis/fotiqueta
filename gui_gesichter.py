@@ -51,7 +51,9 @@ class GesichterFenster:
     Nach jeder Entscheidung werden die Vorschläge neu berechnet; die offene Gruppe bleibt stehen („neu“-Markierung)."""
     VH = 290
     GROESSEN = (("Klein", 80), ("Mittel", 120), ("Groß", 160))
-    BLAU, AKTIV, GRUEN, ORANGE, GRAU = "#1f4e9a", "#1e88e5", "#2e7d32", "#b26a00", "#777777"
+    # Designregel 9 (Nutzer 30.11.2026): Farbsinn aus gui_stil (vorher eigene Grün-/Orange-/Grautöne)
+    BLAU, AKTIV, GRUEN, ORANGE, GRAU = (gui_stil.AKZENT_DUNKEL, "#1e88e5", gui_stil.GRUEN, gui_stil.WARN,
+                                        gui_stil.GRAU)
     # Schritt 188: alles, was das Tier-Fenster (gui_tiere.TiereFenster) anders macht, steht hier an EINER Stelle
     SEITE = "gesichter"
     T = {
@@ -169,8 +171,8 @@ class GesichterFenster:
         self.baum.pack(fill="both", expand=True, pady=(4, 0))
         self.baum.bind("<<TreeviewSelect>>", self.baum_gewaehlt)
         self.baum.tag_configure("kopf", foreground=self.BLAU, font=("Segoe UI", 9, "bold"))
-        self.baum.tag_configure("grau", foreground="#888")
-        self.baum.tag_configure("pruefen", foreground="#c62828")
+        self.baum.tag_configure("grau", foreground=gui_stil.HELLGRAU)
+        self.baum.tag_configure("pruefen", foreground=gui_stil.ROT)
 
         k = ttk.Frame(mitte); k.pack(fill="x")
         self.l_pbild = ttk.Label(k); self.l_pbild.pack(side="left", padx=(0, 6))
@@ -181,11 +183,11 @@ class GesichterFenster:
         self.b_pbild = ttk.Button(k2, text=f"Als {self.T['bild']}", command=self.bild_vom_aktiven)
         self.b_pbild.pack(side="left")
         self.t_pbild = gui_dialoge.Hinweis(self.b_pbild, f"Das aktive {self.T['einer']} wird das {self.T['bild']}.")
-        self.l_info = ttk.Label(k2, text="", foreground="#666"); self.l_info.pack(side="left", padx=8)
+        self.l_info = ttk.Label(k2, text="", foreground=gui_stil.GRAU); self.l_info.pack(side="left", padx=8)
         for text, wert in reversed(self.GROESSEN):
             ttk.Radiobutton(k2, text=text, value=wert, variable=self.kgr,
                             command=lambda: (self.zeichne_kacheln(), self.cv.focus_set())).pack(side="right")
-        ttk.Label(k2, text="Bildgröße:", foreground="#666").pack(side="right", padx=(10, 2))
+        ttk.Label(k2, text="Bildgröße:", foreground=gui_stil.GRAU).pack(side="right", padx=(10, 2))
         k3 = ttk.Frame(mitte); k3.pack(fill="x", pady=(4, 0))
         self.b_alle_ign = ttk.Button(k3, text="Alle übrigen Unbekannten ignorieren …",
                                      command=self.alle_unbekannten_ignorieren)
@@ -202,7 +204,7 @@ class GesichterFenster:
         self.cv.bind("<ButtonRelease-1>", self.maus_hoch)
         self.cv.bind("<Double-Button-1>", lambda e: self.grossansicht())
         self.cv.bind("<Button-3>", self.rechtsklick)
-        self.l_hinweis = ttk.Label(mitte, foreground="#666", text="")
+        self.l_hinweis = ttk.Label(mitte, foreground=gui_stil.GRAU, text="")
         self.l_hinweis.pack(anchor="w", pady=(4, 0))
 
         unten = ttk.Frame(rechts); unten.pack(side="bottom", fill="x")
@@ -217,7 +219,7 @@ class GesichterFenster:
         self.vorschau.pack()
         self.vorschau.bind("<Button-1>", lambda e: self.grossansicht())
         gui_dialoge.Hinweis(self.vorschau, self.T["vorschau_tip"])
-        self.l_foto = ttk.Label(rechts, text="", foreground="#555", wraplength=440, justify="left")
+        self.l_foto = ttk.Label(rechts, text="", foreground=gui_stil.GRAU, wraplength=440, justify="left")
         self.l_foto.pack(anchor="w", pady=(4, 2))
         self.l_vorschlag = ttk.Label(rechts, text="", wraplength=440, justify="left")
         self.l_vorschlag.pack(anchor="w", pady=(0, 6))
@@ -237,7 +239,7 @@ class GesichterFenster:
             b.pack(fill="x", pady=2, ipady=4 if schl == "ok" else 0)
             self.knoepfe[schl] = (b, text, taste, gui_dialoge.Hinweis(b, tip))
         ttk.Label(rechts, text="Rahmen aufziehen oder Strg/Umschalt+Klick markiert mehrere. Esc schließt.",
-                  foreground="#777", wraplength=440).pack(anchor="w", pady=(6, 0))
+                  foreground=gui_stil.GRAU, wraplength=440).pack(anchor="w", pady=(6, 0))
         tk.Label(top, text=self.T["datenschutz"],
                  font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.BG, padx=S.px(12), pady=S.px(4)).pack(anchor="w")
         self.tasten_binden(top)
@@ -804,7 +806,7 @@ class GesichterFenster:
             ttk.Button(z, text="Zuweisen", command=lambda: zuweisen(name)).pack(side="right")
             nl = ttk.Label(z, text=name, font=("Segoe UI", 11)); nl.pack(side="left", padx=10)
             if rechts:
-                ttk.Label(z, text=rechts, foreground="#888").pack(side="left")
+                ttk.Label(z, text=rechts, foreground=gui_stil.GRAU).pack(side="left")
             for w in (bl, nl):
                 w.bind("<Double-Button-1>", lambda e: zuweisen(name))
 
@@ -814,7 +816,7 @@ class GesichterFenster:
         for n, s in aehnlich:
             zeile(oben, n, f"Ähnlichkeit {s:.2f}".replace(".", ","))
         if not aehnlich:                                        # Schritt 87: leere Fläche erklären
-            ttk.Label(oben, text=self.T["keine_bekannten"], foreground="#666", wraplength=int(540 * f)).pack(anchor="w")
+            ttk.Label(oben, text=self.T["keine_bekannten"], foreground=gui_stil.GRAU, wraplength=int(540 * f)).pack(anchor="w")
         ttk.Separator(dlg).pack(fill="x", pady=4)
         such = ttk.Frame(dlg, padding=(10, 0)); such.pack(fill="x")
         ttk.Label(such, text=self.T["suchen"], style="Titel.TLabel").pack(anchor="w")

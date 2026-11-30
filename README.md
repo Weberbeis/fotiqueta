@@ -43,14 +43,15 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 - **Problemfotos:** fast schwarze, weiße oder völlig unscharfe Aufnahmen ohne KI überspringen, möglicherweise
   unscharfe melden – im Fenster „Problemfotos“ mit Vorschau, Neu taggen, Abhaken und Papierkorb.
 - **Ordner bereinigen:** „(1)“ und Leerzeichen aus Dateinamen entfernen, Kameranamen nach Aufnahmedatum benennen,
-  Ordnerstruktur `JJJJ\MM` bauen – alles mit Plan und Rückgängig.
+  Ordnerstruktur `JJJJ\MM` bauen – alles mit Plan und Rückgängig. Was übrig bleibt (Sync-Konfliktkopien,
+  Serienbilder …), erledigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung.
 - **Umzug auf einen neuen Rechner** mit einer einzigen Export-Datei.
 - **Hilfe im Programm:** „Hilfe zu dieser Seite“ und F1 öffnen den passenden Teil der Anleitung; „Nach Updates
   suchen“ (nur auf Klick).
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Fotiqueta_V26.11.29_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Fotiqueta_V26.11.30_Windows.zip` herunterladen und entpacken.
    `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
    *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
@@ -67,7 +68,7 @@ Erste Schritte: **[Schnelleinstieg](Anleitung/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/02_Schnelleinstieg.pdf)) ·
 Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/00_Uebersicht.md)**
 ([PDF](Anleitung/00_Uebersicht.pdf)) ·
-**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.11.29.txt)**
+**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.11.30.txt)**
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
 > signiert ist: *Weitere Informationen → Trotzdem ausführen*.
@@ -116,7 +117,7 @@ python tests\alle_tests.py
 | ![Problemfotos](docs/bilder/fenster_problemfotos.png) | ![KI & Kontext](docs/bilder/seite_ki_kontext.png) |
 | ![Schlagwörter](docs/bilder/seite_schlagwoerter.png) | ![Metadaten](docs/bilder/seite_metadaten.png) |
 | ![Ordner bereinigen](docs/bilder/seite_ordner_bereinigen.png) | ![Sicherungen](docs/bilder/seite_sicherungen.png) |
-| ![Technik & System](docs/bilder/seite_technik.png) | |
+| ![Nacharbeiten](docs/bilder/fenster_nacharbeiten.png) | ![Technik & System](docs/bilder/seite_technik.png) |
 
 ## Lizenz und Quellen
 
