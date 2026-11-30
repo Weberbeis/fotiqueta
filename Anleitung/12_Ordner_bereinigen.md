@@ -1,6 +1,6 @@
 # Fotiqueta – Ordner bereinigen
 
-*Teil 12 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 12 der Anleitung · Stand: Version V26.11.30 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Ordner bereinigen“
 
@@ -27,7 +27,7 @@ andere Dateien (PDF, Dokumente …) und die Dateiendung bleiben unverändert** �
 | Doppelte „_“ werden zu einem, „_“ am Anfang und Ende entfallen | `IMG__0815.jpg` → `IMG_0815.jpg` |
 | Ziffern, Datum und Uhrzeit bleiben | `IMG_20200218_170855 1.jpg` → `IMG_20200218_170855_1.jpg` |
 | Gibt es den Namen schon, wird hochgezählt – **nie überschrieben** | `Foto (1).jpg` → `Foto_1.jpg`, ist der belegt → `Foto_2.jpg` |
-| Sync-Konfliktkopien `(# … #)` werden nicht umbenannt, nur aufgelistet | mit Vergleich: identisch = löschbar, abweichend = von Hand prüfen, Original fehlt |
+| Sync-Konfliktkopien werden nicht umbenannt, nur aufgelistet – zum Klären im Fenster „Nacharbeiten“ (Schritt 2) | `Foto (# Name clash … #).jpg`, `Foto (conflicted copy 2026-01-13 …).jpg`, `Foto.sync-conflict-…jpg` |
 
 **Sonderzeichen:** Außer Leerzeichen und den Zählern bleibt alles, wie es ist – Umlaute, ß, Akzente, `&`, `,`,
 `'`, `+`, `-`, `.`, `!` und Klammern mit Text. Beispiel: `Grüße aus Wörthersee.jpg` → `Grüße_aus_Wörthersee.jpg`.
@@ -54,9 +54,66 @@ bereinigen. Umbenennungen, deren Ziel gerade erst frei wird (z. B. `IMG_0001 (1)
 ### Schritt 2 – Übrig gebliebene ansehen
 
 Nach „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3) zeigt Schritt 2, was **nicht**
-automatisch umbenannt oder einsortiert wird und warum: **Serienbilder**, **Live-Fotos**, **Fotos ohne
-Aufnahmedatum** (auch ein unmögliches Datum wie Monat oder Tag „00“ von Kameras mit falscher Uhr), Kopien, deren
-Original bleibt. **Liste öffnen** öffnet sie als CSV – zum Nachbearbeiten von Hand.
+automatisch umbenannt oder einsortiert wird: **Sync-Konfliktkopien**, **Serienbilder**, **Live-Fotos**, **Fotos ohne
+Aufnahmedatum** (auch ein unmögliches Datum wie Monat oder Tag „00“ von Kameras mit falscher Uhr) und Kopien, deren
+Original bleibt. Das orange Schild nennt, wie viele es je Art sind – gezählt werden nur Dateien, die es noch gibt und
+die Sie nicht abgehakt haben; ist alles erledigt, wird es grün.
+
+**Nacharbeiten …** (oder ein Klick auf das Schild) öffnet das gleichnamige Fenster – damit erledigen Sie alles mit
+einem Klick, ohne Liste und Explorer. **Liste öffnen** zeigt die übrig gebliebenen Fotos weiterhin als CSV.
+
+### Fenster „Nacharbeiten“
+
+Links stehen die Dateien nach **Art** und **Ordner** gruppiert, oben lassen sie sich nach Art filtern. Konfliktkopien
+erscheinen kurz als „Originalname · Namenskonflikt am 13.01.2026“. Ein Klick auf eine Datei zeigt rechts die
+**Vorschau** – bei Konfliktkopien Kopie und Original nebeneinander – und darunter den **Befund**:
+
+- **Warum steht das hier?** – in Klartext, z. B. dass beim Synchronisieren ein Foto gleichen Namens dazukam und das
+  Sync-Programm die zweite Fassung mit dem Zusatz daneben gelegt hat. Der Zusatz steht orange unter dem Bild.
+- **Ergebnis des Vergleichs** mit einer **Empfehlung** (blau hinterlegt):
+
+| Befund | Bedeutung | Empfehlung |
+|---|---|---|
+| identisch | Byte für Byte gleich | Kopie löschen |
+| inhaltlich gleich | Bild, Tags und alle Angaben gleich – verschieden sind nur interne Kennungen, die Sync-Programme und Apps beim Speichern neu setzen | Kopie löschen |
+| Bild gleich, Tags oder Angaben verschieden | dasselbe Foto, aber andere Tags oder Beschreibung | die Fassung mit den richtigen Tags behalten |
+| Bild verschieden | andere Bildgröße oder andere Bildpunkte (bearbeitet?) | beide groß ansehen (Doppelklick), im Zweifel beide behalten |
+
+- **Prüfliste:** Bildinhalt, Bildgröße, Dateigröße, Aufnahmedatum, Tags, Beschreibung, Ort, Personen und Bewertung,
+  je mit ✓ gleich, ✗ verschieden oder „in beiden nicht vorhanden“. Bei Unterschieden stehen die Werte darunter – bei
+  Tags, welche **nur in der Kopie** und welche **nur im Original** stehen.
+
+Knöpfe bei einer Konfliktkopie:
+
+| Knopf | Was passiert |
+|---|---|
+| **Kopie löschen** | die Konfliktkopie kommt in den Windows-Papierkorb, das Original bleibt |
+| **Kopie statt Original behalten** | das Original kommt in den Papierkorb, die Kopie bekommt seinen Namen |
+| **Beide behalten** | die Kopie bekommt einen eigenen Namen (`IMG_…_1.jpg`) |
+
+Erkannt werden die Konfliktkopien der gängigen Sync-Programme: Zusatz `(# Name clash … #)` und `(# Edit conflict … #)`,
+**Nextcloud** `(conflicted copy …)`, **Dropbox** `(… conflicted copy …)` bzw. `(Konfliktkopie …)` und **Syncthing**
+`.sync-conflict-…`. Die Kopien von OneDrive (Name des Computers angehängt, z. B. `Foto-PC.jpg`) sind nicht sicher von
+normalen Namen zu unterscheiden und werden deshalb nicht erkannt.
+
+### Serienbilder und übrige Fotos
+
+Bei **Serienbildern** stehen die Fotos derselben Sekunde nebeneinander. Fotiqueta vergleicht sie: Sind sie inhaltlich
+gleich, steht dort „Doppelt“ – dann eines in den Papierkorb. Sonst schlägt **Trotzdem nach Datum umbenennen** die
+neuen Namen vor (`IMG_20250614_152016.JPG`, `IMG_20250614_152016_1.JPG`; Reihenfolge nach Sekundenbruchteil, sonst
+nach Dateiname). Fotos **ohne Aufnahmedatum** lassen sich mit **Umbenennen …** von Hand umbenennen. **Live-Fotos**
+bleiben bewusst, wie sie sind – meist genügt Abhaken.
+
+Für alle Arten gibt es **Öffnen** (auch Doppelklick auf ein Bild), **Im Explorer zeigen**, **In den Papierkorb**
+(Taste Entf) und **Als geprüft abhaken** (Leertaste) – abgehakte Dateien verschwinden aus der Liste und aus der Zahl
+auf der Seite; „Abgehakte wieder einblenden“ zeigt sie grau. Ein Klick auf einen **Ordner** zeigt eine Übersicht mit
+„Ordner im Explorer öffnen“.
+
+**Rückgängig:** Gelöschtes holen Sie aus dem **Windows-Papierkorb** zurück. Umbenennungen nimmt **Letzte Umbenennung
+rückgängig** (unten auf der Seite) zurück – jede Aktion einzeln, die neueste zuerst; KI-Protokoll und Problemfotos
+werden dabei wie beim Umbenennen umgestellt. Bei „Kopie statt Original behalten“ sind es zwei Schritte: Umbenennung
+zurücknehmen und das Original aus dem Papierkorb wiederherstellen. Während ein Vorgang läuft, ändert das Fenster
+nichts.
 
 ### Schritt 3 – Ordnerstruktur bauen
 
@@ -81,8 +138,9 @@ Videos; leer gewordene Ordner werden entfernt. Ist ein alter Name inzwischen von
 das Foto beim neuen Namen – samt seinem Eintrag im KI-Protokoll, damit die Tags nie einer fremden Datei zugeordnet
 werden. Nach dem Freimachen des Namens einfach erneut drücken.
 
-**Protokollordner öffnen** zeigt im Explorer den Ordner dieses Bilderordners mit Plan, `Konfliktkopien.csv` und allen
-Rückgängig-Protokollen, auch älterer Umbenennungen; er liegt unter
+**Protokollordner öffnen** zeigt im Explorer den Ordner dieses Bilderordners mit Plan, `Konfliktkopien.csv`,
+`Nicht_umbenannt.csv`, der Liste der abgehakten Dateien und allen Rückgängig-Protokollen, auch älterer Umbenennungen
+und der Aktionen im Fenster „Nacharbeiten“; er liegt unter
 `%APPDATA%\Fotiqueta\Dateinamen_Protokolle\<Ordnername>_<Kennung>`.
 
 **Alte Berichte aufräumen …:** Nach mehreren Läufen oder Modellvergleichen sammeln sich viele CSV-Berichte im

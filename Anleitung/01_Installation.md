@@ -1,6 +1,6 @@
 # Fotiqueta – Installation
 
-*Teil 01 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 01 der Anleitung · Stand: Version V26.11.30 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Was wird benötigt?
 
@@ -91,6 +91,27 @@ Denk-Variante über 6.000 Tokens für ein Foto, ohne zu antworten). Ältere Bild
 sind aber ungeeignet: Im Test verloren sie sich bei 4 von 14 Fotos in endlosen Wortlisten, schrieben englische Wörter
 und erfanden Gegenstände. LM Studio und Ollama nicht gleichzeitig mit geladenen
 Modellen laufen lassen – beide teilen sich den Grafikspeicher.
+
+## Auf eine neue Version wechseln
+
+Die neue Version wie oben entpacken und `Fotiqueta.exe` starten. Ihre Einstellungen, Bibliotheken, Gesichter- und
+Tier-Daten liegen in `%APPDATA%\Fotiqueta` und gelten weiter; was zu den Fotos gehört (KI-Protokoll, Berichte, feste
+Tags & Ort), liegt ohnehin in den Fotoordnern.
+
+**Neue Vorgaben:** Manchmal bringt eine neue Version eine bessere **Vorgabe** für eine Einstellung mit – zum Beispiel
+nennt „Vorsilben entfernen“ jetzt „Parroquia, Gemeinde, Marktgemeinde, Stadtgemeinde“ statt nur „Parroquia“. Beim
+ersten Start der neuen Version gleicht Fotiqueta das ab und meldet es im Fenster **„NEUE VORGABEN“**:
+
+| Ihre Einstellung | Was passiert |
+|---|---|
+| nie selbst geändert (steht noch auf der alten Vorgabe) | Die neue Vorgabe gilt sofort. Die Meldung nennt alt → neu. |
+| selbst geändert | Ihr Wert bleibt. Die Meldung fragt einmal: **Neue Vorgaben übernehmen** oder **Meine Werte behalten**. |
+| Bilderordner, KI-Modell, Sicherungsordner, Foto-Bibliothek, ExifTool-Ordner | bleiben immer, wie sie sind. |
+
+Vorher sichert Fotiqueta Ihre bisherigen Einstellungen automatisch; zurückholen lassen sie sich unter **Technik &
+System › Programm › Einstellungen laden …** (die Sicherung liegt unter „Automatische Sicherungen öffnen“). Gefragt
+wird je Vorgabe nur einmal. Bei den Bibliotheken (Synonyme, unerwünschte Tags, KI-Regeln …) kommen neue Einträge
+ebenso dazu, ohne Ihre Änderungen anzutasten ([Schlagwörter und Bibliotheken](09_Schlagwoerter.md)).
 
 ## Auf einen neuen Rechner umziehen
 
