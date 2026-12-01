@@ -1,0 +1,168 @@
+{
+  "_info": "Gemeinsame Texte der Oberfläche (gui_texte): Start-Rückfrage, Zusammenfassung am Laufende, Ergebniszeilen, Rückfragen vor der Gesichter-/Tiersuche, Hinweise beim Umbenennen. Platzhalter {wort}/{vorgang}/{verb} kommen aus „vorgaenge“ derselben Sprache.",
+  "ergebnis_zeile": "Ergebnis: {text}",
+  "lern": {
+    "sammlung": "Lernsammlung {gesichter} von {personen}",
+    "gesichter": {
+      "eins": "1 Gesicht",
+      "mehr": "{anzahl} Gesichter"
+    },
+    "personen": {
+      "eins": "1 Person",
+      "mehr": "{anzahl} Personen"
+    },
+    "gestoppt_einlesen": " (gestoppt beim Einlesen der vorhandenen Namen – nichts geändert).",
+    "teilweise": " ({gelesen} von {zu_lernen} Fotos gelesen – gestoppt, beim nächsten Mal geht es weiter).",
+    "keine": " (keine neuen oder geänderten Fotos).",
+    "neu": {
+      "eins": " (1 Foto neu gelesen).",
+      "mehr": " ({anzahl} Fotos neu gelesen)."
+    }
+  },
+  "ordner_angaben": {
+    "tags": "feste Tags {tags}",
+    "ort": "Ort {ort}",
+    "einer": "\nFeste Tags & Ort je Ordner: {teile}",
+    "mehrere": "\nFeste Tags & Ort je Ordner: {anzahl} Ordner mit festen Tags/Ort (Knopf „Feste Tags & Ort …“)"
+  },
+  "feste_tags_hinweis": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Wels“, „Hochzeit Anna“) und den Aufnahmeort für Fotos ohne GPS (Ort, Bundesland, Land). Beides gilt bei jedem späteren Lauf und geht auch als Hinweis an die KI – sie erkennt dann z. B. den Wels statt „Karpfen“. Es wird KEIN anderer Ordner gewählt: Gemeint ist der Bilderordner oben oder einer seiner Unterordner. Gespeichert als kleine Datei „_Fotiqueta_Ordner.json“ im jeweiligen Ordner.",
+  "alle_tags_start": "\n\nACHTUNG – ALLE vorhandenen Tags werden ersetzt: auch Ihre eigenen und die aus digiKam/Lightroom. Es bleiben nur Personen und Ortstags. Danach in digiKam „Metadaten aus Dateien neu einlesen“.",
+  "suche_frage": {
+    "fotos": {
+      "eins": "1 Foto",
+      "mehr": "{anzahl} Fotos"
+    },
+    "gesichter": {
+      "eins": "{offen} von {fotos} im Bilderordner ist noch nicht nach Gesichtern durchsucht (Dauer: {dauer}).",
+      "mehr": "{offen} von {fotos} im Bilderordner sind noch nicht nach Gesichtern durchsucht (Dauer: {dauer})."
+    },
+    "tiere": {
+      "eins": "{offen} von {fotos} im Bilderordner ist noch nicht nach Tieren durchsucht (Dauer: {dauer}).",
+      "mehr": "{offen} von {fotos} im Bilderordner sind noch nicht nach Tieren durchsucht (Dauer: {dauer})."
+    },
+    "kurz": "unter 1 min",
+    "dauer": "ca. {zeit}",
+    "antworten": "Ja = jetzt suchen und das Fenster danach öffnen\nNein = sofort öffnen (diese Fotos fehlen dann im Fenster)\nAbbrechen = nichts tun"
+  },
+  "gesichter_start": {
+    "aus": "Gesichter: werden nicht mitgesucht",
+    "nicht_verfuegbar": "Gesichter: werden nicht gesucht – Gesichtserkennung nicht verfügbar ({grund})",
+    "an": "Gesichter: werden nach dem Taggen mitgesucht (Namen kommen erst in die Fotos, wenn Sie sie im Fenster „Gesichter“ bestätigen und schreiben)"
+  },
+  "tiere_start": {
+    "aus": "Tiere: werden nicht mitgesucht",
+    "nicht_verfuegbar": "Tiere: werden nicht gesucht – Tiererkennung nicht verfügbar ({grund})",
+    "an": "Tiere: werden nach dem Taggen mitgesucht (Namen kommen erst in die Fotos, wenn Sie sie unter „Haustiere“ bestätigen und schreiben)"
+  },
+  "sicherung_start": {
+    "aus": "ACHTUNG – SICHERUNG IST AUS!\nDie Fotos werden direkt verändert. Ein Wiederherstellen ist danach NICHT möglich – weder einzelne Fotos noch der ganze Lauf.\nZum Einschalten: „Sicherungen“ → „Originale vor dem Ändern sichern“.",
+    "neben": "SICHERUNG IST AN (als Kopie neben jedem Foto)\nGesichert wird als „*_original“ neben jedem Foto. Einzelne Fotos lassen sich unter „Sicherungen“ (Ansicht „Einzelne Fotos“) zurücksetzen; ein ganzer Lauf lässt sich so nicht zurücknehmen. Empfehlung: einen Sicherungsordner angeben.",
+    "an": "SICHERUNG IST AN\nDer Stand jedes Fotos vor der Änderung wird gesichert in:\n{pfad}\nDer ganze Lauf lässt sich danach unter „Sicherungen“ rückgängig machen (Fotos und KI-Protokoll)."
+  },
+  "zusammenfassung": {
+    "kopf": "Lauf beendet{nach}{gestoppt}.",
+    "nach": " nach {dauer}",
+    "gestoppt": " (gestoppt)",
+    "ergebnis": "Ergebnis: {text}",
+    "keine": "keine Fotos bearbeitet",
+    "ansehen_normal": {
+      "eins": "Bitte ansehen: 1 Foto – mit Vorschau unter „Problemfotos ansehen“, die Liste mit Grund steht auch am Ende der Ausgabe.",
+      "mehr": "Bitte ansehen: {anzahl} Fotos – mit Vorschau unter „Problemfotos ansehen“, die Liste mit Grund steht auch am Ende der Ausgabe."
+    },
+    "ansehen": {
+      "eins": "Bitte ansehen: 1 Foto – die Liste mit Grund steht am Ende der Ausgabe.",
+      "mehr": "Bitte ansehen: {anzahl} Fotos – die Liste mit Grund steht am Ende der Ausgabe."
+    },
+    "analyse": "Nur analysiert – es wurden keine Fotos verändert.",
+    "vergleich": "Vergleichsmodus – es wurden keine Fotos verändert. Ergebnisse: „Bericht öffnen“ und „Vergleich öffnen“.",
+    "nichts": "Es wurde kein Foto verändert.",
+    "gesichert": {
+      "eins": "Sicherung: 1 Foto gesichert. Der Lauf lässt sich unter „Sicherungen“ rückgängig machen.",
+      "mehr": "Sicherung: {anzahl} Fotos gesichert. Der Lauf lässt sich unter „Sicherungen“ rückgängig machen."
+    },
+    "sicherung_aus": {
+      "eins": "Sicherung war AUS – die Änderungen an 1 Foto lassen sich NICHT rückgängig machen.",
+      "mehr": "Sicherung war AUS – die Änderungen an {anzahl} Fotos lassen sich NICHT rückgängig machen."
+    },
+    "neben": "Sicherung: als „*_original“ neben den Fotos – einzelne Fotos lassen sich unter „Sicherungen“ (Ansicht „Einzelne Fotos“) zurücksetzen.",
+    "csv": "CSV-Bericht: {datei}"
+  },
+  "laeufe": {
+    "eins": "1 Lauf",
+    "mehr": "{anzahl} Läufe"
+  },
+  "laeufe_dativ": {
+    "eins": "1 Lauf",
+    "mehr": "{anzahl} Läufen"
+  },
+  "fotos": {
+    "eins": "1 Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "fotos_sicherungen": "{fotos} ({sicherungen} Sicherungen)",
+  "schreib": {
+    "ergebnis": {
+      "eins": "Ergebnis: {was} in 1 Foto geschrieben",
+      "mehr": "Ergebnis: {was} in {anzahl} Fotos geschrieben"
+    },
+    "ohne_fehler": " – ohne Fehler.",
+    "fehler": ", Fehler: {fehler}"
+  },
+  "plan": {
+    "dateien": {
+      "eins": "1 Datei wird umbenannt",
+      "mehr": "{anzahl} Dateien werden umbenannt"
+    },
+    "videos": {
+      "eins": "1 Video wird in den Ordner „{ordner}“ VERSCHOBEN (Unterordner-Struktur bleibt)",
+      "mehr": "{anzahl} Videos werden in den Ordner „{ordner}“ VERSCHOBEN (Unterordner-Struktur bleibt)"
+    }
+  },
+  "umbenennen": {
+    "tiere": {
+      "eins": "\n\nACHTUNG – Tiere: 1 dieser Fotos wurde schon nach Tieren durchsucht und wird danach neu durchsucht.",
+      "mehr": "\n\nACHTUNG – Tiere: {anzahl} dieser Fotos wurden schon nach Tieren durchsucht und werden danach neu durchsucht."
+    },
+    "tiere_entsch": {
+      "eins": " Bei 1 Foto gehen Entscheidungen verloren, die noch nicht in die Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Tier, Später) – vorher unter „Haustiere“ › „Tiere zuordnen“ „In Fotos schreiben“.",
+      "mehr": " Bei {anzahl} Fotos gehen Entscheidungen verloren, die noch nicht in die Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Tier, Später) – vorher unter „Haustiere“ › „Tiere zuordnen“ „In Fotos schreiben“."
+    },
+    "tiere_ende": " Schon geschriebene Tiernamen bleiben erhalten.",
+    "gesichter": {
+      "eins": "\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: 1 dieser Fotos wurde schon nach Gesichtern durchsucht. Nach dem Umbenennen gilt es als neues Foto und wird neu durchsucht.",
+      "mehr": "\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: {anzahl} dieser Fotos wurden schon nach Gesichtern durchsucht. Nach dem Umbenennen gelten sie als neue Fotos und werden neu durchsucht."
+    },
+    "gesichter_entsch": {
+      "eins": " Bei 1 Foto gehen Entscheidungen verloren, die noch nicht in die Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Gesicht, Später) – vorher im Fenster „Gesichter“ „In Fotos schreiben“.",
+      "mehr": " Bei {anzahl} Fotos gehen Entscheidungen verloren, die noch nicht in die Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Gesicht, Später) – vorher im Fenster „Gesichter“ „In Fotos schreiben“."
+    },
+    "gesichter_ende": " Schon geschriebene Namen bleiben erhalten."
+  },
+  "vorgaenge": {
+    "umbenennen": {
+      "wort": "Umbenannt",
+      "vorgang": "Umbenennen",
+      "verb": "umbenannt"
+    },
+    "wiederherstellen": {
+      "wort": "Wiederhergestellt",
+      "vorgang": "Wiederherstellen",
+      "verb": "wiederhergestellt"
+    },
+    "loeschen": {
+      "wort": "Gelöscht",
+      "vorgang": "Löschen",
+      "verb": "gelöscht"
+    }
+  },
+  "vorgang": {
+    "wort_teil": "{wort}: {anzahl}",
+    "fehler_teil": "Fehler: {fehler}",
+    "trenner": " | ",
+    "ohne_fehler": "{vorgang} ohne Fehler abgeschlossen.",
+    "mit_fehler": {
+      "eins": "{vorgang} abgeschlossen - 1 Datei konnte nicht {verb} werden (Gründe stehen oben).",
+      "mehr": "{vorgang} abgeschlossen - {anzahl} Dateien konnten nicht {verb} werden (Gründe stehen oben)."
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "_info": "Page “Pets” (gui_tiere, class SeiteHaustiere)",
+  "gruppe_schritte": "In two steps",
+  "gruppe_lernen": "Learning, privacy & branch",
+  "erklaerung": "Fotiqueta finds dogs and cats and recognises your own animals. The first time you name a group of similar animals – after that suggestions come.",
+  "schritte": {
+    "suchen": {
+      "titel": "Find animals",
+      "text": "in the picture folder including subfolders",
+      "hilfe": "Finds dogs and cats in the chosen picture folder (about 0.12 s per photo, no graphics card). Photos already examined and unchanged are skipped."
+    },
+    "zuordnen": {
+      "titel": "Assign animals",
+      "text": "name, confirm suggestions, write to photos",
+      "hilfe": "Name groups of similar animals, confirm suggestions, ignore other people's animals – with the whole photo in view. Nothing is written until “Write to photos” (tag “Haustiere/Name”, with backup)."
+    }
+  },
+  "stopp": {
+    "text": "Stop",
+    "hinweis": "Stops finding, learning or writing before the next photo. What is done so far stays saved."
+  },
+  "nichts_geschrieben": "Nothing is written into the photos.",
+  "standard_hinweis": "Resets minimum size, minimum sharpness and both sliders to the tested values.",
+  "datenschutz": "Everything stays on this computer (%APPDATA%\\Fotiqueta\\Tiere). If animal names are already tags “Haustiere/Name” in photos of the photo library (page “Faces”), Fotiqueta can learn from them – otherwise it learns while assigning.",
+  "lernen": {
+    "text": "Learn from the photo library",
+    "hinweis": "Reads the tags “Haustiere/Name” of the photo library and learns from photos with exactly one animal and one name. Not needed without such tags."
+  },
+  "loeschen": {
+    "text": "Delete animal data …",
+    "hinweis": "Deletes all learned animals and the animal data of all folders (not the names in the photos)."
+  },
+  "nicht_verfuegbar": "Animal recognition is not available: {grund}",
+  "anzahl_tiere": {
+    "eins": "{anzahl} animal",
+    "mehr": "{anzahl} animals"
+  },
+  "anzahl_namen": {
+    "eins": "{anzahl} name",
+    "mehr": "{anzahl} names"
+  },
+  "schild": {
+    "erst_schritt1": "after step 1",
+    "erst_schritt2": "after step 2",
+    "ordner_fehlt": "picture folder missing",
+    "keine_fotos": "no photos in the folder",
+    "offen_fotos": "open · {anzahl} of {fotos}",
+    "erledigt": "✓ done",
+    "n_offen": "{anzahl} open",
+    "nichts_offen": "✓ nothing open",
+    "erledigt_gefunden": "✓ done · {tiere}"
+  },
+  "status": {
+    "weiter1": "Continue with step 1 →",
+    "weiter2": "Continue with step 2 →",
+    "ordner_nicht_gefunden": "⚠  Picture folder not found – choose an existing folder at the top.",
+    "keine_fotos": "There are no photos in the picture folder.",
+    "nichts_offen_zusatz": " · nothing open in the picture folder",
+    "jetzt_zuordnen": "Assign now →",
+    "nicht_verfuegbar": "⚠  Animal recognition not available: {grund}",
+    "nicht_durchsucht": "⚠  The picture folder has not been searched for animals yet: {anzahl} of {fotos} open.",
+    "bekannt": "Known: {tiere}",
+    "kein_tier": "No animal named yet",
+    "ok": "✓  {text}",
+    "offen_zusatz": " · open in the picture folder: {tiere} in {fotos}"
+  },
+  "bibliothek_noetig": "Please set the photo library on the page “Faces” first (the top photo folder).",
+  "aufgabe_suchen": "Find animals",
+  "aufgabe_lernen": "Learn animals",
+  "ergebnis_suchen": "Result: {fotos} examined, {tiere} in the folder.",
+  "ergebnis_gestoppt": "Result: stopped – learned collection unchanged ({tiere}).",
+  "ergebnis_lernen": "Result: {gelesen} of {fotos} read – learned collection: {tiere}, {namen}.",
+  "loeschen_frage": "Delete all learned animals and the animal data of all folders?\n\nThe names in your photos stay.",
+  "kopien": "\n\nCopies in the automatic backups before an import (Vor_Import_…zip, “Technology & system” → “Open automatic backups”) are kept.",
+  "gruppe_taggen": "While tagging",
+  "gruppe_anzeige": "Display & suggestions",
+  "regler": {
+    "vorsichtig": "cautious",
+    "grosszuegig": "generous",
+    "streng": "strict",
+    "locker": "loose"
+  },
+  "standard": "Defaults",
+  "lauf_laeuft": "A run is in progress. Please wait until it has finished.",
+  "aufgabe_laeuft": "A task is in progress. Please wait until it has finished (or stop it), then delete.",
+  "korrigieren": "Please correct:\n\n- {liste}",
+  "exiftool": "ExifTool: {info}",
+  "kein_ordner": "Picture folder not found: {ordner}",
+  "leer": "(empty)",
+  "lernsammlung_fehler": "Learned collection cannot be read ({fehler})",
+  "stand_ermittelt": "Checking status …",
+  "anzahl_fotos": {
+    "eins": "{anzahl} photo",
+    "mehr": "{anzahl} photos"
+  },
+  "anzahl_dateien": {
+    "eins": "{anzahl} file",
+    "mehr": "{anzahl} files"
+  },
+  "geloescht": "Deleted: {dateien}.",
+  "nicht_geloescht": {
+    "eins": "Deleted: {dateien}. 1 file could not be deleted (in use right now) – please delete again in a moment:\n\n{ordner}",
+    "mehr": "Deleted: {dateien}. {anzahl} files could not be deleted (in use right now) – please delete again in a moment:\n\n{ordner}"
+  }
+}

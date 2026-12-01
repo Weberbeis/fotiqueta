@@ -1,0 +1,361 @@
+{
+  "_info": "Ajustes: etiqueta y ayuda de cada ajuste (felder), mensajes de error al comprobar, carga de ajustes, traslado (exportar/importar todo), nuevos valores por defecto (gui_einstellungen).",
+  "felder": {
+    "BILD_ORDNER": {
+      "text": "Carpeta de imágenes",
+      "hinweis": "Se procesa con todas sus subcarpetas."
+    },
+    "MODELL": {
+      "text": "Modelo de IA",
+      "hinweis": "Modelos que ofrece ahora el servidor de IA (LM Studio u Ollama) - solo modelos con comprensión de imágenes (visión). Vacío = primer modelo disponible."
+    },
+    "NUR_ANALYSIEREN": {
+      "text": "Solo analizar (inventario sin IA, no cambiar nada)",
+      "hinweis": "Solo cuenta qué imágenes ya tienen etiquetas y escribe el CSV. No hace falta servidor de IA."
+    },
+    "NUR_VERGLEICHEN": {
+      "text": "Modo comparación (la IA analiza, las imágenes no cambian)",
+      "hinweis": "Resultados solo en el CSV y en _Modellvergleich_Uebersicht.csv - para comparar modelos y ajustes. Una pasada por modelo."
+    },
+    "VERGLEICH_NAME": {
+      "text": "Nombre de la pasada de comparación (opcional)",
+      "hinweis": "p. ej. 'sin plantilla' - se añade a las columnas del resumen de comparación para comparar ajustes con el mismo modelo."
+    },
+    "PROBELAUF_AKTIV": {
+      "text": "Pasada de prueba: parar tras este número de imágenes",
+      "hinweis": "Para probar. Se cuentan las imágenes cambiadas (o analizadas en modo comparación)."
+    },
+    "PROBELAUF_ANZAHL": {
+      "text": "Número de imágenes en la pasada de prueba",
+      "hinweis": "La pasada de prueba procesa tantas imágenes y luego se detiene. Se cuentan las imágenes cambiadas (o analizadas en modo comparación) – las omitidas no cuentan. Solo funciona con la casilla «Pasada de prueba»."
+    },
+    "BEREITS_GETAGGTE_UEBERSPRINGEN": {
+      "text": "Omitir imágenes ya etiquetadas",
+      "hinweis": "Se omiten las imágenes con etiquetas de contenido o descripción (también de digiKam). Las caras/personas solas no cuentan como etiquetado. Activar para añadir solo fotos nuevas."
+    },
+    "EXIFTOOL_MARKER_UEBERSPRINGEN": {
+      "text": "Omitir imágenes editadas por Fotiqueta",
+      "hinweis": "Se omiten las imágenes con la marca de Fotiqueta - útil para continuar tras una interrupción."
+    },
+    "GLEICHES_MODELL_UEBERSPRINGEN": {
+      "text": "Omitir imágenes ya etiquetadas con este modelo de IA",
+      "hinweis": "Otra pasada con el mismo modelo solo da etiquetas distintas, no mejores. Con un modelo nuevo las imágenes se vuelven a etiquetar automáticamente. Desactivar si los sinónimos/reglas cambiados deben aplicarse a imágenes ya etiquetadas."
+    },
+    "PROBLEMBILDER_UEBERSPRINGEN": {
+      "text": "Omitir sin IA fotos casi negras, blancas, monocolor o totalmente desenfocadas",
+      "hinweis": "P. ej. fotos disparadas sin querer en el bolsillo o un dedo delante del objetivo. No cambian, aparecen al final de la pasada en 'Revisar' y en la ventana «Fotos problemáticas» (con vista previa) y no cuentan como errores de IA (no se detiene tras varias seguidas)."
+    },
+    "UNSCHAERFE_HINWEIS": {
+      "text": "Avisar de imágenes posiblemente desenfocadas",
+      "hinweis": "Las imágenes desenfocadas se etiquetan igualmente, pero se mencionan en la nota del CSV, al final de la pasada en 'Revisar' y en la ventana «Fotos problemáticas». También puede avisarse de un desenfoque buscado (niebla, noche, fondo) – basta con marcar allí esas fotos como revisadas."
+    },
+    "UNSCHAERFE_GRENZE": {
+      "text": "Límite para 'posiblemente desenfocada'",
+      "hinweis": "Valor de nitidez de las zonas más nítidas; por debajo se avisa. Más alto = más avisos, más bajo = solo imágenes claramente movidas. El valor de cada imagen avisada está en la nota del CSV y en la ventana «Fotos problemáticas» (columna «Nitidez» y en cada foto). Por defecto 180."
+    },
+    "GPS_ZU_ORT_AUFLOESEN": {
+      "text": "Convertir GPS en nombres de lugar (OpenStreetMap)",
+      "hinweis": "ATENCIÓN: envía las coordenadas GPS a OpenStreetMap (Nominatim). Las imágenes se quedan en local. Datos de lugar © colaboradores de OpenStreetMap (openstreetmap.org/copyright)."
+    },
+    "GEO_MAX_FEHLER": {
+      "text": "Desactivar la búsqueda de lugar tras errores seguidos",
+      "hinweis": "Tras tantas imágenes seguidas sin respuesta de OpenStreetMap se desactiva la búsqueda de lugar para la pasada. 0 = nunca."
+    },
+    "ORTSNAMEN_VORSILBEN_ENTFERNEN": {
+      "text": "Quitar prefijos de los nombres de lugar (separados por comas)",
+      "hinweis": "P. ej. 'Parroquia' convierte 'Parroquia San José' en el lugar 'San José'. Separar varios con comas. Vacío = desactivado."
+    },
+    "SICHERUNG_ORDNER": {
+      "text": "Carpeta de copias",
+      "hinweis": "Fuera de OneDrive y fuera de la carpeta de imágenes. Vacío = 'bild.jpg_original' junto a la imagen (se sube con OneDrive y bloquea volver a etiquetar)."
+    },
+    "KI_TAGS_ERSETZEN": {
+      "text": "Reemplazar etiquetas de IA anteriores en vez de acumularlas",
+      "hinweis": "Las etiquetas propias, las personas y las etiquetas de digiKam/Lightroom se mantienen siempre."
+    },
+    "ALLE_TAGS_ERSETZEN": {
+      "text": "Reemplazar TODAS las etiquetas existentes (también las propias y de digiKam)",
+      "hinweis": "Cuidado: todas las etiquetas de contenido de una foto se reemplazan por las nuevas de la IA – también las puestas por usted y la jerarquía de digiKam/Lightroom. Solo se mantienen las personas (también «Personen/…») y las etiquetas de lugar (lugar, región, país, rama «Orte/…»); las etiquetas fijas (Etiquetas fijas y lugar por carpeta) se vuelven a poner. Las etiquetas existentes no van entonces a la IA como contexto. Solo empieza con copia de seguridad. Consejo: ver antes en modo comparación qué se perdería y desactivar «Omitir imágenes ya etiquetadas». Descripciones: casilla propia debajo. En digiKam después: «Volver a leer metadatos de los archivos». Por defecto desactivado."
+    },
+    "KI_BESCHREIBUNG_ERSETZEN": {
+      "text": "Reemplazar descripciones escritas por Fotiqueta",
+      "hinweis": "Para cambiar a un modelo mejor: una descripción que escribió Fotiqueta y que nadie ha cambiado desde entonces se reemplaza por la nueva. Las descripciones propias o cambiadas en digiKam se mantienen siempre. Desactivado = nunca se sobrescriben descripciones existentes."
+    },
+    "ALTE_CSV_AUSWERTEN": {
+      "text": "Reconocer etiquetas de IA antiguas de informes CSV anteriores",
+      "hinweis": "Para imágenes etiquetadas con versiones antiguas (v5 y anteriores)."
+    },
+    "UNVERAENDERTE_NICHT_SCHREIBEN": {
+      "text": "No reescribir imágenes sin cambios",
+      "hinweis": "Cuida OneDrive: no se vuelve a subir si nada cambia."
+    },
+    "DATEIDATUM_ERHALTEN": {
+      "text": "Conservar la fecha de modificación de los archivos",
+      "hinweis": "Importante para ordenar por fecha en el Explorador."
+    },
+    "CSV_EXPORTIEREN": {
+      "text": "Guardar informe CSV en la carpeta de imágenes",
+      "hinweis": "Nombre de archivo _Tagging_Auswertung_DATUM.csv, en modo comparación _Tagging_Vergleich_DATUM.csv. Separado por punto y coma, UTF-8 - se abre con cualquier hoja de cálculo (p. ej. LibreOffice Calc, Microsoft Excel) o un editor de texto. Fotiqueta recuerda las fotos problemáticas también sin informe CSV (ventana «Fotos problemáticas»)."
+    },
+    "IPTC_NORMGERECHT": {
+      "text": "Acortar los valores IPTC según la norma",
+      "hinweis": "IPTC solo permite longitudes limitadas (palabra clave 64 bytes). XMP conserva siempre el texto completo."
+    },
+    "DIGIKAM_TAGSLIST_ERGAENZEN": {
+      "text": "Añadir también las etiquetas de IA a la TagsList de digiKam",
+      "hinweis": "Solo en imágenes que ya tienen una TagsList de digiKam; si no, digiKam no muestra las etiquetas nuevas."
+    },
+    "DIGIKAM_KI_ELTERNTAG": {
+      "text": "Etiqueta padre en digiKam",
+      "hinweis": "Las etiquetas de IA aparecen debajo en digiKam, p. ej. 'KI-Tags/Hund'. Vacío = sin etiqueta padre."
+    },
+    "DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN": {
+      "text": "Usar la jerarquía existente de digiKam",
+      "hinweis": "En vez de 'KI-Tags/Hund' usar una ruta existente como 'Tiere/Hund'."
+    },
+    "VORHANDENE_TAGS_ALS_VORLAGE": {
+      "text": "Dar las etiquetas existentes a la IA como plantilla",
+      "hinweis": "Para escribir igual que en sus etiquetas existentes. Más plantilla = la IA adopta más a menudo términos poco adecuados."
+    },
+    "MAX_VORLAGE_TAGS": {
+      "text": "Máximo de etiquetas de plantilla",
+      "hinweis": "Más etiquetas alargan el prompt."
+    },
+    "TAG_ANZAHL": {
+      "text": "Número deseado de etiquetas",
+      "hinweis": "p. ej. 4-6. Menos etiquetas = menos suposiciones."
+    },
+    "HAUPTKATEGORIEN": {
+      "text": "Categorías principales (separadas por comas)",
+      "hinweis": "La IA toma 1-2 términos generales si encajan claramente. Vacío = desactivado. Si la IA copia casi solo esta lista, Fotiqueta vuelve a preguntar una vez; si no ayuda, la foto aparece en la ventana «Fotos problemáticas»."
+    },
+    "UNERWUENSCHTE_TAGS": {
+      "text": "Etiquetas no deseadas propias (separadas por comas)",
+      "hinweis": "Además de la biblioteca '{bib_unerwuenscht}': estas etiquetas se descartan."
+    },
+    "GESCHUETZTE_TAGS": {
+      "text": "Etiquetas protegidas (separadas por comas)",
+      "hinweis": "Lista de protección: estas etiquetas nunca se quitan – ni con «Reemplazar TODAS las etiquetas existentes» ni con «Reemplazar etiquetas de IA anteriores» o «No deseadas también de las existentes». Para etiquetas de ocasión que la IA no puede ver (fiesta de empresa, feria, viaje de trabajo …). Además de la biblioteca «{bib_geschuetzt}» (allí también ramas enteras de digiKam como «Vereine/*»); en el editor de etiquetas con clic derecho «Proteger etiqueta»."
+    },
+    "SCHUTZLISTE_AKTIV": {
+      "text": "Lista de protección activa",
+      "hinweis": "Activada = las etiquetas protegidas (campo de abajo y «{bib_geschuetzt}») se mantienen siempre. Desactivada = como antes (la lista queda guardada)."
+    },
+    "TAG_SYNONYME": {
+      "text": "Sinónimos propios (una línea por entrada: antiguo = nuevo)",
+      "hinweis": "Además de las bibliotecas (sinónimos, marcas) - las entradas propias tienen prioridad, p. ej. 'perros = Perro'. Una entrada propia vale escrita exactamente así, aunque sus etiquetas usen otras mayúsculas/minúsculas (p. ej. 'homag = HOMAG'). Si no, vale la forma más frecuente de sus etiquetas."
+    },
+    "BESTAND_ANGLEICHEN": {
+      "text": "Ajustar singular/plural a las etiquetas existentes",
+      "hinweis": "Si la IA da 'Lagerregale' y en sus etiquetas ya existe 'Lagerregal', se usa la forma existente - y al revés ('Brett' pasa a su 'Bretter'). Solo se ajusta a términos que ya usa."
+    },
+    "OBERBEGRIFFE_WEGLASSEN": {
+      "text": "Omitir términos generales si hay uno más preciso",
+      "hinweis": "Ninguna etiqueta de IA 'vehículo' junto a 'camión', ni 'tubo' junto a 'tubo de alcantarilla', ni 'madera' junto a 'leña'. Las etiquetas propias y de lugar nunca se quitan."
+    },
+    "KI_SERVER": {
+      "text": "Servidor de IA",
+      "hinweis": "LM Studio u Ollama (ambos locales) - o «Sin IA»: entonces no hay etiquetado automático, pero las caras, el editor de etiquetas, etiquetas fijas y lugar, las herramientas y «Solo analizar» siguen funcionando, sin mensajes de error."
+    },
+    "LM_STUDIO_URL": {
+      "text": "Dirección del servidor de IA",
+      "hinweis": "LM Studio: http://127.0.0.1:1234/v1, Ollama: http://127.0.0.1:11434/v1 (se propone al cambiar de servidor). 127.0.0.1 es más rápido que «localhost», que en Windows cuesta unos 2 s por conexión (primero IPv6, luego IPv4)."
+    },
+    "MAX_BILDSEITE": {
+      "text": "Tamaño de imagen para la IA (lado más largo, píxeles; 0 = no reducir)",
+      "hinweis": "Solo se reduce la copia para la IA, la foto no cambia. Más grande = más detalles, pero necesita más context length y memoria gráfica. 0 = tamaño original (para hardware potente)."
+    },
+    "AUFNAHMEZEIT_AN_KI": {
+      "text": "Dar la hora de captura a la IA",
+      "hinweis": "Se envían la fecha y la hora de los datos de la imagen - ayuda con amanecer/atardecer y día/noche. A propósito no se deduce de ello una estación del año."
+    },
+    "VORHANDENE_TAGS_ALS_KONTEXT": {
+      "text": "Dar las etiquetas existentes de la imagen a la IA como contexto",
+      "hinweis": "Las etiquetas propias (sin personas ni etiquetas de IA anteriores) se consideran correctas - la IA solo añade términos que faltan y no contradice (p. ej. ninguna 'anguila' junto a 'siluro')."
+    },
+    "TAG_SPRACHE": {
+      "text": "Idioma de las etiquetas",
+      "hinweis": "Fotiqueta escribe las etiquetas y descripciones en este idioma, y en él están las bibliotecas (sinónimos, etiquetas no deseadas, reglas para la IA …) – cada idioma tiene su propia carpeta. Independiente del idioma de la ventana del programa. Vale para todas las carpetas; las etiquetas que ya tienen las fotos se quedan como están. Las categorías principales, los sinónimos propios, las etiquetas no deseadas y protegidas y las reglas propias tienen un contenido propio para cada idioma."
+    },
+    "ORDNERNAME_AN_KI": {
+      "text": "Dar los nombres de carpeta a la IA como pista sobre ocasión y lugar",
+      "hinweis": "Las carpetas desde la carpeta de imágenes hasta la foto se envían limpias, p. ej. 'Kinder_Firmung_20190518' como 'Kinder Firmung 2019' - así la IA reconoce p. ej. una confirmación, boda o destino de viaje. Nombres generales como 'Bilder' o 'DCIM' se omiten. Los nombres de personas que contengan no deben convertirse en etiqueta ni descripción."
+    },
+    "TAGESZEIT_PRUEFEN": {
+      "text": "Comprobar amanecer/atardecer con la hora",
+      "hinweis": "Por la mañana una etiqueta de IA 'atardecer' pasa a 'amanecer', por la tarde al revés; entre las 10 y las 15 h se quitan las dos. Vale en todo el mundo."
+    },
+    "KI_MIN_TAGS": {
+      "text": "Número mínimo de etiquetas útiles",
+      "hinweis": "Menos = la imagen no cambia ('Omitida'), ninguna = 'Error de IA'. 0 = comprobación desactivada. Esas fotos aparecen en la ventana «Fotos problemáticas» y allí se pueden volver a etiquetar una a una."
+    },
+    "KI_MAX_TAGS": {
+      "text": "Número máximo de etiquetas",
+      "hinweis": "Las de más se cortan (cuentan las primeras). 0 = sin límite."
+    },
+    "MAX_ANTWORT_TOKENS": {
+      "text": "Longitud máxima de la respuesta de la IA (tokens)",
+      "hinweis": "Incluido el texto de razonamiento. Aumentar si aparece 'Respuesta cortada'. 0 = sin límite."
+    },
+    "KI_TIMEOUT": {
+      "text": "Tiempo de espera por imagen (segundos)",
+      "hinweis": "Después la imagen cuenta como 'Error de IA'."
+    },
+    "KI_TEMPERATUR": {
+      "text": "Temperatura",
+      "hinweis": "0 = con la misma foto (casi) siempre la misma respuesta (recomendado). Más alto = más variado, pero cada pasada da etiquetas distintas. Los modelos de razonamiento suelen ir más estables con 0.6."
+    },
+    "KI_MAX_FEHLER_FOLGE": {
+      "text": "Detener tras errores de IA seguidos",
+      "hinweis": "0 = no detener nunca."
+    },
+    "PROMPT_REGELN": {
+      "text": "Reglas propias para la IA (una por línea)",
+      "hinweis": "Además de la biblioteca '{bib_ki_regeln}' (botón 'Abrir bibliotecas' debajo): las reglas propias se numeran a continuación y se añaden a la petición, p. ej. 'Etiqueta solo lo que se ve claramente.'"
+    },
+    "EXIFTOOL_ORDNER": {
+      "text": "Carpeta de ExifTool (opcional)",
+      "hinweis": "Solo hace falta si ExifTool no está ni en el PATH ni junto a esta aplicación (también en la subcarpeta 'exiftool'). La carpeta debe contener exiftool.exe y exiftool_files."
+    },
+    "ANLASS_AUS_ORDNER": {
+      "text": "Ocasión del nombre de carpeta como etiqueta para cada foto (p. ej. confirmación, boda)",
+      "hinweis": "Si el nombre de la carpeta contiene una ocasión como confirmación, bautizo, boda o cumpleaños, CADA foto de la carpeta recibe esa etiqueta; las palabras sustitutas generales de la IA (excursión, fiesta, celebración) se quitan. Solo con nombres de carpeta como pista."
+    },
+    "VERWANDTSCHAFT_ERLAUBEN": {
+      "text": "Permitir parentesco (madre, hermano, abuela …) como etiqueta",
+      "hinweis": "Desactivado = esas palabras nunca se convierten en etiqueta: la IA no puede ver el parentesco, solo lo adivina («madre y hermano» junto a un adolescente). Los nombres reales los da el reconocimiento facial."
+    },
+    "RECHTSCHREIBPRUEFUNG": {
+      "text": "Comprobar la ortografía de las etiquetas nuevas (diccionario de Windows)",
+      "hinweis": "Solo corrige lo inequívoco, p. ej. «Getränkbecher» a «Getränkebecher» si la IA escribió bien la palabra en la descripción. Las palabras desconocidas aparecen como nota en el CSV y al final de la pasada; las palabras correctas (marcas, nombres) se anotan en la biblioteca «{bib_bekannt}». Usa la comprobación integrada en Windows (diccionario del idioma de las etiquetas) - no se descarga nada."
+    },
+    "UNBEKANNTE_TAGS_WEGLASSEN": {
+      "text": "Omitir palabras que el diccionario no conoce",
+      "hinweis": "Quita palabras inventadas como «Firibekleidung». Atención: también se quitan marcas y nombres propios que el diccionario no conoce (p. ej. «Huracan»). Por defecto desactivado."
+    },
+    "UNERWUENSCHTE_AUS_VORHANDENEN": {
+      "text": "Quitar las palabras no deseadas también de las etiquetas existentes",
+      "hinweis": "Si no, las palabras no deseadas solo valen para etiquetas nuevas de la IA. Activado = también desaparecen etiquetas existentes como «Mutter» o «Anlass» (nunca nombres de personas). Con copia de seguridad como todo cambio."
+    },
+    "SYNONYME_AUF_VORHANDENE": {
+      "text": "Aplicar los sinónimos propios también a las etiquetas existentes",
+      "hinweis": "Si no, los sinónimos solo valen para etiquetas nuevas de la IA. Activado = sus sinónimos propios (campo «Sinónimos propios» y «{bib_eigene}») cambian también etiquetas que ya están en la foto – p. ej. «waller = Waller» convierte un antiguo «waller» en «Waller» (también en la jerarquía de digiKam). Nunca nombres de personas, no la biblioteca integrada. Con copia de seguridad como todo cambio."
+    },
+    "MARKER_OHNE_PROTOKOLL_ALS_KI": {
+      "text": "Carpetas copiadas: tratar contenido anterior de Fotiqueta como contenido de IA",
+      "hinweis": "Solo vale para carpetas sin ningún historial (sin registro de IA, sin informes antiguos), p. ej. una copia: si una foto lleva marcas de Fotiqueta, sus etiquetas (y con «Reemplazar descripciones» la descripción) se reemplazan como etiquetas de IA anteriores. También se reemplazarían etiquetas propias añadidas después de la pasada anterior."
+    },
+    "GESICHTER_IM_LAUF": {
+      "text": "Buscar las caras al etiquetar",
+      "hinweis": "Tras etiquetar, Fotiqueta busca las caras en las fotos procesadas (unos 0,3 s por foto, sin tarjeta gráfica). Después se confirman los nombres en la ventana «Caras». Solo se escribe allí. En la pasada normal; en modo comparación solo con «también en modo comparación», con «Solo analizar» nunca (entonces «Buscar caras en la carpeta de imágenes»)."
+    },
+    "GESICHTER_IM_VERGLEICH": {
+      "text": "también en modo comparación",
+      "hinweis": "Busca las caras también tras una pasada de comparación – solo después de la última foto, para que el tiempo por foto de la comparación de modelos no se altere. No se escribe nada en las fotos; las caras encontradas quedan listas en la ventana «Caras» (datos solo en %APPDATA%). Solo funciona si «Buscar las caras al etiquetar» está activado."
+    },
+    "FOTO_BIBLIOTHEK": {
+      "text": "Fototeca (para aprender los nombres)",
+      "hinweis": "Carpeta superior de fotos con caras con nombre – p. ej. en digiKam o ya nombradas con Fotiqueta (normalmente toda su carpeta de imágenes). De ella el reconocimiento aprende una vez cómo son sus personas; después solo las fotos nuevas o cambiadas."
+    },
+    "GESICHT_MIN_PX": {
+      "text": "Ancho mínimo de una cara (píxeles)",
+      "hinweis": "Las caras más pequeñas (casi siempre por casualidad en el fondo) no se muestran. Vale para fotos desde 1.600 px; imágenes más pequeñas de forma proporcional, como mínimo 40. Por defecto 80."
+    },
+    "GESICHT_MIN_SCHAERFE": {
+      "text": "Nitidez mínima de una cara",
+      "hinweis": "Las caras más borrosas no se muestran. Se mide en el centro de la cara – otra escala que la nitidez de la foto entera. Por defecto 100."
+    },
+    "GESICHT_VORSCHLAEGE": {
+      "text": "Sugerencias",
+      "hinweis": "Prudente: menos sugerencias, casi nunca erróneas. Generoso: más sugerencias, más para revisar. Equilibrado (centro) = ajuste probado."
+    },
+    "GESICHT_GRUPPIERUNG": {
+      "text": "Agrupar desconocidos",
+      "hinweis": "Estricto: grupos pequeños, casi siempre una sola persona. Flexible: grupos más grandes, más mezclados. Equilibrado (centro) = ajuste probado."
+    },
+    "PERSONEN_ELTERNTAG": {
+      "text": "Rama para nombres de personas",
+      "hinweis": "Como es habitual en digiKam: «Personen/Nombre». Cambiar solo si su rama de personas se llama distinto (p. ej. People)."
+    },
+    "TIERE_IM_LAUF": {
+      "text": "Buscar las mascotas al etiquetar",
+      "hinweis": "Tras etiquetar, Fotiqueta busca perros y gatos en las fotos procesadas (unos 0,12 s por foto, sin tarjeta gráfica). Se nombran y escriben solo en «Mascotas» › «Asignar mascotas». Solo en la pasada normal; en modo comparación solo con «también en modo comparación», con «Solo analizar» nunca."
+    },
+    "TIERE_IM_VERGLEICH": {
+      "text": "también en modo comparación",
+      "hinweis": "Busca las mascotas también tras una pasada de comparación – solo después de la última foto, para que el tiempo por foto de la comparación de modelos no se altere. No se escribe nada en las fotos; las mascotas encontradas quedan listas en «Mascotas». Solo funciona si «Buscar las mascotas al etiquetar» está activado."
+    },
+    "TIER_MIN_PX": {
+      "text": "Tamaño mínimo de una mascota (píxeles)",
+      "hinweis": "Los animales más pequeños (lejos, en el fondo) no se muestran. Se mide en el lado más corto del animal, respecto a una foto con lado largo de 1.600 px. Por defecto 64."
+    },
+    "TIER_MIN_SCHAERFE": {
+      "text": "Nitidez mínima de una mascota",
+      "hinweis": "Los animales borrosos no se muestran. Se mide en el propio animal – escala propia, no comparable con la nitidez de las caras. Los animales oscuros tienen por naturaleza valores más bajos. Por defecto 40 (ajustado con fotos reales: ningún perro nítido quedó por debajo). 0 = desactivado."
+    },
+    "TIER_VORSCHLAEGE": {
+      "text": "Sugerencias",
+      "hinweis": "Prudente: menos sugerencias, casi nunca erróneas. Generoso: más sugerencias, más para revisar. Equilibrado (centro) = ajuste probado en una prueba a ciegas."
+    },
+    "TIER_GRUPPIERUNG": {
+      "text": "Agrupar desconocidos",
+      "hinweis": "Estricto: grupos pequeños, casi siempre un solo animal. Flexible: grupos más grandes, más mezclados. Equilibrado (centro) = ajuste por defecto."
+    },
+    "TIERE_ELTERNTAG": {
+      "text": "Rama para nombres de mascotas",
+      "hinweis": "«Haustiere/Nombre» – a propósito no «Tiere»: allí suele haber en digiKam especies de animales («Tiere/Hund»), que si no contarían como nombres. Todo lo que está bajo esta rama cuenta como nombre de mascota – por eso no ponga allí especies (no «Haustiere/Hund»). También se puede anidar («Tiere/Haustiere»). Cambiar solo si su rama para nombres de mascotas se llama distinto."
+    },
+    "SPRACHE": {
+      "text": "Idioma",
+      "hinweis": "Idioma de la interfaz, los mensajes y la salida. Tiene efecto tras reiniciar Fotiqueta. El idioma de las etiquetas es un ajuste aparte (en «Etiquetar fotos», a la derecha de la fila de pestañas), salvo que esté marcada la opción «El idioma de las etiquetas sigue al del programa»."
+    },
+    "TAG_SPRACHE_FOLGT": {
+      "text": "El idioma de las etiquetas sigue al del programa",
+      "hinweis": "Si está marcado, Fotiqueta escribe las etiquetas y descripciones siempre en el idioma de la ventana del programa. Si cambia el idioma del programa, en el próximo inicio cambia también el idioma de las etiquetas. Sin la marca, usted elige el idioma de las etiquetas en «Etiquetar fotos» (a la derecha de la fila de pestañas). Las etiquetas que ya tienen las fotos se quedan como están."
+    }
+  },
+  "fehler": {
+    "keine_ganze_zahl": "{name}: '{text}' no es un número entero",
+    "mindestens": "{name}: como mínimo {wert}",
+    "hoechstens": "{name}: como máximo {wert}",
+    "bildseite": "{name}: 0 (no reducir) o como mínimo 256",
+    "keine_zahl": "{name}: '{text}' no es un número",
+    "null_bis_zwei": "{name}: se permite de 0 a 2",
+    "synonym_zeile": "{name}: línea {nr} '{zeile}' - formato 'antiguo = nuevo'",
+    "bilderordner": "No se encontró la carpeta de imágenes: {ordner}",
+    "leer": "(vacía)",
+    "adresse": "La dirección del servidor de IA debe empezar por http://",
+    "tag_anzahl": "El número deseado de etiquetas no puede estar vacío",
+    "tierzweig": "La rama para nombres de mascotas no puede estar vacía (por defecto: Haustiere)",
+    "exiftool": "No se encontró la carpeta de ExifTool: {ordner}"
+  },
+  "laden": {
+    "aufbewahrt": "El archivo se ha conservado como:\n{pfad}",
+    "liegt": "El archivo está en:\n{pfad}",
+    "nicht_lesbar": "No se pudieron leer los ajustes guardados ({fehler}). Se usan los valores por defecto.\n\n{wo}\n\nCon «Ajustes ▾ → Abrir copias automáticas» se puede recuperar un estado anterior mediante «Cargar ajustes …».",
+    "umstellung": "Ajustes cargados, pero la conversión desde una versión anterior no fue del todo posible ({fehler}). Revise brevemente los ajustes.",
+    "datei_nicht_lesbar": "No se puede leer el archivo ({fehler}).",
+    "keine_einstellungen": "El archivo no contiene ajustes de Fotiqueta."
+  },
+  "umzug": {
+    "kein_export": "El archivo no es una exportación de Fotiqueta (faltan los ajustes o la identificación).",
+    "nicht_lesbar": "No se puede leer el archivo ({fehler}).",
+    "zu_viele": "El archivo contiene demasiadas entradas ({anzahl}, como máximo {grenze}). No se ha cambiado nada.",
+    "zu_gross": "El archivo es demasiado grande ({gesamt} MB descomprimido, como máximo {grenze} MB). No se ha cambiado nada.",
+    "beschaedigt": "El archivo está dañado o no se puede leer ({fehler}). No se ha cambiado nada.",
+    "einstellungen_nicht_lesbar": "Los ajustes del archivo no se pueden leer ({fehler}). No se ha cambiado nada.",
+    "gesichter_in_benutzung": "Los datos de caras están en uso ahora mismo. No se ha importado nada. El estado anterior se guarda además en: {vorher}",
+    "tiere_in_benutzung": "Los datos de mascotas están en uso ahora mismo. No se ha importado nada. El estado anterior se guarda además en: {vorher}",
+    "fehlgeschlagen": "La importación falló ({fehler}). Todo vuelve a estar como antes (ajustes, bibliotecas, datos de caras y mascotas). Además hay una copia de seguridad del estado anterior en: {vorher}"
+  },
+  "vorgaben": {
+    "kopf": "NUEVOS VALORES PREDETERMINADOS",
+    "uebernommen": "Esta versión trae mejores valores predeterminados. Aplicados porque usted nunca había cambiado estos ajustes:",
+    "frage": "Hay nuevos valores predeterminados para estos ajustes. Usted los había cambiado: ¿deben aplicarse los nuevos?",
+    "zeile": "• {feld}:  «{alt}»  →  «{neu}»",
+    "sicherung": "Sus ajustes anteriores están guardados (Ajustes ▾ → Cargar ajustes …).",
+    "ja": "Aplicar los nuevos valores",
+    "nein": "Conservar mis valores",
+    "ok": "Aceptar"
+  }
+}

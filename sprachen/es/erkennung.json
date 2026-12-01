@@ -1,0 +1,62 @@
+{
+  "_info": "Reconocimiento de caras y mascotas (ft_gesichter, ft_tiere): progreso y mensajes al aprender, buscar y escribir.",
+  "modell_fehlt": "Falta el modelo: modelle\\{datei}",
+  "onnx": "onnxruntime no está instalado",
+  "unvollstaendig": "ExifTool devolvió datos incompletos al leer los nombres ({fehler})",
+  "aufgaben": {
+    "gesichter_suchen": "Buscando caras",
+    "gesichter_lernen": "Aprendiendo caras",
+    "tiere_suchen": "Buscando mascotas",
+    "tiere_lernen": "Aprendiendo mascotas"
+  },
+  "namen_einlesen": {
+    "gesichter": "{aufgabe} – leyendo nombres de las fotos: {nr}/{gesamt} fotos",
+    "tiere": "{aufgabe} – leyendo nombres de mascotas: {nr}/{gesamt} fotos"
+  },
+  "restzeit": ", {zeit}",
+  "lernen_start": {
+    "gesichter": "Aprendiendo caras: leyendo las caras con nombre en {ordner} … (tarda unos minutos en bibliotecas grandes, se puede detener)",
+    "tiere": "Aprendiendo mascotas: leyendo nombres de mascotas en {ordner} … (se puede detener)"
+  },
+  "lernen_abbruch_einlesen": {
+    "gesichter": "Aprendizaje detenido (al leer los nombres existentes) – la colección de aprendizaje no cambia.",
+    "tiere": "Aprendizaje detenido (al leer los nombres de mascotas) – la colección de aprendizaje no cambia."
+  },
+  "lernen_abbruch": "Aprendizaje detenido – se guarda lo hecho hasta ahora.",
+  "nicht_lesbar": {
+    "gesichter": "[Aviso] Caras ilegibles: {pfad} ({fehler})",
+    "tiere": "[Aviso] Mascotas ilegibles: {pfad} ({fehler})"
+  },
+  "lernen_fortschritt": {
+    "gesichter": "Aprendiendo caras: {nr}/{gesamt} fotos",
+    "tiere": "Aprendiendo mascotas: {nr}/{gesamt} fotos"
+  },
+  "suche_start": {
+    "gesichter": "Buscando caras – leyendo nombres de las fotos ({anzahl} fotos, se puede detener) …",
+    "tiere": "Buscando mascotas – leyendo nombres de mascotas ({anzahl} fotos, se puede detener) …"
+  },
+  "suche_abbruch_einlesen": {
+    "gesichter": "Búsqueda detenida (al leer los nombres existentes).",
+    "tiere": "Búsqueda detenida (al leer los nombres de mascotas)."
+  },
+  "suche_abbruch": "Búsqueda detenida – se guarda lo hecho hasta ahora.",
+  "suche_fortschritt": {
+    "gesichter": "Buscando caras: {nr}/{gesamt} fotos",
+    "tiere": "Buscando mascotas: {nr}/{gesamt} fotos"
+  },
+  "fotos": {
+    "eins": "1 foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "schreiben_gestoppt": "Escritura detenida – {ok} escritas, los nombres de las {rest} restantes siguen confirmados (más tarde «Escribir en las fotos»).",
+  "schreiben_gestoppt_rest": {
+    "eins": "1 foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "lauf_sicherung": "Copia de la pasada no preparada - foto no escrita",
+  "schreibzeile": {
+    "namen": "[{nr}/{gesamt}] [Nombres escritos] {pfad}: {namen}",
+    "tiernamen": "[{nr}/{gesamt}] [Nombres de mascotas escritos] {pfad}: {namen}",
+    "fehler": "[{nr}/{gesamt}] [Error al escribir] {pfad}: {fehler}"
+  }
+}

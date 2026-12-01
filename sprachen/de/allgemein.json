@@ -1,0 +1,15 @@
+{
+  "sprache": "Deutsch",
+  "zahl_tausender": ".",
+  "am": " am {datum}",
+  "datum_zeit": "{tag}.{monat}.{jahr} {stunde}:{minute}",
+  "ok": "OK",
+  "abbrechen": "Abbrechen",
+  "zahl_dezimal": ",",
+  "gleich_fertig": "gleich fertig",
+  "restzeit": "noch ca. {zeit}",
+  "sprache_wort": "Sprache",
+  "sprache_spaeter": "Ändern lässt sie sich später unter „Technik & System“.",
+  "durchsuchen": "Durchsuchen ...",
+  "bereit": "Bereit."
+}

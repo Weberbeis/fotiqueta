@@ -1,0 +1,185 @@
+{
+  "_info": "Ventana «Editor de etiquetas» (gui_tageditor) y textos de ft_tageditor",
+  "anderer": "✎ escribir …",
+  "verschieden": "(distintos)",
+  "leer": "(vacío)",
+  "ort_namen": {
+    "ort": "Lugar",
+    "bundesland": "Región",
+    "land": "País",
+    "tags": "Etiquetas fijas"
+  },
+  "feld": "{name}:",
+  "groessen": {
+    "klein": "Pequeño",
+    "mittel": "Mediano",
+    "gross": "Grande"
+  },
+  "titel": "Editor de etiquetas",
+  "titel_ordner": "Editor de etiquetas – {ordner}",
+  "ordner_label": "Carpeta:",
+  "schliessen": "Cerrar",
+  "anderer_ordner": {
+    "text": "Abrir otra carpeta …",
+    "hinweis": "Elegir otra carpeta: pasa a ser la carpeta superior del árbol de la izquierda y sus fotos se leen aquí de nuevo."
+  },
+  "explorer": "Mostrar en el Explorador",
+  "explorer_hinweis": "Abre la carpeta seleccionada en el Explorador de Windows; el editor de etiquetas no cambia.",
+  "rahmen_ordner": "Carpetas",
+  "rahmen_oa": "Etiquetas fijas y lugar por carpeta",
+  "oa_speichern": {
+    "text": "Guardar datos",
+    "hinweis": "Guarda los datos como «_Fotiqueta_Ordner.json» en esta carpeta – también valen para las subcarpetas y en pasadas posteriores (como en el diálogo «Etiquetas fijas y lugar …»)."
+  },
+  "oa_in_fotos": {
+    "text": "En todas las fotos …",
+    "hinweis": "Anota las etiquetas fijas para todas las fotos mostradas y el lugar solo para fotos sin GPS. No se escribe nada hasta «Escribir en las fotos seleccionadas»."
+  },
+  "mit_unter": "con subcarpetas",
+  "alle_markieren": "Seleccionar todo (Ctrl+A)",
+  "auswahl_aufheben": "Quitar selección",
+  "tasten_mitte": "Ctrl/Mayús+clic o arrastrar un marco: varias · Doble clic: grande · Esc: quitar selección y filtro",
+  "schreiben": {
+    "text": "Escribir en las fotos seleccionadas ({anzahl})",
+    "hinweis": "Escribe los cambios de las fotos seleccionadas – con copia de seguridad, se puede deshacer en «Copias de seguridad». En digiKam después: «Releer metadatos de los archivos»."
+  },
+  "verwerfen": {
+    "text": "Descartar",
+    "hinweis": "Descartar todos los cambios aún no escritos."
+  },
+  "vorschau_hinweis": "Doble clic: foto grande (←/→ para pasar, Esc cierra).",
+  "rahmen_tags": "Etiquetas de la selección",
+  "tag_label": "Etiqueta:",
+  "neu_hinweis": "Varias etiquetas separadas por comas. Al escribir, la lista sugiere etiquetas de esta carpeta y del vocabulario.",
+  "hinzufuegen": "Añadir",
+  "entfernen": "Quitar (Supr)",
+  "ersetzen": "Reemplazar …",
+  "mit_tag": {
+    "text": "Fotos con esta etiqueta",
+    "hinweis": "Muestra solo las fotos con la etiqueta seleccionada y las selecciona (también con doble clic en la etiqueta). Esc vuelve a mostrar todas."
+  },
+  "spalte_tag": "Etiqueta",
+  "spalte_anzahl": "en fotos",
+  "tagliste_hinweis": "Clic derecho en una etiqueta: «Proteger etiqueta» (lista de protección – nunca se quita al reemplazar) o «Quitar protección». Las etiquetas protegidas aparecen en negrita.",
+  "rahmen_beschr": "Descripción (solo con una foto)",
+  "rahmen_ort": "Lugar de la selección",
+  "ort_uebernehmen": {
+    "text": "Aplicar lugar (cambiar también las etiquetas de lugar)",
+    "hinweis": "Pone lugar/región/país en las fotos seleccionadas y cambia las etiquetas de lugar (sale el nombre antiguo, entra el nuevo). «(distintos)» deja el valor de cada foto como está. Las coordenadas GPS no cambian."
+  },
+  "ordner_waehlen": "Elegir carpeta para el editor de etiquetas",
+  "verwerfen_weiter": {
+    "eins": "1 foto tiene cambios que aún no se han escrito.\n\n¿Descartar y continuar?",
+    "mehr": "{anzahl} fotos tienen cambios que aún no se han escrito.\n\n¿Descartar y continuar?"
+  },
+  "geerbt": "Heredado: {liste}",
+  "geerbt_tags": "etiquetas {tags} de «{ordner}»",
+  "geerbt_ort": "lugar {ort} de «{ordner}»",
+  "lese": "leyendo metadatos …",
+  "lesefehler": "No se pudieron leer las fotos: {fehler}",
+  "anzahl_fotos": {
+    "eins": "{anzahl} foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "werden_gelesen": "Leyendo fotos …",
+  "keine_fotos": "No hay fotos en esta carpeta.",
+  "gross_titel": "{name} – ←/→ para pasar, Esc cierra",
+  "nicht_lesbar": "No se puede leer la foto: {fehler}",
+  "gross_tags": "Etiquetas: {tags}",
+  "zusatz_personen": "   ·   Personas: {personen}",
+  "gross_ort": "Lugar: {ort}",
+  "zusatz_ohne_gps_gross": "  (sin GPS)",
+  "zusatz_gps": "   ·   GPS",
+  "zusatz_ohne_gps": "   ·   sin GPS",
+  "ungeschrieben": {
+    "eins": "Sin escribir: 1 foto",
+    "mehr": "Sin escribir: {anzahl} fotos"
+  },
+  "ausgewaehlt": "{anzahl} fotos seleccionadas",
+  "anklicken": "Haga clic en las fotos del centro (Ctrl/Mayús: varias, Ctrl+A: todas)",
+  "von": "{anzahl} de {gesamt}",
+  "wird_entfernt": "{tag}  (se quitará)",
+  "person": "{name}  (persona – en la ventana «Caras»)",
+  "beschr_mehrere": "({anzahl} fotos – la descripción solo se edita de una en una)",
+  "ort_wert": "{wert} ({anzahl})",
+  "ort_info_wert": "{wert} {anzahl}×",
+  "verschieden_info": "Distintos: {liste}",
+  "mit_gps": "{anzahl} de la selección con GPS – las coordenadas no cambian.",
+  "schutz_aufheben": "Quitar protección: «{tag}»",
+  "schuetzen": "Proteger etiqueta: «{tag}»",
+  "fotos_mit_tag_waehlen": "Seleccionar fotos con esta etiqueta",
+  "kein_bibliotheksordner": "No hay carpeta de bibliotecas configurada.",
+  "schutz_fehler": "No se puede cambiar la lista de protección:\n{fehler}",
+  "im_feld": "«{tag}» está en el campo «Etiquetas protegidas» («Etiquetar fotos › Palabras clave») – quítela allí, por favor.",
+  "schutz_aus": "«{tag}» se ha añadido. Pero la lista de protección está desactivada en «Etiquetar fotos › Palabras clave» – solo actúa cuando «Lista de protección activa» está marcada.",
+  "zuerst_markieren": "Seleccione primero algunas fotos.",
+  "genau_einen": "Seleccione exactamente una etiqueta en la lista.",
+  "ersetzen_frage": {
+    "eins": "Reemplazar «{alt}» en 1 foto por:",
+    "mehr": "Reemplazar «{alt}» en {anzahl} fotos por:"
+  },
+  "filter": "Filtro: fotos con «{tag}» (Esc vuelve a mostrar todas)",
+  "neuer_wert": "Escriba el nuevo valor y luego «Aplicar lugar».",
+  "verwerfen_frage": {
+    "eins": "¿Descartar los cambios en 1 foto?",
+    "mehr": "¿Descartar los cambios en {anzahl} fotos?"
+  },
+  "speichern_fehler": "No se pudo guardar: {fehler}",
+  "oa_gespeichert": "Etiquetas fijas y lugar guardados. Valen para esta carpeta y sus subcarpetas en las próximas pasadas.\n\nA las fotos ya existentes llegan con «En todas las fotos …».",
+  "keine_angaben": "No hay etiquetas fijas ni lugar.",
+  "oa_frage": "Etiquetas fijas: {tags}\nLugar: {ort}\n\n¿Anotar para las {anzahl} fotos mostradas? El lugar solo para las {ohne_gps} fotos sin GPS.\n\nNo se escribe nada hasta «Escribir en las fotos seleccionadas» – las fotos quedan seleccionadas.",
+  "nichts_geaendert": "En las fotos seleccionadas no hay nada cambiado.",
+  "andere_geaendert": {
+    "eins": "\n\nHay cambios sin escribir en 1 foto más (marco verde).",
+    "mehr": "\n\nHay cambios sin escribir en {anzahl} fotos más (marco verde)."
+  },
+  "lauf_laeuft": "Hay una pasada en curso. Espere a que termine, por favor.",
+  "korrigieren": "Corrija, por favor:\n\n- {liste}",
+  "sicherung": {
+    "ordner": "con copia de seguridad (se puede deshacer en «Copias de seguridad»)",
+    "original": "con copia de seguridad como archivo «…_original» junto a cada foto (sin carpeta de copias)",
+    "aus": "SIN copia de seguridad (se activa en «Copias de seguridad»)"
+  },
+  "und_weitere": "… y {anzahl} más",
+  "schreiben_frage": {
+    "eins": "¿Escribir 1 foto – {sicherung}?\n\n{zeilen}\n\nLas etiquetas de estas fotos pasan a ser suyas (una pasada posterior no las reemplaza). digiKam: después «Releer metadatos de los archivos».",
+    "mehr": "¿Escribir {anzahl} fotos – {sicherung}?\n\n{zeilen}\n\nLas etiquetas de estas fotos pasan a ser suyas (una pasada posterior no las reemplaza). digiKam: después «Releer metadatos de los archivos»."
+  },
+  "ergebnis_was": "Cambios",
+  "digikam_ausgabe": "digiKam: vuelva a leer los metadatos de estas fotos desde los archivos. Se puede deshacer en «Copias de seguridad» (pasada «Editor de etiquetas»).",
+  "geschrieben": {
+    "eins": "1 foto escrita",
+    "mehr": "{anzahl} fotos escritas"
+  },
+  "geschrieben_fehler": ", {anzahl} errores (vea la salida en la ventana principal)",
+  "geschrieben_digikam": ".\n\ndigiKam: «Releer metadatos de los archivos»; si no, sigue mostrando el estado anterior.",
+  "aufgabe": "Editor de etiquetas: escribir en las fotos",
+  "wer_fenster": "el editor de etiquetas",
+  "wer_programm": "Fotiqueta",
+  "offen_frage": {
+    "eins": "1 foto tiene cambios que aún NO se han escrito en las fotos.\n\n«Escribir ahora» los escribe (con copia de seguridad, si está activada) y luego cierra {wer}. «Descartar» cierra – los cambios se pierden.",
+    "mehr": "{anzahl} fotos tienen cambios que aún NO se han escrito en las fotos.\n\n«Escribir ahora» los escribe (con copia de seguridad, si está activada) y luego cierra {wer}. «Descartar» cierra – los cambios se pierden."
+  },
+  "offen_kopf": "Cambios aún no escritos",
+  "jetzt_schreiben": "Escribir ahora",
+  "lesen": {
+    "exiftool": "ExifTool no pudo leer: {fehler}",
+    "foto": "No se puede leer la foto"
+  },
+  "aenderung": {
+    "ort": "lugar {ort}",
+    "ort_geloescht": "lugar borrado",
+    "beschr_neu": "descripción nueva",
+    "beschr_geloescht": "descripción borrada"
+  },
+  "gestoppt": "Escritura detenida – escritas: {ok}, aún anotadas: {rest}.",
+  "sicherung_nicht_bereit": "Copia de seguridad de la pasada no preparada - foto no escrita",
+  "ki_protokoll_hinweis": " [Nota: registro de IA no actualizado ({fehler})]",
+  "zusammenfuehren": "[Aviso] Registro de IA {pfad} no fusionado ({fehler}) – el diario se conserva y se incorpora en la próxima pasada.",
+  "zeile": {
+    "unveraendert": "[{nr}/{gesamt}] [Sin cambios] {pfad}: ya figura así en la foto",
+    "geschrieben": "[{nr}/{gesamt}] [Escrita] {pfad}",
+    "geschrieben_mit": "[{nr}/{gesamt}] [Escrita] {pfad}: {text}",
+    "fehler": "[{nr}/{gesamt}] [Error al escribir] {pfad}: {fehler}"
+  }
+}

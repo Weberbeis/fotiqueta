@@ -1,0 +1,136 @@
+{
+  "_info": "Seite „Ordner bereinigen“ (gui_seite_bereinigen). {videos} = Name des Video-Unterordners (bleibt „Videos“).",
+  "schritt1": {
+    "titel": "Dateinamen bereinigen",
+    "hilfe": "Datum und Uhrzeit im Namen bleiben exakt erhalten. Gibt es den neuen Namen schon, wird „_1“, „_2“ … angehängt – es wird nie etwas überschrieben oder gelöscht. Sync-Konfliktkopien „(# … #)“ werden nur aufgelistet. Ein KI-Protokoll von Fotiqueta wird automatisch auf die neuen Namen umgestellt.",
+    "text": "Entfernt „(1)“, „(2)“ … aus den Namen von Bild- und Videodateien und ersetzt Leerzeichen durch „_“ – im Bilderordner samt Unterordnern."
+  },
+  "nach_datum": {
+    "text": "Reine Kameranamen nach Aufnahmedatum (IMG_4201.jpg → IMG_20230319_075421.jpg)",
+    "hinweis": "Nur Einzelfotos (jpg, jpeg, heic), deren GANZER Name ein Kameraname ist (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Eigene Namen („Urlaub_Kreta_12“), Namen mit Datum, Serienbilder, Live-Fotos und Fotos ohne Aufnahmedatum bleiben unverändert – sie stehen in Schritt 2 zum Nacharbeiten. Rückgängig wie jede Umbenennung."
+  },
+  "videos_verschieben": {
+    "text": "Videos in einen Unterordner „{videos}“ neben ihren Fotos verschieben",
+    "hinweis": "Jedes Video (mp4, mov, avi, mpg …) kommt in einen Unterordner „{videos}“ in seinem Ordner: „Urlaub\\Film 1.mp4“ wird zu „Urlaub\\{videos}\\Film_1.mp4“. Videos, die schon in einem Ordner „{videos}“ liegen, und das Video eines Live-Fotos (IMG_4201.HEIC + IMG_4201.MOV) bleiben stehen. Steht vorher im Plan, zurückholen mit „Letzte Umbenennung rückgängig“. Fotos bleiben, wo sie sind."
+  },
+  "knoepfe": {
+    "plan": {
+      "text": "Plan erstellen",
+      "hinweis": "Zeigt, was umbenannt bzw. verschoben würde - ändert noch nichts."
+    },
+    "plan_oeffnen": {
+      "text": "Plan öffnen",
+      "hinweis": "Öffnet den vollständigen Plan (CSV) mit dem in Windows eingestellten Programm."
+    },
+    "ausfuehren": {
+      "text": "Plan ausführen",
+      "hinweis": "Erstellt den Plan neu, fragt nach und benennt dann um (und verschiebt Videos, wenn angehakt)."
+    },
+    "nacharbeiten": {
+      "text": "Nacharbeiten …",
+      "hinweis": "Öffnet das Fenster „Nacharbeiten“: Konfliktkopien mit dem Original vergleichen, Serienbilder und übrige Fotos ansehen und mit einem Klick erledigen (Papierkorb, Umbenennen – rückgängig wie jede Umbenennung)."
+    },
+    "liste": {
+      "text": "Liste öffnen",
+      "hinweis": "Öffnet „Nicht_umbenannt.csv“ mit dem in Windows eingestellten Programm."
+    },
+    "struktur_plan": {
+      "text": "Struktur-Plan erstellen",
+      "hinweis": "Zeigt, welche losen Fotos/Videos direkt im Bilderordner in „JJJJ\\MM“ (Videos in „JJJJ\\MM\\Videos“) kämen - ändert noch nichts."
+    },
+    "struktur": {
+      "text": "Ordnerstruktur bauen",
+      "hinweis": "Erstellt den Struktur-Plan neu, fragt nach und verschiebt dann."
+    },
+    "rueckgaengig": {
+      "text": "Letzte Umbenennung rückgängig",
+      "hinweis": "Stellt die Namen des letzten Laufs in diesem Ordner wieder her (inkl. KI-Protokoll, Videos und Ordnerstruktur)."
+    },
+    "protokolle": {
+      "text": "Protokollordner öffnen",
+      "hinweis": "Öffnet im Explorer den Ordner mit Plan, Konfliktkopien.csv, Nicht_umbenannt.csv und allen Rückgängig-Protokollen dieses Bilderordners (auch älterer Umbenennungen). Alle Protokolle liegen in: {ordner}"
+    },
+    "berichte": {
+      "text": "Alte Berichte aufräumen …",
+      "hinweis": "Verschiebt alte CSV-Berichte von Fotiqueta in den Windows-Papierkorb – im Bilderordner und allen Unterordnern. Je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das KI-Protokoll. Die Problemfotos aus den alten Berichten merkt sich Fotiqueta vorher (Fenster „Problemfotos“). Ein älterer Bericht bleibt auch, solange Fotiqueta ihn noch braucht. Zeigt zuerst alle Dateien mit Grund und fragt dann nach."
+    }
+  },
+  "schritt2": {
+    "titel": "Übrig gebliebene ansehen",
+    "hilfe": "Was nicht automatisch umbenannt bzw. einsortiert wurde (Konfliktkopien.csv, Nicht_umbenannt.csv im Protokollordner), zeigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung – zum Löschen, Behalten oder Umbenennen mit einem Klick. Die Listen entstehen mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+    "text": "Konfliktkopien, Serienbilder, Live-Fotos, Fotos ohne Aufnahmedatum."
+  },
+  "schritt3": {
+    "titel": "Ordnerstruktur bauen",
+    "hilfe": "Nur lose Fotos/Videos direkt im Bilderordner. Ordner mit eigenem Namen bleiben unverändert, Fotos ohne Aufnahmedatum bleiben liegen (Schritt 2). Rückgängig mit „Letzte Umbenennung rückgängig“ – leere Jahr-/Monatsordner werden dabei wieder entfernt.",
+    "text": "Lose Fotos nach JJJJ\\MM – beim Monat ihrer Aufnahme. Das Video eines Live-Fotos bleibt immer beim Foto."
+  },
+  "videos_label": "Videos:",
+  "videos_monat": {
+    "text": "beim Monat (JJJJ\\MM\\{videos})",
+    "hinweis": "Lose Videos kommen in den Unterordner „Videos“ des Monats ihrer Aufnahme – neben die Fotos dieses Monats."
+  },
+  "videos_nicht": {
+    "text": "nicht anfassen",
+    "hinweis": "Lose Videos bleiben, wo sie sind (außer dem Video eines Live-Fotos – das geht immer mit seinem Foto)."
+  },
+  "aufraeumen_titel": "Rückgängig & Aufräumen",
+  "voranstellen": {
+    "text": "Alte CSV-Berichte mit „_“ vorne benennen (im Explorer vor den Fotos)",
+    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… und Modellvergleich_Uebersicht.csv werden zu „_Tagging_Auswertung_…“ usw. – beim nächsten „Plan ausführen“. Neue Berichte heißen schon so. Fotiqueta findet beide Schreibweisen. Andere CSV-Dateien bleiben unverändert."
+  },
+  "uebrig": {
+    "keine_liste": "Noch keine Liste – sie entsteht mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+    "nichts": "✓  Nichts übrig – alles umbenannt, einsortiert oder abgehakt.",
+    "teil": "{gruppe} {anzahl}",
+    "offen": {
+      "eins": "1 Datei übrig:  {teile}   →  Nacharbeiten",
+      "mehr": "{anzahl} Dateien übrig:  {teile}   →  Nacharbeiten"
+    }
+  },
+  "keine_liste": "Für diesen Ordner gibt es noch keine Liste der übrig gebliebenen Dateien. Sie entsteht mit „Plan erstellen“ (Schritt 1, mit „nach Aufnahmedatum“) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+  "kein_bilderordner": "Den Bilderordner gibt es (noch) nicht: {ordner}",
+  "nicht_eingestellt": "(nicht eingestellt)",
+  "leer": "(leer)",
+  "nichts_nachzuarbeiten": "Für diesen Ordner gibt es noch nichts nachzuarbeiten. Die Listen entstehen mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+  "vorgang_laeuft": "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.",
+  "ordner_fehlt": "Bilderordner nicht gefunden: {ordner}",
+  "aufgabe": {
+    "struktur_plan": "Ordnerstruktur: Plan wird erstellt",
+    "struktur": "Ordnerstruktur: Verschieben",
+    "plan": "Dateinamen: Plan wird erstellt",
+    "umbenennen": "Dateinamen: Umbenennen",
+    "rueckgaengig": "Dateinamen: Rückgängig",
+    "berichte_plan": "Alte Berichte: Plan wird erstellt",
+    "berichte": "Alte Berichte: Papierkorb"
+  },
+  "nichts_einzusortieren": "Nichts einzusortieren - direkt im Bilderordner liegen keine Fotos/Videos mit Aufnahmedatum.",
+  "einsortieren_text": {
+    "eins": "1 lose Datei wird in Jahr-/Monatsordner verschoben ({jahre}).",
+    "mehr": "{anzahl} lose Dateien werden in Jahr-/Monatsordner verschoben ({jahre})."
+  },
+  "struktur_erstellt": "Struktur-Plan erstellt: {text}\n\nEinzelheiten im Ausgabefenster unten oder über „Plan öffnen“. Es wurde noch nichts geändert.",
+  "struktur_frage": "In\n{ordner}\n{text}\n\nJetzt ausführen?\n\nEs wird nichts überschrieben oder gelöscht. Rückgängig mit „Letzte Umbenennung rückgängig“.",
+  "plan_erstellt": "Plan erstellt: {umfang}\n\nEinzelheiten stehen im Ausgabefenster unten oder über „Plan öffnen“.\nEs wurde noch nichts geändert - das geschieht erst mit „Plan ausführen“.",
+  "nichts_umzubenennen": "Nichts umzubenennen - alle Bild- und Videonamen sind schon sauber.",
+  "umbenennen_frage": "In\n{ordner}\n{umfang}\n\nJetzt ausführen?\n\nEs wird nichts überschrieben oder gelöscht. Rückgängig ist jederzeit möglich.",
+  "videos_wo_einer": "in den Unterordner „{videos}“:\n{ziel}",
+  "videos_wo_viele": "in {anzahl} Unterordner „{videos}“ – jeweils neben ihren Fotos.",
+  "videos_meldung": {
+    "eins": "1 Video wurde verschoben {wo}\n\nZurückholen: „Letzte Umbenennung rückgängig“.",
+    "mehr": "{anzahl} Videos wurden verschoben {wo}\n\nZurückholen: „Letzte Umbenennung rückgängig“."
+  },
+  "videos_ordner_oeffnen": "Ordner „{videos}“ öffnen",
+  "bilderordner_oeffnen": "Bilderordner öffnen",
+  "videos_kopf": "VIDEOS VERSCHOBEN",
+  "kein_rueckgaengig": "Für diesen Ordner gibt es keine Umbenennung, die rückgängig gemacht werden kann.",
+  "rueckgaengig_frage": "Letzte Umbenennung in\n{ordner}\nrückgängig machen?",
+  "kein_plan": "Für diesen Ordner gibt es noch keinen Plan. Erst „Plan erstellen“ klicken.",
+  "keine_berichte": "Keine alten Berichte zum Aufräumen – je Ordner gibt es nur den neuesten oder noch benötigte Berichte.",
+  "berichte_frage": {
+    "eins": "1 alten Bericht in\n{ordner}\nin den Papierkorb verschieben?\n\nDie Liste mit Grund steht im Ausgabefenster. Aus dem Papierkorb lässt er sich wiederherstellen.",
+    "mehr": "{anzahl} alte Berichte in\n{ordner}\nin den Papierkorb verschieben?\n\nDie Liste mit Grund steht im Ausgabefenster. Aus dem Papierkorb lassen sie sich wiederherstellen."
+  },
+  "keine_protokolle_ordner": "Für diesen Bilderordner gibt es noch keine Protokolle. Es wird der Ordner mit den Protokollen aller Bilderordner geöffnet:\n{ordner}",
+  "keine_protokolle": "Es gibt noch keine Protokolle. Sie entstehen mit „Plan erstellen“."
+}

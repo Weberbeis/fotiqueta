@@ -1,0 +1,185 @@
+{
+  "_info": "Fenster „Tag-Editor“ (gui_tageditor) und Texte aus ft_tageditor",
+  "anderer": "✎ eintragen …",
+  "verschieden": "(verschieden)",
+  "leer": "(leer)",
+  "ort_namen": {
+    "ort": "Ort",
+    "bundesland": "Bundesland",
+    "land": "Land",
+    "tags": "Feste Tags"
+  },
+  "feld": "{name}:",
+  "groessen": {
+    "klein": "Klein",
+    "mittel": "Mittel",
+    "gross": "Groß"
+  },
+  "titel": "Tag-Editor",
+  "titel_ordner": "Tag-Editor – {ordner}",
+  "ordner_label": "Ordner:",
+  "schliessen": "Schließen",
+  "anderer_ordner": {
+    "text": "Anderen Ordner öffnen …",
+    "hinweis": "Einen anderen Ordner wählen: Er wird links zum obersten Ordner im Ordnerbaum, seine Fotos werden hier neu eingelesen."
+  },
+  "explorer": "Im Explorer zeigen",
+  "explorer_hinweis": "Öffnet den gerade gewählten Ordner im Windows-Explorer – der Tag-Editor bleibt, wie er ist.",
+  "rahmen_ordner": "Ordner",
+  "rahmen_oa": "Feste Tags & Ort je Ordner",
+  "oa_speichern": {
+    "text": "Angaben speichern",
+    "hinweis": "Speichert die Angaben als „_Fotiqueta_Ordner.json“ in diesem Ordner – sie gelten auch für die Unterordner und bei späteren Läufen (wie im Dialog „Feste Tags & Ort …“)."
+  },
+  "oa_in_fotos": {
+    "text": "In alle Fotos …",
+    "hinweis": "Merkt die festen Tags für alle angezeigten Fotos vor, den Ort nur für Fotos ohne GPS. Geschrieben wird erst mit „In ausgewählte Fotos schreiben“."
+  },
+  "mit_unter": "mit Unterordnern",
+  "alle_markieren": "Alle markieren (Strg+A)",
+  "auswahl_aufheben": "Auswahl aufheben",
+  "tasten_mitte": "Strg/Umschalt+Klick oder Rahmen aufziehen: mehrere · Doppelklick: groß · Esc: Auswahl und Filter aufheben",
+  "schreiben": {
+    "text": "In ausgewählte Fotos schreiben ({anzahl})",
+    "hinweis": "Schreibt die Änderungen der markierten Fotos – mit Sicherung, rückgängig unter „Sicherungen“. digiKam danach: „Metadaten aus Dateien neu einlesen“."
+  },
+  "verwerfen": {
+    "text": "Verwerfen",
+    "hinweis": "Alle noch nicht geschriebenen Änderungen verwerfen."
+  },
+  "vorschau_hinweis": "Doppelklick: Foto groß (←/→ blättern, Esc schließt).",
+  "rahmen_tags": "Tags der Auswahl",
+  "tag_label": "Tag:",
+  "neu_hinweis": "Mehrere Tags mit Komma. Beim Tippen schlägt die Liste Tags aus diesem Ordner und dem Vokabular vor.",
+  "hinzufuegen": "Hinzufügen",
+  "entfernen": "Entfernen (Entf)",
+  "ersetzen": "Ersetzen …",
+  "mit_tag": {
+    "text": "Fotos mit diesem Tag",
+    "hinweis": "Zeigt nur die Fotos mit dem markierten Tag und markiert sie (auch Doppelklick auf den Tag). Esc zeigt wieder alle."
+  },
+  "spalte_tag": "Tag",
+  "spalte_anzahl": "in Fotos",
+  "tagliste_hinweis": "Rechtsklick auf einen Tag: „Tag schützen“ (Schutzliste – fällt beim Ersetzen nie weg) bzw. „Schutz aufheben“. Geschützte Tags sind fett.",
+  "rahmen_beschr": "Beschreibung (nur bei einem Foto)",
+  "rahmen_ort": "Ort der Auswahl",
+  "ort_uebernehmen": {
+    "text": "Ort übernehmen (auch Ortstags tauschen)",
+    "hinweis": "Setzt Ort/Bundesland/Land für die markierten Fotos und tauscht die Ortstags mit (alter Ortsname heraus, neuer hinein). „(verschieden)“ lässt den Wert jedes Fotos, wie er ist. GPS-Koordinaten bleiben unverändert."
+  },
+  "ordner_waehlen": "Ordner für den Tag-Editor wählen",
+  "verwerfen_weiter": {
+    "eins": "In 1 Foto gibt es Änderungen, die noch nicht geschrieben sind.\n\nVerwerfen und weiter?",
+    "mehr": "In {anzahl} Fotos gibt es Änderungen, die noch nicht geschrieben sind.\n\nVerwerfen und weiter?"
+  },
+  "geerbt": "Geerbt: {liste}",
+  "geerbt_tags": "Tags {tags} von „{ordner}“",
+  "geerbt_ort": "Ort {ort} von „{ordner}“",
+  "lese": "lese Metadaten …",
+  "lesefehler": "Die Fotos konnten nicht gelesen werden: {fehler}",
+  "anzahl_fotos": {
+    "eins": "{anzahl} Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "werden_gelesen": "Fotos werden gelesen …",
+  "keine_fotos": "Keine Fotos in diesem Ordner.",
+  "gross_titel": "{name} – ←/→ blättern, Esc schließt",
+  "nicht_lesbar": "Foto nicht lesbar: {fehler}",
+  "gross_tags": "Tags: {tags}",
+  "zusatz_personen": "   ·   Personen: {personen}",
+  "gross_ort": "Ort: {ort}",
+  "zusatz_ohne_gps_gross": "  (ohne GPS)",
+  "zusatz_gps": "   ·   GPS",
+  "zusatz_ohne_gps": "   ·   ohne GPS",
+  "ungeschrieben": {
+    "eins": "Ungeschrieben: 1 Foto",
+    "mehr": "Ungeschrieben: {anzahl} Fotos"
+  },
+  "ausgewaehlt": "{anzahl} Fotos ausgewählt",
+  "anklicken": "Fotos in der Mitte anklicken (Strg/Umschalt: mehrere, Strg+A: alle)",
+  "von": "{anzahl} von {gesamt}",
+  "wird_entfernt": "{tag}  (wird entfernt)",
+  "person": "{name}  (Person – im Fenster „Gesichter“)",
+  "beschr_mehrere": "({anzahl} Fotos – Beschreibung nur einzeln bearbeitbar)",
+  "ort_wert": "{wert} ({anzahl})",
+  "ort_info_wert": "{wert} {anzahl}×",
+  "verschieden_info": "Verschieden: {liste}",
+  "mit_gps": "{anzahl} der Auswahl mit GPS – die Koordinaten bleiben unverändert.",
+  "schutz_aufheben": "Schutz aufheben: „{tag}“",
+  "schuetzen": "Tag schützen: „{tag}“",
+  "fotos_mit_tag_waehlen": "Fotos mit diesem Tag wählen",
+  "kein_bibliotheksordner": "Kein Bibliotheks-Ordner eingestellt.",
+  "schutz_fehler": "Schutzliste nicht änderbar:\n{fehler}",
+  "im_feld": "„{tag}“ steht im Feld „Geschützte Tags“ („Fotos taggen › Schlagwörter“) – bitte dort entfernen.",
+  "schutz_aus": "„{tag}“ ist eingetragen. Die Schutzliste ist unter „Fotos taggen › Schlagwörter“ aber abgeschaltet – sie wirkt erst, wenn „Schutzliste aktiv“ an ist.",
+  "zuerst_markieren": "Bitte zuerst Fotos markieren.",
+  "genau_einen": "Bitte genau einen Tag in der Liste markieren.",
+  "ersetzen_frage": {
+    "eins": "„{alt}“ in 1 Foto ersetzen durch:",
+    "mehr": "„{alt}“ in {anzahl} Fotos ersetzen durch:"
+  },
+  "filter": "Filter: Fotos mit „{tag}“ (Esc zeigt wieder alle)",
+  "neuer_wert": "Neuen Wert eintippen, dann „Ort übernehmen“.",
+  "verwerfen_frage": {
+    "eins": "Änderungen an 1 Foto verwerfen?",
+    "mehr": "Änderungen an {anzahl} Fotos verwerfen?"
+  },
+  "speichern_fehler": "Konnte nicht speichern: {fehler}",
+  "oa_gespeichert": "Feste Tags & Ort gespeichert. Sie gelten für diesen Ordner und seine Unterordner bei den nächsten Läufen.\n\nIn die schon vorhandenen Fotos kommen sie mit „In alle Fotos …“.",
+  "keine_angaben": "Keine festen Tags und kein Ort eingetragen.",
+  "oa_frage": "Feste Tags: {tags}\nOrt: {ort}\n\nFür alle {anzahl} angezeigten Fotos vormerken? Den Ort nur für die {ohne_gps} Fotos ohne GPS.\n\nGeschrieben wird erst mit „In ausgewählte Fotos schreiben“ – die Fotos sind danach markiert.",
+  "nichts_geaendert": "In den ausgewählten Fotos ist nichts geändert.",
+  "andere_geaendert": {
+    "eins": "\n\nUngeschriebene Änderungen gibt es in 1 anderen Foto (grün umrandet).",
+    "mehr": "\n\nUngeschriebene Änderungen gibt es in {anzahl} anderen Fotos (grün umrandet)."
+  },
+  "lauf_laeuft": "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.",
+  "korrigieren": "Bitte korrigieren:\n\n- {liste}",
+  "sicherung": {
+    "ordner": "mit Sicherung (rückgängig unter „Sicherungen“)",
+    "original": "mit Sicherung als „…_original“-Datei neben jedem Foto (kein Sicherungsordner eingestellt)",
+    "aus": "OHNE Sicherung (unter „Sicherungen“ einschaltbar)"
+  },
+  "und_weitere": "… und {anzahl} weitere",
+  "schreiben_frage": {
+    "eins": "1 Foto schreiben – {sicherung}?\n\n{zeilen}\n\nDie Tags dieser Fotos gelten danach als Ihre eigenen (ein späterer Lauf ersetzt sie nicht). digiKam: danach „Metadaten aus Dateien neu einlesen“.",
+    "mehr": "{anzahl} Fotos schreiben – {sicherung}?\n\n{zeilen}\n\nDie Tags dieser Fotos gelten danach als Ihre eigenen (ein späterer Lauf ersetzt sie nicht). digiKam: danach „Metadaten aus Dateien neu einlesen“."
+  },
+  "ergebnis_was": "Änderungen",
+  "digikam_ausgabe": "digiKam: bitte die Metadaten dieser Fotos aus den Dateien neu einlesen. Rückgängig unter „Sicherungen“ (Lauf „Tag-Editor“).",
+  "geschrieben": {
+    "eins": "1 Foto geschrieben",
+    "mehr": "{anzahl} Fotos geschrieben"
+  },
+  "geschrieben_fehler": ", {anzahl} Fehler (siehe Ausgabe im Hauptfenster)",
+  "geschrieben_digikam": ".\n\ndigiKam: „Metadaten aus Dateien neu einlesen“, sonst zeigt es noch den alten Stand.",
+  "aufgabe": "Tag-Editor: in Fotos schreiben",
+  "wer_fenster": "den Tag-Editor",
+  "wer_programm": "Fotiqueta",
+  "offen_frage": {
+    "eins": "In 1 Foto gibt es Änderungen, die noch NICHT in die Fotos geschrieben sind.\n\n„Jetzt schreiben“ schreibt sie (mit Sicherung, wenn eingeschaltet) und schließt danach {wer}. „Verwerfen“ schließt – die Änderungen gehen verloren.",
+    "mehr": "In {anzahl} Fotos gibt es Änderungen, die noch NICHT in die Fotos geschrieben sind.\n\n„Jetzt schreiben“ schreibt sie (mit Sicherung, wenn eingeschaltet) und schließt danach {wer}. „Verwerfen“ schließt – die Änderungen gehen verloren."
+  },
+  "offen_kopf": "Änderungen noch nicht geschrieben",
+  "jetzt_schreiben": "Jetzt schreiben",
+  "lesen": {
+    "exiftool": "ExifTool konnte nicht lesen: {fehler}",
+    "foto": "Foto nicht lesbar"
+  },
+  "aenderung": {
+    "ort": "Ort {ort}",
+    "ort_geloescht": "Ort gelöscht",
+    "beschr_neu": "Beschreibung neu",
+    "beschr_geloescht": "Beschreibung gelöscht"
+  },
+  "gestoppt": "Schreiben gestoppt – geschrieben: {ok}, noch vorgemerkt: {rest}.",
+  "sicherung_nicht_bereit": "Lauf-Sicherung nicht bereit - Foto nicht geschrieben",
+  "ki_protokoll_hinweis": " [Hinweis: KI-Protokoll nicht angepasst ({fehler})]",
+  "zusammenfuehren": "[Hinweis] KI-Protokoll {pfad} nicht zusammengeführt ({fehler}) – das Journal bleibt erhalten und wird beim nächsten Lauf übernommen.",
+  "zeile": {
+    "unveraendert": "[{nr}/{gesamt}] [Unverändert] {pfad}: steht schon so im Foto",
+    "geschrieben": "[{nr}/{gesamt}] [Geschrieben] {pfad}",
+    "geschrieben_mit": "[{nr}/{gesamt}] [Geschrieben] {pfad}: {text}",
+    "fehler": "[{nr}/{gesamt}] [Fehler Schreiben] {pfad}: {fehler}"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "_info": "Gesichter- und Tiererkennung (ft_gesichter, ft_tiere): Fortschritt und Meldungen beim Lernen, Suchen und Schreiben.",
+  "modell_fehlt": "Modell fehlt: modelle\\{datei}",
+  "onnx": "onnxruntime ist nicht installiert",
+  "unvollstaendig": "ExifTool lieferte unvollständige Daten beim Einlesen der Namen ({fehler})",
+  "aufgaben": {
+    "gesichter_suchen": "Gesichter suchen",
+    "gesichter_lernen": "Gesichter lernen",
+    "tiere_suchen": "Tiere suchen",
+    "tiere_lernen": "Tiere lernen"
+  },
+  "namen_einlesen": {
+    "gesichter": "{aufgabe} – Namen aus den Fotos einlesen: {nr}/{gesamt} Fotos",
+    "tiere": "{aufgabe} – Tiernamen einlesen: {nr}/{gesamt} Fotos"
+  },
+  "restzeit": ", {zeit}",
+  "lernen_start": {
+    "gesichter": "Gesichter lernen: lese die benannten Gesichter in {ordner} … (dauert bei großen Bibliotheken einige Minuten, Stoppen möglich)",
+    "tiere": "Tiere lernen: lese Tiernamen in {ordner} … (Stoppen möglich)"
+  },
+  "lernen_abbruch_einlesen": {
+    "gesichter": "Lernen abgebrochen (beim Einlesen der vorhandenen Namen) – die Lernsammlung ist unverändert.",
+    "tiere": "Lernen abgebrochen (beim Einlesen der Tiernamen) – die Lernsammlung ist unverändert."
+  },
+  "lernen_abbruch": "Lernen abgebrochen – der bisherige Stand ist gespeichert.",
+  "nicht_lesbar": {
+    "gesichter": "[Hinweis] Gesichter nicht lesbar: {pfad} ({fehler})",
+    "tiere": "[Hinweis] Tiere nicht lesbar: {pfad} ({fehler})"
+  },
+  "lernen_fortschritt": {
+    "gesichter": "Gesichter lernen: {nr}/{gesamt} Fotos",
+    "tiere": "Tiere lernen: {nr}/{gesamt} Fotos"
+  },
+  "suche_start": {
+    "gesichter": "Gesichter suchen – Namen aus den Fotos einlesen ({anzahl} Fotos, Stoppen möglich) …",
+    "tiere": "Tiere suchen – Tiernamen einlesen ({anzahl} Fotos, Stoppen möglich) …"
+  },
+  "suche_abbruch_einlesen": {
+    "gesichter": "Suche abgebrochen (beim Einlesen der vorhandenen Namen).",
+    "tiere": "Suche abgebrochen (beim Einlesen der Tiernamen)."
+  },
+  "suche_abbruch": "Suche abgebrochen – der bisherige Stand ist gespeichert.",
+  "suche_fortschritt": {
+    "gesichter": "Gesichter suchen: {nr}/{gesamt} Fotos",
+    "tiere": "Tiere suchen: {nr}/{gesamt} Fotos"
+  },
+  "fotos": {
+    "eins": "1 Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "schreiben_gestoppt": "Schreiben gestoppt – {ok} geschrieben, die Namen in den übrigen {rest} bleiben bestätigt (später „In Fotos schreiben“).",
+  "schreiben_gestoppt_rest": {
+    "eins": "1 Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "lauf_sicherung": "Lauf-Sicherung nicht bereit - Foto nicht geschrieben",
+  "schreibzeile": {
+    "namen": "[{nr}/{gesamt}] [Namen geschrieben] {pfad}: {namen}",
+    "tiernamen": "[{nr}/{gesamt}] [Tiernamen geschrieben] {pfad}: {namen}",
+    "fehler": "[{nr}/{gesamt}] [Fehler Schreiben] {pfad}: {fehler}"
+  }
+}

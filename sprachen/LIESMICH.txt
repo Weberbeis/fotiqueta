@@ -1,0 +1,32 @@
+Fotiqueta - Sprachdateien / language files / archivos de idioma
+=================================================================
+
+DEUTSCH
+- Je Sprache ein Ordner (de, en, es ...), darin je Programmteil (Modul/Fenster) genau EINE Datei, z. B.
+  de\nacharbeiten.json. Der Dateiname ist der "Bereich", den das Programm anfragt.
+- Neue Sprache: den Ordner "de" kopieren (z. B. nach "fr") und NUR die Texte übersetzen - nie die Schlüssel
+  (links vom Doppelpunkt) und nie die Platzhalter in geschweiften Klammern wie {anzahl}, {datum}, {original}.
+- Fehlt ein Text oder eine Datei, zeigt das Programm den deutschen Text - es bricht nie ab.
+- Einträge mit "eins"/"mehr" sind Einzahl und Mehrzahl ("1 Foto" / "3 Fotos").
+- konfliktkopien.json: Felder "muster" sind reguläre Ausdrücke für Dateinamen und bleiben in allen Sprachen gleich;
+  die Reihenfolge zählt (das erste passende Muster gewinnt).
+- allgemein.json: "sprache" = Name der Sprache in dieser Sprache, "zahl_tausender" = Tausenderzeichen (1.352 / 1,352).
+- Schlüssel, die mit "_" beginnen, sind Anmerkungen und werden nicht angezeigt.
+- Speichern immer als UTF-8.
+
+ENGLISH
+- One folder per language (de, en, es ...), inside it exactly ONE file per program part, e.g. en\nacharbeiten.json.
+- New language: copy the folder "de" (e.g. to "fr") and translate ONLY the texts - never the keys and never the
+  placeholders in braces such as {anzahl}, {datum}, {original}.
+- A missing text or file falls back to German; the program never stops because of a text.
+- "eins"/"mehr" entries are singular and plural. "muster" fields are regular expressions - do not change them.
+- Always save as UTF-8.
+
+ESPAÑOL
+- Una carpeta por idioma (de, en, es ...), dentro exactamente UN archivo por parte del programa, p. ej.
+  es\nacharbeiten.json.
+- Nuevo idioma: copiar la carpeta "de" (p. ej. a "fr") y traducir SOLO los textos - nunca las claves ni los
+  marcadores entre llaves como {anzahl}, {datum}, {original}.
+- Si falta un texto o un archivo, se muestra el texto alemán; el programa nunca se detiene por un texto.
+- Las entradas "eins"/"mehr" son singular y plural. Los campos "muster" son expresiones regulares - no cambiarlas.
+- Guardar siempre en UTF-8.

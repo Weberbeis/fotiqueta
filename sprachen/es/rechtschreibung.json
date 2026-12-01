@@ -1,0 +1,21 @@
+{
+  "_info": "Revisión ortográfica (ft_rechtschreibung): línea al final de la pasada. Las notas del CSV („Rechtschreibung: …“, „Unbekanntes Wort: …“) siguen en alemán (regla 8).",
+  "nicht_verfuegbar": "[Aviso] Revisión ortográfica no disponible ({fehler}) - las etiquetas no se revisan.",
+  "nicht_installiert": "diccionario de Windows {sprache} no instalado (Configuración de Windows › Hora e idioma › Agregar un idioma)",
+  "kein_pruefer": "sin corrector",
+  "anzahl_mal": "{wort} ({anzahl}x)",
+  "weitere": " y {anzahl} más",
+  "korrigiert": {
+    "eins": "1 etiqueta corregida ({liste})",
+    "mehr": "{anzahl} etiquetas corregidas ({liste})"
+  },
+  "unbekannt": {
+    "eins": "1 palabra desconocida{weggelassen}: {liste} – anote las palabras correctas en «{bib_bekannt}» (Abrir bibliotecas)",
+    "mehr": "{anzahl} palabras desconocidas{weggelassen}: {liste} – anote las palabras correctas en «{bib_bekannt}» (Abrir bibliotecas)"
+  },
+  "weggelassen": {
+    "eins": " omitida",
+    "mehr": " omitidas"
+  },
+  "zeile": "Ortografía: {teile}"
+}

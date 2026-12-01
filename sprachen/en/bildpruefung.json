@@ -1,0 +1,14 @@
+{
+  "_info": "Problem picture detection (ft_bildpruefung): reasons in “Please check” and in the window “Problem photos”. The CSV values (Status, Hinweis) stay German (rule 8).",
+  "gruende": {
+    "dunkel": "too dark",
+    "hell": "too bright",
+    "einfarbig": "single-coloured",
+    "voellig_unscharf": "completely blurred"
+  },
+  "uebersprungen": "Skipped ({grund})",
+  "zu_wenige": "Skipped (too few AI tags: {anzahl}, at least {mindestens})",
+  "unscharf": "possibly blurred",
+  "nur_kategorien": "AI names almost only main categories",
+  "fehler": "{status}: {text}"
+}

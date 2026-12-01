@@ -1,0 +1,171 @@
+{
+  "_info": "Unterreiter von „Fotos taggen“ (Durchlauf, KI & Kontext, Schlagwörter, Metadaten), Seite „Technik & System“ und Dialog „Feste Tags & Ort je Ordner“ (gui_seite_einstellungen). Die Beschriftungen der einzelnen Einstellungen stehen in einstellungen.json.",
+  "gruppen": {
+    "ablauf": "Ablauf",
+    "ueberspringen": "Welche Bilder überspringen?",
+    "feste_tags": "Feste Tags & Ort je Ordner (gilt auch für Unterordner)",
+    "ortsdaten": "Ortsdaten (GPS & OpenStreetMap)",
+    "vorhandene": "Vorhandene Metadaten",
+    "datei": "Datei, Norm & Bericht",
+    "alle_tags": "Alle vorhandenen Tags ersetzen",
+    "hierarchie": "Tag-Hierarchie",
+    "anzahl": "Tag-Anzahl & Angleichen",
+    "pruefung": "Prüfung",
+    "listen": "Eigene Listen & Bibliotheken",
+    "ki_erfaehrt": "Was die KI erfährt",
+    "regeln": "Inhaltliche Regeln für die KI",
+    "hauptkategorien": "Hauptkategorien",
+    "server": "KI-Server & Modell-Parameter",
+    "pfade": "Pfade"
+  },
+  "beschriftung": {
+    "vergleich_name": "Vergleichsmodus: Bezeichnung (optional)",
+    "probelauf": "Probelauf: nach",
+    "probelauf_rest": "verarbeiteten Bildern stoppen",
+    "bereits_getaggte": "Alle bereits getaggten Bilder überspringen (inkl. digiKam)",
+    "marker": "Alle von Fotiqueta bearbeiteten Bilder überspringen",
+    "unschaerfe_grenze": "Grenze für „möglicherweise unscharf“:",
+    "gps": "GPS-Koordinaten in Ortsnamen umwandeln",
+    "vorsilben": "Vorsilben entfernen:",
+    "geo_fehler": "Abschalten nach Fehlern in Folge:",
+    "iptc": "IPTC-Werte normgerecht kürzen (XMP behält den vollen Text)",
+    "elterntag": "Eltern-Tag:",
+    "mindestens": "Mindestens:",
+    "gewuenscht": "Gewünscht:",
+    "hoechstens": "Höchstens:",
+    "unerwuenschte": "Unerwünschte Tags (mit Komma getrennt)",
+    "synonyme": "Eigene Synonyme (eine Zeile je Eintrag: alt = neu)",
+    "schutzliste": "Geschützte Tags (Schutzliste aktiv)",
+    "ordnername": "Ordnernamen als Hinweis auf Anlass und Ort an die KI geben",
+    "max_vorlage": "Höchstzahl Vorlage-Tags:",
+    "eigene_regeln": "Eigene Regeln (eine pro Zeile)",
+    "hauptkategorien": "Mit Komma getrennt – die KI nimmt 1–2 davon, wenn sie eindeutig passen",
+    "ki_server": "KI-Server:",
+    "sicherungsordner": "Sicherungsordner:",
+    "bibliotheken": "Bibliotheken:"
+  },
+  "herunterfahren": {
+    "text": "Am Ende den Rechner herunterfahren",
+    "hinweis": "Nur für den nächsten Lauf (wird nicht gespeichert). Heruntergefahren wird nur nach einem normal beendeten Lauf - nicht, wenn Sie selbst 'Stoppen' drücken - mit {minuten} Minuten Vorwarnung und Knopf 'Herunterfahren abbrechen'. Ergebnis und CSV-Bericht sind gespeichert."
+  },
+  "aendern": "ändern …",
+  "feste_tags_knopf": "Feste Tags & Ort …",
+  "tageditor": {
+    "text": "Tag-Editor …",
+    "hinweis": "Öffnet den Tag-Editor für den Bilderordner: feste Tags & Ort je Ordner bearbeiten und gleich in die vorhandenen Fotos schreiben, Tags und Ort einzelner oder vieler Fotos korrigieren."
+  },
+  "ordner_angaben_info": {
+    "eins": "1 Ordner mit festen Tags/Ort",
+    "mehr": "{anzahl} Ordner mit festen Tags/Ort"
+  },
+  "tag_sprache": {
+    "gewechselt": "Sprache der Tags: {sprache}.\n\nIhre Bibliotheken (Synonyme, unerwünschte Tags, Regeln für die KI …) liegen für diese Sprache im Ordner:\n{ordner}\n\nDie Felder „Hauptkategorien“, „Eigene Synonyme“, „Unerwünschte Tags“, „Geschützte Tags“ und „Eigene Regeln“ zeigen jetzt die Einträge dieser Sprache. Die Tags, die schon in den Fotos stehen, bleiben, wie sie sind.",
+    "folgt": "folgt der Programmsprache",
+    "folgt_hinweis": "Die Sprache der Tags folgt der Programmsprache. Ändern unter „Technik & System › Programm“ (Klick)."
+  },
+  "ki_erklaerung": "Alles, was zusätzlich zum Bild an die KI geht. Mehr Hinweise = passendere Tags, aber auch mehr Wiederholung vorhandener Tags.",
+  "ki_hinweis": {
+    "vor": "ℹ  Auch ",
+    "link": "Feste Tags & Ort je Ordner",
+    "nach": " gehen als Hinweis an die KI.",
+    "link_hinweis": "Wechselt zum Unterreiter „Durchlauf“, Karte „Feste Tags & Ort je Ordner“."
+  },
+  "ki_server": {
+    "lmstudio": "LM Studio",
+    "ollama": "Ollama",
+    "aus": "Ohne KI (Gesichter, Tag-Editor, Werkzeuge)"
+  },
+  "sicherungsordner_hinweis": "Dasselbe Feld wie unter „Sicherungen“ – hier nur zur Übersicht aller Pfade.",
+  "durchsuchen": "Durchsuchen ...",
+  "sicherungsordner_titel": "Sicherungsordner",
+  "bibliotheken_hinweis": "Fester Ort in Ihrem Benutzerordner – nicht änderbar. „Öffnen“ zeigt die Dateien.",
+  "oeffnen": {
+    "text": "Öffnen",
+    "hinweis": "Öffnet den Ordner mit den Bibliotheken (Textdateien: Synonyme, unerwünschte Tags, KI-Regeln, Schutzliste). Bearbeiten mit jedem Texteditor; wirkt ab dem nächsten Lauf."
+  },
+  "standard": {
+    "text": "Standard",
+    "exiftool": "Feld leeren: das ExifTool neben dem Programm (bzw. im Windows-Suchpfad) verwenden.",
+    "sicherung": "Vorgabe eintragen: {wert}\n(außerhalb von OneDrive - Sicherungen werden nicht mit hochgeladen). Bisherige Sicherungen bleiben, wo sie sind."
+  },
+  "uebernehmen": {
+    "text": "In Bibliothek übernehmen",
+    "synonyme": "Schreibt die eigenen Synonyme aus dem Feld darüber in die Bibliothek „{bib_eigene}“ und leert das Feld. Sie gelten dort genauso: genau so geschrieben und mit Vorrang. Bearbeiten über „Bibliotheken öffnen“.",
+    "geschuetzte": "Schreibt die geschützten Tags aus dem Feld darüber in die Bibliothek „{bib_geschuetzt}“ und leert das Feld. Sie gelten dort genauso. Bearbeiten über „Bibliotheken öffnen“ oder im Tag-Editor per Rechtsklick „Tag schützen“."
+  },
+  "bibliotheken_oeffnen": {
+    "text": "Bibliotheken öffnen",
+    "hinweis": "Öffnet den Ordner mit den Bibliotheken (Textdateien). Bearbeiten mit jedem Texteditor; weitere .txt-Dateien, z. B. von anderen Nutzern oder in einer anderen Sprache, einfach hineinlegen. Wirkt ab dem nächsten Lauf."
+  },
+  "bib": {
+    "dateien": {
+      "eins": "1 Datei",
+      "mehr": "{anzahl} Dateien"
+    },
+    "regeln_n": {
+      "eins": "1 Regel",
+      "mehr": "{anzahl} Regeln"
+    },
+    "kurz_vokabular": "{dateien}  ⓘ",
+    "kurz_regeln": "{dateien} · {regeln}  ⓘ",
+    "lang_vokabular": "{dateien}: {liste} – eigene Einträge in den Feldern haben Vorrang.\n\n{synonyme} Synonyme und Marken, {unerwuenscht} unerwünschte Wörter, {eigene} eigene Synonyme, {bekannt} bekannte Wörter, {geschuetzt} geschützte Tags.",
+    "lang_regeln": "{dateien}: {liste}\n\n{regeln} Regeln für die KI – die eigenen Regeln oben kommen dazu.",
+    "fehler": "Bibliotheken nicht lesbar ({fehler}) - es gelten die eingebauten Listen.",
+    "nicht_lesbar": "nicht lesbar  ⓘ"
+  },
+  "dialog": {
+    "titel": "Feste Tags & Ort je Ordner",
+    "bilderordner_fehlt": "Bitte zuerst oben einen Bilderordner wählen.",
+    "erklaerung": "Gilt für den gewählten Ordner und alle Unterordner – auch bei späteren Läufen. Ein Unterordner kann eigene Angaben haben, die dann vorgehen. Feste Tags kommen in jedes Foto (als Ihre eigenen Tags). Der Ort gilt nur für Fotos OHNE GPS. Beides bekommt auch die KI als Hinweis.\nWirksam ist nur, was unten in der Liste steht – Eingaben erst mit „Speichern“ übernehmen.",
+    "nicht_gespeichert": "Die Eingaben für „{ordner}“ sind noch nicht gespeichert.\n\nJetzt speichern?",
+    "ordner_waehlen": "Ordner wählen",
+    "ordner": "Ordner:",
+    "durchsuchen": "Durchsuchen …",
+    "felder": {
+      "tags": "Feste Tags (mit Komma):",
+      "ort": "Ort:",
+      "bundesland": "Bundesland:",
+      "land": "Land:"
+    },
+    "vorhandene": "Vorhandene Angaben im Bilderordner (anklicken zum Bearbeiten):",
+    "bilderordner": "(Bilderordner)",
+    "speichern_fehler": "Konnte nicht speichern: {fehler}",
+    "entfernen_frage": "Die Angaben für „{ordner}“ entfernen?\n\nBereits getaggte Fotos behalten die festen Tags zunächst. Beim nächsten Lauf über diese Fotos werden sie wieder entfernt (Ihre eigenen Tags bleiben).",
+    "speichern": "Speichern",
+    "entfernen": "Markierte Angaben entfernen",
+    "entfernen_hinweis": "Erst unten in der Liste einen Eintrag markieren.",
+    "schliessen": "Schließen"
+  },
+  "synonyme": {
+    "leer": "Im Feld „Eigene Synonyme“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_eigene}“ bearbeiten: „Bibliotheken öffnen“.",
+    "kein_ordner": "Es ist kein Bibliotheks-Ordner eingestellt.",
+    "frage": {
+      "eins": "1 eigenes Synonym in die Bibliothek „{bib_eigene}“ übernehmen?\n\nEs gilt dort genauso (genau so geschrieben, mit Vorrang). Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert.",
+      "mehr": "{anzahl} eigene Synonyme in die Bibliothek „{bib_eigene}“ übernehmen?\n\nSie gelten dort genauso (genau so geschrieben, mit Vorrang). Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert."
+    },
+    "fehler": "Übernehmen nicht möglich:\n{fehler}\n\nDas Feld bleibt unverändert.",
+    "fertig": {
+      "eins": "1 Synonym in „{bib_eigene}“ übernommen",
+      "mehr": "{anzahl} Synonyme in „{bib_eigene}“ übernommen"
+    },
+    "ersetzt": {
+      "eins": " (1 gleichnamiger Eintrag dort ersetzt)",
+      "mehr": " ({anzahl} gleichnamige Einträge dort ersetzt)"
+    }
+  },
+  "geschuetzte": {
+    "leer": "Im Feld „Geschützte Tags“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_geschuetzt}“ bearbeiten: „Bibliotheken öffnen“.",
+    "frage": {
+      "eins": "1 geschützten Tag in die Bibliothek „{bib_geschuetzt}“ übernehmen?\n\nEr gilt dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert.",
+      "mehr": "{anzahl} geschützte Tags in die Bibliothek „{bib_geschuetzt}“ übernehmen?\n\nSie gelten dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert."
+    },
+    "fertig": {
+      "eins": "1 Tag in „{bib_geschuetzt}“ übernommen",
+      "mehr": "{anzahl} Tags in „{bib_geschuetzt}“ übernommen"
+    },
+    "schon": {
+      "eins": " (1 stand dort schon)",
+      "mehr": " ({anzahl} standen dort schon)"
+    }
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "_info": "Página «Limpiar carpeta» (gui_seite_bereinigen). {videos} = nombre de la subcarpeta de vídeos (sigue siendo «Videos»).",
+  "schritt1": {
+    "titel": "Limpiar nombres de archivo",
+    "hilfe": "La fecha y la hora del nombre se conservan exactamente. Si el nombre nuevo ya existe, se añade «_1», «_2» … – nunca se sobrescribe ni se borra nada. Las copias en conflicto de sincronización «(# … #)» solo se listan. Un registro de IA de Fotiqueta se pasa automáticamente a los nombres nuevos.",
+    "text": "Quita «(1)», «(2)» … de los nombres de archivos de imagen y vídeo y cambia los espacios por «_» – en la carpeta de imágenes y sus subcarpetas."
+  },
+  "nach_datum": {
+    "text": "Nombres de cámara simples según la fecha de captura (IMG_4201.jpg → IMG_20230319_075421.jpg)",
+    "hinweis": "Solo fotos sueltas (jpg, jpeg, heic) cuyo nombre ENTERO es un nombre de cámara (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Los nombres propios («Vacaciones_Creta_12»), nombres con fecha, ráfagas, fotos Live y fotos sin fecha de captura no cambian – aparecen en el paso 2 para revisar. Se deshace como cualquier cambio de nombre."
+  },
+  "videos_verschieben": {
+    "text": "Mover los vídeos a una subcarpeta «{videos}» junto a sus fotos",
+    "hinweis": "Cada vídeo (mp4, mov, avi, mpg …) va a una subcarpeta «{videos}» de su carpeta: «Vacaciones\\Película 1.mp4» pasa a «Vacaciones\\{videos}\\Película_1.mp4». Los vídeos que ya están en una carpeta «{videos}» y el vídeo de una foto Live (IMG_4201.HEIC + IMG_4201.MOV) se quedan. Aparece antes en el plan; se recupera con «Deshacer el último cambio de nombres». Las fotos se quedan donde están."
+  },
+  "knoepfe": {
+    "plan": {
+      "text": "Crear plan",
+      "hinweis": "Muestra qué se renombraría o movería - aún no cambia nada."
+    },
+    "plan_oeffnen": {
+      "text": "Abrir plan",
+      "hinweis": "Abre el plan completo (CSV) con el programa configurado en Windows."
+    },
+    "ausfuehren": {
+      "text": "Ejecutar plan",
+      "hinweis": "Vuelve a crear el plan, pregunta y después renombra (y mueve los vídeos, si está marcado)."
+    },
+    "nacharbeiten": {
+      "text": "Revisar …",
+      "hinweis": "Abre la ventana «Revisar»: comparar copias en conflicto con el original, ver ráfagas y fotos restantes y resolverlas con un clic (papelera, renombrar – se deshace como cualquier cambio de nombre)."
+    },
+    "liste": {
+      "text": "Abrir lista",
+      "hinweis": "Abre «Nicht_umbenannt.csv» con el programa configurado en Windows."
+    },
+    "struktur_plan": {
+      "text": "Crear plan de estructura",
+      "hinweis": "Muestra qué fotos/vídeos sueltos directamente en la carpeta de imágenes irían a «AAAA\\MM» (vídeos a «AAAA\\MM\\Videos») - aún no cambia nada."
+    },
+    "struktur": {
+      "text": "Crear estructura de carpetas",
+      "hinweis": "Vuelve a crear el plan de estructura, pregunta y después mueve."
+    },
+    "rueckgaengig": {
+      "text": "Deshacer el último cambio de nombres",
+      "hinweis": "Restaura los nombres de la última pasada en esta carpeta (con registro de IA, vídeos y estructura de carpetas)."
+    },
+    "protokolle": {
+      "text": "Abrir carpeta de registros",
+      "hinweis": "Abre en el Explorador la carpeta con el plan, Konfliktkopien.csv, Nicht_umbenannt.csv y todos los registros para deshacer de esta carpeta de imágenes (también de cambios anteriores). Todos los registros están en: {ordner}"
+    },
+    "berichte": {
+      "text": "Limpiar informes antiguos …",
+      "hinweis": "Mueve los informes CSV antiguos de Fotiqueta a la papelera de Windows – en la carpeta de imágenes y todas sus subcarpetas. En cada carpeta se queda el informe de evaluación más reciente, así como el resumen comparativo y el registro de IA. Fotiqueta guarda antes las fotos problemáticas de los informes antiguos (ventana «Fotos problemáticas»). Un informe antiguo también se queda mientras Fotiqueta lo necesite. Primero muestra todos los archivos con su motivo y después pregunta."
+    }
+  },
+  "schritt2": {
+    "titel": "Ver lo que queda",
+    "hilfe": "Lo que no se renombró ni se ordenó automáticamente (Konfliktkopien.csv, Nicht_umbenannt.csv en la carpeta de registros) se muestra en la ventana «Revisar» con vista previa, comparación copia ↔ original y recomendación – para borrar, conservar o renombrar con un clic. Las listas se crean con «Crear plan» (paso 1) o «Crear plan de estructura» (paso 3).",
+    "text": "Copias en conflicto, ráfagas, fotos Live, fotos sin fecha de captura."
+  },
+  "schritt3": {
+    "titel": "Crear estructura de carpetas",
+    "hilfe": "Solo fotos/vídeos sueltos directamente en la carpeta de imágenes. Las carpetas con nombre propio no cambian, las fotos sin fecha de captura se quedan (paso 2). Se deshace con «Deshacer el último cambio de nombres» – las carpetas de año/mes vacías se vuelven a quitar.",
+    "text": "Fotos sueltas a AAAA\\MM – según el mes de la toma. El vídeo de una foto Live siempre se queda con la foto."
+  },
+  "videos_label": "Vídeos:",
+  "videos_monat": {
+    "text": "por mes (AAAA\\MM\\{videos})",
+    "hinweis": "Los vídeos sueltos van a la subcarpeta «Videos» del mes en que se grabaron – junto a las fotos de ese mes."
+  },
+  "videos_nicht": {
+    "text": "no tocar",
+    "hinweis": "Los vídeos sueltos se quedan donde están (salvo el vídeo de una foto Live – siempre va con su foto)."
+  },
+  "aufraeumen_titel": "Deshacer y limpiar",
+  "voranstellen": {
+    "text": "Poner «_» delante de los informes CSV antiguos (antes de las fotos en el Explorador)",
+    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… y Modellvergleich_Uebersicht.csv pasan a «_Tagging_Auswertung_…», etc. – en el próximo «Ejecutar plan». Los informes nuevos ya se llaman así. Fotiqueta encuentra ambas formas. Los demás archivos CSV no cambian."
+  },
+  "uebrig": {
+    "keine_liste": "Aún no hay lista – se crea con «Crear plan» (paso 1) o «Crear plan de estructura» (paso 3).",
+    "nichts": "✓  No queda nada – todo renombrado, ordenado o marcado.",
+    "teil": "{gruppe} {anzahl}",
+    "offen": {
+      "eins": "Queda 1 archivo:  {teile}   →  Revisar",
+      "mehr": "Quedan {anzahl} archivos:  {teile}   →  Revisar"
+    }
+  },
+  "keine_liste": "Para esta carpeta aún no hay lista de archivos restantes. Se crea con «Crear plan» (paso 1, con «según la fecha de captura») o «Crear plan de estructura» (paso 3).",
+  "kein_bilderordner": "La carpeta de imágenes no existe (todavía): {ordner}",
+  "nicht_eingestellt": "(no configurada)",
+  "leer": "(vacío)",
+  "nichts_nachzuarbeiten": "Para esta carpeta aún no hay nada que revisar. Las listas se crean con «Crear plan» (paso 1) o «Crear plan de estructura» (paso 3).",
+  "vorgang_laeuft": "Hay una tarea en curso. Espere a que termine, por favor.",
+  "ordner_fehlt": "No se encontró la carpeta de imágenes: {ordner}",
+  "aufgabe": {
+    "struktur_plan": "Estructura de carpetas: creando plan",
+    "struktur": "Estructura de carpetas: moviendo",
+    "plan": "Nombres de archivo: creando plan",
+    "umbenennen": "Nombres de archivo: renombrando",
+    "rueckgaengig": "Nombres de archivo: deshacer",
+    "berichte_plan": "Informes antiguos: creando plan",
+    "berichte": "Informes antiguos: papelera"
+  },
+  "nichts_einzusortieren": "Nada que ordenar - directamente en la carpeta de imágenes no hay fotos/vídeos con fecha de captura.",
+  "einsortieren_text": {
+    "eins": "1 archivo suelto se mueve a carpetas de año/mes ({jahre}).",
+    "mehr": "{anzahl} archivos sueltos se mueven a carpetas de año/mes ({jahre})."
+  },
+  "struktur_erstellt": "Plan de estructura creado: {text}\n\nDetalles en la ventana de salida de abajo o con «Abrir plan». Aún no se ha cambiado nada.",
+  "struktur_frage": "En\n{ordner}\n{text}\n\n¿Ejecutar ahora?\n\nNo se sobrescribe ni se borra nada. Se deshace con «Deshacer el último cambio de nombres».",
+  "plan_erstellt": "Plan creado: {umfang}\n\nLos detalles están en la ventana de salida de abajo o con «Abrir plan».\nAún no se ha cambiado nada - eso ocurre con «Ejecutar plan».",
+  "nichts_umzubenennen": "Nada que renombrar - todos los nombres de imágenes y vídeos ya están limpios.",
+  "umbenennen_frage": "En\n{ordner}\n{umfang}\n\n¿Ejecutar ahora?\n\nNo se sobrescribe ni se borra nada. Se puede deshacer en cualquier momento.",
+  "videos_wo_einer": "a la subcarpeta «{videos}»:\n{ziel}",
+  "videos_wo_viele": "a {anzahl} subcarpetas «{videos}» – cada una junto a sus fotos.",
+  "videos_meldung": {
+    "eins": "Se movió 1 vídeo {wo}\n\nRecuperar: «Deshacer el último cambio de nombres».",
+    "mehr": "Se movieron {anzahl} vídeos {wo}\n\nRecuperar: «Deshacer el último cambio de nombres»."
+  },
+  "videos_ordner_oeffnen": "Abrir la carpeta «{videos}»",
+  "bilderordner_oeffnen": "Abrir la carpeta de imágenes",
+  "videos_kopf": "VÍDEOS MOVIDOS",
+  "kein_rueckgaengig": "Para esta carpeta no hay ningún cambio de nombres que se pueda deshacer.",
+  "rueckgaengig_frage": "¿Deshacer el último cambio de nombres en\n{ordner}?",
+  "kein_plan": "Para esta carpeta aún no hay plan. Pulse primero «Crear plan».",
+  "keine_berichte": "No hay informes antiguos que limpiar – cada carpeta solo tiene el más reciente o informes aún necesarios.",
+  "berichte_frage": {
+    "eins": "¿Mover 1 informe antiguo de\n{ordner}\na la papelera?\n\nLa lista con los motivos está en la ventana de salida. Se puede restaurar desde la papelera.",
+    "mehr": "¿Mover {anzahl} informes antiguos de\n{ordner}\na la papelera?\n\nLa lista con los motivos está en la ventana de salida. Se pueden restaurar desde la papelera."
+  },
+  "keine_protokolle_ordner": "Para esta carpeta de imágenes aún no hay registros. Se abre la carpeta con los registros de todas las carpetas de imágenes:\n{ordner}",
+  "keine_protokolle": "Aún no hay registros. Se crean con «Crear plan»."
+}

@@ -1,0 +1,61 @@
+{
+  "_info": "Error and note messages from ft_ki, ft_exiftool, ft_sicherung, ft_protokoll and the name of the desktop shortcut. The request to the AI (content language) is NOT here.",
+  "ki": {
+    "denken": "Thinking not finished (answer cut off?) - increase MAX_ANTWORT_TOKENS or KI_TIMEOUT",
+    "kein_json": "No JSON in answer: {text}",
+    "ungueltig": "Invalid JSON in answer: {text}{grund}",
+    "abgeschnitten": "Answer cut off after {tokens} tokens - increase MAX_ANTWORT_TOKENS ({fehler})",
+    "aus": "The AI is switched off (Technology & system › AI server: “Without AI”). Without AI only “Analyse only” works.",
+    "embedding": "'{modell}' is an embedding model and cannot describe pictures - {server} would silently pass the requests on to another model. Please choose a picture model (vision), e.g. qwen3-vl-8b-nsfw-caption-v4.5.",
+    "kein_modell": "No model with image understanding is available in {server}.",
+    "ollama_tipp": " (Ollama: e.g. “ollama pull qwen3-vl:8b-instruct”.)",
+    "mehrere": "[Note] Several models available, using the first one: {modell} (others: {andere})",
+    "nicht_verfuegbar": "Model '{modell}' is not available in {server}. Available: {liste} -> choose one of them at the top under “AI model”."
+  },
+  "exiftool": {
+    "zeit": "ExifTool did not answer after {sekunden} s and was ended",
+    "abgebrochen": "ExifTool was ended on request",
+    "nicht_lesen": "ExifTool could not read: {fehler}",
+    "lesefehler": {
+      "eins": "[Note] ExifTool reports 1 read error: {beispiel}",
+      "mehr": "[Note] ExifTool reports {anzahl} read errors, e.g.: {beispiel}"
+    },
+    "unvollstaendig": "ExifTool returned incomplete data ({fehler}) - please restart the run",
+    "keine_ausgabe": "ExifTool error (no output)",
+    "original_da": " -> A '*_original' backup next to the picture already exists. For repeated tagging set SICHERUNG_ORDNER."
+  },
+  "sicherung": {
+    "unsicher": "Backup target unsafe ({ziel}) - picture is not written",
+    "teilkopie": "   [Note] Incomplete backup found and replaced: {ziel}",
+    "unvollstaendig": "Backup incomplete ({kopiert} of {gesamt} bytes)",
+    "geaendert": "The photo changed several times while it was being backed up (another program, e.g. OneDrive?) - it is not written: {pfad}"
+  },
+  "protokoll": {
+    "alte_auswertung": "   [Note] Old evaluation not readable ({datei}): {fehler}",
+    "nicht_lesbar": "   [Note] Log {pfad} not readable ({fehler}) - ignored."
+  },
+  "verknuepfung": "Fotiqueta – local AI tagging for photos",
+  "server": {
+    "aus": "without AI",
+    "unbekannt": "AI server"
+  },
+  "osm": "Location data © OpenStreetMap contributors (openstreetmap.org/copyright)",
+  "start": {
+    "tkinter": "tkinter is missing - please install Python from python.org (it includes tkinter).",
+    "offen": "Fotiqueta is already open.",
+    "nach_vorne": " The open window was brought to the front.",
+    "taskleiste": "\nPlease use the existing window (taskbar)."
+  },
+  "explorer_ordner": "Folder not found",
+  "hinweise": {
+    "bibliothek": "[Note] Library {name} not readable ({fehler}) - skipped.",
+    "bibliotheken_umgezogen": {
+      "eins": "[Note] 1 library is now in the folder for German tags: {ordner} (one folder per tag language). Backup made first: {sicherung}",
+      "mehr": "[Note] {anzahl} libraries are now in the folder for German tags: {ordner} (one folder per tag language). Backup made first: {sicherung}"
+    },
+    "bericht": "[Note] Report for the problem photos not readable: {datei} ({fehler})",
+    "problemfotos_lesen": "[Note] {datei} not readable ({fehler}) - problem photos of this run not remembered.",
+    "problemfotos_speichern": "[Note] {datei} could not be saved ({fehler}).",
+    "sicherung_abschluss": "[Note] Run backup: completion not saved ({fehler}) - the backups are complete."
+  }
+}

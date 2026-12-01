@@ -1,0 +1,57 @@
+{
+  "_info": "Salida al restaurar y borrar copias de seguridad (foto_backups). Los valores guardados (estado, tipo) solo se muestran mediante seite_sicherungen.json.",
+  "nichts_loeschen": "Nada que borrar.",
+  "papierkorb_laeufe": {
+    "eins": "[Aviso] Papelera no posible para 1 pasada - no se ha borrado nada definitivamente.",
+    "mehr": "[Aviso] Papelera no posible para {anzahl} pasadas - no se ha borrado nada definitivamente."
+  },
+  "papierkorb_dateien": {
+    "eins": "[Aviso] Papelera no posible para 1 archivo - no se ha borrado nada definitivamente.",
+    "mehr": "[Aviso] Papelera no posible para {anzahl} archivos - no se ha borrado nada definitivamente."
+  },
+  "fehler_zeile": "[Error] {pfad}: {fehler}",
+  "lauf_geloescht": "   Pasada {zeit} borrada con {fotos} ({groesse})",
+  "fotos": {
+    "eins": "1 foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "laeufe": {
+    "eins": "1 pasada",
+    "mehr": "{anzahl} pasadas"
+  },
+  "sicherungen": {
+    "eins": "1 copia de foto",
+    "mehr": "{anzahl} copias de fotos"
+  },
+  "endgueltig": "borrado definitivamente",
+  "papierkorb": "movido a la papelera",
+  "rest_laeufe": "{laeufe} con un total de {fotos} ({groesse}) {art}",
+  "rest_sicherungen": "{sicherungen} ({groesse}) {art}",
+  "protokoll_fehler": "[Error] No se pudo ajustar el registro de IA {pfad} ({fehler}).",
+  "kopie_unvollstaendig": "copia incompleta",
+  "erkennung_hinweis": "[Aviso] Datos de caras/mascotas no ajustados ({fehler}) - si hace falta, buscar de nuevo allí.",
+  "bild": {
+    "original_unbekannt": "[{nr}/{gesamt}] [Omitida] {pfad}: original desconocido",
+    "ordner_fehlt": "[{nr}/{gesamt}] [Error] {pfad}: la carpeta ya no existe",
+    "ok": "[{nr}/{gesamt}] [Restaurada] {pfad}",
+    "fehler": "[{nr}/{gesamt}] [Error] {pfad}: {fehler}",
+    "geloescht": "[{nr}/{gesamt}] copias borradas"
+  },
+  "protokoll_nicht": "[Error] Las fotos están restauradas, pero el registro de IA no - repita la restauración (p. ej. si OneDrive está sincronizando el archivo).",
+  "eintraege_angepasst": "Entradas del registro de IA ajustadas: {anzahl}",
+  "tipp": "Consejo: en digiKam, volver a leer los metadatos de estas imágenes. Las copias de seguridad se mantienen.",
+  "tipp_laeufe": "Consejo: en digiKam, volver a leer los metadatos de estas imágenes. Las copias de las pasadas se mantienen.",
+  "schon_zurueck": "Pasada {zeit}: ya estaba deshecha - omitida.",
+  "neuere": "[Error] Pasada {zeit}: pasadas más recientes cambiaron las mismas fotos - deshaga primero estas: {liste}",
+  "lauf_start": {
+    "eins": "Deshaciendo la pasada {zeit} (1 foto) ...",
+    "mehr": "Deshaciendo la pasada {zeit} ({anzahl} fotos) ..."
+  },
+  "nicht_am_ort": "   [Omitida] {pfad}: la foto ya no está en este lugar",
+  "zurueckgesetzt": {
+    "eins": "   1 foto restablecida",
+    "mehr": "   {anzahl} fotos restablecidas"
+  },
+  "fehler_anzahl": ", {anzahl} errores",
+  "laeufe_zurueck": "Pasadas deshechas: {anzahl}"
+}

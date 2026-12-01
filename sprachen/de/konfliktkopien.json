@@ -1,0 +1,38 @@
+[
+  {
+    "programm": "Sync-Programm",
+    "art": "Namenskonflikt",
+    "muster": "\\s*\\(#\\s*Name clash\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+    "warum": "Beim Synchronisieren{am} kam ein Foto gleichen Namens dazu, obwohl schon eines da war. Das Sync-Programm hat nichts überschrieben, sondern die zweite Fassung mit dem Zusatz „{zusatz}“ daneben gelegt."
+  },
+  {
+    "programm": "Sync-Programm",
+    "art": "Bearbeitungskonflikt",
+    "muster": "\\s*\\(#\\s*Edit conflict\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+    "warum": "Das Foto wurde{am} an zwei Stellen gleichzeitig geändert. Das Sync-Programm konnte nicht entscheiden, welche Fassung gilt, und hat die zweite mit dem Zusatz „{zusatz}“ daneben gelegt."
+  },
+  {
+    "programm": "Nextcloud",
+    "art": "Konfliktkopie",
+    "muster": "\\s*\\(conflicted copy\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2})(?:\\s+\\d{6})?\\)",
+    "warum": "Nextcloud hat{am} zwei verschiedene Fassungen dieses Fotos gefunden (auf dem Server und auf einem Gerät). Statt eine zu überschreiben, liegt die zweite mit dem Zusatz „{zusatz}“ daneben."
+  },
+  {
+    "programm": "Dropbox",
+    "art": "Konfliktkopie",
+    "muster": "\\s*\\([^()]*(?:conflicted copy|Konfliktkopie)(?:[^()]*?(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^()]*\\)",
+    "warum": "Dropbox hat{am} eine zweite Fassung gefunden – das Foto wurde wohl auf zwei Geräten geändert, bevor sie sich abgleichen konnten. Die zweite Fassung liegt mit dem Zusatz „{zusatz}“ daneben."
+  },
+  {
+    "programm": "Syncthing",
+    "art": "Konfliktkopie",
+    "muster": "\\.sync-conflict-(?P<datum>\\d{8})-\\d{6}(?:-[A-Z0-9]{7})?",
+    "warum": "Syncthing hat{am} festgestellt, dass das Foto auf zwei Geräten verschieden geändert wurde. Die ältere Fassung liegt mit dem Zusatz „{zusatz}“ daneben."
+  },
+  {
+    "programm": "Sync-Programm",
+    "art": "Konfliktkopie",
+    "muster": "\\s*\\(#[^#]*#\\)",
+    "warum": "Das Sync-Programm hat{am} eine zweite Fassung dieses Fotos mit dem Zusatz „{zusatz}“ daneben gelegt, statt das vorhandene zu überschreiben."
+  }
+]

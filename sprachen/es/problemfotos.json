@@ -1,0 +1,97 @@
+{
+  "_info": "Ventana «Fotos problemáticas» (gui_problemfotos) y grupos de fotos problemáticas (ft_problemfotos)",
+  "gruppen": {
+    "fehler": {
+      "titel": "Errores (IA, imagen, escritura)",
+      "kurz": "Errores"
+    },
+    "ohne_ki": {
+      "titel": "Omitidas sin IA",
+      "kurz": "Sin IA"
+    },
+    "wenig": {
+      "titel": "Muy pocas etiquetas de IA",
+      "kurz": "Pocas etiquetas"
+    },
+    "haupt": {
+      "titel": "La IA casi solo nombra categorías principales",
+      "kurz": "Solo categorías principales"
+    },
+    "unscharf": {
+      "titel": "Posiblemente desenfocadas",
+      "kurz": "Desenfocadas"
+    }
+  },
+  "fenster_titel": "Fotos problemáticas – {ordner}",
+  "kopf": "Fotos problemáticas",
+  "wieder_einblenden": "Volver a mostrar las fotos revisadas",
+  "wieder_einblenden_hinweis": "Las fotos revisadas aparecen en gris con «✓ revisada». Para quitar la marca, seleccione la foto y pulse otra vez «Marcar como revisada».",
+  "liste": "Fotos para revisar",
+  "spalte_foto": "Foto (ruta en la carpeta)",
+  "spalte_schaerfe": "Nitidez",
+  "spalte_lauf": "Pasada del",
+  "vorschau": "Vista previa",
+  "knoepfe": {
+    "oeffnen": {
+      "text": "Abrir",
+      "hinweis": "Abrir la foto en el programa de imágenes predeterminado (también con doble clic)."
+    },
+    "explorer": {
+      "text": "Mostrar en el Explorador",
+      "hinweis": "Abrir la carpeta y seleccionar la foto en ella."
+    },
+    "neu_taggen": {
+      "text": "Volver a etiquetar",
+      "hinweis": "Volver a etiquetar las fotos seleccionadas con los ajustes actuales y el modelo de IA elegido – aunque ya estén etiquetadas. Con copia de seguridad e informe CSV propio, como una pasada normal."
+    },
+    "abhaken": {
+      "text": "Marcar como revisada",
+      "hinweis": "Las fotos revisadas ya no se notifican (tampoco al final de pasadas futuras) mientras el motivo sea el mismo. Pulsar otra vez quita la marca. Tecla: barra espaciadora."
+    },
+    "papierkorb": {
+      "text": "A la papelera",
+      "hinweis": "Mover las fotos seleccionadas a la papelera de Windows (allí se pueden restaurar). Tecla: Supr."
+    },
+    "schliessen": {
+      "text": "Cerrar"
+    },
+    "neu_einlesen": {
+      "text": "Volver a leer"
+    },
+    "tageditor": {
+      "text": "Editor de etiquetas",
+      "hinweis": "Abre el editor de etiquetas para la carpeta de la foto seleccionada – allí la foto ya está seleccionada. Así se pueden añadir a mano las etiquetas que faltan (p. ej. con «Pocas etiquetas») en vez de volver a etiquetar."
+    }
+  },
+  "tasten": "Doble clic abre la foto · Espacio: revisada · Supr: papelera · Ctrl/Mayús: seleccionar varias",
+  "speichern_fehler": "No se pudo guardar {datei}:\n{fehler}",
+  "filter_alle": "Todas ({anzahl})",
+  "filter": "{name} ({anzahl})",
+  "info": {
+    "eins": "{anzahl} foto para revisar",
+    "mehr": "{anzahl} fotos para revisar"
+  },
+  "info_abgehakt": ", {anzahl} revisadas",
+  "nicht_lesbar": "No se puede leer {datei} ({fehler}).",
+  "quelle": "Resultados guardados de todas las pasadas en esta carpeta, el más reciente por foto – último resultado {zeit}",
+  "keine": "No hay fotos problemáticas en esta carpeta.",
+  "gruppe_kopf": "{titel} ({anzahl})",
+  "geprueft": "   ✓ revisada",
+  "vergleich": " (comparación)",
+  "keine_vorschau": "vista previa no disponible",
+  "schaerfe_zusatz": " (nitidez {wert})",
+  "details": {
+    "beschreibung": "Descripción",
+    "tags": "Etiquetas",
+    "modell": "Modelo"
+  },
+  "mehrere": "\n{anzahl} fotos seleccionadas – los botones se aplican a todas.",
+  "lauf_laeuft": "Durante una pasada no se eliminan fotos.",
+  "papierkorb_frage": {
+    "eins": "¿Mover 1 foto a la papelera?\n\n{namen}\n\nSe puede restaurar desde la papelera.",
+    "mehr": "¿Mover {anzahl} fotos a la papelera?\n\n{namen}\n\nSe pueden restaurar desde la papelera."
+  },
+  "papierkorb_fehler": "No se movieron a la papelera:\n\n{liste}",
+  "gemerkt": "Fotos problemáticas tomadas de los informes ({anzahl}): {ordner}",
+  "unerwarteter_inhalt": "contenido inesperado"
+}

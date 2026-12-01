@@ -1,0 +1,168 @@
+{
+  "_info": "Shared texts of the interface (gui_texte): start question, summary at the end of a run, result lines, questions before searching faces/pets, notes when renaming. Placeholders {wort}/{vorgang}/{verb} come from “vorgaenge” of the same language.",
+  "ergebnis_zeile": "Result: {text}",
+  "lern": {
+    "sammlung": "Learning collection {gesichter} of {personen}",
+    "gesichter": {
+      "eins": "1 face",
+      "mehr": "{anzahl} faces"
+    },
+    "personen": {
+      "eins": "1 person",
+      "mehr": "{anzahl} persons"
+    },
+    "gestoppt_einlesen": " (stopped while reading the existing names – nothing changed).",
+    "teilweise": " ({gelesen} of {zu_lernen} photos read – stopped, it continues next time).",
+    "keine": " (no new or changed photos).",
+    "neu": {
+      "eins": " (1 photo newly read).",
+      "mehr": " ({anzahl} photos newly read)."
+    }
+  },
+  "ordner_angaben": {
+    "tags": "fixed tags {tags}",
+    "ort": "place {ort}",
+    "einer": "\nFixed tags & place per folder: {teile}",
+    "mehrere": "\nFixed tags & place per folder: {anzahl} folders with fixed tags/place (button “Fixed tags & place …”)"
+  },
+  "feste_tags_hinweis": "For a folder – and all its subfolders – define what goes into EVERY photo: fixed tags (e.g. “catfish”, “Anna's wedding”) and the place of capture for photos without GPS (place, state, country). Both apply to every later run and also go to the AI as a hint – it then recognises e.g. the catfish instead of “carp”. NO other folder is chosen: this means the picture folder above or one of its subfolders. Saved as a small file “_Fotiqueta_Ordner.json” in the folder concerned.",
+  "alle_tags_start": "\n\nATTENTION – ALL existing tags are replaced: also your own and those from digiKam/Lightroom. Only persons and place tags stay. Afterwards in digiKam “Reread metadata from files”.",
+  "suche_frage": {
+    "fotos": {
+      "eins": "1 photo",
+      "mehr": "{anzahl} photos"
+    },
+    "gesichter": {
+      "eins": "{offen} of {fotos} in the picture folder has not been searched for faces yet (duration: {dauer}).",
+      "mehr": "{offen} of {fotos} in the picture folder have not been searched for faces yet (duration: {dauer})."
+    },
+    "tiere": {
+      "eins": "{offen} of {fotos} in the picture folder has not been searched for pets yet (duration: {dauer}).",
+      "mehr": "{offen} of {fotos} in the picture folder have not been searched for pets yet (duration: {dauer})."
+    },
+    "kurz": "under 1 min",
+    "dauer": "approx. {zeit}",
+    "antworten": "Yes = search now and open the window afterwards\nNo = open right away (these photos are then missing in the window)\nCancel = do nothing"
+  },
+  "gesichter_start": {
+    "aus": "Faces: not searched",
+    "nicht_verfuegbar": "Faces: not searched – face recognition not available ({grund})",
+    "an": "Faces: searched after tagging (names only go into the photos when you confirm and write them in the window “Faces”)"
+  },
+  "tiere_start": {
+    "aus": "Pets: not searched",
+    "nicht_verfuegbar": "Pets: not searched – pet recognition not available ({grund})",
+    "an": "Pets: searched after tagging (names only go into the photos when you confirm and write them under “Pets”)"
+  },
+  "sicherung_start": {
+    "aus": "ATTENTION – BACKUP IS OFF!\nThe photos are changed directly. Restoring is NOT possible afterwards – neither single photos nor the whole run.\nTo switch on: “Backups” → “Back up originals before changing”.",
+    "neben": "BACKUP IS ON (as a copy next to each photo)\nBacked up as “*_original” next to each photo. Single photos can be reset under “Backups” (view “Single photos”); a whole run cannot be undone this way. Recommendation: enter a backup folder.",
+    "an": "BACKUP IS ON\nThe state of each photo before the change is backed up in:\n{pfad}\nThe whole run can then be undone under “Backups” (photos and AI log)."
+  },
+  "zusammenfassung": {
+    "kopf": "Run finished{nach}{gestoppt}.",
+    "nach": " after {dauer}",
+    "gestoppt": " (stopped)",
+    "ergebnis": "Result: {text}",
+    "keine": "no photos processed",
+    "ansehen_normal": {
+      "eins": "Please check: 1 photo – with preview under “View problem photos”, the list with reasons is also at the end of the output.",
+      "mehr": "Please check: {anzahl} photos – with preview under “View problem photos”, the list with reasons is also at the end of the output."
+    },
+    "ansehen": {
+      "eins": "Please check: 1 photo – the list with reasons is at the end of the output.",
+      "mehr": "Please check: {anzahl} photos – the list with reasons is at the end of the output."
+    },
+    "analyse": "Analysed only – no photos were changed.",
+    "vergleich": "Comparison mode – no photos were changed. Results: “Open report” and “Open comparison”.",
+    "nichts": "No photo was changed.",
+    "gesichert": {
+      "eins": "Backup: 1 photo backed up. The run can be undone under “Backups”.",
+      "mehr": "Backup: {anzahl} photos backed up. The run can be undone under “Backups”."
+    },
+    "sicherung_aus": {
+      "eins": "Backup was OFF – the changes to 1 photo can NOT be undone.",
+      "mehr": "Backup was OFF – the changes to {anzahl} photos can NOT be undone."
+    },
+    "neben": "Backup: as “*_original” next to the photos – single photos can be reset under “Backups” (view “Single photos”).",
+    "csv": "CSV report: {datei}"
+  },
+  "laeufe": {
+    "eins": "1 run",
+    "mehr": "{anzahl} runs"
+  },
+  "laeufe_dativ": {
+    "eins": "1 run",
+    "mehr": "{anzahl} runs"
+  },
+  "fotos": {
+    "eins": "1 photo",
+    "mehr": "{anzahl} photos"
+  },
+  "fotos_sicherungen": "{fotos} ({sicherungen} backups)",
+  "schreib": {
+    "ergebnis": {
+      "eins": "Result: {was} written to 1 photo",
+      "mehr": "Result: {was} written to {anzahl} photos"
+    },
+    "ohne_fehler": " – without errors.",
+    "fehler": ", errors: {fehler}"
+  },
+  "plan": {
+    "dateien": {
+      "eins": "1 file is renamed",
+      "mehr": "{anzahl} files are renamed"
+    },
+    "videos": {
+      "eins": "1 video is MOVED into the folder “{ordner}” (subfolder structure stays)",
+      "mehr": "{anzahl} videos are MOVED into the folder “{ordner}” (subfolder structure stays)"
+    }
+  },
+  "umbenennen": {
+    "tiere": {
+      "eins": "\n\nATTENTION – pets: 1 of these photos has already been searched for pets and will be searched again afterwards.",
+      "mehr": "\n\nATTENTION – pets: {anzahl} of these photos have already been searched for pets and will be searched again afterwards."
+    },
+    "tiere_entsch": {
+      "eins": " For 1 photo, decisions not yet written into the photos are lost (confirmed names, ignore, no pet, later) – first “Write to photos” under “Pets” › “Assign pets”.",
+      "mehr": " For {anzahl} photos, decisions not yet written into the photos are lost (confirmed names, ignore, no pet, later) – first “Write to photos” under “Pets” › “Assign pets”."
+    },
+    "tiere_ende": " Pet names already written are kept.",
+    "gesichter": {
+      "eins": "\n\nATTENTION – faces cannot be taken into account: 1 of these photos has already been searched for faces. After renaming it counts as a new photo and is searched again.",
+      "mehr": "\n\nATTENTION – faces cannot be taken into account: {anzahl} of these photos have already been searched for faces. After renaming they count as new photos and are searched again."
+    },
+    "gesichter_entsch": {
+      "eins": " For 1 photo, decisions not yet written into the photos are lost (confirmed names, ignore, no face, later) – first “Write to photos” in the window “Faces”.",
+      "mehr": " For {anzahl} photos, decisions not yet written into the photos are lost (confirmed names, ignore, no face, later) – first “Write to photos” in the window “Faces”."
+    },
+    "gesichter_ende": " Names already written are kept."
+  },
+  "vorgaenge": {
+    "umbenennen": {
+      "wort": "Renamed",
+      "vorgang": "Renaming",
+      "verb": "renamed"
+    },
+    "wiederherstellen": {
+      "wort": "Restored",
+      "vorgang": "Restoring",
+      "verb": "restored"
+    },
+    "loeschen": {
+      "wort": "Deleted",
+      "vorgang": "Deleting",
+      "verb": "deleted"
+    }
+  },
+  "vorgang": {
+    "wort_teil": "{wort}: {anzahl}",
+    "fehler_teil": "Errors: {fehler}",
+    "trenner": " | ",
+    "ohne_fehler": "{vorgang} finished without errors.",
+    "mit_fehler": {
+      "eins": "{vorgang} finished - 1 file could not be {verb} (reasons are above).",
+      "mehr": "{vorgang} finished - {anzahl} files could not be {verb} (reasons are above)."
+    }
+  }
+}

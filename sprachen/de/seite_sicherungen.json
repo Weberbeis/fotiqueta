@@ -1,0 +1,210 @@
+{
+  "_info": "Seite „Sicherungen“ (gui_seite_sicherungen). „arten“ und „status“ übersetzen gespeicherte bzw. berechnete Werte nur für die Anzeige.",
+  "gruppe_einstellungen": "Sicherungs-Einstellungen",
+  "gruppe_verwalten": "Gesicherte Läufe & einzelne Fotos verwalten",
+  "immer": "🛡  Originale werden immer gesichert (je Lauf, samt KI-Protokoll)",
+  "immer_hinweis": "Vor jeder Änderung sichert Fotiqueta den bisherigen Stand der Fotos – mit Sicherungsordner je Lauf in einem eigenen Ordner (ganzer Lauf rückgängig), ohne als „*_original“ neben dem Foto (nur einzelne Fotos). Abschalten lässt sich das nicht.",
+  "sicherungsordner": "Sicherungsordner:",
+  "erklaerung": "Vor jedem Schreiben sichert Fotiqueta den bisherigen Stand der Fotos – je Lauf in einem eigenen Ordner (Einstellungen oben). Ansicht „Läufe“: einen ganzen Lauf exakt rückgängig machen (Fotos und KI-Protokoll). Ansicht „Einzelne Fotos“: einzelne Fotos zurücksetzen. Nicht mehr benötigte Sicherungen lassen sich löschen (in den Papierkorb). Ein Klick markiert einen Eintrag oder hebt die Markierung wieder auf.",
+  "ansicht": "Ansicht:",
+  "ansichten": {
+    "laeufe": "Läufe",
+    "fotos": "Einzelne Fotos"
+  },
+  "nur_ordner": "Nur Fotos aus dem gewählten Bilderordner",
+  "nur_ordner_hinweis": "Aus: alle Sicherungen im Sicherungsordner anzeigen - auch von anderen Ordnern und Laufwerken.",
+  "anzeigen": "Anzeigen:",
+  "anzeige": {
+    "alle": "Alle",
+    "mit_foto": "Nur mit Foto",
+    "ohne_foto": "Nur ohne Foto (verwaist)"
+  },
+  "anzeige_hinweis": "„Nur ohne Foto“ zeigt verwaiste Sicherungen - das Foto wurde gelöscht, verschoben oder umbenannt. Mit „Alle markieren“ und „Markierte löschen“ lassen sie sich entfernen.",
+  "spalten": {
+    "foto": "Foto",
+    "gesichert_in": "Gesichert in",
+    "groesse": "Größe",
+    "status": "Status",
+    "lauf_vom": "Lauf vom",
+    "art": "Art",
+    "bilderordner": "Bilderordner",
+    "fotos": "Fotos"
+  },
+  "muster_lauf": "Lauf vom {zeit}",
+  "muster_zurueck": "zurückgenommen am {zeit}",
+  "knoepfe": {
+    "wiederherstellen": {
+      "text": "Markierte wiederherstellen",
+      "hinweis": "Kopiert die Sicherung über das Foto. Die Sicherung bleibt erhalten."
+    },
+    "loeschen": {
+      "text": "Markierte löschen",
+      "hinweis": "Verschiebt die markierten Sicherungen in den Papierkorb."
+    },
+    "markieren_fotos": {
+      "hinweis": "Alle angezeigten Sicherungen auswählen (Strg+A) - nochmals drücken hebt die Auswahl wieder auf."
+    },
+    "aktualisieren_fotos": {
+      "text": "Liste aktualisieren",
+      "hinweis": "Sicherungen neu einlesen."
+    },
+    "ordner": {
+      "text": "Sicherungsordner öffnen",
+      "hinweis": "Öffnet den Sicherungsordner im Explorer."
+    },
+    "rueckgaengig": {
+      "text": "Markierte Läufe rückgängig machen",
+      "hinweis": "Setzt die Fotos der markierten Läufe auf den Stand VOR dem Lauf zurück - samt KI-Protokoll."
+    },
+    "laeufe_loeschen": {
+      "text": "Markierte Läufe löschen",
+      "hinweis": "Verschiebt die Sicherungen der markierten Läufe in den Papierkorb."
+    },
+    "markieren_laeufe": {
+      "hinweis": "Alle Läufe auswählen (Strg+A) - nochmals drücken hebt die Auswahl wieder auf."
+    },
+    "aktualisieren_laeufe": {
+      "text": "Liste aktualisieren",
+      "hinweis": "Läufe neu einlesen."
+    }
+  },
+  "arten": {
+    "taggen": "Fotos taggen",
+    "neu_taggen": "Problemfotos neu taggen",
+    "gesichter": "Gesichter zuordnen",
+    "tageditor": "Tag-Editor",
+    "tiere": "Tiere zuordnen"
+  },
+  "status": {
+    "da": "Original vorhanden",
+    "fehlt": "Foto fehlt (gelöscht/verschoben)",
+    "unbekannt": "Original unbekannt (vor v10)",
+    "zurueck": "zurückgenommen am {zeit}",
+    "moeglich": "rückgängig möglich",
+    "fehlen": {
+      "eins": " | 1 Foto fehlt",
+      "mehr": " | {anzahl} Fotos fehlen"
+    }
+  },
+  "gesichert": {
+    "alt": "Einmal-Sicherung (alt)",
+    "neben": "*_original neben dem Bild",
+    "lauf": "Lauf vom {zeit}"
+  },
+  "info": {
+    "kein_ordner": "Kein Sicherungsordner eingestellt - Läufe werden nur mit Sicherungsordner einzeln gesichert.",
+    "fehlt": "Sicherungsordner gibt es noch nicht: {ordner}",
+    "laeufe": "{laeufe}, {groesse} - im Sicherungsordner {ordner}",
+    "alte": {
+      "eins": "   |   dazu 1 Einmal-Sicherung aus älteren Versionen (Ansicht „Einzelne Fotos“)",
+      "mehr": "   |   dazu {anzahl} Einmal-Sicherungen aus älteren Versionen (Ansicht „Einzelne Fotos“)"
+    },
+    "fotos": {
+      "eins": "1 Sicherung angezeigt, {groesse} - {wo}",
+      "mehr": "{anzahl} Sicherungen angezeigt, {groesse} - {wo}"
+    },
+    "wo_ordner": "im Sicherungsordner {ordner}",
+    "wo_neben": "als „*_original“ neben den Bildern (kein Sicherungsordner eingestellt)",
+    "ohne_foto": "   |   davon ohne Foto: {anzahl}"
+  },
+  "laeufe": {
+    "eins": "{anzahl} Lauf",
+    "mehr": "{anzahl} Läufe"
+  },
+  "laeufen": {
+    "eins": "{anzahl} Lauf",
+    "mehr": "{anzahl} Läufen"
+  },
+  "vorgang_laeuft": "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.",
+  "laeufe_markieren": "Bitte zuerst einen oder mehrere Läufe markieren, die noch nicht zurückgenommen sind.",
+  "neuere_zuerst": "Neuere Läufe haben dieselben Fotos danach noch einmal geändert. Bitte diese zuerst zurücknehmen (oder mit markieren):\n\n{liste}",
+  "lauf_zeile": "  • {zeit}  ({fotos})",
+  "anzahl_fotos": {
+    "eins": "{anzahl} Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "rueckgaengig_frage": "{laeufe} rückgängig machen?\n\n{liste}\n\n{fotos} erhalten den Stand VOR dem Lauf zurück, das KI-Protokoll ebenso. Änderungen, die seitdem an diesen Fotos gemacht wurden (z. B. in digiKam), gehen dabei verloren. Die Sicherungen bleiben erhalten.",
+  "aufgabe_rueckgaengig": "Sicherungen: Läufe rückgängig machen",
+  "laeufe_markieren_kurz": "Bitte zuerst einen oder mehrere Läufe markieren.",
+  "originale_warnung": {
+    "eins": "\n\nACHTUNG: Für 1 Foto ist das die älteste Sicherung - also das Original vor dem ersten Taggen. Danach lässt es sich nicht mehr auf den Ursprungszustand zurücksetzen.",
+    "mehr": "\n\nACHTUNG: Für {anzahl} Fotos ist das die älteste Sicherung - also das Original vor dem ersten Taggen. Danach lassen sich diese Fotos nicht mehr auf den Ursprungszustand zurücksetzen."
+  },
+  "laeufe_loeschen_frage": "Sicherungen von {laeufe} ({groesse}) löschen?\n\nSie werden in den Windows-Papierkorb verschoben. Diese Läufe lassen sich danach nicht mehr rückgängig machen. Die Fotos selbst bleiben unverändert.",
+  "kein_papierkorb_laeufe": "Der Papierkorb ist hier nicht möglich (z. B. Netzlaufwerk).\n\nDie Sicherungen dieser Läufe ENDGÜLTIG löschen? Das lässt sich nicht rückgängig machen.",
+  "aufgabe_endgueltig": "Sicherungen: Endgültig löschen",
+  "aufgabe_laeufe_loeschen": "Sicherungen: Läufe löschen",
+  "sicherungen_markieren": "Bitte zuerst Sicherungen in der Liste markieren (Strg+A = alle).",
+  "kein_foto_mehr": "Für die markierten Sicherungen gibt es kein Foto mehr am ursprünglichen Ort (umbenannt, verschoben oder gelöscht) - nichts wiederherzustellen.",
+  "uebersprungen": {
+    "eins": "\n\n1 markierte Sicherung wird übersprungen: Das Foto liegt nicht mehr am ursprünglichen Ort.",
+    "mehr": "\n\n{anzahl} markierte Sicherungen werden übersprungen: Das Foto liegt nicht mehr am ursprünglichen Ort."
+  },
+  "mehrfach": {
+    "eins": "Für 1 Foto sind mehrere Sicherungen markiert (aus verschiedenen Läufen). Welcher Stand soll zurückkommen?\n\nÄlteste Sicherung: Stand vor dem ersten Lauf – meist das Original.\nNeueste Sicherung: Stand vor dem letzten Lauf.",
+    "mehr": "Für {anzahl} Fotos sind mehrere Sicherungen markiert (aus verschiedenen Läufen). Welcher Stand soll zurückkommen?\n\nÄlteste Sicherung: Stand vor dem ersten Lauf – meist das Original.\nNeueste Sicherung: Stand vor dem letzten Lauf."
+  },
+  "aelteste": "Älteste Sicherung",
+  "neueste": "Neueste Sicherung",
+  "wiederherstellen_frage": {
+    "eins": "1 Foto aus der Sicherung wiederherstellen?\n\nDas Foto erhält den Stand aus der markierten Sicherung zurück (Spalte „Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und Beschreibungen (auch aus digiKam) gehen in dieser Datei verloren. Die Sicherung selbst bleibt erhalten.{zusatz}",
+    "mehr": "{anzahl} Fotos aus der Sicherung wiederherstellen?\n\nDie Fotos erhalten den Stand aus der markierten Sicherung zurück (Spalte „Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und Beschreibungen (auch aus digiKam) gehen in diesen Dateien verloren. Die Sicherungen selbst bleiben erhalten.{zusatz}"
+  },
+  "aufgabe_wiederherstellen": "Sicherungen: Wiederherstellen",
+  "loeschen_frage": {
+    "eins": "1 Sicherung ({groesse}) löschen?\n\nSie wird in den Windows-Papierkorb verschoben. Danach lässt sich dieses Foto nicht mehr über Fotiqueta auf den Stand vor dem Taggen zurücksetzen. Das Foto selbst bleibt unverändert.",
+    "mehr": "{anzahl} Sicherungen ({groesse}) löschen?\n\nSie werden in den Windows-Papierkorb verschoben. Danach lassen sich diese Fotos nicht mehr über Fotiqueta auf den Stand vor dem Taggen zurücksetzen. Die Fotos selbst bleiben unverändert."
+  },
+  "kein_papierkorb": {
+    "eins": "Der Papierkorb ist hier nicht möglich (z. B. Netzlaufwerk).\n\n1 Sicherung ENDGÜLTIG löschen? Das lässt sich nicht rückgängig machen.",
+    "mehr": "Der Papierkorb ist hier nicht möglich (z. B. Netzlaufwerk).\n\n{anzahl} Sicherungen ENDGÜLTIG löschen? Das lässt sich nicht rückgängig machen."
+  },
+  "aufgabe_loeschen": "Sicherungen: Löschen",
+  "ordner_fehlt": "Den Ordner gibt es (noch) nicht: {ordner}",
+  "nicht_eingestellt": "(nicht eingestellt)",
+  "abschluss": {
+    "kopf_ok": {
+      "rueckgaengig": "Läufe rückgängig gemacht",
+      "wiederherstellen": "Wiederherstellen abgeschlossen",
+      "loeschen": "Löschen abgeschlossen"
+    },
+    "kopf_fehler": {
+      "rueckgaengig": "Rückgängig machen mit Problemen",
+      "wiederherstellen": "Wiederherstellen mit Problemen",
+      "loeschen": "Löschen mit Problemen"
+    },
+    "fotos": {
+      "eins": "1 Foto",
+      "mehr": "{anzahl} Fotos"
+    },
+    "zurueckgesetzt": "Zurückgesetzt: {fotos}",
+    "laeufe": "Läufe zurückgenommen: {anzahl} von {gesamt}",
+    "nicht": {
+      "eins": "1 Foto konnte nicht zurückgesetzt werden (z. B. nicht mehr an seinem Ort oder gerade gesperrt). Die Gründe stehen im Protokoll unten.",
+      "mehr": "{anzahl} Fotos konnten nicht zurückgesetzt werden (z. B. nicht mehr an ihrem Ort oder gerade gesperrt). Die Gründe stehen im Protokoll unten."
+    },
+    "bleibt": "Nicht vollständig zurückgenommene Läufe bleiben „rückgängig möglich“ und lassen sich später erneut zurücknehmen.",
+    "tipp": "In digiKam „Metadaten aus Dateien neu einlesen“, damit es den alten Stand sieht. Die Sicherungen bleiben erhalten.",
+    "geloescht_laeufe": {
+      "eins": "Gelöscht: 1 Lauf (in den Papierkorb)",
+      "mehr": "Gelöscht: {anzahl} Läufe (in den Papierkorb)"
+    },
+    "geloescht_sicherungen": {
+      "eins": "Gelöscht: 1 Foto-Sicherung (in den Papierkorb)",
+      "mehr": "Gelöscht: {anzahl} Foto-Sicherungen (in den Papierkorb)"
+    },
+    "nicht_geloescht": {
+      "eins": "1 Eintrag konnte nicht gelöscht werden. Die Gründe stehen im Protokoll unten.",
+      "mehr": "{anzahl} Einträge konnten nicht gelöscht werden. Die Gründe stehen im Protokoll unten."
+    },
+    "papierkorb": "Gelöschtes liegt im Windows-Papierkorb und lässt sich dort wiederherstellen.",
+    "protokoll_nicht": {
+      "eins": "1 KI-Protokoll ließ sich nicht anpassen (z. B. gerade gesperrt) – die Fotos selbst sind zurückgesetzt. Die Gründe stehen im Protokoll unten.",
+      "mehr": "{anzahl} KI-Protokolle ließen sich nicht anpassen (z. B. gerade gesperrt) – die Fotos selbst sind zurückgesetzt. Die Gründe stehen im Protokoll unten."
+    },
+    "laeufe_blockiert": {
+      "eins": "1 Lauf wurde nicht zurückgenommen, weil ein neuerer Lauf dieselben Fotos geändert hat – zuerst den neueren zurücknehmen.",
+      "mehr": "{anzahl} Läufe wurden nicht zurückgenommen, weil neuere Läufe dieselben Fotos geändert haben – zuerst die neueren zurücknehmen."
+    }
+  }
+}

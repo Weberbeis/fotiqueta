@@ -1,0 +1,185 @@
+{
+  "_info": "Window “Tag editor” (gui_tageditor) and texts from ft_tageditor",
+  "anderer": "✎ enter …",
+  "verschieden": "(different)",
+  "leer": "(empty)",
+  "ort_namen": {
+    "ort": "Place",
+    "bundesland": "State",
+    "land": "Country",
+    "tags": "Fixed tags"
+  },
+  "feld": "{name}:",
+  "groessen": {
+    "klein": "Small",
+    "mittel": "Medium",
+    "gross": "Large"
+  },
+  "titel": "Tag editor",
+  "titel_ordner": "Tag editor – {ordner}",
+  "ordner_label": "Folder:",
+  "schliessen": "Close",
+  "anderer_ordner": {
+    "text": "Open another folder …",
+    "hinweis": "Choose a different folder: it becomes the top folder of the folder tree on the left, and its photos are read in here."
+  },
+  "explorer": "Show in Explorer",
+  "explorer_hinweis": "Opens the currently selected folder in Windows Explorer – the tag editor stays as it is.",
+  "rahmen_ordner": "Folders",
+  "rahmen_oa": "Fixed tags & place per folder",
+  "oa_speichern": {
+    "text": "Save details",
+    "hinweis": "Saves the details as “_Fotiqueta_Ordner.json” in this folder – they also apply to the subfolders and to later runs (as in the dialog “Fixed tags & place …”)."
+  },
+  "oa_in_fotos": {
+    "text": "Into all photos …",
+    "hinweis": "Marks the fixed tags for all photos shown, the place only for photos without GPS. Nothing is written until “Write to selected photos”."
+  },
+  "mit_unter": "with subfolders",
+  "alle_markieren": "Select all (Ctrl+A)",
+  "auswahl_aufheben": "Clear selection",
+  "tasten_mitte": "Ctrl/Shift+click or drag a frame: several · Double-click: large · Esc: clear selection and filter",
+  "schreiben": {
+    "text": "Write to selected photos ({anzahl})",
+    "hinweis": "Writes the changes of the selected photos – with backup, undo under “Backups”. In digiKam afterwards: “Reread metadata from files”."
+  },
+  "verwerfen": {
+    "text": "Discard",
+    "hinweis": "Discard all changes that have not been written yet."
+  },
+  "vorschau_hinweis": "Double-click: large photo (←/→ to browse, Esc closes).",
+  "rahmen_tags": "Tags of the selection",
+  "tag_label": "Tag:",
+  "neu_hinweis": "Several tags separated by commas. While typing, the list suggests tags from this folder and the vocabulary.",
+  "hinzufuegen": "Add",
+  "entfernen": "Remove (Del)",
+  "ersetzen": "Replace …",
+  "mit_tag": {
+    "text": "Photos with this tag",
+    "hinweis": "Shows only the photos with the selected tag and selects them (also double-click on the tag). Esc shows all again."
+  },
+  "spalte_tag": "Tag",
+  "spalte_anzahl": "in photos",
+  "tagliste_hinweis": "Right-click on a tag: “Protect tag” (protection list – never removed when replacing) or “Remove protection”. Protected tags are bold.",
+  "rahmen_beschr": "Description (single photo only)",
+  "rahmen_ort": "Place of the selection",
+  "ort_uebernehmen": {
+    "text": "Apply place (also swap place tags)",
+    "hinweis": "Sets place/state/country for the selected photos and swaps the place tags (old place name out, new one in). “(different)” keeps each photo's value as it is. GPS coordinates stay unchanged."
+  },
+  "ordner_waehlen": "Choose folder for the tag editor",
+  "verwerfen_weiter": {
+    "eins": "1 photo has changes that have not been written yet.\n\nDiscard and continue?",
+    "mehr": "{anzahl} photos have changes that have not been written yet.\n\nDiscard and continue?"
+  },
+  "geerbt": "Inherited: {liste}",
+  "geerbt_tags": "tags {tags} from “{ordner}”",
+  "geerbt_ort": "place {ort} from “{ordner}”",
+  "lese": "reading metadata …",
+  "lesefehler": "The photos could not be read: {fehler}",
+  "anzahl_fotos": {
+    "eins": "{anzahl} photo",
+    "mehr": "{anzahl} photos"
+  },
+  "werden_gelesen": "Reading photos …",
+  "keine_fotos": "No photos in this folder.",
+  "gross_titel": "{name} – ←/→ to browse, Esc closes",
+  "nicht_lesbar": "Photo cannot be read: {fehler}",
+  "gross_tags": "Tags: {tags}",
+  "zusatz_personen": "   ·   People: {personen}",
+  "gross_ort": "Place: {ort}",
+  "zusatz_ohne_gps_gross": "  (no GPS)",
+  "zusatz_gps": "   ·   GPS",
+  "zusatz_ohne_gps": "   ·   no GPS",
+  "ungeschrieben": {
+    "eins": "Not written: 1 photo",
+    "mehr": "Not written: {anzahl} photos"
+  },
+  "ausgewaehlt": "{anzahl} photos selected",
+  "anklicken": "Click photos in the middle (Ctrl/Shift: several, Ctrl+A: all)",
+  "von": "{anzahl} of {gesamt}",
+  "wird_entfernt": "{tag}  (will be removed)",
+  "person": "{name}  (person – in the window “Faces”)",
+  "beschr_mehrere": "({anzahl} photos – description can only be edited one at a time)",
+  "ort_wert": "{wert} ({anzahl})",
+  "ort_info_wert": "{wert} {anzahl}×",
+  "verschieden_info": "Different: {liste}",
+  "mit_gps": "{anzahl} of the selection with GPS – the coordinates stay unchanged.",
+  "schutz_aufheben": "Remove protection: “{tag}”",
+  "schuetzen": "Protect tag: “{tag}”",
+  "fotos_mit_tag_waehlen": "Select photos with this tag",
+  "kein_bibliotheksordner": "No library folder set.",
+  "schutz_fehler": "Protection list cannot be changed:\n{fehler}",
+  "im_feld": "“{tag}” is in the field “Protected tags” (“Tag photos › Keywords”) – please remove it there.",
+  "schutz_aus": "“{tag}” has been added. The protection list is switched off under “Tag photos › Keywords”, though – it only takes effect when “Protection list active” is on.",
+  "zuerst_markieren": "Please select photos first.",
+  "genau_einen": "Please select exactly one tag in the list.",
+  "ersetzen_frage": {
+    "eins": "Replace “{alt}” in 1 photo with:",
+    "mehr": "Replace “{alt}” in {anzahl} photos with:"
+  },
+  "filter": "Filter: photos with “{tag}” (Esc shows all again)",
+  "neuer_wert": "Type the new value, then “Apply place”.",
+  "verwerfen_frage": {
+    "eins": "Discard the changes to 1 photo?",
+    "mehr": "Discard the changes to {anzahl} photos?"
+  },
+  "speichern_fehler": "Could not save: {fehler}",
+  "oa_gespeichert": "Fixed tags & place saved. They apply to this folder and its subfolders in the next runs.\n\nThey get into the photos already there with “Into all photos …”.",
+  "keine_angaben": "No fixed tags and no place entered.",
+  "oa_frage": "Fixed tags: {tags}\nPlace: {ort}\n\nMark for all {anzahl} photos shown? The place only for the {ohne_gps} photos without GPS.\n\nNothing is written until “Write to selected photos” – the photos are selected afterwards.",
+  "nichts_geaendert": "Nothing has been changed in the selected photos.",
+  "andere_geaendert": {
+    "eins": "\n\nThere are unwritten changes in 1 other photo (green frame).",
+    "mehr": "\n\nThere are unwritten changes in {anzahl} other photos (green frame)."
+  },
+  "lauf_laeuft": "A run is in progress. Please wait until it has finished.",
+  "korrigieren": "Please correct:\n\n- {liste}",
+  "sicherung": {
+    "ordner": "with backup (undo under “Backups”)",
+    "original": "with backup as a “…_original” file next to each photo (no backup folder set)",
+    "aus": "WITHOUT backup (can be switched on under “Backups”)"
+  },
+  "und_weitere": "… and {anzahl} more",
+  "schreiben_frage": {
+    "eins": "Write 1 photo – {sicherung}?\n\n{zeilen}\n\nThe tags of these photos then count as your own (a later run does not replace them). digiKam: afterwards “Reread metadata from files”.",
+    "mehr": "Write {anzahl} photos – {sicherung}?\n\n{zeilen}\n\nThe tags of these photos then count as your own (a later run does not replace them). digiKam: afterwards “Reread metadata from files”."
+  },
+  "ergebnis_was": "Changes",
+  "digikam_ausgabe": "digiKam: please reread the metadata of these photos from the files. Undo under “Backups” (run “Tag editor”).",
+  "geschrieben": {
+    "eins": "1 photo written",
+    "mehr": "{anzahl} photos written"
+  },
+  "geschrieben_fehler": ", {anzahl} errors (see output in the main window)",
+  "geschrieben_digikam": ".\n\ndigiKam: “Reread metadata from files”, otherwise it still shows the old state.",
+  "aufgabe": "Tag editor: write to photos",
+  "wer_fenster": "the tag editor",
+  "wer_programm": "Fotiqueta",
+  "offen_frage": {
+    "eins": "1 photo has changes that have NOT been written to the photos yet.\n\n“Write now” writes them (with backup, if switched on) and then closes {wer}. “Discard” closes – the changes are lost.",
+    "mehr": "{anzahl} photos have changes that have NOT been written to the photos yet.\n\n“Write now” writes them (with backup, if switched on) and then closes {wer}. “Discard” closes – the changes are lost."
+  },
+  "offen_kopf": "Changes not written yet",
+  "jetzt_schreiben": "Write now",
+  "lesen": {
+    "exiftool": "ExifTool could not read: {fehler}",
+    "foto": "Photo cannot be read"
+  },
+  "aenderung": {
+    "ort": "place {ort}",
+    "ort_geloescht": "place deleted",
+    "beschr_neu": "new description",
+    "beschr_geloescht": "description deleted"
+  },
+  "gestoppt": "Writing stopped – written: {ok}, still marked: {rest}.",
+  "sicherung_nicht_bereit": "Run backup not ready - photo not written",
+  "ki_protokoll_hinweis": " [Note: AI log not updated ({fehler})]",
+  "zusammenfuehren": "[Note] AI log {pfad} not merged ({fehler}) – the journal is kept and taken over in the next run.",
+  "zeile": {
+    "unveraendert": "[{nr}/{gesamt}] [Unchanged] {pfad}: already in the photo like this",
+    "geschrieben": "[{nr}/{gesamt}] [Written] {pfad}",
+    "geschrieben_mit": "[{nr}/{gesamt}] [Written] {pfad}: {text}",
+    "fehler": "[{nr}/{gesamt}] [Error while writing] {pfad}: {fehler}"
+  }
+}

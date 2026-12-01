@@ -1,0 +1,260 @@
+{
+  "_info": "Ventanas «Asignar caras» y «Asignar animales» (gui_gesichter, gui_tiere) y grupos y textos de deshacer (ft_gesichter, ft_tiere). «personen»/«tiere»: lo que cambia según el tipo; {einer}, {viele}, {bild} vienen de ahí.",
+  "personen": {
+    "titel": "Asignar caras",
+    "einer": "cara",
+    "viele": "caras",
+    "bild": "imagen de la persona",
+    "fenster": "la ventana «Caras»",
+    "fenster_des": "ventana «Caras»",
+    "wer_ist": "Nombre de la persona:",
+    "einst_tip": "El tamaño mínimo, la nitidez, las sugerencias y la agrupación están en la página «Caras» de la ventana principal. Tras un cambio, pulse aquí «Volver a leer».",
+    "neu_einlesen_tip": "Tomar los ajustes de la página «Caras» y recalcular todo.",
+    "alle_ign_tip": "Ignora de una vez todas las caras pendientes SIN sugerencia (grupos «Desconocido» y «Sueltas») – para fiestas con mucha gente desconocida. Se puede deshacer.",
+    "schreiben_tip": "Escribe todos los nombres confirmados como zona de cara y etiqueta de persona en las fotos – en el estándar habitual que leen p. ej. digiKam y Lightroom. Con copia de seguridad: se deshace en «Copias de seguridad».",
+    "vorschau_tip": "Clic: foto completa en grande – allí funcionan todas las teclas, un clic en otra cara la selecciona.",
+    "neu_tip": "La persona aún no es conocida: escriba el nombre.",
+    "behalten": "Mantener el nombre existente",
+    "ignor_tip": "Una cara real, pero sin importancia (captada por casualidad, cuadro en la pared …) – no se vuelve a mostrar.",
+    "kein": "No es una cara (detección errónea)",
+    "kein_tip": "El buscador de caras se equivocó – el hallazgo se recuerda y no se vuelve a mostrar.",
+    "offen_tip": "Deshacer una decisión (en Más tarde/Confirmadas/Ignoradas/No es una cara).",
+    "datenschutz": "🔒 Todo queda en este ordenador. Las huellas de las caras permanecen en su carpeta de usuario y se pueden borrar en cualquier momento en la página «Caras».",
+    "benannt_abschnitt": "Ya nombradas en las fotos",
+    "quelle": "En la foto",
+    "aus_quelle": "de la foto",
+    "benannt": "Nombrada en la foto",
+    "quelle_sagt": "En la foto pone",
+    "hinweis_u": "Estas caras se parecen – nombrar o ignorar una vez vale para todas las seleccionadas.",
+    "hinweis_e": "Caras sin caras parecidas. Ignore las que no importan con I.",
+    "hinweis_pruefen": "Nombre de la foto, pero claramente más parecida a otra persona. Enter = cambiar, B = mantener.",
+    "hinweis_vorhanden": "Ya nombrada en la foto – solo para ver.",
+    "keine_bekannten": "Aún no hay personas conocidas – escriba un nombre abajo (o antes use «Aprender nombres» en la página «Caras»).",
+    "suchen": "Buscar una persona o escribir un nombre nuevo:",
+    "geschrieben_wird": "Se escriben la zona de cara y la etiqueta de persona en el estándar habitual (lo leen p. ej. digiKam y Lightroom).",
+    "ohne_vorschlag_ign": {
+      "eins": "¿Ignorar 1 cara sin sugerencia?",
+      "mehr": "¿Ignorar {anzahl} caras sin sugerencia?"
+    },
+    "groesse": "Cara de {px} px de ancho",
+    "offen": {
+      "eins": "{anzahl} cara",
+      "mehr": "{anzahl} caras"
+    },
+    "gruppen": {
+      "kein": "No es una cara"
+    },
+    "aktion": {
+      "kein": "no es una cara",
+      "behalten": "nombres mantenidos"
+    }
+  },
+  "tiere": {
+    "titel": "Asignar animales",
+    "einer": "animal",
+    "viele": "animales",
+    "bild": "imagen del animal",
+    "fenster": "la ventana «Asignar animales»",
+    "fenster_des": "ventana «Asignar animales»",
+    "wer_ist": "Nombre del animal:",
+    "einst_tip": "El tamaño mínimo, la nitidez mínima, las sugerencias y la agrupación están en la página «Mascotas» de la ventana principal. Tras un cambio, pulse aquí «Volver a leer».",
+    "neu_einlesen_tip": "Tomar los ajustes de la página «Mascotas» y recalcular todo.",
+    "alle_ign_tip": "Ignora de una vez todos los animales pendientes SIN sugerencia (grupos «Desconocido» y «Sueltos») – p. ej. perros ajenos en un paseo. Se puede deshacer.",
+    "schreiben_tip": "Escribe todos los nombres confirmados como etiqueta «Haustiere/Nombre» en las fotos (sin zona) – gestores de fotos como digiKam los muestran bajo «Haustiere». Con copia de seguridad: se deshace en «Copias de seguridad».",
+    "vorschau_tip": "Clic: foto completa en grande – allí funcionan todas las teclas, un clic en otro animal lo selecciona.",
+    "neu_tip": "El animal aún no es conocido: escriba el nombre.",
+    "behalten": "Mantener el nombre existente",
+    "ignor_tip": "Un animal real, pero no es suyo (perro ajeno, animal del zoo …) – no se vuelve a mostrar.",
+    "kein": "No es un animal (detección errónea)",
+    "kein_tip": "El buscador de animales se equivocó (piedra, sombra, cojín …) – el hallazgo se recuerda y no se vuelve a mostrar.",
+    "offen_tip": "Deshacer una decisión (en Más tarde/Confirmados/Ignorados/No es un animal).",
+    "datenschutz": "🔒 Todo queda en este ordenador. Los datos de los animales permanecen en su carpeta de usuario y se pueden borrar en cualquier momento en la página «Mascotas».",
+    "benannt_abschnitt": "Ya nombrados (etiqueta «Haustiere/…»)",
+    "quelle": "Etiqueta",
+    "aus_quelle": "de la etiqueta",
+    "benannt": "Nombrado en la foto",
+    "quelle_sagt": "En la foto pone",
+    "hinweis_u": "Estos animales se parecen – nombrar o ignorar una vez vale para todos los seleccionados. Fotos parecidas de la misma situación suelen acabar juntas aquí.",
+    "hinweis_e": "Animales sin animales parecidos. Ignore los ajenos con I y los hallazgos erróneos con K.",
+    "hinweis_pruefen": "Nombre de la foto, pero claramente más parecido a otro animal. Enter = cambiar, B = mantener.",
+    "hinweis_vorhanden": "Ya nombrado en la foto – solo para ver.",
+    "keine_bekannten": "Aún no hay animales conocidos – escriba el nombre abajo. Después Fotiqueta lo sugerirá en fotos parecidas.",
+    "suchen": "Buscar un animal o escribir un nombre nuevo:",
+    "geschrieben_wird": "Solo se escribe la etiqueta «Haustiere/Nombre» (sin zona).",
+    "ohne_vorschlag_ign": {
+      "eins": "¿Ignorar 1 animal sin sugerencia?",
+      "mehr": "¿Ignorar {anzahl} animales sin sugerencia?"
+    },
+    "groesse": "Animal de {px} px (lado más corto)",
+    "schaerfe_zusatz": " · nitidez {wert}",
+    "offen": {
+      "eins": "{anzahl} animal",
+      "mehr": "{anzahl} animales"
+    },
+    "gruppen": {
+      "kein": "No es un animal"
+    },
+    "aktion": {
+      "kein": "no es un animal",
+      "behalten": "nombres mantenidos"
+    }
+  },
+  "gruppen": {
+    "unbekannt": "Desconocido {nr}",
+    "einzelne": "Sueltos",
+    "pruefen": "Revisar",
+    "spaeter": "Más tarde",
+    "name": "Confirmados",
+    "ignoriert": "Ignorados"
+  },
+  "aktion": {
+    "spaeter": "más tarde",
+    "ignoriert": "ignorados",
+    "offen": "de nuevo pendientes"
+  },
+  "rueck_name": "{liste} confirmados",
+  "rueck_teil": "{anzahl}× {name}",
+  "rueck_aktion": "{anzahl}× {aktion}",
+  "abschnitte": {
+    "v": "Sugerencias",
+    "u": "Desconocidos",
+    "erledigt": "Hechos / aplazados"
+  },
+  "groessen": {
+    "klein": "Pequeño",
+    "mittel": "Mediano",
+    "gross": "Grande"
+  },
+  "tasten": {
+    "enter": "Enter",
+    "strg_n": "Ctrl+N",
+    "strg_a": "Ctrl+A",
+    "strg_z": "Ctrl+Z"
+  },
+  "schliessen": {
+    "text": "Cerrar",
+    "hinweis": "Cerrar la ventana. Si hay nombres confirmados sin escribir, antes se pregunta (escribir ahora, más tarde – queda guardado – o cancelar)."
+  },
+  "einstellungen": "Ajustes …",
+  "neu_einlesen": "Volver a leer",
+  "gruppen_titel": "Grupos",
+  "alle_markieren": "Seleccionar todo",
+  "auswahl_aufheben": "Quitar selección",
+  "als_bild": "Como {bild}",
+  "bild_tip": "El elemento activo ({einer}) pasa a ser la {bild}.",
+  "bildgroesse": "Tamaño de imagen:",
+  "alle_ign": "Ignorar todos los desconocidos restantes …",
+  "schreiben": "Escribir en las fotos",
+  "schreiben_n": "Escribir en las fotos ({anzahl})",
+  "rueckgaengig": "Deshacer",
+  "rueckgaengig_text": "Deshacer: {text}",
+  "knoepfe": {
+    "ok": {
+      "text": "Confirmar"
+    },
+    "anders": {
+      "text": "Otro nombre …",
+      "tip": "Elegir un nombre conocido de la lista."
+    },
+    "neu": {
+      "text": "Nombre nuevo …"
+    },
+    "behalten": {
+      "tip": "El nombre existente es correcto – no volver a mostrar."
+    },
+    "spaeter": {
+      "text": "Más tarde",
+      "tip": "Nombre desconocido por ahora, pero importante – se volverá a mostrar (cuenta como pendiente)."
+    },
+    "ignoriert": {
+      "text": "Ignorar (no asignar)"
+    },
+    "offen": {
+      "text": "De nuevo pendiente"
+    }
+  },
+  "mehrere_tip": "Arrastrar un marco o Ctrl/Mayús+clic selecciona varios. Esc cierra.",
+  "korrigieren": "Corrija, por favor:\n\n- {liste}",
+  "offen_zeile": "Pendientes: {was} en {fotos}",
+  "fertig": "Hecho – todos los elementos ({viele}) resueltos",
+  "anzahl_fotos": {
+    "eins": "{anzahl} foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "menue": {
+    "als_bild": "Usar como imagen de «{name}»",
+    "erst_name": "Asigne primero un nombre y luego úselo como {bild}",
+    "foto_oeffnen": "Abrir foto",
+    "explorer": "Mostrar en el Explorador"
+  },
+  "wort": {
+    "sicher": "seguro",
+    "pruefen": "revisar",
+    "unbekannt": "desconocido"
+  },
+  "bestaetigt": "confirmado",
+  "doppelt": "¿doble?",
+  "wie": "como {name} {wert}",
+  "neu_marke": "nuevo",
+  "leer_gruppe": "Este grupo está vacío – elija el siguiente grupo a la izquierda.",
+  "ok": {
+    "zuweisen": "Asignar nombre …",
+    "zuweisen_tip": "Sin sugerencia – abre la selección de nombres.",
+    "name": "Confirmar: {name}",
+    "viele": "Confirmar: {anzahl} sugerencias ({namen} nombres)",
+    "plus": " + {anzahl}× nombre …",
+    "tip_zeile": "{anzahl}× {name}",
+    "ohne_vorschlag_tip": "\nSin sugerencia: se abre la selección de nombres."
+  },
+  "pbild_tip_name": "El elemento activo ({einer}) pasa a ser la imagen de «{name}» (lista de grupos, selección de nombres).",
+  "pbild_tip_ohne": "El elemento activo ({einer}) aún no tiene nombre.",
+  "markiert": "{anzahl} seleccionados",
+  "gruppe_kopf": "{titel} ({anzahl})",
+  "gruppe_kopf_vorschlag": "Sugerencia: {titel} ({anzahl})",
+  "hinweise": {
+    "v": "Primero los seguros, «revisar» detrás. El grupo se mantiene; «nuevo» = la sugerencia ha cambiado.",
+    "spaeter": "Aplazado – sigue contando como pendiente.",
+    "name": "Confirmado, pero aún no escrito en las fotos. Deshaga lo erróneo con O."
+  },
+  "nicht_lesbar": "{rel}: no se puede leer ({fehler})",
+  "auch_drauf": " · también aparecen: {namen}",
+  "pruefen_text": "{quelle_sagt}: {vorh} (similitud {eigen}) – pero se parece más a {wer} ({wert}).",
+  "benannt_name": "{was}: {name}",
+  "bestaetigt_kopf": "Confirmado",
+  "doppelt_text": "Se parece a {name} ({wert}) – {name} ya está asignado en esta foto, probablemente detectado dos veces. Ignórelo con I (o K = detección errónea); si es otro, asígnele un nombre.",
+  "kein_vorschlag": "Sin sugerencia",
+  "zu_unsicher": " (más parecido: {name} {wert}, demasiado inseguro)",
+  "nichts_gelernt": " (aún no se ha aprendido nada)",
+  "vorschlag": "Sugerencia: {name} – {wort}  (similitud {wert}",
+  "naechster": "; le sigue: {name} {wert})",
+  "gruppe_erledigt": "Grupo terminado",
+  "gruppe_erledigt_hinweis": "Grupo terminado – elija el siguiente grupo a la izquierda.",
+  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Un clic en otro elemento ({einer}) lo selecciona, Esc cierra.",
+  "name_zuweisen": "Asignar nombre",
+  "zuweisen": "Asignar",
+  "am_aehnlichsten": "Más parecidos",
+  "aehnlichkeit": "Similitud {wert}",
+  "neu_zuweisen": "Asignar nuevo",
+  "als_neuer_name": "«{name}» como nombre nuevo",
+  "neuer_name": "Nombre nuevo",
+  "ign_zusatz": "\n\nYa no se mostrarán. Con «Deshacer» o con O en el grupo «Ignorados» se pueden recuperar.",
+  "keine_bestaetigten": "Aún no hay nombres confirmados.",
+  "sicherung": {
+    "ordner": "con copia de seguridad (se puede deshacer en «Copias de seguridad»)",
+    "original": "con copia de seguridad como archivo «…_original» junto a cada foto (sin carpeta de copias)",
+    "aus": "SIN copia de seguridad (se activa en «Copias de seguridad»)"
+  },
+  "schreiben_frage": "¿Escribir {namen} nombres en {fotos} – {sicherung}?\n\n{geschrieben_wird} digiKam: después «Releer metadatos de los archivos».",
+  "lauf_laeuft": "Hay una pasada en curso. Espere a que termine, por favor.",
+  "ergebnis_was": "Nombres",
+  "aufgabe": "Escribir nombres en las fotos",
+  "wer_programm": "Fotiqueta",
+  "offen_namen": {
+    "eins": "1 nombre confirmado en {fotos} aún NO está en las fotos.",
+    "mehr": "{anzahl} nombres confirmados en {fotos} aún NO están en las fotos."
+  },
+  "offen_rest": "\n\n«Escribir ahora» los escribe (con copia de seguridad, si está activada) y luego cierra {wer}. «Más tarde» cierra enseguida – las decisiones quedan guardadas; la próxima vez que se abra la {fenster_des} para esta carpeta, «Escribir en las fotos» las vuelve a mostrar.",
+  "jetzt_schreiben": "Escribir ahora",
+  "spaeter_gespeichert": "Más tarde (queda guardado)",
+  "offen_kopf": "Nombres aún no escritos en las fotos"
+}

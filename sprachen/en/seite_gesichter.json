@@ -1,0 +1,107 @@
+{
+  "_info": "Page “Faces” (gui_seite_gesichter)",
+  "gruppe_schritte": "In three steps",
+  "gruppe_datenschutz": "Privacy & person branch",
+  "erklaerung": "Photo library = top folder of ALL photos with named faces (for learning). Picture folder = the folder at the top that is being worked on.",
+  "schritte": {
+    "lernen": {
+      "titel": "Learn names",
+      "text": "Once ~20 min, afterwards only new ones",
+      "hilfe": "Reads all faces already named in the photo library (e.g. from digiKam or written by Fotiqueta) and remembers what your people look like. The first time this takes a while (about 0.3 s per photo with a face), afterwards only new/changed ones."
+    },
+    "suchen": {
+      "titel": "Find faces",
+      "text": "in the picture folder including subfolders",
+      "hilfe": "Finds the faces in the chosen picture folder (also without tagging) – e.g. for old, already tagged folders. Photos already examined and unchanged are skipped."
+    },
+    "zuordnen": {
+      "titel": "Assign faces",
+      "text": "confirm suggestions, write to photos",
+      "hilfe": "Confirm, change, postpone, ignore names – with the whole photo in view. Nothing is written until “Write to photos” (with backup, undo under “Backups”)."
+    }
+  },
+  "stopp": {
+    "text": "Stop learning/finding",
+    "hinweis": "Stops “Learn names” or “Find faces in the picture folder”. What has been read so far stays saved – next time it continues from there."
+  },
+  "standard_hinweis": "Resets minimum width, minimum sharpness and both sliders to the tested values.",
+  "datenschutz": "Everything stays on this computer. The “fingerprints” of the faces are biometric data; they are only stored in your user folder (%APPDATA%\\Fotiqueta\\Gesichter).",
+  "loeschen": {
+    "text": "Delete learned collection and face data …",
+    "hinweis": "Deletes all learned faces and the face data of all folders (not the names in the photos). Afterwards everything has to be learned again."
+  },
+  "nicht_verfuegbar": "Face recognition is not available: {grund}",
+  "anzahl_gesichter": {
+    "eins": "{anzahl} face",
+    "mehr": "{anzahl} faces"
+  },
+  "anzahl_personen": {
+    "eins": "{anzahl} person",
+    "mehr": "{anzahl} people"
+  },
+  "schild": {
+    "erst_schritt1": "after step 1",
+    "erst_schritt2": "after step 2",
+    "ordner_fehlt": "picture folder missing",
+    "keine_fotos": "no photos in the folder",
+    "offen_fotos": "open · {anzahl} of {fotos}",
+    "erledigt": "✓ done",
+    "n_offen": "{anzahl} open",
+    "nichts_offen": "✓ nothing open",
+    "erledigt_gelernt": "✓ done · {gesichter}",
+    "erst_bibliothek": "set the photo library first",
+    "nie_gelernt": "open · never learned"
+  },
+  "status": {
+    "weiter1": "Continue with step 1 →",
+    "weiter2": "Continue with step 2 →",
+    "ordner_nicht_gefunden": "⚠  Picture folder not found – choose an existing folder at the top.",
+    "keine_fotos": "There are no photos in the picture folder.",
+    "nichts_offen_zusatz": " · nothing open in the picture folder",
+    "jetzt_zuordnen": "Assign now →",
+    "nicht_verfuegbar": "⚠  Face recognition not available: {grund}",
+    "bibliothek_fehlt": "⚠  First set the photo library at the top – the top folder of all photos with named faces.",
+    "bibliothek_waehlen": "Choose photo library →",
+    "bibliothek_titel": "Photo library (top folder of all photos)",
+    "nichts_gelernt": "⚠  No names learned yet – without step 1 there are no suggestions.",
+    "nicht_durchsucht": "⚠  The picture folder has not been searched for faces yet: {anzahl} of {fotos} open.",
+    "gelernt": "✓  Learned: {gesichter} of {personen}",
+    "offen_zusatz": " · open in the picture folder: {gesichter} in {fotos}"
+  },
+  "bibliothek_noetig": "Please set the photo library first (the top photo folder in which faces are named – e.g. in digiKam).",
+  "aufgabe_lernen": "Learn faces",
+  "aufgabe_suchen": "Find faces",
+  "ergebnis_suchen": "Result: {fotos} examined, {gesichter} in the folder.",
+  "ohne_namen": "No names have been learned yet – then there are no suggestions, only groups of unknown faces.\n\nOpen anyway? (Otherwise first use “Learn names” on the page “Faces”.)",
+  "loeschen_frage": "Delete all learned faces and the face data of all folders?\n\nThe names in your photos stay. Afterwards everything has to be learned again.",
+  "gruppe_taggen": "While tagging",
+  "gruppe_anzeige": "Display & suggestions",
+  "regler": {
+    "vorsichtig": "cautious",
+    "grosszuegig": "generous",
+    "streng": "strict",
+    "locker": "loose"
+  },
+  "standard": "Defaults",
+  "lauf_laeuft": "A run is in progress. Please wait until it has finished.",
+  "aufgabe_laeuft": "A task is in progress. Please wait until it has finished (or stop it), then delete.",
+  "korrigieren": "Please correct:\n\n- {liste}",
+  "exiftool": "ExifTool: {info}",
+  "kein_ordner": "Picture folder not found: {ordner}",
+  "leer": "(empty)",
+  "lernsammlung_fehler": "Learned collection cannot be read ({fehler})",
+  "stand_ermittelt": "Checking status …",
+  "anzahl_fotos": {
+    "eins": "{anzahl} photo",
+    "mehr": "{anzahl} photos"
+  },
+  "anzahl_dateien": {
+    "eins": "{anzahl} file",
+    "mehr": "{anzahl} files"
+  },
+  "geloescht": "Deleted: {dateien}.",
+  "nicht_geloescht": {
+    "eins": "Deleted: {dateien}. 1 file could not be deleted (in use right now) – please delete again in a moment:\n\n{ordner}",
+    "mehr": "Deleted: {dateien}. {anzahl} files could not be deleted (in use right now) – please delete again in a moment:\n\n{ordner}"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "_info": "Ausgabe und Meldungen von „Ordner bereinigen“ (dateinamen_bereinigen). Die Spalten und Werte der CSV-Listen (Grund, Ergebnis) bleiben deutsch und stehen NICHT hier – das Programm liest sie selbst wieder (Regel 8).",
+  "ordner": "\nOrdner: {ordner}",
+  "umzubenennen": {
+    "eins": "Umzubenennen: 1 Bild-/Videodatei",
+    "mehr": "Umzubenennen: {anzahl} Bild-/Videodateien"
+  },
+  "berichte": {
+    "eins": " und 1 Bericht von Fotiqueta („_“ vorangestellt)",
+    "mehr": " und {anzahl} Berichte von Fotiqueta („_“ vorangestellt)"
+  },
+  "mit_zaehler": "  davon {anzahl} mit Zähler, weil der Name schon existiert ({duplikate} davon bytegleiche Duplikate)",
+  "videos_plan": {
+    "eins": "  davon 1 Video, das in einen Unterordner „{ordner}“ neben seinen Fotos verschoben wird (Videos von Live-Fotos bleiben beim Foto)",
+    "mehr": "  davon {anzahl} Videos, die in einen Unterordner „{ordner}“ neben ihren Fotos verschoben werden (Videos von Live-Fotos bleiben beim Foto)"
+  },
+  "weitere": "    ... {anzahl} weitere",
+  "sync": "Sync-Konfliktkopien (werden NICHT umbenannt): {anzahl} - {identisch} identisch mit Original",
+  "bericht_bleibt": "HINWEIS: {pfad} bleibt, wie er ist - „{original}“ gibt es schon (bei Bedarf von Hand zusammenführen oder eine der beiden Dateien umbenennen)",
+  "liste": "Liste: {pfad}",
+  "plan": "Vollständiger Plan: {pfad}",
+  "journal": "  HINWEIS: {pfad}.journal vorhanden - KI-Protokoll wird NICHT angepasst (erst Fotiqueta einmal laufen lassen)",
+  "ungueltig": "kein gültiger Inhalt",
+  "protokoll_unlesbar": "  HINWEIS: {pfad} nicht lesbar ({fehler}) - dieses KI-Protokoll wird nicht angepasst",
+  "problemfotos_unlesbar": "  HINWEIS: {pfad} nicht lesbar ({fehler}) - Problemfotos nicht umgestellt",
+  "kein_plan": "Kein Plan vorhanden – bitte zuerst „plan“ ausführen (in der Oberfläche: „Plan erstellen“).",
+  "nichts": "Nichts umzubenennen.",
+  "quelle_fehlt": "Quelle fehlt",
+  "ziel_existiert": "Ziel existiert inzwischen",
+  "datei_fehler": "{pfad}: {fehler}",
+  "protokoll_fehler": "FEHLER ({fehler}) - Dateien sind umbenannt, KI-Protokoll unverändert",
+  "problemfotos_neu": "  HINWEIS: Problemfotos nicht auf die neuen Namen umgestellt ({fehler})",
+  "videos_teil": "davon Videos verschoben: {anzahl} | ",
+  "fotos_teil": "davon Fotos einsortiert: {anzahl} | ",
+  "eintraege_umgestellt": "KI-Protokoll-Einträge umgestellt: {anzahl}",
+  "videos_fertig": {
+    "eins": "1 Video in einen Unterordner „{ordner}“ neben seinen Fotos verschoben.",
+    "mehr": "{anzahl} Videos in einen Unterordner „{ordner}“ neben ihren Fotos verschoben."
+  },
+  "fehler_zeile": "  FEHLER {fehler}",
+  "rueckgaengig_protokoll": "Rückgängig-Protokoll: {pfad}",
+  "kein_rueckgaengig": "Kein Rückgängig-Protokoll für diesen Ordner gefunden.",
+  "uebersprungen": "  übersprungen: {pfad} ({grund})",
+  "alter_name_belegt": "alter Name inzwischen belegt",
+  "datei_fehlt": "Datei fehlt",
+  "zurueckbenannt": "Zurückbenannt: {anzahl} von {gesamt}",
+  "zurueck_videos": {
+    "eins": " (davon 1 Video aus „{ordner}“ an den alten Ort zurückgeholt)",
+    "mehr": " (davon {anzahl} Videos aus „{ordner}“ an den alten Ort zurückgeholt)"
+  },
+  "zurueckgestellt": "KI-Protokoll-Einträge zurückgestellt: {anzahl}",
+  "zurueck_fehler": "  FEHLER: KI-Protokoll nicht angepasst ({fehler}) - die Dateien tragen wieder die alten Namen.",
+  "problemfotos_alt": "  HINWEIS: Problemfotos nicht auf die alten Namen zurückgestellt ({fehler})",
+  "uebersprungen_hinweis": {
+    "eins": "  HINWEIS: 1 Datei übersprungen - ihr KI-Protokoll-Eintrag bleibt beim neuen Namen. Nach dem Freimachen des alten Namens erneut rückgängig machen.",
+    "mehr": "  HINWEIS: {anzahl} Dateien übersprungen - ihre KI-Protokoll-Einträge bleiben beim neuen Namen. Nach dem Freimachen des alten Namens erneut rückgängig machen."
+  },
+  "berichte_alt": {
+    "protokoll_unlesbar": "KI-Protokoll nicht lesbar ({fehler})",
+    "journal_offen": "KI-Protokoll hat ein offenes Journal (erst Fotiqueta einmal laufen lassen)",
+    "unbekannte_tags": "enthält KI-Tags von {datei}, die kein KI-Protokoll kennt",
+    "nicht_lesbar": "nicht lesbar ({fehler})",
+    "vergleichslauf": "Vergleichslauf (Fotos blieben unverändert)",
+    "uebersicht_kopie": "Kopie der Vergleichsübersicht (war gesperrt)",
+    "neuester": "neuester Bericht in diesem Ordner",
+    "aelter": "älterer Bericht (neuerer vorhanden)",
+    "nur_windows": "Papierkorb nur unter Windows",
+    "papierkorb_fehler": "Papierkorb fehlgeschlagen (Code {code})",
+    "plan": "Alte Berichte für den Papierkorb: {anzahl}",
+    "zeile": "    {datei}  -  {grund}",
+    "bleiben": "Bleiben: {anzahl}",
+    "immer": "Die Vergleichsübersicht (_Modellvergleich_Uebersicht.csv) und das KI-Protokoll bleiben immer.",
+    "papierkorb_rest": "in den Papierkorb verschoben (dort wiederherstellbar)"
+  },
+  "uebrig": {
+    "nicht": {
+      "eins": "Nicht {was}: 1 Datei – {gruende} – bleibt unverändert",
+      "mehr": "Nicht {was}: {anzahl} Dateien – {gruende} – bleiben unverändert"
+    },
+    "liste": "Liste zum Nacharbeiten: {pfad}",
+    "datum": "nach Datum umbenannt",
+    "einsortiert": "einsortiert",
+    "arten": {
+      "ohne_datum": "kein Aufnahmedatum",
+      "serie": "Serienbild",
+      "live": "Live-Foto",
+      "kopie": "Kopie",
+      "konflikt_daneben": "Konfliktkopie daneben"
+    },
+    "kopie_original": "Kopie (Original {original} wird nicht umbenannt)"
+  },
+  "nach_datum": {
+    "eins": "Nach Aufnahmedatum umbenannt werden: 1 Foto mit reinem Kameranamen",
+    "mehr": "Nach Aufnahmedatum umbenannt werden: {anzahl} Fotos mit reinem Kameranamen"
+  },
+  "einsortieren": {
+    "eins": "Einzusortieren: 1 lose Datei nach Jahr\\Monat",
+    "mehr": "Einzusortieren: {anzahl} lose Dateien nach Jahr\\Monat"
+  },
+  "einsortieren_videos": {
+    "eins": " (davon 1 Video nach „Jahr\\Monat\\{ordner}“)",
+    "mehr": " (davon {anzahl} Videos nach „Jahr\\Monat\\{ordner}“)"
+  },
+  "eigene_ordner": "Ordner mit eigenem Namen und ihr Inhalt bleiben unverändert.",
+  "kommandozeile": {
+    "ordner_fehlt": "Ordner fehlt oder nicht gefunden. Ordner auf Dateinamen_bereinigen.bat ziehen oder:",
+    "frage": "\nJetzt umbenennen? (j = ja, alles andere = abbrechen): ",
+    "ja": "j, ja",
+    "abgebrochen": "Abgebrochen - nichts wurde verändert."
+  }
+}

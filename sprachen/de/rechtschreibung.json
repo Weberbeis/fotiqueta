@@ -1,0 +1,21 @@
+{
+  "_info": "Rechtschreibprüfung (ft_rechtschreibung): Zeile am Laufende. Die CSV-Hinweise („Rechtschreibung: …“, „Unbekanntes Wort: …“) bleiben deutsch (Regel 8).",
+  "nicht_verfuegbar": "[Hinweis] Rechtschreibprüfung nicht verfügbar ({fehler}) - Tags werden nicht geprüft.",
+  "nicht_installiert": "Windows-Wörterbuch {sprache} nicht installiert (Windows-Einstellungen › Zeit und Sprache › Sprache hinzufügen)",
+  "kein_pruefer": "kein Prüfer",
+  "anzahl_mal": "{wort} ({anzahl}x)",
+  "weitere": " und {anzahl} weitere",
+  "korrigiert": {
+    "eins": "1 Tag korrigiert ({liste})",
+    "mehr": "{anzahl} Tags korrigiert ({liste})"
+  },
+  "unbekannt": {
+    "eins": "1 unbekanntes Wort{weggelassen}: {liste} – richtige Wörter in „{bib_bekannt}“ eintragen (Bibliotheken öffnen)",
+    "mehr": "{anzahl} unbekannte Wörter{weggelassen}: {liste} – richtige Wörter in „{bib_bekannt}“ eintragen (Bibliotheken öffnen)"
+  },
+  "weggelassen": {
+    "eins": " weggelassen",
+    "mehr": " weggelassen"
+  },
+  "zeile": "Rechtschreibung: {teile}"
+}

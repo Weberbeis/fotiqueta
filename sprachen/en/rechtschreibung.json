@@ -1,0 +1,21 @@
+{
+  "_info": "Spell check (ft_rechtschreibung): line at the end of the run. The CSV notes („Rechtschreibung: …“, „Unbekanntes Wort: …“) stay German (rule 8).",
+  "nicht_verfuegbar": "[Note] Spell check not available ({fehler}) - tags are not checked.",
+  "nicht_installiert": "Windows dictionary {sprache} not installed (Windows Settings › Time & language › Add a language)",
+  "kein_pruefer": "no checker",
+  "anzahl_mal": "{wort} ({anzahl}x)",
+  "weitere": " and {anzahl} more",
+  "korrigiert": {
+    "eins": "1 tag corrected ({liste})",
+    "mehr": "{anzahl} tags corrected ({liste})"
+  },
+  "unbekannt": {
+    "eins": "1 unknown word{weggelassen}: {liste} – enter correct words in “{bib_bekannt}” (open libraries)",
+    "mehr": "{anzahl} unknown words{weggelassen}: {liste} – enter correct words in “{bib_bekannt}” (open libraries)"
+  },
+  "weggelassen": {
+    "eins": " left out",
+    "mehr": " left out"
+  },
+  "zeile": "Spelling: {teile}"
+}

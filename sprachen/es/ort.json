@@ -1,0 +1,26 @@
+{
+  "_info": "Búsqueda de lugar (ft_ort): añadido por foto y línea al final de la pasada. Los valores de la columna CSV «Ortsdaten_Status» siguen en alemán (regla 8).",
+  "versuch": "   [Aviso] Intento {nr}/3 de búsqueda de lugar fallido: {fehler}",
+  "abgeschaltet": "[Advertencia] Nominatim no responde en {anzahl} imágenes seguidas - la búsqueda de lugar se desactiva durante el resto de esta pasada. Las etiquetas de lugar existentes se mantienen.",
+  "zusatz": {
+    "ort": " | Lugar: {ort}",
+    "ordner": " (datos de carpeta)",
+    "ohne_gps": " | foto sin GPS",
+    "aus": " | búsqueda de lugar desactivada",
+    "keine_antwort": " | Lugar: sin respuesta de OpenStreetMap",
+    "kein_ort": " | Lugar: OpenStreetMap no conoce ningún lugar aquí",
+    "nach_fehlern": " | búsqueda de lugar desactivada tras errores"
+  },
+  "zusammenfassung": {
+    "gps": "Datos de lugar: {mit_gps} de {bearbeitet} fotos procesadas con coordenadas GPS",
+    "ordner": {
+      "eins": "; 1 foto con lugar de los datos de carpeta",
+      "mehr": "; {anzahl} fotos con lugar de los datos de carpeta"
+    },
+    "auch_aus": " Además, la búsqueda de lugar está desactivada (Etiquetar fotos › Pasada).",
+    "ohne_gps": " – sin GPS en las fotos no se puede determinar ningún lugar (p. ej. cámara sin GPS, imágenes de mensajería).",
+    "aus": " – la búsqueda de lugar está desactivada (Etiquetar fotos › Pasada).",
+    "ermittelt": ", de ellas {anzahl} con lugar determinado",
+    "nach_fehlern": " – la búsqueda de lugar se desactivó tras errores seguidos (revise la conexión a internet)"
+  }
+}

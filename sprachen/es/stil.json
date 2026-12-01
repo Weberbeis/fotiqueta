@@ -1,0 +1,71 @@
+{
+  "_info": "Interfaz general (gui_stil): subtítulo, barra lateral, títulos de página, modos, valores de estado, botones",
+  "untertitel": "el etiquetador de fotos local",
+  "lauf_unvollstaendig": "incompleta (¿interrumpida?) - se puede deshacer",
+  "alle_markieren": "Seleccionar todo",
+  "auswahl_aufheben": "Quitar selección",
+  "einklappen": "▴ Contraer",
+  "ausklappen": "▾ Expandir",
+  "gruppen": {
+    "workflow": "FLUJO DE TRABAJO",
+    "werkzeuge": "HERRAMIENTAS",
+    "system": "SISTEMA"
+  },
+  "seiten": {
+    "taggen": {
+      "titel": "Etiquetar fotos",
+      "untertitel": "Elegir modo, revisar opciones, iniciar. Las fotos solo se modifican en una pasada normal."
+    },
+    "gesichter": {
+      "titel": "Caras",
+      "untertitel": "Aprender caras con nombre, encontrar caras, confirmar sugerencias – todo en este ordenador."
+    },
+    "haustiere": {
+      "titel": "Mascotas",
+      "untertitel": "Encontrar perros y gatos, reconocer y nombrar a sus propios animales – todo en local."
+    },
+    "tageditor": {
+      "titel": "Editor de etiquetas",
+      "untertitel": "Editar etiquetas, descripción y lugar de muchas fotos a la vez – con copia de seguridad y deshacer."
+    },
+    "sicherungen": {
+      "titel": "Copias de seguridad",
+      "untertitel": "Devolver pasadas y fotos sueltas al estado anterior al etiquetado."
+    },
+    "bereinigen": {
+      "titel": "Limpiar carpeta",
+      "untertitel": "Mejor ANTES de etiquetar: ordenar los nombres y luego crear la estructura de carpetas. Todo con plan y deshacer."
+    },
+    "system": {
+      "titel": "Técnica y sistema",
+      "untertitel": "Configurar una vez – aligera las páginas del día a día."
+    }
+  },
+  "unterreiter": {
+    "durchlauf": "Pasada",
+    "ki": "IA y contexto",
+    "tags": "Palabras clave",
+    "meta": "Metadatos"
+  },
+  "modi": {
+    "normal": {
+      "titel": "Pasada normal",
+      "text": "La IA analiza y escribe los metadatos en las fotos"
+    },
+    "vergleich": {
+      "titel": "Modo comparación",
+      "text": "La IA analiza, las fotos no cambian – resultado en CSV"
+    },
+    "analyse": {
+      "titel": "Solo analizar",
+      "text": "Inventario sin IA, no se modifica nada"
+    }
+  },
+  "kpi": {
+    "gesamt": "Imágenes en total",
+    "offen": "Pendientes",
+    "getaggt": "Etiquetadas (incl. digiKam)",
+    "rest": "Tiempo restante",
+    "je": "por imagen"
+  }
+}

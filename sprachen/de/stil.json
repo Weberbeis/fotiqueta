@@ -1,0 +1,71 @@
+{
+  "_info": "Oberfläche allgemein (gui_stil): Untertitel, Seitenleiste, Seitentitel, Modi, Statuswerte, Knöpfe",
+  "untertitel": "der lokale Foto-Tagger",
+  "lauf_unvollstaendig": "unvollständig (abgebrochen?) - rückgängig möglich",
+  "alle_markieren": "Alle markieren",
+  "auswahl_aufheben": "Auswahl aufheben",
+  "einklappen": "▴ Einklappen",
+  "ausklappen": "▾ Ausklappen",
+  "gruppen": {
+    "workflow": "WORKFLOW",
+    "werkzeuge": "WERKZEUGE",
+    "system": "SYSTEM"
+  },
+  "seiten": {
+    "taggen": {
+      "titel": "Fotos taggen",
+      "untertitel": "Modus wählen, Optionen prüfen, Start. Fotos werden nur im normalen Durchlauf verändert."
+    },
+    "gesichter": {
+      "titel": "Gesichter",
+      "untertitel": "Benannte Gesichter lernen, Gesichter finden, Vorschläge bestätigen – alles lokal auf diesem Rechner."
+    },
+    "haustiere": {
+      "titel": "Haustiere",
+      "untertitel": "Hunde und Katzen finden, die eigenen Tiere wiedererkennen und benennen – alles lokal."
+    },
+    "tageditor": {
+      "titel": "Tag-Editor",
+      "untertitel": "Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten – mit Sicherung und Rückgängig."
+    },
+    "sicherungen": {
+      "titel": "Sicherungen",
+      "untertitel": "Läufe und einzelne Fotos auf den Stand vor dem Taggen zurückholen."
+    },
+    "bereinigen": {
+      "titel": "Ordner bereinigen",
+      "untertitel": "Am besten VOR dem Taggen: Namen aufräumen, dann die Ordnerstruktur bauen. Alles mit Plan und Rückgängig."
+    },
+    "system": {
+      "titel": "Technik & System",
+      "untertitel": "Einmal einrichten – entlastet die täglichen Seiten."
+    }
+  },
+  "unterreiter": {
+    "durchlauf": "Durchlauf",
+    "ki": "KI & Kontext",
+    "tags": "Schlagwörter",
+    "meta": "Metadaten"
+  },
+  "modi": {
+    "normal": {
+      "titel": "Normaler Durchlauf",
+      "text": "KI analysiert und schreibt Metadaten in die Fotos"
+    },
+    "vergleich": {
+      "titel": "Vergleichsmodus",
+      "text": "KI analysiert, Fotos bleiben unverändert – Ergebnis als CSV"
+    },
+    "analyse": {
+      "titel": "Nur analysieren",
+      "text": "Bestandsaufnahme ohne KI, nichts wird verändert"
+    }
+  },
+  "kpi": {
+    "gesamt": "Bilder gesamt",
+    "offen": "Offen",
+    "getaggt": "Getaggt (inkl. digiKam)",
+    "rest": "Restzeit",
+    "je": "je Bild"
+  }
+}

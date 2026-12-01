@@ -1,0 +1,61 @@
+{
+  "_info": "Fehler- und Hinweismeldungen aus ft_ki, ft_exiftool, ft_sicherung, ft_protokoll und der Name der Desktop-Verknüpfung. Die Anfrage an die KI (Inhaltssprache) steht NICHT hier.",
+  "ki": {
+    "denken": "Denkvorgang nicht abgeschlossen (Antwort abgeschnitten?) - MAX_ANTWORT_TOKENS oder KI_TIMEOUT erhöhen",
+    "kein_json": "Kein JSON in Antwort: {text}",
+    "ungueltig": "Ungültiges JSON in Antwort: {text}{grund}",
+    "abgeschnitten": "Antwort nach {tokens} Tokens abgeschnitten - MAX_ANTWORT_TOKENS erhöhen ({fehler})",
+    "aus": "Die KI ist ausgeschaltet (Technik & System › KI-Server: „Ohne KI“). Ohne KI geht nur „Nur analysieren“.",
+    "embedding": "'{modell}' ist ein Embedding-Modell und kann keine Bilder beschreiben - {server} würde die Anfragen still an ein anderes Modell weitergeben. Bitte ein Bild-Modell (Vision) wählen, z. B. qwen3-vl-8b-nsfw-caption-v4.5.",
+    "kein_modell": "In {server} ist kein Modell mit Bildverständnis verfügbar.",
+    "ollama_tipp": " (Ollama: z. B. „ollama pull qwen3-vl:8b-instruct“.)",
+    "mehrere": "[Hinweis] Mehrere Modelle verfügbar, verwende das erste: {modell} (andere: {andere})",
+    "nicht_verfuegbar": "Modell '{modell}' ist in {server} nicht verfügbar. Verfügbar: {liste} -> oben unter „KI-Modell“ eines davon wählen."
+  },
+  "exiftool": {
+    "zeit": "ExifTool hat nach {sekunden} s nicht geantwortet und wurde beendet",
+    "abgebrochen": "ExifTool wurde auf Wunsch beendet",
+    "nicht_lesen": "ExifTool konnte nicht lesen: {fehler}",
+    "lesefehler": {
+      "eins": "[Hinweis] ExifTool meldet 1 Lesefehler: {beispiel}",
+      "mehr": "[Hinweis] ExifTool meldet {anzahl} Lesefehler, z. B.: {beispiel}"
+    },
+    "unvollstaendig": "ExifTool lieferte unvollständige Daten ({fehler}) - bitte den Lauf neu starten",
+    "keine_ausgabe": "ExifTool-Fehler (keine Ausgabe)",
+    "original_da": " -> Eine '*_original'-Sicherung neben dem Bild existiert schon. Für wiederholtes Taggen SICHERUNG_ORDNER setzen."
+  },
+  "sicherung": {
+    "unsicher": "Sicherungsziel unsicher ({ziel}) - Bild wird nicht geschrieben",
+    "teilkopie": "   [Hinweis] Unvollständige Sicherung gefunden und ersetzt: {ziel}",
+    "unvollstaendig": "Sicherung unvollständig ({kopiert} von {gesamt} Bytes)",
+    "geaendert": "Das Foto hat sich beim Sichern mehrmals geändert (anderes Programm, z. B. OneDrive?) - es wird nicht geschrieben: {pfad}"
+  },
+  "protokoll": {
+    "alte_auswertung": "   [Hinweis] Alte Auswertung nicht lesbar ({datei}): {fehler}",
+    "nicht_lesbar": "   [Hinweis] Protokoll {pfad} nicht lesbar ({fehler}) - wird ignoriert."
+  },
+  "verknuepfung": "Fotiqueta – lokale KI-Verschlagwortung für Fotos",
+  "server": {
+    "aus": "ohne KI",
+    "unbekannt": "KI-Server"
+  },
+  "osm": "Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright)",
+  "start": {
+    "tkinter": "tkinter fehlt - bitte Python von python.org installieren (enthält tkinter).",
+    "offen": "Fotiqueta ist bereits geöffnet.",
+    "nach_vorne": " Das offene Fenster wurde nach vorne geholt.",
+    "taskleiste": "\nBitte das vorhandene Fenster verwenden (Taskleiste)."
+  },
+  "explorer_ordner": "Ordner nicht gefunden",
+  "hinweise": {
+    "bibliothek": "[Hinweis] Bibliothek {name} nicht lesbar ({fehler}) - wird übersprungen.",
+    "bibliotheken_umgezogen": {
+      "eins": "[Hinweis] 1 Bibliothek liegt jetzt im Ordner der deutschen Tags: {ordner} (je Sprache der Tags ein eigener Ordner). Sicherung vorher: {sicherung}",
+      "mehr": "[Hinweis] {anzahl} Bibliotheken liegen jetzt im Ordner der deutschen Tags: {ordner} (je Sprache der Tags ein eigener Ordner). Sicherung vorher: {sicherung}"
+    },
+    "bericht": "[Hinweis] Bericht für die Problemfotos nicht lesbar: {datei} ({fehler})",
+    "problemfotos_lesen": "[Hinweis] {datei} nicht lesbar ({fehler}) - Problemfotos dieses Laufs nicht gemerkt.",
+    "problemfotos_speichern": "[Hinweis] {datei} konnte nicht gespeichert werden ({fehler}).",
+    "sicherung_abschluss": "[Hinweis] Lauf-Sicherung: Abschluss nicht gespeichert ({fehler}) - die Sicherungen sind vollständig."
+  }
+}

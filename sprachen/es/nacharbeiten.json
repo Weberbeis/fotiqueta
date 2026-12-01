@@ -1,0 +1,203 @@
+{
+  "warum": {
+    "original_fehlt": "El original «{original}» no está (o ya no está) en esta carpeta: la copia es la única versión.",
+    "serie": "{anzahl} fotos se tomaron en el mismo segundo ({wann}). Por fecha tendrían el mismo nombre y no se sabe cuál fue primero. Por eso no se renombraron automáticamente.",
+    "ohne_datum": "La foto no tiene fecha de toma (a menudo: imagen de un mensajero, escaneo o captura de pantalla). El nombre se mantiene; si quiere, renómbrela a mano.",
+    "live": "A esta foto pertenece un vídeo corto (Live Photo). Foto y vídeo se dejan sin cambios a propósito para que sigan juntos; normalmente no hay nada que hacer: marcar como revisada.",
+    "kopie": "Es una copia de una foto de cámara. Sigue a su original: mientras el original no se renombre, la copia tampoco.",
+    "konflikt_daneben": "Junto a esta foto hay una copia en conflicto. Solo se renombrará cuando se resuelva la copia; si no, nadie sabría a qué pertenece.",
+    "anderes": "Se mantiene sin cambios hasta que se resuelva el motivo indicado."
+  },
+  "gruppen": {
+    "konflikt": [
+      "Copias en conflicto – comparar con el original",
+      "Copias en conflicto"
+    ],
+    "serie": [
+      "Ráfagas – varias fotos en el mismo segundo",
+      "Ráfagas"
+    ],
+    "ohne_datum": [
+      "Sin fecha de toma",
+      "Sin fecha"
+    ],
+    "live": [
+      "Live Photos",
+      "Live Photos"
+    ],
+    "anderes": [
+      "Otros (copia, copia en conflicto al lado …)",
+      "Otros"
+    ]
+  },
+  "pruefliste": {
+    "bild": "Contenido (todos los píxeles)",
+    "masse": "Tamaño de imagen",
+    "bytes": "Tamaño de archivo",
+    "datum": "Fecha de toma",
+    "tags": "Etiquetas",
+    "beschreibung": "Descripción",
+    "ort": "Lugar",
+    "personen": "Personas",
+    "bewertung": "Valoración"
+  },
+  "befund": {
+    "identisch": [
+      "✓ Copia y original son idénticos (byte a byte)",
+      "Recomendación: «Borrar copia»: al original no le falta nada."
+    ],
+    "technisch": [
+      "✓ Mismo contenido: imagen, etiquetas y datos coinciden",
+      "Recomendación: «Borrar copia»: al original no le falta nada."
+    ],
+    "metadaten": [
+      "Misma imagen, pero etiquetas o datos distintos",
+      "Recomendación: conservar la versión con las etiquetas correctas (ver abajo) y borrar la otra."
+    ],
+    "groesse": [
+      "Imagen distinta – otro tamaño",
+      "Recomendación: ver ambas en grande (doble clic). Si una está reducida, conservar la mayor."
+    ],
+    "bild": [
+      "Imagen distinta – otros píxeles",
+      "Recomendación: ver ambas en grande (doble clic), quizá editada. En caso de duda, «Conservar ambas»."
+    ],
+    "original_fehlt": [
+      "Falta el original",
+      "Recomendación: «Conservar copia»: recibe el nombre del original."
+    ],
+    "doppelt": [
+      "✗ Duplicada: ambas fotos tienen el mismo contenido",
+      "Recomendación: marcar una y «A la papelera»."
+    ],
+    "serie": [
+      "Ráfaga – tomas distintas",
+      "Recomendación: «Renombrar por fecha igualmente»: todas se conservan, diferenciadas con «_1», «_2» …"
+    ]
+  },
+  "technisch": "Solo difieren {anzahl} identificadores internos (p. ej. {beispiele}). Los programas de sincronización y las apps los cambian al guardar: no importan para la imagen, las etiquetas ni la gestión de fotos.",
+  "technisch_auch": "Además difieren {anzahl} identificadores internos (sin importancia).",
+  "neuer": {
+    "a": "Último cambio: la copia.",
+    "b": "Último cambio: el original."
+  },
+  "warum_titel": "¿Por qué aparece aquí?",
+  "fenster": {
+    "titel": "Revisión posterior – {ordner}",
+    "kopf": "Revisión posterior",
+    "wieder": "Volver a mostrar las revisadas",
+    "liste": "Archivos por revisar",
+    "vorschau": "Vista previa y resultado",
+    "schliessen": "Cerrar",
+    "neu_einlesen": "Volver a leer",
+    "tasten": "Doble clic en una imagen la abre · Espacio: marcar como revisada · Supr: a la papelera · Ctrl/Mayús: seleccionar varias · Renombrados: «Deshacer el último renombrado»",
+    "quelle": "Del último plan de «Limpiar carpeta» ({zeit}) · los archivos ya resueltos no aparecen",
+    "keine_listen": "Aún no hay listas – primero cree un plan en «Limpiar carpeta».",
+    "bilderordner": "(carpeta de imágenes)",
+    "info": {
+      "eins": "1 archivo por revisar",
+      "mehr": "{anzahl} archivos por revisar"
+    },
+    "abgehakt": ", {anzahl} revisados",
+    "alle": "Todos ({anzahl})",
+    "geprueft": "   ✓ revisado",
+    "keine_vorschau": "sin vista previa",
+    "datei_info": "{name}\n{bytes} bytes · modificado {zeit}",
+    "foto": "Foto",
+    "umbenennen": {
+      "text": "Renombrar …",
+      "hinweis": "Escribir un nombre nuevo (propuesta: nombre limpio). Deshacer con «Deshacer el último renombrado»."
+    },
+    "papierkorb": "A la papelera",
+    "papierkorb_dateien": "Los archivos seleccionados a la papelera de Windows (allí se pueden restaurar).",
+    "papierkorb_fotos": "Las fotos seleccionadas a la papelera de Windows (allí se pueden restaurar).",
+    "markiert": "\n\n{anzahl} archivos seleccionados – marcar como revisado, Explorador y papelera valen para todos.",
+    "dateien": {
+      "eins": "1 archivo",
+      "mehr": "{anzahl} archivos"
+    },
+    "weitere": "  … y {anzahl} más\n",
+    "anklicken": " Haga clic en un archivo de la izquierda para verlo y editarlo. \n",
+    "explorer_ordner": {
+      "text": "Abrir la carpeta en el Explorador",
+      "hinweis": "Abre esta carpeta en el Explorador de Windows."
+    },
+    "nur_kopie": "solo en la copia",
+    "nur_original": "solo en el original",
+    "beide_fehlen": "–  no está en ninguno\n",
+    "gleich": "✓ igual",
+    "verschieden": "✗ distinto",
+    "bytes": "   ({a} / {b} bytes)",
+    "kopie": "Copia",
+    "original": "Original",
+    "leer": "(vacío)",
+    "konfliktkopie": "Copia en conflicto",
+    "zusatz": "Añadido: {zusatz}",
+    "original_fehlt": "Falta el original",
+    "kopie_behalten": {
+      "text": "Conservar la copia",
+      "hinweis": "La copia recibe el nombre del original."
+    },
+    "kein_vergleich": "No se puede comparar – abra y mire los dos archivos.\n",
+    "kopie_loeschen": {
+      "text": "Borrar la copia",
+      "hinweis": "La copia en conflicto va a la papelera – el original se queda."
+    },
+    "statt_original": {
+      "text": "Conservar la copia en vez del original",
+      "hinweis": "El original va a la papelera, la copia recibe su nombre."
+    },
+    "beide": {
+      "text": "Conservar las dos",
+      "hinweis": "La copia recibe un nombre propio ({name})."
+    },
+    "dieses_foto": "Esta foto",
+    "gleiche_sekunde": "Mismo segundo",
+    "weitere_partner": " (+{anzahl} más)",
+    "neue_namen": "\nNombres nuevos con «Renombrar por fecha de todos modos»:\n",
+    "bruchteil": "   (fracción {wert})",
+    "reihenfolge": "Orden por fracción de segundo, si no por nombre de archivo.\n",
+    "serie_umbenennen": {
+      "text": "Renombrar por fecha de todos modos",
+      "hinweis": "Todas las fotos de este segundo reciben el nombre de fecha con «_1», «_2» … (lista de arriba). Deshacer con «Deshacer el último renombrado»."
+    },
+    "oeffnen": {
+      "text": "Abrir",
+      "hinweis": "Abrir en el programa de imágenes predeterminado."
+    },
+    "im_explorer": {
+      "text": "Mostrar en el Explorador",
+      "hinweis": "Abrir la carpeta y seleccionar el archivo."
+    },
+    "abhaken": {
+      "text": "Marcar como revisado",
+      "hinweis": "No volver a mostrar (Espacio). Pulsar otra vez lo deshace."
+    },
+    "speichern_fehler": "No se pudo guardar:\n{fehler}",
+    "vorgang_laeuft": "Hay una operación en curso. Espere a que termine.",
+    "nicht_alles": "No todo ha funcionado:",
+    "frage_kopien": {
+      "eins": "¿Mover 1 copia en conflicto a la papelera?\n\n{namen}\n\nEl original se queda. Se puede restaurar desde la papelera.",
+      "mehr": "¿Mover {anzahl} copias en conflicto a la papelera?\n\n{namen}\n\nLos originales se quedan. Se pueden restaurar desde la papelera."
+    },
+    "kopie_schritte": "1. El original «{original}» va a la papelera.\n2. «{kopie}» recibe el nombre «{original}».",
+    "kopie_umbenennen": "«{kopie}» recibe el nombre «{original}».",
+    "kopie_frage": "¿Conservar la copia?\n\n{text}\n\nEl original se puede restaurar desde la papelera y el renombrado se deshace con «Deshacer el último renombrado».",
+    "beide_frage": "¿Conservar las dos?\n\n«{kopie}»\nrecibe el nombre\n«{neu}».\n\nEl original no cambia. Deshacer con «Deshacer el último renombrado».",
+    "serie_frage": "¿Renombrar por fecha de captura?\n\n{zeilen}\n\nDeshacer con «Deshacer el último renombrado».",
+    "neuer_name": "Nombre nuevo para «{datei}» (sin «{endung}»):",
+    "papierkorb_frage": {
+      "eins": "¿Mover 1 archivo a la papelera?\n\n{namen}\n\nSe puede restaurar desde la papelera.",
+      "mehr": "¿Mover {anzahl} archivos a la papelera?\n\n{namen}\n\nSe pueden restaurar desde la papelera."
+    }
+  },
+  "fehler": {
+    "name_leer": "El nombre está vacío.",
+    "name_zeichen": "El nombre no puede contener ninguno de estos caracteres:  < > : \" / \\ | ? *",
+    "name_ende": "El nombre no puede terminar en espacio ni en punto.",
+    "datei_fehlt": "Falta el archivo",
+    "gibt_es_schon": "«{name}» ya existe",
+    "ki_protokoll": "Registro de IA no actualizado: {fehler}",
+    "problemfotos": "Fotos problemáticas no actualizadas: {fehler}"
+  }
+}

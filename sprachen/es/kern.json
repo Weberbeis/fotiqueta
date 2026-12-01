@@ -1,0 +1,180 @@
+{
+  "_info": "Salida de la pasada de etiquetado (Fotiqueta_kern). Los valores del CSV (Status, Hinweis, Ortsdaten_Status) siguen en alemán y NO están aquí (regla 8) – se muestran mediante «status».",
+  "status": {
+    "Aktualisiert": "Actualizadas",
+    "Unverändert": "Sin cambios",
+    "Vergleich": "Comparación",
+    "Übersprungen": "Omitidas",
+    "Vorhanden": "Con datos",
+    "Leer": "Vacías",
+    "Fehler KI": "Error de IA",
+    "Fehler Bild": "Error de imagen",
+    "Fehler Schreiben": "Error al escribir",
+    "Fehler Sicherung": "Error de copia",
+    "Fehler Protokoll": "Error de registro",
+    "Fehler unerwartet": "Error inesperado"
+  },
+  "ergebnis_teil": "{status}: {anzahl}",
+  "ergebnis": "Resultado: {inhalt}",
+  "bild": {
+    "analyse_vorhanden": "[Con datos (análisis) | ExifTool: {marker}] {pfad}",
+    "analyse_leer": "[Vacía (análisis) | ExifTool: {marker}] {pfad}",
+    "marker": "[Omitida (marca)] {pfad}",
+    "getaggt": "[Omitida (ya etiquetada / digiKam)] {pfad}",
+    "modell": "[Omitida (mismo modelo)] {pfad}",
+    "problem": "[Omitida ({grund})] {pfad} - sin IA, la imagen no cambia",
+    "bild_fehler": "[Imagen ilegible] {pfad}: {fehler}",
+    "ki_fehler": "[Error en el análisis de IA] {pfad}: {fehler}",
+    "keine_tags": "[Error en el análisis de IA] {pfad}: ninguna etiqueta útil - la imagen no cambia",
+    "zu_wenige": "[Omitida (pocas etiquetas de IA)] {pfad}: {anzahl} de un mínimo de {mindestens} ({tags}) - la imagen no cambia",
+    "zu_wenige_rs": "[Omitida (pocas etiquetas de IA)] {pfad}: tras la revisión ortográfica {anzahl} de un mínimo de {mindestens} - la imagen no cambia",
+    "zu_wenige_abgleich": "[Omitida (pocas etiquetas de IA)] {pfad}: tras comparar con las etiquetas existentes no queda ninguna etiqueta nueva de IA - la imagen no cambia",
+    "vergleich": "[Comparación] {pfad} -> {beschreibung} [{tags}]{zusatz}",
+    "protokoll_warnung": "[Advertencia] Registro no actualizado ({fehler})",
+    "unveraendert": "[Sin cambios] {pfad}{zusatz}",
+    "fehler_sicherung": "[Error de copia] {pfad}: {fehler} - la imagen no se escribe",
+    "fehler_protokoll": "[Error de registro] {pfad}: {fehler} - la imagen no se escribe",
+    "fehler_schreiben": "[Error al escribir] {pfad}: {fehler}",
+    "journal_warnung": "[Advertencia] Entrada final no escrita en el diario ({fehler}) - la entrada pendiente sigue valiendo",
+    "fertig": "[Hecho] {pfad} -> {beschreibung} [{tags}]{zusatz}",
+    "ersetzt": " (reemplazadas: {tags})",
+    "angepasst": " (ajustadas: {tags})",
+    "unerwartet": "[{nr}/{gesamt}] [Error inesperado] {pfad}: {fehler}"
+  },
+  "modell_warnung": "[Advertencia] Está elegido '{gewaehlt}', pero {server} respondió con '{antwort}' - el registro y el CSV anotan '{antwort}'.",
+  "csv": "Evaluación CSV guardada en: {pfad}",
+  "vergleich_unlesbar": "[Aviso] Resumen de comparación ilegible ({fehler}) - se crea de nuevo.",
+  "vergleich_ok": "Resumen de comparación actualizado: {pfad}",
+  "vergleich_gesperrt": "[Aviso] {datei} está bloqueado (¿abierto en otro programa?) - guardado como {ausweich}",
+  "vergleich_fehler": "[Aviso] No se pudo escribir el resumen de comparación ({fehler}). Los resultados están en el CSV de esta pasada.",
+  "laeuft_schon": "Fotiqueta ya se está ejecutando en este PC. Espere a que termine la otra pasada.",
+  "suche": {
+    "gesichter_aus": "[Aviso] Reconocimiento facial omitido: {grund}",
+    "tiere_aus": "[Aviso] Búsqueda de mascotas omitida: {grund}",
+    "gesichter_start": {
+      "eins": "Buscando caras en 1 foto procesada … ({dauer}, se puede detener)",
+      "mehr": "Buscando caras en {anzahl} fotos procesadas … ({dauer}, se puede detener)"
+    },
+    "tiere_start": {
+      "eins": "Buscando mascotas en 1 foto procesada … ({dauer}, se puede detener)",
+      "mehr": "Buscando mascotas en {anzahl} fotos procesadas … ({dauer}, se puede detener)"
+    },
+    "etwa": "unos {zeit}",
+    "kurz": "poco",
+    "untersucht": {
+      "eins": "1 foto revisada",
+      "mehr": "{anzahl} fotos revisadas"
+    },
+    "gesichter_offen": "Caras: {fotos} – pendientes: {offen} en {in_fotos} (ventana «Caras»)",
+    "gesichter_nichts": "Caras: {fotos} – nada pendiente.",
+    "tiere_offen": "Mascotas: {fotos} – pendientes: {offen} en {in_fotos} (página «Mascotas»)",
+    "tiere_nichts": "Mascotas: {fotos} – nada pendiente.",
+    "gesichter_fehler": "[Aviso] Búsqueda de caras no posible ({fehler}){zusatz}",
+    "tiere_fehler": "[Aviso] Búsqueda de mascotas no posible ({fehler}){zusatz}",
+    "trotzdem": " - las etiquetas se han escrito igualmente.",
+    "punkt": ".",
+    "gesichter_anzahl": {
+      "eins": "1 cara",
+      "mehr": "{anzahl} caras"
+    },
+    "tiere_anzahl": {
+      "eins": "1 mascota",
+      "mehr": "{anzahl} mascotas"
+    },
+    "in_fotos": {
+      "eins": "1 foto",
+      "mehr": "{anzahl} fotos"
+    }
+  },
+  "start": {
+    "beide": "[Aviso] NUR_ANALYSIEREN y NUR_VERGLEICHEN están activados - solo se analiza (sin IA).",
+    "ueberschneidung": "[Interrupción] La carpeta de copias y la de imágenes se solapan:\n          Copias:   {sicherung}\n          Imágenes: {bilder}\n          Las copias se etiquetarían a sí mismas. Elija SICHERUNG_ORDNER fuera.",
+    "sperre": "[Interrupción] No se pudo establecer la protección contra doble inicio ({fehler}).\n          Sin ella no se escribe nada. Revise la carpeta temporal o los permisos\n          (archivo de bloqueo: {datei}).",
+    "abbruch": "[Interrupción] {fehler}",
+    "scanne": "Explorando la carpeta con subcarpetas: {ordner} ...",
+    "angaben_tags": "Etiquetas: {tags}",
+    "angaben_ort": "Lugar: {ort}",
+    "angaben": "Datos de carpeta {ordner}: {teile}",
+    "exiftool": "[Interrupción] {fehler}\n          Revise la instalación de ExifTool (prueba: exiftool -ver).",
+    "keine_bilder": "No se encontraron imágenes ({endungen}) en {ordner} - ¿es la carpeta correcta?",
+    "protokoll_kaputt": "El registro de IA {pfad} está dañado ({fehler}). Se interrumpe para no etiquetar nada dos veces.",
+    "journal": "Se encontró el diario de una pasada anterior (quizá interrumpida) - se incorpora al registro.",
+    "weitere_protokolle": "Registros de IA de subcarpetas/carpetas superiores (pasadas anteriores con otra carpeta): {anzahl} entradas incorporadas.",
+    "bibliotheken": "Bibliotecas: {dateien} archivos – {synonyme} sinónimos y marcas{eigene_syn}, {unerwuenscht} palabras no deseadas{eigene_unerw}, {bekannt} palabras conocidas, {regeln} reglas de IA{eigene_regeln}",
+    "eigene": " + {anzahl} propias",
+    "schutzliste": {
+      "eins": "Lista de protección: 1 etiqueta/rama protegida – nunca se quita al reemplazar",
+      "mehr": "Lista de protección: {anzahl} etiquetas/ramas protegidas – nunca se quitan al reemplazar"
+    },
+    "schutzliste_aus": "Lista de protección: desactivada (Etiquetar fotos › Palabras clave)",
+    "bibliotheken_fehler": "[Aviso] Bibliotecas ilegibles ({fehler}) - se usan las listas integradas.",
+    "ort_an": "Búsqueda de lugar activada - {quelle}",
+    "bestand": "Inventario: {gesamt} imágenes | Ya etiquetadas (incl. digiKam): {getaggt} | Marca de Fotiqueta: {marker} | Pendientes: {offen}",
+    "tag_sprache": "Idioma de las etiquetas: {sprache}",
+    "vokabular": "Plantilla de vocabulario de las etiquetas de digiKam: {anzahl} términos incorporados.",
+    "gemerkt": "Etiquetas de IA recordadas: {protokoll} imágenes (registro) + {csv} (reconstruidas de CSV antiguos).",
+    "marker_ersetzen": "[Aviso] {anzahl} imágenes con marca sin etiquetas de IA conocidas – carpeta sin historial (p. ej. copia): sus etiquetas de contenido existentes cuentan como etiquetas de IA anteriores y se reemplazan.",
+    "marker_behalten": "[Aviso] {anzahl} imágenes con marca sin etiquetas de IA conocidas – allí se mantienen las etiquetas de IA antiguas y solo se añaden nuevas.",
+    "alle_ersetzen": "Reemplazar todas las etiquetas existentes: activado – las etiquetas de contenido existentes se reemplazan por las nuevas de IA; se mantienen las personas, las etiquetas de lugar y las etiquetas fijas de los datos de carpeta.",
+    "nur_csv": " En modo comparación solo en el CSV.",
+    "vergleichsmodus": "MODO COMPARACIÓN: la IA analiza, resultados solo en el CSV y el resumen de comparación - las imágenes no cambian.",
+    "bezeichnung": " Nombre: {name}",
+    "vergleich_ueberspringen": "[Aviso] En modo comparación hay opciones de omitir activas - faltan en la comparación las imágenes ya etiquetadas o marcadas. Para una comparación completa ponga ambas en False.",
+    "sicherung_ordner": "Copia activa: el estado antes de esta pasada se copia a {ordner} - después la pasada se puede deshacer por completo (pestaña 'Copias de seguridad').",
+    "sicherung_neben": "Copia activa: los originales se guardan como *_original junto a las imágenes.",
+    "bildseite_null": "[Aviso] MAX_BILDSEITE = 0: las imágenes van a la IA en tamaño original. Eso necesita mucha context length en LM Studio y memoria gráfica - si hay errores como 'context length' o interrupciones, vuelva a poner MAX_BILDSEITE en p. ej. 1536 o 2048.",
+    "modell": "Modelo: {modell}",
+    "nicht_erreichbar": "[Interrupción] {server} no responde ({adresse}): {fehler}\n          {hilfe}",
+    "neu_taggen": {
+      "eins": "VOLVER A ETIQUETAR: 1 foto seleccionada - aunque ya esté etiquetada.",
+      "mehr": "VOLVER A ETIQUETAR: {anzahl} fotos seleccionadas - aunque ya estén etiquetadas."
+    },
+    "nicht_mehr_da": {
+      "eins": "[Aviso] 1 foto seleccionada ya no está en la carpeta de imágenes.",
+      "mehr": "[Aviso] {anzahl} fotos seleccionadas ya no están en la carpeta de imágenes."
+    }
+  },
+  "lauf": {
+    "abbruch_angefordert": "Interrupción solicitada - la pasada termina, se guarda lo hecho hasta ahora.",
+    "zehn_fehler": "10 errores inesperados seguidos - la pasada termina.",
+    "ki_fehler_folge": "[Interrupción] {anzahl} errores de IA seguidos - revise {server}/el modelo (último error: {fehler}).",
+    "probelauf": {
+      "eins": "Pasada de prueba terminada tras 1 imagen.",
+      "mehr": "Pasada de prueba terminada tras {anzahl} imágenes."
+    },
+    "abgebrochen": "\nCancelado - se guarda lo hecho hasta ahora.",
+    "sicherung": {
+      "eins": "Copia de la pasada: 1 imagen en {ordner}",
+      "mehr": "Copia de la pasada: {anzahl} imágenes en {ordner}"
+    },
+    "kompaktieren": "[Aviso] No se pudo unir el registro ({fehler}). El diario se conserva y se incorpora en el próximo inicio.",
+    "bestand_nach": "Inventario tras la pasada: {gesamt} imágenes | Ya etiquetadas (incl. digiKam): {getaggt} | Pendientes: {offen}",
+    "ansehen": "Revisar ({anzahl}):",
+    "abgehakt": {
+      "eins": "(1 foto ya marcada como revisada no aparece - ventana «Fotos problemáticas»)",
+      "mehr": "({anzahl} fotos ya marcadas como revisadas no aparecen - ventana «Fotos problemáticas»)"
+    }
+  },
+  "befehlszeile": {
+    "ordner_frage": "Carpeta de imágenes (Enter = {vorschlag}): ",
+    "ordner_fehlt": "   Carpeta no encontrada: {pfad}\n   Escríbala de nuevo (también se puede arrastrar la carpeta a la ventana).",
+    "hilfe_ollama": "Inicie Ollama (icono en el área de notificación de la barra de tareas) y descargue un modelo de imágenes, p. ej. «ollama pull qwen3-vl:8b-instruct».",
+    "hilfe_lmstudio": "Inicie el servidor en LM Studio (Developer -> Status: Running) y cargue un modelo.",
+    "einziges": "Modelo: {modell} (único modelo disponible)",
+    "verfuegbar": "Modelos disponibles en {server} (solo sirven modelos con comprensión de imágenes/visión):",
+    "vorschlag": "   <- propuesta",
+    "modell_frage": "Número o nombre del modelo (Enter = {nr}): ",
+    "ungueltig": "   Elección no válida.",
+    "beschreibung": "Fotiqueta: etiquetado con IA con LM Studio y ExifTool",
+    "hilfe_ordner": "carpeta de imágenes (reemplaza BILD_ORDNER)",
+    "hilfe_modell": "nombre del modelo en LM Studio (reemplaza MODELL)",
+    "hilfe_ohne_fragen": "no preguntar nada, usar parámetros o ajustes (p. ej. para pasadas programadas)",
+    "hilfe_vergleich": "activar el modo comparación (las imágenes no cambian); opcionalmente con nombre, p. ej. --vergleich \"sin plantilla\"",
+    "vergleich_an": "Modo comparación activado por parámetro{name}.",
+    "vergleich_name": " - nombre: {name}",
+    "kein_ordner": "[Interrupción] Carpeta de imágenes no encontrada: {ordner}",
+    "kein_modell": "[Interrupción] En {server} no hay ningún modelo con comprensión de imágenes.",
+    "nicht_gefunden": "[Interrupción] Programa o archivo no encontrado: {fehler}\n          ¿Está ExifTool instalado y en el PATH? Prueba en el símbolo del sistema: exiftool -ver",
+    "fertig": "\nTerminado - Enter para cerrar."
+  }
+}

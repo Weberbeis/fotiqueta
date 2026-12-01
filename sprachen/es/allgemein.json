@@ -1,0 +1,15 @@
+{
+  "sprache": "Español",
+  "zahl_tausender": ".",
+  "am": " el {datum}",
+  "datum_zeit": "{tag}/{monat}/{jahr} {stunde}:{minute}",
+  "ok": "Aceptar",
+  "abbrechen": "Cancelar",
+  "zahl_dezimal": ",",
+  "gleich_fertig": "casi terminado",
+  "restzeit": "quedan aprox. {zeit}",
+  "sprache_wort": "Idioma",
+  "sprache_spaeter": "Se puede cambiar más tarde en «Técnica y sistema».",
+  "durchsuchen": "Examinar ...",
+  "bereit": "Listo."
+}

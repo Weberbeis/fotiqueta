@@ -1,0 +1,361 @@
+{
+  "_info": "Settings: label and hint of every setting (felder), error messages when checking, loading the settings, moving (export/import everything), new defaults (gui_einstellungen).",
+  "felder": {
+    "BILD_ORDNER": {
+      "text": "Picture folder",
+      "hinweis": "Processed including all subfolders."
+    },
+    "MODELL": {
+      "text": "AI model",
+      "hinweis": "Models the AI server (LM Studio or Ollama) offers right now - only models with image understanding (vision). Empty = first available model."
+    },
+    "NUR_ANALYSIEREN": {
+      "text": "Analyse only (inventory without AI, change nothing)",
+      "hinweis": "Only counts which pictures already have tags and writes the CSV. No AI server is needed."
+    },
+    "NUR_VERGLEICHEN": {
+      "text": "Comparison mode (AI analyses, pictures stay unchanged)",
+      "hinweis": "Results only in the CSV and in _Modellvergleich_Uebersicht.csv - for comparing models and settings. Make one run per model."
+    },
+    "VERGLEICH_NAME": {
+      "text": "Label of the comparison run (optional)",
+      "hinweis": "e.g. 'without template' - appended to the columns of the comparison overview to compare settings with the same model."
+    },
+    "PROBELAUF_AKTIV": {
+      "text": "Trial run: stop after this number of pictures",
+      "hinweis": "For testing. Counted are pictures that were changed (or analysed in comparison mode)."
+    },
+    "PROBELAUF_ANZAHL": {
+      "text": "Number of pictures in the trial run",
+      "hinweis": "The trial run processes this many pictures, then it stops. Counted are pictures that were changed (or analysed in comparison mode) – skipped ones do not count. Only works with the tick “Trial run”."
+    },
+    "BEREITS_GETAGGTE_UEBERSPRINGEN": {
+      "text": "Skip already tagged pictures",
+      "hinweis": "Pictures with subject tags or a description (also from digiKam) are left out. Faces/persons alone do not count as tagged. Switch on to add only new photos."
+    },
+    "EXIFTOOL_MARKER_UEBERSPRINGEN": {
+      "text": "Skip pictures edited by Fotiqueta",
+      "hinweis": "Pictures with the Fotiqueta marker are left out - handy for continuing after an interruption."
+    },
+    "GLEICHES_MODELL_UEBERSPRINGEN": {
+      "text": "Skip pictures already tagged with this AI model",
+      "hinweis": "Another run with the same model only gives different tags, not better ones. With a new model the pictures are tagged again automatically. Switch off if changed synonyms/rules should be applied to already tagged pictures."
+    },
+    "PROBLEMBILDER_UEBERSPRINGEN": {
+      "text": "Skip almost black, white, single-coloured or completely blurred pictures without AI",
+      "hinweis": "E.g. photos taken by accident in the pocket or a finger in front of the lens. They stay unchanged, are listed at the end of the run under 'Please check' and in the window “Problem photos” (with preview) and do not count as AI errors (no stop after several in a row)."
+    },
+    "UNSCHAERFE_HINWEIS": {
+      "text": "Report possibly blurred pictures",
+      "hinweis": "Blurred pictures are still tagged but named in the CSV note, at the end of the run under 'Please check' and in the window “Problem photos”. Intended blur (fog, night, background) may also be reported – simply tick off such photos there."
+    },
+    "UNSCHAERFE_GRENZE": {
+      "text": "Limit for 'possibly blurred'",
+      "hinweis": "Sharpness value of the sharpest image areas; below it a report is made. Higher = more reports, lower = only clearly shaken pictures. The value of each reported picture is in the CSV note and in the window “Problem photos” (column “Sharpness” and for the single photo). Default 180."
+    },
+    "GPS_ZU_ORT_AUFLOESEN": {
+      "text": "Convert GPS into place names (OpenStreetMap)",
+      "hinweis": "ATTENTION: sends the GPS coordinates to OpenStreetMap (Nominatim). The pictures themselves stay local. Location data © OpenStreetMap contributors (openstreetmap.org/copyright)."
+    },
+    "GEO_MAX_FEHLER": {
+      "text": "Switch off place lookup after errors in a row",
+      "hinweis": "After this many pictures in a row without an answer from OpenStreetMap the place lookup is switched off for the run. 0 = never."
+    },
+    "ORTSNAMEN_VORSILBEN_ENTFERNEN": {
+      "text": "Remove prefixes from place names (comma-separated)",
+      "hinweis": "E.g. 'Parroquia' turns 'Parroquia San José' into the place 'San José'. Separate several with commas. Empty = off."
+    },
+    "SICHERUNG_ORDNER": {
+      "text": "Backup folder",
+      "hinweis": "Outside OneDrive and outside the picture folder. Empty = 'bild.jpg_original' next to the picture (is uploaded with OneDrive and blocks repeated tagging)."
+    },
+    "KI_TAGS_ERSETZEN": {
+      "text": "Replace earlier AI tags instead of piling them up",
+      "hinweis": "Own tags, persons and digiKam/Lightroom tags always stay."
+    },
+    "ALLE_TAGS_ERSETZEN": {
+      "text": "Replace ALL existing tags (also own ones and from digiKam)",
+      "hinweis": "Caution: all subject tags of a photo are replaced by the new AI tags – also self-assigned ones and the digiKam/Lightroom hierarchy. Only persons (also “Personen/…”) and place tags (place, state, country, branch “Orte/…”) stay; fixed tags (Fixed tags & place per folder) are put back in. Existing tags are then not given to the AI as context. Starts only with a backup. Tip: first look in comparison mode at what would be dropped, and switch off “Skip already tagged pictures”. Descriptions: own tick below. digiKam afterwards: “Reread metadata from files”. Default off."
+    },
+    "KI_BESCHREIBUNG_ERSETZEN": {
+      "text": "Replace descriptions written by Fotiqueta",
+      "hinweis": "For switching to a better model: a description that Fotiqueta wrote itself and that nobody has changed since is replaced by the new one. Own descriptions or ones changed in digiKam always stay. Off = existing descriptions are never overwritten."
+    },
+    "ALTE_CSV_AUSWERTEN": {
+      "text": "Recognise old AI tags from earlier CSV reports",
+      "hinweis": "For pictures tagged with older versions (v5 and earlier)."
+    },
+    "UNVERAENDERTE_NICHT_SCHREIBEN": {
+      "text": "Do not rewrite unchanged pictures",
+      "hinweis": "Spares OneDrive: no new upload if nothing changes."
+    },
+    "DATEIDATUM_ERHALTEN": {
+      "text": "Keep the modification date of the files",
+      "hinweis": "Important for sorting by date in Explorer."
+    },
+    "CSV_EXPORTIEREN": {
+      "text": "Save CSV report in the picture folder",
+      "hinweis": "File name _Tagging_Auswertung_DATUM.csv, in comparison mode _Tagging_Vergleich_DATUM.csv. Semicolon-separated, UTF-8 - opens with any spreadsheet program (e.g. LibreOffice Calc, Microsoft Excel) or a text editor. Fotiqueta also remembers the problem photos without a CSV report (window “Problem photos”)."
+    },
+    "IPTC_NORMGERECHT": {
+      "text": "Shorten IPTC values to the standard",
+      "hinweis": "IPTC only allows limited lengths (keyword 64 bytes). XMP always keeps the full text."
+    },
+    "DIGIKAM_TAGSLIST_ERGAENZEN": {
+      "text": "Also enter AI tags into the digiKam TagsList",
+      "hinweis": "Only for pictures that already have a digiKam TagsList; otherwise digiKam does not show the new tags."
+    },
+    "DIGIKAM_KI_ELTERNTAG": {
+      "text": "Parent tag in digiKam",
+      "hinweis": "AI tags appear below it in digiKam, e.g. 'KI-Tags/Hund'. Empty = without parent tag."
+    },
+    "DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN": {
+      "text": "Use existing digiKam hierarchy",
+      "hinweis": "Use an existing path like 'Tiere/Hund' instead of 'KI-Tags/Hund'."
+    },
+    "VORHANDENE_TAGS_ALS_VORLAGE": {
+      "text": "Give existing tags to the AI as a template",
+      "hinweis": "For consistent spelling with your existing tags. More template = the AI more often takes over unsuitable terms."
+    },
+    "MAX_VORLAGE_TAGS": {
+      "text": "Maximum template tags",
+      "hinweis": "More tags make the prompt longer."
+    },
+    "TAG_ANZAHL": {
+      "text": "Desired number of tags",
+      "hinweis": "e.g. 4-6. Fewer tags = fewer guesses."
+    },
+    "HAUPTKATEGORIEN": {
+      "text": "Main categories (comma-separated)",
+      "hinweis": "The AI takes 1-2 generic terms from it if they clearly fit. Empty = off. If the AI copies almost only this list, Fotiqueta asks once more; if that does not help, the photo appears in the window “Problem photos”."
+    },
+    "UNERWUENSCHTE_TAGS": {
+      "text": "Own unwanted tags (comma-separated)",
+      "hinweis": "In addition to the library '{bib_unerwuenscht}': these tags are discarded."
+    },
+    "GESCHUETZTE_TAGS": {
+      "text": "Protected tags (comma-separated)",
+      "hinweis": "Protection list: these tags are never dropped – neither with “Replace ALL existing tags” nor with “Replace earlier AI tags” or “Unwanted also from existing tags”. For occasion tags the AI cannot see (company party, trade fair, business trip …). In addition to the library “{bib_geschuetzt}” (there also whole digiKam branches as “Vereine/*”); in the tag editor with right-click “Protect tag”."
+    },
+    "SCHUTZLISTE_AKTIV": {
+      "text": "Protection list active",
+      "hinweis": "On = protected tags (field below and “{bib_geschuetzt}”) always stay. Off = behaviour as before (the list stays saved)."
+    },
+    "TAG_SYNONYME": {
+      "text": "Own synonyms (one line per entry: old = new)",
+      "hinweis": "In addition to the libraries (synonyms, brands) - own entries have priority, e.g. 'dogs = Dog'. An own entry applies written exactly like this, even if your tags still use different upper/lower case (e.g. 'homag = HOMAG'). Otherwise the most frequent spelling of your tags applies."
+    },
+    "BESTAND_ANGLEICHEN": {
+      "text": "Match singular/plural to existing tags",
+      "hinweis": "If the AI gives 'Lagerregale' and your tags already contain 'Lagerregal', the existing form is used - likewise the other way round ('Brett' becomes your 'Bretter'). Only terms you already use are matched."
+    },
+    "OBERBEGRIFFE_WEGLASSEN": {
+      "text": "Leave out generic terms if a more precise one exists",
+      "hinweis": "No AI tag 'vehicle' next to 'truck', no 'pipe' next to 'sewer pipe', no 'wood' next to 'firewood'. Own tags and place tags are never removed."
+    },
+    "KI_SERVER": {
+      "text": "AI server",
+      "hinweis": "LM Studio or Ollama (both local) - or “Without AI”: then there is no automatic tagging, but faces, tag editor, fixed tags & place, the tools and “Analyse only” keep working, without error messages."
+    },
+    "LM_STUDIO_URL": {
+      "text": "Address of the AI server",
+      "hinweis": "LM Studio: http://127.0.0.1:1234/v1, Ollama: http://127.0.0.1:11434/v1 (suggested when switching the server). 127.0.0.1 is faster than “localhost”, which costs about 2 s per connection under Windows (first IPv6, then IPv4)."
+    },
+    "MAX_BILDSEITE": {
+      "text": "Picture size for the AI (longest side, pixels; 0 = do not shrink)",
+      "hinweis": "Only the copy for the AI is shrunk, the photo stays unchanged. Larger = more details, but needs more context length and graphics memory. 0 = original size (for strong hardware)."
+    },
+    "AUFNAHMEZEIT_AN_KI": {
+      "text": "Give the capture time to the AI",
+      "hinweis": "Date and time from the picture data are sent along - helps with sunrise/sunset and day/night. A season is deliberately not derived from it."
+    },
+    "VORHANDENE_TAGS_ALS_KONTEXT": {
+      "text": "Give the picture's existing tags to the AI as context",
+      "hinweis": "Own tags (without persons and earlier AI tags) count as correct - the AI only adds missing terms and does not contradict (e.g. no 'eel' next to 'catfish')."
+    },
+    "TAG_SPRACHE": {
+      "text": "Tag language",
+      "hinweis": "Fotiqueta writes tags and descriptions in this language, and the libraries (synonyms, unwanted tags, rules for the AI …) are in it – each language has its own folder. Independent of the app language. Applies to all folders; existing tags in the photos stay as they are. Main categories, own synonyms, unwanted and protected tags and own rules have their own content for each language."
+    },
+    "ORDNERNAME_AN_KI": {
+      "text": "Give folder names to the AI as a hint to occasion and place",
+      "hinweis": "The folders from the picture folder down to the photo go along cleaned up, e.g. 'Kinder_Firmung_20190518' as 'Kinder Firmung 2019' - so the AI recognises e.g. a confirmation, wedding or holiday destination. General names like 'Bilder' or 'DCIM' are left out. Names of persons from them should become neither tag nor description."
+    },
+    "TAGESZEIT_PRUEFEN": {
+      "text": "Check sunrise/sunset against the time of day",
+      "hinweis": "In the morning an AI tag 'sunset' becomes 'sunrise', in the afternoon the other way round; between 10 and 15 o'clock both are dropped. Applies everywhere in the world."
+    },
+    "KI_MIN_TAGS": {
+      "text": "Minimum number of usable tags",
+      "hinweis": "Fewer = picture stays unchanged ('Skipped'), none at all = 'AI error'. 0 = check off. Such photos appear in the window “Problem photos” and can be tagged again one by one there."
+    },
+    "KI_MAX_TAGS": {
+      "text": "Maximum number of tags",
+      "hinweis": "More are cut off (the first ones count). 0 = no limit."
+    },
+    "MAX_ANTWORT_TOKENS": {
+      "text": "Maximum length of the AI answer (tokens)",
+      "hinweis": "Including thinking text. Increase on 'Answer cut off'. 0 = without limit."
+    },
+    "KI_TIMEOUT": {
+      "text": "Waiting time per picture (seconds)",
+      "hinweis": "After that the picture counts as 'AI error'."
+    },
+    "KI_TEMPERATUR": {
+      "text": "Temperature",
+      "hinweis": "0 = (almost) always the same answer for the same photo (recommended). Higher = more varied, but every run gives different tags. Thinking models often run more stably with 0.6."
+    },
+    "KI_MAX_FEHLER_FOLGE": {
+      "text": "Stop after AI errors in a row",
+      "hinweis": "0 = never stop."
+    },
+    "PROMPT_REGELN": {
+      "text": "Own rules for the AI (one per line)",
+      "hinweis": "In addition to the library '{bib_ki_regeln}' (button 'Open libraries' below): own rules are numbered after it and appended to the request, e.g. 'Only tag what is clearly visible.'"
+    },
+    "EXIFTOOL_ORDNER": {
+      "text": "ExifTool folder (optional)",
+      "hinweis": "Only needed if ExifTool is neither in the PATH nor next to this application (also in the subfolder 'exiftool'). The folder must contain exiftool.exe and exiftool_files."
+    },
+    "ANLASS_AUS_ORDNER": {
+      "text": "Occasion from the folder name as a tag for every photo (e.g. confirmation, wedding)",
+      "hinweis": "If the folder name contains an occasion such as confirmation, baptism, wedding or birthday, EVERY photo of the folder gets this tag; general substitute words of the AI (outing, party, celebration) are then dropped. Only with folder names as a hint."
+    },
+    "VERWANDTSCHAFT_ERLAUBEN": {
+      "text": "Allow kinship (mother, brother, grandma …) as a tag",
+      "hinweis": "Off = such words never become a tag: the AI cannot see kinship, it only guesses (“mother and brother” next to a teenager). The real names come from face recognition."
+    },
+    "RECHTSCHREIBPRUEFUNG": {
+      "text": "Check spelling of new tags (Windows dictionary)",
+      "hinweis": "Only corrects clear cases, e.g. “Getränkbecher” to “Getränkebecher” if the AI wrote the word correctly in the description. Unknown words appear as a note in the CSV and at the end of the run; enter correct words (brands, names) in the library “{bib_bekannt}”. Uses the check built into Windows (dictionary of the tag language) - nothing is downloaded."
+    },
+    "UNBEKANNTE_TAGS_WEGLASSEN": {
+      "text": "Leave out words the dictionary does not know",
+      "hinweis": "Removes invented words like “Firibekleidung”. Attention: brands and proper names the dictionary does not know (e.g. “Huracan”) are dropped too. Default off."
+    },
+    "UNERWUENSCHTE_AUS_VORHANDENEN": {
+      "text": "Also remove unwanted words from existing tags",
+      "hinweis": "Otherwise the unwanted words only apply to new AI tags. On = existing tags like “Mutter” or “Anlass” disappear too (never names of persons). With a backup like every change."
+    },
+    "SYNONYME_AUF_VORHANDENE": {
+      "text": "Apply own synonyms to existing tags too",
+      "hinweis": "Otherwise synonyms only apply to new AI tags. On = your own synonyms (field “Own synonyms” and “{bib_eigene}”) also change tags already in the photo – e.g. “waller = Waller” turns an old “waller” into “Waller” (also in the digiKam hierarchy). Never names of persons, not the built-in library. With a backup like every change."
+    },
+    "MARKER_OHNE_PROTOKOLL_ALS_KI": {
+      "text": "Copied folders: treat earlier Fotiqueta content as AI content",
+      "hinweis": "Only applies to folders with no history at all (no AI log, no old reports), e.g. a copy: if a photo carries Fotiqueta markers, its tags (and with “Replace descriptions” the description) are replaced like earlier AI tags. Own tags added after the earlier run would be replaced as well."
+    },
+    "GESICHTER_IM_LAUF": {
+      "text": "Search for faces right away while tagging",
+      "hinweis": "After tagging, Fotiqueta searches the processed photos for faces (about 0.3 s per photo, without graphics card). Then confirm names in the window “Faces”. Writing only happens there. In the normal run; in comparison mode only with “also in comparison mode”, with “Analyse only” never (then “Search faces in the picture folder”)."
+    },
+    "GESICHTER_IM_VERGLEICH": {
+      "text": "also in comparison mode",
+      "hinweis": "Also searches the faces after a comparison run – only after the last photo, so the time per photo stays unaffected for the model comparison. Nothing is written into the photos; the faces found are then ready in the window “Faces” (data only in %APPDATA%). Only works if “Search for faces right away while tagging” is on."
+    },
+    "FOTO_BIBLIOTHEK": {
+      "text": "Photo library (for learning the names)",
+      "hinweis": "Top photo folder with named faces – e.g. in digiKam or already named with Fotiqueta (usually your whole pictures folder). From it the recognition learns once what your persons look like; after that only new or changed photos."
+    },
+    "GESICHT_MIN_PX": {
+      "text": "Minimum width of a face (pixels)",
+      "hinweis": "Smaller faces (mostly by chance in the background) are not shown. Applies to photos from 1,600 px; smaller pictures proportionally, at least 40. Default 80."
+    },
+    "GESICHT_MIN_SCHAERFE": {
+      "text": "Minimum sharpness of a face",
+      "hinweis": "Blurrier faces are not shown. Measured at the centre of the face – a different scale than the sharpness of the whole photo. Default 100."
+    },
+    "GESICHT_VORSCHLAEGE": {
+      "text": "Suggestions",
+      "hinweis": "Cautious: fewer suggestions, almost never wrong. Generous: more suggestions, more of them to check. Balanced (middle) = tried and tested default."
+    },
+    "GESICHT_GRUPPIERUNG": {
+      "text": "Group unknown faces",
+      "hinweis": "Strict: small groups, almost always only one person. Loose: larger groups, rather mixed. Balanced (middle) = tried and tested default."
+    },
+    "PERSONEN_ELTERNTAG": {
+      "text": "Branch for names of persons",
+      "hinweis": "As usual in digiKam: “Personen/Name”. Only change if your persons branch has a different name (e.g. People)."
+    },
+    "TIERE_IM_LAUF": {
+      "text": "Search for pets right away while tagging",
+      "hinweis": "After tagging, Fotiqueta searches the processed photos for dogs and cats (about 0.12 s per photo, without graphics card). Naming and writing only happen under “Pets” › “Assign pets”. Only in the normal run; in comparison mode only with “also in comparison mode”, with “Analyse only” never."
+    },
+    "TIERE_IM_VERGLEICH": {
+      "text": "also in comparison mode",
+      "hinweis": "Also searches the pets after a comparison run – only after the last photo, so the time per photo stays unaffected for the model comparison. Nothing is written into the photos; the pets found are then ready under “Pets”. Only works if “Search for pets right away while tagging” is on."
+    },
+    "TIER_MIN_PX": {
+      "text": "Minimum size of a pet (pixels)",
+      "hinweis": "Smaller animals (far away, in the background) are not shown. Measured at the shorter side of the animal, relative to a photo with a 1,600 px long side. Default 64."
+    },
+    "TIER_MIN_SCHAERFE": {
+      "text": "Minimum sharpness of a pet",
+      "hinweis": "Blurred animals are not shown. Measured at the animal itself – its own scale, not comparable to the sharpness of faces. Dark animals naturally have lower values. Default 40 (tuned on real photos: no sharp dog was below it). 0 = off."
+    },
+    "TIER_VORSCHLAEGE": {
+      "text": "Suggestions",
+      "hinweis": "Cautious: fewer suggestions, almost never wrong. Generous: more suggestions, more of them to check. Balanced (middle) = default tested in a blind test."
+    },
+    "TIER_GRUPPIERUNG": {
+      "text": "Group unknown pets",
+      "hinweis": "Strict: small groups, almost always only one animal. Loose: larger groups, rather mixed. Balanced (middle) = default."
+    },
+    "TIERE_ELTERNTAG": {
+      "text": "Branch for pet names",
+      "hinweis": "“Haustiere/Name” – deliberately not “Tiere”: in digiKam that often holds animal species (“Tiere/Hund”), which would otherwise count as names. Everything below this branch counts as a pet name – so do not put animal species there (not “Haustiere/Hund”). Nesting is possible too (“Tiere/Haustiere”). Only change if your branch for pet names has a different name."
+    },
+    "SPRACHE": {
+      "text": "Language",
+      "hinweis": "Language of the interface, messages and output. Takes effect after restarting Fotiqueta. The tag language is a separate setting (under “Tag photos”, on the right of the tab row) – unless “Tag language follows the app language” is ticked."
+    },
+    "TAG_SPRACHE_FOLGT": {
+      "text": "Tag language follows the app language",
+      "hinweis": "When ticked, Fotiqueta always writes tags and descriptions in the app language. If the app language changes, the tag language changes too at the next start. Without the tick you choose the tag language yourself under “Tag photos” (on the right of the tab row). Existing tags in the photos stay as they are."
+    }
+  },
+  "fehler": {
+    "keine_ganze_zahl": "{name}: '{text}' is not a whole number",
+    "mindestens": "{name}: at least {wert}",
+    "hoechstens": "{name}: at most {wert}",
+    "bildseite": "{name}: 0 (do not shrink) or at least 256",
+    "keine_zahl": "{name}: '{text}' is not a number",
+    "null_bis_zwei": "{name}: 0 to 2 are allowed",
+    "synonym_zeile": "{name}: line {nr} '{zeile}' - format 'old = new'",
+    "bilderordner": "Picture folder not found: {ordner}",
+    "leer": "(empty)",
+    "adresse": "The address of the AI server must start with http://",
+    "tag_anzahl": "The desired number of tags must not be empty",
+    "tierzweig": "The branch for pet names must not be empty (default: Haustiere)",
+    "exiftool": "ExifTool folder not found: {ordner}"
+  },
+  "laden": {
+    "aufbewahrt": "The file was kept as:\n{pfad}",
+    "liegt": "The file is located at:\n{pfad}",
+    "nicht_lesbar": "The saved settings could not be read ({fehler}). The default values apply.\n\n{wo}\n\nVia “Settings ▾ → Open automatic backups” an earlier state can be brought back with “Load settings …”.",
+    "umstellung": "Settings loaded, but the conversion from an older version was not completely possible ({fehler}). Please check the settings briefly.",
+    "datei_nicht_lesbar": "The file cannot be read ({fehler}).",
+    "keine_einstellungen": "The file does not contain any Fotiqueta settings."
+  },
+  "umzug": {
+    "kein_export": "The file is not a Fotiqueta export (the settings or the identifier are missing).",
+    "nicht_lesbar": "The file cannot be read ({fehler}).",
+    "zu_viele": "The file contains too many entries ({anzahl}, at most {grenze}). Nothing was changed.",
+    "zu_gross": "The file is too large ({gesamt} MB unpacked, at most {grenze} MB). Nothing was changed.",
+    "beschaedigt": "The file is damaged or cannot be read ({fehler}). Nothing was changed.",
+    "einstellungen_nicht_lesbar": "The settings in the file cannot be read ({fehler}). Nothing was changed.",
+    "gesichter_in_benutzung": "Face data is in use right now. Nothing was imported. The previous state is also kept in: {vorher}",
+    "tiere_in_benutzung": "Pet data is in use right now. Nothing was imported. The previous state is also kept in: {vorher}",
+    "fehlgeschlagen": "Import failed ({fehler}). Everything is back as before (settings, libraries, face and pet data). A backup of the previous state is also in: {vorher}"
+  },
+  "vorgaben": {
+    "kopf": "NEW DEFAULTS",
+    "uebernommen": "This version comes with better defaults. Applied because you had never changed these settings yourself:",
+    "frage": "There are new defaults for these settings. You had changed them yourself – should the new defaults apply?",
+    "zeile": "• {feld}:  “{alt}”  →  “{neu}”",
+    "sicherung": "Your previous settings are backed up (Settings ▾ → Load settings …).",
+    "ja": "Apply new defaults",
+    "nein": "Keep my values",
+    "ok": "OK"
+  }
+}

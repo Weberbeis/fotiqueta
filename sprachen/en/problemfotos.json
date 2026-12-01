@@ -1,0 +1,97 @@
+{
+  "_info": "Window “Problem photos” (gui_problemfotos) and groups of problem photos (ft_problemfotos)",
+  "gruppen": {
+    "fehler": {
+      "titel": "Errors (AI, image, writing)",
+      "kurz": "Errors"
+    },
+    "ohne_ki": {
+      "titel": "Skipped without AI",
+      "kurz": "Without AI"
+    },
+    "wenig": {
+      "titel": "Too few AI tags",
+      "kurz": "Too few tags"
+    },
+    "haupt": {
+      "titel": "AI names almost only main categories",
+      "kurz": "Only main categories"
+    },
+    "unscharf": {
+      "titel": "Possibly blurred",
+      "kurz": "Blurred"
+    }
+  },
+  "fenster_titel": "Problem photos – {ordner}",
+  "kopf": "Problem photos",
+  "wieder_einblenden": "Show checked photos again",
+  "wieder_einblenden_hinweis": "Checked photos appear grey with “✓ checked”. To remove a check mark, select the photo and press “Mark as checked” again.",
+  "liste": "Photos to look at",
+  "spalte_foto": "Photo (path in folder)",
+  "spalte_schaerfe": "Sharpness",
+  "spalte_lauf": "Run of",
+  "vorschau": "Preview",
+  "knoepfe": {
+    "oeffnen": {
+      "text": "Open",
+      "hinweis": "Open the photo in the default image program (also by double-click)."
+    },
+    "explorer": {
+      "text": "Show in Explorer",
+      "hinweis": "Open the folder and select the photo in it."
+    },
+    "neu_taggen": {
+      "text": "Tag again",
+      "hinweis": "Tag the selected photos again with the current settings and the chosen AI model – even if they are already tagged. With backup and its own CSV report like a normal run."
+    },
+    "abhaken": {
+      "text": "Mark as checked",
+      "hinweis": "Checked photos are no longer reported (not even at the end of future runs) as long as the reason stays the same. Pressing again removes the check mark. Key: space bar."
+    },
+    "papierkorb": {
+      "text": "Move to recycle bin",
+      "hinweis": "Move the selected photos to the Windows recycle bin (they can be restored there). Key: Del."
+    },
+    "schliessen": {
+      "text": "Close"
+    },
+    "neu_einlesen": {
+      "text": "Reload"
+    },
+    "tageditor": {
+      "text": "Tag editor",
+      "hinweis": "Opens the tag editor for the folder of the selected photo – the photo is already selected there. Missing tags (e.g. with “Too few tags”) can then be added by hand right away instead of re-tagging."
+    }
+  },
+  "tasten": "Double-click opens the photo · Space: checked · Del: recycle bin · Ctrl/Shift: select several",
+  "speichern_fehler": "{datei} could not be saved:\n{fehler}",
+  "filter_alle": "All ({anzahl})",
+  "filter": "{name} ({anzahl})",
+  "info": {
+    "eins": "{anzahl} photo to look at",
+    "mehr": "{anzahl} photos to look at"
+  },
+  "info_abgehakt": ", {anzahl} checked",
+  "nicht_lesbar": "{datei} cannot be read ({fehler}).",
+  "quelle": "Stored findings of all runs in this folder, the latest per photo – last finding {zeit}",
+  "keine": "No problem photos in this folder.",
+  "gruppe_kopf": "{titel} ({anzahl})",
+  "geprueft": "   ✓ checked",
+  "vergleich": " (comparison)",
+  "keine_vorschau": "no preview possible",
+  "schaerfe_zusatz": " (sharpness {wert})",
+  "details": {
+    "beschreibung": "Description",
+    "tags": "Tags",
+    "modell": "Model"
+  },
+  "mehrere": "\n{anzahl} photos selected – the buttons apply to all of them.",
+  "lauf_laeuft": "No photos are deleted while a run is in progress.",
+  "papierkorb_frage": {
+    "eins": "Move 1 photo to the recycle bin?\n\n{namen}\n\nIt can be restored from the recycle bin.",
+    "mehr": "Move {anzahl} photos to the recycle bin?\n\n{namen}\n\nThey can be restored from the recycle bin."
+  },
+  "papierkorb_fehler": "Not moved to the recycle bin:\n\n{liste}",
+  "gemerkt": "Problem photos taken over from the reports ({anzahl}): {ordner}",
+  "unerwarteter_inhalt": "unexpected content"
+}

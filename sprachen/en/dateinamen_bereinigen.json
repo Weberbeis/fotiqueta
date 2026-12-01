@@ -1,0 +1,111 @@
+{
+  "_info": "Output and messages of “Clean up folder” (dateinamen_bereinigen). The columns and values of the CSV lists (Grund, Ergebnis) stay German and are NOT here – the program reads them back itself (rule 8).",
+  "ordner": "\nFolder: {ordner}",
+  "umzubenennen": {
+    "eins": "To rename: 1 picture/video file",
+    "mehr": "To rename: {anzahl} picture/video files"
+  },
+  "berichte": {
+    "eins": " and 1 Fotiqueta report (“_” put in front)",
+    "mehr": " and {anzahl} Fotiqueta reports (“_” put in front)"
+  },
+  "mit_zaehler": "  of which {anzahl} with a counter because the name already exists ({duplikate} of them byte-identical duplicates)",
+  "videos_plan": {
+    "eins": "  of which 1 video that is moved into a subfolder “{ordner}” next to its photos (videos of live photos stay with the photo)",
+    "mehr": "  of which {anzahl} videos that are moved into a subfolder “{ordner}” next to their photos (videos of live photos stay with the photo)"
+  },
+  "weitere": "    ... {anzahl} more",
+  "sync": "Sync conflict copies (NOT renamed): {anzahl} - {identisch} identical to the original",
+  "bericht_bleibt": "NOTE: {pfad} stays as it is - “{original}” already exists (merge by hand if needed or rename one of the two files)",
+  "liste": "List: {pfad}",
+  "plan": "Full plan: {pfad}",
+  "journal": "  NOTE: {pfad}.journal exists - AI log is NOT adjusted (run Fotiqueta once first)",
+  "ungueltig": "no valid content",
+  "protokoll_unlesbar": "  NOTE: {pfad} cannot be read ({fehler}) - this AI log is not adjusted",
+  "problemfotos_unlesbar": "  NOTE: {pfad} cannot be read ({fehler}) - problem photos not updated",
+  "kein_plan": "No plan available – please run “plan” first (in the interface: “Create plan”).",
+  "nichts": "Nothing to rename.",
+  "quelle_fehlt": "Source missing",
+  "ziel_existiert": "Target exists by now",
+  "datei_fehler": "{pfad}: {fehler}",
+  "protokoll_fehler": "ERROR ({fehler}) - files are renamed, AI log unchanged",
+  "problemfotos_neu": "  NOTE: problem photos not switched to the new names ({fehler})",
+  "videos_teil": "of which videos moved: {anzahl} | ",
+  "fotos_teil": "of which photos sorted in: {anzahl} | ",
+  "eintraege_umgestellt": "AI log entries updated: {anzahl}",
+  "videos_fertig": {
+    "eins": "1 video moved into a subfolder “{ordner}” next to its photos.",
+    "mehr": "{anzahl} videos moved into a subfolder “{ordner}” next to their photos."
+  },
+  "fehler_zeile": "  ERROR {fehler}",
+  "rueckgaengig_protokoll": "Undo log: {pfad}",
+  "kein_rueckgaengig": "No undo log found for this folder.",
+  "uebersprungen": "  skipped: {pfad} ({grund})",
+  "alter_name_belegt": "old name taken by now",
+  "datei_fehlt": "file missing",
+  "zurueckbenannt": "Renamed back: {anzahl} of {gesamt}",
+  "zurueck_videos": {
+    "eins": " (of which 1 video brought back from “{ordner}” to its old place)",
+    "mehr": " (of which {anzahl} videos brought back from “{ordner}” to their old place)"
+  },
+  "zurueckgestellt": "AI log entries reset: {anzahl}",
+  "zurueck_fehler": "  ERROR: AI log not adjusted ({fehler}) - the files carry their old names again.",
+  "problemfotos_alt": "  NOTE: problem photos not switched back to the old names ({fehler})",
+  "uebersprungen_hinweis": {
+    "eins": "  NOTE: 1 file skipped - its AI log entry stays with the new name. Free the old name, then undo again.",
+    "mehr": "  NOTE: {anzahl} files skipped - their AI log entries stay with the new name. Free the old names, then undo again."
+  },
+  "berichte_alt": {
+    "protokoll_unlesbar": "AI log cannot be read ({fehler})",
+    "journal_offen": "AI log has an open journal (run Fotiqueta once first)",
+    "unbekannte_tags": "contains AI tags of {datei} that no AI log knows",
+    "nicht_lesbar": "cannot be read ({fehler})",
+    "vergleichslauf": "comparison run (photos stayed unchanged)",
+    "uebersicht_kopie": "copy of the comparison overview (was locked)",
+    "neuester": "newest report in this folder",
+    "aelter": "older report (newer one exists)",
+    "nur_windows": "recycle bin only under Windows",
+    "papierkorb_fehler": "recycle bin failed (code {code})",
+    "plan": "Old reports for the recycle bin: {anzahl}",
+    "zeile": "    {datei}  -  {grund}",
+    "bleiben": "Staying: {anzahl}",
+    "immer": "The comparison overview (_Modellvergleich_Uebersicht.csv) and the AI log always stay.",
+    "papierkorb_rest": "moved to the recycle bin (can be restored there)"
+  },
+  "uebrig": {
+    "nicht": {
+      "eins": "Not {was}: 1 file – {gruende} – stays unchanged",
+      "mehr": "Not {was}: {anzahl} files – {gruende} – stay unchanged"
+    },
+    "liste": "List to follow up: {pfad}",
+    "datum": "renamed by date",
+    "einsortiert": "sorted in",
+    "arten": {
+      "ohne_datum": "no date of capture",
+      "serie": "burst photo",
+      "live": "live photo",
+      "kopie": "copy",
+      "konflikt_daneben": "conflict copy next to it"
+    },
+    "kopie_original": "Copy (original {original} is not renamed)"
+  },
+  "nach_datum": {
+    "eins": "To be renamed by date of capture: 1 photo with a plain camera name",
+    "mehr": "To be renamed by date of capture: {anzahl} photos with a plain camera name"
+  },
+  "einsortieren": {
+    "eins": "To sort in: 1 loose file by year\\month",
+    "mehr": "To sort in: {anzahl} loose files by year\\month"
+  },
+  "einsortieren_videos": {
+    "eins": " (of which 1 video to “year\\month\\{ordner}”)",
+    "mehr": " (of which {anzahl} videos to “year\\month\\{ordner}”)"
+  },
+  "eigene_ordner": "Folders with their own name and their content stay unchanged.",
+  "kommandozeile": {
+    "ordner_fehlt": "Folder missing or not found. Drag a folder onto Dateinamen_bereinigen.bat or:",
+    "frage": "\nRename now? (y = yes, anything else = cancel): ",
+    "ja": "y, yes",
+    "abgebrochen": "Cancelled - nothing was changed."
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "_info": "Page “Clean up folder” (gui_seite_bereinigen). {videos} = name of the video subfolder (stays “Videos”).",
+  "schritt1": {
+    "titel": "Clean up file names",
+    "hilfe": "Date and time in the name are kept exactly. If the new name already exists, “_1”, “_2” … is appended – nothing is ever overwritten or deleted. Sync conflict copies “(# … #)” are only listed. An AI log of Fotiqueta is switched to the new names automatically.",
+    "text": "Removes “(1)”, “(2)” … from the names of picture and video files and replaces spaces with “_” – in the picture folder including subfolders."
+  },
+  "nach_datum": {
+    "text": "Plain camera names by capture date (IMG_4201.jpg → IMG_20230319_075421.jpg)",
+    "hinweis": "Only single photos (jpg, jpeg, heic) whose WHOLE name is a camera name (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Own names (“Holiday_Crete_12”), names with a date, burst photos, live photos and photos without a capture date stay unchanged – they appear in step 2 for follow-up. Undo like any renaming."
+  },
+  "videos_verschieben": {
+    "text": "Move videos into a subfolder “{videos}” next to their photos",
+    "hinweis": "Every video (mp4, mov, avi, mpg …) goes into a subfolder “{videos}” in its folder: “Holiday\\Film 1.mp4” becomes “Holiday\\{videos}\\Film_1.mp4”. Videos already in a folder “{videos}” and the video of a live photo (IMG_4201.HEIC + IMG_4201.MOV) stay. Shown in the plan first; bring back with “Undo last renaming”. Photos stay where they are."
+  },
+  "knoepfe": {
+    "plan": {
+      "text": "Create plan",
+      "hinweis": "Shows what would be renamed or moved - changes nothing yet."
+    },
+    "plan_oeffnen": {
+      "text": "Open plan",
+      "hinweis": "Opens the complete plan (CSV) with the program set in Windows."
+    },
+    "ausfuehren": {
+      "text": "Run plan",
+      "hinweis": "Creates the plan again, asks and then renames (and moves videos, if ticked)."
+    },
+    "nacharbeiten": {
+      "text": "Follow-up …",
+      "hinweis": "Opens the window “Follow-up”: compare conflict copies with the original, look at burst photos and remaining photos and handle them with one click (recycle bin, renaming – undo like any renaming)."
+    },
+    "liste": {
+      "text": "Open list",
+      "hinweis": "Opens “Nicht_umbenannt.csv” with the program set in Windows."
+    },
+    "struktur_plan": {
+      "text": "Create structure plan",
+      "hinweis": "Shows which loose photos/videos directly in the picture folder would go into “YYYY\\MM” (videos into “YYYY\\MM\\Videos”) - changes nothing yet."
+    },
+    "struktur": {
+      "text": "Build folder structure",
+      "hinweis": "Creates the structure plan again, asks and then moves."
+    },
+    "rueckgaengig": {
+      "text": "Undo last renaming",
+      "hinweis": "Restores the names of the last run in this folder (including AI log, videos and folder structure)."
+    },
+    "protokolle": {
+      "text": "Open log folder",
+      "hinweis": "Opens the folder with plan, Konfliktkopien.csv, Nicht_umbenannt.csv and all undo logs of this picture folder (also of older renamings) in Explorer. All logs are in: {ordner}"
+    },
+    "berichte": {
+      "text": "Clean up old reports …",
+      "hinweis": "Moves old CSV reports of Fotiqueta to the Windows recycle bin – in the picture folder and all subfolders. Per folder the newest evaluation report stays, as do the comparison overview and the AI log. Fotiqueta remembers the problem photos from the old reports beforehand (window “Problem photos”). An older report also stays as long as Fotiqueta still needs it. First shows all files with a reason and then asks."
+    }
+  },
+  "schritt2": {
+    "titel": "Look at what is left",
+    "hilfe": "What was not renamed or sorted automatically (Konfliktkopien.csv, Nicht_umbenannt.csv in the log folder) is shown in the window “Follow-up” with preview, comparison copy ↔ original and recommendation – to delete, keep or rename with one click. The lists are created with “Create plan” (step 1) or “Create structure plan” (step 3).",
+    "text": "Conflict copies, burst photos, live photos, photos without capture date."
+  },
+  "schritt3": {
+    "titel": "Build folder structure",
+    "hilfe": "Only loose photos/videos directly in the picture folder. Folders with their own names stay unchanged, photos without a capture date stay where they are (step 2). Undo with “Undo last renaming” – empty year/month folders are removed again.",
+    "text": "Loose photos into YYYY\\MM – by the month they were taken. The video of a live photo always stays with the photo."
+  },
+  "videos_label": "Videos:",
+  "videos_monat": {
+    "text": "by month (YYYY\\MM\\{videos})",
+    "hinweis": "Loose videos go into the subfolder “Videos” of the month they were recorded – next to that month's photos."
+  },
+  "videos_nicht": {
+    "text": "leave alone",
+    "hinweis": "Loose videos stay where they are (except the video of a live photo – it always goes with its photo)."
+  },
+  "aufraeumen_titel": "Undo & clean up",
+  "voranstellen": {
+    "text": "Name old CSV reports with “_” at the front (before the photos in Explorer)",
+    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… and Modellvergleich_Uebersicht.csv become “_Tagging_Auswertung_…” etc. – at the next “Run plan”. New reports are already named like this. Fotiqueta finds both spellings. Other CSV files stay unchanged."
+  },
+  "uebrig": {
+    "keine_liste": "No list yet – it is created with “Create plan” (step 1) or “Create structure plan” (step 3).",
+    "nichts": "✓  Nothing left – everything renamed, sorted or checked.",
+    "teil": "{gruppe} {anzahl}",
+    "offen": {
+      "eins": "1 file left:  {teile}   →  Follow-up",
+      "mehr": "{anzahl} files left:  {teile}   →  Follow-up"
+    }
+  },
+  "keine_liste": "There is no list of remaining files for this folder yet. It is created with “Create plan” (step 1, with “by capture date”) or “Create structure plan” (step 3).",
+  "kein_bilderordner": "The picture folder does not exist (yet): {ordner}",
+  "nicht_eingestellt": "(not set)",
+  "leer": "(empty)",
+  "nichts_nachzuarbeiten": "There is nothing to follow up for this folder yet. The lists are created with “Create plan” (step 1) or “Create structure plan” (step 3).",
+  "vorgang_laeuft": "A task is in progress. Please wait until it has finished.",
+  "ordner_fehlt": "Picture folder not found: {ordner}",
+  "aufgabe": {
+    "struktur_plan": "Folder structure: creating plan",
+    "struktur": "Folder structure: moving",
+    "plan": "File names: creating plan",
+    "umbenennen": "File names: renaming",
+    "rueckgaengig": "File names: undo",
+    "berichte_plan": "Old reports: creating plan",
+    "berichte": "Old reports: recycle bin"
+  },
+  "nichts_einzusortieren": "Nothing to sort - there are no photos/videos with a capture date directly in the picture folder.",
+  "einsortieren_text": {
+    "eins": "1 loose file is moved into year/month folders ({jahre}).",
+    "mehr": "{anzahl} loose files are moved into year/month folders ({jahre})."
+  },
+  "struktur_erstellt": "Structure plan created: {text}\n\nDetails in the output window below or via “Open plan”. Nothing has been changed yet.",
+  "struktur_frage": "In\n{ordner}\n{text}\n\nRun now?\n\nNothing is overwritten or deleted. Undo with “Undo last renaming”.",
+  "plan_erstellt": "Plan created: {umfang}\n\nDetails are in the output window below or via “Open plan”.\nNothing has been changed yet - that only happens with “Run plan”.",
+  "nichts_umzubenennen": "Nothing to rename - all picture and video names are already clean.",
+  "umbenennen_frage": "In\n{ordner}\n{umfang}\n\nRun now?\n\nNothing is overwritten or deleted. Undo is possible at any time.",
+  "videos_wo_einer": "into the subfolder “{videos}”:\n{ziel}",
+  "videos_wo_viele": "into {anzahl} subfolders “{videos}” – each next to their photos.",
+  "videos_meldung": {
+    "eins": "1 video was moved {wo}\n\nBring back: “Undo last renaming”.",
+    "mehr": "{anzahl} videos were moved {wo}\n\nBring back: “Undo last renaming”."
+  },
+  "videos_ordner_oeffnen": "Open folder “{videos}”",
+  "bilderordner_oeffnen": "Open picture folder",
+  "videos_kopf": "VIDEOS MOVED",
+  "kein_rueckgaengig": "There is no renaming for this folder that can be undone.",
+  "rueckgaengig_frage": "Undo the last renaming in\n{ordner}?",
+  "kein_plan": "There is no plan for this folder yet. Click “Create plan” first.",
+  "keine_berichte": "No old reports to clean up – each folder only has the newest or still needed reports.",
+  "berichte_frage": {
+    "eins": "Move 1 old report in\n{ordner}\nto the recycle bin?\n\nThe list with reasons is in the output window. It can be restored from the recycle bin.",
+    "mehr": "Move {anzahl} old reports in\n{ordner}\nto the recycle bin?\n\nThe list with reasons is in the output window. They can be restored from the recycle bin."
+  },
+  "keine_protokolle_ordner": "There are no logs for this picture folder yet. The folder with the logs of all picture folders is opened:\n{ordner}",
+  "keine_protokolle": "There are no logs yet. They are created with “Create plan”."
+}

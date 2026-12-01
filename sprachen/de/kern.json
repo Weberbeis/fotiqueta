@@ -1,0 +1,180 @@
+{
+  "_info": "Ausgabe des Tagging-Laufs (Fotiqueta_kern). Die CSV-Werte (Status, Hinweis, Ortsdaten_Status) bleiben deutsch und stehen NICHT hier (Regel 8) – angezeigt werden sie über „status“.",
+  "status": {
+    "Aktualisiert": "Aktualisiert",
+    "Unverändert": "Unverändert",
+    "Vergleich": "Vergleich",
+    "Übersprungen": "Übersprungen",
+    "Vorhanden": "Vorhanden",
+    "Leer": "Leer",
+    "Fehler KI": "Fehler KI",
+    "Fehler Bild": "Fehler Bild",
+    "Fehler Schreiben": "Fehler Schreiben",
+    "Fehler Sicherung": "Fehler Sicherung",
+    "Fehler Protokoll": "Fehler Protokoll",
+    "Fehler unerwartet": "Fehler unerwartet"
+  },
+  "ergebnis_teil": "{status}: {anzahl}",
+  "ergebnis": "Ergebnis: {inhalt}",
+  "bild": {
+    "analyse_vorhanden": "[Vorhanden (Analyse) | ExifTool: {marker}] {pfad}",
+    "analyse_leer": "[Leer (Analyse) | ExifTool: {marker}] {pfad}",
+    "marker": "[Übersprungen (Marker)] {pfad}",
+    "getaggt": "[Übersprungen (bereits getaggt / digiKam)] {pfad}",
+    "modell": "[Übersprungen (gleiches Modell)] {pfad}",
+    "problem": "[Übersprungen ({grund})] {pfad} - ohne KI, Bild bleibt unverändert",
+    "bild_fehler": "[Bild nicht lesbar] {pfad}: {fehler}",
+    "ki_fehler": "[Fehler bei KI-Analyse] {pfad}: {fehler}",
+    "keine_tags": "[Fehler bei KI-Analyse] {pfad}: keine brauchbaren Tags - Bild bleibt unverändert",
+    "zu_wenige": "[Übersprungen (zu wenige KI-Tags)] {pfad}: {anzahl} von mindestens {mindestens} ({tags}) - Bild bleibt unverändert",
+    "zu_wenige_rs": "[Übersprungen (zu wenige KI-Tags)] {pfad}: nach der Rechtschreibprüfung {anzahl} von mindestens {mindestens} - Bild bleibt unverändert",
+    "zu_wenige_abgleich": "[Übersprungen (zu wenige KI-Tags)] {pfad}: nach dem Abgleich mit den vorhandenen Tags bleibt kein neuer KI-Tag - Bild bleibt unverändert",
+    "vergleich": "[Vergleich] {pfad} -> {beschreibung} [{tags}]{zusatz}",
+    "protokoll_warnung": "[Warnung] Protokoll nicht aktualisiert ({fehler})",
+    "unveraendert": "[Unverändert] {pfad}{zusatz}",
+    "fehler_sicherung": "[Fehler Sicherung] {pfad}: {fehler} - Bild wird nicht geschrieben",
+    "fehler_protokoll": "[Fehler Protokoll] {pfad}: {fehler} - Bild wird nicht geschrieben",
+    "fehler_schreiben": "[Fehler beim Schreiben] {pfad}: {fehler}",
+    "journal_warnung": "[Warnung] Abschluss-Eintrag nicht ins Journal geschrieben ({fehler}) - pending-Eintrag bleibt gültig",
+    "fertig": "[Fertig] {pfad} -> {beschreibung} [{tags}]{zusatz}",
+    "ersetzt": " (ersetzt: {tags})",
+    "angepasst": " (angepasst: {tags})",
+    "unerwartet": "[{nr}/{gesamt}] [Unerwarteter Fehler] {pfad}: {fehler}"
+  },
+  "modell_warnung": "[Warnung] Gewählt ist '{gewaehlt}', {server} hat aber mit '{antwort}' geantwortet - Protokoll und CSV vermerken '{antwort}'.",
+  "csv": "CSV-Auswertung gespeichert unter: {pfad}",
+  "vergleich_unlesbar": "[Hinweis] Vergleichsübersicht nicht lesbar ({fehler}) - wird neu angelegt.",
+  "vergleich_ok": "Vergleichsübersicht aktualisiert: {pfad}",
+  "vergleich_gesperrt": "[Hinweis] {datei} ist gesperrt (in einem anderen Programm geöffnet?) - gespeichert als {ausweich}",
+  "vergleich_fehler": "[Hinweis] Vergleichsübersicht konnte nicht geschrieben werden ({fehler}). Die Ergebnisse stehen in der CSV dieses Laufs.",
+  "laeuft_schon": "Fotiqueta läuft auf diesem PC bereits. Bitte warten Sie, bis der andere Lauf fertig ist.",
+  "suche": {
+    "gesichter_aus": "[Hinweis] Gesichtserkennung übersprungen: {grund}",
+    "tiere_aus": "[Hinweis] Tiersuche übersprungen: {grund}",
+    "gesichter_start": {
+      "eins": "Gesichter suchen in 1 bearbeiteten Foto … ({dauer}, Stoppen möglich)",
+      "mehr": "Gesichter suchen in {anzahl} bearbeiteten Fotos … ({dauer}, Stoppen möglich)"
+    },
+    "tiere_start": {
+      "eins": "Tiere suchen in 1 bearbeiteten Foto … ({dauer}, Stoppen möglich)",
+      "mehr": "Tiere suchen in {anzahl} bearbeiteten Fotos … ({dauer}, Stoppen möglich)"
+    },
+    "etwa": "etwa {zeit}",
+    "kurz": "kurz",
+    "untersucht": {
+      "eins": "1 Foto untersucht",
+      "mehr": "{anzahl} Fotos untersucht"
+    },
+    "gesichter_offen": "Gesichter: {fotos} – offen: {offen} in {in_fotos} (Fenster „Gesichter“)",
+    "gesichter_nichts": "Gesichter: {fotos} – nichts offen.",
+    "tiere_offen": "Tiere: {fotos} – offen: {offen} in {in_fotos} (Seite „Haustiere“)",
+    "tiere_nichts": "Tiere: {fotos} – nichts offen.",
+    "gesichter_fehler": "[Hinweis] Gesichtersuche nicht möglich ({fehler}){zusatz}",
+    "tiere_fehler": "[Hinweis] Tiersuche nicht möglich ({fehler}){zusatz}",
+    "trotzdem": " - die Tags sind trotzdem geschrieben.",
+    "punkt": ".",
+    "gesichter_anzahl": {
+      "eins": "1 Gesicht",
+      "mehr": "{anzahl} Gesichter"
+    },
+    "tiere_anzahl": {
+      "eins": "1 Tier",
+      "mehr": "{anzahl} Tiere"
+    },
+    "in_fotos": {
+      "eins": "1 Foto",
+      "mehr": "{anzahl} Fotos"
+    }
+  },
+  "start": {
+    "beide": "[Hinweis] NUR_ANALYSIEREN und NUR_VERGLEICHEN sind beide an - es wird nur analysiert (ohne KI).",
+    "ueberschneidung": "[Abbruch] Sicherungsordner und Bilderordner überschneiden sich:\n          Sicherung: {sicherung}\n          Bilder:    {bilder}\n          Die Sicherungen würden selbst getaggt. SICHERUNG_ORDNER außerhalb wählen.",
+    "sperre": "[Abbruch] Doppelstart-Schutz konnte nicht eingerichtet werden ({fehler}).\n          Ohne ihn wird nichts geschrieben. Bitte den Temp-Ordner bzw. die Berechtigungen prüfen\n          (Sperrdatei: {datei}).",
+    "abbruch": "[Abbruch] {fehler}",
+    "scanne": "Scanne Ordner inkl. Unterordner: {ordner} ...",
+    "angaben_tags": "Tags: {tags}",
+    "angaben_ort": "Ort: {ort}",
+    "angaben": "Ordner-Angaben {ordner}: {teile}",
+    "exiftool": "[Abbruch] {fehler}\n          ExifTool-Installation prüfen (Test: exiftool -ver).",
+    "keine_bilder": "Keine Bilder ({endungen}) gefunden in {ordner} - stimmt der Ordner?",
+    "protokoll_kaputt": "KI-Protokoll {pfad} ist beschädigt ({fehler}). Abbruch, damit nichts doppelt getaggt wird.",
+    "journal": "Journal eines früheren (evtl. abgebrochenen) Laufs gefunden - wird ins Protokoll übernommen.",
+    "weitere_protokolle": "KI-Protokolle aus Unter-/Elternordnern (frühere Läufe mit anderem Ordner): {anzahl} Einträge übernommen.",
+    "bibliotheken": "Bibliotheken: {dateien} Dateien – {synonyme} Synonyme und Marken{eigene_syn}, {unerwuenscht} unerwünschte Wörter{eigene_unerw}, {bekannt} bekannte Wörter, {regeln} KI-Regeln{eigene_regeln}",
+    "eigene": " + {anzahl} eigene",
+    "schutzliste": {
+      "eins": "Schutzliste: 1 geschützter Tag/Zweig – fällt beim Ersetzen nie weg",
+      "mehr": "Schutzliste: {anzahl} geschützte Tags/Zweige – fallen beim Ersetzen nie weg"
+    },
+    "schutzliste_aus": "Schutzliste: abgeschaltet (Fotos taggen › Schlagwörter)",
+    "bibliotheken_fehler": "[Hinweis] Bibliotheken nicht lesbar ({fehler}) - es gelten die eingebauten Listen.",
+    "ort_an": "Ortsauflösung an - {quelle}",
+    "bestand": "Bestandsaufnahme: {gesamt} Bilder | Bereits getaggt (inkl. digiKam): {getaggt} | Fotiqueta-Marker: {marker} | Offen: {offen}",
+    "tag_sprache": "Sprache der Tags: {sprache}",
+    "vokabular": "Vokabular-Vorlage aus digiKam-Bestand: {anzahl} Begriffe übernommen.",
+    "gemerkt": "Gemerkte KI-Tags: {protokoll} Bilder (Protokoll) + {csv} (aus alten CSVs rekonstruiert).",
+    "marker_ersetzen": "[Hinweis] {anzahl} Bilder mit Marker ohne bekannte KI-Tags – Ordner ohne Vorgeschichte (z. B. Kopie): ihre vorhandenen Sach-Tags gelten als frühere KI-Tags und werden ersetzt.",
+    "marker_behalten": "[Hinweis] {anzahl} Bilder mit Marker ohne bekannte KI-Tags – dort werden alte KI-Tags behalten und neue nur ergänzt.",
+    "alle_ersetzen": "Alle vorhandenen Tags ersetzen: an – vorhandene Sach-Tags werden durch die neuen KI-Tags ersetzt; Personen, Ortstags und feste Tags aus Ordner-Angaben bleiben.",
+    "nur_csv": " Im Vergleichsmodus nur in der CSV.",
+    "vergleichsmodus": "VERGLEICHSMODUS: Die KI analysiert, Ergebnisse nur in CSV und Vergleichsübersicht - Bilder bleiben unverändert.",
+    "bezeichnung": " Bezeichnung: {name}",
+    "vergleich_ueberspringen": "[Hinweis] Im Vergleichsmodus sind Überspringen-Schalter aktiv - bereits getaggte bzw. markierte Bilder fehlen im Vergleich. Für einen vollständigen Vergleich beide auf False setzen.",
+    "sicherung_ordner": "Sicherung aktiv: Der Stand vor diesem Lauf wird nach {ordner} kopiert - der Lauf lässt sich danach komplett zurücknehmen (Reiter 'Sicherungen').",
+    "sicherung_neben": "Sicherung aktiv: Originale werden als *_original neben den Bildern abgelegt.",
+    "bildseite_null": "[Hinweis] MAX_BILDSEITE = 0: Die Bilder gehen in Originalgröße an die KI. Das braucht sehr viel Context Length in LM Studio und Grafikspeicher - bei Fehlern wie 'context length' oder Abbrüchen MAX_BILDSEITE wieder auf z. B. 1536 oder 2048 setzen.",
+    "modell": "Modell: {modell}",
+    "nicht_erreichbar": "[Abbruch] {server} nicht erreichbar ({adresse}): {fehler}\n          {hilfe}",
+    "neu_taggen": {
+      "eins": "NEU TAGGEN: 1 ausgewähltes Foto - auch wenn es schon getaggt ist.",
+      "mehr": "NEU TAGGEN: {anzahl} ausgewählte Fotos - auch wenn sie schon getaggt sind."
+    },
+    "nicht_mehr_da": {
+      "eins": "[Hinweis] 1 ausgewähltes Foto nicht (mehr) im Bilderordner.",
+      "mehr": "[Hinweis] {anzahl} ausgewählte Fotos nicht (mehr) im Bilderordner."
+    }
+  },
+  "lauf": {
+    "abbruch_angefordert": "Abbruch angefordert - Lauf wird beendet, bisheriger Stand wird gespeichert.",
+    "zehn_fehler": "10 unerwartete Fehler in Folge - Lauf wird beendet.",
+    "ki_fehler_folge": "[Abbruch] {anzahl} KI-Fehler in Folge - {server}/Modell prüfen (letzter Fehler: {fehler}).",
+    "probelauf": {
+      "eins": "Probelauf beendet nach 1 Bild.",
+      "mehr": "Probelauf beendet nach {anzahl} Bildern."
+    },
+    "abgebrochen": "\nAbgebrochen - bisheriger Stand wird gespeichert.",
+    "sicherung": {
+      "eins": "Lauf-Sicherung: 1 Bild in {ordner}",
+      "mehr": "Lauf-Sicherung: {anzahl} Bilder in {ordner}"
+    },
+    "kompaktieren": "[Hinweis] Protokoll konnte nicht zusammengeführt werden ({fehler}). Das Journal bleibt erhalten und wird beim nächsten Start übernommen.",
+    "bestand_nach": "Bestand nach dem Lauf: {gesamt} Bilder | Bereits getaggt (inkl. digiKam): {getaggt} | Offen: {offen}",
+    "ansehen": "Bitte ansehen ({anzahl}):",
+    "abgehakt": {
+      "eins": "(1 bereits abgehaktes Foto nicht aufgeführt - Fenster „Problemfotos“)",
+      "mehr": "({anzahl} bereits abgehakte Fotos nicht aufgeführt - Fenster „Problemfotos“)"
+    }
+  },
+  "befehlszeile": {
+    "ordner_frage": "Bilderordner (Enter = {vorschlag}): ",
+    "ordner_fehlt": "   Ordner nicht gefunden: {pfad}\n   Bitte erneut eingeben (Ordner ins Fenster ziehen geht auch).",
+    "hilfe_ollama": "Ollama starten (Symbol im Infobereich der Taskleiste) und ein Bild-Modell holen, z. B. „ollama pull qwen3-vl:8b-instruct“.",
+    "hilfe_lmstudio": "Server in LM Studio starten (Developer -> Status: Running) und Modell laden.",
+    "einziges": "Modell: {modell} (einziges verfügbares Modell)",
+    "verfuegbar": "Verfügbare Modelle in {server} (nur Modelle mit Bildverständnis/Vision sind geeignet):",
+    "vorschlag": "   <- Vorschlag",
+    "modell_frage": "Modell-Nummer oder Name (Enter = {nr}): ",
+    "ungueltig": "   Ungültige Auswahl.",
+    "beschreibung": "Fotiqueta: KI-Verschlagwortung mit LM Studio und ExifTool",
+    "hilfe_ordner": "Bilderordner (ersetzt BILD_ORDNER)",
+    "hilfe_modell": "Modellname aus LM Studio (ersetzt MODELL)",
+    "hilfe_ohne_fragen": "nichts abfragen, Parameter bzw. Einstellungen verwenden (z. B. für geplante Läufe)",
+    "hilfe_vergleich": "Vergleichsmodus einschalten (Bilder bleiben unverändert); optional mit Bezeichnung, z. B. --vergleich \"ohne Vorlage\"",
+    "vergleich_an": "Vergleichsmodus über Parameter eingeschaltet{name}.",
+    "vergleich_name": " - Bezeichnung: {name}",
+    "kein_ordner": "[Abbruch] Bilderordner nicht gefunden: {ordner}",
+    "kein_modell": "[Abbruch] In {server} ist kein Modell mit Bildverständnis verfügbar.",
+    "nicht_gefunden": "[Abbruch] Programm oder Datei nicht gefunden: {fehler}\n          Ist ExifTool installiert und im PATH? Test in der Eingabeaufforderung: exiftool -ver",
+    "fertig": "\nFertig - Enter zum Schließen."
+  }
+}

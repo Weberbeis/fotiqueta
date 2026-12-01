@@ -1,0 +1,105 @@
+{
+  "_info": "Seite „Haustiere“ (gui_tiere, Klasse SeiteHaustiere)",
+  "gruppe_schritte": "In zwei Schritten",
+  "gruppe_lernen": "Lernen, Datenschutz & Zweig",
+  "erklaerung": "Fotiqueta findet Hunde und Katzen und erkennt Ihre eigenen Tiere wieder. Beim ersten Mal benennen Sie eine Gruppe ähnlicher Tiere – danach kommen Vorschläge.",
+  "schritte": {
+    "suchen": {
+      "titel": "Tiere suchen",
+      "text": "im Bilderordner samt Unterordnern",
+      "hilfe": "Sucht Hunde und Katzen im eingestellten Bilderordner (etwa 0,12 s je Foto, ohne Grafikkarte). Bereits untersuchte, unveränderte Fotos werden übersprungen."
+    },
+    "zuordnen": {
+      "titel": "Tiere zuordnen",
+      "text": "benennen, Vorschläge bestätigen, in Fotos schreiben",
+      "hilfe": "Gruppen ähnlicher Tiere benennen, Vorschläge bestätigen, fremde Tiere ignorieren – mit dem ganzen Foto im Blick. Geschrieben wird erst mit „In Fotos schreiben“ (Tag „Haustiere/Name“, mit Sicherung)."
+    }
+  },
+  "stopp": {
+    "text": "Stoppen",
+    "hinweis": "Hält Suchen, Lernen bzw. Schreiben vor dem nächsten Foto an. Was bis dahin erledigt ist, bleibt gespeichert."
+  },
+  "nichts_geschrieben": "In die Fotos wird dabei nichts geschrieben.",
+  "standard_hinweis": "Setzt Mindestgröße, Mindestschärfe und die beiden Regler auf die erprobten Werte zurück.",
+  "datenschutz": "Alles bleibt auf diesem Rechner (%APPDATA%\\Fotiqueta\\Tiere). Stehen Tiernamen schon als Tag „Haustiere/Name“ in Fotos der Foto-Bibliothek (Seite „Gesichter“), kann Fotiqueta daraus lernen – sonst lernt es beim Zuordnen.",
+  "lernen": {
+    "text": "Aus der Foto-Bibliothek lernen",
+    "hinweis": "Liest die Tags „Haustiere/Name“ der Foto-Bibliothek und lernt aus Fotos mit genau einem Tier und einem Namen. Ohne solche Tags nicht nötig."
+  },
+  "loeschen": {
+    "text": "Tier-Daten löschen …",
+    "hinweis": "Löscht alle gelernten Tiere und die Tier-Daten aller Ordner (nicht die Namen in den Fotos)."
+  },
+  "nicht_verfuegbar": "Die Tiererkennung ist nicht verfügbar: {grund}",
+  "anzahl_tiere": {
+    "eins": "{anzahl} Tier",
+    "mehr": "{anzahl} Tiere"
+  },
+  "anzahl_namen": {
+    "eins": "{anzahl} Name",
+    "mehr": "{anzahl} Namen"
+  },
+  "schild": {
+    "erst_schritt1": "erst nach Schritt 1",
+    "erst_schritt2": "erst nach Schritt 2",
+    "ordner_fehlt": "Bilderordner fehlt",
+    "keine_fotos": "keine Fotos im Ordner",
+    "offen_fotos": "offen · {anzahl} von {fotos}",
+    "erledigt": "✓ erledigt",
+    "n_offen": "{anzahl} offen",
+    "nichts_offen": "✓ nichts offen",
+    "erledigt_gefunden": "✓ erledigt · {tiere}"
+  },
+  "status": {
+    "weiter1": "Weiter mit Schritt 1 →",
+    "weiter2": "Weiter mit Schritt 2 →",
+    "ordner_nicht_gefunden": "⚠  Bilderordner nicht gefunden – oben einen vorhandenen Ordner wählen.",
+    "keine_fotos": "Im Bilderordner sind keine Fotos.",
+    "nichts_offen_zusatz": " · im Bilderordner ist nichts offen",
+    "jetzt_zuordnen": "Jetzt zuordnen →",
+    "nicht_verfuegbar": "⚠  Tiererkennung nicht verfügbar: {grund}",
+    "nicht_durchsucht": "⚠  Der Bilderordner ist noch nicht nach Tieren durchsucht: {anzahl} von {fotos} offen.",
+    "bekannt": "Bekannt: {tiere}",
+    "kein_tier": "Noch kein Tier benannt",
+    "ok": "✓  {text}",
+    "offen_zusatz": " · offen im Bilderordner: {tiere} in {fotos}"
+  },
+  "bibliothek_noetig": "Bitte zuerst auf der Seite „Gesichter“ die Foto-Bibliothek angeben (der oberste Fotoordner).",
+  "aufgabe_suchen": "Tiere suchen",
+  "aufgabe_lernen": "Tiere lernen",
+  "ergebnis_suchen": "Ergebnis: {fotos} untersucht, {tiere} im Ordner.",
+  "ergebnis_gestoppt": "Ergebnis: gestoppt – Lernsammlung unverändert ({tiere}).",
+  "ergebnis_lernen": "Ergebnis: {gelesen} von {fotos} gelesen – Lernsammlung: {tiere}, {namen}.",
+  "loeschen_frage": "Alle gelernten Tiere und die Tier-Daten aller Ordner löschen?\n\nDie Namen in Ihren Fotos bleiben.",
+  "kopien": "\n\nKopien in den automatischen Sicherungen vor einem Import (Vor_Import_…zip, „Technik & System“ → „Automatische Sicherungen öffnen“) bleiben erhalten.",
+  "gruppe_taggen": "Beim Taggen",
+  "gruppe_anzeige": "Anzeige & Vorschläge",
+  "regler": {
+    "vorsichtig": "vorsichtig",
+    "grosszuegig": "großzügig",
+    "streng": "streng",
+    "locker": "locker"
+  },
+  "standard": "Standardwerte",
+  "lauf_laeuft": "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.",
+  "aufgabe_laeuft": "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig ist (oder stoppen Sie sie), und löschen Sie dann.",
+  "korrigieren": "Bitte korrigieren:\n\n- {liste}",
+  "exiftool": "ExifTool: {info}",
+  "kein_ordner": "Bilderordner nicht gefunden: {ordner}",
+  "leer": "(leer)",
+  "lernsammlung_fehler": "Lernsammlung nicht lesbar ({fehler})",
+  "stand_ermittelt": "Stand wird ermittelt …",
+  "anzahl_fotos": {
+    "eins": "{anzahl} Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "anzahl_dateien": {
+    "eins": "{anzahl} Datei",
+    "mehr": "{anzahl} Dateien"
+  },
+  "geloescht": "Gelöscht: {dateien}.",
+  "nicht_geloescht": {
+    "eins": "Gelöscht: {dateien}. 1 Datei ließ sich nicht löschen (gerade in Benutzung) – bitte gleich noch einmal löschen:\n\n{ordner}",
+    "mehr": "Gelöscht: {dateien}. {anzahl} Dateien ließen sich nicht löschen (gerade in Benutzung) – bitte gleich noch einmal löschen:\n\n{ordner}"
+  }
+}

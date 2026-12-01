@@ -1,0 +1,252 @@
+{
+  "_info": "Hauptfenster (gui_haupt): Kopf, Start/Stopp, Aktionsleiste, Modus-Hinweise, Seiten „Tag-Editor“ und „Technik & System“ (Programm), Start-Rückfrage, Fortschritt, Abschluss, Herunterfahren, Desktop-Verknüpfung, Einstellungen sichern/laden/zurücksetzen, Alles exportieren/importieren.",
+  "abbruch": "[Abbruch] Programm oder Datei nicht gefunden: {fehler}\n          Ist ExifTool installiert? Unter „Technik & System“ den ExifTool-Ordner angeben.",
+  "start_hinweis": "Start: Lauf mit den gewählten Optionen. Während eines Laufs: Stoppen nach dem aktuellen Bild (Protokoll und CSV werden gespeichert).",
+  "start": "▶  Start",
+  "stoppen": "■  Stoppen",
+  "wird_gestoppt": "Wird gestoppt …",
+  "kopf": {
+    "bilderordner": "Bilderordner",
+    "ki_modell": "KI-Modell",
+    "pruefen": "Prüfen"
+  },
+  "schild": {
+    "ki_hinweis": "KI-Server (LM Studio oder Ollama, wählbar unter „Technik & System“) – „Prüfen“ fragt neu nach.",
+    "exiftool_hinweis": "ExifTool liest und schreibt die Metadaten.",
+    "ki_wird_geprueft": "KI-Server wird geprüft …",
+    "exiftool_wird_geprueft": "ExifTool wird geprüft …",
+    "ki_aus": "KI aus – einschalten unter „Technik & System“",
+    "server_wird_geprueft": "{server} wird geprüft …",
+    "exiftool": "ExifTool {info}",
+    "exiftool_fehlt": "ExifTool {info} – siehe „Technik & System“",
+    "nicht_erreichbar": "{server} nicht erreichbar – Server starten, dann „Prüfen“",
+    "modelle": {
+      "eins": "{server} · 1 Modell",
+      "mehr": "{server} · {anzahl} Modelle"
+    }
+  },
+  "links": {
+    "auf_github": " (fehlt sie neben dem Programm: im Browser auf GitHub)",
+    "oeffnen": "{titel} öffnen{github}",
+    "neuigkeiten": "Neuigkeiten",
+    "updates": "Nach Updates suchen",
+    "updates_hinweis": "Fragt bei GitHub nach, ob es eine neuere Version gibt (nur beim Klick, sonst nie). Übertragen wird dabei nur die Programmkennung, keine Fotos und keine Einstellungen."
+  },
+  "hilfe": {
+    "text": "Hilfe zu dieser Seite ↗",
+    "hinweis": "Öffnet das passende Kapitel der Anleitung (auch mit der Taste F1). Fehlt die Anleitung neben dem Programm, öffnet sich die Fassung auf GitHub."
+  },
+  "protokoll": {
+    "anzeigen": "▸  Protokoll anzeigen",
+    "ausblenden": "▾  Protokoll ausblenden"
+  },
+  "sicherung_schild": {
+    "hinweis": "Klick: zur Einstellung unter „Sicherungen“",
+    "aktiv": "🛡  Sicherung aktiv · rückgängig möglich",
+    "unveraendert": "✓  Fotos bleiben unverändert"
+  },
+  "einklappen_hinweis": "Optionen ein- oder ausklappen – eingeklappt hat die Ausgabe die ganze Höhe. Beim Start eines Laufs werden sie automatisch eingeklappt und danach wieder ausgeklappt.",
+  "knoepfe": {
+    "gesichter": {
+      "text": "Gesichter zuordnen",
+      "hinweis": "Fenster „Gesichter zuordnen“: gefundene Gesichter im Bilderordner benennen, ignorieren oder später entscheiden – mit dem ganzen Foto im Blick. Sind Fotos noch nicht nach Gesichtern durchsucht, fragt der Knopf vorher, ob erst gesucht werden soll."
+    },
+    "tageditor": {
+      "text": "Tag-Editor",
+      "hinweis": "Fenster „Tag-Editor“: Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten. Geschrieben wird mit Sicherung (rückgängig unter „Sicherungen“)."
+    },
+    "problemfotos": {
+      "text": "Problemfotos",
+      "hinweis": "Fotos, die man sich ansehen sollte (Fehler, unscharf, zu wenige Tags …), aus allen Läufen in diesem Ordner (auch Vergleichsläufen) – mit Vorschau, Neu taggen, Abhaken und Papierkorb."
+    },
+    "vergleich": "Vergleich öffnen",
+    "bericht": "Bericht öffnen",
+    "ordner": "Ordner öffnen"
+  },
+  "modus": {
+    "ki_aus": "KI ausgeschaltet (Technik & System › KI-Server) – ohne KI geht nur die Bestandsaufnahme.",
+    "ausgegraut": " – ausgegraute Optionen wirken in diesem Modus nicht"
+  },
+  "gesichter_zeile": {
+    "analyse": "Gesichter werden bei „Nur analysieren“ nie gesucht",
+    "mit": "Gesichter werden nach dem letzten Foto mitgesucht",
+    "schreibt_nichts": " (schreibt nichts)",
+    "nicht": "Gesichter werden nicht mitgesucht"
+  },
+  "alle_tags": {
+    "tipp": "Tipp: erst im Vergleichsmodus ansehen, was wegfiele – und Anlass-Tags vorher in die Schutzliste (Unterreiter „Schlagwörter“). Start nur mit Sicherungsordner.",
+    "warnung": "⚠  Nur mit Sicherungsordner möglich – damit sich der ganze Lauf zurücknehmen lässt. Sicherungsordner unter „Sicherungen“ angeben →"
+  },
+  "tageditor_seite": {
+    "titel": "Tags vieler Fotos bearbeiten",
+    "untertitel": "Der Tag-Editor zeigt die Fotos im Bilderordner oben als Kacheln (auf Wunsch mit Unterordnern).",
+    "schritt1": "Fotos markieren – eines, oder mehrere mit Strg- bzw. Umschalt-Klick.",
+    "schritt2": "Rechts bearbeiten: Tags entfernen, hinzufügen oder in allen markierten Fotos ersetzen (z. B. „Baum fällen“ → „Linde fällen“); den Ort korrigieren; bei einem Foto auch die Beschreibung.",
+    "schritt3": "„In ausgewählte Fotos schreiben“ – erst dann ändert sich etwas, immer mit Sicherung (rückgängig unter „Sicherungen“).",
+    "oeffnen": "Tag-Editor öffnen",
+    "personen": "Personen bearbeiten Sie unter „Gesichter“. Danach in digiKam „Metadaten aus Dateien neu einlesen“, damit es die Änderungen sieht.",
+    "feste_titel": "Feste Tags & Ort je Ordner",
+    "feste_untertitel": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Wels“) und den Aufnahmeort für Fotos ohne GPS. Gilt bei jedem späteren Lauf und hilft der KI (Wels statt „Karpfen“). Gemeint ist der Bilderordner oben oder einer seiner Unterordner – es wird kein anderer Ordner gewählt. Das geht auch im Tag-Editor (links unten).",
+    "feste_knopf": "Feste Tags & Ort …"
+  },
+  "programm": {
+    "titel": "Programm",
+    "hinweis": "„Alles exportieren“: Einstellungen, alle Bibliotheken, Tag-Editor, Tier-Daten und auf Wunsch die Gesichter-Daten in EINE ZIP-Datei – auf einem neuen Rechner mit „Alles importieren“ einspielen und weitermachen. „Einstellungen sichern/laden“: nur die Einstellungen (JSON). Vor Import und Zurücksetzen wird automatisch gesichert.",
+    "export": "Alles exportieren (für neuen Rechner) …",
+    "import": "Alles importieren …",
+    "sichern": "Einstellungen sichern …",
+    "laden": "Einstellungen laden …",
+    "auto": "Automatische Sicherungen öffnen",
+    "bibliotheken": "Bibliotheken öffnen",
+    "verknuepfung": "Desktop-Verknüpfung anlegen",
+    "zuruecksetzen": "Alle Einstellungen zurücksetzen …",
+    "ein_fenster": "Es kann nur ein Fotiqueta-Fenster geöffnet sein – ein zweiter Start holt das offene nach vorne."
+  },
+  "verknuepfung": {
+    "frage": "Soll eine Verknüpfung zu Fotiqueta auf dem Desktop angelegt werden?\n\nDas geht auch später über „Technik & System → Desktop-Verknüpfung anlegen“.",
+    "umstellen": "Die Desktop-Verknüpfung startet noch Fotiqueta hier:\n{alt}\n\nSoll sie auf dieses Programm umgestellt werden?\n{exe}",
+    "nur_exe": "Die Desktop-Verknüpfung kann nur aus dem fertigen Programm (Fotiqueta.exe) angelegt werden.",
+    "kein_desktop": "Der Desktop-Ordner wurde nicht gefunden.",
+    "fehler": "Die Verknüpfung konnte nicht angelegt werden:\n{fehler}",
+    "angelegt": "Verknüpfung angelegt:\n{pfad}",
+    "angelegt_zeile": "Desktop-Verknüpfung angelegt: {pfad}"
+  },
+  "bereinigen_tipp": "Tipp vor dem ersten Taggen: Sie sollten die Dateinamen Ihrer Fotos vorher bereinigen.\n\n„Ordner bereinigen“ entfernt „(1)“, „(2)“ … und ersetzt Leerzeichen in Bild- und Videonamen durch „_“ – mit einem Plan zum Prüfen vorher und „Rückgängig“. Jetzt, vor dem ersten Lauf, ist der beste Zeitpunkt: Dann passen Berichte und KI-Protokoll gleich zu den neuen Namen.\n\nJetzt zu „Ordner bereinigen“ wechseln?",
+  "lauf": {
+    "laeuft_schon": "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.",
+    "ki_aus": "Die KI ist ausgeschaltet (Technik & System › KI-Server: „Ohne KI“). Ohne KI geht nur „Nur analysieren“ – zum Taggen dort LM Studio oder Ollama wählen.",
+    "korrigieren": "Bitte korrigieren:",
+    "exiftool": "ExifTool {info}.\n\nBitte ExifTool installieren (siehe Anleitung) oder unter „Technik & System“ den ExifTool-Ordner angeben.",
+    "alle_tags": "„ALLE vorhandenen Tags ersetzen“ ist eingeschaltet („Fotos taggen › Metadaten“). Das entfernt auch Ihre eigenen Tags und geht deshalb nur mit Sicherungsordner – dann lässt sich der ganze Lauf unter „Sicherungen“ zurücknehmen.\n\nJetzt zu „Sicherungen“ wechseln und einen Sicherungsordner angeben?",
+    "neu_taggen": {
+      "eins": "Neu taggen: 1 ausgewähltes Foto – auch wenn es schon getaggt ist.",
+      "mehr": "Neu taggen: {anzahl} ausgewählte Fotos – auch wenn sie schon getaggt sind."
+    },
+    "probelauf": "Probelauf: höchstens {anzahl} Bilder werden geändert.",
+    "alle": "Alle passenden Bilder werden geändert.",
+    "ort_an": "Ortsauflösung: an (Koordinaten gehen an OpenStreetMap)",
+    "ort_aus": "Ortsauflösung: aus",
+    "ordner": "Ordner: {ordner}",
+    "modell": "Modell: {modell}",
+    "tag_sprache": "Sprache der Tags: {sprache}",
+    "erstes_modell": "(erstes verfügbares)",
+    "herunterfahren": "Am Ende wird der Rechner heruntergefahren ({minuten} Minuten Vorwarnung, abbrechbar).",
+    "tipp": {
+      "eins": "TIPP – VOR DEM ERSTEN TAGGEN: 1 noch nicht getaggte Bild-/Videodatei hat „(1)“, „(2)“ … oder Leerzeichen im Namen. Sie sollten den Ordner vorher unter „Ordner bereinigen“ bereinigen – dann passen Berichte, KI-Protokoll und Gesichter von Anfang an.",
+      "mehr": "TIPP – VOR DEM ERSTEN TAGGEN: {anzahl} noch nicht getaggte Bild-/Videodateien haben „(1)“, „(2)“ … oder Leerzeichen im Namen. Sie sollten den Ordner vorher unter „Ordner bereinigen“ bereinigen – dann passen Berichte, KI-Protokoll und Gesichter von Anfang an."
+    },
+    "starten": "Starten",
+    "zuerst_bereinigen": "Zuerst Ordner bereinigen",
+    "laeuft": "Läuft ...",
+    "stoppt": "Wird nach dem aktuellen Bild gestoppt ..."
+  },
+  "fortschritt": {
+    "probelauf": "Probelauf: {fertig} von {ziel} Bildern  (Bild {nr} von {gesamt} im Ordner)",
+    "zeit": "  -  ca. {je} je Bild  -  ca. {rest} verbleibend",
+    "foto": "Foto {nr} von {gesamt}",
+    "bild": "Bild {nr} von {gesamt}",
+    "fertig": "Fertig nach {dauer}{zusatz}.  {ergebnis}",
+    "gestoppt": " (gestoppt)"
+  },
+  "abschluss": {
+    "problemfotos": "Problemfotos ansehen ({anzahl})",
+    "bericht": "Bericht öffnen",
+    "bericht_fehlt": "Bericht nicht gefunden:\n{pfad}"
+  },
+  "herunterfahren": {
+    "fehler_zeile": "[Hinweis] Herunterfahren nicht möglich: {fehler}",
+    "fehler": "Der Rechner konnte nicht heruntergefahren werden:\n{fehler}",
+    "geplant": "Der Rechner wird in {minuten} Minuten heruntergefahren (Ergebnis und CSV-Bericht sind gespeichert).",
+    "abgebrochen": "Herunterfahren abgebrochen.",
+    "nicht_abgebrochen_zeile": "[Hinweis] Herunterfahren konnte nicht abgebrochen werden: {fehler}",
+    "nicht_abgebrochen": "Abbrechen nicht möglich: {fehler}\n\nNotfalls in der Eingabeaufforderung 'shutdown /a' eingeben.",
+    "knopf": "Herunterfahren abbrechen",
+    "uhr": "Der Rechner wird in {zeit} min heruntergefahren."
+  },
+  "oeffnen": {
+    "kein_bericht": "In diesem Ordner gibt es noch keinen CSV-Bericht.",
+    "kein_vergleich": "In diesem Ordner gibt es noch keine Vergleichsübersicht.\nSie entsteht bei einem Lauf im Vergleichsmodus.",
+    "kein_bilderordner": "Den Bilderordner gibt es (noch) nicht: {ordner}",
+    "nicht_eingestellt": "(nicht eingestellt)",
+    "exiftool": "ExifTool: {info}"
+  },
+  "zuruecksetzen": {
+    "frage": "ALLE Einstellungen auf die Standardwerte zurücksetzen?\n\nDazu gehören auch die Synonymliste, die unerwünschten Tags und die Regeln für die KI. Die jetzigen Einstellungen werden vorher automatisch gesichert und lassen sich mit „Einstellungen laden“ zurückholen.\n\nBilderordner und KI-Modell bleiben.",
+    "sicherung_fehler": "Die automatische Sicherung ist fehlgeschlagen ({fehler}).\n\nTrotzdem zurücksetzen? Eigene Einträge gehen dann verloren.",
+    "fertig": "Zurückgesetzt. Die vorherigen Einstellungen sind gesichert in:\n\n{pfad}\n\nZurückholen: Einstellungen ▾ → Einstellungen laden …"
+  },
+  "dateitypen": {
+    "einstellungen": "Fotiqueta-Einstellungen",
+    "export": "Fotiqueta-Export",
+    "alle": "Alle Dateien"
+  },
+  "sichern": {
+    "titel": "Persönliche Einstellungen sichern",
+    "fehler": "Sichern fehlgeschlagen: {fehler}",
+    "fertig": "Einstellungen gesichert in:\n\n{pfad}\n\nEnthalten sind alle Seiten - auch eigene Synonyme, unerwünschte Tags und Regeln für die KI."
+  },
+  "laden": {
+    "titel": "Gesicherte Einstellungen laden",
+    "frage": "Einstellungen aus\n{pfad}\nübernehmen?\n\nDie jetzigen Einstellungen aller Seiten werden ersetzt (Bilderordner und KI-Modell bleiben).",
+    "fertig": "Einstellungen geladen und übernommen."
+  },
+  "aufgabe_laeuft": "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig ist.",
+  "export": {
+    "frage": "Sollen die Gesichter-Daten mit in den Export?\n\nDie Lernsammlung erspart auf dem neuen Rechner das erneute „Namen lernen“, solange die Foto-Bibliothek dort unter demselben Pfad liegt. Gesucht und zugeordnet wird je Bilderordner – auch diese Daten passen nur bei gleichem Pfad (sonst sucht Fotiqueta einmal neu).\n\nAchtung: Die Gesichter-Daten (Fingerabdrücke und Gesichtsbilder) sind biometrische Daten – die Export-Datei dann sorgfältig aufbewahren und nicht weitergeben.",
+    "mit": "Mit Gesichter-Daten",
+    "ohne": "Ohne Gesichter-Daten",
+    "kopf": "Alles exportieren",
+    "titel": "Alles exportieren (für einen neuen Rechner)",
+    "warten": "Exportiere … bitte warten.",
+    "fehler": "Export fehlgeschlagen: {fehler}\n\nEs wurde keine (halbe) Export-Datei angelegt.",
+    "einstellungen": "alle Einstellungen",
+    "bibliotheken": {
+      "eins": "1 Bibliotheksdatei",
+      "mehr": "{anzahl} Bibliotheksdateien"
+    },
+    "tageditor": "die Einstellungen des Tag-Editors",
+    "gesichter": {
+      "eins": "die Gesichter-Daten (1 Datei – biometrisch, sorgfältig aufbewahren)",
+      "mehr": "die Gesichter-Daten ({anzahl} Dateien – biometrisch, sorgfältig aufbewahren)"
+    },
+    "tiere": {
+      "eins": "die Tier-Daten (1 Datei)",
+      "mehr": "die Tier-Daten ({anzahl} Dateien)"
+    },
+    "fertig": "Exportiert nach:\n{pfad}\n\nEnthalten: {teile}.\n\nAuf dem neuen Rechner: Fotiqueta starten, „Technik & System“ → „Alles importieren …“. Die Fotos (mit ihren KI-Protokollen und festen Tags) kopieren Sie wie gewohnt; die Sicherungen der Läufe bei Bedarf separat."
+  },
+  "import": {
+    "fenster_offen": "Bitte zuerst die Fenster „Gesichter zuordnen“, „Tiere zuordnen“ bzw. „Tag-Editor“ schließen – ihre Daten werden beim Import ersetzt.",
+    "titel": "Alles importieren (Export eines anderen Rechners)",
+    "frage": "Alles aus\n{pfad}\n(Fotiqueta V{version}, erstellt {erstellt}) übernehmen?\n\nErsetzt werden alle Einstellungen, gleichnamige Bibliotheken und die Tag-Editor-Einstellungen{gesichter}{tiere}.\nDer bisherige Stand wird vorher automatisch gesichert.",
+    "mit_gesichter": " sowie ALLE Gesichter-Daten",
+    "mit_tieren": " sowie ALLE Tier-Daten (auch hier gelernte Tiere und noch nicht geschriebene Namen)",
+    "warten": "Importiere … bitte warten.",
+    "fehler": "Import fehlgeschlagen: {fehler}",
+    "fehler_zusatz": "\n\nDer vorherige Stand ist unter „Automatische Sicherungen öffnen“ gesichert (Vor_Import_…zip) und lässt sich mit „Alles importieren …“ zurückholen.",
+    "uebernommen": {
+      "eins": "Übernommen: alle Einstellungen, 1 Bibliotheksdatei",
+      "mehr": "Übernommen: alle Einstellungen, {anzahl} Bibliotheksdateien"
+    },
+    "gesichter": {
+      "eins": ", Gesichter-Daten (1 Datei)",
+      "mehr": ", Gesichter-Daten ({anzahl} Dateien)"
+    },
+    "tiere": {
+      "eins": ", Tier-Daten (1 Datei)",
+      "mehr": ", Tier-Daten ({anzahl} Dateien)"
+    },
+    "fehlend": "Diese Ordner gibt es auf diesem Rechner nicht – bitte anpassen:",
+    "fehlend_hilfe": "(Bilderordner oben, Foto-Bibliothek unter „Gesichter“, Sicherungs- und ExifTool-Ordner unter „Technik & System“ – dort hilft auch „Standard“.)",
+    "nicht_uebernommen": "Aus Sicherheitsgründen nicht übernommen (gilt für diesen Rechner):",
+    "vorher": "Der vorherige Stand ist gesichert in:\n{pfad}"
+  },
+  "updates_fehler": "GitHub ist gerade nicht erreichbar ({fehler}).\n\nRelease-Seite im Browser öffnen?",
+  "schliessen_lauf": "Ein Lauf ist aktiv. Nach dem aktuellen Bild stoppen und schließen?\n(Protokoll und CSV werden gespeichert.)",
+  "sprache": {
+    "text": "Sprache:",
+    "zusatz": "gilt nach einem Neustart",
+    "neustart": "Die Sprache „{sprache}“ wird beim nächsten Start von Fotiqueta übernommen.\n\nBitte Fotiqueta schließen und neu starten.",
+    "neustart_tags": "Die Sprache „{sprache}“ wird beim nächsten Start von Fotiqueta übernommen – auch als Sprache der Tags.\n\nNeue Tags und Beschreibungen stehen dann in dieser Sprache; die Tags, die schon in den Fotos stehen, bleiben, wie sie sind.\n\nBitte Fotiqueta schließen und neu starten."
+  }
+}

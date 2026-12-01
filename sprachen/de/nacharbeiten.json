@@ -1,0 +1,203 @@
+{
+  "warum": {
+    "original_fehlt": "Das Original „{original}“ liegt nicht (mehr) in diesem Ordner – die Kopie ist die einzige Fassung.",
+    "serie": "{anzahl} Fotos wurden in derselben Sekunde aufgenommen ({wann}). Nach dem Datum bekämen sie denselben Namen – welches zuerst kam, ist nicht sicher. Darum wurden sie nicht automatisch umbenannt.",
+    "ohne_datum": "Im Foto steht kein Aufnahmedatum (oft: Bild aus einem Messenger, Scan oder Bildschirmfoto). Darum bleibt der Name – auf Wunsch von Hand umbenennen.",
+    "live": "Zu diesem Foto gehört ein kurzes Video (Live-Foto). Foto und Video bleiben bewusst unverändert, damit sie zusammenpassen – meist ist nichts zu tun: abhaken.",
+    "kopie": "Das ist eine Kopie eines Kamerafotos. Sie folgt ihrem Original – solange das Original nicht umbenannt wird, bleibt auch die Kopie.",
+    "konflikt_daneben": "Neben diesem Foto liegt eine Konfliktkopie. Es wird erst umbenannt, wenn die Kopie geklärt ist – sonst wüsste man nicht mehr, wozu sie gehört.",
+    "anderes": "Bleibt unverändert, bis der genannte Grund erledigt ist."
+  },
+  "gruppen": {
+    "konflikt": [
+      "Konfliktkopien – mit dem Original vergleichen",
+      "Konfliktkopien"
+    ],
+    "serie": [
+      "Serienbilder – mehrere Fotos in derselben Sekunde",
+      "Serienbilder"
+    ],
+    "ohne_datum": [
+      "Kein Aufnahmedatum",
+      "Ohne Datum"
+    ],
+    "live": [
+      "Live-Fotos",
+      "Live-Fotos"
+    ],
+    "anderes": [
+      "Sonstige (Kopie, Konfliktkopie daneben …)",
+      "Sonstige"
+    ]
+  },
+  "pruefliste": {
+    "bild": "Bildinhalt (alle Bildpunkte)",
+    "masse": "Bildgröße",
+    "bytes": "Dateigröße",
+    "datum": "Aufnahmedatum",
+    "tags": "Tags",
+    "beschreibung": "Beschreibung",
+    "ort": "Ort",
+    "personen": "Personen",
+    "bewertung": "Bewertung"
+  },
+  "befund": {
+    "identisch": [
+      "✓ Kopie und Original sind identisch (Byte für Byte)",
+      "Empfehlung: „Kopie löschen“ – im Original fehlt nichts."
+    ],
+    "technisch": [
+      "✓ Inhaltlich gleich – Bild, Tags und alle Angaben stimmen überein",
+      "Empfehlung: „Kopie löschen“ – im Original fehlt nichts."
+    ],
+    "metadaten": [
+      "Bild gleich, aber Tags oder Angaben verschieden",
+      "Empfehlung: die Fassung mit den richtigen Tags behalten (siehe unten), die andere löschen."
+    ],
+    "groesse": [
+      "Bild verschieden – andere Bildgröße",
+      "Empfehlung: beide groß ansehen (Doppelklick). Ist eine verkleinert, meist die größere behalten."
+    ],
+    "bild": [
+      "Bild verschieden – andere Bildpunkte",
+      "Empfehlung: beide groß ansehen (Doppelklick) – vielleicht bearbeitet. Im Zweifel „Beide behalten“."
+    ],
+    "original_fehlt": [
+      "Original fehlt",
+      "Empfehlung: „Kopie behalten“ – sie bekommt den Namen des Originals."
+    ],
+    "doppelt": [
+      "✗ Doppelt – beide Fotos sind inhaltlich gleich",
+      "Empfehlung: eines markieren und „In den Papierkorb“."
+    ],
+    "serie": [
+      "Serienbild – verschiedene Aufnahmen",
+      "Empfehlung: „Trotzdem nach Datum umbenennen“ – alle bleiben, mit „_1“, „_2“ … unterschieden."
+    ]
+  },
+  "technisch": "Unterschiedlich sind nur {anzahl} interne Kennungen (z. B. {beispiele}). Die setzen Sync-Programme und Apps bei jedem Speichern neu – für Bild, Tags und Fotoverwaltung ohne Bedeutung.",
+  "technisch_auch": "Außerdem {anzahl} interne Kennungen verschieden (ohne Bedeutung).",
+  "neuer": {
+    "a": "Zuletzt geändert: die Kopie.",
+    "b": "Zuletzt geändert: das Original."
+  },
+  "warum_titel": "Warum steht das hier?",
+  "fenster": {
+    "titel": "Nacharbeiten – {ordner}",
+    "kopf": "Nacharbeiten",
+    "wieder": "Abgehakte wieder einblenden",
+    "liste": "Dateien zum Nacharbeiten",
+    "vorschau": "Vorschau & Befund",
+    "schliessen": "Schließen",
+    "neu_einlesen": "Neu einlesen",
+    "tasten": "Doppelklick auf ein Bild öffnet es · Leertaste: abhaken · Entf: in den Papierkorb · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Umbenennung rückgängig“",
+    "quelle": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) · bereits erledigte Dateien fallen weg",
+    "keine_listen": "Noch keine Listen – zuerst unter „Ordner bereinigen“ einen Plan erstellen.",
+    "bilderordner": "(Bilderordner)",
+    "info": {
+      "eins": "1 Datei zum Nacharbeiten",
+      "mehr": "{anzahl} Dateien zum Nacharbeiten"
+    },
+    "abgehakt": ", {anzahl} abgehakt",
+    "alle": "Alle ({anzahl})",
+    "geprueft": "   ✓ geprüft",
+    "keine_vorschau": "keine Vorschau möglich",
+    "datei_info": "{name}\n{bytes} Bytes · geändert {zeit}",
+    "foto": "Foto",
+    "umbenennen": {
+      "text": "Umbenennen …",
+      "hinweis": "Neuen Namen eingeben (Vorschlag: bereinigter Name). Rückgängig mit „Letzte Umbenennung rückgängig“."
+    },
+    "papierkorb": "In den Papierkorb",
+    "papierkorb_dateien": "Markierte Dateien in den Windows-Papierkorb (dort wiederherstellbar).",
+    "papierkorb_fotos": "Markierte Fotos in den Windows-Papierkorb (dort wiederherstellbar).",
+    "markiert": "\n\n{anzahl} Dateien markiert – Abhaken, Explorer und Papierkorb gelten für alle.",
+    "dateien": {
+      "eins": "1 Datei",
+      "mehr": "{anzahl} Dateien"
+    },
+    "weitere": "  … und {anzahl} weitere\n",
+    "anklicken": " Eine Datei links anklicken, um sie anzusehen und zu bearbeiten. \n",
+    "explorer_ordner": {
+      "text": "Ordner im Explorer öffnen",
+      "hinweis": "Öffnet diesen Ordner im Windows-Explorer."
+    },
+    "nur_kopie": "nur in der Kopie",
+    "nur_original": "nur im Original",
+    "beide_fehlen": "–  in beiden nicht vorhanden\n",
+    "gleich": "✓ gleich",
+    "verschieden": "✗ verschieden",
+    "bytes": "   ({a} / {b} Bytes)",
+    "kopie": "Kopie",
+    "original": "Original",
+    "leer": "(leer)",
+    "konfliktkopie": "Konfliktkopie",
+    "zusatz": "Zusatz: {zusatz}",
+    "original_fehlt": "Original fehlt",
+    "kopie_behalten": {
+      "text": "Kopie behalten",
+      "hinweis": "Die Kopie bekommt den Namen des Originals."
+    },
+    "kein_vergleich": "Vergleich nicht möglich – bitte beide Dateien öffnen und ansehen.\n",
+    "kopie_loeschen": {
+      "text": "Kopie löschen",
+      "hinweis": "Die Konfliktkopie in den Papierkorb – das Original bleibt."
+    },
+    "statt_original": {
+      "text": "Kopie statt Original behalten",
+      "hinweis": "Das Original in den Papierkorb, die Kopie bekommt seinen Namen."
+    },
+    "beide": {
+      "text": "Beide behalten",
+      "hinweis": "Die Kopie bekommt einen eigenen Namen ({name})."
+    },
+    "dieses_foto": "Dieses Foto",
+    "gleiche_sekunde": "Gleiche Sekunde",
+    "weitere_partner": " (+{anzahl} weitere)",
+    "neue_namen": "\nNeue Namen bei „Trotzdem nach Datum umbenennen“:\n",
+    "bruchteil": "   (Bruchteil {wert})",
+    "reihenfolge": "Reihenfolge nach Sekundenbruchteil, sonst nach Dateiname.\n",
+    "serie_umbenennen": {
+      "text": "Trotzdem nach Datum umbenennen",
+      "hinweis": "Alle Fotos dieser Sekunde bekommen den Datumsnamen mit „_1“, „_2“ … (Liste oben). Rückgängig mit „Letzte Umbenennung rückgängig“."
+    },
+    "oeffnen": {
+      "text": "Öffnen",
+      "hinweis": "Im Standard-Bildprogramm öffnen."
+    },
+    "im_explorer": {
+      "text": "Im Explorer zeigen",
+      "hinweis": "Ordner öffnen und die Datei markieren."
+    },
+    "abhaken": {
+      "text": "Als geprüft abhaken",
+      "hinweis": "Nicht mehr anzeigen (Leertaste). Noch einmal drücken nimmt es zurück."
+    },
+    "speichern_fehler": "Konnte nicht gespeichert werden:\n{fehler}",
+    "vorgang_laeuft": "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.",
+    "nicht_alles": "Nicht alles hat geklappt:",
+    "frage_kopien": {
+      "eins": "1 Konfliktkopie in den Papierkorb verschieben?\n\n{namen}\n\nDas Original bleibt. Aus dem Papierkorb lässt sie sich wiederherstellen.",
+      "mehr": "{anzahl} Konfliktkopien in den Papierkorb verschieben?\n\n{namen}\n\nDie Originale bleiben. Aus dem Papierkorb lassen sie sich wiederherstellen."
+    },
+    "kopie_schritte": "1. Das Original „{original}“ kommt in den Papierkorb.\n2. „{kopie}“ bekommt den Namen „{original}“.",
+    "kopie_umbenennen": "„{kopie}“ bekommt den Namen „{original}“.",
+    "kopie_frage": "Kopie behalten?\n\n{text}\n\nDas Original lässt sich aus dem Papierkorb wiederherstellen, die Umbenennung mit „Letzte Umbenennung rückgängig“ zurücknehmen.",
+    "beide_frage": "Beide behalten?\n\n„{kopie}“\nbekommt den Namen\n„{neu}“.\n\nDas Original bleibt unverändert. Rückgängig mit „Letzte Umbenennung rückgängig“.",
+    "serie_frage": "Nach Aufnahmedatum umbenennen?\n\n{zeilen}\n\nRückgängig mit „Letzte Umbenennung rückgängig“.",
+    "neuer_name": "Neuer Name für „{datei}“ (ohne „{endung}“):",
+    "papierkorb_frage": {
+      "eins": "1 Datei in den Papierkorb verschieben?\n\n{namen}\n\nAus dem Papierkorb lässt sie sich wiederherstellen.",
+      "mehr": "{anzahl} Dateien in den Papierkorb verschieben?\n\n{namen}\n\nAus dem Papierkorb lassen sie sich wiederherstellen."
+    }
+  },
+  "fehler": {
+    "name_leer": "Der Name ist leer.",
+    "name_zeichen": "Der Name darf keines dieser Zeichen enthalten:  < > : \" / \\ | ? *",
+    "name_ende": "Der Name darf nicht mit Leerzeichen oder Punkt enden.",
+    "datei_fehlt": "Datei fehlt",
+    "gibt_es_schon": "„{name}“ gibt es schon",
+    "ki_protokoll": "KI-Protokoll nicht umgestellt: {fehler}",
+    "problemfotos": "Problemfotos nicht umgestellt: {fehler}"
+  }
+}

@@ -1,0 +1,361 @@
+{
+  "_info": "Einstellungen: Beschriftung und Hinweis jeder Einstellung (felder), Fehlermeldungen beim Prüfen, Laden der Einstellungen, Umzug (Alles exportieren/importieren), neue Vorgaben (gui_einstellungen).",
+  "felder": {
+    "BILD_ORDNER": {
+      "text": "Bilderordner",
+      "hinweis": "Wird inklusive aller Unterordner bearbeitet."
+    },
+    "MODELL": {
+      "text": "KI-Modell",
+      "hinweis": "Modelle, die der KI-Server (LM Studio oder Ollama) gerade anbietet - nur Modelle mit Bildverständnis (Vision). Leer = erstes verfügbares Modell."
+    },
+    "NUR_ANALYSIEREN": {
+      "text": "Nur analysieren (Bestandsaufnahme ohne KI, nichts verändern)",
+      "hinweis": "Zählt nur, welche Bilder schon Tags haben, und schreibt die CSV. Ein KI-Server wird nicht gebraucht."
+    },
+    "NUR_VERGLEICHEN": {
+      "text": "Vergleichsmodus (KI analysiert, Bilder bleiben unverändert)",
+      "hinweis": "Ergebnisse nur in der CSV und in _Modellvergleich_Uebersicht.csv - zum Vergleichen von Modellen und Einstellungen. Je Modell einen Lauf machen."
+    },
+    "VERGLEICH_NAME": {
+      "text": "Bezeichnung des Vergleichslaufs (optional)",
+      "hinweis": "z. B. 'ohne Vorlage' - wird an die Spalten der Vergleichsübersicht gehängt, um Einstellungen mit demselben Modell zu vergleichen."
+    },
+    "PROBELAUF_AKTIV": {
+      "text": "Probelauf: nach dieser Anzahl Bilder stoppen",
+      "hinweis": "Zum Testen. Gezählt werden Bilder, die geändert (bzw. im Vergleichsmodus analysiert) wurden."
+    },
+    "PROBELAUF_ANZAHL": {
+      "text": "Anzahl Bilder im Probelauf",
+      "hinweis": "So viele Bilder verarbeitet der Probelauf, dann stoppt er. Gezählt werden Bilder, die geändert (bzw. im Vergleichsmodus analysiert) wurden – übersprungene zählen nicht. Wirkt nur mit dem Häkchen „Probelauf“."
+    },
+    "BEREITS_GETAGGTE_UEBERSPRINGEN": {
+      "text": "Bereits getaggte Bilder überspringen",
+      "hinweis": "Bilder mit Sach-Tags oder Beschreibung (auch aus digiKam) werden ausgelassen. Nur Gesichter/Personen zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten."
+    },
+    "EXIFTOOL_MARKER_UEBERSPRINGEN": {
+      "text": "Von Fotiqueta bearbeitete Bilder überspringen",
+      "hinweis": "Bilder mit dem Fotiqueta-Marker werden ausgelassen - praktisch zum Fortsetzen nach einem Abbruch."
+    },
+    "GLEICHES_MODELL_UEBERSPRINGEN": {
+      "text": "Schon mit diesem KI-Modell getaggte Bilder überspringen",
+      "hinweis": "Ein erneuter Lauf mit demselben Modell liefert nur andere, nicht bessere Tags. Mit einem neuen Modell werden die Bilder automatisch neu getaggt. Ausschalten, wenn geänderte Synonyme/Regeln auf schon getaggte Bilder angewendet werden sollen."
+    },
+    "PROBLEMBILDER_UEBERSPRINGEN": {
+      "text": "Fast schwarze, weiße, einfarbige oder völlig unscharfe Bilder ohne KI überspringen",
+      "hinweis": "Z. B. versehentlich in der Tasche ausgelöste Fotos oder ein Finger vor der Linse. Sie bleiben unverändert, stehen am Ende des Laufs unter 'Bitte ansehen' und im Fenster „Problemfotos“ (mit Vorschau) und zählen nicht als KI-Fehler (kein Abbruch nach mehreren in Folge)."
+    },
+    "UNSCHAERFE_HINWEIS": {
+      "text": "Möglicherweise unscharfe Bilder melden",
+      "hinweis": "Unscharfe Bilder werden trotzdem getaggt, aber im CSV-Hinweis, am Ende des Laufs unter 'Bitte ansehen' und im Fenster „Problemfotos“ genannt. Gewollte Unschärfe (Nebel, Nacht, Hintergrund) kann ebenfalls gemeldet werden – solche Fotos dort einfach abhaken."
+    },
+    "UNSCHAERFE_GRENZE": {
+      "text": "Grenze für 'möglicherweise unscharf'",
+      "hinweis": "Schärfewert der schärfsten Bildbereiche; darunter wird gemeldet. Höher = mehr Meldungen, niedriger = nur deutlich verwackelte Bilder. Der Wert jedes gemeldeten Bildes steht im CSV-Hinweis und im Fenster „Problemfotos“ (Spalte „Schärfe“ und beim einzelnen Foto). Standard 180."
+    },
+    "GPS_ZU_ORT_AUFLOESEN": {
+      "text": "GPS in Ortsnamen umwandeln (OpenStreetMap)",
+      "hinweis": "ACHTUNG: sendet die GPS-Koordinaten an OpenStreetMap (Nominatim). Die Bilder selbst bleiben lokal. Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright)."
+    },
+    "GEO_MAX_FEHLER": {
+      "text": "Ortsauflösung abschalten nach Fehlern in Folge",
+      "hinweis": "Nach so vielen Bildern in Folge ohne Antwort von OpenStreetMap wird die Ortsauflösung für den Lauf abgeschaltet. 0 = nie."
+    },
+    "ORTSNAMEN_VORSILBEN_ENTFERNEN": {
+      "text": "Vorsilben aus Ortsnamen entfernen (mit Komma getrennt)",
+      "hinweis": "Z. B. 'Parroquia' macht aus 'Parroquia San José' den Ort 'San José'. Mehrere mit Komma trennen. Leer = aus."
+    },
+    "SICHERUNG_ORDNER": {
+      "text": "Sicherungsordner",
+      "hinweis": "Außerhalb von OneDrive und außerhalb des Bilderordners. Leer = 'bild.jpg_original' neben dem Bild (wird mit OneDrive hochgeladen und blockiert wiederholtes Taggen)."
+    },
+    "KI_TAGS_ERSETZEN": {
+      "text": "Frühere KI-Tags ersetzen statt anhäufen",
+      "hinweis": "Eigene Tags, Personen und digiKam-/Lightroom-Tags bleiben immer erhalten."
+    },
+    "ALLE_TAGS_ERSETZEN": {
+      "text": "ALLE vorhandenen Tags ersetzen (auch eigene und aus digiKam)",
+      "hinweis": "Vorsicht: Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die digiKam-/Lightroom-Hierarchie. Es bleiben nur Personen (auch „Personen/…“) und Ortstags (Ort, Bundesland, Land, Zweig „Orte/…“); feste Tags (Feste Tags & Ort je Ordner) kommen wieder hinein. Vorhandene Tags gehen dann nicht als Kontext an die KI. Startet nur mit Sicherung. Tipp: erst im Vergleichsmodus ansehen, was wegfiele, und „Bereits getaggte Bilder überspringen“ ausschalten. Beschreibungen: eigenes Häkchen darunter. digiKam danach: „Metadaten aus Dateien neu einlesen“. Standard aus."
+    },
+    "KI_BESCHREIBUNG_ERSETZEN": {
+      "text": "Von Fotiqueta geschriebene Beschreibungen ersetzen",
+      "hinweis": "Für den Wechsel zu einem besseren Modell: Eine Beschreibung, die Fotiqueta selbst geschrieben hat und die seitdem niemand geändert hat, wird durch die neue ersetzt. Eigene oder in digiKam geänderte Beschreibungen bleiben immer. Aus = vorhandene Beschreibungen werden nie überschrieben."
+    },
+    "ALTE_CSV_AUSWERTEN": {
+      "text": "Alte KI-Tags aus früheren CSV-Berichten erkennen",
+      "hinweis": "Für Bilder, die mit älteren Versionen (v5 und früher) getaggt wurden."
+    },
+    "UNVERAENDERTE_NICHT_SCHREIBEN": {
+      "text": "Unveränderte Bilder nicht neu schreiben",
+      "hinweis": "Schont OneDrive: kein erneuter Upload, wenn sich nichts ändert."
+    },
+    "DATEIDATUM_ERHALTEN": {
+      "text": "Änderungsdatum der Dateien erhalten",
+      "hinweis": "Wichtig für die Sortierung nach Datum im Explorer."
+    },
+    "CSV_EXPORTIEREN": {
+      "text": "CSV-Bericht im Bilderordner speichern",
+      "hinweis": "Dateiname _Tagging_Auswertung_DATUM.csv, im Vergleichsmodus _Tagging_Vergleich_DATUM.csv. Semikolon-getrennt, UTF-8 - öffnet mit jeder Tabellenkalkulation (z. B. LibreOffice Calc, Microsoft Excel) oder einem Texteditor. Die Problemfotos merkt sich Fotiqueta auch ohne CSV-Bericht (Fenster „Problemfotos“)."
+    },
+    "IPTC_NORMGERECHT": {
+      "text": "IPTC-Werte normgerecht kürzen",
+      "hinweis": "IPTC erlaubt nur begrenzte Längen (Schlagwort 64 Bytes). XMP behält immer den vollen Text."
+    },
+    "DIGIKAM_TAGSLIST_ERGAENZEN": {
+      "text": "KI-Tags auch in die digiKam-TagsList eintragen",
+      "hinweis": "Nur bei Bildern, die schon eine digiKam-TagsList haben; sonst zeigt digiKam die neuen Tags nicht."
+    },
+    "DIGIKAM_KI_ELTERNTAG": {
+      "text": "Eltern-Tag in digiKam",
+      "hinweis": "KI-Tags erscheinen in digiKam darunter, z. B. 'KI-Tags/Hund'. Leer = ohne Eltern-Tag."
+    },
+    "DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN": {
+      "text": "Vorhandene digiKam-Hierarchie nutzen",
+      "hinweis": "Statt 'KI-Tags/Hund' einen vorhandenen Pfad wie 'Tiere/Hund' verwenden."
+    },
+    "VORHANDENE_TAGS_ALS_VORLAGE": {
+      "text": "Vorhandene Tags der KI als Vorlage geben",
+      "hinweis": "Für einheitliche Schreibweise mit deinem Bestand. Mehr Vorlage = die KI übernimmt eher unpassende Begriffe."
+    },
+    "MAX_VORLAGE_TAGS": {
+      "text": "Höchstzahl Vorlage-Tags",
+      "hinweis": "Mehr Tags machen den Prompt länger."
+    },
+    "TAG_ANZAHL": {
+      "text": "Gewünschte Tag-Anzahl",
+      "hinweis": "z. B. 4-6. Weniger Tags = weniger Vermutungen."
+    },
+    "HAUPTKATEGORIEN": {
+      "text": "Hauptkategorien (mit Komma getrennt)",
+      "hinweis": "Die KI nimmt daraus 1-2 Oberbegriffe, wenn sie eindeutig passen. Leer = aus. Schreibt die KI fast nur diese Liste ab, fragt Fotiqueta einmal nach; hilft das nicht, steht das Foto im Fenster „Problemfotos“."
+    },
+    "UNERWUENSCHTE_TAGS": {
+      "text": "Eigene unerwünschte Tags (mit Komma getrennt)",
+      "hinweis": "Zusätzlich zur Bibliothek '{bib_unerwuenscht}': diese Tags werden verworfen."
+    },
+    "GESCHUETZTE_TAGS": {
+      "text": "Geschützte Tags (mit Komma getrennt)",
+      "hinweis": "Schutzliste (Schritt 140): diese Tags fallen nie weg – weder bei „ALLE vorhandenen Tags ersetzen“ noch bei „Frühere KI-Tags ersetzen“ oder „Unerwünschte auch aus vorhandenen Tags“. Für Anlass-Tags, die die KI nicht sehen kann (Firmenfeier, Messe, Dienstreise …). Zusätzlich zur Bibliothek „{bib_geschuetzt}“ (dort auch ganze digiKam-Zweige als „Vereine/*“); im Tag-Editor per Rechtsklick „Tag schützen“."
+    },
+    "SCHUTZLISTE_AKTIV": {
+      "text": "Schutzliste aktiv",
+      "hinweis": "An = geschützte Tags (Feld darunter und „{bib_geschuetzt}“) bleiben immer erhalten. Aus = Verhalten wie früher (die Liste bleibt gespeichert)."
+    },
+    "TAG_SYNONYME": {
+      "text": "Eigene Synonyme (eine Zeile pro Eintrag: alt = neu)",
+      "hinweis": "Zusätzlich zu den Bibliotheken (Synonyme, Marken) - eigene Einträge haben Vorrang, z. B. 'hunde = Hund'. Ein eigener Eintrag gilt genau so geschrieben, auch wenn deine Tags noch eine andere Groß-/Kleinschreibung haben (z. B. 'homag = HOMAG'). Sonst gilt die häufigste Schreibweise deiner Tags."
+    },
+    "BESTAND_ANGLEICHEN": {
+      "text": "Einzahl/Mehrzahl an vorhandene Tags angleichen",
+      "hinweis": "Liefert die KI 'Lagerregale' und gibt es in deinen Tags schon 'Lagerregal', wird die vorhandene Form genommen - ebenso umgekehrt ('Brett' wird zu deinem 'Bretter'). Es wird nur auf Begriffe abgebildet, die du schon verwendest."
+    },
+    "OBERBEGRIFFE_WEGLASSEN": {
+      "text": "Allgemeine Begriffe weglassen, wenn ein genauerer da ist",
+      "hinweis": "Kein KI-Tag 'Fahrzeug' neben 'Lkw', kein 'Rohr' neben 'Kanalrohr', kein 'Holz' neben 'Brennholz'. Eigene Tags und Ortstags werden nie entfernt."
+    },
+    "KI_SERVER": {
+      "text": "KI-Server",
+      "hinweis": "LM Studio oder Ollama (beide lokal) - oder „Ohne KI“: dann gibt es kein automatisches Taggen, aber Gesichter, Tag-Editor, feste Tags & Ort, die Werkzeuge und „Nur analysieren“ gehen weiter, ohne Fehlermeldungen."
+    },
+    "LM_STUDIO_URL": {
+      "text": "Adresse des KI-Servers",
+      "hinweis": "LM Studio: http://127.0.0.1:1234/v1, Ollama: http://127.0.0.1:11434/v1 (wird beim Wechsel des Servers vorgeschlagen). 127.0.0.1 ist schneller als „localhost“, das unter Windows je Verbindung ca. 2 s kostet (erst IPv6, dann IPv4)."
+    },
+    "MAX_BILDSEITE": {
+      "text": "Bildgröße für die KI (längste Seite, Pixel; 0 = nicht verkleinern)",
+      "hinweis": "Nur die Kopie für die KI wird verkleinert, das Foto bleibt unverändert. Größer = mehr Details, braucht aber mehr Context Length und Grafikspeicher. 0 = Originalgröße (für starke Hardware)."
+    },
+    "AUFNAHMEZEIT_AN_KI": {
+      "text": "Aufnahmezeit an die KI geben",
+      "hinweis": "Datum und Uhrzeit aus den Bilddaten werden mitgeschickt - hilft bei Sonnenaufgang/-untergang und Tag/Nacht. Eine Jahreszeit wird daraus bewusst nicht abgeleitet."
+    },
+    "VORHANDENE_TAGS_ALS_KONTEXT": {
+      "text": "Vorhandene Tags des Bildes als Kontext an die KI geben",
+      "hinweis": "Die eigenen Tags (ohne Personen und frühere KI-Tags) gelten als richtig - die KI ergänzt nur fehlende Begriffe und widerspricht nicht (z. B. kein 'Aal' neben 'Wels')."
+    },
+    "TAG_SPRACHE": {
+      "text": "Sprache der Tags",
+      "hinweis": "In dieser Sprache schreibt Fotiqueta Tags und Beschreibungen, und darin stehen die Bibliotheken (Synonyme, unerwünschte Tags, Regeln für die KI …) – je Sprache ein eigener Ordner. Unabhängig von der Sprache der Oberfläche. Gilt für alle Ordner; vorhandene Tags in den Fotos bleiben, wie sie sind. Hauptkategorien, eigene Synonyme, unerwünschte und geschützte Tags sowie eigene Regeln haben je Sprache einen eigenen Inhalt."
+    },
+    "ORDNERNAME_AN_KI": {
+      "text": "Ordnernamen als Hinweis auf Anlass und Ort an die KI geben",
+      "hinweis": "Die Ordner vom Bilderordner bis zum Foto gehen bereinigt mit, z. B. 'Kinder_Firmung_20190518' als 'Kinder Firmung 2019' - so erkennt die KI etwa eine Firmung, Hochzeit oder ein Urlaubsziel. Allgemeine Namen wie 'Bilder' oder 'DCIM' entfallen. Personennamen daraus sollen weder Tag noch Beschreibung werden."
+    },
+    "TAGESZEIT_PRUEFEN": {
+      "text": "Sonnenauf-/-untergang mit der Uhrzeit abgleichen",
+      "hinweis": "Vormittags wird ein KI-Tag 'Sonnenuntergang' zu 'Sonnenaufgang', nachmittags umgekehrt; zwischen 10 und 15 Uhr fallen beide weg. Gilt überall auf der Welt."
+    },
+    "KI_MIN_TAGS": {
+      "text": "Mindestzahl brauchbarer Tags",
+      "hinweis": "Weniger = Bild bleibt unverändert ('Übersprungen'), gar keine = 'Fehler KI'. 0 = Prüfung aus. Solche Fotos stehen im Fenster „Problemfotos“ und lassen sich dort einzeln neu taggen."
+    },
+    "KI_MAX_TAGS": {
+      "text": "Höchstzahl Tags",
+      "hinweis": "Mehr werden abgeschnitten (die ersten zählen). 0 = keine Grenze."
+    },
+    "MAX_ANTWORT_TOKENS": {
+      "text": "Höchstlänge der KI-Antwort (Tokens)",
+      "hinweis": "Inklusive Denktext. Bei 'Antwort abgeschnitten' erhöhen. 0 = ohne Grenze."
+    },
+    "KI_TIMEOUT": {
+      "text": "Wartezeit pro Bild (Sekunden)",
+      "hinweis": "Danach gilt das Bild als 'Fehler KI'."
+    },
+    "KI_TEMPERATUR": {
+      "text": "Temperatur",
+      "hinweis": "0 = bei gleichem Foto (fast) immer dieselbe Antwort (empfohlen). Höher = abwechslungsreicher, aber jeder Lauf liefert andere Tags. Denkmodelle laufen mit 0.6 oft stabiler."
+    },
+    "KI_MAX_FEHLER_FOLGE": {
+      "text": "Abbruch nach KI-Fehlern in Folge",
+      "hinweis": "0 = nie abbrechen."
+    },
+    "PROMPT_REGELN": {
+      "text": "Eigene Regeln für die KI (eine pro Zeile)",
+      "hinweis": "Zusätzlich zur Bibliothek '{bib_ki_regeln}' (Knopf 'Bibliotheken öffnen' darunter): eigene Regeln werden danach nummeriert an die Anfrage gehängt, z. B. 'Tagge nur, was eindeutig zu sehen ist.'"
+    },
+    "EXIFTOOL_ORDNER": {
+      "text": "ExifTool-Ordner (optional)",
+      "hinweis": "Nur nötig, wenn ExifTool weder im PATH noch neben dieser Anwendung (auch im Unterordner 'exiftool') liegt. Der Ordner muss exiftool.exe und exiftool_files enthalten."
+    },
+    "ANLASS_AUS_ORDNER": {
+      "text": "Anlass aus dem Ordnernamen für jedes Foto als Tag (z. B. Firmung, Hochzeit)",
+      "hinweis": "Steht im Ordnernamen ein Anlass wie Firmung, Taufe, Hochzeit oder Geburtstag, bekommt JEDES Foto des Ordners diesen Tag; allgemeine Ersatzwörter der KI (Ausflug, Fest, Feier) fallen dann weg. Nur mit Ordnernamen als Hinweis."
+    },
+    "VERWANDTSCHAFT_ERLAUBEN": {
+      "text": "Verwandtschaft (Mutter, Bruder, Oma …) als Tag erlauben",
+      "hinweis": "Aus = solche Wörter werden nie zum Tag: Die KI kann Verwandtschaft nicht sehen, sie rät nur („Mutter und Bruder“ neben einem Jugendlichen). Die echten Namen liefert die Gesichtserkennung."
+    },
+    "RECHTSCHREIBPRUEFUNG": {
+      "text": "Rechtschreibung neuer Tags prüfen (Windows-Wörterbuch)",
+      "hinweis": "Korrigiert nur Eindeutiges, z. B. „Getränkbecher“ zu „Getränkebecher“, wenn die KI das Wort in der Beschreibung richtig geschrieben hat. Unbekannte Wörter stehen als Hinweis in der CSV und am Ende des Laufs; richtige Wörter (Marken, Namen) in der Bibliothek „{bib_bekannt}“ eintragen. Nutzt die in Windows eingebaute Prüfung (Wörterbuch der Sprache der Tags) - nichts wird heruntergeladen."
+    },
+    "UNBEKANNTE_TAGS_WEGLASSEN": {
+      "text": "Wörter, die das Wörterbuch nicht kennt, weglassen",
+      "hinweis": "Entfernt erfundene Wörter wie „Firibekleidung“. Achtung: auch Marken und Eigennamen, die das Wörterbuch nicht kennt (z. B. „Huracan“), fallen dann weg. Standard aus."
+    },
+    "UNERWUENSCHTE_AUS_VORHANDENEN": {
+      "text": "Unerwünschte Wörter auch aus vorhandenen Tags entfernen",
+      "hinweis": "Sonst gelten die unerwünschten Wörter nur für neue KI-Tags. An = auch vorhandene Tags wie „Mutter“ oder „Anlass“ verschwinden (nie Personennamen). Mit Sicherung wie jede Änderung."
+    },
+    "SYNONYME_AUF_VORHANDENE": {
+      "text": "Eigene Synonyme auch auf vorhandene Tags anwenden",
+      "hinweis": "Sonst gelten Synonyme nur für neue KI-Tags. An = Ihre eigenen Synonyme (Feld „Eigene Synonyme“ und „{bib_eigene}“) ändern auch Tags, die schon im Foto stehen – z. B. „waller = Waller“ macht aus einem alten „waller“ ein „Waller“ (auch in der digiKam-Hierarchie). Nie Personennamen, nicht die eingebaute Bibliothek. Mit Sicherung wie jede Änderung."
+    },
+    "MARKER_OHNE_PROTOKOLL_ALS_KI": {
+      "text": "Kopierte Ordner: frühere Fotiqueta-Inhalte als KI-Inhalte behandeln",
+      "hinweis": "Gilt nur für Ordner ganz ohne Vorgeschichte (kein KI-Protokoll, keine alten Berichte), z. B. eine Kopie: Trägt ein Foto Fotiqueta-Marker, werden seine Tags (und mit „Beschreibungen ersetzen“ die Beschreibung) wie frühere KI-Tags ersetzt. Eigene Tags, die nach dem früheren Lauf dazukamen, würden mit ersetzt."
+    },
+    "GESICHTER_IM_LAUF": {
+      "text": "Beim Taggen die Gesichter gleich mitsuchen",
+      "hinweis": "Nach dem Taggen sucht Fotiqueta in den bearbeiteten Fotos die Gesichter (etwa 0,3 s je Foto, ohne Grafikkarte). Danach im Fenster „Gesichter“ Namen bestätigen. Geschrieben wird erst dort. Im normalen Durchlauf; im Vergleichsmodus nur mit „auch im Vergleichsmodus“, bei „Nur analysieren“ nie (dann „Gesichter im Bilderordner suchen“)."
+    },
+    "GESICHTER_IM_VERGLEICH": {
+      "text": "auch im Vergleichsmodus",
+      "hinweis": "Sucht die Gesichter auch nach einem Vergleichslauf – erst nach dem letzten Foto, damit die Zeit je Foto für den Modellvergleich unverfälscht bleibt. In die Fotos wird dabei nichts geschrieben; die gefundenen Gesichter stehen danach im Fenster „Gesichter“ bereit (Daten nur in %APPDATA%). Wirkt nur, wenn „Beim Taggen die Gesichter gleich mitsuchen“ an ist."
+    },
+    "FOTO_BIBLIOTHEK": {
+      "text": "Foto-Bibliothek (zum Lernen der Namen)",
+      "hinweis": "Oberster Fotoordner mit benannten Gesichtern – z. B. in digiKam oder schon mit Fotiqueta benannt (meist Ihr ganzer Bilder-Ordner). Daraus lernt die Erkennung einmalig, wie Ihre Personen aussehen; danach nur noch neue oder geänderte Fotos."
+    },
+    "GESICHT_MIN_PX": {
+      "text": "Mindestbreite eines Gesichts (Pixel)",
+      "hinweis": "Kleinere Gesichter (meist zufällig im Hintergrund) werden nicht vorgelegt. Gilt für Fotos ab 1.600 px; kleinere Bilder anteilig, mindestens 40. Standard 80."
+    },
+    "GESICHT_MIN_SCHAERFE": {
+      "text": "Mindestschärfe eines Gesichts",
+      "hinweis": "Unschärfere Gesichter werden nicht vorgelegt. Gemessen an der Gesichtsmitte – andere Skala als die Schärfe des ganzen Fotos. Standard 100."
+    },
+    "GESICHT_VORSCHLAEGE": {
+      "text": "Vorschläge",
+      "hinweis": "Vorsichtig: weniger Vorschläge, fast nie falsch. Großzügig: mehr Vorschläge, mehr davon zum Prüfen. Ausgewogen (Mitte) = erprobte Voreinstellung."
+    },
+    "GESICHT_GRUPPIERUNG": {
+      "text": "Unbekannte gruppieren",
+      "hinweis": "Streng: kleine Gruppen, fast immer nur eine Person. Locker: größere Gruppen, eher gemischt. Ausgewogen (Mitte) = erprobte Voreinstellung."
+    },
+    "PERSONEN_ELTERNTAG": {
+      "text": "Zweig für Personennamen",
+      "hinweis": "Wie in digiKam üblich: „Personen/Name“. Nur ändern, wenn Ihr Personen-Zweig anders heißt (z. B. People)."
+    },
+    "TIERE_IM_LAUF": {
+      "text": "Beim Taggen die Tiere gleich mitsuchen",
+      "hinweis": "Nach dem Taggen sucht Fotiqueta in den bearbeiteten Fotos Hunde und Katzen (etwa 0,12 s je Foto, ohne Grafikkarte). Benannt und geschrieben wird erst unter „Haustiere“ › „Tiere zuordnen“. Nur im normalen Durchlauf; im Vergleichsmodus nur mit „auch im Vergleichsmodus“, bei „Nur analysieren“ nie."
+    },
+    "TIERE_IM_VERGLEICH": {
+      "text": "auch im Vergleichsmodus",
+      "hinweis": "Sucht die Tiere auch nach einem Vergleichslauf – erst nach dem letzten Foto, damit die Zeit je Foto für den Modellvergleich unverfälscht bleibt. In die Fotos wird dabei nichts geschrieben; die gefundenen Tiere stehen danach unter „Haustiere“ bereit. Wirkt nur, wenn „Beim Taggen die Tiere gleich mitsuchen“ an ist."
+    },
+    "TIER_MIN_PX": {
+      "text": "Mindestgröße eines Tiers (Pixel)",
+      "hinweis": "Kleinere Tiere (weit weg, im Hintergrund) werden nicht vorgelegt. Gemessen an der kürzeren Seite des Tiers, bezogen auf ein Foto mit 1.600 px langer Seite. Standard 64."
+    },
+    "TIER_MIN_SCHAERFE": {
+      "text": "Mindestschärfe eines Tiers",
+      "hinweis": "Verwischte Tiere werden nicht vorgelegt. Gemessen am Tier selbst – eigene Skala, nicht vergleichbar mit der Schärfe der Gesichter. Dunkle Tiere haben von Natur aus niedrigere Werte. Standard 40 (an echten Fotos abgestimmt: kein scharfer Hund lag darunter). 0 = aus."
+    },
+    "TIER_VORSCHLAEGE": {
+      "text": "Vorschläge",
+      "hinweis": "Vorsichtig: weniger Vorschläge, fast nie falsch. Großzügig: mehr Vorschläge, mehr davon zum Prüfen. Ausgewogen (Mitte) = im Blindtest erprobte Voreinstellung."
+    },
+    "TIER_GRUPPIERUNG": {
+      "text": "Unbekannte gruppieren",
+      "hinweis": "Streng: kleine Gruppen, fast immer nur ein Tier. Locker: größere Gruppen, eher gemischt. Ausgewogen (Mitte) = Voreinstellung."
+    },
+    "TIERE_ELTERNTAG": {
+      "text": "Zweig für Tiernamen",
+      "hinweis": "„Haustiere/Name“ – bewusst nicht „Tiere“: dort stehen in digiKam oft Tierarten („Tiere/Hund“), die sonst als Namen gelten würden. Alles unter diesem Zweig gilt als Tiername – deshalb dort keine Tierarten ablegen (nicht „Haustiere/Hund“). Auch verschachtelt möglich („Tiere/Haustiere“). Nur ändern, wenn Ihr Zweig für Tiernamen anders heißt."
+    },
+    "SPRACHE": {
+      "text": "Sprache",
+      "hinweis": "Sprache der Oberfläche, Meldungen und Ausgabe. Gilt nach einem Neustart von Fotiqueta. Die Sprache der Tags ist eine eigene Einstellung (unter „Fotos taggen“ rechts in der Reiterzeile) – außer das Häkchen „Sprache der Tags folgt der Programmsprache“ ist gesetzt."
+    },
+    "TAG_SPRACHE_FOLGT": {
+      "text": "Sprache der Tags folgt der Programmsprache",
+      "hinweis": "Ist das Häkchen gesetzt, schreibt Fotiqueta Tags und Beschreibungen immer in der Sprache der Oberfläche. Wechselt die Programmsprache, wechselt beim nächsten Start auch die Sprache der Tags. Ohne Häkchen wählen Sie die Sprache der Tags unter „Fotos taggen“ (rechts in der Reiterzeile) selbst. Vorhandene Tags in den Fotos bleiben, wie sie sind."
+    }
+  },
+  "fehler": {
+    "keine_ganze_zahl": "{name}: '{text}' ist keine ganze Zahl",
+    "mindestens": "{name}: mindestens {wert}",
+    "hoechstens": "{name}: höchstens {wert}",
+    "bildseite": "{name}: 0 (nicht verkleinern) oder mindestens 256",
+    "keine_zahl": "{name}: '{text}' ist keine Zahl",
+    "null_bis_zwei": "{name}: erlaubt sind 0 bis 2",
+    "synonym_zeile": "{name}: Zeile {nr} '{zeile}' - Format 'alt = neu'",
+    "bilderordner": "Bilderordner nicht gefunden: {ordner}",
+    "leer": "(leer)",
+    "adresse": "Adresse des KI-Servers muss mit http:// beginnen",
+    "tag_anzahl": "Gewünschte Tag-Anzahl darf nicht leer sein",
+    "tierzweig": "Zweig für Tiernamen darf nicht leer sein (Standard: Haustiere)",
+    "exiftool": "ExifTool-Ordner nicht gefunden: {ordner}"
+  },
+  "laden": {
+    "aufbewahrt": "Die Datei wurde aufbewahrt als:\n{pfad}",
+    "liegt": "Die Datei liegt unter:\n{pfad}",
+    "nicht_lesbar": "Die gespeicherten Einstellungen konnten nicht gelesen werden ({fehler}). Es gelten die Standardwerte.\n\n{wo}\n\nÜber „Einstellungen ▾ → Automatische Sicherungen öffnen“ lässt sich ein früherer Stand mit „Einstellungen laden …“ zurückholen.",
+    "umstellung": "Einstellungen geladen, aber die Umstellung von einer älteren Version war nicht ganz möglich ({fehler}). Bitte die Einstellungen kurz prüfen.",
+    "datei_nicht_lesbar": "Die Datei kann nicht gelesen werden ({fehler}).",
+    "keine_einstellungen": "Die Datei enthält keine Fotiqueta-Einstellungen."
+  },
+  "umzug": {
+    "kein_export": "Die Datei ist kein Fotiqueta-Export (es fehlen die Einstellungen bzw. die Kennung).",
+    "nicht_lesbar": "Die Datei kann nicht gelesen werden ({fehler}).",
+    "zu_viele": "Die Datei enthält zu viele Einträge ({anzahl}, höchstens {grenze}). Es wurde nichts geändert.",
+    "zu_gross": "Die Datei ist zu groß ({gesamt} MB entpackt, höchstens {grenze} MB). Es wurde nichts geändert.",
+    "beschaedigt": "Die Datei ist beschädigt oder nicht lesbar ({fehler}). Es wurde nichts geändert.",
+    "einstellungen_nicht_lesbar": "Die Einstellungen in der Datei sind nicht lesbar ({fehler}). Es wurde nichts geändert.",
+    "gesichter_in_benutzung": "Gesichter-Daten gerade in Benutzung. Es wurde nichts eingespielt. Der vorherige Stand liegt zusätzlich in: {vorher}",
+    "tiere_in_benutzung": "Tier-Daten gerade in Benutzung. Es wurde nichts eingespielt. Der vorherige Stand liegt zusätzlich in: {vorher}",
+    "fehlgeschlagen": "Einspielen fehlgeschlagen ({fehler}). Alles ist wieder wie vorher (Einstellungen, Bibliotheken, Gesichter- und Tier-Daten). Eine Sicherung des vorherigen Stands liegt zusätzlich in: {vorher}"
+  },
+  "vorgaben": {
+    "kopf": "NEUE VORGABEN",
+    "uebernommen": "Diese Version bringt bessere Vorgaben mit. Übernommen, weil Sie diese Einstellungen nie selbst geändert hatten:",
+    "frage": "Für diese Einstellungen gibt es neue Vorgaben. Sie hatten sie selbst geändert – sollen die neuen Vorgaben gelten?",
+    "zeile": "• {feld}:  „{alt}“  →  „{neu}“",
+    "sicherung": "Ihre bisherigen Einstellungen sind gesichert (Einstellungen ▾ → Einstellungen laden …).",
+    "ja": "Neue Vorgaben übernehmen",
+    "nein": "Meine Werte behalten",
+    "ok": "OK"
+  }
+}

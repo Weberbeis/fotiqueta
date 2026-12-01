@@ -1,0 +1,203 @@
+{
+  "warum": {
+    "original_fehlt": "The original “{original}” is not (or no longer) in this folder – the copy is the only version.",
+    "serie": "{anzahl} photos were taken in the same second ({wann}). Named by date they would get the same name – which came first is uncertain. That is why they were not renamed automatically.",
+    "ohne_datum": "The photo has no capture date (often: image from a messenger, scan or screenshot). The name stays – rename it by hand if you like.",
+    "live": "A short video belongs to this photo (Live Photo). Photo and video are deliberately left unchanged so they stay together – usually nothing to do: tick it off.",
+    "kopie": "This is a copy of a camera photo. It follows its original – as long as the original is not renamed, the copy stays as well.",
+    "konflikt_daneben": "A conflict copy lies next to this photo. It will only be renamed once the copy is resolved – otherwise nobody would know where the copy belongs.",
+    "anderes": "Stays unchanged until the reason given is resolved."
+  },
+  "gruppen": {
+    "konflikt": [
+      "Conflict copies – compare with the original",
+      "Conflict copies"
+    ],
+    "serie": [
+      "Burst photos – several photos in the same second",
+      "Burst photos"
+    ],
+    "ohne_datum": [
+      "No capture date",
+      "No date"
+    ],
+    "live": [
+      "Live Photos",
+      "Live Photos"
+    ],
+    "anderes": [
+      "Other (copy, conflict copy next to it …)",
+      "Other"
+    ]
+  },
+  "pruefliste": {
+    "bild": "Image content (all pixels)",
+    "masse": "Image size",
+    "bytes": "File size",
+    "datum": "Capture date",
+    "tags": "Tags",
+    "beschreibung": "Description",
+    "ort": "Location",
+    "personen": "People",
+    "bewertung": "Rating"
+  },
+  "befund": {
+    "identisch": [
+      "✓ Copy and original are identical (byte for byte)",
+      "Recommendation: “Delete copy” – nothing is missing in the original."
+    ],
+    "technisch": [
+      "✓ Same content – image, tags and all details match",
+      "Recommendation: “Delete copy” – nothing is missing in the original."
+    ],
+    "metadaten": [
+      "Same image, but different tags or details",
+      "Recommendation: keep the version with the right tags (see below), delete the other."
+    ],
+    "groesse": [
+      "Different image – other image size",
+      "Recommendation: view both large (double-click). If one is scaled down, usually keep the larger one."
+    ],
+    "bild": [
+      "Different image – other pixels",
+      "Recommendation: view both large (double-click) – maybe edited. If in doubt, “Keep both”."
+    ],
+    "original_fehlt": [
+      "Original missing",
+      "Recommendation: “Keep copy” – it gets the original's name."
+    ],
+    "doppelt": [
+      "✗ Duplicate – both photos have the same content",
+      "Recommendation: select one and “Move to recycle bin”."
+    ],
+    "serie": [
+      "Burst photo – different shots",
+      "Recommendation: “Rename by date anyway” – all stay, told apart by “_1”, “_2” …"
+    ]
+  },
+  "technisch": "Only {anzahl} internal identifiers differ (e.g. {beispiele}). Sync programs and apps reset them on every save – irrelevant for image, tags and photo management.",
+  "technisch_auch": "Also {anzahl} internal identifiers differ (irrelevant).",
+  "neuer": {
+    "a": "Last changed: the copy.",
+    "b": "Last changed: the original."
+  },
+  "warum_titel": "Why is this listed?",
+  "fenster": {
+    "titel": "Follow-up – {ordner}",
+    "kopf": "Follow-up",
+    "wieder": "Show ticked-off again",
+    "liste": "Files to follow up",
+    "vorschau": "Preview & findings",
+    "schliessen": "Close",
+    "neu_einlesen": "Reload",
+    "tasten": "Double-click a picture to open it · Space: tick off · Del: to the recycle bin · Ctrl/Shift: select several · Renamings: “Undo last renaming”",
+    "quelle": "From the last plan of “Clean up folder” ({zeit}) · files already dealt with are left out",
+    "keine_listen": "No lists yet – first create a plan under “Clean up folder”.",
+    "bilderordner": "(picture folder)",
+    "info": {
+      "eins": "1 file to follow up",
+      "mehr": "{anzahl} files to follow up"
+    },
+    "abgehakt": ", {anzahl} ticked off",
+    "alle": "All ({anzahl})",
+    "geprueft": "   ✓ checked",
+    "keine_vorschau": "no preview possible",
+    "datei_info": "{name}\n{bytes} bytes · modified {zeit}",
+    "foto": "Photo",
+    "umbenennen": {
+      "text": "Rename …",
+      "hinweis": "Enter a new name (suggestion: cleaned-up name). Undo with “Undo last renaming”."
+    },
+    "papierkorb": "To the recycle bin",
+    "papierkorb_dateien": "Selected files to the Windows recycle bin (can be restored there).",
+    "papierkorb_fotos": "Selected photos to the Windows recycle bin (can be restored there).",
+    "markiert": "\n\n{anzahl} files selected – tick off, Explorer and recycle bin apply to all of them.",
+    "dateien": {
+      "eins": "1 file",
+      "mehr": "{anzahl} files"
+    },
+    "weitere": "  … and {anzahl} more\n",
+    "anklicken": " Click a file on the left to view and edit it. \n",
+    "explorer_ordner": {
+      "text": "Open folder in Explorer",
+      "hinweis": "Opens this folder in Windows Explorer."
+    },
+    "nur_kopie": "only in the copy",
+    "nur_original": "only in the original",
+    "beide_fehlen": "–  not present in either\n",
+    "gleich": "✓ same",
+    "verschieden": "✗ different",
+    "bytes": "   ({a} / {b} bytes)",
+    "kopie": "Copy",
+    "original": "Original",
+    "leer": "(empty)",
+    "konfliktkopie": "Conflict copy",
+    "zusatz": "Suffix: {zusatz}",
+    "original_fehlt": "Original missing",
+    "kopie_behalten": {
+      "text": "Keep copy",
+      "hinweis": "The copy gets the name of the original."
+    },
+    "kein_vergleich": "Comparison not possible – please open and look at both files.\n",
+    "kopie_loeschen": {
+      "text": "Delete copy",
+      "hinweis": "The conflict copy goes to the recycle bin – the original stays."
+    },
+    "statt_original": {
+      "text": "Keep copy instead of original",
+      "hinweis": "The original goes to the recycle bin, the copy gets its name."
+    },
+    "beide": {
+      "text": "Keep both",
+      "hinweis": "The copy gets its own name ({name})."
+    },
+    "dieses_foto": "This photo",
+    "gleiche_sekunde": "Same second",
+    "weitere_partner": " (+{anzahl} more)",
+    "neue_namen": "\nNew names with “Rename by date anyway”:\n",
+    "bruchteil": "   (fraction {wert})",
+    "reihenfolge": "Order by fraction of a second, otherwise by file name.\n",
+    "serie_umbenennen": {
+      "text": "Rename by date anyway",
+      "hinweis": "All photos of this second get the date name with “_1”, “_2” … (list above). Undo with “Undo last renaming”."
+    },
+    "oeffnen": {
+      "text": "Open",
+      "hinweis": "Open in the default picture program."
+    },
+    "im_explorer": {
+      "text": "Show in Explorer",
+      "hinweis": "Open the folder and select the file."
+    },
+    "abhaken": {
+      "text": "Tick off as checked",
+      "hinweis": "Do not show any more (Space). Pressing again takes it back."
+    },
+    "speichern_fehler": "Could not be saved:\n{fehler}",
+    "vorgang_laeuft": "An operation is in progress. Please wait until it has finished.",
+    "nicht_alles": "Not everything worked:",
+    "frage_kopien": {
+      "eins": "Move 1 conflict copy to the recycle bin?\n\n{namen}\n\nThe original stays. It can be restored from the recycle bin.",
+      "mehr": "Move {anzahl} conflict copies to the recycle bin?\n\n{namen}\n\nThe originals stay. They can be restored from the recycle bin."
+    },
+    "kopie_schritte": "1. The original “{original}” goes to the recycle bin.\n2. “{kopie}” gets the name “{original}”.",
+    "kopie_umbenennen": "“{kopie}” gets the name “{original}”.",
+    "kopie_frage": "Keep copy?\n\n{text}\n\nThe original can be restored from the recycle bin, the renaming taken back with “Undo last renaming”.",
+    "beide_frage": "Keep both?\n\n“{kopie}”\ngets the name\n“{neu}”.\n\nThe original stays unchanged. Undo with “Undo last renaming”.",
+    "serie_frage": "Rename by date of capture?\n\n{zeilen}\n\nUndo with “Undo last renaming”.",
+    "neuer_name": "New name for “{datei}” (without “{endung}”):",
+    "papierkorb_frage": {
+      "eins": "Move 1 file to the recycle bin?\n\n{namen}\n\nIt can be restored from the recycle bin.",
+      "mehr": "Move {anzahl} files to the recycle bin?\n\n{namen}\n\nThey can be restored from the recycle bin."
+    }
+  },
+  "fehler": {
+    "name_leer": "The name is empty.",
+    "name_zeichen": "The name must not contain any of these characters:  < > : \" / \\ | ? *",
+    "name_ende": "The name must not end with a space or a dot.",
+    "datei_fehlt": "File missing",
+    "gibt_es_schon": "“{name}” already exists",
+    "ki_protokoll": "AI log not updated: {fehler}",
+    "problemfotos": "Problem photos not updated: {fehler}"
+  }
+}

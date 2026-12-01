@@ -1,0 +1,26 @@
+{
+  "_info": "Ortsauflösung (ft_ort): Zusatz je Foto und Zeile am Laufende. Die Werte der CSV-Spalte „Ortsdaten_Status“ bleiben deutsch (Regel 8).",
+  "versuch": "   [Hinweis] Ortsauflösung Versuch {nr}/3 fehlgeschlagen: {fehler}",
+  "abgeschaltet": "[Warnung] Nominatim antwortet bei {anzahl} Bildern in Folge nicht - Ortsauflösung wird für den Rest dieses Laufs abgeschaltet. Vorhandene Ortstags bleiben erhalten.",
+  "zusatz": {
+    "ort": " | Ort: {ort}",
+    "ordner": " (Ordner-Angaben)",
+    "ohne_gps": " | Foto ohne GPS",
+    "aus": " | Ortsauflösung aus",
+    "keine_antwort": " | Ort: keine Antwort von OpenStreetMap",
+    "kein_ort": " | Ort: OpenStreetMap kennt hier keinen Ort",
+    "nach_fehlern": " | Ortsauflösung nach Fehlern abgeschaltet"
+  },
+  "zusammenfassung": {
+    "gps": "Ortsdaten: {mit_gps} von {bearbeitet} bearbeiteten Fotos mit GPS-Koordinaten",
+    "ordner": {
+      "eins": "; 1 Foto mit Ort aus den Ordner-Angaben",
+      "mehr": "; {anzahl} Fotos mit Ort aus den Ordner-Angaben"
+    },
+    "auch_aus": " Die Ortsauflösung ist außerdem abgeschaltet (Fotos taggen › Durchlauf).",
+    "ohne_gps": " – ohne GPS in den Fotos kann kein Ort ermittelt werden (z. B. Kamera ohne GPS, Bilder aus Messengern).",
+    "aus": " – die Ortsauflösung ist abgeschaltet (Fotos taggen › Durchlauf).",
+    "ermittelt": ", davon {anzahl} mit ermitteltem Ort",
+    "nach_fehlern": " – die Ortsauflösung wurde nach Fehlern in Folge abgeschaltet (Internetverbindung prüfen)"
+  }
+}

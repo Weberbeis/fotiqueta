@@ -1,0 +1,38 @@
+[
+  {
+    "programm": "Programa de sincronización",
+    "art": "Conflicto de nombre",
+    "muster": "\\s*\\(#\\s*Name clash\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+    "warum": "Al sincronizar{am} llegó una foto con el mismo nombre, aunque ya había una. El programa de sincronización no sobrescribió nada, sino que colocó la segunda versión al lado con el añadido «{zusatz}»."
+  },
+  {
+    "programm": "Programa de sincronización",
+    "art": "Conflicto de edición",
+    "muster": "\\s*\\(#\\s*Edit conflict\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+    "warum": "La foto se modificó{am} en dos lugares a la vez. El programa de sincronización no pudo decidir qué versión vale y colocó la segunda al lado con el añadido «{zusatz}»."
+  },
+  {
+    "programm": "Nextcloud",
+    "art": "Copia en conflicto",
+    "muster": "\\s*\\(conflicted copy\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2})(?:\\s+\\d{6})?\\)",
+    "warum": "Nextcloud encontró{am} dos versiones distintas de esta foto (en el servidor y en un dispositivo). En lugar de sobrescribir una, la segunda está al lado con el añadido «{zusatz}»."
+  },
+  {
+    "programm": "Dropbox",
+    "art": "Copia en conflicto",
+    "muster": "\\s*\\([^()]*(?:conflicted copy|Konfliktkopie)(?:[^()]*?(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^()]*\\)",
+    "warum": "Dropbox encontró{am} una segunda versión: probablemente la foto se modificó en dos dispositivos antes de sincronizarse. La segunda versión está al lado con el añadido «{zusatz}»."
+  },
+  {
+    "programm": "Syncthing",
+    "art": "Conflicto de sincronización",
+    "muster": "\\.sync-conflict-(?P<datum>\\d{8})-\\d{6}(?:-[A-Z0-9]{7})?",
+    "warum": "Syncthing detectó{am} que la foto se modificó de forma distinta en dos dispositivos. La versión más antigua está al lado con el añadido «{zusatz}»."
+  },
+  {
+    "programm": "Programa de sincronización",
+    "art": "Copia en conflicto",
+    "muster": "\\s*\\(#[^#]*#\\)",
+    "warum": "El programa de sincronización colocó{am} una segunda versión de esta foto al lado con el añadido «{zusatz}», en lugar de sobrescribir la existente."
+  }
+]

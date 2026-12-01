@@ -1,0 +1,20 @@
+{
+  "_info": "Funciones del sistema (gui_system): comprobación de ExifTool, documentos, apagado, actualizaciones",
+  "exiftool": {
+    "nicht_gefunden": "no encontrado",
+    "startet_nicht": "no arranca ({grund})",
+    "ordner_fehlt": "¿falta la carpeta exiftool_files?"
+  },
+  "dokumente": {
+    "anleitung": "Manual",
+    "release_notes": "Notas de la versión"
+  },
+  "herunterfahren": "Fotiqueta: pasada terminada - el ordenador se apagará.",
+  "rueckgabewert": "Código de retorno {wert}",
+  "update": {
+    "neuer": "Hay una versión más reciente: V{neu}\nInstalada: V{installiert}\n\n¿Abrir la página de la versión en GitHub?",
+    "aktuell": "La versión instalada V{installiert} está actualizada.",
+    "unbekannt": "desconocida",
+    "nicht_vergleichbar": "No se pudo comparar la versión de GitHub ({online})."
+  }
+}

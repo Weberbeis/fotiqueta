@@ -1,0 +1,210 @@
+{
+  "_info": "Página «Copias de seguridad» (gui_seite_sicherungen). «arten» y «status» traducen valores guardados o calculados solo para mostrarlos.",
+  "gruppe_einstellungen": "Ajustes de copia de seguridad",
+  "gruppe_verwalten": "Gestionar pasadas guardadas y fotos sueltas",
+  "immer": "🛡  Los originales siempre se guardan (por pasada, con el registro de IA)",
+  "immer_hinweis": "Antes de cada cambio Fotiqueta guarda el estado anterior de las fotos – con carpeta de copias, cada pasada en su propia carpeta (se puede deshacer la pasada entera); sin ella como «*_original» junto a la foto (solo fotos sueltas). No se puede desactivar.",
+  "sicherungsordner": "Carpeta de copias:",
+  "erklaerung": "Antes de cada escritura Fotiqueta guarda el estado anterior de las fotos – cada pasada en su propia carpeta (ajustes arriba). Vista «Pasadas»: deshacer exactamente una pasada entera (fotos y registro de IA). Vista «Fotos sueltas»: restablecer fotos sueltas. Las copias que ya no se necesitan se pueden borrar (a la papelera). Un clic selecciona una entrada o quita la selección.",
+  "ansicht": "Vista:",
+  "ansichten": {
+    "laeufe": "Pasadas",
+    "fotos": "Fotos sueltas"
+  },
+  "nur_ordner": "Solo fotos de la carpeta de imágenes elegida",
+  "nur_ordner_hinweis": "Desactivado: mostrar todas las copias de la carpeta de copias - también de otras carpetas y unidades.",
+  "anzeigen": "Mostrar:",
+  "anzeige": {
+    "alle": "Todas",
+    "mit_foto": "Solo con foto",
+    "ohne_foto": "Solo sin foto (huérfanas)"
+  },
+  "anzeige_hinweis": "«Solo sin foto» muestra copias huérfanas - la foto se borró, movió o renombró. Con «Seleccionar todo» y «Borrar seleccionadas» se pueden quitar.",
+  "spalten": {
+    "foto": "Foto",
+    "gesichert_in": "Guardada en",
+    "groesse": "Tamaño",
+    "status": "Estado",
+    "lauf_vom": "Pasada del",
+    "art": "Tipo",
+    "bilderordner": "Carpeta de imágenes",
+    "fotos": "Fotos"
+  },
+  "muster_lauf": "Pasada del {zeit}",
+  "muster_zurueck": "deshecha el {zeit}",
+  "knoepfe": {
+    "wiederherstellen": {
+      "text": "Restaurar seleccionadas",
+      "hinweis": "Copia la copia de seguridad sobre la foto. La copia se conserva."
+    },
+    "loeschen": {
+      "text": "Borrar seleccionadas",
+      "hinweis": "Mueve las copias seleccionadas a la papelera."
+    },
+    "markieren_fotos": {
+      "hinweis": "Seleccionar todas las copias mostradas (Ctrl+A) - pulsar otra vez quita la selección."
+    },
+    "aktualisieren_fotos": {
+      "text": "Actualizar lista",
+      "hinweis": "Volver a leer las copias."
+    },
+    "ordner": {
+      "text": "Abrir carpeta de copias",
+      "hinweis": "Abre la carpeta de copias en el Explorador."
+    },
+    "rueckgaengig": {
+      "text": "Deshacer pasadas seleccionadas",
+      "hinweis": "Devuelve las fotos de las pasadas seleccionadas al estado ANTERIOR a la pasada - con el registro de IA."
+    },
+    "laeufe_loeschen": {
+      "text": "Borrar pasadas seleccionadas",
+      "hinweis": "Mueve las copias de las pasadas seleccionadas a la papelera."
+    },
+    "markieren_laeufe": {
+      "hinweis": "Seleccionar todas las pasadas (Ctrl+A) - pulsar otra vez quita la selección."
+    },
+    "aktualisieren_laeufe": {
+      "text": "Actualizar lista",
+      "hinweis": "Volver a leer las pasadas."
+    }
+  },
+  "arten": {
+    "taggen": "Etiquetar fotos",
+    "neu_taggen": "Volver a etiquetar fotos problemáticas",
+    "gesichter": "Asignar caras",
+    "tageditor": "Editor de etiquetas",
+    "tiere": "Asignar animales"
+  },
+  "status": {
+    "da": "Original presente",
+    "fehlt": "Falta la foto (borrada/movida)",
+    "unbekannt": "Original desconocido (antes de v10)",
+    "zurueck": "deshecha el {zeit}",
+    "moeglich": "se puede deshacer",
+    "fehlen": {
+      "eins": " | falta 1 foto",
+      "mehr": " | faltan {anzahl} fotos"
+    }
+  },
+  "gesichert": {
+    "alt": "Copia única (antigua)",
+    "neben": "*_original junto a la imagen",
+    "lauf": "Pasada del {zeit}"
+  },
+  "info": {
+    "kein_ordner": "No hay carpeta de copias - las pasadas solo se guardan por separado con carpeta de copias.",
+    "fehlt": "La carpeta de copias aún no existe: {ordner}",
+    "laeufe": "{laeufe}, {groesse} - en la carpeta de copias {ordner}",
+    "alte": {
+      "eins": "   |   además 1 copia única de versiones anteriores (vista «Fotos sueltas»)",
+      "mehr": "   |   además {anzahl} copias únicas de versiones anteriores (vista «Fotos sueltas»)"
+    },
+    "fotos": {
+      "eins": "1 copia mostrada, {groesse} - {wo}",
+      "mehr": "{anzahl} copias mostradas, {groesse} - {wo}"
+    },
+    "wo_ordner": "en la carpeta de copias {ordner}",
+    "wo_neben": "como «*_original» junto a las imágenes (sin carpeta de copias)",
+    "ohne_foto": "   |   de ellas sin foto: {anzahl}"
+  },
+  "laeufe": {
+    "eins": "{anzahl} pasada",
+    "mehr": "{anzahl} pasadas"
+  },
+  "laeufen": {
+    "eins": "{anzahl} pasada",
+    "mehr": "{anzahl} pasadas"
+  },
+  "vorgang_laeuft": "Hay una tarea en curso. Espere a que termine, por favor.",
+  "laeufe_markieren": "Seleccione primero una o varias pasadas que aún no se hayan deshecho.",
+  "neuere_zuerst": "Pasadas más recientes volvieron a cambiar las mismas fotos. Deshaga primero esas (o selecciónelas también):\n\n{liste}",
+  "lauf_zeile": "  • {zeit}  ({fotos})",
+  "anzahl_fotos": {
+    "eins": "{anzahl} foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "rueckgaengig_frage": "¿Deshacer {laeufe}?\n\n{liste}\n\n{fotos} recuperan el estado ANTERIOR a la pasada, igual que el registro de IA. Los cambios hechos desde entonces en estas fotos (p. ej. en digiKam) se pierden. Las copias se conservan.",
+  "aufgabe_rueckgaengig": "Copias de seguridad: deshacer pasadas",
+  "laeufe_markieren_kurz": "Seleccione primero una o varias pasadas.",
+  "originale_warnung": {
+    "eins": "\n\nATENCIÓN: Para 1 foto esta es la copia más antigua - es decir, el original antes del primer etiquetado. Después ya no se podrá devolver a su estado original.",
+    "mehr": "\n\nATENCIÓN: Para {anzahl} fotos esta es la copia más antigua - es decir, el original antes del primer etiquetado. Después ya no se podrán devolver a su estado original."
+  },
+  "laeufe_loeschen_frage": "¿Borrar las copias de {laeufe} ({groesse})?\n\nSe mueven a la papelera de Windows. Después estas pasadas ya no se pueden deshacer. Las fotos no cambian.",
+  "kein_papierkorb_laeufe": "Aquí no se puede usar la papelera (p. ej. unidad de red).\n\n¿Borrar DEFINITIVAMENTE las copias de estas pasadas? No se puede deshacer.",
+  "aufgabe_endgueltig": "Copias de seguridad: borrar definitivamente",
+  "aufgabe_laeufe_loeschen": "Copias de seguridad: borrar pasadas",
+  "sicherungen_markieren": "Seleccione primero copias en la lista (Ctrl+A = todas).",
+  "kein_foto_mehr": "Para las copias seleccionadas ya no hay foto en el lugar original (renombrada, movida o borrada) - no hay nada que restaurar.",
+  "uebersprungen": {
+    "eins": "\n\nSe omite 1 copia seleccionada: la foto ya no está en el lugar original.",
+    "mehr": "\n\nSe omiten {anzahl} copias seleccionadas: la foto ya no está en el lugar original."
+  },
+  "mehrfach": {
+    "eins": "Para 1 foto hay varias copias seleccionadas (de distintas pasadas). ¿Qué estado debe volver?\n\nCopia más antigua: estado antes de la primera pasada – normalmente el original.\nCopia más reciente: estado antes de la última pasada.",
+    "mehr": "Para {anzahl} fotos hay varias copias seleccionadas (de distintas pasadas). ¿Qué estado debe volver?\n\nCopia más antigua: estado antes de la primera pasada – normalmente el original.\nCopia más reciente: estado antes de la última pasada."
+  },
+  "aelteste": "Copia más antigua",
+  "neueste": "Copia más reciente",
+  "wiederherstellen_frage": {
+    "eins": "¿Restaurar 1 foto desde la copia?\n\nLa foto recupera el estado de la copia seleccionada (columna «Guardada en»: estado antes de esa pasada). Todas las etiquetas y descripciones escritas después (también desde digiKam) se pierden en este archivo. La copia se conserva.{zusatz}",
+    "mehr": "¿Restaurar {anzahl} fotos desde la copia?\n\nLas fotos recuperan el estado de la copia seleccionada (columna «Guardada en»: estado antes de esa pasada). Todas las etiquetas y descripciones escritas después (también desde digiKam) se pierden en estos archivos. Las copias se conservan.{zusatz}"
+  },
+  "aufgabe_wiederherstellen": "Copias de seguridad: restaurar",
+  "loeschen_frage": {
+    "eins": "¿Borrar 1 copia ({groesse})?\n\nSe mueve a la papelera de Windows. Después esta foto ya no se puede devolver con Fotiqueta al estado anterior al etiquetado. La foto no cambia.",
+    "mehr": "¿Borrar {anzahl} copias ({groesse})?\n\nSe mueven a la papelera de Windows. Después estas fotos ya no se pueden devolver con Fotiqueta al estado anterior al etiquetado. Las fotos no cambian."
+  },
+  "kein_papierkorb": {
+    "eins": "Aquí no se puede usar la papelera (p. ej. unidad de red).\n\n¿Borrar DEFINITIVAMENTE 1 copia? No se puede deshacer.",
+    "mehr": "Aquí no se puede usar la papelera (p. ej. unidad de red).\n\n¿Borrar DEFINITIVAMENTE {anzahl} copias? No se puede deshacer."
+  },
+  "aufgabe_loeschen": "Copias de seguridad: borrar",
+  "ordner_fehlt": "La carpeta no existe (todavía): {ordner}",
+  "nicht_eingestellt": "(no configurada)",
+  "abschluss": {
+    "kopf_ok": {
+      "rueckgaengig": "Pasadas deshechas",
+      "wiederherstellen": "Restauración terminada",
+      "loeschen": "Borrado terminado"
+    },
+    "kopf_fehler": {
+      "rueckgaengig": "Deshacer con problemas",
+      "wiederherstellen": "Restauración con problemas",
+      "loeschen": "Borrado con problemas"
+    },
+    "fotos": {
+      "eins": "1 foto",
+      "mehr": "{anzahl} fotos"
+    },
+    "zurueckgesetzt": "Restablecidas: {fotos}",
+    "laeufe": "Pasadas deshechas: {anzahl} de {gesamt}",
+    "nicht": {
+      "eins": "1 foto no se pudo restablecer (p. ej. ya no está en su sitio o está bloqueada). Los motivos están en el registro de abajo.",
+      "mehr": "{anzahl} fotos no se pudieron restablecer (p. ej. ya no están en su sitio o están bloqueadas). Los motivos están en el registro de abajo."
+    },
+    "bleibt": "Las pasadas que no se deshicieron por completo siguen como «se puede deshacer» y se pueden volver a deshacer más tarde.",
+    "tipp": "En digiKam, «Volver a leer metadatos de los archivos» para que vea el estado anterior. Las copias de seguridad se mantienen.",
+    "geloescht_laeufe": {
+      "eins": "Borrado: 1 pasada (a la papelera)",
+      "mehr": "Borradas: {anzahl} pasadas (a la papelera)"
+    },
+    "geloescht_sicherungen": {
+      "eins": "Borrada: 1 copia de foto (a la papelera)",
+      "mehr": "Borradas: {anzahl} copias de fotos (a la papelera)"
+    },
+    "nicht_geloescht": {
+      "eins": "1 entrada no se pudo borrar. Los motivos están en el registro de abajo.",
+      "mehr": "{anzahl} entradas no se pudieron borrar. Los motivos están en el registro de abajo."
+    },
+    "papierkorb": "Lo borrado está en la papelera de Windows y se puede restaurar allí.",
+    "protokoll_nicht": {
+      "eins": "No se pudo ajustar 1 registro de IA (p. ej. bloqueado en ese momento) – las fotos en sí están restablecidas. Los motivos están en el registro de abajo.",
+      "mehr": "No se pudieron ajustar {anzahl} registros de IA (p. ej. bloqueados en ese momento) – las fotos en sí están restablecidas. Los motivos están en el registro de abajo."
+    },
+    "laeufe_blockiert": {
+      "eins": "1 pasada no se deshizo porque una pasada más reciente cambió las mismas fotos – deshaga primero la más reciente.",
+      "mehr": "{anzahl} pasadas no se deshicieron porque pasadas más recientes cambiaron las mismas fotos – deshaga primero las más recientes."
+    }
+  }
+}

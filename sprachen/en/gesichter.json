@@ -1,0 +1,260 @@
+{
+  "_info": "Windows “Assign faces” and “Assign animals” (gui_gesichter, gui_tiere) plus groups and undo texts (ft_gesichter, ft_tiere). “personen”/“tiere”: what differs per kind; {einer}, {viele}, {bild} come from there.",
+  "personen": {
+    "titel": "Assign faces",
+    "einer": "face",
+    "viele": "faces",
+    "bild": "person picture",
+    "fenster": "the window “Faces”",
+    "fenster_des": "window “Faces”",
+    "wer_ist": "Name of the person:",
+    "einst_tip": "Minimum size, sharpness, suggestions and grouping are on the page “Faces” of the main window. After a change, press “Reload” here.",
+    "neu_einlesen_tip": "Take over the settings from the page “Faces” and recalculate everything.",
+    "alle_ign_tip": "Ignores all open faces WITHOUT a suggestion (groups “Unknown” and “Single”) at once – for parties with many strangers. Can be undone.",
+    "schreiben_tip": "Writes all confirmed names as face region and person tag into the photos – in the usual standard read by e.g. digiKam and Lightroom. With backup: undo under “Backups”.",
+    "vorschau_tip": "Click: whole photo large – all keys work there, a click on another face selects it.",
+    "neu_tip": "Person not known yet: type the name.",
+    "behalten": "Keep existing name",
+    "ignor_tip": "A real face, but unimportant (caught by chance, picture on the wall …) – never shown again.",
+    "kein": "No face (false detection)",
+    "kein_tip": "The face finder was wrong – the find is remembered and not shown again.",
+    "offen_tip": "Take back a decision (in Later/Confirmed/Ignored/No face).",
+    "datenschutz": "🔒 Everything stays on this computer. The face fingerprints stay in your user folder and can be deleted at any time on the page “Faces”.",
+    "benannt_abschnitt": "Already named in the photos",
+    "quelle": "In photo",
+    "aus_quelle": "from the photo",
+    "benannt": "Named in photo",
+    "quelle_sagt": "The photo says",
+    "hinweis_u": "These faces look alike – naming or ignoring once applies to all selected.",
+    "hinweis_e": "Faces without similar faces. Ignore unimportant ones with I.",
+    "hinweis_pruefen": "Name from the photo, but clearly more similar to another person. Enter = change, B = keep.",
+    "hinweis_vorhanden": "Already named in the photo – for viewing only.",
+    "keine_bekannten": "No known people yet – type a name below (or first use “Learn names” on the page “Faces”).",
+    "suchen": "Search a person or type a new name:",
+    "geschrieben_wird": "Face region and person tag are written in the usual standard (read e.g. by digiKam and Lightroom).",
+    "ohne_vorschlag_ign": {
+      "eins": "Ignore 1 face without a suggestion?",
+      "mehr": "Ignore {anzahl} faces without a suggestion?"
+    },
+    "groesse": "Face {px} px wide",
+    "offen": {
+      "eins": "{anzahl} face",
+      "mehr": "{anzahl} faces"
+    },
+    "gruppen": {
+      "kein": "No face"
+    },
+    "aktion": {
+      "kein": "no face",
+      "behalten": "names kept"
+    }
+  },
+  "tiere": {
+    "titel": "Assign animals",
+    "einer": "animal",
+    "viele": "animals",
+    "bild": "animal picture",
+    "fenster": "the window “Assign animals”",
+    "fenster_des": "window “Assign animals”",
+    "wer_ist": "Name of the animal:",
+    "einst_tip": "Minimum size, minimum sharpness, suggestions and grouping are on the page “Pets” of the main window. After a change, press “Reload” here.",
+    "neu_einlesen_tip": "Take over the settings from the page “Pets” and recalculate everything.",
+    "alle_ign_tip": "Ignores all open animals WITHOUT a suggestion (groups “Unknown” and “Single”) at once – e.g. other people's dogs on a walk. Can be undone.",
+    "schreiben_tip": "Writes all confirmed names as the tag “Haustiere/Name” into the photos (no region) – photo managers like digiKam show them under “Haustiere”. With backup: undo under “Backups”.",
+    "vorschau_tip": "Click: whole photo large – all keys work there, a click on another animal selects it.",
+    "neu_tip": "The animal is not known yet: type the name.",
+    "behalten": "Keep existing name",
+    "ignor_tip": "A real animal, but not yours (someone else's dog, animal in the zoo …) – never shown again.",
+    "kein": "No animal (false detection)",
+    "kein_tip": "The animal finder was wrong (stone, shadow, cushion …) – the find is remembered and not shown again.",
+    "offen_tip": "Take back a decision (in Later/Confirmed/Ignored/No animal).",
+    "datenschutz": "🔒 Everything stays on this computer. The animal data stay in your user folder and can be deleted at any time on the page “Pets”.",
+    "benannt_abschnitt": "Already named (tag “Haustiere/…”)",
+    "quelle": "Tag",
+    "aus_quelle": "from the tag",
+    "benannt": "Named in photo",
+    "quelle_sagt": "The photo says",
+    "hinweis_u": "These animals look alike – naming or ignoring once applies to all selected. Similar photos of the same situation often end up here together.",
+    "hinweis_e": "Animals without similar animals. Ignore other people's with I, false finds with K.",
+    "hinweis_pruefen": "Name from the photo, but clearly more similar to another animal. Enter = change, B = keep.",
+    "hinweis_vorhanden": "Already named in the photo – for viewing only.",
+    "keine_bekannten": "No known animals yet – type the name below. Fotiqueta will then suggest it in similar photos.",
+    "suchen": "Search an animal or type a new name:",
+    "geschrieben_wird": "Only the tag “Haustiere/Name” is written (no region).",
+    "ohne_vorschlag_ign": {
+      "eins": "Ignore 1 animal without a suggestion?",
+      "mehr": "Ignore {anzahl} animals without a suggestion?"
+    },
+    "groesse": "Animal {px} px (shorter side)",
+    "schaerfe_zusatz": " · sharpness {wert}",
+    "offen": {
+      "eins": "{anzahl} animal",
+      "mehr": "{anzahl} animals"
+    },
+    "gruppen": {
+      "kein": "No animal"
+    },
+    "aktion": {
+      "kein": "no animal",
+      "behalten": "names kept"
+    }
+  },
+  "gruppen": {
+    "unbekannt": "Unknown {nr}",
+    "einzelne": "Single",
+    "pruefen": "Check",
+    "spaeter": "Later",
+    "name": "Confirmed",
+    "ignoriert": "Ignored"
+  },
+  "aktion": {
+    "spaeter": "later",
+    "ignoriert": "ignored",
+    "offen": "open again"
+  },
+  "rueck_name": "{liste} confirmed",
+  "rueck_teil": "{anzahl}× {name}",
+  "rueck_aktion": "{anzahl}× {aktion}",
+  "abschnitte": {
+    "v": "Suggestions",
+    "u": "Unknown",
+    "erledigt": "Done / put back"
+  },
+  "groessen": {
+    "klein": "Small",
+    "mittel": "Medium",
+    "gross": "Large"
+  },
+  "tasten": {
+    "enter": "Enter",
+    "strg_n": "Ctrl+N",
+    "strg_a": "Ctrl+A",
+    "strg_z": "Ctrl+Z"
+  },
+  "schliessen": {
+    "text": "Close",
+    "hinweis": "Close the window. If confirmed names have not been written yet, you are asked first (write now, later – stays saved – or cancel)."
+  },
+  "einstellungen": "Settings …",
+  "neu_einlesen": "Reload",
+  "gruppen_titel": "Groups",
+  "alle_markieren": "Select all",
+  "auswahl_aufheben": "Clear selection",
+  "als_bild": "As {bild}",
+  "bild_tip": "The active {einer} becomes the {bild}.",
+  "bildgroesse": "Picture size:",
+  "alle_ign": "Ignore all remaining unknown …",
+  "schreiben": "Write to photos",
+  "schreiben_n": "Write to photos ({anzahl})",
+  "rueckgaengig": "Undo",
+  "rueckgaengig_text": "Undo: {text}",
+  "knoepfe": {
+    "ok": {
+      "text": "Confirm"
+    },
+    "anders": {
+      "text": "Other name …",
+      "tip": "Choose a known name from the list."
+    },
+    "neu": {
+      "text": "New name …"
+    },
+    "behalten": {
+      "tip": "The existing name is correct – do not show again."
+    },
+    "spaeter": {
+      "text": "Later",
+      "tip": "Name not known right now, but important – will be shown again (counts as open)."
+    },
+    "ignoriert": {
+      "text": "Ignore (do not assign)"
+    },
+    "offen": {
+      "text": "Open again"
+    }
+  },
+  "mehrere_tip": "Drag a frame or Ctrl/Shift+click selects several. Esc closes.",
+  "korrigieren": "Please correct:\n\n- {liste}",
+  "offen_zeile": "Open: {was} in {fotos}",
+  "fertig": "Done – all {viele} handled",
+  "anzahl_fotos": {
+    "eins": "{anzahl} photo",
+    "mehr": "{anzahl} photos"
+  },
+  "menue": {
+    "als_bild": "Use as picture for “{name}”",
+    "erst_name": "Assign a name first, then use as {bild}",
+    "foto_oeffnen": "Open photo",
+    "explorer": "Show in Explorer"
+  },
+  "wort": {
+    "sicher": "certain",
+    "pruefen": "please check",
+    "unbekannt": "unknown"
+  },
+  "bestaetigt": "confirmed",
+  "doppelt": "double?",
+  "wie": "like {name} {wert}",
+  "neu_marke": "new",
+  "leer_gruppe": "This group is empty – choose the next group on the left.",
+  "ok": {
+    "zuweisen": "Assign name …",
+    "zuweisen_tip": "No suggestion – opens the name selection.",
+    "name": "Confirm: {name}",
+    "viele": "Confirm: {anzahl} suggestions ({namen} names)",
+    "plus": " + {anzahl}× name …",
+    "tip_zeile": "{anzahl}× {name}",
+    "ohne_vorschlag_tip": "\nWithout suggestion: the name selection opens."
+  },
+  "pbild_tip_name": "The active {einer} becomes the picture for “{name}” (group list, name selection).",
+  "pbild_tip_ohne": "The active {einer} has no name yet.",
+  "markiert": "{anzahl} selected",
+  "gruppe_kopf": "{titel} ({anzahl})",
+  "gruppe_kopf_vorschlag": "Suggestion: {titel} ({anzahl})",
+  "hinweise": {
+    "v": "Certain ones first, “please check” after them. The group stays; “new” = the suggestion has changed.",
+    "spaeter": "Put back – still counts as open.",
+    "name": "Confirmed, but not yet written to the photos. Take back wrong ones with O."
+  },
+  "nicht_lesbar": "{rel}: cannot be read ({fehler})",
+  "auch_drauf": " · also in it: {namen}",
+  "pruefen_text": "{quelle_sagt}: {vorh} (similarity {eigen}) – but looks more like {wer} ({wert}).",
+  "benannt_name": "{was}: {name}",
+  "bestaetigt_kopf": "Confirmed",
+  "doppelt_text": "Resembles {name} ({wert}) – {name} is already assigned in this photo, probably detected twice. Ignore with I (or K = false detection); if it is someone else after all, assign a name.",
+  "kein_vorschlag": "No suggestion",
+  "zu_unsicher": " (most similar: {name} {wert}, too uncertain)",
+  "nichts_gelernt": " (nothing learned yet)",
+  "vorschlag": "Suggestion: {name} – {wort}  (similarity {wert}",
+  "naechster": "; next most similar: {name} {wert})",
+  "gruppe_erledigt": "Group done",
+  "gruppe_erledigt_hinweis": "Group done – choose the next group on the left.",
+  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Click on an {einer} to select it, Esc closes.",
+  "name_zuweisen": "Assign name",
+  "zuweisen": "Assign",
+  "am_aehnlichsten": "Most similar",
+  "aehnlichkeit": "Similarity {wert}",
+  "neu_zuweisen": "Assign new",
+  "als_neuer_name": "“{name}” as a new name",
+  "neuer_name": "New name",
+  "ign_zusatz": "\n\nThey will not be shown again. With “Undo” or with O in the group “Ignored” they can be brought back.",
+  "keine_bestaetigten": "There are no confirmed names yet.",
+  "sicherung": {
+    "ordner": "with backup (undo under “Backups”)",
+    "original": "with backup as a “…_original” file next to each photo (no backup folder set)",
+    "aus": "WITHOUT backup (can be switched on under “Backups”)"
+  },
+  "schreiben_frage": "Write {namen} names in {fotos} – {sicherung}?\n\n{geschrieben_wird} digiKam: afterwards “Reread metadata from files”.",
+  "lauf_laeuft": "A run is in progress. Please wait until it has finished.",
+  "ergebnis_was": "Names",
+  "aufgabe": "Write names to photos",
+  "wer_programm": "Fotiqueta",
+  "offen_namen": {
+    "eins": "1 confirmed name in {fotos} is NOT in the photos yet.",
+    "mehr": "{anzahl} confirmed names in {fotos} are NOT in the photos yet."
+  },
+  "offen_rest": "\n\n“Write now” writes them (with backup, if switched on) and then closes {wer}. “Later” closes right away – the decisions stay saved; the next time the {fenster_des} is opened for this folder, “Write to photos” shows them again.",
+  "jetzt_schreiben": "Write now",
+  "spaeter_gespeichert": "Later (stays saved)",
+  "offen_kopf": "Names not yet written to the photos"
+}

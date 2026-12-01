@@ -1,0 +1,57 @@
+{
+  "_info": "Ausgabe beim Wiederherstellen und Löschen von Sicherungen (foto_backups). Gespeicherte Werte (Status, Art) stehen in seite_sicherungen.json nur als Anzeige.",
+  "nichts_loeschen": "Nichts zu löschen.",
+  "papierkorb_laeufe": {
+    "eins": "[Hinweis] Papierkorb nicht möglich für 1 Lauf - nichts endgültig gelöscht.",
+    "mehr": "[Hinweis] Papierkorb nicht möglich für {anzahl} Läufe - nichts endgültig gelöscht."
+  },
+  "papierkorb_dateien": {
+    "eins": "[Hinweis] Papierkorb nicht möglich für 1 Datei - nichts endgültig gelöscht.",
+    "mehr": "[Hinweis] Papierkorb nicht möglich für {anzahl} Dateien - nichts endgültig gelöscht."
+  },
+  "fehler_zeile": "[Fehler] {pfad}: {fehler}",
+  "lauf_geloescht": "   Lauf {zeit} gelöscht mit {fotos} ({groesse})",
+  "fotos": {
+    "eins": "1 Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "laeufe": {
+    "eins": "1 Lauf",
+    "mehr": "{anzahl} Läufe"
+  },
+  "sicherungen": {
+    "eins": "1 Foto-Sicherung",
+    "mehr": "{anzahl} Foto-Sicherungen"
+  },
+  "endgueltig": "endgültig gelöscht",
+  "papierkorb": "in den Papierkorb verschoben",
+  "rest_laeufe": "{laeufe} mit zusammen {fotos} ({groesse}) {art}",
+  "rest_sicherungen": "{sicherungen} ({groesse}) {art}",
+  "protokoll_fehler": "[Fehler] KI-Protokoll {pfad} konnte nicht angepasst werden ({fehler}).",
+  "kopie_unvollstaendig": "Kopie unvollständig",
+  "erkennung_hinweis": "[Hinweis] Gesichter-/Tier-Daten nicht angepasst ({fehler}) - ggf. dort neu suchen.",
+  "bild": {
+    "original_unbekannt": "[{nr}/{gesamt}] [Übersprungen] {pfad}: Original unbekannt",
+    "ordner_fehlt": "[{nr}/{gesamt}] [Fehler] {pfad}: Ordner existiert nicht mehr",
+    "ok": "[{nr}/{gesamt}] [Wiederhergestellt] {pfad}",
+    "fehler": "[{nr}/{gesamt}] [Fehler] {pfad}: {fehler}",
+    "geloescht": "[{nr}/{gesamt}] Sicherungen gelöscht"
+  },
+  "protokoll_nicht": "[Fehler] Die Fotos sind wiederhergestellt, aber das KI-Protokoll nicht - bitte Wiederherstellen wiederholen (z. B. wenn OneDrive die Datei gerade synchronisiert).",
+  "eintraege_angepasst": "KI-Protokoll-Einträge angepasst: {anzahl}",
+  "tipp": "Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Sicherungen bleiben erhalten.",
+  "tipp_laeufe": "Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Lauf-Sicherungen bleiben erhalten.",
+  "schon_zurueck": "Lauf {zeit}: wurde schon zurückgenommen - übersprungen.",
+  "neuere": "[Fehler] Lauf {zeit}: Neuere Läufe haben dieselben Fotos geändert - bitte zuerst diese zurücknehmen: {liste}",
+  "lauf_start": {
+    "eins": "Lauf {zeit} (1 Foto) wird zurückgenommen ...",
+    "mehr": "Lauf {zeit} ({anzahl} Fotos) wird zurückgenommen ..."
+  },
+  "nicht_am_ort": "   [Übersprungen] {pfad}: Foto nicht mehr an diesem Ort",
+  "zurueckgesetzt": {
+    "eins": "   1 Foto zurückgesetzt",
+    "mehr": "   {anzahl} Fotos zurückgesetzt"
+  },
+  "fehler_anzahl": ", {anzahl} Fehler",
+  "laeufe_zurueck": "Läufe zurückgenommen: {anzahl}"
+}

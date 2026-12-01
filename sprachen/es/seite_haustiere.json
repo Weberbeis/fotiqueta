@@ -1,0 +1,105 @@
+{
+  "_info": "Página «Mascotas» (gui_tiere, clase SeiteHaustiere)",
+  "gruppe_schritte": "En dos pasos",
+  "gruppe_lernen": "Aprendizaje, privacidad y rama",
+  "erklaerung": "Fotiqueta encuentra perros y gatos y reconoce a sus propios animales. La primera vez usted nombra un grupo de animales parecidos – después llegan sugerencias.",
+  "schritte": {
+    "suchen": {
+      "titel": "Buscar animales",
+      "text": "en la carpeta de imágenes y sus subcarpetas",
+      "hilfe": "Busca perros y gatos en la carpeta de imágenes elegida (unos 0,12 s por foto, sin tarjeta gráfica). Las fotos ya examinadas y sin cambios se omiten."
+    },
+    "zuordnen": {
+      "titel": "Asignar animales",
+      "text": "nombrar, confirmar sugerencias, escribir en las fotos",
+      "hilfe": "Nombrar grupos de animales parecidos, confirmar sugerencias, ignorar animales ajenos – con la foto completa a la vista. No se escribe nada hasta «Escribir en las fotos» (etiqueta «Haustiere/Nombre», con copia de seguridad)."
+    }
+  },
+  "stopp": {
+    "text": "Detener",
+    "hinweis": "Detiene la búsqueda, el aprendizaje o la escritura antes de la siguiente foto. Lo hecho hasta entonces queda guardado."
+  },
+  "nichts_geschrieben": "No se escribe nada en las fotos.",
+  "standard_hinweis": "Restablece el tamaño mínimo, la nitidez mínima y los dos reguladores a los valores probados.",
+  "datenschutz": "Todo queda en este ordenador (%APPDATA%\\Fotiqueta\\Tiere). Si los nombres de animales ya están como etiqueta «Haustiere/Nombre» en fotos de la biblioteca de fotos (página «Caras»), Fotiqueta puede aprender de ellas – si no, aprende al asignar.",
+  "lernen": {
+    "text": "Aprender de la biblioteca de fotos",
+    "hinweis": "Lee las etiquetas «Haustiere/Nombre» de la biblioteca de fotos y aprende de fotos con exactamente un animal y un nombre. Sin esas etiquetas no hace falta."
+  },
+  "loeschen": {
+    "text": "Borrar datos de animales …",
+    "hinweis": "Borra todos los animales aprendidos y los datos de animales de todas las carpetas (no los nombres en las fotos)."
+  },
+  "nicht_verfuegbar": "El reconocimiento de animales no está disponible: {grund}",
+  "anzahl_tiere": {
+    "eins": "{anzahl} animal",
+    "mehr": "{anzahl} animales"
+  },
+  "anzahl_namen": {
+    "eins": "{anzahl} nombre",
+    "mehr": "{anzahl} nombres"
+  },
+  "schild": {
+    "erst_schritt1": "tras el paso 1",
+    "erst_schritt2": "tras el paso 2",
+    "ordner_fehlt": "falta la carpeta de imágenes",
+    "keine_fotos": "no hay fotos en la carpeta",
+    "offen_fotos": "pendiente · {anzahl} de {fotos}",
+    "erledigt": "✓ hecho",
+    "n_offen": "{anzahl} pendientes",
+    "nichts_offen": "✓ nada pendiente",
+    "erledigt_gefunden": "✓ hecho · {tiere}"
+  },
+  "status": {
+    "weiter1": "Seguir con el paso 1 →",
+    "weiter2": "Seguir con el paso 2 →",
+    "ordner_nicht_gefunden": "⚠  No se encontró la carpeta de imágenes – elija arriba una carpeta existente.",
+    "keine_fotos": "No hay fotos en la carpeta de imágenes.",
+    "nichts_offen_zusatz": " · no hay nada pendiente en la carpeta de imágenes",
+    "jetzt_zuordnen": "Asignar ahora →",
+    "nicht_verfuegbar": "⚠  Reconocimiento de animales no disponible: {grund}",
+    "nicht_durchsucht": "⚠  En la carpeta de imágenes aún no se han buscado animales: {anzahl} de {fotos} pendientes.",
+    "bekannt": "Conocidos: {tiere}",
+    "kein_tier": "Aún no hay ningún animal nombrado",
+    "ok": "✓  {text}",
+    "offen_zusatz": " · pendiente en la carpeta de imágenes: {tiere} en {fotos}"
+  },
+  "bibliothek_noetig": "Indique primero la biblioteca de fotos en la página «Caras» (la carpeta superior de fotos).",
+  "aufgabe_suchen": "Buscar animales",
+  "aufgabe_lernen": "Aprender animales",
+  "ergebnis_suchen": "Resultado: {fotos} examinadas, {tiere} en la carpeta.",
+  "ergebnis_gestoppt": "Resultado: detenido – colección aprendida sin cambios ({tiere}).",
+  "ergebnis_lernen": "Resultado: {gelesen} de {fotos} leídas – colección aprendida: {tiere}, {namen}.",
+  "loeschen_frage": "¿Borrar todos los animales aprendidos y los datos de animales de todas las carpetas?\n\nLos nombres en sus fotos se mantienen.",
+  "kopien": "\n\nLas copias en las copias de seguridad automáticas antes de una importación (Vor_Import_…zip, «Técnica y sistema» → «Abrir copias de seguridad automáticas») se conservan.",
+  "gruppe_taggen": "Al etiquetar",
+  "gruppe_anzeige": "Vista y sugerencias",
+  "regler": {
+    "vorsichtig": "prudente",
+    "grosszuegig": "generoso",
+    "streng": "estricto",
+    "locker": "flexible"
+  },
+  "standard": "Valores por defecto",
+  "lauf_laeuft": "Hay una pasada en curso. Espere a que termine, por favor.",
+  "aufgabe_laeuft": "Hay una tarea en curso. Espere a que termine (o deténgala) y borre después.",
+  "korrigieren": "Corrija, por favor:\n\n- {liste}",
+  "exiftool": "ExifTool: {info}",
+  "kein_ordner": "No se encontró la carpeta de imágenes: {ordner}",
+  "leer": "(vacío)",
+  "lernsammlung_fehler": "No se puede leer la colección aprendida ({fehler})",
+  "stand_ermittelt": "Comprobando el estado …",
+  "anzahl_fotos": {
+    "eins": "{anzahl} foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "anzahl_dateien": {
+    "eins": "{anzahl} archivo",
+    "mehr": "{anzahl} archivos"
+  },
+  "geloescht": "Borrados: {dateien}.",
+  "nicht_geloescht": {
+    "eins": "Borrados: {dateien}. 1 archivo no se pudo borrar (está en uso) – vuelva a borrar en un momento:\n\n{ordner}",
+    "mehr": "Borrados: {dateien}. {anzahl} archivos no se pudieron borrar (están en uso) – vuelva a borrar en un momento:\n\n{ordner}"
+  }
+}

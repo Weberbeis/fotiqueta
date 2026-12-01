@@ -1,0 +1,111 @@
+{
+  "_info": "Salida y mensajes de «Limpiar carpeta» (dateinamen_bereinigen). Las columnas y valores de las listas CSV (Grund, Ergebnis) siguen en alemán y NO están aquí – el propio programa las vuelve a leer (regla 8).",
+  "ordner": "\nCarpeta: {ordner}",
+  "umzubenennen": {
+    "eins": "Por renombrar: 1 archivo de imagen/vídeo",
+    "mehr": "Por renombrar: {anzahl} archivos de imagen/vídeo"
+  },
+  "berichte": {
+    "eins": " y 1 informe de Fotiqueta (con «_» delante)",
+    "mehr": " y {anzahl} informes de Fotiqueta (con «_» delante)"
+  },
+  "mit_zaehler": "  de ellos {anzahl} con contador porque el nombre ya existe ({duplikate} de ellos duplicados idénticos byte a byte)",
+  "videos_plan": {
+    "eins": "  de ellos 1 vídeo que se mueve a una subcarpeta «{ordner}» junto a sus fotos (los vídeos de fotos Live se quedan con la foto)",
+    "mehr": "  de ellos {anzahl} vídeos que se mueven a una subcarpeta «{ordner}» junto a sus fotos (los vídeos de fotos Live se quedan con la foto)"
+  },
+  "weitere": "    ... {anzahl} más",
+  "sync": "Copias en conflicto de sincronización (NO se renombran): {anzahl} - {identisch} idénticas al original",
+  "bericht_bleibt": "AVISO: {pfad} se queda como está - «{original}» ya existe (si hace falta, unirlos a mano o renombrar uno de los dos archivos)",
+  "liste": "Lista: {pfad}",
+  "plan": "Plan completo: {pfad}",
+  "journal": "  AVISO: existe {pfad}.journal - el registro de IA NO se ajusta (ejecute antes Fotiqueta una vez)",
+  "ungueltig": "contenido no válido",
+  "protokoll_unlesbar": "  AVISO: no se puede leer {pfad} ({fehler}) - este registro de IA no se ajusta",
+  "problemfotos_unlesbar": "  AVISO: no se puede leer {pfad} ({fehler}) - fotos problemáticas no actualizadas",
+  "kein_plan": "No hay ningún plan – ejecute primero «plan» (en la interfaz: «Crear plan»).",
+  "nichts": "Nada que renombrar.",
+  "quelle_fehlt": "Falta el origen",
+  "ziel_existiert": "El destino ya existe",
+  "datei_fehler": "{pfad}: {fehler}",
+  "protokoll_fehler": "ERROR ({fehler}) - los archivos están renombrados, el registro de IA sin cambios",
+  "problemfotos_neu": "  AVISO: fotos problemáticas no pasadas a los nombres nuevos ({fehler})",
+  "videos_teil": "de ellos vídeos movidos: {anzahl} | ",
+  "fotos_teil": "de ellos fotos ordenadas: {anzahl} | ",
+  "eintraege_umgestellt": "Entradas del registro de IA actualizadas: {anzahl}",
+  "videos_fertig": {
+    "eins": "1 vídeo movido a una subcarpeta «{ordner}» junto a sus fotos.",
+    "mehr": "{anzahl} vídeos movidos a una subcarpeta «{ordner}» junto a sus fotos."
+  },
+  "fehler_zeile": "  ERROR {fehler}",
+  "rueckgaengig_protokoll": "Registro para deshacer: {pfad}",
+  "kein_rueckgaengig": "No se encontró ningún registro para deshacer en esta carpeta.",
+  "uebersprungen": "  omitido: {pfad} ({grund})",
+  "alter_name_belegt": "el nombre antiguo ya está ocupado",
+  "datei_fehlt": "falta el archivo",
+  "zurueckbenannt": "Nombres recuperados: {anzahl} de {gesamt}",
+  "zurueck_videos": {
+    "eins": " (de ellos 1 vídeo devuelto de «{ordner}» a su sitio anterior)",
+    "mehr": " (de ellos {anzahl} vídeos devueltos de «{ordner}» a su sitio anterior)"
+  },
+  "zurueckgestellt": "Entradas del registro de IA restablecidas: {anzahl}",
+  "zurueck_fehler": "  ERROR: registro de IA no ajustado ({fehler}) - los archivos vuelven a tener los nombres antiguos.",
+  "problemfotos_alt": "  AVISO: fotos problemáticas no devueltas a los nombres antiguos ({fehler})",
+  "uebersprungen_hinweis": {
+    "eins": "  AVISO: 1 archivo omitido - su entrada del registro de IA se queda con el nombre nuevo. Libere el nombre antiguo y vuelva a deshacer.",
+    "mehr": "  AVISO: {anzahl} archivos omitidos - sus entradas del registro de IA se quedan con el nombre nuevo. Libere los nombres antiguos y vuelva a deshacer."
+  },
+  "berichte_alt": {
+    "protokoll_unlesbar": "no se puede leer el registro de IA ({fehler})",
+    "journal_offen": "el registro de IA tiene un diario abierto (ejecute antes Fotiqueta una vez)",
+    "unbekannte_tags": "contiene etiquetas de IA de {datei} que ningún registro de IA conoce",
+    "nicht_lesbar": "no se puede leer ({fehler})",
+    "vergleichslauf": "pasada de comparación (las fotos no cambiaron)",
+    "uebersicht_kopie": "copia del resumen de comparación (estaba bloqueado)",
+    "neuester": "informe más reciente de esta carpeta",
+    "aelter": "informe antiguo (hay uno más reciente)",
+    "nur_windows": "papelera solo en Windows",
+    "papierkorb_fehler": "fallo de la papelera (código {code})",
+    "plan": "Informes antiguos para la papelera: {anzahl}",
+    "zeile": "    {datei}  -  {grund}",
+    "bleiben": "Se quedan: {anzahl}",
+    "immer": "El resumen de comparación (_Modellvergleich_Uebersicht.csv) y el registro de IA se quedan siempre.",
+    "papierkorb_rest": "movidos a la papelera (allí se pueden restaurar)"
+  },
+  "uebrig": {
+    "nicht": {
+      "eins": "No {was}: 1 archivo – {gruende} – no cambia",
+      "mehr": "No {was}: {anzahl} archivos – {gruende} – no cambian"
+    },
+    "liste": "Lista para revisar: {pfad}",
+    "datum": "renombrados por fecha",
+    "einsortiert": "ordenados",
+    "arten": {
+      "ohne_datum": "sin fecha de captura",
+      "serie": "ráfaga",
+      "live": "foto Live",
+      "kopie": "copia",
+      "konflikt_daneben": "copia en conflicto al lado"
+    },
+    "kopie_original": "Copia (el original {original} no se renombra)"
+  },
+  "nach_datum": {
+    "eins": "Se renombra por fecha de captura: 1 foto con nombre de cámara",
+    "mehr": "Se renombran por fecha de captura: {anzahl} fotos con nombre de cámara"
+  },
+  "einsortieren": {
+    "eins": "Por ordenar: 1 archivo suelto por año\\mes",
+    "mehr": "Por ordenar: {anzahl} archivos sueltos por año\\mes"
+  },
+  "einsortieren_videos": {
+    "eins": " (de ellos 1 vídeo a «año\\mes\\{ordner}»)",
+    "mehr": " (de ellos {anzahl} vídeos a «año\\mes\\{ordner}»)"
+  },
+  "eigene_ordner": "Las carpetas con nombre propio y su contenido no cambian.",
+  "kommandozeile": {
+    "ordner_fehlt": "Falta la carpeta o no se encontró. Arrastre una carpeta a Dateinamen_bereinigen.bat o:",
+    "frage": "\n¿Renombrar ahora? (s = sí, cualquier otra cosa = cancelar): ",
+    "ja": "s, si, sí",
+    "abgebrochen": "Cancelado - no se ha cambiado nada."
+  }
+}

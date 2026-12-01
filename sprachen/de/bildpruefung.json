@@ -1,0 +1,14 @@
+{
+  "_info": "Problembild-Erkennung (ft_bildpruefung): Gründe in „Bitte ansehen“ und im Fenster „Problemfotos“. Die CSV-Werte (Status, Hinweis) bleiben deutsch (Regel 8).",
+  "gruende": {
+    "dunkel": "zu dunkel",
+    "hell": "zu hell",
+    "einfarbig": "einfarbig",
+    "voellig_unscharf": "völlig unscharf"
+  },
+  "uebersprungen": "Übersprungen ({grund})",
+  "zu_wenige": "Übersprungen (zu wenige KI-Tags: {anzahl}, mindestens {mindestens})",
+  "unscharf": "möglicherweise unscharf",
+  "nur_kategorien": "KI nennt fast nur Hauptkategorien",
+  "fehler": "{status}: {text}"
+}

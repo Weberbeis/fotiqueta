@@ -1,0 +1,210 @@
+{
+  "_info": "Page “Backups” (gui_seite_sicherungen). “arten” and “status” translate stored or computed values for display only.",
+  "gruppe_einstellungen": "Backup settings",
+  "gruppe_verwalten": "Manage backed-up runs & single photos",
+  "immer": "🛡  Originals are always backed up (per run, including the AI log)",
+  "immer_hinweis": "Before every change Fotiqueta backs up the previous state of the photos – with a backup folder each run in its own folder (whole run can be undone), without one as “*_original” next to the photo (single photos only). This cannot be switched off.",
+  "sicherungsordner": "Backup folder:",
+  "erklaerung": "Before every write Fotiqueta backs up the previous state of the photos – each run in its own folder (settings above). View “Runs”: undo a whole run exactly (photos and AI log). View “Single photos”: reset single photos. Backups no longer needed can be deleted (to the recycle bin). A click selects an entry or removes the selection again.",
+  "ansicht": "View:",
+  "ansichten": {
+    "laeufe": "Runs",
+    "fotos": "Single photos"
+  },
+  "nur_ordner": "Only photos from the chosen picture folder",
+  "nur_ordner_hinweis": "Off: show all backups in the backup folder - also from other folders and drives.",
+  "anzeigen": "Show:",
+  "anzeige": {
+    "alle": "All",
+    "mit_foto": "Only with photo",
+    "ohne_foto": "Only without photo (orphaned)"
+  },
+  "anzeige_hinweis": "“Only without photo” shows orphaned backups - the photo was deleted, moved or renamed. With “Select all” and “Delete selected” they can be removed.",
+  "spalten": {
+    "foto": "Photo",
+    "gesichert_in": "Backed up in",
+    "groesse": "Size",
+    "status": "Status",
+    "lauf_vom": "Run of",
+    "art": "Kind",
+    "bilderordner": "Picture folder",
+    "fotos": "Photos"
+  },
+  "muster_lauf": "Run of {zeit}",
+  "muster_zurueck": "undone on {zeit}",
+  "knoepfe": {
+    "wiederherstellen": {
+      "text": "Restore selected",
+      "hinweis": "Copies the backup over the photo. The backup is kept."
+    },
+    "loeschen": {
+      "text": "Delete selected",
+      "hinweis": "Moves the selected backups to the recycle bin."
+    },
+    "markieren_fotos": {
+      "hinweis": "Select all backups shown (Ctrl+A) - pressing again clears the selection."
+    },
+    "aktualisieren_fotos": {
+      "text": "Refresh list",
+      "hinweis": "Read the backups again."
+    },
+    "ordner": {
+      "text": "Open backup folder",
+      "hinweis": "Opens the backup folder in Explorer."
+    },
+    "rueckgaengig": {
+      "text": "Undo selected runs",
+      "hinweis": "Resets the photos of the selected runs to the state BEFORE the run - including the AI log."
+    },
+    "laeufe_loeschen": {
+      "text": "Delete selected runs",
+      "hinweis": "Moves the backups of the selected runs to the recycle bin."
+    },
+    "markieren_laeufe": {
+      "hinweis": "Select all runs (Ctrl+A) - pressing again clears the selection."
+    },
+    "aktualisieren_laeufe": {
+      "text": "Refresh list",
+      "hinweis": "Read the runs again."
+    }
+  },
+  "arten": {
+    "taggen": "Tag photos",
+    "neu_taggen": "Tag problem photos again",
+    "gesichter": "Assign faces",
+    "tageditor": "Tag editor",
+    "tiere": "Assign animals"
+  },
+  "status": {
+    "da": "Original present",
+    "fehlt": "Photo missing (deleted/moved)",
+    "unbekannt": "Original unknown (before v10)",
+    "zurueck": "undone on {zeit}",
+    "moeglich": "can be undone",
+    "fehlen": {
+      "eins": " | 1 photo missing",
+      "mehr": " | {anzahl} photos missing"
+    }
+  },
+  "gesichert": {
+    "alt": "One-time backup (old)",
+    "neben": "*_original next to the picture",
+    "lauf": "Run of {zeit}"
+  },
+  "info": {
+    "kein_ordner": "No backup folder set - runs are only backed up individually with a backup folder.",
+    "fehlt": "The backup folder does not exist yet: {ordner}",
+    "laeufe": "{laeufe}, {groesse} - in the backup folder {ordner}",
+    "alte": {
+      "eins": "   |   plus 1 one-time backup from older versions (view “Single photos”)",
+      "mehr": "   |   plus {anzahl} one-time backups from older versions (view “Single photos”)"
+    },
+    "fotos": {
+      "eins": "1 backup shown, {groesse} - {wo}",
+      "mehr": "{anzahl} backups shown, {groesse} - {wo}"
+    },
+    "wo_ordner": "in the backup folder {ordner}",
+    "wo_neben": "as “*_original” next to the pictures (no backup folder set)",
+    "ohne_foto": "   |   of which without photo: {anzahl}"
+  },
+  "laeufe": {
+    "eins": "{anzahl} run",
+    "mehr": "{anzahl} runs"
+  },
+  "laeufen": {
+    "eins": "{anzahl} run",
+    "mehr": "{anzahl} runs"
+  },
+  "vorgang_laeuft": "A task is in progress. Please wait until it has finished.",
+  "laeufe_markieren": "Please first select one or more runs that have not been undone yet.",
+  "neuere_zuerst": "Newer runs changed the same photos again afterwards. Please undo those first (or select them too):\n\n{liste}",
+  "lauf_zeile": "  • {zeit}  ({fotos})",
+  "anzahl_fotos": {
+    "eins": "{anzahl} photo",
+    "mehr": "{anzahl} photos"
+  },
+  "rueckgaengig_frage": "Undo {laeufe}?\n\n{liste}\n\n{fotos} get back the state BEFORE the run, and so does the AI log. Changes made to these photos since then (e.g. in digiKam) are lost. The backups are kept.",
+  "aufgabe_rueckgaengig": "Backups: undo runs",
+  "laeufe_markieren_kurz": "Please select one or more runs first.",
+  "originale_warnung": {
+    "eins": "\n\nCAUTION: For 1 photo this is the oldest backup - i.e. the original before the first tagging. Afterwards it can no longer be reset to its original state.",
+    "mehr": "\n\nCAUTION: For {anzahl} photos this is the oldest backup - i.e. the original before the first tagging. Afterwards these photos can no longer be reset to their original state."
+  },
+  "laeufe_loeschen_frage": "Delete the backups of {laeufe} ({groesse})?\n\nThey are moved to the Windows recycle bin. These runs can then no longer be undone. The photos themselves stay unchanged.",
+  "kein_papierkorb_laeufe": "The recycle bin is not possible here (e.g. network drive).\n\nDelete the backups of these runs PERMANENTLY? This cannot be undone.",
+  "aufgabe_endgueltig": "Backups: delete permanently",
+  "aufgabe_laeufe_loeschen": "Backups: delete runs",
+  "sicherungen_markieren": "Please first select backups in the list (Ctrl+A = all).",
+  "kein_foto_mehr": "For the selected backups there is no photo at the original place anymore (renamed, moved or deleted) - nothing to restore.",
+  "uebersprungen": {
+    "eins": "\n\n1 selected backup is skipped: the photo is no longer at the original place.",
+    "mehr": "\n\n{anzahl} selected backups are skipped: the photo is no longer at the original place."
+  },
+  "mehrfach": {
+    "eins": "Several backups are selected for 1 photo (from different runs). Which state should come back?\n\nOldest backup: state before the first run – usually the original.\nNewest backup: state before the last run.",
+    "mehr": "Several backups are selected for {anzahl} photos (from different runs). Which state should come back?\n\nOldest backup: state before the first run – usually the original.\nNewest backup: state before the last run."
+  },
+  "aelteste": "Oldest backup",
+  "neueste": "Newest backup",
+  "wiederherstellen_frage": {
+    "eins": "Restore 1 photo from the backup?\n\nThe photo gets back the state of the selected backup (column “Backed up in”: state before this run). All tags and descriptions written afterwards (also from digiKam) are lost in this file. The backup itself is kept.{zusatz}",
+    "mehr": "Restore {anzahl} photos from the backup?\n\nThe photos get back the state of the selected backup (column “Backed up in”: state before this run). All tags and descriptions written afterwards (also from digiKam) are lost in these files. The backups themselves are kept.{zusatz}"
+  },
+  "aufgabe_wiederherstellen": "Backups: restore",
+  "loeschen_frage": {
+    "eins": "Delete 1 backup ({groesse})?\n\nIt is moved to the Windows recycle bin. Afterwards this photo can no longer be reset to its state before tagging via Fotiqueta. The photo itself stays unchanged.",
+    "mehr": "Delete {anzahl} backups ({groesse})?\n\nThey are moved to the Windows recycle bin. Afterwards these photos can no longer be reset to their state before tagging via Fotiqueta. The photos themselves stay unchanged."
+  },
+  "kein_papierkorb": {
+    "eins": "The recycle bin is not possible here (e.g. network drive).\n\nDelete 1 backup PERMANENTLY? This cannot be undone.",
+    "mehr": "The recycle bin is not possible here (e.g. network drive).\n\nDelete {anzahl} backups PERMANENTLY? This cannot be undone."
+  },
+  "aufgabe_loeschen": "Backups: delete",
+  "ordner_fehlt": "The folder does not exist (yet): {ordner}",
+  "nicht_eingestellt": "(not set)",
+  "abschluss": {
+    "kopf_ok": {
+      "rueckgaengig": "Runs undone",
+      "wiederherstellen": "Restore finished",
+      "loeschen": "Deleting finished"
+    },
+    "kopf_fehler": {
+      "rueckgaengig": "Undo with problems",
+      "wiederherstellen": "Restore with problems",
+      "loeschen": "Deleting with problems"
+    },
+    "fotos": {
+      "eins": "1 photo",
+      "mehr": "{anzahl} photos"
+    },
+    "zurueckgesetzt": "Reset: {fotos}",
+    "laeufe": "Runs undone: {anzahl} of {gesamt}",
+    "nicht": {
+      "eins": "1 photo could not be reset (e.g. no longer at its place or locked right now). The reasons are in the log below.",
+      "mehr": "{anzahl} photos could not be reset (e.g. no longer at their place or locked right now). The reasons are in the log below."
+    },
+    "bleibt": "Runs that were not undone completely stay “can be undone” and can be undone again later.",
+    "tipp": "In digiKam, “Reread metadata from files” so that it sees the old state. The backups are kept.",
+    "geloescht_laeufe": {
+      "eins": "Deleted: 1 run (to the recycle bin)",
+      "mehr": "Deleted: {anzahl} runs (to the recycle bin)"
+    },
+    "geloescht_sicherungen": {
+      "eins": "Deleted: 1 photo backup (to the recycle bin)",
+      "mehr": "Deleted: {anzahl} photo backups (to the recycle bin)"
+    },
+    "nicht_geloescht": {
+      "eins": "1 entry could not be deleted. The reasons are in the log below.",
+      "mehr": "{anzahl} entries could not be deleted. The reasons are in the log below."
+    },
+    "papierkorb": "Deleted items are in the Windows recycle bin and can be restored there.",
+    "protokoll_nicht": {
+      "eins": "1 AI log could not be adjusted (e.g. currently locked) – the photos themselves are reset. The reasons are in the log below.",
+      "mehr": "{anzahl} AI logs could not be adjusted (e.g. currently locked) – the photos themselves are reset. The reasons are in the log below."
+    },
+    "laeufe_blockiert": {
+      "eins": "1 run was not undone because a newer run changed the same photos – undo the newer one first.",
+      "mehr": "{anzahl} runs were not undone because newer runs changed the same photos – undo the newer ones first."
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "_info": "Output when restoring and deleting backups (foto_backups). Stored values (status, type) are only shown via seite_sicherungen.json.",
+  "nichts_loeschen": "Nothing to delete.",
+  "papierkorb_laeufe": {
+    "eins": "[Note] Recycle bin not possible for 1 run - nothing deleted permanently.",
+    "mehr": "[Note] Recycle bin not possible for {anzahl} runs - nothing deleted permanently."
+  },
+  "papierkorb_dateien": {
+    "eins": "[Note] Recycle bin not possible for 1 file - nothing deleted permanently.",
+    "mehr": "[Note] Recycle bin not possible for {anzahl} files - nothing deleted permanently."
+  },
+  "fehler_zeile": "[Error] {pfad}: {fehler}",
+  "lauf_geloescht": "   Run {zeit} deleted with {fotos} ({groesse})",
+  "fotos": {
+    "eins": "1 photo",
+    "mehr": "{anzahl} photos"
+  },
+  "laeufe": {
+    "eins": "1 run",
+    "mehr": "{anzahl} runs"
+  },
+  "sicherungen": {
+    "eins": "1 photo backup",
+    "mehr": "{anzahl} photo backups"
+  },
+  "endgueltig": "deleted permanently",
+  "papierkorb": "moved to the recycle bin",
+  "rest_laeufe": "{laeufe} with a total of {fotos} ({groesse}) {art}",
+  "rest_sicherungen": "{sicherungen} ({groesse}) {art}",
+  "protokoll_fehler": "[Error] AI log {pfad} could not be adjusted ({fehler}).",
+  "kopie_unvollstaendig": "copy incomplete",
+  "erkennung_hinweis": "[Note] Face/pet data not adjusted ({fehler}) - search there again if needed.",
+  "bild": {
+    "original_unbekannt": "[{nr}/{gesamt}] [Skipped] {pfad}: original unknown",
+    "ordner_fehlt": "[{nr}/{gesamt}] [Error] {pfad}: folder no longer exists",
+    "ok": "[{nr}/{gesamt}] [Restored] {pfad}",
+    "fehler": "[{nr}/{gesamt}] [Error] {pfad}: {fehler}",
+    "geloescht": "[{nr}/{gesamt}] backups deleted"
+  },
+  "protokoll_nicht": "[Error] The photos are restored, but the AI log is not - please repeat the restore (e.g. if OneDrive is syncing the file right now).",
+  "eintraege_angepasst": "AI log entries adjusted: {anzahl}",
+  "tipp": "Tip: in digiKam, reread the metadata of these pictures. The backups are kept.",
+  "tipp_laeufe": "Tip: in digiKam, reread the metadata of these pictures. The run backups are kept.",
+  "schon_zurueck": "Run {zeit}: already undone - skipped.",
+  "neuere": "[Error] Run {zeit}: newer runs changed the same photos - please undo these first: {liste}",
+  "lauf_start": {
+    "eins": "Undoing run {zeit} (1 photo) ...",
+    "mehr": "Undoing run {zeit} ({anzahl} photos) ..."
+  },
+  "nicht_am_ort": "   [Skipped] {pfad}: photo no longer at this place",
+  "zurueckgesetzt": {
+    "eins": "   1 photo reset",
+    "mehr": "   {anzahl} photos reset"
+  },
+  "fehler_anzahl": ", {anzahl} errors",
+  "laeufe_zurueck": "Runs undone: {anzahl}"
+}

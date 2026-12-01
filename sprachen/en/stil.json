@@ -1,0 +1,71 @@
+{
+  "_info": "General interface (gui_stil): subtitle, sidebar, page titles, modes, status values, buttons",
+  "untertitel": "the local photo tagger",
+  "lauf_unvollstaendig": "incomplete (aborted?) - can be undone",
+  "alle_markieren": "Select all",
+  "auswahl_aufheben": "Clear selection",
+  "einklappen": "▴ Collapse",
+  "ausklappen": "▾ Expand",
+  "gruppen": {
+    "workflow": "WORKFLOW",
+    "werkzeuge": "TOOLS",
+    "system": "SYSTEM"
+  },
+  "seiten": {
+    "taggen": {
+      "titel": "Tag photos",
+      "untertitel": "Choose a mode, check the options, start. Photos are only changed in a normal run."
+    },
+    "gesichter": {
+      "titel": "Faces",
+      "untertitel": "Learn named faces, find faces, confirm suggestions – all locally on this computer."
+    },
+    "haustiere": {
+      "titel": "Pets",
+      "untertitel": "Find dogs and cats, recognise and name your own animals – all locally."
+    },
+    "tageditor": {
+      "titel": "Tag editor",
+      "untertitel": "Edit tags, description and location of many photos at once – with backup and undo."
+    },
+    "sicherungen": {
+      "titel": "Backups",
+      "untertitel": "Restore runs and single photos to their state before tagging."
+    },
+    "bereinigen": {
+      "titel": "Clean up folder",
+      "untertitel": "Best done BEFORE tagging: tidy up names, then build the folder structure. Everything with a plan and undo."
+    },
+    "system": {
+      "titel": "Technology & system",
+      "untertitel": "Set up once – keeps the everyday pages simple."
+    }
+  },
+  "unterreiter": {
+    "durchlauf": "Run",
+    "ki": "AI & context",
+    "tags": "Keywords",
+    "meta": "Metadata"
+  },
+  "modi": {
+    "normal": {
+      "titel": "Normal run",
+      "text": "AI analyses and writes metadata into the photos"
+    },
+    "vergleich": {
+      "titel": "Comparison mode",
+      "text": "AI analyses, photos stay unchanged – result as CSV"
+    },
+    "analyse": {
+      "titel": "Analyse only",
+      "text": "Inventory without AI, nothing is changed"
+    }
+  },
+  "kpi": {
+    "gesamt": "Pictures total",
+    "offen": "Open",
+    "getaggt": "Tagged (incl. digiKam)",
+    "rest": "Time left",
+    "je": "per picture"
+  }
+}

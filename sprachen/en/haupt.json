@@ -1,0 +1,252 @@
+{
+  "_info": "Main window (gui_haupt): header, start/stop, action bar, mode hints, pages “Tag editor” and “Technology & system” (program), start question, progress, summary, shutdown, desktop shortcut, save/load/reset settings, export/import everything.",
+  "abbruch": "[Stopped] Program or file not found: {fehler}\n          Is ExifTool installed? Enter the ExifTool folder under “Technology & system”.",
+  "start_hinweis": "Start: run with the chosen options. During a run: stop after the current picture (log and CSV are saved).",
+  "start": "▶  Start",
+  "stoppen": "■  Stop",
+  "wird_gestoppt": "Stopping …",
+  "kopf": {
+    "bilderordner": "Picture folder",
+    "ki_modell": "AI model",
+    "pruefen": "Check"
+  },
+  "schild": {
+    "ki_hinweis": "AI server (LM Studio or Ollama, selectable under “Technology & system”) – “Check” asks again.",
+    "exiftool_hinweis": "ExifTool reads and writes the metadata.",
+    "ki_wird_geprueft": "Checking AI server …",
+    "exiftool_wird_geprueft": "Checking ExifTool …",
+    "ki_aus": "AI off – switch on under “Technology & system”",
+    "server_wird_geprueft": "Checking {server} …",
+    "exiftool": "ExifTool {info}",
+    "exiftool_fehlt": "ExifTool {info} – see “Technology & system”",
+    "nicht_erreichbar": "{server} not reachable – start the server, then “Check”",
+    "modelle": {
+      "eins": "{server} · 1 model",
+      "mehr": "{server} · {anzahl} models"
+    }
+  },
+  "links": {
+    "auf_github": " (if it is missing next to the program: in the browser on GitHub)",
+    "oeffnen": "Open {titel}{github}",
+    "neuigkeiten": "What's new",
+    "updates": "Check for updates",
+    "updates_hinweis": "Asks GitHub whether there is a newer version (only when clicked, never otherwise). Only the program identifier is transmitted, no photos and no settings."
+  },
+  "hilfe": {
+    "text": "Help for this page ↗",
+    "hinweis": "Opens the matching chapter of the manual (also with the F1 key). If the manual is missing next to the program, the version on GitHub opens."
+  },
+  "protokoll": {
+    "anzeigen": "▸  Show log",
+    "ausblenden": "▾  Hide log"
+  },
+  "sicherung_schild": {
+    "hinweis": "Click: to the setting under “Backups”",
+    "aktiv": "🛡  Backup active · can be undone",
+    "unveraendert": "✓  Photos stay unchanged"
+  },
+  "einklappen_hinweis": "Collapse or expand the options – collapsed, the output has the full height. When a run starts they are collapsed automatically and expanded again afterwards.",
+  "knoepfe": {
+    "gesichter": {
+      "text": "Assign faces",
+      "hinweis": "Window “Assign faces”: name, ignore or decide later on faces found in the picture folder – with the whole photo in view. If photos have not been searched for faces yet, the button first asks whether to search."
+    },
+    "tageditor": {
+      "text": "Tag editor",
+      "hinweis": "Window “Tag editor”: edit tags, description and place of many photos at once. Written with a backup (undo under “Backups”)."
+    },
+    "problemfotos": {
+      "text": "Problem photos",
+      "hinweis": "Photos worth a look (errors, blurred, too few tags …) from all runs in this folder (also comparison runs) – with preview, re-tag, tick off and recycle bin."
+    },
+    "vergleich": "Open comparison",
+    "bericht": "Open report",
+    "ordner": "Open folder"
+  },
+  "modus": {
+    "ki_aus": "AI switched off (Technology & system › AI server) – without AI only the inventory works.",
+    "ausgegraut": " – greyed-out options have no effect in this mode"
+  },
+  "gesichter_zeile": {
+    "analyse": "Faces are never searched with “Analyse only”",
+    "mit": "Faces are searched after the last photo",
+    "schreibt_nichts": " (writes nothing)",
+    "nicht": "Faces are not searched"
+  },
+  "alle_tags": {
+    "tipp": "Tip: first look in comparison mode at what would be dropped – and put occasion tags into the protection list beforehand (sub-tab “Keywords”). Starts only with a backup folder.",
+    "warnung": "⚠  Only possible with a backup folder – so the whole run can be undone. Enter a backup folder under “Backups” →"
+  },
+  "tageditor_seite": {
+    "titel": "Edit tags of many photos",
+    "untertitel": "The tag editor shows the photos in the picture folder above as tiles (with subfolders if you like).",
+    "schritt1": "Select photos – one, or several with Ctrl or Shift click.",
+    "schritt2": "Edit on the right: remove tags, add them or replace them in all selected photos (e.g. “cut tree” → “cut linden”); correct the place; for one photo also the description.",
+    "schritt3": "“Write to selected photos” – only then does something change, always with a backup (undo under “Backups”).",
+    "oeffnen": "Open tag editor",
+    "personen": "You edit persons under “Faces”. Afterwards in digiKam “Reread metadata from files” so that it sees the changes.",
+    "feste_titel": "Fixed tags & place per folder",
+    "feste_untertitel": "For a folder – and all its subfolders – define what goes into EVERY photo: fixed tags (e.g. “catfish”) and the place of capture for photos without GPS. Applies to every later run and helps the AI (catfish instead of “carp”). This means the picture folder above or one of its subfolders – no other folder is chosen. It also works in the tag editor (bottom left).",
+    "feste_knopf": "Fixed tags & place …"
+  },
+  "programm": {
+    "titel": "Program",
+    "hinweis": "“Export everything”: settings, all libraries, tag editor, pet data and on request the face data in ONE ZIP file – import it on a new computer with “Import everything” and carry on. “Save/load settings”: only the settings (JSON). Before an import and a reset a backup is made automatically.",
+    "export": "Export everything (for a new computer) …",
+    "import": "Import everything …",
+    "sichern": "Save settings …",
+    "laden": "Load settings …",
+    "auto": "Open automatic backups",
+    "bibliotheken": "Open libraries",
+    "verknuepfung": "Create desktop shortcut",
+    "zuruecksetzen": "Reset all settings …",
+    "ein_fenster": "Only one Fotiqueta window can be open – a second start brings the open one to the front."
+  },
+  "verknuepfung": {
+    "frage": "Should a shortcut to Fotiqueta be created on the desktop?\n\nThis can also be done later via “Technology & system → Create desktop shortcut”.",
+    "umstellen": "The desktop shortcut still starts Fotiqueta here:\n{alt}\n\nShould it be switched to this program?\n{exe}",
+    "nur_exe": "The desktop shortcut can only be created from the finished program (Fotiqueta.exe).",
+    "kein_desktop": "The desktop folder was not found.",
+    "fehler": "The shortcut could not be created:\n{fehler}",
+    "angelegt": "Shortcut created:\n{pfad}",
+    "angelegt_zeile": "Desktop shortcut created: {pfad}"
+  },
+  "bereinigen_tipp": "Tip before the first tagging: you should clean up the file names of your photos first.\n\n“Clean up folder” removes “(1)”, “(2)” … and replaces spaces in picture and video names with “_” – with a plan to check beforehand and “Undo”. Now, before the first run, is the best time: then reports and AI log match the new names right away.\n\nSwitch to “Clean up folder” now?",
+  "lauf": {
+    "laeuft_schon": "A run is in progress. Please wait until it has finished.",
+    "ki_aus": "The AI is switched off (Technology & system › AI server: “Without AI”). Without AI only “Analyse only” works – to tag, choose LM Studio or Ollama there.",
+    "korrigieren": "Please correct:",
+    "exiftool": "ExifTool {info}.\n\nPlease install ExifTool (see manual) or enter the ExifTool folder under “Technology & system”.",
+    "alle_tags": "“Replace ALL existing tags” is switched on (“Tag photos › Metadata”). It also removes your own tags and therefore only works with a backup folder – then the whole run can be undone under “Backups”.\n\nSwitch to “Backups” now and enter a backup folder?",
+    "neu_taggen": {
+      "eins": "Re-tag: 1 selected photo – even if it is already tagged.",
+      "mehr": "Re-tag: {anzahl} selected photos – even if they are already tagged."
+    },
+    "probelauf": "Trial run: at most {anzahl} pictures are changed.",
+    "alle": "All matching pictures are changed.",
+    "ort_an": "Place lookup: on (coordinates go to OpenStreetMap)",
+    "ort_aus": "Place lookup: off",
+    "ordner": "Folder: {ordner}",
+    "modell": "Model: {modell}",
+    "tag_sprache": "Tag language: {sprache}",
+    "erstes_modell": "(first available)",
+    "herunterfahren": "At the end the computer shuts down ({minuten} minutes warning, can be cancelled).",
+    "tipp": {
+      "eins": "TIP – BEFORE THE FIRST TAGGING: 1 not yet tagged picture/video file has “(1)”, “(2)” … or spaces in its name. You should clean up the folder under “Clean up folder” first – then reports, AI log and faces match from the start.",
+      "mehr": "TIP – BEFORE THE FIRST TAGGING: {anzahl} not yet tagged picture/video files have “(1)”, “(2)” … or spaces in their names. You should clean up the folder under “Clean up folder” first – then reports, AI log and faces match from the start."
+    },
+    "starten": "Start",
+    "zuerst_bereinigen": "Clean up folder first",
+    "laeuft": "Running ...",
+    "stoppt": "Stopping after the current picture ..."
+  },
+  "fortschritt": {
+    "probelauf": "Trial run: {fertig} of {ziel} pictures  (picture {nr} of {gesamt} in the folder)",
+    "zeit": "  -  approx. {je} per picture  -  approx. {rest} remaining",
+    "foto": "Photo {nr} of {gesamt}",
+    "bild": "Picture {nr} of {gesamt}",
+    "fertig": "Finished after {dauer}{zusatz}.  {ergebnis}",
+    "gestoppt": " (stopped)"
+  },
+  "abschluss": {
+    "problemfotos": "View problem photos ({anzahl})",
+    "bericht": "Open report",
+    "bericht_fehlt": "Report not found:\n{pfad}"
+  },
+  "herunterfahren": {
+    "fehler_zeile": "[Note] Shutdown not possible: {fehler}",
+    "fehler": "The computer could not be shut down:\n{fehler}",
+    "geplant": "The computer will shut down in {minuten} minutes (result and CSV report are saved).",
+    "abgebrochen": "Shutdown cancelled.",
+    "nicht_abgebrochen_zeile": "[Note] Shutdown could not be cancelled: {fehler}",
+    "nicht_abgebrochen": "Cancelling not possible: {fehler}\n\nIf necessary, type 'shutdown /a' in the command prompt.",
+    "knopf": "Cancel shutdown",
+    "uhr": "The computer will shut down in {zeit} min."
+  },
+  "oeffnen": {
+    "kein_bericht": "There is no CSV report in this folder yet.",
+    "kein_vergleich": "There is no comparison overview in this folder yet.\nIt is created by a run in comparison mode.",
+    "kein_bilderordner": "The picture folder does not exist (yet): {ordner}",
+    "nicht_eingestellt": "(not set)",
+    "exiftool": "ExifTool: {info}"
+  },
+  "zuruecksetzen": {
+    "frage": "Reset ALL settings to the default values?\n\nThis includes the synonym list, the unwanted tags and the rules for the AI. The current settings are backed up automatically beforehand and can be brought back with “Load settings”.\n\nPicture folder and AI model stay.",
+    "sicherung_fehler": "The automatic backup failed ({fehler}).\n\nReset anyway? Own entries are then lost.",
+    "fertig": "Reset. The previous settings are backed up in:\n\n{pfad}\n\nBring back: Settings ▾ → Load settings …"
+  },
+  "dateitypen": {
+    "einstellungen": "Fotiqueta settings",
+    "export": "Fotiqueta export",
+    "alle": "All files"
+  },
+  "sichern": {
+    "titel": "Save personal settings",
+    "fehler": "Saving failed: {fehler}",
+    "fertig": "Settings saved in:\n\n{pfad}\n\nAll pages are included - also own synonyms, unwanted tags and rules for the AI."
+  },
+  "laden": {
+    "titel": "Load saved settings",
+    "frage": "Take over settings from\n{pfad}\n?\n\nThe current settings of all pages are replaced (picture folder and AI model stay).",
+    "fertig": "Settings loaded and taken over."
+  },
+  "aufgabe_laeuft": "A task is in progress. Please wait until it has finished.",
+  "export": {
+    "frage": "Should the face data be included in the export?\n\nThe learning collection saves “Learn names” again on the new computer as long as the photo library is there under the same path. Searching and assigning happens per picture folder – this data also only fits with the same path (otherwise Fotiqueta searches once more).\n\nAttention: the face data (fingerprints and face images) are biometric data – keep the export file carefully and do not pass it on.",
+    "mit": "With face data",
+    "ohne": "Without face data",
+    "kopf": "Export everything",
+    "titel": "Export everything (for a new computer)",
+    "warten": "Exporting … please wait.",
+    "fehler": "Export failed: {fehler}\n\nNo (half-written) export file was created.",
+    "einstellungen": "all settings",
+    "bibliotheken": {
+      "eins": "1 library file",
+      "mehr": "{anzahl} library files"
+    },
+    "tageditor": "the tag editor settings",
+    "gesichter": {
+      "eins": "the face data (1 file – biometric, keep carefully)",
+      "mehr": "the face data ({anzahl} files – biometric, keep carefully)"
+    },
+    "tiere": {
+      "eins": "the pet data (1 file)",
+      "mehr": "the pet data ({anzahl} files)"
+    },
+    "fertig": "Exported to:\n{pfad}\n\nIncluded: {teile}.\n\nOn the new computer: start Fotiqueta, “Technology & system” → “Import everything …”. Copy the photos (with their AI logs and fixed tags) as usual; the backups of the runs separately if needed."
+  },
+  "import": {
+    "fenster_offen": "Please close the windows “Assign faces”, “Assign pets” or “Tag editor” first – their data is replaced during the import.",
+    "titel": "Import everything (export from another computer)",
+    "frage": "Take over everything from\n{pfad}\n(Fotiqueta V{version}, created {erstellt})?\n\nAll settings, libraries with the same name and the tag editor settings are replaced{gesichter}{tiere}.\nThe current state is backed up automatically beforehand.",
+    "mit_gesichter": " as well as ALL face data",
+    "mit_tieren": " as well as ALL pet data (also pets learned here and names not yet written)",
+    "warten": "Importing … please wait.",
+    "fehler": "Import failed: {fehler}",
+    "fehler_zusatz": "\n\nThe previous state is backed up under “Open automatic backups” (Vor_Import_…zip) and can be brought back with “Import everything …”.",
+    "uebernommen": {
+      "eins": "Taken over: all settings, 1 library file",
+      "mehr": "Taken over: all settings, {anzahl} library files"
+    },
+    "gesichter": {
+      "eins": ", face data (1 file)",
+      "mehr": ", face data ({anzahl} files)"
+    },
+    "tiere": {
+      "eins": ", pet data (1 file)",
+      "mehr": ", pet data ({anzahl} files)"
+    },
+    "fehlend": "These folders do not exist on this computer – please adjust:",
+    "fehlend_hilfe": "(Picture folder at the top, photo library under “Faces”, backup and ExifTool folder under “Technology & system” – “Default” also helps there.)",
+    "nicht_uebernommen": "Not taken over for security reasons (applies to this computer):",
+    "vorher": "The previous state is backed up in:\n{pfad}"
+  },
+  "updates_fehler": "GitHub cannot be reached right now ({fehler}).\n\nOpen the release page in the browser?",
+  "schliessen_lauf": "A run is active. Stop after the current picture and close?\n(Log and CSV are saved.)",
+  "sprache": {
+    "text": "Language:",
+    "zusatz": "takes effect after a restart",
+    "neustart": "The language “{sprache}” will be used from the next start of Fotiqueta.\n\nPlease close Fotiqueta and start it again.",
+    "neustart_tags": "The language “{sprache}” will be used from the next start of Fotiqueta – also as the tag language.\n\nNew tags and descriptions will then be in this language; the tags already in the photos stay as they are.\n\nPlease close Fotiqueta and start it again."
+  }
+}

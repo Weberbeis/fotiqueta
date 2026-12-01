@@ -1,0 +1,14 @@
+{
+  "_info": "Detección de imágenes problemáticas (ft_bildpruefung): motivos en «Revisar» y en la ventana «Fotos problemáticas». Los valores del CSV (Status, Hinweis) siguen en alemán (regla 8).",
+  "gruende": {
+    "dunkel": "demasiado oscura",
+    "hell": "demasiado clara",
+    "einfarbig": "de un solo color",
+    "voellig_unscharf": "totalmente desenfocada"
+  },
+  "uebersprungen": "Omitida ({grund})",
+  "zu_wenige": "Omitida (pocas etiquetas de IA: {anzahl}, mínimo {mindestens})",
+  "unscharf": "posiblemente desenfocada",
+  "nur_kategorien": "la IA nombra casi solo categorías principales",
+  "fehler": "{status}: {text}"
+}

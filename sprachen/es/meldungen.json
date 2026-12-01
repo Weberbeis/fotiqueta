@@ -1,0 +1,61 @@
+{
+  "_info": "Mensajes de error y aviso de ft_ki, ft_exiftool, ft_sicherung, ft_protokoll y el nombre del acceso directo. La petición a la IA (idioma del contenido) NO está aquí.",
+  "ki": {
+    "denken": "Razonamiento sin terminar (¿respuesta cortada?) - aumentar MAX_ANTWORT_TOKENS o KI_TIMEOUT",
+    "kein_json": "No hay JSON en la respuesta: {text}",
+    "ungueltig": "JSON no válido en la respuesta: {text}{grund}",
+    "abgeschnitten": "Respuesta cortada tras {tokens} tokens - aumentar MAX_ANTWORT_TOKENS ({fehler})",
+    "aus": "La IA está desactivada (Técnica y sistema › Servidor de IA: «Sin IA»). Sin IA solo funciona «Solo analizar».",
+    "embedding": "'{modell}' es un modelo de embedding y no puede describir imágenes - {server} pasaría las peticiones en silencio a otro modelo. Elija un modelo de imágenes (visión), p. ej. qwen3-vl-8b-nsfw-caption-v4.5.",
+    "kein_modell": "En {server} no hay ningún modelo con comprensión de imágenes.",
+    "ollama_tipp": " (Ollama: p. ej. «ollama pull qwen3-vl:8b-instruct».)",
+    "mehrere": "[Aviso] Hay varios modelos, se usa el primero: {modell} (otros: {andere})",
+    "nicht_verfuegbar": "El modelo '{modell}' no está disponible en {server}. Disponibles: {liste} -> elija uno arriba en «Modelo de IA»."
+  },
+  "exiftool": {
+    "zeit": "ExifTool no respondió tras {sekunden} s y se cerró",
+    "abgebrochen": "ExifTool se cerró a petición",
+    "nicht_lesen": "ExifTool no pudo leer: {fehler}",
+    "lesefehler": {
+      "eins": "[Aviso] ExifTool informa de 1 error de lectura: {beispiel}",
+      "mehr": "[Aviso] ExifTool informa de {anzahl} errores de lectura, p. ej.: {beispiel}"
+    },
+    "unvollstaendig": "ExifTool devolvió datos incompletos ({fehler}) - reinicie la pasada",
+    "keine_ausgabe": "Error de ExifTool (sin salida)",
+    "original_da": " -> Ya existe una copia '*_original' junto a la imagen. Para volver a etiquetar, indique SICHERUNG_ORDNER."
+  },
+  "sicherung": {
+    "unsicher": "Destino de copia no seguro ({ziel}) - la imagen no se escribe",
+    "teilkopie": "   [Aviso] Copia incompleta encontrada y reemplazada: {ziel}",
+    "unvollstaendig": "Copia incompleta ({kopiert} de {gesamt} bytes)",
+    "geaendert": "La foto cambió varias veces mientras se hacía la copia (¿otro programa, p. ej. OneDrive?) - no se escribe: {pfad}"
+  },
+  "protokoll": {
+    "alte_auswertung": "   [Aviso] Evaluación antigua ilegible ({datei}): {fehler}",
+    "nicht_lesbar": "   [Aviso] Registro {pfad} ilegible ({fehler}) - se ignora."
+  },
+  "verknuepfung": "Fotiqueta – etiquetado local de fotos con IA",
+  "server": {
+    "aus": "sin IA",
+    "unbekannt": "servidor de IA"
+  },
+  "osm": "Datos de lugar © colaboradores de OpenStreetMap (openstreetmap.org/copyright)",
+  "start": {
+    "tkinter": "falta tkinter - instale Python desde python.org (incluye tkinter).",
+    "offen": "Fotiqueta ya está abierto.",
+    "nach_vorne": " La ventana abierta se ha traído al frente.",
+    "taskleiste": "\nUse la ventana existente (barra de tareas)."
+  },
+  "explorer_ordner": "Carpeta no encontrada",
+  "hinweise": {
+    "bibliothek": "[Aviso] No se puede leer la biblioteca {name} ({fehler}) - se omite.",
+    "bibliotheken_umgezogen": {
+      "eins": "[Aviso] 1 biblioteca está ahora en la carpeta de las etiquetas en alemán: {ordner} (una carpeta por idioma de las etiquetas). Copia de seguridad previa: {sicherung}",
+      "mehr": "[Aviso] {anzahl} bibliotecas están ahora en la carpeta de las etiquetas en alemán: {ordner} (una carpeta por idioma de las etiquetas). Copia de seguridad previa: {sicherung}"
+    },
+    "bericht": "[Aviso] No se puede leer el informe para las fotos problemáticas: {datei} ({fehler})",
+    "problemfotos_lesen": "[Aviso] No se puede leer {datei} ({fehler}) - las fotos problemáticas de esta pasada no se han guardado.",
+    "problemfotos_speichern": "[Aviso] No se pudo guardar {datei} ({fehler}).",
+    "sicherung_abschluss": "[Aviso] Copia de seguridad de la pasada: no se guardó el cierre ({fehler}) - las copias de seguridad están completas."
+  }
+}

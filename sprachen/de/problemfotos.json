@@ -1,0 +1,97 @@
+{
+  "_info": "Fenster „Problemfotos“ (gui_problemfotos) und Gruppen der Problemfotos (ft_problemfotos)",
+  "gruppen": {
+    "fehler": {
+      "titel": "Fehler (KI, Bild, Schreiben)",
+      "kurz": "Fehler"
+    },
+    "ohne_ki": {
+      "titel": "Ohne KI übersprungen",
+      "kurz": "Ohne KI"
+    },
+    "wenig": {
+      "titel": "Zu wenige KI-Tags",
+      "kurz": "Zu wenige Tags"
+    },
+    "haupt": {
+      "titel": "KI nennt fast nur Hauptkategorien",
+      "kurz": "Nur Hauptkategorien"
+    },
+    "unscharf": {
+      "titel": "Möglicherweise unscharf",
+      "kurz": "Unscharf"
+    }
+  },
+  "fenster_titel": "Problemfotos – {ordner}",
+  "kopf": "Problemfotos",
+  "wieder_einblenden": "Abgehakte Fotos wieder einblenden",
+  "wieder_einblenden_hinweis": "Abgehakte Fotos erscheinen grau mit „✓ geprüft“. Ein Häkchen nimmt man zurück, indem man das Foto markiert und noch einmal „Als geprüft abhaken“ drückt.",
+  "liste": "Fotos zum Ansehen",
+  "spalte_foto": "Foto (relativ zum Bilderordner)",
+  "spalte_schaerfe": "Schärfe",
+  "spalte_lauf": "Lauf vom",
+  "vorschau": "Vorschau",
+  "knoepfe": {
+    "oeffnen": {
+      "text": "Öffnen",
+      "hinweis": "Foto im Standard-Bildprogramm öffnen (auch per Doppelklick)."
+    },
+    "explorer": {
+      "text": "Im Explorer zeigen",
+      "hinweis": "Ordner öffnen und das Foto darin markieren."
+    },
+    "neu_taggen": {
+      "text": "Neu taggen",
+      "hinweis": "Die markierten Fotos mit den aktuellen Einstellungen und dem gewählten KI-Modell neu taggen – auch wenn sie schon getaggt sind. Mit Sicherung und eigenem CSV-Bericht wie ein normaler Lauf."
+    },
+    "abhaken": {
+      "text": "Als geprüft abhaken",
+      "hinweis": "Abgehakte Fotos werden nicht mehr gemeldet (auch nicht am Ende künftiger Läufe), solange der Grund gleich bleibt. Noch einmal drücken nimmt das Häkchen zurück. Taste: Leertaste."
+    },
+    "papierkorb": {
+      "text": "In den Papierkorb",
+      "hinweis": "Die markierten Fotos in den Windows-Papierkorb verschieben (dort wiederherstellbar). Taste: Entf."
+    },
+    "schliessen": {
+      "text": "Schließen"
+    },
+    "neu_einlesen": {
+      "text": "Neu einlesen"
+    },
+    "tageditor": {
+      "text": "Tag-Editor",
+      "hinweis": "Öffnet den Tag-Editor für den Ordner des markierten Fotos – das Foto ist dort schon ausgewählt. So lassen sich fehlende Tags (z. B. bei „Zu wenige Tags“) gleich von Hand ergänzen, statt neu zu taggen."
+    }
+  },
+  "tasten": "Doppelklick öffnet das Foto · Leertaste: geprüft · Entf: Papierkorb · Strg/Umschalt: mehrere markieren",
+  "speichern_fehler": "{datei} konnte nicht gespeichert werden:\n{fehler}",
+  "filter_alle": "Alle ({anzahl})",
+  "filter": "{name} ({anzahl})",
+  "info": {
+    "eins": "{anzahl} Foto zum Ansehen",
+    "mehr": "{anzahl} Fotos zum Ansehen"
+  },
+  "info_abgehakt": ", {anzahl} abgehakt",
+  "nicht_lesbar": "{datei} ist nicht lesbar ({fehler}).",
+  "quelle": "Gemerkte Befunde aller Läufe in diesem Ordner, je Foto der neueste – letzter Befund {zeit}",
+  "keine": "Keine Problemfotos in diesem Ordner.",
+  "gruppe_kopf": "{titel} ({anzahl})",
+  "geprueft": "   ✓ geprüft",
+  "vergleich": " (Vergleich)",
+  "keine_vorschau": "keine Vorschau möglich",
+  "schaerfe_zusatz": " (Schärfe {wert})",
+  "details": {
+    "beschreibung": "Beschreibung",
+    "tags": "Tags",
+    "modell": "Modell"
+  },
+  "mehrere": "\n{anzahl} Fotos markiert – die Knöpfe gelten für alle.",
+  "lauf_laeuft": "Während eines Laufs werden keine Fotos gelöscht.",
+  "papierkorb_frage": {
+    "eins": "1 Foto in den Papierkorb verschieben?\n\n{namen}\n\nAus dem Papierkorb lässt es sich wiederherstellen.",
+    "mehr": "{anzahl} Fotos in den Papierkorb verschieben?\n\n{namen}\n\nAus dem Papierkorb lassen sie sich wiederherstellen."
+  },
+  "papierkorb_fehler": "Nicht in den Papierkorb verschoben:\n\n{liste}",
+  "gemerkt": "Problemfotos aus den Berichten gemerkt ({anzahl}): {ordner}",
+  "unerwarteter_inhalt": "unerwarteter Inhalt"
+}

@@ -1,0 +1,180 @@
+{
+  "_info": "Output of the tagging run (Fotiqueta_kern). The CSV values (Status, Hinweis, Ortsdaten_Status) stay German and are NOT here (rule 8) – they are displayed via “status”.",
+  "status": {
+    "Aktualisiert": "Updated",
+    "Unverändert": "Unchanged",
+    "Vergleich": "Comparison",
+    "Übersprungen": "Skipped",
+    "Vorhanden": "Present",
+    "Leer": "Empty",
+    "Fehler KI": "AI error",
+    "Fehler Bild": "Picture error",
+    "Fehler Schreiben": "Write error",
+    "Fehler Sicherung": "Backup error",
+    "Fehler Protokoll": "Log error",
+    "Fehler unerwartet": "Unexpected error"
+  },
+  "ergebnis_teil": "{status}: {anzahl}",
+  "ergebnis": "Result: {inhalt}",
+  "bild": {
+    "analyse_vorhanden": "[Present (analysis) | ExifTool: {marker}] {pfad}",
+    "analyse_leer": "[Empty (analysis) | ExifTool: {marker}] {pfad}",
+    "marker": "[Skipped (marker)] {pfad}",
+    "getaggt": "[Skipped (already tagged / digiKam)] {pfad}",
+    "modell": "[Skipped (same model)] {pfad}",
+    "problem": "[Skipped ({grund})] {pfad} - without AI, picture stays unchanged",
+    "bild_fehler": "[Picture not readable] {pfad}: {fehler}",
+    "ki_fehler": "[Error in AI analysis] {pfad}: {fehler}",
+    "keine_tags": "[Error in AI analysis] {pfad}: no usable tags - picture stays unchanged",
+    "zu_wenige": "[Skipped (too few AI tags)] {pfad}: {anzahl} of at least {mindestens} ({tags}) - picture stays unchanged",
+    "zu_wenige_rs": "[Skipped (too few AI tags)] {pfad}: after the spell check {anzahl} of at least {mindestens} - picture stays unchanged",
+    "zu_wenige_abgleich": "[Skipped (too few AI tags)] {pfad}: after matching with the existing tags no new AI tag is left - picture stays unchanged",
+    "vergleich": "[Comparison] {pfad} -> {beschreibung} [{tags}]{zusatz}",
+    "protokoll_warnung": "[Warning] Log not updated ({fehler})",
+    "unveraendert": "[Unchanged] {pfad}{zusatz}",
+    "fehler_sicherung": "[Backup error] {pfad}: {fehler} - picture is not written",
+    "fehler_protokoll": "[Log error] {pfad}: {fehler} - picture is not written",
+    "fehler_schreiben": "[Error while writing] {pfad}: {fehler}",
+    "journal_warnung": "[Warning] Final entry not written to the journal ({fehler}) - pending entry stays valid",
+    "fertig": "[Done] {pfad} -> {beschreibung} [{tags}]{zusatz}",
+    "ersetzt": " (replaced: {tags})",
+    "angepasst": " (adjusted: {tags})",
+    "unerwartet": "[{nr}/{gesamt}] [Unexpected error] {pfad}: {fehler}"
+  },
+  "modell_warnung": "[Warning] '{gewaehlt}' is chosen, but {server} answered with '{antwort}' - log and CSV record '{antwort}'.",
+  "csv": "CSV evaluation saved at: {pfad}",
+  "vergleich_unlesbar": "[Note] Comparison overview not readable ({fehler}) - it is created anew.",
+  "vergleich_ok": "Comparison overview updated: {pfad}",
+  "vergleich_gesperrt": "[Note] {datei} is locked (open in another program?) - saved as {ausweich}",
+  "vergleich_fehler": "[Note] Comparison overview could not be written ({fehler}). The results are in the CSV of this run.",
+  "laeuft_schon": "Fotiqueta is already running on this PC. Please wait until the other run has finished.",
+  "suche": {
+    "gesichter_aus": "[Note] Face recognition skipped: {grund}",
+    "tiere_aus": "[Note] Pet search skipped: {grund}",
+    "gesichter_start": {
+      "eins": "Searching faces in 1 processed photo … ({dauer}, can be stopped)",
+      "mehr": "Searching faces in {anzahl} processed photos … ({dauer}, can be stopped)"
+    },
+    "tiere_start": {
+      "eins": "Searching pets in 1 processed photo … ({dauer}, can be stopped)",
+      "mehr": "Searching pets in {anzahl} processed photos … ({dauer}, can be stopped)"
+    },
+    "etwa": "about {zeit}",
+    "kurz": "short",
+    "untersucht": {
+      "eins": "1 photo examined",
+      "mehr": "{anzahl} photos examined"
+    },
+    "gesichter_offen": "Faces: {fotos} – open: {offen} in {in_fotos} (window “Faces”)",
+    "gesichter_nichts": "Faces: {fotos} – nothing open.",
+    "tiere_offen": "Pets: {fotos} – open: {offen} in {in_fotos} (page “Pets”)",
+    "tiere_nichts": "Pets: {fotos} – nothing open.",
+    "gesichter_fehler": "[Note] Face search not possible ({fehler}){zusatz}",
+    "tiere_fehler": "[Note] Pet search not possible ({fehler}){zusatz}",
+    "trotzdem": " - the tags are written anyway.",
+    "punkt": ".",
+    "gesichter_anzahl": {
+      "eins": "1 face",
+      "mehr": "{anzahl} faces"
+    },
+    "tiere_anzahl": {
+      "eins": "1 pet",
+      "mehr": "{anzahl} pets"
+    },
+    "in_fotos": {
+      "eins": "1 photo",
+      "mehr": "{anzahl} photos"
+    }
+  },
+  "start": {
+    "beide": "[Note] NUR_ANALYSIEREN and NUR_VERGLEICHEN are both on - only analysing (without AI).",
+    "ueberschneidung": "[Stopped] Backup folder and picture folder overlap:\n          Backup:   {sicherung}\n          Pictures: {bilder}\n          The backups would be tagged themselves. Choose SICHERUNG_ORDNER outside.",
+    "sperre": "[Stopped] Double-start protection could not be set up ({fehler}).\n          Without it nothing is written. Please check the temp folder or the permissions\n          (lock file: {datei}).",
+    "abbruch": "[Stopped] {fehler}",
+    "scanne": "Scanning folder incl. subfolders: {ordner} ...",
+    "angaben_tags": "Tags: {tags}",
+    "angaben_ort": "Place: {ort}",
+    "angaben": "Folder details {ordner}: {teile}",
+    "exiftool": "[Stopped] {fehler}\n          Check the ExifTool installation (test: exiftool -ver).",
+    "keine_bilder": "No pictures ({endungen}) found in {ordner} - is the folder right?",
+    "protokoll_kaputt": "AI log {pfad} is damaged ({fehler}). Stopping so that nothing is tagged twice.",
+    "journal": "Journal of an earlier (possibly interrupted) run found - it is taken into the log.",
+    "weitere_protokolle": "AI logs from sub/parent folders (earlier runs with a different folder): {anzahl} entries taken over.",
+    "bibliotheken": "Libraries: {dateien} files – {synonyme} synonyms and brands{eigene_syn}, {unerwuenscht} unwanted words{eigene_unerw}, {bekannt} known words, {regeln} AI rules{eigene_regeln}",
+    "eigene": " + {anzahl} own",
+    "schutzliste": {
+      "eins": "Protection list: 1 protected tag/branch – never dropped when replacing",
+      "mehr": "Protection list: {anzahl} protected tags/branches – never dropped when replacing"
+    },
+    "schutzliste_aus": "Protection list: switched off (Tag photos › Keywords)",
+    "bibliotheken_fehler": "[Note] Libraries not readable ({fehler}) - the built-in lists apply.",
+    "ort_an": "Place lookup on - {quelle}",
+    "bestand": "Inventory: {gesamt} pictures | Already tagged (incl. digiKam): {getaggt} | Fotiqueta marker: {marker} | Open: {offen}",
+    "tag_sprache": "Tag language: {sprache}",
+    "vokabular": "Vocabulary template from the digiKam tags: {anzahl} terms taken over.",
+    "gemerkt": "Remembered AI tags: {protokoll} pictures (log) + {csv} (rebuilt from old CSVs).",
+    "marker_ersetzen": "[Note] {anzahl} pictures with marker without known AI tags – folder without history (e.g. copy): their existing subject tags count as earlier AI tags and are replaced.",
+    "marker_behalten": "[Note] {anzahl} pictures with marker without known AI tags – old AI tags are kept there and new ones only added.",
+    "alle_ersetzen": "Replace all existing tags: on – existing subject tags are replaced by the new AI tags; persons, place tags and fixed tags from folder details stay.",
+    "nur_csv": " In comparison mode only in the CSV.",
+    "vergleichsmodus": "COMPARISON MODE: the AI analyses, results only in CSV and comparison overview - pictures stay unchanged.",
+    "bezeichnung": " Label: {name}",
+    "vergleich_ueberspringen": "[Note] Skip switches are active in comparison mode - already tagged or marked pictures are missing from the comparison. For a complete comparison set both to False.",
+    "sicherung_ordner": "Backup active: the state before this run is copied to {ordner} - the run can then be undone completely (tab 'Backups').",
+    "sicherung_neben": "Backup active: originals are stored as *_original next to the pictures.",
+    "bildseite_null": "[Note] MAX_BILDSEITE = 0: the pictures go to the AI in original size. That needs a lot of context length in LM Studio and graphics memory - on errors like 'context length' or crashes set MAX_BILDSEITE back to e.g. 1536 or 2048.",
+    "modell": "Model: {modell}",
+    "nicht_erreichbar": "[Stopped] {server} not reachable ({adresse}): {fehler}\n          {hilfe}",
+    "neu_taggen": {
+      "eins": "RE-TAG: 1 selected photo - even if it is already tagged.",
+      "mehr": "RE-TAG: {anzahl} selected photos - even if they are already tagged."
+    },
+    "nicht_mehr_da": {
+      "eins": "[Note] 1 selected photo is not (any longer) in the picture folder.",
+      "mehr": "[Note] {anzahl} selected photos are not (any longer) in the picture folder."
+    }
+  },
+  "lauf": {
+    "abbruch_angefordert": "Stop requested - run is ending, the state so far is saved.",
+    "zehn_fehler": "10 unexpected errors in a row - run is ending.",
+    "ki_fehler_folge": "[Stopped] {anzahl} AI errors in a row - check {server}/model (last error: {fehler}).",
+    "probelauf": {
+      "eins": "Trial run finished after 1 picture.",
+      "mehr": "Trial run finished after {anzahl} pictures."
+    },
+    "abgebrochen": "\nCancelled - the state so far is saved.",
+    "sicherung": {
+      "eins": "Run backup: 1 picture in {ordner}",
+      "mehr": "Run backup: {anzahl} pictures in {ordner}"
+    },
+    "kompaktieren": "[Note] Log could not be merged ({fehler}). The journal is kept and taken over at the next start.",
+    "bestand_nach": "Inventory after the run: {gesamt} pictures | Already tagged (incl. digiKam): {getaggt} | Open: {offen}",
+    "ansehen": "Please check ({anzahl}):",
+    "abgehakt": {
+      "eins": "(1 photo already ticked off not listed - window “Problem photos”)",
+      "mehr": "({anzahl} photos already ticked off not listed - window “Problem photos”)"
+    }
+  },
+  "befehlszeile": {
+    "ordner_frage": "Picture folder (Enter = {vorschlag}): ",
+    "ordner_fehlt": "   Folder not found: {pfad}\n   Please enter it again (dragging the folder into the window also works).",
+    "hilfe_ollama": "Start Ollama (icon in the notification area of the taskbar) and get a picture model, e.g. “ollama pull qwen3-vl:8b-instruct”.",
+    "hilfe_lmstudio": "Start the server in LM Studio (Developer -> Status: Running) and load a model.",
+    "einziges": "Model: {modell} (only available model)",
+    "verfuegbar": "Available models in {server} (only models with image understanding/vision are suitable):",
+    "vorschlag": "   <- suggestion",
+    "modell_frage": "Model number or name (Enter = {nr}): ",
+    "ungueltig": "   Invalid choice.",
+    "beschreibung": "Fotiqueta: AI tagging with LM Studio and ExifTool",
+    "hilfe_ordner": "picture folder (replaces BILD_ORDNER)",
+    "hilfe_modell": "model name from LM Studio (replaces MODELL)",
+    "hilfe_ohne_fragen": "ask nothing, use parameters or settings (e.g. for scheduled runs)",
+    "hilfe_vergleich": "switch on comparison mode (pictures stay unchanged); optionally with a label, e.g. --vergleich \"without template\"",
+    "vergleich_an": "Comparison mode switched on via parameter{name}.",
+    "vergleich_name": " - label: {name}",
+    "kein_ordner": "[Stopped] Picture folder not found: {ordner}",
+    "kein_modell": "[Stopped] No model with image understanding is available in {server}.",
+    "nicht_gefunden": "[Stopped] Program or file not found: {fehler}\n          Is ExifTool installed and in the PATH? Test in the command prompt: exiftool -ver",
+    "fertig": "\nDone - Enter to close."
+  }
+}

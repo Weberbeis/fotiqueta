@@ -1,0 +1,38 @@
+[
+  {
+    "programm": "Sync program",
+    "art": "Name clash",
+    "muster": "\\s*\\(#\\s*Name clash\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+    "warum": "While syncing{am}, a photo with the same name arrived although one was already there. The sync program did not overwrite anything but placed the second version next to it with the suffix “{zusatz}”."
+  },
+  {
+    "programm": "Sync program",
+    "art": "Edit conflict",
+    "muster": "\\s*\\(#\\s*Edit conflict\\b(?:\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^#]*#\\)",
+    "warum": "The photo was changed in two places at the same time{am}. The sync program could not decide which version wins and placed the second one next to it with the suffix “{zusatz}”."
+  },
+  {
+    "programm": "Nextcloud",
+    "art": "Conflicted copy",
+    "muster": "\\s*\\(conflicted copy\\s+(?P<datum>\\d{4}-\\d{2}-\\d{2})(?:\\s+\\d{6})?\\)",
+    "warum": "Nextcloud found two different versions of this photo{am} (on the server and on a device). Instead of overwriting one, the second lies next to it with the suffix “{zusatz}”."
+  },
+  {
+    "programm": "Dropbox",
+    "art": "Conflicted copy",
+    "muster": "\\s*\\([^()]*(?:conflicted copy|Konfliktkopie)(?:[^()]*?(?P<datum>\\d{4}-\\d{2}-\\d{2}))?[^()]*\\)",
+    "warum": "Dropbox found a second version{am} – the photo was probably changed on two devices before they could sync. The second version lies next to it with the suffix “{zusatz}”."
+  },
+  {
+    "programm": "Syncthing",
+    "art": "Sync conflict",
+    "muster": "\\.sync-conflict-(?P<datum>\\d{8})-\\d{6}(?:-[A-Z0-9]{7})?",
+    "warum": "Syncthing noticed{am} that the photo was changed differently on two devices. The older version lies next to it with the suffix “{zusatz}”."
+  },
+  {
+    "programm": "Sync program",
+    "art": "Conflict copy",
+    "muster": "\\s*\\(#[^#]*#\\)",
+    "warum": "The sync program placed a second version of this photo next to it{am} with the suffix “{zusatz}” instead of overwriting the existing one."
+  }
+]

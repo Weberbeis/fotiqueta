@@ -1,0 +1,260 @@
+{
+  "_info": "Fenster „Gesichter zuordnen“ und „Tiere zuordnen“ (gui_gesichter, gui_tiere) sowie Gruppen und Rückgängig-Texte (ft_gesichter, ft_tiere). „personen“/„tiere“: was sich je Art unterscheidet; {einer}, {viele}, {bild} kommen von dort.",
+  "personen": {
+    "titel": "Gesichter zuordnen",
+    "einer": "Gesicht",
+    "viele": "Gesichter",
+    "bild": "Personenbild",
+    "fenster": "das Fenster „Gesichter“",
+    "fenster_des": "Fensters „Gesichter“",
+    "wer_ist": "Name der Person:",
+    "einst_tip": "Mindestgröße, Schärfe, Vorschläge und Gruppierung stehen auf der Seite „Gesichter“ des Hauptfensters. Nach einer Änderung hier „Neu einlesen“.",
+    "neu_einlesen_tip": "Einstellungen von der Seite „Gesichter“ übernehmen und alles neu berechnen.",
+    "alle_ign_tip": "Ignoriert alle offenen Gesichter OHNE Vorschlag (Gruppen „Unbekannt“ und „Einzelne“) auf einmal – für Feste mit vielen fremden Leuten. Rückgängig geht.",
+    "schreiben_tip": "Schreibt alle bestätigten Namen als Gesichtsbereich und Personen-Tag in die Fotos – im üblichen Standard, den z. B. digiKam und Lightroom lesen. Mit Sicherung: rückgängig unter „Sicherungen“.",
+    "vorschau_tip": "Klick: ganzes Foto groß – dort gehen alle Tasten, ein Klick auf ein anderes Gesicht wählt es aus.",
+    "neu_tip": "Person ist noch nicht bekannt: Namen eintippen.",
+    "behalten": "Vorhandenen Namen behalten",
+    "ignor_tip": "Echtes Gesicht, aber unwichtig (zufällig erwischt, Bild an der Wand …) – wird nie wieder vorgelegt.",
+    "kein": "Kein Gesicht (Fehlerkennung)",
+    "kein_tip": "Der Gesichtsfinder hat sich geirrt – der Fund wird gemerkt und nicht mehr gezeigt.",
+    "offen_tip": "Entscheidung zurücknehmen (in Später/Bestätigt/Ignoriert/Kein Gesicht).",
+    "datenschutz": "🔒 Alles lokal auf diesem Rechner. Die Gesichts-Fingerabdrücke bleiben in Ihrem Benutzerordner und lassen sich auf der Seite „Gesichter“ jederzeit löschen.",
+    "benannt_abschnitt": "Schon in den Fotos benannt",
+    "quelle": "Im Foto",
+    "aus_quelle": "aus dem Foto",
+    "benannt": "Im Foto benannt",
+    "quelle_sagt": "Im Foto steht",
+    "hinweis_u": "Diese Gesichter sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten.",
+    "hinweis_e": "Gesichter ohne ähnliche Gesichter. Unwichtige mit I ignorieren.",
+    "hinweis_pruefen": "Name aus dem Foto, aber einer anderen Person deutlich ähnlicher. Enter = ändern, B = behalten.",
+    "hinweis_vorhanden": "Im Foto schon benannt – nur zur Ansicht.",
+    "keine_bekannten": "Noch keine bekannten Personen – Namen unten eintippen (oder vorher auf der Seite „Gesichter“ „Namen lernen“).",
+    "suchen": "Person suchen oder neuen Namen eintippen:",
+    "geschrieben_wird": "Geschrieben werden Gesichtsbereich und Personen-Tag im üblichen Standard (lesen z. B. digiKam und Lightroom).",
+    "ohne_vorschlag_ign": {
+      "eins": "1 Gesicht ohne Vorschlag ignorieren?",
+      "mehr": "{anzahl} Gesichter ohne Vorschlag ignorieren?"
+    },
+    "groesse": "Gesicht {px} px breit",
+    "offen": {
+      "eins": "{anzahl} Gesicht",
+      "mehr": "{anzahl} Gesichter"
+    },
+    "gruppen": {
+      "kein": "Kein Gesicht"
+    },
+    "aktion": {
+      "kein": "kein Gesicht",
+      "behalten": "Namen behalten"
+    }
+  },
+  "tiere": {
+    "titel": "Tiere zuordnen",
+    "einer": "Tier",
+    "viele": "Tiere",
+    "bild": "Tierbild",
+    "fenster": "das Fenster „Tiere zuordnen“",
+    "fenster_des": "Fensters „Tiere zuordnen“",
+    "wer_ist": "Name des Tieres:",
+    "einst_tip": "Mindestgröße, Mindestschärfe, Vorschläge und Gruppierung stehen auf der Seite „Haustiere“ des Hauptfensters. Nach einer Änderung hier „Neu einlesen“.",
+    "neu_einlesen_tip": "Einstellungen von der Seite „Haustiere“ übernehmen und alles neu berechnen.",
+    "alle_ign_tip": "Ignoriert alle offenen Tiere OHNE Vorschlag (Gruppen „Unbekannt“ und „Einzelne“) auf einmal – z. B. fremde Hunde auf dem Spaziergang. Rückgängig geht.",
+    "schreiben_tip": "Schreibt alle bestätigten Namen als Tag „Haustiere/Name“ in die Fotos (kein Rahmen) – Fotoverwaltungen wie digiKam zeigen sie unter „Haustiere“. Mit Sicherung: rückgängig unter „Sicherungen“.",
+    "vorschau_tip": "Klick: ganzes Foto groß – dort gehen alle Tasten, ein Klick auf ein anderes Tier wählt es aus.",
+    "neu_tip": "Das Tier ist noch nicht bekannt: Namen eintippen.",
+    "behalten": "Vorhandenen Namen behalten",
+    "ignor_tip": "Echtes Tier, aber nicht Ihres (fremder Hund, Tier im Zoo …) – wird nie wieder vorgelegt.",
+    "kein": "Kein Tier (Fehlerkennung)",
+    "kein_tip": "Der Tierfinder hat sich geirrt (Stein, Schatten, Kissen …) – der Fund wird gemerkt und nicht mehr gezeigt.",
+    "offen_tip": "Entscheidung zurücknehmen (in Später/Bestätigt/Ignoriert/Kein Tier).",
+    "datenschutz": "🔒 Alles lokal auf diesem Rechner. Die Tier-Daten bleiben in Ihrem Benutzerordner und lassen sich auf der Seite „Haustiere“ jederzeit löschen.",
+    "benannt_abschnitt": "Schon benannt (Tag „Haustiere/…“)",
+    "quelle": "Tag",
+    "aus_quelle": "aus dem Tag",
+    "benannt": "Im Foto benannt",
+    "quelle_sagt": "Im Foto steht",
+    "hinweis_u": "Diese Tiere sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten. Ähnliche Fotos derselben Situation landen oft gemeinsam hier.",
+    "hinweis_e": "Tiere ohne ähnliche Tiere. Fremde mit I ignorieren, Fehlfunde mit K.",
+    "hinweis_pruefen": "Name aus dem Foto, aber einem anderen Tier deutlich ähnlicher. Enter = ändern, B = behalten.",
+    "hinweis_vorhanden": "Im Foto schon benannt – nur zur Ansicht.",
+    "keine_bekannten": "Noch keine bekannten Tiere – den Namen unten eintippen. Danach schlägt Fotiqueta ihn in ähnlichen Fotos vor.",
+    "suchen": "Tier suchen oder neuen Namen eintippen:",
+    "geschrieben_wird": "Geschrieben wird nur der Tag „Haustiere/Name“ (kein Rahmen).",
+    "ohne_vorschlag_ign": {
+      "eins": "1 Tier ohne Vorschlag ignorieren?",
+      "mehr": "{anzahl} Tiere ohne Vorschlag ignorieren?"
+    },
+    "groesse": "Tier {px} px (kürzere Seite)",
+    "schaerfe_zusatz": " · Schärfe {wert}",
+    "offen": {
+      "eins": "{anzahl} Tier",
+      "mehr": "{anzahl} Tiere"
+    },
+    "gruppen": {
+      "kein": "Kein Tier"
+    },
+    "aktion": {
+      "kein": "kein Tier",
+      "behalten": "Namen behalten"
+    }
+  },
+  "gruppen": {
+    "unbekannt": "Unbekannt {nr}",
+    "einzelne": "Einzelne",
+    "pruefen": "Prüfen",
+    "spaeter": "Später",
+    "name": "Bestätigt",
+    "ignoriert": "Ignoriert"
+  },
+  "aktion": {
+    "spaeter": "später",
+    "ignoriert": "ignoriert",
+    "offen": "wieder offen"
+  },
+  "rueck_name": "{liste} bestätigt",
+  "rueck_teil": "{anzahl}× {name}",
+  "rueck_aktion": "{anzahl}× {aktion}",
+  "abschnitte": {
+    "v": "Vorschläge",
+    "u": "Unbekannt",
+    "erledigt": "Erledigt / zurückgestellt"
+  },
+  "groessen": {
+    "klein": "Klein",
+    "mittel": "Mittel",
+    "gross": "Groß"
+  },
+  "tasten": {
+    "enter": "Enter",
+    "strg_n": "Strg+N",
+    "strg_a": "Strg+A",
+    "strg_z": "Strg+Z"
+  },
+  "schliessen": {
+    "text": "Schließen",
+    "hinweis": "Fenster schließen. Sind bestätigte Namen noch nicht geschrieben, kommt vorher eine Rückfrage (jetzt schreiben, später – bleibt gespeichert – oder abbrechen)."
+  },
+  "einstellungen": "Einstellungen …",
+  "neu_einlesen": "Neu einlesen",
+  "gruppen_titel": "Gruppen",
+  "alle_markieren": "Alle markieren",
+  "auswahl_aufheben": "Auswahl aufheben",
+  "als_bild": "Als {bild}",
+  "bild_tip": "Das aktive {einer} wird das {bild}.",
+  "bildgroesse": "Bildgröße:",
+  "alle_ign": "Alle übrigen Unbekannten ignorieren …",
+  "schreiben": "In Fotos schreiben",
+  "schreiben_n": "In Fotos schreiben ({anzahl})",
+  "rueckgaengig": "Rückgängig",
+  "rueckgaengig_text": "Rückgängig: {text}",
+  "knoepfe": {
+    "ok": {
+      "text": "Bestätigen"
+    },
+    "anders": {
+      "text": "Anderer Name …",
+      "tip": "Einen bekannten Namen aus der Liste wählen."
+    },
+    "neu": {
+      "text": "Neuer Name …"
+    },
+    "behalten": {
+      "tip": "Der vorhandene Name stimmt – nicht mehr vorlegen."
+    },
+    "spaeter": {
+      "text": "Später",
+      "tip": "Name gerade nicht bekannt, aber wichtig – wird wieder vorgelegt (zählt als offen)."
+    },
+    "ignoriert": {
+      "text": "Ignorieren (nicht zuordnen)"
+    },
+    "offen": {
+      "text": "Wieder offen"
+    }
+  },
+  "mehrere_tip": "Rahmen aufziehen oder Strg/Umschalt+Klick markiert mehrere. Esc schließt.",
+  "korrigieren": "Bitte korrigieren:\n\n- {liste}",
+  "offen_zeile": "Offen: {was} in {fotos}",
+  "fertig": "Fertig – alle {viele} erledigt",
+  "anzahl_fotos": {
+    "eins": "{anzahl} Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "menue": {
+    "als_bild": "Als Bild für „{name}“ verwenden",
+    "erst_name": "Erst einen Namen zuweisen, dann als {bild} verwenden",
+    "foto_oeffnen": "Foto öffnen",
+    "explorer": "Im Explorer zeigen"
+  },
+  "wort": {
+    "sicher": "sicher",
+    "pruefen": "bitte prüfen",
+    "unbekannt": "unbekannt"
+  },
+  "bestaetigt": "bestätigt",
+  "doppelt": "doppelt?",
+  "wie": "wie {name} {wert}",
+  "neu_marke": "neu",
+  "leer_gruppe": "Diese Gruppe ist leer – nächste Gruppe links wählen.",
+  "ok": {
+    "zuweisen": "Name zuweisen …",
+    "zuweisen_tip": "Kein Vorschlag – öffnet die Namensauswahl.",
+    "name": "Bestätigen: {name}",
+    "viele": "Bestätigen: {anzahl} Vorschläge ({namen} Namen)",
+    "plus": " + {anzahl}× Name …",
+    "tip_zeile": "{anzahl}× {name}",
+    "ohne_vorschlag_tip": "\nOhne Vorschlag: Namensauswahl öffnet sich."
+  },
+  "pbild_tip_name": "Das aktive {einer} wird das Bild für „{name}“ (Gruppenliste, Namensauswahl).",
+  "pbild_tip_ohne": "Das aktive {einer} hat noch keinen Namen.",
+  "markiert": "{anzahl} markiert",
+  "gruppe_kopf": "{titel} ({anzahl})",
+  "gruppe_kopf_vorschlag": "Vorschlag: {titel} ({anzahl})",
+  "hinweise": {
+    "v": "Sichere zuerst, „bitte prüfen“ dahinter. Die Gruppe bleibt stehen; „neu“ = Vorschlag hat sich geändert.",
+    "spaeter": "Zurückgestellt – zählt noch als offen.",
+    "name": "Bestätigt, aber noch nicht in die Fotos geschrieben. Falsches mit O zurücknehmen."
+  },
+  "nicht_lesbar": "{rel}: nicht lesbar ({fehler})",
+  "auch_drauf": " · auch drauf: {namen}",
+  "pruefen_text": "{quelle_sagt}: {vorh} (Ähnlichkeit {eigen}) – sieht aber {wer} ähnlicher ({wert}).",
+  "benannt_name": "{was}: {name}",
+  "bestaetigt_kopf": "Bestätigt",
+  "doppelt_text": "Gleicht {name} ({wert}) – {name} ist in diesem Foto schon vergeben, vermutlich doppelt erkannt. Mit I ignorieren (oder K = Fehlerkennung); ist es doch ein anderes, Namen zuweisen.",
+  "kein_vorschlag": "Kein Vorschlag",
+  "zu_unsicher": " (am ähnlichsten: {name} {wert}, zu unsicher)",
+  "nichts_gelernt": " (noch nichts gelernt)",
+  "vorschlag": "Vorschlag: {name} – {wort}  (Ähnlichkeit {wert}",
+  "naechster": "; als Nächstes ähnlich: {name} {wert})",
+  "gruppe_erledigt": "Gruppe erledigt",
+  "gruppe_erledigt_hinweis": "Gruppe erledigt – nächste Gruppe links wählen.",
+  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Klick auf ein {einer} wählt es, Esc schließt.",
+  "name_zuweisen": "Name zuweisen",
+  "zuweisen": "Zuweisen",
+  "am_aehnlichsten": "Am ähnlichsten",
+  "aehnlichkeit": "Ähnlichkeit {wert}",
+  "neu_zuweisen": "Neu zuweisen",
+  "als_neuer_name": "„{name}“ als neuen Namen",
+  "neuer_name": "Neuer Name",
+  "ign_zusatz": "\n\nSie werden nicht mehr vorgelegt. Mit „Rückgängig“ oder in der Gruppe „Ignoriert“ mit O lassen sie sich zurückholen.",
+  "keine_bestaetigten": "Es gibt noch keine bestätigten Namen.",
+  "sicherung": {
+    "ordner": "mit Sicherung (rückgängig unter „Sicherungen“)",
+    "original": "mit Sicherung als „…_original“-Datei neben jedem Foto (kein Sicherungsordner eingestellt)",
+    "aus": "OHNE Sicherung (unter „Sicherungen“ einschaltbar)"
+  },
+  "schreiben_frage": "{namen} Namen in {fotos} schreiben – {sicherung}?\n\n{geschrieben_wird} digiKam: danach „Metadaten aus Dateien neu einlesen“.",
+  "lauf_laeuft": "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.",
+  "ergebnis_was": "Namen",
+  "aufgabe": "Namen in Fotos schreiben",
+  "wer_programm": "Fotiqueta",
+  "offen_namen": {
+    "eins": "1 bestätigter Name in {fotos} steht noch NICHT in den Fotos.",
+    "mehr": "{anzahl} bestätigte Namen in {fotos} stehen noch NICHT in den Fotos."
+  },
+  "offen_rest": "\n\n„Jetzt schreiben“ schreibt sie (mit Sicherung, wenn eingeschaltet) und schließt danach {wer}. „Später“ schließt sofort – die Entscheidungen bleiben gespeichert, beim nächsten Öffnen des {fenster_des} für diesen Ordner zeigt „In Fotos schreiben“ sie wieder an.",
+  "jetzt_schreiben": "Jetzt schreiben",
+  "spaeter_gespeichert": "Später (bleibt gespeichert)",
+  "offen_kopf": "Namen noch nicht in die Fotos geschrieben"
+}

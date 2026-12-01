@@ -1,0 +1,107 @@
+{
+  "_info": "Página «Caras» (gui_seite_gesichter)",
+  "gruppe_schritte": "En tres pasos",
+  "gruppe_datenschutz": "Privacidad y rama de personas",
+  "erklaerung": "Biblioteca de fotos = carpeta superior de TODAS las fotos con caras nombradas (para aprender). Carpeta de imágenes = la carpeta de arriba con la que se trabaja ahora.",
+  "schritte": {
+    "lernen": {
+      "titel": "Aprender nombres",
+      "text": "Una vez ~20 min, después solo lo nuevo",
+      "hilfe": "Lee todas las caras ya nombradas de la biblioteca de fotos (p. ej. de digiKam o escritas por Fotiqueta) y recuerda cómo son sus personas. La primera vez tarda (unos 0,3 s por foto con cara), después solo las nuevas o cambiadas."
+    },
+    "suchen": {
+      "titel": "Buscar caras",
+      "text": "en la carpeta de imágenes y sus subcarpetas",
+      "hilfe": "Busca las caras en la carpeta de imágenes elegida (también sin etiquetar) – p. ej. para carpetas antiguas ya etiquetadas. Las fotos ya examinadas y sin cambios se omiten."
+    },
+    "zuordnen": {
+      "titel": "Asignar caras",
+      "text": "confirmar sugerencias, escribir en las fotos",
+      "hilfe": "Confirmar, cambiar, aplazar o ignorar nombres – con la foto completa a la vista. No se escribe nada hasta «Escribir en las fotos» (con copia de seguridad, se deshace en «Copias de seguridad»)."
+    }
+  },
+  "stopp": {
+    "text": "Detener aprendizaje/búsqueda",
+    "hinweis": "Detiene «Aprender nombres» o «Buscar caras en la carpeta de imágenes». Lo leído hasta entonces queda guardado – la próxima vez sigue desde ahí."
+  },
+  "standard_hinweis": "Restablece el ancho mínimo, la nitidez mínima y los dos reguladores a los valores probados.",
+  "datenschutz": "Todo queda en este ordenador. Las «huellas» de las caras son datos biométricos; solo están en su carpeta de usuario (%APPDATA%\\Fotiqueta\\Gesichter).",
+  "loeschen": {
+    "text": "Borrar colección aprendida y datos de caras …",
+    "hinweis": "Borra todas las caras aprendidas y los datos de caras de todas las carpetas (no los nombres en las fotos). Después hay que volver a aprender."
+  },
+  "nicht_verfuegbar": "El reconocimiento facial no está disponible: {grund}",
+  "anzahl_gesichter": {
+    "eins": "{anzahl} cara",
+    "mehr": "{anzahl} caras"
+  },
+  "anzahl_personen": {
+    "eins": "{anzahl} persona",
+    "mehr": "{anzahl} personas"
+  },
+  "schild": {
+    "erst_schritt1": "tras el paso 1",
+    "erst_schritt2": "tras el paso 2",
+    "ordner_fehlt": "falta la carpeta de imágenes",
+    "keine_fotos": "no hay fotos en la carpeta",
+    "offen_fotos": "pendiente · {anzahl} de {fotos}",
+    "erledigt": "✓ hecho",
+    "n_offen": "{anzahl} pendientes",
+    "nichts_offen": "✓ nada pendiente",
+    "erledigt_gelernt": "✓ hecho · {gesichter}",
+    "erst_bibliothek": "primero la biblioteca de fotos",
+    "nie_gelernt": "pendiente · nunca aprendido"
+  },
+  "status": {
+    "weiter1": "Seguir con el paso 1 →",
+    "weiter2": "Seguir con el paso 2 →",
+    "ordner_nicht_gefunden": "⚠  No se encontró la carpeta de imágenes – elija arriba una carpeta existente.",
+    "keine_fotos": "No hay fotos en la carpeta de imágenes.",
+    "nichts_offen_zusatz": " · no hay nada pendiente en la carpeta de imágenes",
+    "jetzt_zuordnen": "Asignar ahora →",
+    "nicht_verfuegbar": "⚠  Reconocimiento facial no disponible: {grund}",
+    "bibliothek_fehlt": "⚠  Indique primero arriba la biblioteca de fotos – la carpeta superior de todas las fotos con caras nombradas.",
+    "bibliothek_waehlen": "Elegir biblioteca de fotos →",
+    "bibliothek_titel": "Biblioteca de fotos (carpeta superior de todas las fotos)",
+    "nichts_gelernt": "⚠  Aún no se han aprendido nombres – sin el paso 1 no hay sugerencias.",
+    "nicht_durchsucht": "⚠  En la carpeta de imágenes aún no se han buscado caras: {anzahl} de {fotos} pendientes.",
+    "gelernt": "✓  Aprendido: {gesichter} de {personen}",
+    "offen_zusatz": " · pendiente en la carpeta de imágenes: {gesichter} en {fotos}"
+  },
+  "bibliothek_noetig": "Indique primero la biblioteca de fotos (la carpeta superior de fotos en la que hay caras nombradas – p. ej. en digiKam).",
+  "aufgabe_lernen": "Aprender caras",
+  "aufgabe_suchen": "Buscar caras",
+  "ergebnis_suchen": "Resultado: {fotos} examinadas, {gesichter} en la carpeta.",
+  "ohne_namen": "Aún no se han aprendido nombres – entonces no hay sugerencias, solo grupos de caras desconocidas.\n\n¿Abrir de todos modos? (Si no, primero «Aprender nombres» en la página «Caras».)",
+  "loeschen_frage": "¿Borrar todas las caras aprendidas y los datos de caras de todas las carpetas?\n\nLos nombres en sus fotos se mantienen. Después hay que volver a aprender.",
+  "gruppe_taggen": "Al etiquetar",
+  "gruppe_anzeige": "Vista y sugerencias",
+  "regler": {
+    "vorsichtig": "prudente",
+    "grosszuegig": "generoso",
+    "streng": "estricto",
+    "locker": "flexible"
+  },
+  "standard": "Valores por defecto",
+  "lauf_laeuft": "Hay una pasada en curso. Espere a que termine, por favor.",
+  "aufgabe_laeuft": "Hay una tarea en curso. Espere a que termine (o deténgala) y borre después.",
+  "korrigieren": "Corrija, por favor:\n\n- {liste}",
+  "exiftool": "ExifTool: {info}",
+  "kein_ordner": "No se encontró la carpeta de imágenes: {ordner}",
+  "leer": "(vacío)",
+  "lernsammlung_fehler": "No se puede leer la colección aprendida ({fehler})",
+  "stand_ermittelt": "Comprobando el estado …",
+  "anzahl_fotos": {
+    "eins": "{anzahl} foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "anzahl_dateien": {
+    "eins": "{anzahl} archivo",
+    "mehr": "{anzahl} archivos"
+  },
+  "geloescht": "Borrados: {dateien}.",
+  "nicht_geloescht": {
+    "eins": "Borrados: {dateien}. 1 archivo no se pudo borrar (está en uso) – vuelva a borrar en un momento:\n\n{ordner}",
+    "mehr": "Borrados: {dateien}. {anzahl} archivos no se pudieron borrar (están en uso) – vuelva a borrar en un momento:\n\n{ordner}"
+  }
+}

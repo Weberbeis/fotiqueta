@@ -1,0 +1,15 @@
+{
+  "sprache": "English",
+  "zahl_tausender": ",",
+  "am": " on {datum}",
+  "datum_zeit": "{tag}/{monat}/{jahr} {stunde}:{minute}",
+  "ok": "OK",
+  "abbrechen": "Cancel",
+  "zahl_dezimal": ".",
+  "gleich_fertig": "almost done",
+  "restzeit": "approx. {zeit} left",
+  "sprache_wort": "Language",
+  "sprache_spaeter": "You can change it later under “Technology & system”.",
+  "durchsuchen": "Browse ...",
+  "bereit": "Ready."
+}

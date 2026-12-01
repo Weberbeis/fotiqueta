@@ -1,0 +1,20 @@
+{
+  "_info": "System functions (gui_system): ExifTool check, documents, shutdown, updates",
+  "exiftool": {
+    "nicht_gefunden": "not found",
+    "startet_nicht": "does not start ({grund})",
+    "ordner_fehlt": "folder exiftool_files missing?"
+  },
+  "dokumente": {
+    "anleitung": "Manual",
+    "release_notes": "Release notes"
+  },
+  "herunterfahren": "Fotiqueta: run finished - the computer is shutting down.",
+  "rueckgabewert": "Return code {wert}",
+  "update": {
+    "neuer": "A newer version is available: V{neu}\nInstalled: V{installiert}\n\nOpen the release page on GitHub?",
+    "aktuell": "The installed version V{installiert} is up to date.",
+    "unbekannt": "unknown",
+    "nicht_vergleichbar": "The version on GitHub ({online}) could not be compared."
+  }
+}

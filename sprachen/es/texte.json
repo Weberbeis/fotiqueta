@@ -1,0 +1,168 @@
+{
+  "_info": "Textos comunes de la interfaz (gui_texte): pregunta de inicio, resumen al final de una pasada, líneas de resultado, preguntas antes de buscar caras/mascotas, avisos al renombrar. Los marcadores {wort}/{vorgang}/{verb} vienen de «vorgaenge» del mismo idioma.",
+  "ergebnis_zeile": "Resultado: {text}",
+  "lern": {
+    "sammlung": "Colección de aprendizaje {gesichter} de {personen}",
+    "gesichter": {
+      "eins": "1 cara",
+      "mehr": "{anzahl} caras"
+    },
+    "personen": {
+      "eins": "1 persona",
+      "mehr": "{anzahl} personas"
+    },
+    "gestoppt_einlesen": " (detenido al leer los nombres existentes – no se ha cambiado nada).",
+    "teilweise": " ({gelesen} de {zu_lernen} fotos leídas – detenido, la próxima vez continúa).",
+    "keine": " (no hay fotos nuevas ni cambiadas).",
+    "neu": {
+      "eins": " (1 foto leída de nuevo).",
+      "mehr": " ({anzahl} fotos leídas de nuevo)."
+    }
+  },
+  "ordner_angaben": {
+    "tags": "etiquetas fijas {tags}",
+    "ort": "lugar {ort}",
+    "einer": "\nEtiquetas fijas y lugar por carpeta: {teile}",
+    "mehrere": "\nEtiquetas fijas y lugar por carpeta: {anzahl} carpetas con etiquetas fijas/lugar (botón «Etiquetas fijas y lugar …»)"
+  },
+  "feste_tags_hinweis": "Para una carpeta – y todas sus subcarpetas – fijar lo que va en CADA foto: etiquetas fijas (p. ej. «siluro», «boda de Ana») y el lugar de captura para fotos sin GPS (lugar, región, país). Ambos valen en cada pasada posterior y van también a la IA como pista – así reconoce p. ej. el siluro en vez de «carpa». NO se elige otra carpeta: se trata de la carpeta de imágenes de arriba o de una de sus subcarpetas. Se guarda como un pequeño archivo «_Fotiqueta_Ordner.json» en la carpeta correspondiente.",
+  "alle_tags_start": "\n\nATENCIÓN – se reemplazan TODAS las etiquetas existentes: también las suyas y las de digiKam/Lightroom. Solo se mantienen las personas y las etiquetas de lugar. Después, en digiKam «Volver a leer metadatos de los archivos».",
+  "suche_frage": {
+    "fotos": {
+      "eins": "1 foto",
+      "mehr": "{anzahl} fotos"
+    },
+    "gesichter": {
+      "eins": "{offen} de {fotos} de la carpeta de imágenes aún no se ha revisado en busca de caras (duración: {dauer}).",
+      "mehr": "{offen} de {fotos} de la carpeta de imágenes aún no se han revisado en busca de caras (duración: {dauer})."
+    },
+    "tiere": {
+      "eins": "{offen} de {fotos} de la carpeta de imágenes aún no se ha revisado en busca de mascotas (duración: {dauer}).",
+      "mehr": "{offen} de {fotos} de la carpeta de imágenes aún no se han revisado en busca de mascotas (duración: {dauer})."
+    },
+    "kurz": "menos de 1 min",
+    "dauer": "aprox. {zeit}",
+    "antworten": "Sí = buscar ahora y abrir después la ventana\nNo = abrir enseguida (estas fotos faltarán en la ventana)\nCancelar = no hacer nada"
+  },
+  "gesichter_start": {
+    "aus": "Caras: no se buscan",
+    "nicht_verfuegbar": "Caras: no se buscan – reconocimiento facial no disponible ({grund})",
+    "an": "Caras: se buscan después de etiquetar (los nombres solo van a las fotos cuando los confirme y escriba en la ventana «Caras»)"
+  },
+  "tiere_start": {
+    "aus": "Mascotas: no se buscan",
+    "nicht_verfuegbar": "Mascotas: no se buscan – reconocimiento de mascotas no disponible ({grund})",
+    "an": "Mascotas: se buscan después de etiquetar (los nombres solo van a las fotos cuando los confirme y escriba en «Mascotas»)"
+  },
+  "sicherung_start": {
+    "aus": "ATENCIÓN – ¡LA COPIA DE SEGURIDAD ESTÁ DESACTIVADA!\nLas fotos se cambian directamente. Después NO se puede restaurar – ni fotos sueltas ni la pasada entera.\nPara activarla: «Copias de seguridad» → «Guardar los originales antes de cambiar».",
+    "neben": "LA COPIA DE SEGURIDAD ESTÁ ACTIVADA (como copia junto a cada foto)\nSe guarda como «*_original» junto a cada foto. Las fotos sueltas se pueden restablecer en «Copias de seguridad» (vista «Fotos sueltas»); una pasada entera no se puede deshacer así. Recomendación: indicar una carpeta de copias.",
+    "an": "LA COPIA DE SEGURIDAD ESTÁ ACTIVADA\nEl estado de cada foto antes del cambio se guarda en:\n{pfad}\nDespués, toda la pasada se puede deshacer en «Copias de seguridad» (fotos y registro de IA)."
+  },
+  "zusammenfassung": {
+    "kopf": "Pasada terminada{nach}{gestoppt}.",
+    "nach": " tras {dauer}",
+    "gestoppt": " (detenida)",
+    "ergebnis": "Resultado: {text}",
+    "keine": "ninguna foto procesada",
+    "ansehen_normal": {
+      "eins": "Revisar: 1 foto – con vista previa en «Ver fotos problemáticas», la lista con el motivo está también al final de la salida.",
+      "mehr": "Revisar: {anzahl} fotos – con vista previa en «Ver fotos problemáticas», la lista con el motivo está también al final de la salida."
+    },
+    "ansehen": {
+      "eins": "Revisar: 1 foto – la lista con el motivo está al final de la salida.",
+      "mehr": "Revisar: {anzahl} fotos – la lista con el motivo está al final de la salida."
+    },
+    "analyse": "Solo analizado – no se ha cambiado ninguna foto.",
+    "vergleich": "Modo comparación – no se ha cambiado ninguna foto. Resultados: «Abrir informe» y «Abrir comparación».",
+    "nichts": "No se ha cambiado ninguna foto.",
+    "gesichert": {
+      "eins": "Copia de seguridad: 1 foto guardada. La pasada se puede deshacer en «Copias de seguridad».",
+      "mehr": "Copia de seguridad: {anzahl} fotos guardadas. La pasada se puede deshacer en «Copias de seguridad»."
+    },
+    "sicherung_aus": {
+      "eins": "La copia de seguridad estaba DESACTIVADA – los cambios en 1 foto NO se pueden deshacer.",
+      "mehr": "La copia de seguridad estaba DESACTIVADA – los cambios en {anzahl} fotos NO se pueden deshacer."
+    },
+    "neben": "Copia de seguridad: como «*_original» junto a las fotos – las fotos sueltas se pueden restablecer en «Copias de seguridad» (vista «Fotos sueltas»).",
+    "csv": "Informe CSV: {datei}"
+  },
+  "laeufe": {
+    "eins": "1 pasada",
+    "mehr": "{anzahl} pasadas"
+  },
+  "laeufe_dativ": {
+    "eins": "1 pasada",
+    "mehr": "{anzahl} pasadas"
+  },
+  "fotos": {
+    "eins": "1 foto",
+    "mehr": "{anzahl} fotos"
+  },
+  "fotos_sicherungen": "{fotos} ({sicherungen} copias)",
+  "schreib": {
+    "ergebnis": {
+      "eins": "Resultado: {was} escritos en 1 foto",
+      "mehr": "Resultado: {was} escritos en {anzahl} fotos"
+    },
+    "ohne_fehler": " – sin errores.",
+    "fehler": ", errores: {fehler}"
+  },
+  "plan": {
+    "dateien": {
+      "eins": "se renombra 1 archivo",
+      "mehr": "se renombran {anzahl} archivos"
+    },
+    "videos": {
+      "eins": "se MUEVE 1 vídeo a la carpeta «{ordner}» (la estructura de subcarpetas se mantiene)",
+      "mehr": "se MUEVEN {anzahl} vídeos a la carpeta «{ordner}» (la estructura de subcarpetas se mantiene)"
+    }
+  },
+  "umbenennen": {
+    "tiere": {
+      "eins": "\n\nATENCIÓN – mascotas: en 1 de estas fotos ya se buscaron mascotas; después se volverá a buscar.",
+      "mehr": "\n\nATENCIÓN – mascotas: en {anzahl} de estas fotos ya se buscaron mascotas; después se volverá a buscar."
+    },
+    "tiere_entsch": {
+      "eins": " En 1 foto se pierden decisiones aún no escritas en las fotos (nombres confirmados, ignorar, no es una mascota, más tarde) – antes, en «Mascotas» › «Asignar mascotas», «Escribir en las fotos».",
+      "mehr": " En {anzahl} fotos se pierden decisiones aún no escritas en las fotos (nombres confirmados, ignorar, no es una mascota, más tarde) – antes, en «Mascotas» › «Asignar mascotas», «Escribir en las fotos»."
+    },
+    "tiere_ende": " Los nombres de mascotas ya escritos se mantienen.",
+    "gesichter": {
+      "eins": "\n\nATENCIÓN – no se pueden tener en cuenta las caras: en 1 de estas fotos ya se buscaron caras. Tras renombrarla cuenta como foto nueva y se vuelve a buscar.",
+      "mehr": "\n\nATENCIÓN – no se pueden tener en cuenta las caras: en {anzahl} de estas fotos ya se buscaron caras. Tras renombrarlas cuentan como fotos nuevas y se vuelve a buscar."
+    },
+    "gesichter_entsch": {
+      "eins": " En 1 foto se pierden decisiones aún no escritas en las fotos (nombres confirmados, ignorar, no es una cara, más tarde) – antes, en la ventana «Caras», «Escribir en las fotos».",
+      "mehr": " En {anzahl} fotos se pierden decisiones aún no escritas en las fotos (nombres confirmados, ignorar, no es una cara, más tarde) – antes, en la ventana «Caras», «Escribir en las fotos»."
+    },
+    "gesichter_ende": " Los nombres ya escritos se mantienen."
+  },
+  "vorgaenge": {
+    "umbenennen": {
+      "wort": "Renombrados",
+      "vorgang": "Renombrar",
+      "verb": "renombrar"
+    },
+    "wiederherstellen": {
+      "wort": "Restaurados",
+      "vorgang": "Restaurar",
+      "verb": "restaurar"
+    },
+    "loeschen": {
+      "wort": "Borrados",
+      "vorgang": "Borrar",
+      "verb": "borrar"
+    }
+  },
+  "vorgang": {
+    "wort_teil": "{wort}: {anzahl}",
+    "fehler_teil": "Errores: {fehler}",
+    "trenner": " | ",
+    "ohne_fehler": "{vorgang}: terminado sin errores.",
+    "mit_fehler": {
+      "eins": "{vorgang}: terminado - 1 archivo no se pudo {verb} (los motivos están arriba).",
+      "mehr": "{vorgang}: terminado - {anzahl} archivos no se pudieron {verb} (los motivos están arriba)."
+    }
+  }
+}

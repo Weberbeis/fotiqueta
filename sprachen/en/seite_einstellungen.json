@@ -1,0 +1,171 @@
+{
+  "_info": "Sub-tabs of “Tag photos” (Run, AI & context, Keywords, Metadata), page “Technology & system” and dialog “Fixed tags & place per folder” (gui_seite_einstellungen). The labels of the individual settings are in einstellungen.json.",
+  "gruppen": {
+    "ablauf": "Procedure",
+    "ueberspringen": "Which pictures to skip?",
+    "feste_tags": "Fixed tags & place per folder (also applies to subfolders)",
+    "ortsdaten": "Location data (GPS & OpenStreetMap)",
+    "vorhandene": "Existing metadata",
+    "datei": "File, standard & report",
+    "alle_tags": "Replace all existing tags",
+    "hierarchie": "Tag hierarchy",
+    "anzahl": "Number of tags & matching",
+    "pruefung": "Checks",
+    "listen": "Own lists & libraries",
+    "ki_erfaehrt": "What the AI is told",
+    "regeln": "Content rules for the AI",
+    "hauptkategorien": "Main categories",
+    "server": "AI server & model parameters",
+    "pfade": "Paths"
+  },
+  "beschriftung": {
+    "vergleich_name": "Comparison mode: label (optional)",
+    "probelauf": "Trial run: stop after",
+    "probelauf_rest": "processed pictures",
+    "bereits_getaggte": "Skip all already tagged pictures (incl. digiKam)",
+    "marker": "Skip all pictures edited by Fotiqueta",
+    "unschaerfe_grenze": "Limit for “possibly blurred”:",
+    "gps": "Convert GPS coordinates into place names",
+    "vorsilben": "Remove prefixes:",
+    "geo_fehler": "Switch off after errors in a row:",
+    "iptc": "Shorten IPTC values to the standard (XMP keeps the full text)",
+    "elterntag": "Parent tag:",
+    "mindestens": "At least:",
+    "gewuenscht": "Desired:",
+    "hoechstens": "At most:",
+    "unerwuenschte": "Unwanted tags (comma-separated)",
+    "synonyme": "Own synonyms (one line per entry: old = new)",
+    "schutzliste": "Protected tags (protection list active)",
+    "ordnername": "Give folder names to the AI as a hint to occasion and place",
+    "max_vorlage": "Maximum template tags:",
+    "eigene_regeln": "Own rules (one per line)",
+    "hauptkategorien": "Comma-separated – the AI takes 1–2 of them if they clearly fit",
+    "ki_server": "AI server:",
+    "sicherungsordner": "Backup folder:",
+    "bibliotheken": "Libraries:"
+  },
+  "herunterfahren": {
+    "text": "Shut down the computer at the end",
+    "hinweis": "Only for the next run (not saved). The computer only shuts down after a run that ended normally - not when you press 'Stop' yourself - with {minuten} minutes warning and a button 'Cancel shutdown'. Result and CSV report are saved."
+  },
+  "aendern": "change …",
+  "feste_tags_knopf": "Fixed tags & place …",
+  "tageditor": {
+    "text": "Tag editor …",
+    "hinweis": "Opens the tag editor for the picture folder: edit fixed tags & place per folder and write them right into the existing photos, correct tags and place of single or many photos."
+  },
+  "ordner_angaben_info": {
+    "eins": "1 folder with fixed tags/place",
+    "mehr": "{anzahl} folders with fixed tags/place"
+  },
+  "tag_sprache": {
+    "gewechselt": "Tag language: {sprache}.\n\nYour libraries (synonyms, unwanted tags, rules for the AI …) for this language are in the folder:\n{ordner}\n\nThe fields “Main categories”, “Own synonyms”, “Unwanted tags”, “Protected tags” and “Own rules” now show the entries for this language. The tags already in the photos stay as they are.",
+    "folgt": "follows the app language",
+    "folgt_hinweis": "The tag language follows the app language. Change it under “Technology & system › Program” (click)."
+  },
+  "ki_erklaerung": "Everything that goes to the AI in addition to the picture. More hints = more fitting tags, but also more repetition of existing tags.",
+  "ki_hinweis": {
+    "vor": "ℹ  ",
+    "link": "Fixed tags & place per folder",
+    "nach": " also go to the AI as a hint.",
+    "link_hinweis": "Switches to the sub-tab “Run”, card “Fixed tags & place per folder”."
+  },
+  "ki_server": {
+    "lmstudio": "LM Studio",
+    "ollama": "Ollama",
+    "aus": "Without AI (faces, tag editor, tools)"
+  },
+  "sicherungsordner_hinweis": "The same field as under “Backups” – here only for an overview of all paths.",
+  "durchsuchen": "Browse ...",
+  "sicherungsordner_titel": "Backup folder",
+  "bibliotheken_hinweis": "Fixed place in your user folder – cannot be changed. “Open” shows the files.",
+  "oeffnen": {
+    "text": "Open",
+    "hinweis": "Opens the folder with the libraries (text files: synonyms, unwanted tags, AI rules, protection list). Edit with any text editor; takes effect from the next run."
+  },
+  "standard": {
+    "text": "Default",
+    "exiftool": "Clear the field: use the ExifTool next to the program (or in the Windows search path).",
+    "sicherung": "Enter the default: {wert}\n(outside OneDrive - backups are not uploaded). Existing backups stay where they are."
+  },
+  "uebernehmen": {
+    "text": "Move to library",
+    "synonyme": "Writes the own synonyms from the field above into the library “{bib_eigene}” and empties the field. They apply there the same way: written exactly like this and with priority. Edit via “Open libraries”.",
+    "geschuetzte": "Writes the protected tags from the field above into the library “{bib_geschuetzt}” and empties the field. They apply there the same way. Edit via “Open libraries” or in the tag editor with right-click “Protect tag”."
+  },
+  "bibliotheken_oeffnen": {
+    "text": "Open libraries",
+    "hinweis": "Opens the folder with the libraries (text files). Edit with any text editor; simply put in further .txt files, e.g. from other users or in another language. Takes effect from the next run."
+  },
+  "bib": {
+    "dateien": {
+      "eins": "1 file",
+      "mehr": "{anzahl} files"
+    },
+    "regeln_n": {
+      "eins": "1 rule",
+      "mehr": "{anzahl} rules"
+    },
+    "kurz_vokabular": "{dateien}  ⓘ",
+    "kurz_regeln": "{dateien} · {regeln}  ⓘ",
+    "lang_vokabular": "{dateien}: {liste} – own entries in the fields have priority.\n\n{synonyme} synonyms and brands, {unerwuenscht} unwanted words, {eigene} own synonyms, {bekannt} known words, {geschuetzt} protected tags.",
+    "lang_regeln": "{dateien}: {liste}\n\n{regeln} rules for the AI – the own rules above are added.",
+    "fehler": "Libraries cannot be read ({fehler}) - the built-in lists apply.",
+    "nicht_lesbar": "cannot be read  ⓘ"
+  },
+  "dialog": {
+    "titel": "Fixed tags & place per folder",
+    "bilderordner_fehlt": "Please choose a picture folder at the top first.",
+    "erklaerung": "Applies to the chosen folder and all subfolders – also in later runs. A subfolder can have its own details, which then take precedence. Fixed tags go into every photo (as your own tags). The place only applies to photos WITHOUT GPS. The AI also gets both as a hint.\nOnly what is in the list below takes effect – apply entries with “Save” first.",
+    "nicht_gespeichert": "The entries for “{ordner}” have not been saved yet.\n\nSave now?",
+    "ordner_waehlen": "Choose folder",
+    "ordner": "Folder:",
+    "durchsuchen": "Browse …",
+    "felder": {
+      "tags": "Fixed tags (comma-separated):",
+      "ort": "Place:",
+      "bundesland": "State:",
+      "land": "Country:"
+    },
+    "vorhandene": "Existing details in the picture folder (click to edit):",
+    "bilderordner": "(picture folder)",
+    "speichern_fehler": "Could not save: {fehler}",
+    "entfernen_frage": "Remove the details for “{ordner}”?\n\nPhotos already tagged keep the fixed tags for now. They are removed again at the next run over these photos (your own tags stay).",
+    "speichern": "Save",
+    "entfernen": "Remove selected details",
+    "entfernen_hinweis": "First select an entry in the list below.",
+    "schliessen": "Close"
+  },
+  "synonyme": {
+    "leer": "There is nothing to move in the field “Own synonyms”.\n\nEdit entries in the library “{bib_eigene}”: “Open libraries”.",
+    "kein_ordner": "No library folder is set.",
+    "frage": {
+      "eins": "Move 1 own synonym into the library “{bib_eigene}”?\n\nIt applies there the same way (written exactly like this, with priority). The field is emptied afterwards. Settings and library are backed up automatically beforehand.",
+      "mehr": "Move {anzahl} own synonyms into the library “{bib_eigene}”?\n\nThey apply there the same way (written exactly like this, with priority). The field is emptied afterwards. Settings and library are backed up automatically beforehand."
+    },
+    "fehler": "Moving not possible:\n{fehler}\n\nThe field stays unchanged.",
+    "fertig": {
+      "eins": "1 synonym moved into “{bib_eigene}”",
+      "mehr": "{anzahl} synonyms moved into “{bib_eigene}”"
+    },
+    "ersetzt": {
+      "eins": " (1 entry with the same name replaced there)",
+      "mehr": " ({anzahl} entries with the same name replaced there)"
+    }
+  },
+  "geschuetzte": {
+    "leer": "There is nothing to move in the field “Protected tags”.\n\nEdit entries in the library “{bib_geschuetzt}”: “Open libraries”.",
+    "frage": {
+      "eins": "Move 1 protected tag into the library “{bib_geschuetzt}”?\n\nIt applies there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand.",
+      "mehr": "Move {anzahl} protected tags into the library “{bib_geschuetzt}”?\n\nThey apply there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand."
+    },
+    "fertig": {
+      "eins": "1 tag moved into “{bib_geschuetzt}”",
+      "mehr": "{anzahl} tags moved into “{bib_geschuetzt}”"
+    },
+    "schon": {
+      "eins": " (1 was already there)",
+      "mehr": " ({anzahl} were already there)"
+    }
+  }
+}

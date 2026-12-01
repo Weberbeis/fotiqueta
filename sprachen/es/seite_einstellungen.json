@@ -1,0 +1,171 @@
+{
+  "_info": "Subpestañas de «Etiquetar fotos» (Pasada, IA y contexto, Palabras clave, Metadatos), página «Técnica y sistema» y diálogo «Etiquetas fijas y lugar por carpeta» (gui_seite_einstellungen). Las etiquetas de cada ajuste están en einstellungen.json.",
+  "gruppen": {
+    "ablauf": "Desarrollo",
+    "ueberspringen": "¿Qué imágenes omitir?",
+    "feste_tags": "Etiquetas fijas y lugar por carpeta (también subcarpetas)",
+    "ortsdaten": "Datos de lugar (GPS y OpenStreetMap)",
+    "vorhandene": "Metadatos existentes",
+    "datei": "Archivo, norma e informe",
+    "alle_tags": "Reemplazar todas las etiquetas existentes",
+    "hierarchie": "Jerarquía de etiquetas",
+    "anzahl": "Número de etiquetas y ajuste",
+    "pruefung": "Comprobación",
+    "listen": "Listas propias y bibliotecas",
+    "ki_erfaehrt": "Lo que se le dice a la IA",
+    "regeln": "Reglas de contenido para la IA",
+    "hauptkategorien": "Categorías principales",
+    "server": "Servidor de IA y parámetros del modelo",
+    "pfade": "Rutas"
+  },
+  "beschriftung": {
+    "vergleich_name": "Modo comparación: nombre (opcional)",
+    "probelauf": "Pasada de prueba: parar tras",
+    "probelauf_rest": "imágenes procesadas",
+    "bereits_getaggte": "Omitir todas las imágenes ya etiquetadas (incl. digiKam)",
+    "marker": "Omitir todas las imágenes editadas por Fotiqueta",
+    "unschaerfe_grenze": "Límite para «posiblemente desenfocada»:",
+    "gps": "Convertir coordenadas GPS en nombres de lugar",
+    "vorsilben": "Quitar prefijos:",
+    "geo_fehler": "Desactivar tras errores seguidos:",
+    "iptc": "Acortar los valores IPTC según la norma (XMP conserva el texto completo)",
+    "elterntag": "Etiqueta padre:",
+    "mindestens": "Mínimo:",
+    "gewuenscht": "Deseadas:",
+    "hoechstens": "Máximo:",
+    "unerwuenschte": "Etiquetas no deseadas (separadas por comas)",
+    "synonyme": "Sinónimos propios (una línea por entrada: antiguo = nuevo)",
+    "schutzliste": "Etiquetas protegidas (lista de protección activa)",
+    "ordnername": "Dar los nombres de carpeta a la IA como pista sobre ocasión y lugar",
+    "max_vorlage": "Máximo de etiquetas de plantilla:",
+    "eigene_regeln": "Reglas propias (una por línea)",
+    "hauptkategorien": "Separadas por comas – la IA toma 1–2 si encajan claramente",
+    "ki_server": "Servidor de IA:",
+    "sicherungsordner": "Carpeta de copias:",
+    "bibliotheken": "Bibliotecas:"
+  },
+  "herunterfahren": {
+    "text": "Apagar el ordenador al terminar",
+    "hinweis": "Solo para la próxima pasada (no se guarda). Solo se apaga tras una pasada terminada con normalidad - no si usted pulsa 'Detener' - con {minuten} minutos de aviso y el botón 'Cancelar apagado'. El resultado y el informe CSV quedan guardados."
+  },
+  "aendern": "cambiar …",
+  "feste_tags_knopf": "Etiquetas fijas y lugar …",
+  "tageditor": {
+    "text": "Editor de etiquetas …",
+    "hinweis": "Abre el editor de etiquetas para la carpeta de imágenes: editar etiquetas fijas y lugar por carpeta y escribirlos enseguida en las fotos existentes, corregir etiquetas y lugar de una o muchas fotos."
+  },
+  "ordner_angaben_info": {
+    "eins": "1 carpeta con etiquetas fijas/lugar",
+    "mehr": "{anzahl} carpetas con etiquetas fijas/lugar"
+  },
+  "tag_sprache": {
+    "gewechselt": "Idioma de las etiquetas: {sprache}.\n\nSus bibliotecas (sinónimos, etiquetas no deseadas, reglas para la IA …) para este idioma están en la carpeta:\n{ordner}\n\nLos campos «Categorías principales», «Sinónimos propios», «Etiquetas no deseadas», «Etiquetas protegidas» y «Reglas propias» muestran ahora las entradas de este idioma. Las etiquetas que ya tienen las fotos se quedan como están.",
+    "folgt": "sigue al idioma del programa",
+    "folgt_hinweis": "El idioma de las etiquetas sigue al del programa. Puede cambiarlo en «Técnica y sistema › Programa» (clic)."
+  },
+  "ki_erklaerung": "Todo lo que va a la IA además de la imagen. Más pistas = etiquetas más acertadas, pero también más repetición de etiquetas existentes.",
+  "ki_hinweis": {
+    "vor": "ℹ  También ",
+    "link": "Etiquetas fijas y lugar por carpeta",
+    "nach": " van a la IA como pista.",
+    "link_hinweis": "Cambia a la subpestaña «Pasada», tarjeta «Etiquetas fijas y lugar por carpeta»."
+  },
+  "ki_server": {
+    "lmstudio": "LM Studio",
+    "ollama": "Ollama",
+    "aus": "Sin IA (caras, editor de etiquetas, herramientas)"
+  },
+  "sicherungsordner_hinweis": "El mismo campo que en «Copias de seguridad» – aquí solo para ver todas las rutas.",
+  "durchsuchen": "Examinar ...",
+  "sicherungsordner_titel": "Carpeta de copias",
+  "bibliotheken_hinweis": "Lugar fijo en su carpeta de usuario – no se puede cambiar. «Abrir» muestra los archivos.",
+  "oeffnen": {
+    "text": "Abrir",
+    "hinweis": "Abre la carpeta con las bibliotecas (archivos de texto: sinónimos, etiquetas no deseadas, reglas de IA, lista de protección). Se editan con cualquier editor de texto; surten efecto desde la próxima pasada."
+  },
+  "standard": {
+    "text": "Por defecto",
+    "exiftool": "Vaciar el campo: usar el ExifTool junto al programa (o en la ruta de búsqueda de Windows).",
+    "sicherung": "Poner el valor por defecto: {wert}\n(fuera de OneDrive - las copias no se suben). Las copias existentes se quedan donde están."
+  },
+  "uebernehmen": {
+    "text": "Pasar a la biblioteca",
+    "synonyme": "Escribe los sinónimos propios del campo de arriba en la biblioteca «{bib_eigene}» y vacía el campo. Allí valen igual: escritos exactamente así y con prioridad. Se editan con «Abrir bibliotecas».",
+    "geschuetzte": "Escribe las etiquetas protegidas del campo de arriba en la biblioteca «{bib_geschuetzt}» y vacía el campo. Allí valen igual. Se editan con «Abrir bibliotecas» o en el editor de etiquetas con clic derecho «Proteger etiqueta»."
+  },
+  "bibliotheken_oeffnen": {
+    "text": "Abrir bibliotecas",
+    "hinweis": "Abre la carpeta con las bibliotecas (archivos de texto). Se editan con cualquier editor de texto; basta con añadir más archivos .txt, p. ej. de otros usuarios o en otro idioma. Surten efecto desde la próxima pasada."
+  },
+  "bib": {
+    "dateien": {
+      "eins": "1 archivo",
+      "mehr": "{anzahl} archivos"
+    },
+    "regeln_n": {
+      "eins": "1 regla",
+      "mehr": "{anzahl} reglas"
+    },
+    "kurz_vokabular": "{dateien}  ⓘ",
+    "kurz_regeln": "{dateien} · {regeln}  ⓘ",
+    "lang_vokabular": "{dateien}: {liste} – las entradas propias de los campos tienen prioridad.\n\n{synonyme} sinónimos y marcas, {unerwuenscht} palabras no deseadas, {eigene} sinónimos propios, {bekannt} palabras conocidas, {geschuetzt} etiquetas protegidas.",
+    "lang_regeln": "{dateien}: {liste}\n\n{regeln} reglas para la IA – se suman las reglas propias de arriba.",
+    "fehler": "No se pueden leer las bibliotecas ({fehler}) - se usan las listas integradas.",
+    "nicht_lesbar": "no se puede leer  ⓘ"
+  },
+  "dialog": {
+    "titel": "Etiquetas fijas y lugar por carpeta",
+    "bilderordner_fehlt": "Elija primero arriba una carpeta de imágenes.",
+    "erklaerung": "Vale para la carpeta elegida y todas sus subcarpetas – también en pasadas posteriores. Una subcarpeta puede tener datos propios, que entonces tienen preferencia. Las etiquetas fijas van en cada foto (como etiquetas suyas). El lugar solo vale para fotos SIN GPS. La IA también recibe ambos como pista.\nSolo tiene efecto lo que está en la lista de abajo – aplique primero las entradas con «Guardar».",
+    "nicht_gespeichert": "Las entradas para «{ordner}» aún no se han guardado.\n\n¿Guardar ahora?",
+    "ordner_waehlen": "Elegir carpeta",
+    "ordner": "Carpeta:",
+    "durchsuchen": "Examinar …",
+    "felder": {
+      "tags": "Etiquetas fijas (con comas):",
+      "ort": "Lugar:",
+      "bundesland": "Región:",
+      "land": "País:"
+    },
+    "vorhandene": "Datos existentes en la carpeta de imágenes (clic para editar):",
+    "bilderordner": "(carpeta de imágenes)",
+    "speichern_fehler": "No se pudo guardar: {fehler}",
+    "entfernen_frage": "¿Quitar los datos de «{ordner}»?\n\nLas fotos ya etiquetadas conservan de momento las etiquetas fijas. En la próxima pasada sobre esas fotos se vuelven a quitar (sus propias etiquetas se mantienen).",
+    "speichern": "Guardar",
+    "entfernen": "Quitar los datos seleccionados",
+    "entfernen_hinweis": "Seleccione primero una entrada en la lista de abajo.",
+    "schliessen": "Cerrar"
+  },
+  "synonyme": {
+    "leer": "En el campo «Sinónimos propios» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_eigene}»: «Abrir bibliotecas».",
+    "kein_ordner": "No hay carpeta de bibliotecas configurada.",
+    "frage": {
+      "eins": "¿Pasar 1 sinónimo propio a la biblioteca «{bib_eigene}»?\n\nAllí vale igual (escrito exactamente así, con prioridad). Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca.",
+      "mehr": "¿Pasar {anzahl} sinónimos propios a la biblioteca «{bib_eigene}»?\n\nAllí valen igual (escritos exactamente así, con prioridad). Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca."
+    },
+    "fehler": "No se puede pasar:\n{fehler}\n\nEl campo no cambia.",
+    "fertig": {
+      "eins": "1 sinónimo pasado a «{bib_eigene}»",
+      "mehr": "{anzahl} sinónimos pasados a «{bib_eigene}»"
+    },
+    "ersetzt": {
+      "eins": " (1 entrada del mismo nombre reemplazada allí)",
+      "mehr": " ({anzahl} entradas del mismo nombre reemplazadas allí)"
+    }
+  },
+  "geschuetzte": {
+    "leer": "En el campo «Etiquetas protegidas» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_geschuetzt}»: «Abrir bibliotecas».",
+    "frage": {
+      "eins": "¿Pasar 1 etiqueta protegida a la biblioteca «{bib_geschuetzt}»?\n\nAllí vale igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca.",
+      "mehr": "¿Pasar {anzahl} etiquetas protegidas a la biblioteca «{bib_geschuetzt}»?\n\nAllí valen igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca."
+    },
+    "fertig": {
+      "eins": "1 etiqueta pasada a «{bib_geschuetzt}»",
+      "mehr": "{anzahl} etiquetas pasadas a «{bib_geschuetzt}»"
+    },
+    "schon": {
+      "eins": " (1 ya estaba allí)",
+      "mehr": " ({anzahl} ya estaban allí)"
+    }
+  }
+}

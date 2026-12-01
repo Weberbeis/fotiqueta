@@ -1,0 +1,107 @@
+{
+  "_info": "Seite „Gesichter“ (gui_seite_gesichter)",
+  "gruppe_schritte": "In drei Schritten",
+  "gruppe_datenschutz": "Datenschutz & Personen-Zweig",
+  "erklaerung": "Foto-Bibliothek = oberster Ordner ALLER Fotos mit benannten Gesichtern (zum Lernen). Bilderordner = der Ordner oben, der gerade bearbeitet wird.",
+  "schritte": {
+    "lernen": {
+      "titel": "Namen lernen",
+      "text": "Einmalig ~20 min, danach nur Neues",
+      "hilfe": "Liest alle schon benannten Gesichter der Foto-Bibliothek (z. B. aus digiKam oder von Fotiqueta geschrieben) und merkt sich, wie Ihre Personen aussehen. Beim ersten Mal dauert das (etwa 0,3 s je Foto mit Gesicht), danach nur neue/geänderte."
+    },
+    "suchen": {
+      "titel": "Gesichter suchen",
+      "text": "im Bilderordner samt Unterordnern",
+      "hilfe": "Sucht die Gesichter im eingestellten Bilderordner (auch ohne zu taggen) – z. B. für alte, schon getaggte Ordner. Bereits untersuchte, unveränderte Fotos werden übersprungen."
+    },
+    "zuordnen": {
+      "titel": "Gesichter zuordnen",
+      "text": "Vorschläge bestätigen, in Fotos schreiben",
+      "hilfe": "Namen bestätigen, ändern, später, ignorieren – mit dem ganzen Foto im Blick. Geschrieben wird erst mit „In Fotos schreiben“ (mit Sicherung, rückgängig unter „Sicherungen“)."
+    }
+  },
+  "stopp": {
+    "text": "Lernen/Suchen stoppen",
+    "hinweis": "Hält „Namen lernen“ bzw. „Gesichter im Bilderordner suchen“ an. Was bis dahin gelesen wurde, bleibt gespeichert – beim nächsten Mal geht es dort weiter."
+  },
+  "standard_hinweis": "Setzt Mindestbreite, Mindestschärfe und die beiden Regler auf die erprobten Werte zurück.",
+  "datenschutz": "Alles bleibt auf diesem Rechner. Die „Fingerabdrücke“ der Gesichter sind biometrische Daten; sie liegen nur in Ihrem Benutzerordner (%APPDATA%\\Fotiqueta\\Gesichter).",
+  "loeschen": {
+    "text": "Lernsammlung und Gesichter-Daten löschen …",
+    "hinweis": "Löscht alle gelernten Gesichter und die Gesichter-Daten aller Ordner (nicht die Namen in den Fotos). Danach muss neu gelernt werden."
+  },
+  "nicht_verfuegbar": "Die Gesichtserkennung ist nicht verfügbar: {grund}",
+  "anzahl_gesichter": {
+    "eins": "{anzahl} Gesicht",
+    "mehr": "{anzahl} Gesichter"
+  },
+  "anzahl_personen": {
+    "eins": "{anzahl} Person",
+    "mehr": "{anzahl} Personen"
+  },
+  "schild": {
+    "erst_schritt1": "erst nach Schritt 1",
+    "erst_schritt2": "erst nach Schritt 2",
+    "ordner_fehlt": "Bilderordner fehlt",
+    "keine_fotos": "keine Fotos im Ordner",
+    "offen_fotos": "offen · {anzahl} von {fotos}",
+    "erledigt": "✓ erledigt",
+    "n_offen": "{anzahl} offen",
+    "nichts_offen": "✓ nichts offen",
+    "erledigt_gelernt": "✓ erledigt · {gesichter}",
+    "erst_bibliothek": "erst Foto-Bibliothek angeben",
+    "nie_gelernt": "offen · noch nie gelernt"
+  },
+  "status": {
+    "weiter1": "Weiter mit Schritt 1 →",
+    "weiter2": "Weiter mit Schritt 2 →",
+    "ordner_nicht_gefunden": "⚠  Bilderordner nicht gefunden – oben einen vorhandenen Ordner wählen.",
+    "keine_fotos": "Im Bilderordner sind keine Fotos.",
+    "nichts_offen_zusatz": " · im Bilderordner ist nichts offen",
+    "jetzt_zuordnen": "Jetzt zuordnen →",
+    "nicht_verfuegbar": "⚠  Gesichtserkennung nicht verfügbar: {grund}",
+    "bibliothek_fehlt": "⚠  Zuerst oben die Foto-Bibliothek angeben – den obersten Ordner aller Fotos mit benannten Gesichtern.",
+    "bibliothek_waehlen": "Foto-Bibliothek wählen →",
+    "bibliothek_titel": "Foto-Bibliothek (oberster Ordner aller Fotos)",
+    "nichts_gelernt": "⚠  Noch keine Namen gelernt – ohne Schritt 1 gibt es keine Vorschläge.",
+    "nicht_durchsucht": "⚠  Der Bilderordner ist noch nicht nach Gesichtern durchsucht: {anzahl} von {fotos} offen.",
+    "gelernt": "✓  Gelernt: {gesichter} von {personen}",
+    "offen_zusatz": " · offen im Bilderordner: {gesichter} in {fotos}"
+  },
+  "bibliothek_noetig": "Bitte zuerst die Foto-Bibliothek angeben (der oberste Fotoordner, in dem Gesichter benannt sind – z. B. in digiKam).",
+  "aufgabe_lernen": "Gesichter lernen",
+  "aufgabe_suchen": "Gesichter suchen",
+  "ergebnis_suchen": "Ergebnis: {fotos} untersucht, {gesichter} im Ordner.",
+  "ohne_namen": "Es wurden noch keine Namen gelernt – dann gibt es keine Vorschläge, nur Gruppen unbekannter Gesichter.\n\nTrotzdem öffnen? (Sonst auf der Seite „Gesichter“ zuerst „Namen lernen“.)",
+  "loeschen_frage": "Alle gelernten Gesichter und die Gesichter-Daten aller Ordner löschen?\n\nDie Namen in Ihren Fotos bleiben. Danach muss neu gelernt werden.",
+  "gruppe_taggen": "Beim Taggen",
+  "gruppe_anzeige": "Anzeige & Vorschläge",
+  "regler": {
+    "vorsichtig": "vorsichtig",
+    "grosszuegig": "großzügig",
+    "streng": "streng",
+    "locker": "locker"
+  },
+  "standard": "Standardwerte",
+  "lauf_laeuft": "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.",
+  "aufgabe_laeuft": "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig ist (oder stoppen Sie sie), und löschen Sie dann.",
+  "korrigieren": "Bitte korrigieren:\n\n- {liste}",
+  "exiftool": "ExifTool: {info}",
+  "kein_ordner": "Bilderordner nicht gefunden: {ordner}",
+  "leer": "(leer)",
+  "lernsammlung_fehler": "Lernsammlung nicht lesbar ({fehler})",
+  "stand_ermittelt": "Stand wird ermittelt …",
+  "anzahl_fotos": {
+    "eins": "{anzahl} Foto",
+    "mehr": "{anzahl} Fotos"
+  },
+  "anzahl_dateien": {
+    "eins": "{anzahl} Datei",
+    "mehr": "{anzahl} Dateien"
+  },
+  "geloescht": "Gelöscht: {dateien}.",
+  "nicht_geloescht": {
+    "eins": "Gelöscht: {dateien}. 1 Datei ließ sich nicht löschen (gerade in Benutzung) – bitte gleich noch einmal löschen:\n\n{ordner}",
+    "mehr": "Gelöscht: {dateien}. {anzahl} Dateien ließen sich nicht löschen (gerade in Benutzung) – bitte gleich noch einmal löschen:\n\n{ordner}"
+  }
+}

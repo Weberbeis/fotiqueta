@@ -1,0 +1,26 @@
+{
+  "_info": "Place lookup (ft_ort): suffix per photo and line at the end of the run. The values of the CSV column “Ortsdaten_Status” stay German (rule 8).",
+  "versuch": "   [Note] Place lookup attempt {nr}/3 failed: {fehler}",
+  "abgeschaltet": "[Warning] Nominatim has not answered for {anzahl} pictures in a row - place lookup is switched off for the rest of this run. Existing place tags are kept.",
+  "zusatz": {
+    "ort": " | Place: {ort}",
+    "ordner": " (folder details)",
+    "ohne_gps": " | photo without GPS",
+    "aus": " | place lookup off",
+    "keine_antwort": " | Place: no answer from OpenStreetMap",
+    "kein_ort": " | Place: OpenStreetMap knows no place here",
+    "nach_fehlern": " | place lookup switched off after errors"
+  },
+  "zusammenfassung": {
+    "gps": "Location data: {mit_gps} of {bearbeitet} processed photos with GPS coordinates",
+    "ordner": {
+      "eins": "; 1 photo with place from the folder details",
+      "mehr": "; {anzahl} photos with place from the folder details"
+    },
+    "auch_aus": " The place lookup is also switched off (Tag photos › Run).",
+    "ohne_gps": " – without GPS in the photos no place can be determined (e.g. camera without GPS, pictures from messengers).",
+    "aus": " – the place lookup is switched off (Tag photos › Run).",
+    "ermittelt": ", of which {anzahl} with a determined place",
+    "nach_fehlern": " – the place lookup was switched off after errors in a row (check the internet connection)"
+  }
+}

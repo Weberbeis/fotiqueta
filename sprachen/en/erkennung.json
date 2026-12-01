@@ -1,0 +1,62 @@
+{
+  "_info": "Face and pet recognition (ft_gesichter, ft_tiere): progress and messages when learning, searching and writing.",
+  "modell_fehlt": "Model missing: modelle\\{datei}",
+  "onnx": "onnxruntime is not installed",
+  "unvollstaendig": "ExifTool returned incomplete data while reading the names ({fehler})",
+  "aufgaben": {
+    "gesichter_suchen": "Searching faces",
+    "gesichter_lernen": "Learning faces",
+    "tiere_suchen": "Searching pets",
+    "tiere_lernen": "Learning pets"
+  },
+  "namen_einlesen": {
+    "gesichter": "{aufgabe} – reading names from the photos: {nr}/{gesamt} photos",
+    "tiere": "{aufgabe} – reading pet names: {nr}/{gesamt} photos"
+  },
+  "restzeit": ", {zeit}",
+  "lernen_start": {
+    "gesichter": "Learning faces: reading the named faces in {ordner} … (takes a few minutes for large libraries, can be stopped)",
+    "tiere": "Learning pets: reading pet names in {ordner} … (can be stopped)"
+  },
+  "lernen_abbruch_einlesen": {
+    "gesichter": "Learning stopped (while reading the existing names) – the learning collection is unchanged.",
+    "tiere": "Learning stopped (while reading the pet names) – the learning collection is unchanged."
+  },
+  "lernen_abbruch": "Learning stopped – the state so far is saved.",
+  "nicht_lesbar": {
+    "gesichter": "[Note] Faces not readable: {pfad} ({fehler})",
+    "tiere": "[Note] Pets not readable: {pfad} ({fehler})"
+  },
+  "lernen_fortschritt": {
+    "gesichter": "Learning faces: {nr}/{gesamt} photos",
+    "tiere": "Learning pets: {nr}/{gesamt} photos"
+  },
+  "suche_start": {
+    "gesichter": "Searching faces – reading names from the photos ({anzahl} photos, can be stopped) …",
+    "tiere": "Searching pets – reading pet names ({anzahl} photos, can be stopped) …"
+  },
+  "suche_abbruch_einlesen": {
+    "gesichter": "Search stopped (while reading the existing names).",
+    "tiere": "Search stopped (while reading the pet names)."
+  },
+  "suche_abbruch": "Search stopped – the state so far is saved.",
+  "suche_fortschritt": {
+    "gesichter": "Searching faces: {nr}/{gesamt} photos",
+    "tiere": "Searching pets: {nr}/{gesamt} photos"
+  },
+  "fotos": {
+    "eins": "1 photo",
+    "mehr": "{anzahl} photos"
+  },
+  "schreiben_gestoppt": "Writing stopped – {ok} written, the names in the remaining {rest} stay confirmed (later “Write to photos”).",
+  "schreiben_gestoppt_rest": {
+    "eins": "1 photo",
+    "mehr": "{anzahl} photos"
+  },
+  "lauf_sicherung": "Run backup not ready - photo not written",
+  "schreibzeile": {
+    "namen": "[{nr}/{gesamt}] [Names written] {pfad}: {namen}",
+    "tiernamen": "[{nr}/{gesamt}] [Pet names written] {pfad}: {namen}",
+    "fehler": "[{nr}/{gesamt}] [Error while writing] {pfad}: {fehler}"
+  }
+}
