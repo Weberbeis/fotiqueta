@@ -10,6 +10,8 @@ import subprocess
 import Fotiqueta_kern as ft
 import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
+import ft_sprache                      # Schritt 213: Anzeigetexte aus sprachen\<kürzel>\problemfotos.json
+import ft_bildpruefung                 # Schritt 226: gespeicherte Gründe in der Programmsprache anzeigen
 try:
     from PIL import Image, ImageTk, ImageOps   # Fenster „Gesichter“ (Ausschnitte, Vorschau), Tag-Editor (Drehung)
 except ImportError:                    # pragma: no cover
@@ -26,6 +28,10 @@ import gui_dialoge
 import gui_stil
 
 
+def _pf_text(*pfad, **werte):
+    return ft_sprache.text("problemfotos", *pfad, **werte)
+
+
 def problemfotos_merken(liste):
     """Vor „Alte Berichte aufräumen“ (Schritt 69): Ordner, deren Problemfotos bisher nur in den Berichten stehen
     (noch keine _Fotiqueta_Problemfotos.json), bekommen die Datei - sonst gingen die Befunde verloren."""
@@ -33,7 +39,7 @@ def problemfotos_merken(liste):
         if not os.path.exists(ft.datei_pfad(ordner)):
             daten = ft.nach_lauf(ordner, [])
             if daten is not None and os.path.exists(ft.datei_pfad(ordner)):
-                print(f"Problemfotos aus den Berichten gemerkt ({ft_zahlen.zahl(len(daten['fotos']))}): {ordner}")
+                print(_pf_text("gemerkt", anzahl=ft_zahlen.zahl(len(daten["fotos"])), ordner=ordner))
 
 
 def im_explorer_zeigen(pfade):
@@ -58,7 +64,7 @@ def im_explorer_zeigen(pfade):
         ordner = os.path.dirname(pfade[0])
         ordner_pidl = ctypes.c_void_p()
         if parse(ordner, None, ctypes.byref(ordner_pidl), 0, None):
-            raise OSError("Ordner nicht gefunden")
+            raise OSError(ft_sprache.text("meldungen", "explorer_ordner"))
         kinder = []
         for p in pfade:
             if os.path.dirname(p) == ordner:
@@ -87,7 +93,7 @@ class ProblemFenster:
         self.app, self.ordner = app, ordner
         self.daten, self.liste, self.nach_id, self.bilder = ft.leer(), [], {}, {}
         self.fenster = w = tk.Toplevel(app.root)
-        w.title(f"Problemfotos – {ordner}")
+        w.title(_pf_text("fenster_titel", ordner=ordner))
         # mit Skalierung, im Arbeitsbereich mittig (nicht hinter der Taskleiste - Nutzer 27.11.2026)
         gui_dialoge.fenster_mittig(w, None, gui_stil.px(1180), gui_stil.px(720))
         w.minsize(900, 520)
@@ -101,7 +107,7 @@ class ProblemFenster:
                font=[("selected", fett)])
         # Schritt 154: Design des Programms - Kopf mit Logo + „Problemfotos“, Inhalt als weiße Karte auf hellem Grund
         gui_stil.karten_stil(w)
-        self.kopf = gui_stil.fenster_kopf(w, "Problemfotos", gui_system.symbol_pfad())[0]
+        self.kopf = gui_stil.fenster_kopf(w, _pf_text("kopf"), gui_system.symbol_pfad())[0]
         haupt = ttk.Frame(w, padding=10)
         haupt.pack(fill="both", expand=True, padx=gui_stil.px(10), pady=gui_stil.px(10))
         haupt.columnconfigure(0, weight=1)
@@ -115,11 +121,10 @@ class ProblemFenster:
         self.quelle = ttk.Label(kopf, foreground=gui_stil.GRAU)
         self.quelle.grid(row=1, column=0, sticky="w")
         self.wieder_einblenden = tk.BooleanVar(value=False)
-        k = ttk.Checkbutton(kopf, text="Abgehakte Fotos wieder einblenden", variable=self.wieder_einblenden,
+        k = ttk.Checkbutton(kopf, text=_pf_text("wieder_einblenden"), variable=self.wieder_einblenden,
                             command=self.fuelle)
         k.grid(row=0, column=1, rowspan=2, sticky="e")
-        gui_dialoge.Hinweis(k, "Abgehakte Fotos erscheinen grau mit „✓ geprüft“. Ein Häkchen nimmt man zurück, indem man das "
-                   "Foto markiert und noch einmal „Als geprüft abhaken“ drückt.")
+        gui_dialoge.Hinweis(k, _pf_text("wieder_einblenden_hinweis"))
 
         leiste = ttk.Frame(haupt)
         leiste.grid(row=1, column=0, sticky="w", pady=(8, 6))
@@ -133,16 +138,16 @@ class ProblemFenster:
 
         self.teiler = teiler = ttk.PanedWindow(haupt, orient="horizontal")
         teiler.grid(row=2, column=0, sticky="nsew")
-        links = ttk.LabelFrame(teiler, text="Fotos zum Ansehen", style="Gruppe.TLabelframe")
+        links = ttk.LabelFrame(teiler, text=_pf_text("liste"), style="Gruppe.TLabelframe")
         links.columnconfigure(0, weight=1)
         links.rowconfigure(0, weight=1)
         self.baum = baum = ttk.Treeview(links, columns=("schaerfe", "lauf"), show="tree headings",
                                         style="Problem.Treeview", selectmode="extended")
-        baum.heading("#0", text="Foto (relativ zum Bilderordner)")
-        baum.heading("schaerfe", text="Schärfe")
-        baum.heading("lauf", text="Lauf vom")
+        baum.heading("#0", text=_pf_text("spalte_foto"))
+        baum.heading("schaerfe", text=_pf_text("spalte_schaerfe"))
+        baum.heading("lauf", text=_pf_text("spalte_lauf"))
         baum.column("#0", width=280, minwidth=200, stretch=True)
-        baum.column("schaerfe", width=schrift.measure("Schärfe") + 30, anchor="e", stretch=False)
+        baum.column("schaerfe", width=schrift.measure(_pf_text("spalte_schaerfe")) + 30, anchor="e", stretch=False)
         baum.column("lauf", width=schrift.measure("30.12.2026 20:00") + 40, stretch=False)
         baum.tag_configure("gruppe", font=fett, foreground=gui_stil.AKZENT_DUNKEL)
         baum.tag_configure("abgehakt", foreground=gui_stil.HELLGRAU)
@@ -151,7 +156,7 @@ class ProblemFenster:
         baum.grid(row=0, column=0, sticky="nsew")
         rollen.grid(row=0, column=1, sticky="ns")
         teiler.add(links, weight=3)
-        rechts = ttk.LabelFrame(teiler, text="Vorschau", style="Gruppe.TLabelframe")
+        rechts = ttk.LabelFrame(teiler, text=_pf_text("vorschau"), style="Gruppe.TLabelframe")
         rechts.columnconfigure(0, weight=1)
         rechts.rowconfigure(1, weight=1)
         self.vorschau = tk.Label(rechts, bg=gui_stil.BG, width=self.VORSCHAU[0], height=self.VORSCHAU[1])
@@ -166,26 +171,22 @@ class ProblemFenster:
         knoepfe = ttk.Frame(haupt)
         knoepfe.grid(row=3, column=0, sticky="ew", pady=(8, 0))
         self.knoepfe = {}
-        for text, befehl, hinweis in (
-                ("Öffnen", self.oeffnen, "Foto im Standard-Bildprogramm öffnen (auch per Doppelklick)."),
-                ("Im Explorer zeigen", self.explorer, "Ordner öffnen und das Foto darin markieren."),
-                ("Neu taggen", self.neu_taggen,
-                 "Die markierten Fotos mit den aktuellen Einstellungen und dem gewählten KI-Modell neu taggen – auch "
-                 "wenn sie schon getaggt sind. Mit Sicherung und eigenem CSV-Bericht wie ein normaler Lauf."),
-                ("Als geprüft abhaken", self.abhaken,
-                 "Abgehakte Fotos werden nicht mehr gemeldet (auch nicht am Ende künftiger Läufe), solange der Grund "
-                 "gleich bleibt. Noch einmal drücken nimmt das Häkchen zurück. Taste: Leertaste."),
-                ("In den Papierkorb", self.papierkorb,
-                 "Die markierten Fotos in den Windows-Papierkorb verschieben (dort wiederherstellbar). Taste: Entf.")):
-            b = ttk.Button(knoepfe, text=text, command=befehl)
+        # Schritt 213: self.knoepfe nach Schlüssel (vorher nach dem angezeigten Text)
+        for schl, befehl in (("oeffnen", self.oeffnen), ("explorer", self.explorer), ("neu_taggen", self.neu_taggen),
+                             ("abhaken", self.abhaken), ("papierkorb", self.papierkorb)):
+            b = ttk.Button(knoepfe, text=_pf_text("knoepfe", schl, "text"), command=befehl)
             b.pack(side="left", padx=(0, 8))
-            gui_dialoge.Hinweis(b, hinweis)
-            self.knoepfe[text] = b
-        ttk.Button(knoepfe, text="Schließen", command=self.schliessen).pack(side="right")
-        ttk.Button(knoepfe, text="Neu einlesen", command=self.neu_laden).pack(side="right", padx=(0, 8))
-        self.hinweis = ttk.Label(haupt, foreground=gui_stil.GRAU,
-                                 text="Doppelklick öffnet das Foto · Leertaste: geprüft · Entf: Papierkorb · "
-                                      "Strg/Umschalt: mehrere markieren")
+            gui_dialoge.Hinweis(b, _pf_text("knoepfe", schl, "hinweis"))
+            self.knoepfe[schl] = b
+        ttk.Button(knoepfe, text=_pf_text("knoepfe", "schliessen", "text"), command=self.schliessen).pack(side="right")
+        ttk.Button(knoepfe, text=_pf_text("knoepfe", "neu_einlesen", "text"),
+                   command=self.neu_laden).pack(side="right", padx=(0, 8))
+        # Schritt 233 (Optimierung 4, Nutzer 30.11.2026): fehlende Tags gleich von Hand ergänzen statt neu taggen
+        b = ttk.Button(knoepfe, text=_pf_text("knoepfe", "tageditor", "text"), command=self.tageditor)
+        b.pack(side="right", padx=(0, 8))
+        gui_dialoge.Hinweis(b, _pf_text("knoepfe", "tageditor", "hinweis"))
+        self.knoepfe["tageditor"] = b
+        self.hinweis = ttk.Label(haupt, foreground=gui_stil.GRAU, text=_pf_text("tasten"))
         self.hinweis.grid(row=4, column=0, sticky="w", pady=(6, 0))
 
         baum.bind("<<TreeviewSelect>>", self.zeige)
@@ -201,7 +202,7 @@ class ProblemFenster:
     def neu_laden(self, ordner=None):
         if ordner:
             self.ordner = ordner
-            self.fenster.title(f"Problemfotos – {ordner}")
+            self.fenster.title(_pf_text("fenster_titel", ordner=ordner))
         self.bilder.clear()
         try:
             self.daten = ft.lade(self.ordner)
@@ -216,8 +217,8 @@ class ProblemFenster:
             ft.speichere(self.ordner, self.daten)
             return True
         except OSError as e:
-            messagebox.showerror(gui_einstellungen.TITEL, f"{ft.PROBLEMFOTOS_DATEI} konnte nicht gespeichert werden:\n{e}",
-                                 parent=self.fenster)
+            messagebox.showerror(gui_einstellungen.TITEL, _pf_text("speichern_fehler", datei=ft.PROBLEMFOTOS_DATEI,
+                                                                   fehler=e), parent=self.fenster)
             return False
 
     def markierte(self):
@@ -232,23 +233,23 @@ class ProblemFenster:
         sichtbar = [e for e in self.liste if self.wieder_einblenden.get() or not e["abgehakt"]]
         offen = sum(1 for e in self.liste if not e["abgehakt"])
         abgehakt = len(self.liste) - offen
-        self.filter_knoepfe["alle"].configure(text=f"Alle ({z(len(sichtbar))})")
+        self.filter_knoepfe["alle"].configure(text=_pf_text("filter_alle", anzahl=z(len(sichtbar))))
         for g, _, kurz in ft.GRUPPEN:
             n = sum(1 for e in sichtbar if e["gruppe"] == g)
-            self.filter_knoepfe[g].configure(text=f"{kurz} ({z(n)})", state="normal" if n else "disabled")
+            self.filter_knoepfe[g].configure(text=_pf_text("filter", name=kurz, anzahl=z(n)),
+                                             state="normal" if n else "disabled")
             if not n and self.filter.get() == g:
                 self.filter.set("alle")
-        self.info.configure(text=f"{z(offen)} {'Foto' if offen == 1 else 'Fotos'} zum Ansehen"     # Einzahl/Mehrzahl
-                                 + (f", {z(abgehakt)} abgehakt" if abgehakt else ""))
+        self.info.configure(text=_pf_text("info", anzahl=offen)                       # Einzahl/Mehrzahl
+                                 + (_pf_text("info_abgehakt", anzahl=z(abgehakt)) if abgehakt else ""))
         if self.fehler:
-            self.quelle.configure(text=f"{ft.PROBLEMFOTOS_DATEI} ist nicht lesbar ({self.fehler}).",
+            self.quelle.configure(text=_pf_text("nicht_lesbar", datei=ft.PROBLEMFOTOS_DATEI, fehler=self.fehler),
                                   foreground=gui_system.WARN_ROT)
         elif self.liste:
             letzter = max(e["zeit"] for e in self.liste)
-            self.quelle.configure(text=f"Gemerkte Befunde aller Läufe in diesem Ordner, je Foto der neueste – "
-                                       f"letzter Befund {self._zeit(letzter)}", foreground=gui_stil.GRAU)
+            self.quelle.configure(text=_pf_text("quelle", zeit=self._zeit(letzter)), foreground=gui_stil.GRAU)
         else:
-            self.quelle.configure(text="Keine Problemfotos in diesem Ordner.", foreground=gui_stil.GRAU)
+            self.quelle.configure(text=_pf_text("keine"), foreground=gui_stil.GRAU)
         auswahl = []
         for g, titel, _ in ft.GRUPPEN:
             if self.filter.get() not in ("alle", g):
@@ -256,11 +257,12 @@ class ProblemFenster:
             teil = sorted((e for e in sichtbar if e["gruppe"] == g), key=lambda e: e["rel"].lower())
             if not teil:
                 continue
-            kopf = self.baum.insert("", "end", text=f"{titel} ({z(len(teil))})", open=True, tags=("gruppe",))
+            kopf = self.baum.insert("", "end", text=_pf_text("gruppe_kopf", titel=titel, anzahl=z(len(teil))),
+                                    open=True, tags=("gruppe",))
             for e in teil:
-                i = self.baum.insert(kopf, "end", text=e["rel"] + ("   ✓ geprüft" if e["abgehakt"] else ""),
+                i = self.baum.insert(kopf, "end", text=e["rel"] + (_pf_text("geprueft") if e["abgehakt"] else ""),
                                      values=("" if e.get("schaerfe") is None else z(e["schaerfe"]),
-                                             self._zeit(e["zeit"]) + (" (Vergleich)" if e.get("vergleich") else "")),
+                                             self._zeit(e["zeit"]) + (_pf_text("vergleich") if e.get("vergleich") else "")),
                                      tags=("abgehakt",) if e["abgehakt"] else ())
                 self.nach_id[i] = e
                 if e["schluessel"] in vorher:
@@ -276,7 +278,7 @@ class ProblemFenster:
     @staticmethod
     def _zeit(text):
         m = re.match(r"(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})", text or "")
-        return f"{m.group(3)}.{m.group(2)}.{m.group(1)} {m.group(4)}:{m.group(5)}" if m else (text or "")
+        return ft_sprache.datum_zeit(*m.groups()) if m else (text or "")          # Schritt 213: je Sprache
 
     def zeige(self, _=None):
         m = self.markierte()
@@ -300,18 +302,20 @@ class ProblemFenster:
             except Exception:
                 self.bilder[e["pfad"]] = None
         foto = self.bilder[e["pfad"]]
-        self.vorschau.configure(image=foto or "", text="" if foto else "keine Vorschau möglich")
+        self.vorschau.configure(image=foto or "", text="" if foto else _pf_text("keine_vorschau"))
         d.insert("end", os.path.basename(e["pfad"]) + "\n", "titel")
-        grund = e["grund"]
-        if e.get("schaerfe") is not None and "Schärfe" not in grund:
-            grund += f" (Schärfe {ft_zahlen.zahl(e['schaerfe'])})"
-        d.insert("end", grund + ("   ✓ geprüft" if e["abgehakt"] else "") + "\n", "grund")
-        for titel, schl in (("Beschreibung", "beschreibung"), ("Tags", "tags"), ("Modell", "modell")):
+        # Der Grund ist ein gespeicherter Wert aus dem CSV-Bericht (Regel 8: fest) - er wird so gezeigt, wie er steht.
+        # „Schärfe“ prüft nur, ob ältere gespeicherte Gründe die Zahl schon enthalten (Daten, kein Anzeigetext).
+        grund = ft_bildpruefung.grund_anzeige(e["grund"])          # Schritt 226: Anzeige in der Programmsprache
+        if e.get("schaerfe") is not None and "Schärfe" not in e["grund"]:
+            grund += _pf_text("schaerfe_zusatz", wert=ft_zahlen.zahl(e["schaerfe"]))
+        d.insert("end", grund + (_pf_text("geprueft") if e["abgehakt"] else "") + "\n", "grund")
+        for schl in ("beschreibung", "tags", "modell"):
             if e.get(schl):
-                d.insert("end", f"{titel}: ", "titel")
+                d.insert("end", _pf_text("details", schl) + ": ", "titel")
                 d.insert("end", e[schl] + "\n")
         if len(m) > 1:
-            d.insert("end", f"\n{ft_zahlen.zahl(len(m))} Fotos markiert – die Knöpfe gelten für alle.", "grund")
+            d.insert("end", _pf_text("mehrere", anzahl=ft_zahlen.zahl(len(m))), "grund")
         d.configure(state="disabled")
 
     # ---------- Aktionen ----------
@@ -329,6 +333,17 @@ class ProblemFenster:
         if m:
             self.app.starten(nur_dateien=[e["pfad"] for e in m])
 
+    def tageditor(self):
+        """Schritt 233: Tag-Editor für den Ordner des (ersten) markierten Fotos öffnen - die markierten Fotos dieses
+        Ordners sind dort gleich ausgewählt."""
+        m = self.markierte()
+        if not m:
+            return None
+        ordner = os.path.dirname(m[0]["pfad"])
+        return self.app.tageditor_oeffnen(ordner, auswahl=[e["pfad"] for e in m
+                                                            if os.path.normcase(os.path.dirname(e["pfad"]))
+                                                            == os.path.normcase(ordner)])
+
     def abhaken(self):
         m = self.markierte()
         if not m:
@@ -344,11 +359,10 @@ class ProblemFenster:
         if not m:
             return
         if self.app.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Während eines Laufs werden keine Fotos gelöscht.", parent=self.fenster)
+            messagebox.showinfo(gui_einstellungen.TITEL, _pf_text("lauf_laeuft"), parent=self.fenster)
             return
         namen = "\n".join(e["rel"] for e in m[:8]) + ("\n…" if len(m) > 8 else "")
-        if not messagebox.askyesno(gui_einstellungen.TITEL, f"{ft_zahlen.zahl(len(m))} Foto(s) in den Papierkorb verschieben?\n\n"
-                                          f"{namen}\n\nAus dem Papierkorb lassen sie sich wiederherstellen.",
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _pf_text("papierkorb_frage", anzahl=len(m), namen=namen),
                                    parent=self.fenster):
             return
         weg, fehler = [], []
@@ -363,7 +377,7 @@ class ProblemFenster:
         self.liste = ft.eintraege(self.daten, self.ordner)
         self.fuelle()
         if fehler:
-            messagebox.showerror(gui_einstellungen.TITEL, "Nicht in den Papierkorb verschoben:\n\n" + "\n".join(fehler[:10]),
+            messagebox.showerror(gui_einstellungen.TITEL, _pf_text("papierkorb_fehler", liste="\n".join(fehler[:10])),
                                  parent=self.fenster)
 
     def schliessen(self):

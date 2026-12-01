@@ -4,22 +4,21 @@ Ganze Zahlen ab 1000 bekommen in Ausgabe, Oberfläche und Rückfragen einen Taus
 CSV-Berichte und andere Dateien bleiben bewusst ohne Punkt - Tabellenprogramme lesen "1.352" sonst als Kommazahl
 oder Datum. Das Modul importiert nichts von Fotiqueta und darf daher auch von `foto_backups.py` und
 `dateinamen_bereinigen.py` benutzt werden.
+Schritt 210 (Mehrsprachigkeit): das Tausenderzeichen kommt aus der Sprachdatei (ft_sprache; de/es Punkt, en Komma).
 """
 import re
+import ft_sprache                      # nur Standardbibliothek, importiert nichts von Fotiqueta
 
 
 def zahl(n):
-    """Ganze Zahl mit Tausenderpunkt: 1352 -> '1.352', -2500 -> '-2.500', 999 -> '999'. Anderes bleibt, wie es ist."""
-    if isinstance(n, float) and n.is_integer():
-        n = int(n)
-    if isinstance(n, bool) or not isinstance(n, int):
-        return str(n)
-    return f"{n:,}".replace(",", ".")
+    """Ganze Zahl mit Tausenderzeichen der Sprache: 1352 -> '1.352', -2500 -> '-2.500', 999 -> '999'.
+    Anderes bleibt, wie es ist."""
+    return ft_sprache.zahl(n)
 
 
 def lies_zahl(text):
-    """Gegenstück für Ausgabezeilen: '1.352' oder '1352' -> 1352."""
-    return int(re.sub(r"[.\s]", "", str(text)))
+    """Gegenstück für Ausgabezeilen (nur ganze Zahlen): '1.352', '1,352' oder '1352' -> 1352."""
+    return int(re.sub(r"[.,\s  ]", "", str(text)))
 
 
 class Restzeit:
@@ -63,5 +62,5 @@ def minuten_text(minuten):
 def restzeit_text(sekunden):
     """'gleich fertig' unter 1 min, sonst 'noch ca. 14 min' bzw. 'noch ca. 1 h 20 min' (Schritt 111)."""
     if sekunden < 60:
-        return "gleich fertig"
-    return "noch ca. " + minuten_text(round(sekunden / 60))
+        return ft_sprache.text("allgemein", "gleich_fertig")                       # Schritt 227: Sprachdatei
+    return ft_sprache.text("allgemein", "restzeit", zeit=minuten_text(round(sekunden / 60)))

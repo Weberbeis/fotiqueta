@@ -33,6 +33,12 @@ import ft_protokoll
 import ft_sicherung
 import ft_tags
 import ft_zahlen
+import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung
+import ft_sprache                      # Schritt 215: Gruppentitel und Rückgängig-Texte (sprachen\<kürzel>\gesichter.json)
+
+# Schritt 247 (externe Prüfung): Lauf und offenes Fenster speichern die Entscheidungen eines Ordners abgleichend -
+# nie beide zugleich (gilt auch für ft_tiere, dessen Daten-Klasse hiervon erbt)
+_ENTSCH_SPERRE = threading.RLock()
 
 YUNET_DATEI = "face_detection_yunet_2023mar.onnx"
 SFACE_DATEI = "face_recognition_sface_2021dec.onnx"
@@ -56,6 +62,11 @@ _sperre = threading.Lock()
 
 
 # ------------------------------------------------------------------ Pfade und Modelle
+def _er_text(*pfad, **werte):
+    """Schritt 227 (Regel 8): Fortschritt und Meldungen der Erkennung (sprachen\\<sprache>\\erkennung.json)."""
+    return ft_sprache.text("erkennung", *pfad, **werte)
+
+
 def programm_ordner():
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
@@ -70,11 +81,11 @@ def verfuegbar():
     """(True, '') oder (False, Grund) - Modelle und onnxruntime vorhanden?"""
     for d in (YUNET_DATEI, SFACE_DATEI):
         if not os.path.isfile(modell_pfad(d)):
-            return False, f"Modell fehlt: modelle\\{d}"
+            return False, _er_text("modell_fehlt", datei=d)
     try:
         import onnxruntime  # noqa: F401
     except ImportError:
-        return False, "onnxruntime ist nicht installiert"
+        return False, _er_text("onnx")
     return True, ""
 
 
@@ -297,7 +308,8 @@ def zuordnen(box, funde, benutzt):
 RAHMEN_PAKET = 400                    # Schritt 181: Fotos je ExifTool-Aufruf beim Einlesen der digiKam-Namen
 
 
-def lies_rahmen(ziel, dateien=None, abbruch=None, fortschritt=None, wofuer="Gesichter suchen"):
+def lies_rahmen(ziel, dateien=None, abbruch=None, fortschritt=None, wofuer=None,
+                was="gesichter_suchen"):
     """Benannte Gesichtsrahmen (MWG) per ExifTool: {normcase(pfad): {"pfad", "orientierung", "rahmen":
     [(name, area)]}}. ziel = Ordner (rekursiv) oder None mit dateien = Liste von Fotos.
     abbruch (Schritt 111): Stopp-Abfrage - wirft ft_exiftool.ExifToolAbgebrochen.
@@ -317,7 +329,7 @@ def lies_rahmen(ziel, dateien=None, abbruch=None, fortschritt=None, wofuer="Gesi
             daten = json.loads(res.stdout or "[]") if (res.stdout or "").strip() else []
         except ValueError as e:
             # Schritt 200 (externe Prüfung): abgeschnittene Ausgabe - verständliche Meldung statt JSONDecodeError
-            raise RuntimeError(f"ExifTool lieferte unvollständige Daten beim Einlesen der Namen ({e})")
+            raise RuntimeError(_er_text("unvollstaendig", fehler=e))
         for f in daten:
             liste = (f.get("RegionInfo") or {}).get("RegionList") or []
             liste = liste if isinstance(liste, list) else [liste]
@@ -328,10 +340,13 @@ def lies_rahmen(ziel, dateien=None, abbruch=None, fortschritt=None, wofuer="Gesi
             erg[os.path.normcase(p)] = {"pfad": p, "orientierung": int(f.get("Orientation") or 1), "rahmen": rahmen}
         fertig = a + len(teil)
         if fortschritt and len(dateien) > RAHMEN_PAKET:
-            text = f"{wofuer} – Namen aus den Fotos einlesen: {z(fertig)}/{z(len(dateien))} Fotos"
+            # Schritt 227: Aufgabe aus dem Schlüssel `was` (wofuer nur noch für ältere Aufrufer)
+            text = _er_text("namen_einlesen", "gesichter", aufgabe=wofuer or _er_text("aufgaben", was, ersatz=was),
+                            nr=z(fertig), gesamt=z(len(dateien)))
             if fertig < len(dateien):
-                text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, fertig, len(dateien)))
-            fortschritt(text)
+                text += _er_text("restzeit", zeit=ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, fertig, len(dateien))))
+            ft_ausgabe.melde(fortschritt, text, art="aufgabe", was=was, teil="namen_einlesen", nr=fertig,
+                             gesamt=len(dateien))                  # Schritt 211: Kennung statt Text auswerten
     return erg
 
 
@@ -456,12 +471,12 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
     sind oder sich seit dem letzten Lernen geändert haben. Gibt (fotos_gelesen, fotos_zu_lernen, gesichter_gesamt,
     personen) zurück - Schritt 111: gelesen = wirklich bearbeitet (beim Stoppen weniger als zu_lernen)."""
     s = lade_sammlung()
-    fortschritt(f"Gesichter lernen: lese die benannten Gesichter in {bibliothek} … (dauert bei großen Bibliotheken einige "
-                f"Minuten, Stoppen möglich)")
+    ft_ausgabe.melde(fortschritt, _er_text("lernen_start", "gesichter", ordner=bibliothek), art="aufgabe", was="gesichter_lernen",
+                     teil="start")
     try:
-        rahmen = lies_rahmen(bibliothek, abbruch=abbruch, fortschritt=fortschritt, wofuer="Gesichter lernen")
+        rahmen = lies_rahmen(bibliothek, abbruch=abbruch, fortschritt=fortschritt, was="gesichter_lernen")
     except ft_exiftool.ExifToolAbgebrochen:
-        fortschritt("Lernen abgebrochen (beim Einlesen der vorhandenen Namen) – die Lernsammlung ist unverändert.")
+        fortschritt(_er_text("lernen_abbruch_einlesen", "gesichter"))
         return 0, None, len(s["v"]), len(set(s["name"]))       # None = gestoppt, bevor gezählt war
     alle = {k: r for k, r in rahmen.items() if r["rahmen"]}
     stand = dict(s["stand"])
@@ -488,7 +503,7 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
     gelesen = 0
     for nr, (k, r, mt) in enumerate(zu_tun, 1):
         if abbruch():
-            fortschritt("Lernen abgebrochen – der bisherige Stand ist gespeichert.")
+            fortschritt(_er_text("lernen_abbruch"))
             break
         gelesen = nr
         try:
@@ -503,12 +518,13 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
                             bild.save(ziel, quality=88)
             stand[k] = mt
         except Exception as e:
-            fortschritt(f"[Hinweis] Gesichter nicht lesbar: {r['pfad']} ({e})")
+            ft_ausgabe.melde(fortschritt, _er_text("nicht_lesbar", "gesichter", pfad=r["pfad"], fehler=e), stufe="warnung")
         if nr % 50 == 0 or nr == len(zu_tun):
-            text = f"Gesichter lernen: {z(nr)}/{z(len(zu_tun))} Fotos"
+            text = _er_text("lernen_fortschritt", "gesichter", nr=z(nr), gesamt=z(len(zu_tun)))
             if nr < len(zu_tun):
-                text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun)))
-            fortschritt(text)
+                text += _er_text("restzeit", zeit=ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun))))
+            ft_ausgabe.melde(fortschritt, text, art="aufgabe", was="gesichter_lernen", teil=None, nr=nr,
+                             gesamt=len(zu_tun))
             if nr % 500 == 0:
                 speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
     speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
@@ -636,10 +652,11 @@ class OrdnerDaten:
     sich geändert haben; Entscheidungen gehen dabei über die Rahmenposition auf die neu gefundenen Gesichter über.
     Schritt 186: ft_tiere.TierDaten erbt davon (WAS, lies_namen, lade/speichere/foto_aufnehmen überschrieben)."""
     WAS = "Gesichter"
+    KENNUNG = "gesichter"                 # Schritt 211: Schlüssel für die Kennung der Fortschrittszeilen
 
     def lies_namen(self, dateien, abbruch, fortschritt):
         """Namen aus digiKam für die zu untersuchenden Fotos (hier: benannte Gesichtsrahmen)."""
-        return lies_rahmen(None, dateien, abbruch=abbruch, fortschritt=fortschritt)
+        return lies_rahmen(None, dateien, abbruch=abbruch, fortschritt=fortschritt, was=f"{self.KENNUNG}_suchen")
 
     def __init__(self, ordner):
         self.ordner = os.path.normpath(ordner)
@@ -674,7 +691,8 @@ class OrdnerDaten:
     @staticmethod
     def _entsch_aus(d):
         return ({int(k): e for k, e in (d.get("entsch") or {}).items()},
-                [{"text": r["text"], "alt": {int(k): a for k, a in r["alt"].items()}} for r in d.get("rueck", [])])
+                # Schritt 215: Rückgängig-Einträge mit Aktion/Anzahl/Namen (ältere Dateien: fertiger „text“)
+                [dict(r, alt={int(k): a for k, a in r["alt"].items()}) for r in d.get("rueck", [])])
 
     def lade_entscheidungen(self):
         self.entsch, self.rueck = self._entsch_aus(_lies_json(self.entsch_datei))
@@ -700,7 +718,13 @@ class OrdnerDaten:
         """Schritt 199 (Code-Prüfung): Lauf (Gesichter/Tiere am Laufende) und offenes Fenster haben je EIGENE Daten
         desselben Ordners - vorher gewann, wer zuletzt speicherte (Entscheidungen im Fenster während der Suche gingen
         verloren, oder das Fenster schrieb alte IDs über die übertragenen). Jetzt Abgleich mit der Datei: was nur der
-        andere seit unserem letzten Stand geändert hat, wird übernommen; was wir geändert haben, gilt."""
+        andere seit unserem letzten Stand geändert hat, wird übernommen; was wir geändert haben, gilt.
+        Schritt 247 (externe Prüfung): Lesen-Abgleichen-Schreiben unter einer Sperre - speicherten Lauf und Fenster im
+        selben Augenblick, konnte sonst das zweite Schreiben den Abgleich des ersten überschreiben."""
+        with _ENTSCH_SPERRE:
+            self._speichere_entscheidungen()
+
+    def _speichere_entscheidungen(self):
         basis_e, basis_r = getattr(self, "_basis", ({}, []))
         try:
             if not os.path.exists(self.entsch_datei):
@@ -782,8 +806,10 @@ class OrdnerDaten:
             dateien = [os.path.join(w, n) for w, _, ns in os.walk(self.ordner) for n in ns
                        if n.lower().endswith(E.ENDUNGEN) and not n.startswith("_")]
         zu_tun = [p for p in dateien if self.braucht_suche(p)]
+        entfernt = False
         if ganz:                                       # gelöschte/verschobene Fotos vergessen
             for rel in [r for r in self.fotos if not os.path.exists(self.voll(r))]:
+                entfernt = True
                 for i in self.fotos[rel]["ids"]:
                     self.g.pop(i, None); self.entsch.pop(i, None)
                     try:                               # Schritt 200 (externe Prüfung): Ausschnitt nicht verwaisen
@@ -792,31 +818,37 @@ class OrdnerDaten:
                         pass
                 del self.fotos[rel]
         if not zu_tun:
+            # Schritt 247 (externe Prüfung): auch dann speichern - sonst waren die Ausschnitte gelöscht, die Daten auf
+            # der Platte kannten die Fotos aber weiter (Geister-Einträge ohne Bild)
+            if entfernt:
+                self.speichere()
             return 0
         if mit_namen and len(zu_tun) > RAHMEN_PAKET:   # Schritt 181: sagen, was jetzt passiert
-            fortschritt(f"{self.WAS} suchen – {self.NAMEN_QUELLE} einlesen ({ft_zahlen.zahl(len(zu_tun))} Fotos, "
-                        f"Stoppen möglich) …")
+            ft_ausgabe.melde(fortschritt, _er_text("suche_start", self.KENNUNG, anzahl=ft_zahlen.zahl(len(zu_tun))),
+                             art="aufgabe",
+                             was=f"{self.KENNUNG}_suchen", teil="start")
         try:                                           # Schritt 111: auch das Einlesen der Namen lässt sich stoppen
             rahmen = self.lies_namen(zu_tun, abbruch, fortschritt) if mit_namen else {}
         except ft_exiftool.ExifToolAbgebrochen:
-            fortschritt(f"Suche abgebrochen (beim Einlesen der {self.NAMEN_ABBRUCH}).")
+            fortschritt(_er_text("suche_abbruch_einlesen", self.KENNUNG))
             return 0
         start = time.time()
         z, uhr, gelesen = ft_zahlen.zahl, ft_zahlen.Restzeit(), 0
         for nr, p in enumerate(zu_tun, 1):
             if abbruch():
-                fortschritt("Suche abgebrochen – der bisherige Stand ist gespeichert.")
+                fortschritt(_er_text("suche_abbruch"))
                 break
             gelesen = nr
             try:
                 self.foto_aufnehmen(p, rahmen.get(os.path.normcase(os.path.normpath(p))))
             except Exception as e:
-                fortschritt(f"[Hinweis] {self.WAS} nicht lesbar: {os.path.relpath(p, self.ordner)} ({e})")
+                ft_ausgabe.melde(fortschritt, _er_text("nicht_lesbar", self.KENNUNG, pfad=os.path.relpath(p, self.ordner), fehler=e), stufe="warnung")
             if nr % 25 == 0 or nr == len(zu_tun):
-                text = f"{self.WAS} suchen: {z(nr)}/{z(len(zu_tun))} Fotos"
+                text = _er_text("suche_fortschritt", self.KENNUNG, nr=z(nr), gesamt=z(len(zu_tun)))
                 if nr < len(zu_tun):
-                    text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun)))
-                fortschritt(text)
+                    text += _er_text("restzeit", zeit=ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun))))
+                ft_ausgabe.melde(fortschritt, text, art="aufgabe", was=f"{self.KENNUNG}_suchen", teil=None, nr=nr,
+                                 gesamt=len(zu_tun))
                 self.speichere()
         self.speichere()
         return gelesen                                 # Schritt 111: wirklich untersuchte Fotos (beim Stoppen weniger)
@@ -972,9 +1004,30 @@ class Vorschlaege:
 
     PRUEF = PRUEF_ABSTAND                # Schritt 193: TierVorschlaege nimmt seinen eigenen Abstand
     DOPPELT = None                       # Schritt 194: nur bei Tieren (Doppelfunde) - Gesichter unverändert
-    # Schritt 193: Rückgängig-Texte als Klassen-Einstellung (TierVorschlaege: „kein Tier“, „Namen behalten“)
-    AKTION_TEXT = {"spaeter": "später", "ignoriert": "ignoriert", "kein": "kein Gesicht", "offen": "wieder offen",
-                   "behalten": "Namen behalten"}
+    # Schritt 215 (Regel 8): Art für die Texte in sprachen\<kürzel>\gesichter.json („personen“ bzw. „tiere“) - je Art
+    # eigene Gruppentitel („Kein Gesicht“/„Kein Tier“) und Rückgängig-Texte; vorher tauschte ft_tiere den deutschen Titel
+    ART = "personen"
+
+    def art_text(self, bereich, schl, **werte):
+        """Text der Art (z. B. tiere/gruppen/kein), sonst der gemeinsame (gruppen/kein)."""
+        wert = ft_sprache.eintrag("gesichter", self.ART, bereich, schl)
+        if isinstance(wert, str):
+            return ft_sprache.fuellen(wert, **werte)
+        return ft_sprache.text("gesichter", bereich, schl, **werte)
+
+    def rueck_text(self, eintrag):
+        """Anzeigetext eines Rückgängig-Eintrags („3× Anna bestätigt“, „2× ignoriert“) - erst beim Anzeigen gebaut,
+        damit er der eingestellten Sprache folgt. Ältere Einträge tragen einen fertigen „text“."""
+        z = ft_zahlen.zahl
+        if "aktion" not in eintrag:
+            return str(eintrag.get("text", ""))
+        if eintrag["aktion"] == "name":
+            namen = eintrag.get("namen") or []
+            liste = ", ".join(ft_sprache.text("gesichter", "rueck_teil", anzahl=z(n), name=nm) for nm, n in namen[:2]) \
+                + (" …" if len(namen) > 2 else "")
+            return ft_sprache.text("gesichter", "rueck_name", liste=liste)
+        return ft_sprache.text("gesichter", "rueck_aktion", anzahl=z(eintrag.get("anzahl", 0)),
+                               aktion=self.art_text("aktion", eintrag["aktion"]))
 
     def verdacht(self, k):
         name = str(self.vorh[k])
@@ -1028,10 +1081,10 @@ class Vorschlaege:
                for nm, ks in sorted(vors.items(), key=lambda x: (-len(x[1]), x[0].lower()))]
         haufen = self.unbekannte_gruppieren(unbek)
         for z, h in enumerate(sorted([h for h in haufen if len(h) > 1], key=len, reverse=True), 1):
-            erg.append((("u", z), f"Unbekannt {z}", h))
+            erg.append((("u", z), self.art_text("gruppen", "unbekannt", nr=z), h))
         einzeln = [h[0] for h in haufen if len(h) == 1]
         if einzeln:
-            erg.append((("e",), "Einzelne", einzeln))
+            erg.append((("e",), self.art_text("gruppen", "einzelne"), einzeln))
         vorhanden = [k for k in range(n) if self.status(k) == "vorhanden"]
         # Schritt 199 (Code-Prüfung): mit „B“ behaltene Namen gehören auch in ihre Namensgruppe - vorher standen sie in
         # keiner Gruppe mehr
@@ -1039,7 +1092,7 @@ class Vorschlaege:
         if vorhanden or behalten:
             pruefen = [k for k in vorhanden if self.verdacht(k)[0]]
             if pruefen:                                # Schritt 199 (Nutzer 29.11.2026): „Prüfen (0)“ nicht zeigen
-                erg.append((("pruefen",), "Prüfen", pruefen))
+                erg.append((("pruefen",), self.art_text("gruppen", "pruefen"), pruefen))
             # Schritt 190 (Nutzer 28.11.2026: „Werden links die Tiere nicht beim Namen aufgelistet?“ – „bei den
             # Gesichtern bitte auch so“): je vorhandenem Namen eine eigene Gruppe statt EINER Gruppe „Vorhanden“
             je_name = collections.defaultdict(list)
@@ -1047,9 +1100,8 @@ class Vorschlaege:
                 je_name[str(self.vorh[k])].append(k)
             for nm in sorted(je_name, key=str.lower):
                 erg.append((("vorhanden", nm), nm, je_name[nm]))
-        for a, titel in (("spaeter", "Später"), ("name", "Bestätigt"), ("ignoriert", "Ignoriert"),
-                         ("kein", "Kein Gesicht")):
-            erg.append(((a,), titel, sorted(self.pos[i] for i, e in self.od.entsch.items()
+        for a in ("spaeter", "name", "ignoriert", "kein"):
+            erg.append(((a,), self.art_text("gruppen", a), sorted(self.pos[i] for i, e in self.od.entsch.items()
                                             if e["a"] == a and i in self.pos)))
         return erg
 
@@ -1058,11 +1110,11 @@ class Vorschlaege:
         ids = [self.ids[k] for k in ks]
         if aktion == "name":
             zaehl = collections.Counter(name[k] if isinstance(name, dict) else name for k in ks)
-            text = ", ".join(f"{ft_zahlen.zahl(z)}× {n}" for n, z in zaehl.most_common(2)) + (" …" if len(zaehl) > 2 else "") \
-                + " bestätigt"
+            eintrag = {"aktion": "name", "namen": [[n, z] for n, z in zaehl.most_common()]}
         else:
-            text = f"{ft_zahlen.zahl(len(ks))}× " + self.AKTION_TEXT[aktion]
-        self.od.rueck.append({"text": text, "alt": {i: self.od.entsch.get(i) for i in ids}})
+            eintrag = {"aktion": aktion, "anzahl": len(ks)}
+        # Schritt 215: gespeichert werden Aktion und Zahlen, nicht der Anzeigetext (rueck_text baut ihn)
+        self.od.rueck.append(dict(eintrag, alt={i: self.od.entsch.get(i) for i in ids}))
         for k, i in zip(ks, ids):
             if aktion == "offen":
                 self.od.entsch.pop(i, None)
@@ -1139,8 +1191,8 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
     try:
         for nr, (rel, gids) in enumerate(sorted(nach_foto.items()), 1):
             if abbruch():
-                fortschritt(f"Schreiben gestoppt – {z(ok)} Foto(s) geschrieben, die Namen in den übrigen "
-                            f"{z(len(nach_foto) - nr + 1)} Foto(s) bleiben bestätigt (später „In Fotos schreiben“).")
+                fortschritt(_er_text("schreiben_gestoppt", ok=_er_text("fotos", anzahl=ok),
+                                     rest=_er_text("schreiben_gestoppt_rest", anzahl=len(nach_foto) - nr + 1)))
                 break
             pfad = od.voll(rel)
             stand = {"gesichert": False, "schreibt": False}
@@ -1152,8 +1204,9 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
                 if od.fotos[rel].get("mtime") is not None:     # Schritt 199: „neu untersuchen“ bleibt stehen
                     od.fotos[rel]["mtime"] = round(os.path.getmtime(pfad), 2)
                 ok += 1
-                fortschritt(f"[{z(nr)}/{z(len(nach_foto))}] [Namen geschrieben] {rel}: "
-                            + ", ".join(od.g[i]["name"] for i in gids))
+                ft_ausgabe.melde(fortschritt, ft_sprache.text("erkennung", "schreibzeile", "namen", nr=z(nr),
+                                 gesamt=z(len(nach_foto)), pfad=rel, namen=", ".join(od.g[i]["name"] for i in gids)),
+                                 art="bild", nr=nr, gesamt=len(nach_foto))
             except Exception as e:
                 fehler += 1
                 # Schritt 107 (wie der Kern, Schritt 29): Sicherung nur verwerfen, wenn sie für DIESES Foto angelegt
@@ -1161,7 +1214,9 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
                 # ist nicht sicher, dass das Foto unversehrt ist - dann bleibt die Sicherung.
                 if stand["gesichert"] and not stand["schreibt"] and ft_sicherung.LAUF:
                     ft_sicherung.verwirf_lauf_sicherung(pfad)
-                fortschritt(f"[{z(nr)}/{z(len(nach_foto))}] [Fehler Schreiben] {rel}: {e}")
+                ft_ausgabe.melde(fortschritt, ft_sprache.text("erkennung", "schreibzeile", "fehler", nr=z(nr),
+                                 gesamt=z(len(nach_foto)), pfad=rel, fehler=e),
+                                 art="bild", nr=nr, gesamt=len(nach_foto), stufe="fehler")
     finally:
         ft_sicherung.beende_lauf_sicherung()
         od.rueck = []                                  # Entscheidungen sind jetzt in den Fotos
@@ -1267,7 +1322,7 @@ def _schreibe_foto(pfad, neu, stand=None):
     # Vorgeschichte galten sonst beim nächsten Lauf alle eigenen Tags des Fotos als frühere KI-Tags und wurden ersetzt
     if E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER:
         if ft_sicherung.LAUF is None:                  # Schritt 107: nie still ohne die versprochene Sicherung schreiben
-            raise RuntimeError("Lauf-Sicherung nicht bereit - Foto nicht geschrieben")
+            raise RuntimeError(_er_text("lauf_sicherung"))
         p, schl, eintrag = _protokoll_fuer(pfad)
         ft_sicherung.sichere_fuer_lauf(pfad, eintrag, p, schl)
         stand["gesichert"] = True

@@ -1,7 +1,7 @@
 """Fotiqueta: Fenster „Nacharbeiten“ (Schritt 205) - Konfliktkopien und übrig gebliebene Fotos aus „Ordner bereinigen“.
 
 Teil der Oberfläche (Fotiqueta.py). Namen anderer Module werden als gui_modul.NAME angesprochen (jeder Name steht in
-genau einem Modul). Die Logik steht in ft_nacharbeiten, die Texte in sprachen\\Texte_<kürzel>.json (ft_sprache,
+genau einem Modul). Die Logik steht in ft_nacharbeiten, die Texte in sprachen\\<kürzel>\\nacharbeiten.json (ft_sprache,
 Bereich „nacharbeiten“) - Vorbereitung auf Mehrsprachigkeit (Regel 8).
 Vorlage: Prototyp Foto_tagger_Werkzeuge\\nacharbeiten_prototyp.py (Nutzer 30.11.2026).
 """
@@ -25,9 +25,25 @@ import gui_stil
 import gui_problemfotos
 
 
+def _na_text(*pfad, **werte):
+    """Schritt 222 (Regel 8): Text aus sprachen\\<sprache>\\nacharbeiten.json."""
+    return ft_sprache.text("nacharbeiten", *pfad, **werte)
+
+
 def nt(*pfad, ersatz="", **werte):
-    """Text aus dem Bereich „nacharbeiten“ der Sprachdatei."""
+    """Text aus dem Bereich „nacharbeiten“ der Sprachdatei (ersatz nur für Einträge, die fehlen dürfen)."""
     return ft_sprache.text("nacharbeiten", *pfad, ersatz=ersatz, **werte)
+
+
+def _fw(*pfad, **werte):
+    """Texte des Fensters (Abschnitt „fenster“)."""
+    return _na_text("fenster", *pfad, **werte)
+
+
+def _zeit(zeitstempel):
+    """Datum + Uhrzeit in der Schreibweise der Sprache."""
+    t = datetime.fromtimestamp(zeitstempel)
+    return ft_sprache.datum_zeit(f"{t:%Y}", f"{t:%m}", f"{t:%d}", f"{t:%H}", f"{t:%M}")
 
 
 def nt_paar(*pfad):
@@ -50,11 +66,11 @@ class NacharbeitenFenster:
         NacharbeitenFenster.FARBEN = {"orange": (S.WARN, S.WARN_HELL), "gruen": (S.GRUEN, S.GRUEN_HELL),
                                       "blau": (S.AKZENT_DUNKEL, S.AKZENT_HELL), "rot": (S.ROT, S.ROT_HELL)}
         self.fenster = w = tk.Toplevel(app.root)
-        w.title(f"Nacharbeiten – {ordner}")
+        w.title(_fw("titel", ordner=ordner))
         gui_dialoge.fenster_mittig(w, None, S.px(1320), S.px(800))
         w.minsize(1000, 600)
         S.karten_stil(w)
-        _, mitte, _ = S.fenster_kopf(w, "Nacharbeiten", gui_system.symbol_pfad())
+        _, mitte, _ = S.fenster_kopf(w, _fw("kopf"), gui_system.symbol_pfad())
         self.info = tk.Label(mitte, font=(S.SCHRIFT, 10, "bold"), fg=S.AKZENT_DUNKEL, bg=S.KARTE, anchor="w")
         self.info.pack(anchor="w")
         self.quelle = tk.Label(mitte, font=(S.SCHRIFT, 8), fg=S.GRAU, bg=S.KARTE, anchor="w")
@@ -78,7 +94,7 @@ class NacharbeitenFenster:
             fk.pack(side="left", padx=(0, 4))
             self.filter_knoepfe[schl] = fk
         self.wieder = tk.BooleanVar(value=False)
-        ttk.Checkbutton(leiste, text="Abgehakte wieder einblenden", variable=self.wieder,
+        ttk.Checkbutton(leiste, text=_fw("wieder"), variable=self.wieder,
                         command=self.fuelle).pack(side="right")
 
         self.teiler = teiler = ttk.PanedWindow(haupt, orient="horizontal")
@@ -87,7 +103,7 @@ class NacharbeitenFenster:
         links.columnconfigure(0, weight=1)
         links.rowconfigure(1, weight=1)
         # Bereichsüberschriften blau wie „Ordner“/„Gruppen“/„Vorschau“ in den anderen Fenstern (Designregel 9)
-        tk.Label(links, text="Dateien zum Nacharbeiten", font=(S.SCHRIFT, 11, "bold"), fg=S.AKZENT_DUNKEL,
+        tk.Label(links, text=_fw("liste"), font=(S.SCHRIFT, 11, "bold"), fg=S.AKZENT_DUNKEL,
                  bg=S.KARTE, anchor="w").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, S.px(6)))
         schrift = tkfont.Font(w, family=S.SCHRIFT, size=10)
         st.configure("Nach.Treeview", font=(S.SCHRIFT, 10), rowheight=schrift.metrics("linespace") + S.px(8),
@@ -109,7 +125,7 @@ class NacharbeitenFenster:
         rechts.columnconfigure(0, weight=1)
         rechts.columnconfigure(1, weight=1)
         rechts.rowconfigure(5, weight=1)
-        tk.Label(rechts, text="Vorschau & Befund", font=(S.SCHRIFT, 11, "bold"), fg=S.AKZENT_DUNKEL, bg=S.KARTE,
+        tk.Label(rechts, text=_fw("vorschau"), font=(S.SCHRIFT, 11, "bold"), fg=S.AKZENT_DUNKEL, bg=S.KARTE,
                  anchor="w").grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, S.px(6)))
         self.titel = [tk.Label(rechts, font=(S.SCHRIFT, 10, "bold"), bg=S.KARTE, padx=S.px(12), pady=S.px(3))
                       for _ in range(2)]
@@ -146,12 +162,10 @@ class NacharbeitenFenster:
         unten.grid(row=2, column=0, sticky="ew", pady=(S.px(8), 0))
         self.aktionen = tk.Frame(unten, bg=S.BG)
         self.aktionen.pack(side="left")
-        S.Knopf(unten, "Schließen", self.schliessen).pack(side="right")
-        S.Knopf(unten, "Neu einlesen", self.neu_laden).pack(side="right", padx=(0, 8))
+        S.Knopf(unten, _fw("schliessen"), self.schliessen).pack(side="right")
+        S.Knopf(unten, _fw("neu_einlesen"), self.neu_laden).pack(side="right", padx=(0, 8))
         tk.Label(haupt, bg=S.BG, fg=S.GRAU, font=(S.SCHRIFT, 8), anchor="w",
-                 text="Doppelklick auf ein Bild öffnet es · Leertaste: abhaken · Entf: in den Papierkorb · "
-                      "Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Umbenennung rückgängig“"
-                 ).grid(row=3, column=0, sticky="w", pady=(6, 0))
+                 text=_fw("tasten")).grid(row=3, column=0, sticky="w", pady=(6, 0))
 
         baum.bind("<<TreeviewSelect>>", self.zeige)
         baum.bind("<space>", lambda e: self.abhaken())
@@ -166,7 +180,7 @@ class NacharbeitenFenster:
     def neu_laden(self, ordner=None):
         if ordner:
             self.ordner = ordner
-            self.fenster.title(f"Nacharbeiten – {ordner}")
+            self.fenster.title(_fw("titel", ordner=ordner))
         self.fenster.configure(cursor="watch")
         self.fenster.update_idletasks()
         try:
@@ -179,10 +193,7 @@ class NacharbeitenFenster:
         ablage = db.ablage(self.ordner, anlegen=False)
         zeiten = [os.path.getmtime(os.path.join(ablage, n)) for n in ("Konfliktkopien.csv", "Nicht_umbenannt.csv")
                   if os.path.isfile(os.path.join(ablage, n))]
-        self.quelle.configure(text=(f"Aus dem letzten Plan von „Ordner bereinigen“ "
-                                    f"({datetime.fromtimestamp(max(zeiten)):%d.%m.%Y %H:%M}) · bereits erledigte "
-                                    f"Dateien fallen weg") if zeiten else
-                              "Noch keine Listen – zuerst unter „Ordner bereinigen“ einen Plan erstellen.")
+        self.quelle.configure(text=_fw("quelle", zeit=_zeit(max(zeiten))) if zeiten else _fw("keine_listen"))
         self.fuelle()
 
     def wurzel_rel(self, ordner):
@@ -190,7 +201,7 @@ class NacharbeitenFenster:
             rel = os.path.relpath(ordner, self.ordner)
         except ValueError:
             return ordner
-        return ordner if rel.startswith("..") else ("(Bilderordner)" if rel == "." else rel)
+        return ordner if rel.startswith("..") else (_fw("bilderordner") if rel == "." else rel)
 
     def ist_geprueft(self, e):
         return N.schluessel(e["pfad"]) in self.geprueft
@@ -217,9 +228,8 @@ class NacharbeitenFenster:
         sichtbar = [e for e in self.eintraege if self.wieder.get() or not self.ist_geprueft(e)]
         offen = sum(1 for e in self.eintraege if not self.ist_geprueft(e))
         abgehakt = len(self.eintraege) - offen
-        self.info.configure(text=f"{z(offen)} {'Datei' if offen == 1 else 'Dateien'} zum Nacharbeiten"
-                                 + (f", {z(abgehakt)} abgehakt" if abgehakt else ""))
-        self.filter_knoepfe["alle"].configure(text=f"Alle ({z(len(sichtbar))})")
+        self.info.configure(text=_fw("info", anzahl=offen) + (_fw("abgehakt", anzahl=z(abgehakt)) if abgehakt else ""))
+        self.filter_knoepfe["alle"].configure(text=_fw("alle", anzahl=z(len(sichtbar))))
         for g in N.GRUPPEN:
             n = sum(1 for e in sichtbar if e["gruppe"] == g)
             self.filter_knoepfe[g].configure(text=f"{nt_paar('gruppen', g)[1] or g} ({z(n)})",
@@ -244,7 +254,7 @@ class NacharbeitenFenster:
                                       image=self.ordner_bild or "")
                 self.knoten[ok] = (g, ordner, je_ordner[ordner])
                 for e in sorted(je_ordner[ordner], key=lambda x: x["datei"].lower()):
-                    i = self.baum.insert(ok, "end", text=self.anzeige_name(e) + ("   ✓ geprüft" if self.ist_geprueft(e)
+                    i = self.baum.insert(ok, "end", text=self.anzeige_name(e) + (_fw("geprueft") if self.ist_geprueft(e)
                                                                                 else ""),
                                          tags=("abgehakt",) if self.ist_geprueft(e) else ())
                     self.nach_id[i] = e
@@ -286,7 +296,7 @@ class NacharbeitenFenster:
         self.zusatz[i].configure(text=zusatz)
         self.seiten[i] = pfad
         b = self.vorschau(pfad) if pfad else None
-        self.bild[i].configure(image=b or "", text="" if (b or not pfad) else "keine Vorschau möglich",
+        self.bild[i].configure(image=b or "", text="" if (b or not pfad) else _fw("keine_vorschau"),
                                padx=0 if b else gui_stil.px(20), pady=0 if b else gui_stil.px(20))
         self.unter[i].configure(text=unter)
         for w in (self.titel[i], self.bild[i], self.unter[i], self.zusatz[i]):
@@ -295,8 +305,8 @@ class NacharbeitenFenster:
     @staticmethod
     def datei_info(pfad, name=None):
         try:
-            return (f"{name or os.path.basename(pfad)}\n{ft_zahlen.zahl(os.path.getsize(pfad))} Bytes · geändert "
-                    f"{datetime.fromtimestamp(os.path.getmtime(pfad)):%d.%m.%Y %H:%M}")
+            return _fw("datei_info", name=name or os.path.basename(pfad), bytes=ft_zahlen.zahl(os.path.getsize(pfad)),
+                       zeit=_zeit(os.path.getmtime(pfad)))
         except OSError:
             return name or os.path.basename(pfad)
 
@@ -335,18 +345,16 @@ class NacharbeitenFenster:
         elif e["gruppe"] == "serie":
             self.zeige_serie(e, d)
         else:
-            self.setze_seite(0, "Foto", e["pfad"], self.datei_info(e["pfad"]))
+            self.setze_seite(0, _fw("foto"), e["pfad"], self.datei_info(e["pfad"]))
             self.setze_seite(1, "", None)
-            d.insert("end", e["grund"] + "\n", ("gross", "warn"))
-            d.insert("end", nt("warum_titel", ersatz="Warum steht das hier?") + "  ", "abschnitt")
+            d.insert("end", N.grund_anzeige(e) + "\n", ("gross", "warn"))      # Schritt 235: übersetzt
+            d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
             d.insert("end", N.warum(e["art"] if e["gruppe"] == "anderes" else e["gruppe"]) + "\n", "grau")
-            liste = [("Umbenennen …", self.umbenennen, "primaer", "Neuen Namen eingeben (Vorschlag: bereinigter Name). "
-                      "Rückgängig mit „Letzte Umbenennung rückgängig“.")] if e["gruppe"] == "ohne_datum" else []
-            self.knoepfe(liste + [("In den Papierkorb", self.papierkorb, "gefahr",
-                                   "Markierte Dateien in den Windows-Papierkorb (dort wiederherstellbar).")])
+            liste = ([(_fw("umbenennen", "text"), self.umbenennen, "primaer", _fw("umbenennen", "hinweis"))]
+                     if e["gruppe"] == "ohne_datum" else [])
+            self.knoepfe(liste + [(_fw("papierkorb"), self.papierkorb, "gefahr", _fw("papierkorb_dateien"))])
         if len(m) > 1:
-            d.insert("end", f"\n\n{ft_zahlen.zahl(len(m))} Dateien markiert – Abhaken, Explorer und Papierkorb gelten "
-                            "für alle.", "warn")
+            d.insert("end", _fw("markiert", anzahl=ft_zahlen.zahl(len(m))), "warn")
         d.configure(state="disabled")
 
     def zeige_uebersicht(self, d, gruppe, ordner, eintraege):
@@ -357,33 +365,34 @@ class NacharbeitenFenster:
         if ordner and self.ordner_bild:
             d.image_create("end", image=self.ordner_bild, padx=2)
         d.insert("end", (f" {self.wurzel_rel(ordner)}" if ordner else titel) + "\n", ("gross", "blau"))
-        d.insert("end", f"{z(len(eintraege))} {'Datei' if len(eintraege) == 1 else 'Dateien'}"
+        d.insert("end", _fw("dateien", anzahl=len(eintraege))
                         + (f" – {titel}" if ordner else "") + "\n\n", "grau")
         for e in sorted(eintraege, key=lambda x: x["datei"].lower())[:30]:
             d.insert("end", "  " + self.anzeige_name(e) + (f"   ({self.wurzel_rel(e['ordner'])})" if not ordner else "")
                      + "\n", "wert")
         if len(eintraege) > 30:
-            d.insert("end", f"  … und {z(len(eintraege) - 30)} weitere\n", "grau")
+            d.insert("end", _fw("weitere", anzahl=z(len(eintraege) - 30)), "grau")
         d.insert("end", "\n")
-        d.insert("end", " Eine Datei links anklicken, um sie anzusehen und zu bearbeiten. \n", "empf")
+        d.insert("end", _fw("anklicken"), "empf")
         if ordner:
-            gui_stil.Knopf(self.aktionen, "Ordner im Explorer öffnen", lambda: gui_system.oeffne(ordner),
-                           hinweis="Öffnet diesen Ordner im Windows-Explorer.").pack(side="left", padx=(0, 8))
+            gui_stil.Knopf(self.aktionen, _fw("explorer_ordner", "text"), lambda: gui_system.oeffne(ordner),
+                           hinweis=_fw("explorer_ordner", "hinweis")).pack(side="left", padx=(0, 8))
 
-    def pruefliste(self, d, v, namen, werte_zeigen=True, tags_namen=("nur in der Kopie", "nur im Original")):
+    def pruefliste(self, d, v, namen, werte_zeigen=True, tags_namen=None):
         kurz = lambda t: (t[:160] + "…") if len(t) > 160 else t
+        tags_namen = tags_namen or (_fw("nur_kopie"), _fw("nur_original"))
         for name, gleich, wert in v["pruefung"]:
             if name not in namen:
                 continue
             d.insert("end", f"  {nt('pruefliste', name, ersatz=name)}\t")
             if gleich is None:
-                d.insert("end", "–  in beiden nicht vorhanden\n", "grau")
+                d.insert("end", _fw("beide_fehlen"), "grau")
                 continue
-            d.insert("end", "✓ gleich" if gleich else "✗ verschieden", "gut" if gleich else "rot")
+            d.insert("end", _fw("gleich") if gleich else _fw("verschieden"), "gut" if gleich else "rot")
             if name == "masse" and wert:
                 d.insert("end", f"   ({wert})", "grau")
             elif name == "bytes" and not gleich:
-                d.insert("end", f"   ({ft_zahlen.zahl(wert[0])} / {ft_zahlen.zahl(wert[1])} Bytes)", "grau")
+                d.insert("end", _fw("bytes", a=ft_zahlen.zahl(wert[0]), b=ft_zahlen.zahl(wert[1])), "grau")
             d.insert("end", "\n")
             if gleich or not werte_zeigen:
                 continue
@@ -393,9 +402,9 @@ class NacharbeitenFenster:
                         d.insert("end", f"      {titel}:\t", "titel")
                         d.insert("end", ", ".join(liste[:20]) + "\n", "wert")
             elif name in v["werte"]:
-                for titel, w in zip(("Kopie", "Original"), v["werte"][name]):
+                for titel, w in zip((_fw("kopie"), _fw("original")), v["werte"][name]):
                     d.insert("end", f"      {titel}:\t", "titel")
-                    d.insert("end", (kurz(" | ".join(w)) if w else "(leer)") + "\n", "wert")
+                    d.insert("end", (kurz(" | ".join(w)) if w else _fw("leer")) + "\n", "wert")
 
     def zeige_konflikt(self, e, d):
         orig = e.get("original")
@@ -403,11 +412,11 @@ class NacharbeitenFenster:
         w = N.konflikt_warum(e["datei"])
         info = self.datei_info(e["pfad"], N.ohne_zusatz(e["datei"]))
         erstes = (ft_sprache.eintrag("konfliktkopien") or [{}])[0].get("programm", "")
-        titel = "Konfliktkopie" + (f" ({w[0]})" if w and w[0] != erstes else "")
-        self.setze_seite(0, titel, e["pfad"], info, f"Zusatz: {w[2]}" if w else "", farbe="orange")
-        self.setze_seite(1, "Original" if da else "Original fehlt", orig if da else None,
+        titel = _fw("konfliktkopie") + (f" ({w[0]})" if w and w[0] != erstes else "")
+        self.setze_seite(0, titel, e["pfad"], info, _fw("zusatz", zusatz=w[2]) if w else "", farbe="orange")
+        self.setze_seite(1, _fw("original") if da else _fw("original_fehlt"), orig if da else None,
                          self.datei_info(orig) if da else os.path.basename(orig or ""), farbe="gruen" if da else "rot")
-        d.insert("end", nt("warum_titel", ersatz="Warum steht das hier?") + "  ", "abschnitt")
+        d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
         if w:
             d.insert("end", w[3] + "\n\n", "grau")
         knoepfe = []
@@ -416,13 +425,12 @@ class NacharbeitenFenster:
             d.insert("end", kopf + "\n", ("gross", "rot"))
             d.insert("end", N.warum("original_fehlt", original=os.path.basename(orig or "")) + "\n", "grau")
             d.insert("end", " " + empf + " \n", "empf")
-            self.knoepfe([("Kopie behalten", self.kopie_behalten, "primaer",
-                           "Die Kopie bekommt den Namen des Originals."),
-                          ("In den Papierkorb", self.papierkorb, "gefahr", None)])
+            self.knoepfe([(_fw("kopie_behalten", "text"), self.kopie_behalten, "primaer", _fw("kopie_behalten", "hinweis")),
+                          (_fw("papierkorb"), self.papierkorb, "gefahr", None)])
             return
         v = self._vergleich(e["pfad"], orig)
         if not v:
-            d.insert("end", "Vergleich nicht möglich – bitte beide Dateien öffnen und ansehen.\n", "warn")
+            d.insert("end", _fw("kein_vergleich"), "warn")
         else:
             kopf, empf = nt_paar("befund", v["art"])
             farbe = {"identisch": "gut", "technisch": "gut", "metadaten": "warn"}.get(v["art"], "rot")
@@ -437,22 +445,21 @@ class NacharbeitenFenster:
                 d.insert("end", "\n" + nt("technisch_auch", anzahl=len(v["technisch"])) + "\n", "grau")
             d.insert("end", nt("neuer", v["neuer"]) + "\n", "grau")
         haupt = not v or v["art"] in ("identisch", "technisch", "metadaten")
-        knoepfe += [("Kopie löschen", self.kopie_loeschen, "primaer" if haupt else "sekundaer",
-                     "Die Konfliktkopie in den Papierkorb – das Original bleibt."),
-                    ("Kopie statt Original behalten", self.kopie_behalten, "sekundaer",
-                     "Das Original in den Papierkorb, die Kopie bekommt seinen Namen."),
-                    ("Beide behalten", self.beide_behalten, "sekundaer",
-                     f"Die Kopie bekommt einen eigenen Namen ({N.beide_name(e)}).")]
+        knoepfe += [(_fw("kopie_loeschen", "text"), self.kopie_loeschen, "primaer" if haupt else "sekundaer",
+                     _fw("kopie_loeschen", "hinweis")),
+                    (_fw("statt_original", "text"), self.kopie_behalten, "sekundaer", _fw("statt_original", "hinweis")),
+                    (_fw("beide", "text"), self.beide_behalten, "sekundaer", _fw("beide", "hinweis", name=N.beide_name(e)))]
         self.knoepfe(knoepfe)
 
     def zeige_serie(self, e, d):
         p = e.get("partner") or []
-        self.setze_seite(0, "Dieses Foto", e["pfad"], self.datei_info(e["pfad"]))
-        self.setze_seite(1, "Gleiche Sekunde" + (f" (+{len(p) - 1} weitere)" if len(p) > 1 else ""),
+        self.setze_seite(0, _fw("dieses_foto"), e["pfad"], self.datei_info(e["pfad"]))
+        self.setze_seite(1, _fw("gleiche_sekunde") + (_fw("weitere_partner", anzahl=ft_zahlen.zahl(len(p) - 1))
+                                                      if len(p) > 1 else ""),
                          p[0]["pfad"] if p else None, self.datei_info(p[0]["pfad"]) if p else "")
         t = re.match(r"(\d{4}):(\d{2}):(\d{2}) (\d{2}:\d{2}:\d{2})", e.get("datum", ""))
-        wann = f"{t.group(3)}.{t.group(2)}.{t.group(1)} {t.group(4)}" if t else "?"
-        d.insert("end", nt("warum_titel", ersatz="Warum steht das hier?") + "  ", "abschnitt")
+        wann = ft_sprache.datum_zeit(t.group(1), t.group(2), t.group(3), *t.group(4).split(":", 1)) if t else "?"
+        d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
         d.insert("end", N.warum("serie", anzahl=len(p) + 1, wann=wann) + "\n\n", "grau")
         if p:
             v = self._vergleich(e["pfad"], p[0]["pfad"])
@@ -463,26 +470,23 @@ class NacharbeitenFenster:
                 d.insert("end", " " + empf + " \n\n", "empf")
                 self.pruefliste(d, v, ("bild", "tags", "beschreibung"), werte_zeigen=False)
         if e.get("vorschlag"):
-            d.insert("end", "\nNeue Namen bei „Trotzdem nach Datum umbenennen“:\n", "abschnitt")
+            d.insert("end", _fw("neue_namen"), "abschnitt")
             for x in [e] + p:
                 d.insert("end", f"  {x['datei']}\t→  ")
                 d.insert("end", x.get("vorschlag") or "?", ("titel", "blau"))
-                d.insert("end", (f"   (Bruchteil {x['subsek']})" if x.get("subsek") else "") + "\n", "grau")
-            d.insert("end", "Reihenfolge nach Sekundenbruchteil, sonst nach Dateiname.\n", "grau")
-        self.knoepfe(([("Trotzdem nach Datum umbenennen", self.serie_umbenennen, "primaer",
-                        "Alle Fotos dieser Sekunde bekommen den Datumsnamen mit „_1“, „_2“ … (Liste oben). "
-                        "Rückgängig mit „Letzte Umbenennung rückgängig“.")] if e.get("vorschlag") else [])
-                     + [("In den Papierkorb", self.papierkorb, "gefahr",
-                         "Markierte Fotos in den Windows-Papierkorb (dort wiederherstellbar).")])
+                d.insert("end", (_fw("bruchteil", wert=x["subsek"]) if x.get("subsek") else "") + "\n", "grau")
+            d.insert("end", _fw("reihenfolge"), "grau")
+        self.knoepfe(([(_fw("serie_umbenennen", "text"), self.serie_umbenennen, "primaer",
+                        _fw("serie_umbenennen", "hinweis"))] if e.get("vorschlag") else [])
+                     + [(_fw("papierkorb"), self.papierkorb, "gefahr", _fw("papierkorb_fotos"))])
 
     def knoepfe(self, liste):
         S = gui_stil
         for text, befehl, art, hinweis in liste:
             S.Knopf(self.aktionen, text, befehl, art=art, hinweis=hinweis).pack(side="left", padx=(0, 8))
-        for text, befehl, hinweis in (("Öffnen", lambda: self.oeffne_seite(0), "Im Standard-Bildprogramm öffnen."),
-                                      ("Im Explorer zeigen", self.explorer, "Ordner öffnen und die Datei markieren."),
-                                      ("Als geprüft abhaken", self.abhaken,
-                                       "Nicht mehr anzeigen (Leertaste). Noch einmal drücken nimmt es zurück.")):
+        for schl, befehl in (("oeffnen", lambda: self.oeffne_seite(0)), ("im_explorer", self.explorer),
+                             ("abhaken", self.abhaken)):
+            text, hinweis = _fw(schl, "text"), _fw(schl, "hinweis")
             # umrandete Knöpfe wie in Problemfotos/Tag-Editor (Designregel 9) - nicht als blaue Link-Schrift
             S.Knopf(self.aktionen, text, befehl, hinweis=hinweis).pack(side="left", padx=(0, 8))
 
@@ -506,14 +510,13 @@ class NacharbeitenFenster:
         try:
             N.speichere_geprueft(self.ordner, self.geprueft)
         except OSError as ex:
-            messagebox.showerror(gui_einstellungen.TITEL, f"Konnte nicht gespeichert werden:\n{ex}", parent=self.fenster)
+            messagebox.showerror(gui_einstellungen.TITEL, _fw("speichern_fehler", fehler=ex), parent=self.fenster)
         self.fuelle()
         self._seite_auffrischen()
 
     def _darf(self):
         if getattr(self.app, "lauf", None) and self.app.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig "
-                                                         "ist.", parent=self.fenster)
+            messagebox.showinfo(gui_einstellungen.TITEL, _fw("vorgang_laeuft"), parent=self.fenster)
             return False
         return True
 
@@ -522,7 +525,7 @@ class NacharbeitenFenster:
 
     def _fertig(self, erledigt, fehler):
         if fehler:
-            messagebox.showerror(gui_einstellungen.TITEL, "Nicht alles hat geklappt:\n\n" + "\n".join(fehler[:10]),
+            messagebox.showerror(gui_einstellungen.TITEL, _fw("nicht_alles") + "\n\n" + "\n".join(fehler[:10]),
                                  parent=self.fenster)
         self.neu_laden()
         self._seite_auffrischen()
@@ -539,8 +542,7 @@ class NacharbeitenFenster:
         if not m or not self._darf():
             return
         namen = "\n".join(e["datei"] for e in m[:8]) + ("\n…" if len(m) > 8 else "")
-        if self._fragen(f"{ft_zahlen.zahl(len(m))} Konfliktkopie(n) in den Papierkorb verschieben?\n\n{namen}\n\n"
-                        "Die Originale bleiben. Aus dem Papierkorb lassen sie sich wiederherstellen."):
+        if self._fragen(_fw("frage_kopien", anzahl=len(m), namen=namen)):
             self._fertig(*N.papierkorb([e["pfad"] for e in m]))
 
     def kopie_behalten(self):
@@ -549,10 +551,8 @@ class NacharbeitenFenster:
             return
         o = os.path.basename(e.get("original") or N.ohne_zusatz(e["datei"]))
         da = bool(e.get("original") and os.path.isfile(e["original"]))
-        text = (f"1. Das Original „{o}“ kommt in den Papierkorb.\n2. „{e['datei']}“ bekommt den Namen „{o}“."
-                if da else f"„{e['datei']}“ bekommt den Namen „{o}“.")
-        if self._fragen(f"Kopie behalten?\n\n{text}\n\nDas Original lässt sich aus dem Papierkorb wiederherstellen, "
-                        "die Umbenennung mit „Letzte Umbenennung rückgängig“ zurücknehmen."):
+        text = _fw("kopie_schritte" if da else "kopie_umbenennen", original=o, kopie=e["datei"])
+        if self._fragen(_fw("kopie_frage", text=text)):
             self._fertig(*N.kopie_behalten(self.ordner, e))
 
     def beide_behalten(self):
@@ -560,8 +560,7 @@ class NacharbeitenFenster:
         if not e or e["gruppe"] != "konflikt" or not self._darf():
             return
         neu = N.beide_name(e)
-        if self._fragen(f"Beide behalten?\n\n„{e['datei']}“\nbekommt den Namen\n„{neu}“.\n\nDas Original bleibt "
-                        "unverändert. Rückgängig mit „Letzte Umbenennung rückgängig“."):
+        if self._fragen(_fw("beide_frage", kopie=e["datei"], neu=neu)):
             self._fertig(*N.umbenennen(self.ordner, [(e["ordner"], e["datei"], neu)]))
 
     def serie_umbenennen(self):
@@ -569,8 +568,7 @@ class NacharbeitenFenster:
         if not e or e["gruppe"] != "serie" or not self._darf():
             return
         zeilen = "\n".join(f"{x['datei']}  →  {x.get('vorschlag')}" for x in [e] + (e.get("partner") or []))
-        if self._fragen(f"Nach Aufnahmedatum umbenennen?\n\n{zeilen}\n\nRückgängig mit „Letzte Umbenennung "
-                        "rückgängig“."):
+        if self._fragen(_fw("serie_frage", zeilen=zeilen)):
             self._fertig(*N.serie_umbenennen(self.ordner, e))
 
     def umbenennen(self):
@@ -578,7 +576,7 @@ class NacharbeitenFenster:
         if not e or not self._darf():
             return
         basis, ext = os.path.splitext(e["datei"])
-        neu = simpledialog.askstring(gui_einstellungen.TITEL, f"Neuer Name für „{e['datei']}“ (ohne „{ext}“):",
+        neu = simpledialog.askstring(gui_einstellungen.TITEL, _fw("neuer_name", datei=e["datei"], endung=ext),
                                      initialvalue=db.neuer_basisname(basis)[0], parent=self.fenster)
         if not neu:
             return
@@ -596,8 +594,7 @@ class NacharbeitenFenster:
         if not m or not self._darf():
             return
         namen = "\n".join(e["datei"] for e in m[:8]) + ("\n…" if len(m) > 8 else "")
-        if self._fragen(f"{ft_zahlen.zahl(len(m))} Datei(en) in den Papierkorb verschieben?\n\n{namen}\n\n"
-                        "Aus dem Papierkorb lassen sie sich wiederherstellen."):
+        if self._fragen(_fw("papierkorb_frage", anzahl=len(m), namen=namen)):
             self._fertig(*N.papierkorb([e["pfad"] for e in m]))
 
     def schliessen(self):

@@ -91,6 +91,14 @@ print(f"\nGesamt: {summe_ok} bestanden, {summe_fehler} fehlgeschlagen")
 for name, zeilen in probleme:
     print(f"\n--- {name} ---")
     print("\n".join(zeilen))
+# Schritt 248 (externe Prüfung der Tests): den eigenen Temp-Ordner aufräumen - alle Testdateien legen ihre Ordner darin
+# an (TEMP ist umgelenkt). Vorher blieb er bei jedem Lauf liegen (01.12.2026: 163 Ordner, 369 MB). Schlägt ein Test
+# fehl, bleibt er zum Nachsehen stehen.
+if summe_fehler:
+    print(f"\nTestdaten zum Nachsehen: {test_temp}")
+else:
+    import shutil
+    shutil.rmtree(test_temp, ignore_errors=True)
 sys.exit(0 if not summe_fehler else 1)
 '''
 
@@ -1719,7 +1727,7 @@ check("Beschreibung: nur Sichtbares, keine Bemerkungen über Fehlendes/das Foto 
       "nicht zu sehen ist" in ft.baue_prompt([]) and "keine Angaben zum Foto selbst" in ft.baue_prompt([]))
 ft.BIBLIOTHEK_KI_REGELN = None
 check("Ohne Bibliothek gelten die eingebauten Regeln", "(1) " + ft.EINGEBAUTE_KI_REGELN[0] in ft.baue_prompt([]))
-check("Standard-Regeln vorhanden", len(importlib.util.module_from_spec(spec).__dict__) >= 0 and "Bildschirmen" in open(os.path.join(os.path.dirname(SKRIPT), "ft_einstellungen.py"), encoding="utf-8").read())
+check("Standard-Regeln vorhanden", len(importlib.util.module_from_spec(spec).__dict__) >= 0 and "Bildschirmen" in open(os.path.join(os.path.dirname(SKRIPT), "inhalt", "de", "anfrage.json"), encoding="utf-8").read())   # Schritt 237
 
 print("9) Für die Oberfläche")
 erzeugt = []
@@ -2271,20 +2279,20 @@ check("Keine Schablone: leer", not ft.ist_kategorien_schablone([]))
 anfragen = []
 def ki_schablone_dann_gut(pfad, modell, prompt, vmap):
     anfragen.append(prompt)
-    if ft.KATEGORIEN_NACHFRAGE_TEXT in prompt:
+    if sys.modules["ft_inhalt"].anfrage("nachfrage") in prompt:
         return "Jugendliche mit Kerzen vor einem Haus.", ["Firmung", "Jugendliche", "Kerze", "Haus"]
     return "Gruppe vor einem Haus.", ["Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag"]
 satz = ft.hauptkategorien_satz()
 check("Nachfrage-Anfrage: ohne Hauptkategorien-Liste, mit Zusatz am Ende",
       satz and satz in ft.baue_prompt([]) and satz not in ft.nachfrage_prompt(ft.baue_prompt([]) + " Ordner X.")
-      and ft.nachfrage_prompt(ft.baue_prompt([]) + " Ordner X.").endswith(" Ordner X." + ft.KATEGORIEN_NACHFRAGE_TEXT))
+      and ft.nachfrage_prompt(ft.baue_prompt([]) + " Ordner X.").endswith(" Ordner X." + sys.modules["ft_inhalt"].anfrage("nachfrage")))
 ft.analysiere_bild = ki_schablone_dann_gut
 for f in glob.glob(os.path.join(ob, "_Tagging_*.csv")): os.remove(f)
 with contextlib.redirect_stdout(io.StringIO()): ft.main()
 d = sorted(glob.glob(os.path.join(ob, "_Tagging_*.csv")))
 zz = list(csv.DictReader(open(d[-1], encoding="utf-8-sig"), delimiter=";"))[0] if d else {}
 check("Nachfrage: zwei Anfragen, die zweite mit dem Zusatz und ohne die Liste",
-      len(anfragen) == 2 and ft.KATEGORIEN_NACHFRAGE_TEXT in anfragen[1] and ft.KATEGORIEN_NACHFRAGE_TEXT not in anfragen[0]
+      len(anfragen) == 2 and sys.modules["ft_inhalt"].anfrage("nachfrage") in anfragen[1] and sys.modules["ft_inhalt"].anfrage("nachfrage") not in anfragen[0]
       and satz in anfragen[0] and satz not in anfragen[1], len(anfragen))
 check("Nachfrage erfolgreich: konkrete Tags der zweiten Antwort, die 2 Oberbegriffe der ersten hinten dran",
       zz.get("KI_Antwort_Tags") == "Firmung, Jugendliche, Kerze, Haus, Familie, Freunde"
@@ -2293,7 +2301,7 @@ check("Nachfrage erfolgreich: Hinweis 'Nachgefragt', nicht auf der Liste 'Bitte 
       "Nachgefragt" in zz.get("Hinweis", "") and ft.grund_zum_ansehen(zz) is None, zz.get("Hinweis"))
 def ki_nachfrage_fehler(pfad, modell, prompt, vmap):
     anfragen.append(prompt)
-    if ft.KATEGORIEN_NACHFRAGE_TEXT in prompt:
+    if sys.modules["ft_inhalt"].anfrage("nachfrage") in prompt:
         raise RuntimeError("LM Studio weg")
     return "Gruppe vor einem Haus.", ["Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag"]
 ft.analysiere_bild = ki_nachfrage_fehler
@@ -2527,9 +2535,13 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.11.30", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.11.30")
+    check("Fenstertitel V26.12.01", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.01")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
+    # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
+    def bild(nr, gesamt, bearbeitet=False):
+        return {"art": "bild", "nr": nr, "gesamt": gesamt, "bearbeitet": bearbeitet}
+    bestand = lambda n: {"art": "bestand", "gesamt": n, "getaggt": 0, "offen": n}
     class W:
         def __init__(s): s.w = {}
         def configure(s, **k): s.w.update(k)
@@ -2538,11 +2550,11 @@ else:
     o = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
                               erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
     gui.ft.PROBELAUF_ANZAHL = 100
-    gui.App.aktualisiere_fortschritt(o, "Bestandsaufnahme: 1352 Bilder")
+    gui.App.aktualisiere_fortschritt(o, "Bestandsaufnahme: 1.352 Bilder", bestand(1352))
     for nr in range(1, 4):
-        uhr[0] += 1; gui.App.aktualisiere_fortschritt(o, f"[{nr}/1352] [Übersprungen (Marker)] a.jpg")
+        uhr[0] += 1; gui.App.aktualisiere_fortschritt(o, f"[{nr}/1352] [Übersprungen (Marker)] a.jpg", bild(nr, 1352))
     for nr in range(4, 36):
-        uhr[0] += 45; gui.App.aktualisiere_fortschritt(o, f"[{nr}/1352] [Vergleich] b.jpg -> T [x]")
+        uhr[0] += 45; gui.App.aktualisiere_fortschritt(o, f"[{nr}/1352] [Vergleich] b.jpg -> T [x]", bild(nr, 1352, True))
     t = o.fortschritt_text.w.get("text", "")
     check("Probelauf zählt nur analysierte Bilder (32 von 100)", t.startswith("Probelauf: 32 von 100"), t)
     check("Restzeit für 68 Bilder à 45 s = 51 min", "ca. 51 min" in t, t)
@@ -2554,9 +2566,9 @@ else:
     o2 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
                                erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
     gui.ft.PROBELAUF_ANZAHL = 0
-    gui.App.aktualisiere_fortschritt(o2, "Bestandsaufnahme: 26 Bilder")
+    gui.App.aktualisiere_fortschritt(o2, "Bestandsaufnahme: 26 Bilder", bestand(26))
     for nr in range(1, 13):
-        uhr[0] += 4.2; gui.App.aktualisiere_fortschritt(o2, f"[{nr}/26] [Vergleich] b.jpg -> T [x]")
+        uhr[0] += 4.2; gui.App.aktualisiere_fortschritt(o2, f"[{nr}/26] [Vergleich] b.jpg -> T [x]", bild(nr, 26, True))
     t2 = o2.fortschritt_text.w.get("text", "")
     check("Normaler Lauf: 'Bild 12 von 26  -  ca. 4,2 s je Bild  -  ca. 58 s verbleibend'",
           t2 == "Bild 12 von 26  -  ca. 4,2 s je Bild  -  ca. 58 s verbleibend", t2)
@@ -2566,7 +2578,7 @@ else:
           (gui.zeit_text(72 * 60), gui.zeit_text(45 * 60), gui.zeit_text(75)))
     o3 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
                                erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
-    gui.App.aktualisiere_fortschritt(o3, "[1/26] [Vergleich] b.jpg -> T [x]")
+    gui.App.aktualisiere_fortschritt(o3, "[1/26] [Vergleich] b.jpg -> T [x]", bild(1, 26, True))
     check("Beim ersten Bild noch keine Dauer (nur 'Bild 1 von 26')",
           o3.fortschritt_text.w.get("text") == "Bild 1 von 26", o3.fortschritt_text.w)
     check("Dauer je Bild: unter 10 s mit Komma", gui.dauer_je_bild_text(4.04) == "4,0 s", gui.dauer_je_bild_text(4.04))
@@ -2580,28 +2592,33 @@ else:
     check("zahl: Text und Kommazahl bleiben, ganze float wird ganze Zahl",
           (ft_zahlen.zahl("abc"), ft_zahlen.zahl(2.5), ft_zahlen.zahl(3000.0)) == ("abc", "2.5", "3.000"))
     check("lies_zahl: mit und ohne Punkt", (ft_zahlen.lies_zahl("1.352"), ft_zahlen.lies_zahl("1352")) == (1352, 1352))
-    check("Fortschritt liest '[1.200/34.527]'", gui.lese_fortschritt("[1.200/34.527] [Fertig] a.jpg") == (1200, 34527))
-    check("Fortschritt liest 'Bestandsaufnahme: 34.527 Bilder'",
-          gui.lese_fortschritt("Bestandsaufnahme: 34.527 Bilder | Offen: 3") == (None, 34527))
+    check("Fortschritt aus der Kennung einer Bildzeile", gui.lese_fortschritt(bild(1200, 34527)) == (1200, 34527))
+    check("Fortschritt aus der Kennung der Bestandsaufnahme (nicht „nach dem Lauf“)",
+          gui.lese_fortschritt(bestand(34527)) == (None, 34527)
+          and gui.lese_fortschritt(dict(bestand(34527), nach_lauf=True)) is None
+          and gui.lese_fortschritt(None) is None and gui.lese_fortschritt({"art": "csv"}) is None)
     o4 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
                                erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
-    gui.App.aktualisiere_fortschritt(o4, "[1.200/34.527] [Fertig] a.jpg -> T [x]")
+    gui.App.aktualisiere_fortschritt(o4, "[1.200/34.527] [Fertig] a.jpg -> T [x]", bild(1200, 34527, True))
     check("Fortschrittszeile mit Tausenderpunkt", o4.fortschritt_text.w.get("text", "").startswith("Bild 1.200 von 34.527"),
           o4.fortschritt_text.w)
     gui.ft.PROBELAUF_ANZAHL = 2000
     o5 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
                                erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
-    gui.App.aktualisiere_fortschritt(o5, "[1.500/34.527] [Vergleich] a.jpg -> T [x]")
+    gui.App.aktualisiere_fortschritt(o5, "[1.500/34.527] [Vergleich] a.jpg -> T [x]", bild(1500, 34527, True))
     check("Probelauf zählt auch Zeilen mit Tausenderpunkt",
           o5.fortschritt_text.w.get("text", "").startswith("Probelauf: 1 von 2.000 Bildern  (Bild 1.500 von 34.527"),
           o5.fortschritt_text.w)
     gui.ft.PROBELAUF_ANZAHL = 0
-    text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 1.234, Fehler KI: 1.001",
-                                             "gesichert": 1234, "ansehen": 1500}, "normal", True)
-    check("Zusammenfassung liest Zahlen mit Punkt (Fehler 1.001 -> Warnung) und zeigt Punkte",
-          warnen and "Sicherung: 1.234 Foto(s)" in text and "Bitte ansehen: 1.500 Foto(s)" in text, text)
+    text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 1.234, Fehler KI: 1.001", "fehler": 1001,
+                                             "aktualisiert": 1234, "gesichert": 1234, "ansehen": 1500},
+                                            "normal", True)
+    check("Zusammenfassung: Fehler aus der Kennung -> Warnung, Zahlen mit Punkt",
+          warnen and "Sicherung: 1.234 Fotos" in text and "Bitte ansehen: 1.500 Fotos" in text, text)
     check("Statuszeile übernimmt Punkte",
-          gui.umbenennen_zusammenfassung("Umbenannt: 1.234 | Fehler: 0")[1][0][0] == "Umbenannt: 1.234")
+          gui.umbenennen_zusammenfassung("Umbenannt: 1.234 | Fehler: 0", {"art": "vorgang_ergebnis",
+                                         "vorgang": "umbenennen", "anzahl": 1234, "fehler": 0})[1][0][0]
+          == "Umbenannt: 1.234")
     check("Läufe-Text und Größe mit Punkt",
           (gui.laeufe_text(1200), fbk.groesse_text(1234.5 * 1024 ** 3), fbk.groesse_text(500))
           == ("1.200 Läufe", "1.234,5 GB", "500 Bytes"), (gui.laeufe_text(1200), fbk.groesse_text(1234.5 * 1024 ** 3)))
@@ -2799,9 +2816,9 @@ check("Gesichter-Daten gezählt (auch Groß-/Kleinschreibung)", gui.ft_gesichter
     [os.path.join(ordner, "2020", n) for n in ("IMG_20200216_124109 (1).jpg", "Urlaub 001.JPG", "IMG_Y.jpg")]) == (2, 1))
 antworten.clear()
 app.dateinamen_umbenennen(); warte()
-check("Rückfrage mit Anzahl gestellt", any("3 Datei(en)" in a for a in antworten), antworten)
+check("Rückfrage mit Anzahl gestellt", any("3 Dateien" in a for a in antworten), antworten)
 check("Rückfrage warnt: Gesichter nicht berücksichtigt (2 Fotos, 1 mit offener Entscheidung)",
-      any("ACHTUNG – Gesichter" in a and "2 dieser Fotos" in a and "Bei 1 Foto(s)" in a for a in antworten), antworten)
+      any("ACHTUNG – Gesichter" in a and "2 dieser Fotos" in a and "Bei 1 Foto " in a for a in antworten), antworten)
 import shutil as _sh; _sh.rmtree(_gd)
 check("Ohne Gesichter-Daten kein Zusatz", gui.gesichter_hinweis_umbenennen(
     ordner, [{"Ordner": os.path.join(ordner, "2020"), "Alt": "IMG_Y.jpg", "Grund": ""}]) == "")
@@ -2817,9 +2834,13 @@ _k = app.log.search("KI-Protokoll-Einträge", _pos)
 check("Farben: Umbenannt grün, Fehler rot, Rest blau",
       "ok" in app.log.tag_names(_pos) and "fehler" in app.log.tag_names(_f) and "blau" in app.log.tag_names(_k),
       (app.log.tag_names(_pos), app.log.tag_names(_f), app.log.tag_names(_k)))
-_t = gui.umbenennen_zusammenfassung("Umbenannt: 5 | Fehler: 2 | KI-Protokoll-Einträge umgestellt: 1")
+_t = gui.umbenennen_zusammenfassung("Umbenannt: 5 | Fehler: 2 | KI-Protokoll-Einträge umgestellt: 1",
+                                    {"art": "vorgang_ergebnis", "vorgang": "umbenennen", "anzahl": 5, "fehler": 2,
+                                     "rest": "KI-Protokoll-Einträge umgestellt: 1"})   # Schritt 211: Kennung
 check("Mit Fehlern: roter Hinweis statt 'ohne Fehler'", _t and _t[0][0][1] == "fehler" and "2 Datei" in _t[0][0][0], _t)
-check("Andere Zeilen unverändert", gui.umbenennen_zusammenfassung("Umzubenennen: 3 Bild-/Videodateien") is None)
+check("Andere Zeilen unverändert", gui.umbenennen_zusammenfassung("Umzubenennen: 3 Bild-/Videodateien",
+                                                                 {"art": "plan", "anzahl": 3}) is None
+      and gui.umbenennen_zusammenfassung("Umbenannt: 5 | Fehler: 2") is None)   # ohne Kennung: kein Text-Raten
 prot = json.load(open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="utf-8"))
 check("KI-Protokoll umgestellt", "2020\\img_20200216_124109.jpg" in prot, list(prot))
 check("Knöpfe danach wieder frei", all(str(k["state"]) == "normal" for k in app.dateinamen_knoepfe))
@@ -2865,15 +2886,15 @@ check("Schritt 102: Häkchen „Videos verschieben“ vorhanden, Standard aus, w
                                                  db.VIDEOS_VERSCHIEBEN)[2] is True)
 app.videos_verschieben.set(False); app._dateinamen_ordner()
 _u = gui.plan_umfang([{"Neu": "a.jpg"}, {"Neu": "..\\Videos\\x.avi"}, {"Neu": "..\\Videos\\y.ts"}])
-check("Schritt 104: Planumfang nennt Umbenennen und Verschieben getrennt", "1 Datei(en) werden umbenannt" in _u
-      and "2 Video(s) werden in den Ordner „Videos“ VERSCHOBEN" in _u, _u)
+check("Schritt 104: Planumfang nennt Umbenennen und Verschieben getrennt", "1 Datei wird umbenannt" in _u
+      and "2 Videos werden in den Ordner „Videos“ VERSCHOBEN" in _u, _u)
 app.berichte_voranstellen.set(False)
 antworten.clear(); app.dateinamen_umbenennen(); warte()
 check("Häkchen aus: Berichte bleiben", sorted(os.listdir(b)) == vorher and any("Nichts umzubenennen" in a for a in antworten),
       (os.listdir(b), antworten))
 app.berichte_voranstellen.set(True)
 antworten.clear(); app.dateinamen_plan(); warte()
-check("Plan nennt die Berichte getrennt", "0 Bild-/Videodateien und 4 Bericht(e)" in log(), log()[-500:])
+check("Plan nennt die Berichte getrennt", "0 Bild-/Videodateien und 4 Berichte" in log(), log()[-500:])
 check("Hinweis: Übersicht mit '_' gibt es schon", "_Modellvergleich_Uebersicht.csv“ gibt es schon" in log(), log()[-500:])
 antworten.clear(); app.dateinamen_umbenennen(); warte()
 check("Vier Berichte mit '_', andere CSV unverändert", sorted(os.listdir(b)) == sorted([
@@ -2936,7 +2957,7 @@ db.in_papierkorb = lambda p: (papierkorb.append(os.path.basename(p)), os.remove(
 app.vars["BILD_ORDNER"].set(bo); antworten.clear(); papierkorb.clear()
 app.berichte_aufraeumen(); warte()
 check("Oberfläche: Plan im Fenster, Rückfrage mit Anzahl, dann in den Papierkorb",
-      any("4 alte(n) Bericht(e)" in a for a in antworten)
+      any("4 alte Berichte" in a for a in antworten)   # Schritt 217: echte Mehrzahl
       and sorted(papierkorb) == weg_n, (papierkorb, antworten, log()[-400:]))
 check("Abschlusszeile 'Gelöscht: 4 | Fehler: 0' und farbig ohne Fehler", "Löschen ohne Fehler abgeschlossen.\nGelöscht: 4" in log(),
       log()[-300:])
@@ -3099,21 +3120,21 @@ ordner = os.path.join(tmp, "Bibliotheken")
 print("1) Standard-Bibliotheken anlegen und lesen")
 syn, unerw, info = ft.lade_bibliotheken(ordner)
 check("Sieben Dateien angelegt (inkl. KI-Regeln; Bekannte Wörter 79, Eigene Synonyme 80, Geschützte Tags 140)",
-      sorted(info["dateien"]) == ["Bekannte_Woerter_Deutsch.txt", "Eigene_Synonyme.txt", "Geschuetzte_Tags.txt",
-                                  "KI_Regeln_Deutsch.txt", "Marken.txt", "Synonyme_Deutsch.txt",
-                                  "Unerwuenschte_Tags_Deutsch.txt"], info)
+      sorted(info["dateien"]) == ["Bekannte_Woerter.txt", "Eigene_Synonyme.txt", "Geschuetzte_Tags.txt",
+                                  "KI_Regeln.txt", "Marken.txt", "Synonyme.txt",
+                                  "Unerwuenschte_Tags.txt"], info)
 check("Alle eingebauten Synonyme und Marken enthalten",
       syn == {**ft.EINGEBAUTE_SYNONYME, **ft.EINGEBAUTE_MARKEN}, len(syn))
 check("Alle unerwünschten Wörter enthalten", unerw == set(ft.EINGEBAUTE_UNERWUENSCHTE))
 check("Wirkt beim Bereinigen", ft.bereinige_ki_tags(["Hunde", "ikea", "Outdoor"], {}) == ["Hund", "IKEA"])
 
 print("2) Bearbeiten: ändern, abschalten, eigene Datei")
-p = os.path.join(ordner, "Synonyme_Deutsch.txt")
+p = os.path.join(ordner, "de", "Synonyme.txt")          # Schritt 236: Ordner je Sprache der Tags
 t = open(p, encoding="utf-8").read().replace("hunde = Hund", "hunde = Hündchen").replace("welpe = Hund", "# welpe = Hund")
 open(p, "w", encoding="utf-8").write(t)
-open(os.path.join(ordner, "Synonyme_Englisch.txt"), "w", encoding="utf-8").write(
+open(os.path.join(ordner, "de", "Synonyme_Englisch.txt"), "w", encoding="utf-8").write(
     "# Bibliothek von jemand anderem\ndog = Hund\ncar -> Auto\n")
-open(os.path.join(ordner, "Unerwuenschte_Tags_Extra.txt"), "w", encoding="utf-8").write("irgendwas, sonstiges\n")
+open(os.path.join(ordner, "de", "Unerwuenschte_Tags_Extra.txt"), "w", encoding="utf-8").write("irgendwas, sonstiges\n")
 syn, unerw, info = ft.lade_bibliotheken(ordner)
 check("Geänderter Eintrag gilt", syn["hunde"] == "Hündchen")
 check("Abgeschalteter Eintrag (#) gilt nicht", "welpe" not in syn)
@@ -3153,11 +3174,11 @@ ft.BIBLIOTHEK_STAND = alt_stand + 1
 ft.schreibe_standard_bibliotheken(ordner)
 ft.BIBLIOTHEK_STAND = alt_stand
 syn, unerw, _ = ft.lade_bibliotheken(ordner)
-_uz = [z.strip() for z in open(os.path.join(ordner, "Unerwuenschte_Tags_Deutsch.txt"), encoding="utf-8-sig")]
+_uz = [z.strip() for z in open(os.path.join(ordner, "de", "Unerwuenschte_Tags.txt"), encoding="utf-8-sig")]
 check("Update: abgeschaltetes unerwünschtes Wort bleibt aus", "outdoor" not in unerw and "outdoor" not in _uz, unerw)
 check("Update: abgeschaltetes Synonym bleibt aus", "grasfeld" not in syn)
 check("Abgeschaltet-Hinweis: Zeile gilt als bekannt",
-      "outdoor" in sys.modules["ft_bibliotheken"]._lies_bibliothek(os.path.join(ordner, "Unerwuenschte_Tags_Deutsch.txt"))[1])
+      "outdoor" in sys.modules["ft_bibliotheken"]._lies_bibliothek(os.path.join(ordner, "de", "Unerwuenschte_Tags.txt"))[1])
 
 print("5b) Schritt 122: Einträge aus der Nutzer-Bibliothek im Programm")
 _E = sys.modules["ft_einstellungen"]
@@ -3249,20 +3270,20 @@ check("Eingebaute Synonyme: vorhandene Schreibweise hat weiter Vorrang ('Lkw')",
       ft.bereinige_ki_tags(["Lastwagen"], {"lkw": "Lkw"}) == ["Lkw"])
 ft.BESTAND = {}
 
-print("9) Regeln für die KI als Bibliothek (KI_Regeln_Deutsch.txt)")
+print("9) Regeln für die KI als Bibliothek (de\\KI_Regeln.txt)")
 ordner2 = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
 ft.PROMPT_REGELN = []
 syn, _, info = ft.lade_bibliotheken(ordner2)
-rp = os.path.join(ordner2, "KI_Regeln_Deutsch.txt")
+rp = os.path.join(ordner2, "de", "KI_Regeln.txt")
 check("Datei angelegt, alle eingebauten Regeln aktiv", info["regeln"] == ft.EINGEBAUTE_KI_REGELN
-      and info["regel_dateien"] == ["KI_Regeln_Deutsch.txt"], info["regeln"][:2])
+      and info["regel_dateien"] == ["KI_Regeln.txt"], info["regeln"][:2])
 check("Regeln werden nicht als Synonyme gelesen (Kommas, Klammern)", syn == {**ft.EINGEBAUTE_SYNONYME, **ft.EINGEBAUTE_MARKEN})
 check("Prompt unverändert gegenüber den eingebauten Regeln",
       all(f"({i}) {r}" in ft.baue_prompt([]) for i, r in enumerate(ft.EINGEBAUTE_KI_REGELN, 1)))
 tier = next(r for r in ft.EINGEBAUTE_KI_REGELN if r.startswith("Tierarten"))
 t = open(rp, encoding="utf-8").read().replace(tier, "# " + tier) + "Sonnenaufgang -> nur bei sichtbarer Sonne = Regel A.\n"
 open(rp, "w", encoding="utf-8").write(t)
-open(os.path.join(ordner2, "KI_Regeln_Englisch.txt"), "w", encoding="utf-8").write(
+open(os.path.join(ordner2, "de", "KI_Regeln_Englisch.txt"), "w", encoding="utf-8").write(
     "# Rules in English\nTag only what is clearly visible.\n")
 _, _, info = ft.lade_bibliotheken(ordner2)
 check("Abgeschaltete Regel (#) gilt nicht", tier not in info["regeln"] and tier not in ft.baue_prompt([]))
@@ -3270,7 +3291,7 @@ check("Eigene Zeile in der Datei gilt ('->' und '=' gehören zum Text)",
       "Sonnenaufgang -> nur bei sichtbarer Sonne = Regel A." in info["regeln"]
       and "sonnenaufgang" not in ft.synonyme())
 check("Weitere Regel-Datei (andere Sprache) wird mitgelesen", "Tag only what is clearly visible." in info["regeln"]
-      and info["regel_dateien"] == ["KI_Regeln_Deutsch.txt", "KI_Regeln_Englisch.txt"], info["regel_dateien"])
+      and info["regel_dateien"] == ["KI_Regeln.txt", "KI_Regeln_Englisch.txt"], info["regel_dateien"])
 ft.PROMPT_REGELN = ["Meine Regel.", ft.EINGEBAUTE_KI_REGELN[0]]
 r = ft.ki_regeln()
 check("Eigene Regeln kommen am Ende dazu, doppelte nur einmal",
@@ -3314,8 +3335,8 @@ else:
     check("Bibliothek übernimmt die gespeicherte Reihenfolge (Prompt bleibt gleich)", info["regeln"] == erwartet,
           info["regeln"][:2])
     check("Selbst gelöschte Regel ist in der Bibliothek abgeschaltet", not any(r.startswith("Tierarten")
-          for r in info["regeln"]) and "# Tierarten" in open(os.path.join(ft.BIBLIOTHEK_ORDNER,
-                                                                         "KI_Regeln_Deutsch.txt"), encoding="utf-8").read())
+          for r in info["regeln"]) and "# Tierarten" in open(os.path.join(ft.BIBLIOTHEK_ORDNER, "de",
+                                                                         "KI_Regeln.txt"), encoding="utf-8").read())
     ft.PROMPT_REGELN = gui.einlesen("PROMPT_REGELN", "zeilen", w["PROMPT_REGELN"])
     check("Wirksame Regeln = vorher gespeicherte Liste", ft.ki_regeln() == erwartet + ["Meine Regel."], ft.ki_regeln()[-2:])
     gui.speichere_einstellungen(w, pf)
@@ -3667,7 +3688,7 @@ try:
     # Schritt 104: Abschluss nennt das Verschieben deutlich (Zahl in der Ergebniszeile + Zielordner)
     check("Ergebniszeile nennt 'davon Videos verschoben: 5' und „neben ihren Fotos“",
           "| davon Videos verschoben: 5 |" in _ausgabe.getvalue()
-          and "5 Video(s) in einen Unterordner „Videos“ neben ihren Fotos verschoben" in _ausgabe.getvalue(),
+          and "5 Videos in einen Unterordner „Videos“ neben ihren Fotos verschoben" in _ausgabe.getvalue(),
           _ausgabe.getvalue())
     check("Jedes Video im Unterordner 'Videos' seines eigenen Ordners, Namen bereinigt",
           nachher.get(os.path.join("Videos", "Film_1.mp4")) == "INHALT:Film 1.mp4"
@@ -3686,7 +3707,7 @@ try:
     with contextlib.redirect_stdout(_ausgabe):
         db.zurueck(o)
     check("Rückgängig: Videos zurück an den alten Ort, alle Inhalte wie vorher", bestand(o) == vorher, bestand(o))
-    check("Rückgängig nennt die zurückgeholten Videos", "davon 5 Video(s) aus „Videos“" in _ausgabe.getvalue(),
+    check("Rückgängig nennt die zurückgeholten Videos", "davon 5 Videos aus „Videos“" in _ausgabe.getvalue(),
           _ausgabe.getvalue())
     check("Rückgängig: leer gewordene Videos-Ordner entfernt, vorhandene bleiben",
           not os.path.exists(os.path.join(o, "Tief", "Unter", "Videos"))
@@ -3946,7 +3967,7 @@ try:
     _feld.delete("1.0", "end"); _feld.insert("1.0", "homag = HOMAG\nhunde = Hund")
     check("Übernehmen schreibt 2 Einträge und leert das Feld", app.synonyme_in_bibliothek() == 2
           and _feld.get("1.0", "end").strip() == "", _meldungen[-1:])
-    _datei = open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Eigene_Synonyme.txt"), encoding="utf-8").read()
+    _datei = open(os.path.join(ft.BIBLIOTHEK_ORDNER, "de", "Eigene_Synonyme.txt"), encoding="utf-8").read()
     check("Einträge stehen in Eigene_Synonyme.txt", "homag = HOMAG" in _datei and "hunde = Hund" in _datei)
     check("Leeres Feld: nur Hinweis", app.synonyme_in_bibliothek() is None)
 finally:
@@ -3960,10 +3981,10 @@ print("1) Programm-Knöpfe unter „Technik & System“ (vorher Menü „Einstel
 eintraege = list(app.programm_knoepfe)
 check("Alles exportieren/importieren (Schritt 173), Sichern, Laden, Sicherungen öffnen, Bibliotheken (ab Schritt 51), "
       "Desktop-Verknüpfung (Schritt 75), Zurücksetzen vorhanden",
-      eintraege == ["Alles exportieren (für neuen Rechner) …", "Alles importieren …",
-                    "Einstellungen sichern …", "Einstellungen laden …", "Automatische Sicherungen öffnen",
-                    "Bibliotheken öffnen", "Desktop-Verknüpfung anlegen", "Alle Einstellungen zurücksetzen …"], eintraege)
-check("… „Zurücksetzen“ als Gefahren-Knopf (rot)", app.programm_knoepfe["Alle Einstellungen zurücksetzen …"].art
+      eintraege == ["export", "import", "sichern", "laden", "auto", "bibliotheken", "verknuepfung", "zuruecksetzen"]
+      # Schritt 220: Schlüssel statt Beschriftung - die Beschriftung kommt aus haupt.json
+      and app.programm_knoepfe["export"].cget("text") == "Alles exportieren (für neuen Rechner) …", eintraege)
+check("… „Zurücksetzen“ als Gefahren-Knopf (rot)", app.programm_knoepfe["zuruecksetzen"].art
       == "gefahr")
 
 print("2) Einstellungen sichern (in Datei)")
@@ -4194,18 +4215,23 @@ check("Laufende: wieder „▶ Start“, Klick startet", "Start" in _k.cget("tex
 check("Stellvertreter melden ihren Zustand wie ttk-Knöpfe", app.start_knopf.cget("state") == "normal"
       and app.stopp_knopf.cget("state") == "disabled")
 app.starten, app.stoppen = _alt_start, _alt_stopp
-app.aktualisiere_statuszeile("Bestandsaufnahme: 394 Bilder | Bereits getaggt (inkl. digiKam): 212 | Fotiqueta-Marker: 0 | Offen: 182")
-app.aktualisiere_statuszeile("Modell: qwen3-vl-8b-instruct")
+# Schritt 211: Statuszeile aus der Kennung der Zeile (ft_ausgabe), nicht aus dem Text
+app.aktualisiere_statuszeile("Bestandsaufnahme: …", {"art": "bestand", "gesamt": 394, "getaggt": 212, "offen": 182})
+app.aktualisiere_statuszeile("Modell: qwen3-vl-8b-instruct", {"art": "modell", "modell": "qwen3-vl-8b-instruct"})
+app.aktualisiere_statuszeile("Bestandsaufnahme: 1 Bilder | Offen: 1")         # ohne Kennung: ändert nichts
 check("Statuswerte aus der Bestandsaufnahme", [app.status_werte[k].cget("text").strip() for k in
       ("gesamt", "offen", "getaggt")] == ["394", "182", "212"])
-app.aktualisiere_statuszeile("Bestand nach dem Lauf: 394 Bilder | Bereits getaggt (inkl. digiKam): 229 | Offen: 165")
+app.aktualisiere_statuszeile("Bestand nach dem Lauf: …", {"art": "bestand", "nach_lauf": True, "gesamt": 394,
+                                                          "getaggt": 229, "offen": 165})
 check("Statuszeile am Laufende aus 'Bestand nach dem Lauf' (Schritt 54)", [app.status_werte[k].cget("text").strip()
       for k in ("gesamt", "offen", "getaggt")] == ["394", "165", "229"])
 check("Einzahl/Mehrzahl statt 'Lauf/Läufe'", (gui.laeufe_text(1), gui.laeufe_text(3), gui.laeufe_text(2, dativ=True))
       == ("1 Lauf", "3 Läufe", "2 Läufen"))
 werte_vorher = app.werte()
+# Schritt 239: dazu die sprachabhängigen Felder der anderen Tag-Sprachen („HAUPTKATEGORIEN@en“ …)
+_je = {gui.gui_einstellungen.sprach_schluessel(k, s) for k in gui.gui_einstellungen.JE_TAG_SPRACHE for s in ("en", "es")}
 check("Werte der Oberfläche vollständig (Einstellungsschlüssel unverändert)",
-      set(werte_vorher) == {f[0] for f in gui.FELDER}, set(werte_vorher) ^ {f[0] for f in gui.FELDER})
+      set(werte_vorher) == {f[0] for f in gui.FELDER} | _je, set(werte_vorher) ^ ({f[0] for f in gui.FELDER} | _je))
 
 print("7) Schritt 52: Rückfrage zur Sicherung beim Start, Zusammenfassung am Laufende")
 text, ohne = gui.sicherungs_hinweis_start(False, r"D:\Sicherung")
@@ -4217,31 +4243,32 @@ check("Mit Sicherungsordner: Ort und 'rückgängig' genannt", not ohne and r"D:\
 text, ohne = gui.sicherungs_hinweis_start(True, "")
 check("Sicherung ohne Ordner: *_original, einzelne Fotos", not ohne and "*_original" in text
       and "Einzelne Fotos" in text, text)
-info = {"ergebnis": "Ergebnis: Aktualisiert: 12, Übersprungen: 3, Fehler KI: 1", "ansehen": 4, "gesichert": 12,
+info = {"ergebnis": "Aktualisiert: 12, Übersprungen: 3, Fehler KI: 1", "fehler": 1, "aktualisiert": 12,
+        "ansehen": 4, "gesichert": 12,
         "csv": r"D:\Fotos\Tagging_Auswertung_2026.csv"}
 text, warnen = gui.zusammenfassung_lauf(info, "normal", True, "3 min")
 check("Zusammenfassung: Dauer, Ergebnis, Bitte ansehen, Sicherung, CSV", all(s in text for s in (
-    "Lauf beendet nach 3 min", "Aktualisiert: 12", "Bitte ansehen: 4 Foto(s)", "12 Foto(s) gesichert",
+    "Lauf beendet nach 3 min", "Aktualisiert: 12", "Bitte ansehen: 4 Fotos", "12 Fotos gesichert",
     "rückgängig machen", "Tagging_Auswertung_2026.csv")), text)
 check("Fehler im Ergebnis -> Warnsymbol", warnen)
-text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 5"}, "normal", False)
+text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 5", "aktualisiert": 5}, "normal", False)
 check("Ohne Sicherung: 'NICHT rückgängig' und Warnsymbol", warnen and "NICHT rückgängig" in text
-      and "5 Foto(s)" in text, text)
-text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Vergleich: 19, Übersprungen: 2"}, "vergleich", False)
+      and "5 Fotos" in text, text)
+text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Vergleich: 19, Übersprungen: 2"}, "vergleich", False)
 check("Vergleichsmodus: keine Fotos verändert, keine Warnung", not warnen and "keine Fotos verändert" in text, text)
-text, _ = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Übersprungen: 7"}, "normal", True, gestoppt=True)
+text, _ = gui.zusammenfassung_lauf({"ergebnis": "Übersprungen: 7"}, "normal", True, gestoppt=True)
 check("Nichts geändert, gestoppt", "kein Foto verändert" in text and "(gestoppt)" in text, text)
-text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Fehler KI: 5",
+text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Fehler KI: 5", "fehler": 5,
                                           "abbruch": "[Abbruch] 5 KI-Fehler in Folge - LM Studio/Modell prüfen"},
                                          "normal", True)
 check("Abbruch erscheint in der Zusammenfassung", warnen and "[Abbruch]" in text, text)
-_teile, _ = gui.zusammenfassung_teile({"ergebnis": "Ergebnis: Aktualisiert: 2", "ansehen": 3, "gesichert": 2,
+_teile, _ = gui.zusammenfassung_teile({"ergebnis": "Aktualisiert: 2", "aktualisiert": 2, "ansehen": 3, "gesichert": 2,
                                        "rechtschreibung": "Rechtschreibung: 1 unbekanntes Wort", "csv": r"D:\x\T.csv"},
                                       "normal", True, "1 min")
 check("Zusammenfassung gegliedert (27.11.2026): Arten je Abschnitt",
       [a for a, _t in _teile] == ["kopf", "ergebnis", "ansehen", "sicherung", "rechtschreibung", "csv"], _teile)
 check("Gegliederter und einfacher Text sind gleich", "\n\n".join(t for _a, t in _teile)
-      == gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 2", "ansehen": 3, "gesichert": 2,
+      == gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 2", "aktualisiert": 2, "ansehen": 3, "gesichert": 2,
                                    "rechtschreibung": "Rechtschreibung: 1 unbekanntes Wort", "csv": r"D:\x\T.csv"},
                                   "normal", True, "1 min")[0])
 meldungen, geoeffnet = [], []
@@ -4254,18 +4281,23 @@ gui.waehle_knopf = dialog_attrappe
 gui.oeffne = lambda p: geoeffnet.append(p)
 gui.messagebox.showerror = lambda *a, **k: meldungen.append(("FEHLER", a[1]))
 app.lauf_info, app.lauf_modus, app.lauf_sicherung_an, app.aufgabe_art = {}, "normal", True, "lauf"
-for z in ["Lauf-Sicherung: 2 Bild(er) in D:\\S\\Laeufe\\x", "Ergebnis: Aktualisiert: 2, Übersprungen: 1",
-          "Bitte ansehen (1):", "  a.jpg  -  möglicherweise unscharf",
-          "CSV-Auswertung gespeichert unter: " + os.path.join(tmp_bericht := tempfile.mkdtemp(), "T.csv")]:
-    app.merke_laufzeile(z)
+_csv = os.path.join(tmp_bericht := tempfile.mkdtemp(), "T.csv")
+for z, k in [("Lauf-Sicherung: 2 Bild(er) in D:\\S\\Laeufe\\x", {"art": "gesichert", "anzahl": 2}),
+             ("Ergebnis: Aktualisiert: 2, Übersprungen: 1", {"art": "ergebnis", "inhalt": "Aktualisiert: 2, Übersprungen: 1",
+                                                            "zaehler": {"Aktualisiert": 2, "Übersprungen": 1},
+                                                            "fehler": 0, "aktualisiert": 2}),
+             ("Bitte ansehen (1):", {"art": "ansehen", "anzahl": 1}), ("  a.jpg  -  möglicherweise unscharf", None),
+             ("Ergebnis: 3 Fotos untersucht", {"art": "ergebnis", "fehler": 0}),   # Aufgabe: nicht in die Zusammenfassung
+             ("CSV-Auswertung gespeichert unter: " + _csv, {"art": "csv", "pfad": _csv})]:
+    app.merke_laufzeile(z, k)   # Schritt 211: aus der Kennung
 open(os.path.join(tmp_bericht, "T.csv"), "w").close()
 app.start_zeit = time.time()
 app.lauf_beendet()
 for _ in range(20):
     app.root.update(); time.sleep(0.02)
 check("Nach dem Lauf erscheint die Zusammenfassung (mit OK zu bestätigen)", len(meldungen) == 1
-      and meldungen[0][0] == "INFO" and "2 Foto(s) gesichert" in meldungen[0][1]
-      and "Bitte ansehen: 1 Foto(s)" in meldungen[0][1], meldungen)
+      and meldungen[0][0] == "INFO" and "2 Fotos gesichert" in meldungen[0][1]
+      and "Bitte ansehen: 1 Foto " in meldungen[0][1], meldungen)
 check("Knöpfe 'Problemfotos ansehen (1)', 'Bericht öffnen' und 'OK' (Problemfotos vorausgewählt, 27.11.2026)",
       meldungen and meldungen[0][2] == ["Problemfotos ansehen (1)", "Bericht öffnen", "OK"] and meldungen[0][3] == 0,
       meldungen)
@@ -4485,6 +4517,7 @@ if root is not None:
     fenster = tk.Toplevel(root); fenster.withdraw()
     app = gui.App(fenster, pf)
     app.vars["BILD_ORDNER"].set(bilder); app.vars["SICHERUNG_ORDNER"].set(sicherung)
+    app._abschluss_still = True          # Schritt 224: Abschlussfenster nicht zeigen, Inhalt steht in letzter_abschluss
 
     def warte(sek=20):
         ende = time.time() + sek
@@ -4671,7 +4704,7 @@ if root is not None:
     e = app.backups_aktualisieren()
     check("Liste im Fenster: 3 Sicherungen (Bilderordner)", len(app.backup_baum.get_children()) == 3,
           len(app.backup_baum.get_children()))
-    check("Info-Zeile mit Anzahl", "3 Sicherung(en)" in app.backup_info.cget("text"), app.backup_info.cget("text"))
+    check("Info-Zeile mit Anzahl", "3 Sicherungen" in app.backup_info.cget("text"), app.backup_info.cget("text"))
     app.backup_nur_ordner.set(False); app.backups_aktualisieren()
     check("Filter aus: auch andere Ordner (3 = a, b, weg)", len(app.backup_baum.get_children()) == 3)
     app.backup_nur_ordner.set(True); app.backups_aktualisieren()
@@ -4682,7 +4715,7 @@ if root is not None:
     iid_weg = [i for i, x in app.backup_eintraege.items() if os.path.basename(x["original"]) == "weg.jpg"][0]
     app.backup_baum.selection_set([iid_a, iid_weg])
     antworten.clear(); app.backups_wiederherstellen(); warte()
-    check("Rückfrage nennt Anzahl und übersprungene", any("1 Foto(s)" in x and "übersprungen" in x for x in antworten),
+    check("Rückfrage nennt Anzahl und übersprungene", any("1 Foto aus der Sicherung" in x and "übersprungen" in x for x in antworten),
           antworten)
     check("Foto wiederhergestellt", open(a, "rb").read() == b"ORIGINAL-a.jpg")
     check("Ergebnis farbig: 'Wiederherstellen ohne Fehler abgeschlossen.'",
@@ -4786,11 +4819,24 @@ if root is not None:
           any("Neuere Läufe" in x for x in antworten) and open(p2, "rb").read() == b"ORIG-2+A+B", antworten)
     app.lauf_baum.selection_set([iid_a, iid_b])
     antworten.clear(); app.laeufe_rueckgaengig(); warte()
-    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Läufe rückgängig" in x and "2 Foto(s) (3 Sicherungen)" in x
+    check("Rückfrage nennt beide Läufe und Fotoanzahl", any("2 Läufe rückgängig" in x and "2 Fotos (3 Sicherungen)" in x
                                                               for x in antworten), antworten)
     check("Ohne Überschneidung nur die Fotoanzahl", gui.fotos_text_fuer_laeufe(
-        [{"anzahl": 1, "bilder": [{"original": p1}]}, {"anzahl": 1, "bilder": [{"original": p2}]}]) == "2 Foto(s)")
+        [{"anzahl": 1, "bilder": [{"original": p1}]}, {"anzahl": 1, "bilder": [{"original": p2}]}]) == "2 Fotos")
     check("Fotos wieder im Ursprungszustand", open(p1, "rb").read() == b"ORIG-1" and open(p2, "rb").read() == b"ORIG-2")
+    # Schritt 224 (Nutzer 30.11.2026: „es fehlt mir ein Fenster nach ENDE der Wiederherstellung“)
+    _k, _ab = getattr(app, "letzter_abschluss", ("", []))
+    check("Abschlussfenster nach „rückgängig machen“: Kopf, Fotos, Läufe, digiKam-Tipp",
+          _k == "Läufe rückgängig gemacht" and ("ergebnis", "Zurückgesetzt: 3 Fotos") in _ab       # 3 Sicherungen in 2 Läufen
+          and ("modus", "Läufe zurückgenommen: 2 von 2") in _ab and any(a == "sicherung" for a, _ in _ab), (_k, _ab))
+    app.sicherungen_abschluss("rueckgaengig", 0, 34, laeufe=(0, 4))
+    _k, _ab = app.letzter_abschluss
+    check("Abschlussfenster mit Problemen: Kopf, Hinweis aufs Protokoll, Läufe bleiben, kein digiKam-Tipp",
+          _k == "Rückgängig machen mit Problemen" and any(a == "ansehen" and "34 Fotos konnten nicht" in t for a, t in _ab)
+          and any("rückgängig möglich" in t for _, t in _ab) and not any(a == "sicherung" for a, _ in _ab), (_k, _ab))
+    app.sicherungen_abschluss("loeschen", 1, 0, was="geloescht_laeufe")
+    check("Abschlussfenster nach dem Löschen: Einzahl, Papierkorb", app.letzter_abschluss[0] == "Löschen abgeschlossen"
+          and ("ergebnis", "Gelöscht: 1 Lauf (in den Papierkorb)") in app.letzter_abschluss[1], app.letzter_abschluss)
     daten = json.load(open(prot, encoding="utf-8"))
     check("KI-Protokoll wie vor Lauf A (eins.jpg ohne Eintrag, zwei.jpg 'Alt')",
           "eins.jpg" not in daten and daten.get("zwei.jpg", {}).get("subject") == ["Alt"], daten)
@@ -4820,7 +4866,7 @@ if root is not None:
         app.backups_aktualisieren(); app.backups_alle_markieren()
         gefragt.clear(); app.backups_wiederherstellen(); warte()
         check(f"Rückfrage nennt die Fotos mit mehreren Sicherungen ({wahl})",
-              any("Für 1 Foto(s) sind mehrere Sicherungen markiert" in t for t, o in gefragt), gefragt)
+              any("Für 1 Foto sind mehrere Sicherungen markiert" in t for t, o in gefragt), gefragt)
         check(f"{'Älteste' if wahl == 'alt' else 'Neueste'} Sicherung zurückgeholt", open(p2, "rb").read() == erwartet,
               open(p2, "rb").read())
     check("Knöpfe klar beschriftet statt Ja/Nein (Schritt 40)",
@@ -5087,7 +5133,7 @@ ft.abhaken(d, [K("wackel.jpg")]); ft.speichere(lauf, d)
 time.sleep(1.1)                                                  # anderer Zeitstempel für den CSV-Bericht
 out = lauf_main()
 check("Abgehaktes Foto (gleicher Grund) nicht mehr in der Liste", "Bitte ansehen" not in out, out[-400:])
-check("... Hinweis auf abgehakte Fotos", "1 bereits abgehakte(s) Foto(s) nicht aufgeführt" in out, out[-400:])
+check("... Hinweis auf abgehakte Fotos", "1 bereits abgehaktes Foto nicht aufgeführt" in out, out[-400:])
 check("... Häkchen bleibt erhalten", ft.abgehakte_schluessel(ft.lade(lauf)) == {K("wackel.jpg")})
 
 aufrufe.clear()
@@ -5098,7 +5144,7 @@ out = lauf_main()
 check("Neu taggen: nur die gewählten Fotos gehen an die KI (trotz Probelauf 1 und Überspringen)",
       sorted(aufrufe) == ["gut2.jpg", "wackel.jpg"], aufrufe)
 check("... Fortschritt zählt nur die gewählten", "[2/2]" in out and "[3/" not in out, out[-600:])
-check("... Hinweis auf fehlende Fotos", "1 ausgewählte Foto(s) nicht (mehr) im Bilderordner" in out, out)
+check("... Hinweis auf fehlende Fotos", "1 ausgewähltes Foto nicht (mehr) im Bilderordner" in out, out)
 check("... Schalter danach wieder wie eingestellt", (ft.GLEICHES_MODELL_UEBERSPRINGEN, ft.BEREITS_GETAGGTE_UEBERSPRINGEN,
       ft.EXIFTOOL_MARKER_UEBERSPRINGEN, ft.PROBLEMBILDER_UEBERSPRINGEN, ft.PROBELAUF_ANZAHL) == (True, True, True, True, 1))
 check("... NUR_DATEIEN zurückgesetzt", ft.NUR_DATEIEN is None)
@@ -5211,7 +5257,7 @@ check("Papierkorb: Rückfrage 'Nein' löscht nichts", not geloescht and os.path.
 ja[0] = True; pfz.baum.selection_set(c_id); pfz.papierkorb()
 check("Papierkorb: Foto weg, Eintrag entfernt", geloescht == [os.path.join(o, "c.jpg")]
       and K("c.jpg") not in ft.lade(o)["fotos"] and not any("c.jpg" in t for t in texte()))
-check("... Rückfrage nennt Anzahl und Datei", any(m[0] == "FRAGE" and "1 Foto(s) in den Papierkorb" in m[1]
+check("... Rückfrage nennt Anzahl und Datei", any(m[0] == "FRAGE" and "1 Foto in den Papierkorb" in m[1]
       and "c.jpg" in m[1] for m in meldungen), meldungen)
 
 gestartet = []
@@ -5231,7 +5277,7 @@ app.vars["NUR_VERGLEICHEN"].set(True)
 app.starten(nur_dateien=[os.path.join(o, "a.jpg")])
 check("starten(nur_dateien): immer schreibender Lauf, nur diese Fotos",
       gestartet == [([os.path.join(o, "a.jpg")], False, False)], gestartet)
-check("... Rückfrage nennt 'Neu taggen: 1 ausgewählte Foto(s)'", start_fragen and "Neu taggen: 1 ausgewählte Foto(s)"
+check("... Rückfrage nennt 'Neu taggen: 1 ausgewähltes Foto'", start_fragen and "Neu taggen: 1 ausgewähltes Foto"
       in start_fragen[-1], start_fragen)
 app.vars["NUR_VERGLEICHEN"].set(False); gestartet.clear()
 app.starten()
@@ -5738,7 +5784,7 @@ check("Im Feld bleibt nur der eigene Eintrag", w["TAG_SYNONYME"] == "meinwort = 
 syn = ft.lade_bibliotheken(ft.BIBLIOTHEK_ORDNER)[0]
 check("Neue Einträge (moss) wirken über die Bibliothek", syn.get("moss") == "Moos")
 check("Früher gelöschter Eintrag (grasfeld) ist in der Bibliothek abgeschaltet", "grasfeld" not in syn
-      and "# grasfeld = Wiese" in open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Synonyme_Deutsch.txt"), encoding="utf-8").read())
+      and "# grasfeld = Wiese" in open(os.path.join(ft.BIBLIOTHEK_ORDNER, "de", "Synonyme.txt"), encoding="utf-8").read())
 check("Regel 'Dokument' einmalig ergänzt", sum(r.startswith("'Dokument' nur für")
                                                 for r in wirksame_regeln(w["PROMPT_REGELN"])) == 1)
 ohne_tier = "\n".join(r for r in ft.EINGEBAUTE_KI_REGELN if not r.startswith("Tierarten"))
@@ -6413,8 +6459,8 @@ print("9) Schritt 79: Bibliothek „Bekannte Wörter“, Rechtschreibung am Lauf
 import ft_bibliotheken, ft_rechtschreibung
 bib = tempfile.mkdtemp()
 _syn, _unerw, _info = ft_bibliotheken.lade_bibliotheken(bib)
-bek = os.path.join(bib, "Bekannte_Woerter_Deutsch.txt")
-check("Bibliothek „Bekannte_Woerter_Deutsch.txt“ wird angelegt (anfangs leer)",
+bek = os.path.join(bib, "de", "Bekannte_Woerter.txt")          # Schritt 236: Ordner je Tag-Sprache
+check("Bibliothek „Bekannte_Woerter.txt“ wird angelegt (anfangs leer)",
       os.path.isfile(bek) and _info["bekannt"] == 0 and ft_bibliotheken.bekannte_woerter() == set(), _info)
 with open(bek, "a", encoding="utf-8") as f:
     f.write("Huracan\nXyzfantasie, Firibekleidung\n# Abgeschaltet\n")
@@ -6431,9 +6477,9 @@ _z = ft_rechtschreibung.zusammenfassung(["Rechtschreibung: Getränkbecher -> Get
                                          "Unbekanntes Wort: Firibekleidung; Rechtschreibung: Getränkbecher -> Getränkebecher",
                                          "zu dunkel", "", None, "Unbekanntes Wort: Firibekleidung, Huracan"])
 check("Zusammenfassung zählt Korrekturen und unbekannte Wörter",
-      _z.startswith("Rechtschreibung: 2 Tag(s) korrigiert (Getränkbecher -> Getränkebecher (2x))")
-      and "2 unbekannte(s) Wort/Wörter: Firibekleidung (2x), Huracan" in _z
-      and "Bekannte_Woerter_Deutsch.txt" in _z, _z)
+      _z.startswith("Rechtschreibung: 2 Tags korrigiert (Getränkbecher -> Getränkebecher (2x))")
+      and "2 unbekannte Wörter: Firibekleidung (2x), Huracan" in _z
+      and "Bekannte_Woerter.txt" in _z, _z)
 check("Ohne Befunde keine Zeile", ft_rechtschreibung.zusammenfassung(["zu dunkel", ""]) == "")
 _viele = ft_rechtschreibung.zusammenfassung([f"Unbekanntes Wort: Wort{i}" for i in range(15)])
 check("Lange Liste wird gekürzt", "und 3 weitere" in _viele, _viele)
@@ -6443,11 +6489,11 @@ check("Zusammenfassung am Laufende zeigt die Rechtschreibung", _z in _text, _tex
 print("10) Schritt 80: Eigene Synonyme in die Bibliothek übernehmen")
 bib = tempfile.mkdtemp()
 ft_bibliotheken.lade_bibliotheken(bib)
-eig = os.path.join(bib, "Eigene_Synonyme.txt")
+eig = os.path.join(bib, "de", "Eigene_Synonyme.txt")
 check("Bibliothek „Eigene_Synonyme.txt“ wird angelegt (leer)", os.path.isfile(eig)
       and ft_bibliotheken.BIBLIOTHEK_EIGENE == {})
 _kopf = open(eig, encoding="utf-8").read()
-_kopf_syn = open(os.path.join(bib, "Synonyme_Deutsch.txt"), encoding="utf-8").read()
+_kopf_syn = open(os.path.join(bib, "de", "Synonyme.txt"), encoding="utf-8").read()
 check("Kopf der eigenen Bibliothek ohne Update-Sätze (Schritt 84)", "bei Updates" not in _kopf
       and "FEHLENDE" not in _kopf and "schaltet einen Eintrag ab" in _kopf and "bei Updates" in _kopf_syn)
 with open(eig, "a", encoding="utf-8") as f:
@@ -6571,7 +6617,7 @@ check("Restzeit 59,6 min wird „noch ca. 1 h“ (nicht „60 min“)", ft_zahle
 import inspect, ft_gesichter
 quelle = inspect.getsource(ft_gesichter.lerne_bibliothek) + inspect.getsource(ft_gesichter.OrdnerDaten.suche)
 check("Fortschritt „Gesichter lernen/suchen“ mit Tausenderpunkt (z(nr)/z(len))",
-      "{z(nr)}/{z(len(zu_tun))}" in quelle and "noch ca. {rest" not in quelle)
+      "nr=z(nr), gesamt=z(len(zu_tun))" in quelle and "noch ca. {rest" not in quelle)     # Schritt 227: Sprachdatei
 
 # Stoppen während des Einlesens: ExifTool-Attrappe, die lange braucht
 if os.name == "nt":
@@ -6815,11 +6861,15 @@ check("... Meldung „Schreiben gestoppt“", "Schreiben gestoppt" in aus.getval
 # (2) Dialogtext passt zu Schritt 117
 if gui:
     check("Entfernen-Rückfrage sagt, dass feste Tags beim nächsten Lauf entfernt werden",
-          "Lauf über diese Fotos werden sie wieder entfernt" in inspect.getsource(gui.App.ordner_angaben_oeffnen))
+          '"entfernen_frage"' in inspect.getsource(gui.App.ordner_angaben_oeffnen)       # Schritt 218: Sprachdatei
+          and "Lauf über diese Fotos werden sie wieder entfernt"
+          in __import__("ft_sprache").text("seite_einstellungen", "dialog", "entfernen_frage", ordner="x"))
 
 print("5) Schritt 115: Gesichtersuche nach dem Taggen meldet sich sofort")
 check("Startzeile „Gesichter suchen in … bearbeiteten Foto(s)“ im Kern",
-      "Gesichter suchen in {z(len(pfade))} bearbeiteten Foto(s)" in inspect.getsource(ft.gesichter_nach_lauf))
+      "gesichter_start" in inspect.getsource(ft.gesichter_nach_lauf)      # Schritt 225: Sprachdatei
+      and "Gesichter suchen in 3 bearbeiteten Fotos" in __import__("ft_sprache").text(
+          "kern", "suche", "gesichter_start", anzahl=3, dauer="kurz"))
 if gui:
     try:
         import tkinter as tk
@@ -6842,7 +6892,8 @@ if gui:
         root.update()
         check("Ohne Lauf: eigene Ausgabe des Reiters „Gesichter“", app.ausgaben["gesichter"].winfo_manager()
               and not app.ausgaben["lauf"].winfo_manager())
-        app.aktualisiere_fortschritt("Gesichter suchen: 25/234 Fotos, noch ca. 2 min")
+        app.aktualisiere_fortschritt("Gesichter suchen: 25/234 Fotos, noch ca. 2 min",
+                                     {"art": "aufgabe", "was": "gesichter_suchen", "nr": 25, "gesamt": 234})
         check("Fortschrittszeile zeigt „Gesichter suchen …“", app.fortschritt_text.cget("text").startswith("Gesichter suchen"))
         # Schritt 121: eigener Rahmen „Angaben zu Ordnern/Unterordnern“ (nicht mehr im Rahmen „Ortsdaten“)
         def alle_kinder(w):
@@ -6996,15 +7047,18 @@ finally:
 
 print("7) Oberfläche: Häkchen, Warnung, Sicherungspflicht, Einzahl")
 # Schritt 149: Die Oberfläche ist auf Fotiqueta.py + gui_*.py verteilt - alle zusammen durchsuchen
-import glob as _glob
+import glob as _glob, json
 quelle = "\n".join(open(f, encoding="utf-8").read() for f in
                    [os.path.join(paket, "Fotiqueta.py")] + sorted(_glob.glob(os.path.join(paket, "gui_*.py"))))
 check("Häkchen unter „Metadaten“ im eigenen Rahmen (Schritt 152)",
-      '"Alle vorhandenen Tags ersetzen", 1, "voll")' in quelle and 'self.feld(g, "ALLE_TAGS_ERSETZEN", 0, werte)' in quelle)
+      '_se_text("gruppen", "alle_tags"), 1, "voll")' in quelle and 'self.feld(g, "ALLE_TAGS_ERSETZEN", 0, werte)' in quelle)
 check("Start ohne Sicherung unmöglich (seit 27.11.2026: Sicherung immer an, nicht abschaltbar)",
       "ft.SICHERUNG_ERSTELLEN = True" in quelle and '"SICHERUNG_ERSTELLEN", "bool"' not in quelle
       and "START_OHNE_SICHERUNG if" not in quelle)
-check("Einzahl „Foto“ in der Schreib-Rückfrage", "'Foto' if len(fotos) == 1 else 'Fotos'" in quelle)
+# Schritt 215: Einzahl/Mehrzahl über die Sprachdatei (gesichter.json „anzahl_fotos“)
+check("Einzahl „Foto“ in der Schreib-Rückfrage", 'fotos=_gf_text("anzahl_fotos", anzahl=len(fotos))' in quelle
+      and json.load(open(os.path.join(paket, "sprachen", "de", "gesichter.json"), encoding="utf-8"))
+      ["anzahl_fotos"]["eins"] == "{anzahl} Foto")
 try:
     import tkinter  # noqa: F401
     import Fotiqueta as gui
@@ -7032,10 +7086,10 @@ try:
         check("Ordner neben der EXE zuerst", gui.finde_dokument("Anleitung_Fotiqueta")
               == os.path.join(neben, "00_Uebersicht.pdf"))
         check("GitHub-Ersatz: Anleitung/00_Uebersicht.md",
-              gui.dokument_adresse("Anleitung_Fotiqueta").endswith("/blob/main/Anleitung/00_Uebersicht.md"))
+              gui.dokument_adresse("Anleitung_Fotiqueta").endswith("/blob/main/Anleitung/de/00_Uebersicht.md"))
     finally:
         gui.programm_ordner = alt_ordner
-    teile = os.path.join(paket, "Anleitung")
+    teile = os.path.join(paket, "Anleitung", "de")          # Schritt 252: deutsche Teile in „Anleitung\de“
     if os.path.isdir(teile):
         mds = sorted(f for f in os.listdir(teile) if f.endswith(".md"))
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
@@ -7859,12 +7913,24 @@ if gui:
           "Ergebnis: Namen in 1 Foto geschrieben – ohne Fehler.", gui.schreib_ergebnis("Namen", 1, 0))
     check("Mehrzahl und Tausenderpunkt", gui.schreib_ergebnis("Änderungen", 1234, 2) ==
           "Ergebnis: Änderungen in 1.234 Fotos geschrieben, Fehler: 2", gui.schreib_ergebnis("Änderungen", 1234, 2))
-    check("„ohne Fehler“ grün", gui.farbe_fuer(gui.schreib_ergebnis("Namen", 2, 0)) == "ok")
-    check("„Fehler: 0“ grün", gui.farbe_fuer("Ergebnis: Namen geschrieben in 2 Fotos, Fehler: 0") == "ok")
-    check("„Fehler: 2“ rot", gui.farbe_fuer(gui.schreib_ergebnis("Namen", 2, 2)) == "fehler")
-    check("Lauf-Ergebnis „Fehler KI: 1.001“ rot", gui.farbe_fuer("Ergebnis: Aktualisiert: 5, Fehler KI: 1.001") == "fehler")
-    check("Lauf-Ergebnis ohne Fehler grün", gui.farbe_fuer("Ergebnis: Aktualisiert: 5, Übersprungen: 2") == "ok")
-    check("Andere Fehlerzeilen bleiben rot", gui.farbe_fuer("[3/9] [Fehler KI] a.jpg") == "fehler")
+    # Schritt 211: Farbe der Ergebniszeilen aus der Kennung (Anzahl Fehler), nicht aus dem Text
+    E0, E2 = {"art": "ergebnis", "fehler": 0}, {"art": "ergebnis", "fehler": 2}
+    check("„ohne Fehler“ grün", gui.farbe_fuer(gui.schreib_ergebnis("Namen", 2, 0), E0) == "ok")
+    check("„Fehler: 0“ grün (auch mit dem Wort „Fehler“ im Text)",
+          gui.farbe_fuer("Ergebnis: Namen geschrieben in 2 Fotos, Fehler: 0", E0) == "ok")
+    check("„Fehler: 2“ rot", gui.farbe_fuer(gui.schreib_ergebnis("Namen", 2, 2), E2) == "fehler")
+    check("Lauf-Ergebnis „Fehler KI: 1.001“ rot", gui.farbe_fuer("Ergebnis: Aktualisiert: 5, Fehler KI: 1.001",
+                                                              {"art": "ergebnis", "fehler": 1001}) == "fehler")
+    check("Lauf-Ergebnis ohne Fehler grün", gui.farbe_fuer("Ergebnis: Aktualisiert: 5, Übersprungen: 2", E0) == "ok")
+    check("Stufe aus der Kennung gilt vor dem Text", gui.farbe_fuer("[3/9] [Fehler KI] a.jpg", {"stufe": "info"}) == "info"
+          and gui.farbe_fuer("irgendwas", {"art": "bild", "stufe": "warnung"}) == "warnung")
+    # Schritt 228 (Ende Phase 2): ohne Kennung kein Erkennen deutscher Wörter mehr - Fehlerzeilen tragen stufe="fehler";
+    # rot ohne Kennung bleiben nur Python-Fehlermeldungen
+    check("Fehlerzeilen mit Kennung rot, ohne Kennung kein Wort-Rückfall, Python-Fehler rot",
+          gui.farbe_fuer("[3/9] [Fehler KI] a.jpg", {"art": "bild", "stufe": "fehler"}) == "fehler"
+          and gui.farbe_fuer("[3/9] [Fehler KI] a.jpg") is None
+          and gui.farbe_fuer("Traceback (most recent call last):") == "fehler"
+          and gui.farbe_fuer("ValueError: kaputt") == "fehler")
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
@@ -7917,7 +7983,7 @@ try:
     E.BIBLIOTHEK_ORDNER = bib
     print("1) Bibliothek und Feld")
     ft_bibliotheken.lade_bibliotheken(bib)
-    pfad = os.path.join(bib, E.GESCHUETZTE_DATEI)
+    pfad = os.path.join(bib, "de", "Geschuetzte_Tags.txt")          # Schritt 236: Ordner je Tag-Sprache
     check("Geschuetzte_Tags.txt wird angelegt (leer)", os.path.isfile(pfad) and not ft_bibliotheken.geschuetzte_tags())
     check("Standard: Schutzliste aktiv", ALT["SCHUTZLISTE_AKTIV"] is True)
     check("Tag schützen trägt ein", ft_bibliotheken.setze_schutz(bib, "Firmenfeier") and
@@ -8117,7 +8183,7 @@ try:
     check("Name im Ziel belegt -> „_1“", neu.get("a.jpg") == os.path.join("2023", "03", "a_1.jpg"), neu)
     check("Video nach 2023\\04\\Videos (bei den Fotos seines Monats)",
           neu.get("film.mp4") == os.path.join("2023", "04", "Videos", "film.mp4"), neu)
-    check("Ausgabe nennt „Jahr\\Monat\\Videos“", "davon 1 Video(s) nach „Jahr\\Monat\\Videos“" in aus.getvalue(),
+    check("Ausgabe nennt „Jahr\\Monat\\Videos“", "davon 1 Video nach „Jahr\\Monat\\Videos“" in aus.getvalue(),
           aus.getvalue())
     check("Ohne Datum bleibt liegen", "ohne.jpg" not in neu
           and any(z["Datei"] == "ohne.jpg" for z in db.lies(db.uebrig_datei(w2))))
@@ -8374,15 +8440,15 @@ try:
           and any("nichts zum Übernehmen" in a for a in antworten), antworten)
     app.vars["GESCHUETZTE_TAGS"].insert("1.0", "Firmenfeier, Messe")
     n = app.geschuetzte_in_bibliothek()
-    inhalt = open(os.path.join(bib, ft.GESCHUETZTE_DATEI), encoding="utf-8-sig").read()
+    inhalt = open(os.path.join(bib, "de", "Geschuetzte_Tags.txt"), encoding="utf-8-sig").read()   # Schritt 236
     check("2 Tags übernommen, Feld leer", n == 2 and "Firmenfeier" in inhalt and "Messe" in inhalt
           and not app.vars["GESCHUETZTE_TAGS"].get("1.0", "end").strip(), (n, inhalt))
     app.vars["GESCHUETZTE_TAGS"].insert("1.0", "Messe, Dienstreise")
     antworten.clear()
     n = app.geschuetzte_in_bibliothek()
     check("Schon vorhandener Tag wird nicht doppelt eingetragen", n == 1
-          and open(os.path.join(bib, ft.GESCHUETZTE_DATEI), encoding="utf-8-sig").read().lower().count("messe") == 1
-          and any("stand(en) dort schon" in a for a in antworten), antworten)
+          and open(os.path.join(bib, "de", "Geschuetzte_Tags.txt"), encoding="utf-8-sig").read().lower().count("messe") == 1
+          and any("(1 stand dort schon)" in a for a in antworten), antworten)
 finally:
     ft.BIBLIOTHEK_ORDNER = alt_bib
 
@@ -8732,13 +8798,16 @@ try:
           antworten[-1:])
     antworten.clear()
     _info = app.alles_importieren(pfad=_zip, bestaetigt=True)
+    # Schritt 236: eine Export-Datei von V26.11.30 (Bibliotheken ohne Sprachordner) - beim Laden ziehen sie nach „de“
+    ft.lade_bibliotheken(ft.BIBLIOTHEK_ORDNER)
+    _de = os.path.join(ft.BIBLIOTHEK_ORDNER, "de")
     check("Import: Bibliotheken, Tag-Editor und Gesichter-Daten auf dem neuen Rechner, Einstellungen übernommen",
-          _info and os.path.isfile(os.path.join(ft.BIBLIOTHEK_ORDNER, "Eigene_Synonyme.txt"))
-          and "Firmenfeier" in open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Geschuetzte_Tags.txt"), encoding="utf-8").read()
-          and "waller = Wels" in open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Eigene_Synonyme.txt"), encoding="utf-8").read()
+          _info and os.path.isfile(os.path.join(_de, "Eigene_Synonyme.txt"))
+          and "Firmenfeier" in open(os.path.join(_de, "Geschuetzte_Tags.txt"), encoding="utf-8").read()
+          and "waller = Wels" in open(os.path.join(_de, "Eigene_Synonyme.txt"), encoding="utf-8").read()
           and os.path.isfile(ft.sammlung_pfad()) and os.path.isfile(ft._editor_einstellungs_pfad())
           and app.vars["TAG_ANZAHL"].get() == "7",
-          repr(open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Geschuetzte_Tags.txt"), encoding="utf-8").read()[:300]))
+          repr(open(os.path.join(_de, "Geschuetzte_Tags.txt"), encoding="utf-8").read()[:300]))
     check("Import nennt Ordner, die es hier nicht gibt (Foto-Bibliothek), und sichert vorher den bisherigen Stand",
           [k for k, _ in _info["fehlend"]] == ["FOTO_BIBLIOTHEK"] and os.path.isfile(_info["sicherung"])
           and any("Foto-Bibliothek" in a and "gibt es auf diesem Rechner nicht" in a for a in antworten),
@@ -8758,7 +8827,7 @@ try:
     check("Untergeschobene Datei: kein Programm in den Bibliotheken, ExifTool-Ordner und fremde KI-Adresse NICHT "
           "übernommen (und gemeldet), Textbibliothek schon",
           not os.path.exists(os.path.join(ft.BIBLIOTHEK_ORDNER, "exiftool.exe"))
-          and os.path.isfile(os.path.join(ft.BIBLIOTHEK_ORDNER, "Neue_Woerter.txt"))
+          and any(os.path.isfile(os.path.join(ft.BIBLIOTHEK_ORDNER, *t)) for t in (("Neue_Woerter.txt",), ("de", "Neue_Woerter.txt")))
           and app.vars["EXIFTOOL_ORDNER"].get() == _alt_exif and "10.0.0.5" not in app.vars["LM_STUDIO_URL"].get()
           and app.vars["TAG_ANZAHL"].get() == "5"
           and {k for k, _ in _info2["nicht_uebernommen"]} == {"EXIFTOOL_ORDNER", "LM_STUDIO_URL"}
@@ -8837,7 +8906,7 @@ finally:
 check("Export, Import und „Einstellungen sichern“ schlagen den Ordner „Downloads“ vor",
       os.path.isdir(_dl) and _start_ordner == [_dl, _dl, _dl], (_dl, _start_ordner))
 check("Knöpfe „Alles exportieren …“ / „Alles importieren …“ unter „Technik & System › Programm“",
-      "Alles exportieren (für neuen Rechner) …" in app.programm_knoepfe and "Alles importieren …" in app.programm_knoepfe)
+      "export" in app.programm_knoepfe and "import" in app.programm_knoepfe)       # Schritt 220: Schlüssel
 
 print("5k) Schritt 179: Rückfragen nie außerhalb des Bildschirms (Fenster minimiert oder weit draußen)")
 import gui_dialoge as _gd
@@ -8889,6 +8958,18 @@ finally:
     _fg.ft_exiftool.run_exiftool = _alt_run
 check("900 Fotos in Paketen zu 400 (3 Aufrufe), alle gelesen", _aufrufe == [400, 400, 100] and len(_erg) == 900,
       (_aufrufe, len(_erg)))
+# Schritt 211: mit Kennung (Standard-Ausgabe über ft_ausgabe, Hörer wie in der Oberfläche)
+import ft_ausgabe as _fa
+_kenn = []
+_fa.HOERER = lambda text, kennung: _kenn.append(kennung)
+_fg.ft_exiftool.run_exiftool = _fake_run
+try:
+    _fg.lies_rahmen(None, _dat, fortschritt=print)
+finally:
+    _fg.ft_exiftool.run_exiftool, _fa.HOERER = _alt_run, None
+check("Kennung der Fortschrittszeilen: Aufgabe, Teil „namen_einlesen“, Zahlen",
+      [(k["art"], k["was"], k["teil"], k["nr"], k["gesamt"]) for k in _kenn]
+      == [("aufgabe", "gesichter_suchen", "namen_einlesen", n, 900) for n in (400, 800, 900)], _kenn)
 check("Fortschritt „Gesichter suchen – Namen aus den Fotos einlesen: 400/900 Fotos, …“ mit Restzeit, am Ende ohne",
       len(_meld) == 3 and _meld[0].startswith("Gesichter suchen – Namen aus den Fotos einlesen: 400/900 Fotos, ")
       and _meld[-1].endswith("900/900 Fotos"), _meld)
@@ -8899,7 +8980,9 @@ finally:
     _fg.ft_exiftool.run_exiftool = _alt_run
 check("Kleine Menge (ein Paket): keine Fortschrittszeile", _meld == [], _meld)
 app.balken.configure(mode="indeterminate"); app.balken.start(15)
-app.aktualisiere_fortschritt("Gesichter suchen – Namen aus digiKam einlesen: 2.400/17.788 Fotos, noch ca. 4 min")
+app.aktualisiere_fortschritt("Gesichter suchen – Namen aus digiKam einlesen: 2.400/17.788 Fotos, noch ca. 4 min",
+                             {"art": "aufgabe", "was": "gesichter_suchen", "teil": "namen_einlesen", "nr": 2400,
+                              "gesamt": 17788})
 check("Balken zeigt den echten Stand (2.400 von 17.788)",
       str(app.balken.cget("mode")) == "determinate" and int(float(app.balken.cget("maximum"))) == 17788
       and int(float(app.balken.cget("value"))) == 2400, (app.balken.cget("mode"), app.balken.cget("value")))
@@ -8909,7 +8992,7 @@ _alt_art, _alt_probe = getattr(app, "aufgabe_art", None), ft.PROBELAUF_ANZAHL
 app.aufgabe_art, ft.PROBELAUF_ANZAHL = "aufgabe", 3
 app.balken.configure(mode="indeterminate", value=0, maximum=100); app.balken.start(15)
 app.erstes_bild_zeit = None
-app.aktualisiere_fortschritt("[3/64] [Namen geschrieben] a.jpg: Luna")
+app.aktualisiere_fortschritt("[3/64] [Namen geschrieben] a.jpg: Luna", {"art": "bild", "nr": 3, "gesamt": 64})
 check("Schreiben: Balken bestimmt, 3 von 64, Text „Foto 3 von 64“ (kein „Probelauf“)",
       str(app.balken.cget("mode")) == "determinate" and int(float(app.balken.cget("maximum"))) == 64
       and int(float(app.balken.cget("value"))) == 3 and app.fortschritt_text.cget("text").startswith("Foto 3 von 64"),
@@ -8919,16 +9002,17 @@ app.aufgabe_art, ft.PROBELAUF_ANZAHL = _alt_art, _alt_probe
 print("5n) Schritt 183: Fortschrittszeilen ersetzen sich im Protokoll, Hinweise bleiben")
 app.log.configure(state="normal"); app.log.delete("1.0", "end"); app.log.configure(state="disabled")
 app.log.fortschritt_art = None
-for _z in ["Gesichter suchen – Namen aus digiKam einlesen (900 Fotos, Stoppen möglich) …",
-           "Gesichter suchen – Namen aus digiKam einlesen: 400/900 Fotos, noch ca. 1 min",
-           "Gesichter suchen – Namen aus digiKam einlesen: 800/900 Fotos, gleich fertig",
-           "Gesichter suchen – Namen aus digiKam einlesen: 900/900 Fotos",
-           "Gesichter suchen: 25/900 Fotos, noch ca. 5 min",
-           "[Hinweis] Gesichter nicht lesbar: a.jpg (kaputt)",
-           "Gesichter suchen: 50/900 Fotos, noch ca. 5 min",
-           "Gesichter suchen: 75/900 Fotos, noch ca. 4 min",
-           "Ergebnis: 900 Fotos untersucht, 12 Gesichter im Ordner."]:
-    app.schreibe(_z)
+_A = lambda teil, nr=None: {"art": "aufgabe", "was": "gesichter_suchen", "teil": teil, "nr": nr, "gesamt": 900}
+for _z, _k in [("Gesichter suchen – Namen aus digiKam einlesen (900 Fotos, Stoppen möglich) …", _A("start")),
+               ("Gesichter suchen – Namen aus digiKam einlesen: 400/900 Fotos, noch ca. 1 min", _A("namen_einlesen", 400)),
+               ("Gesichter suchen – Namen aus digiKam einlesen: 800/900 Fotos, gleich fertig", _A("namen_einlesen", 800)),
+               ("Gesichter suchen – Namen aus digiKam einlesen: 900/900 Fotos", _A("namen_einlesen", 900)),
+               ("Gesichter suchen: 25/900 Fotos, noch ca. 5 min", _A(None, 25)),
+               ("[Hinweis] Gesichter nicht lesbar: a.jpg (kaputt)", None),
+               ("Gesichter suchen: 50/900 Fotos, noch ca. 5 min", _A(None, 50)),
+               ("Gesichter suchen: 75/900 Fotos, noch ca. 4 min", _A(None, 75)),
+               ("Ergebnis: 900 Fotos untersucht, 12 Gesichter im Ordner.", {"art": "ergebnis", "fehler": 0})]:
+    app.schreibe(_z, _k)
 _zeilen = app.log.get("1.0", "end-1c").splitlines()
 check("Je Phase eine Zeile mit dem letzten Stand, Hinweis und Ergebnis bleiben",
       _zeilen == ["Gesichter suchen – Namen aus digiKam einlesen (900 Fotos, Stoppen möglich) …",
@@ -8938,8 +9022,9 @@ check("Je Phase eine Zeile mit dem letzten Stand, Hinweis und Ergebnis bleiben",
                   "Gesichter suchen: 75/900 Fotos, noch ca. 4 min",
                   "Ergebnis: 900 Fotos untersucht, 12 Gesichter im Ordner."], _zeilen)
 check("Ergebniszeilen eines Laufs ([1/3] [Fertig] …) bleiben einzeln",
-      gui.gui_texte.fortschritt_art("[1/3] [Fertig] a.jpg -> x") is None
-      and gui.gui_texte.fortschritt_art("Gesichter lernen: 50/300 Fotos, noch ca. 2 min") == "Gesichter lernen")
+      gui.gui_texte.fortschritt_art({"art": "bild", "nr": 1, "gesamt": 3}) is None
+      and gui.gui_texte.fortschritt_art({"art": "aufgabe", "was": "gesichter_lernen", "teil": None})
+      == ("gesichter_lernen", None) and gui.gui_texte.fortschritt_art(None) is None)
 
 print("6) Beim Beenden: jedes eigene Fenster zu")
 neben = tk.Toplevel(fenster)
@@ -9302,7 +9387,7 @@ def falsche_tiere(pfad, namen=None):
     return [{"v": tier("Luna"), "box": np.array([1, 1, 30, 30], np.float32), "seite": 30.0, "sicherheit": 0.7,
              "lang": 80.0, "name": name, "ausschnitt": Image.new("RGB", (30, 30)), "bildgroesse": (80, 60)}]
 T.tiere_eines_fotos = falsche_tiere
-T.lies_tiernamen = lambda dateien, abbruch=None, fortschritt=None, wofuer="": {
+T.lies_tiernamen = lambda dateien, abbruch=None, fortschritt=None, wofuer="", was="": {
     os.path.normcase(os.path.normpath(p)): {"pfad": p, "namen": ["Luna"] if p.endswith("a.jpg") else []}
     for p in dateien}
 meldungen = []
@@ -9468,13 +9553,15 @@ finally:
     T.tiere_eines_fotos, T.verfuegbar = _alt_t, _alt_v
 aus = puffer.getvalue()
 check("Nach dem Lauf: nur fehlerfreie Fotos durchsucht, Hinweis auf „Haustiere“",
-      "Tiere suchen in 1 bearbeiteten Foto(s)" in aus and "Tiere:" in aus, aus)
+      "Tiere suchen in 1 bearbeiteten Foto " in aus and "Tiere:" in aus, aus)
 check("Ohne Modelle: Hinweis, kein Abbruch", "Tiersuche übersprungen: Modell fehlt" in aus, aus)
 import gui_texte
 check("Fortschrittszeilen der Tiere ersetzen sich im Protokoll",
-      gui_texte.fortschritt_art("Tiere suchen: 25/300 Fotos, noch ca. 1 min") == "Tiere suchen"
-      and gui_texte.fortschritt_art("Tiere lernen – Tiernamen einlesen: 400/1.200 Fotos") == "Tiere lernen – Tiernamen einlesen"
-      and gui_texte.fortschritt_art("Gesichter suchen: 1/2 Fotos") == "Gesichter suchen")
+      gui_texte.fortschritt_art({"art": "aufgabe", "was": "tiere_suchen", "teil": None}) == ("tiere_suchen", None)
+      and gui_texte.fortschritt_art({"art": "aufgabe", "was": "tiere_lernen", "teil": "namen_einlesen"})
+      == ("tiere_lernen", "namen_einlesen")
+      and gui_texte.fortschritt_art({"art": "aufgabe", "was": "gesichter_suchen", "teil": None})
+      != gui_texte.fortschritt_art({"art": "aufgabe", "was": "tiere_suchen", "teil": None}))
 _alt_v = T.verfuegbar
 try:
     T.verfuegbar = lambda: (True, "")
@@ -9516,7 +9603,7 @@ if root:
           app.vars["TIERE_IM_LAUF"].get() is True and app.vars["TIERE_ELTERNTAG"].get() == "Haustiere"
           and str(app.vars["TIER_MIN_PX"].get()) == "64")
     check("Hilfe-Link der Seite zeigt auf ein vorhandenes Kapitel", gui.gui_system.HILFE_TEILE[("haustiere", None)]
-          == "05_Gesichter" and os.path.isfile(os.path.join(paket, "Anleitung", "05_Gesichter.pdf")))
+          == "05_Gesichter" and os.path.isfile(os.path.join(paket, "Anleitung", "de", "05_Gesichter.pdf")))
     # Speichern und Laden
     app.vars["TIERE_IM_LAUF"].set(False); app.vars["TIER_VORSCHLAEGE"].set(1); app.vars["TIER_MIN_PX"].set("80")
     GE.speichere_einstellungen(app.werte(), epfad)
@@ -9594,7 +9681,8 @@ if root:
     check("Schritt 191: Feld „Mindestschärfe eines Tiers“, Standard 40",
           str(app.vars["TIER_MIN_SCHAERFE"].get()) == "40" and GE.MINIMUM["TIER_MIN_SCHAERFE"] == 0)
     # Schritt 193: Fortschrittszeile und Balken auch für die Tier-Phasen
-    app.aktualisiere_fortschritt("Tiere suchen: 5/10 Fotos, noch ca. 1 min")
+    app.aktualisiere_fortschritt("Tiere suchen: 5/10 Fotos, noch ca. 1 min",
+                                 {"art": "aufgabe", "was": "tiere_suchen", "nr": 5, "gesamt": 10})
     check("Schritt 193: „Tiere suchen: 5/10 Fotos“ in Fortschrittszeile und Balken",
           app.fortschritt_text.cget("text").startswith("Tiere suchen: 5/10")
           and float(app.balken.cget("value")) == 5 and float(app.balken.cget("maximum")) == 10)
@@ -9739,7 +9827,9 @@ check("Nicht gelernter vorhandener Name landet nicht in „Prüfen“", vp.verda
 check("„Prüfen“ der Tiere mit dem Tier-Abstand", T.TierVorschlaege.PRUEF == T.ABSTAND)
 # Rückgängig-Text der Tiere
 vp.setze([0], "kein")
-check("Rückgängig-Text „kein Tier“ statt „kein Gesicht“", odp.rueck[-1]["text"] == "1× kein Tier", odp.rueck[-1])
+# Schritt 215: gespeichert werden Aktion/Anzahl, den Text baut rueck_text (Sprache)
+check("Rückgängig-Text „kein Tier“ statt „kein Gesicht“", vp.rueck_text(odp.rueck[-1]) == "1× kein Tier"
+      and odp.rueck[-1]["aktion"] == "kein" and "text" not in odp.rueck[-1], odp.rueck[-1])
 # Namen beim Neu-Untersuchen erhalten
 neu_ord = tempfile.mkdtemp()
 Image.new("RGB", (80, 60)).save(os.path.join(neu_ord, "n.jpg"))
@@ -9789,7 +9879,7 @@ for n in ("eins.jpg", "zwei.jpg"):
     Image.new("RGB", (80, 60)).save(os.path.join(bib, n))
 T.sammlung_ergaenzen([(os.path.join(bib, "zwei.jpg"), "Luna", e1), (os.path.join(bib, "zwei.jpg"), "Bello", e2)])
 _alt_n, _alt_t = T.lies_tiernamen, T.tiere_eines_fotos
-T.lies_tiernamen = lambda dateien, abbruch=None, fortschritt=None, wofuer="": {
+T.lies_tiernamen = lambda dateien, abbruch=None, fortschritt=None, wofuer="", was="": {
     os.path.normcase(os.path.normpath(p)): {"pfad": p, "namen": (["Luna"] if p.endswith("eins.jpg") else ["Luna", "Bello"])}
     for p in dateien}
 T.tiere_eines_fotos = lambda pfad, namen=None: [
@@ -10010,7 +10100,8 @@ odr = T.TierDaten(tempfile.mkdtemp())
 vr = T.TierVorschlaege(odr, zwei)
 vr.ids = list(range(1234)); vr.pos = {i: i for i in vr.ids}; vr.berechne = lambda: None
 vr.setze(list(range(1234)), "ignoriert")
-check("Rückgängig-Text mit Tausenderpunkt", odr.rueck[-1]["text"] == "1.234× ignoriert", odr.rueck[-1]["text"])
+check("Rückgängig-Text mit Tausenderpunkt", vr.rueck_text(odr.rueck[-1]) == "1.234× ignoriert", odr.rueck[-1])
+check("Alter Rückgängig-Eintrag (fertiger Text) wird weiter gezeigt", vr.rueck_text({"text": "3× später", "alt": {}}) == "3× später")
 # --- Löschen nimmt einen liegen gebliebenen „….vor_import“ mit
 os.makedirs(T.daten_ordner() + ".vor_import", exist_ok=True)
 open(os.path.join(T.daten_ordner() + ".vor_import", "x.json"), "w").close()
@@ -10418,25 +10509,11 @@ NS = types.SimpleNamespace
 
 print("1) Sprachdateien (ft_sprache)")
 check("Drei Sprachen vorhanden", SP.verfuegbar() == ["de", "en", "es"], SP.verfuegbar())
-de = SP.laden("de")
-def schluessel(d, pfad=()):
-    erg = set()
-    if isinstance(d, dict):
-        for k, v in d.items():
-            if not k.startswith("_"):
-                erg |= {pfad + (k,)} | schluessel(v, pfad + (k,))
-    return erg
+# Vollständigkeit, Schlüssel und Platzhalter aller Sprachdateien prüft seit Schritt 210 test_v41_sprachen.py
 for kuerzel in ("en", "es"):
-    andere = SP.laden(kuerzel)
-    fehlt = schluessel(de) - schluessel(andere)
-    check(f"{kuerzel}: alle Schlüssel aus de vorhanden", not fehlt, sorted(fehlt)[:5])
     check(f"{kuerzel}: Erkennungsmuster identisch mit de",
-          [k["muster"] for k in andere["konfliktkopien"]] == [k["muster"] for k in de["konfliktkopien"]])
-    import re as _re
-    platz = lambda t: sorted(_re.findall(r"\{(\w+)\}", t))
-    abw = [k for k in de["nacharbeiten"]["warum"]
-           if platz(de["nacharbeiten"]["warum"][k]) != platz(andere["nacharbeiten"]["warum"][k])]
-    check(f"{kuerzel}: Platzhalter unverändert übernommen", not abw, abw)
+          [k["muster"] for k in SP.laden(kuerzel, "konfliktkopien")]
+          == [k["muster"] for k in SP.laden("de", "konfliktkopien")])
 check("Text mit Platzhaltern", SP.text("nacharbeiten", "warum", "serie", anzahl=2, wann="X").startswith("2 Fotos"))
 check("Fehlender Text: Ersatz bzw. letzter Schlüssel", SP.text("gibt", "es", "nicht", ersatz="E") == "E"
       and SP.text("gibt", "nicht") == "nicht")
@@ -10857,6 +10934,3054 @@ else:
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
+
+# ====================================================================================================
+# tests/test_v41_sprachen.py
+# ====================================================================================================
+DATEIEN['test_v41_sprachen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 210: Mehrsprachigkeit, Phase 0 - Sprachdateien modular (sprachen\<kürzel>\<modul>.json), Vollständigkeit,
+# Platzhalter, Einzahl/Mehrzahl, Tausenderzeichen je Sprache, Rückfall auf Deutsch, Verweise im Code (Regel 8).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, re, json, glob, shutil, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import ft_sprache as SP
+import ft_zahlen
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+ECHT = SP.SPRACH_ORDNER
+PLATZ = re.compile(r"\{(\w+)\}")
+
+
+def blaetter(d, pfad=()):
+    """Alle Texte einer Datei: {pfad: text} (Listen nach Index, Schlüssel mit „_“ = Anmerkung, ausgelassen)."""
+    erg = {}
+    if isinstance(d, dict):
+        for k, v in d.items():
+            if not str(k).startswith("_"):
+                erg.update(blaetter(v, pfad + (k,)))
+    elif isinstance(d, list):
+        for i, v in enumerate(d):
+            erg.update(blaetter(v, pfad + (i,)))
+    else:
+        erg[pfad] = d
+    return erg
+
+
+print("1) Aufbau: ein Ordner je Sprache, eine Datei je Modul")
+check("Drei Sprachen", SP.verfuegbar() == ["de", "en", "es"], SP.verfuegbar())
+check("LIESMICH.txt für Übersetzer vorhanden", os.path.isfile(os.path.join(ECHT, "LIESMICH.txt")))
+check("Keine alten Sammeldateien Texte_*.json mehr", not glob.glob(os.path.join(ECHT, "Texte_*.json")))
+de_dateien = SP.bereiche("de")
+check("Deutsch hat allgemein, konfliktkopien, nacharbeiten, einstellungen",
+      {"allgemein", "konfliktkopien", "nacharbeiten", "einstellungen"} <= set(de_dateien), de_dateien)
+for kuerzel in SP.verfuegbar():
+    for b in SP.bereiche(kuerzel):
+        check(f"{kuerzel}\\{b}.json ist gültiges JSON (UTF-8)", SP.laden(kuerzel, b) is not None)
+        check(f"{kuerzel}\\{b}.json: Dateiname ohne Leer-/Sonderzeichen", re.fullmatch(r"[a-z0-9_]+", b), b)
+    check(f"{kuerzel}: allgemein.json nennt Sprache und Tausenderzeichen",
+          isinstance(SP.eintrag("allgemein", "sprache", sprache=kuerzel), str)
+          and SP.laden(kuerzel, "allgemein").get("zahl_tausender") in (".", ",", " ", " ", " "))
+
+print("2) Vollständigkeit, Platzhalter, Einzahl/Mehrzahl (je Datei gegen Deutsch)")
+for kuerzel in [k for k in SP.verfuegbar() if k != "de"]:
+    check(f"{kuerzel}: dieselben Dateien wie de", SP.bereiche(kuerzel) == de_dateien,
+          sorted(set(SP.bereiche(kuerzel)) ^ set(de_dateien)))
+    for b in de_dateien:
+        de_t, an_t = blaetter(SP.laden("de", b)), blaetter(SP.laden(kuerzel, b) or {})
+        fehlt, zuviel = set(de_t) - set(an_t), set(an_t) - set(de_t)
+        check(f"{kuerzel}\\{b}: alle Texte aus de vorhanden", not fehlt, sorted(fehlt, key=str)[:5])
+        check(f"{kuerzel}\\{b}: keine verwaisten Texte", not zuviel, sorted(zuviel, key=str)[:5])
+        abw = [p for p in set(de_t) & set(an_t) if isinstance(de_t[p], str) and isinstance(an_t[p], str)
+               and p[-1] != "muster" and sorted(PLATZ.findall(de_t[p])) != sorted(PLATZ.findall(an_t[p]))]
+        check(f"{kuerzel}\\{b}: Platzhalter gleich wie de", not abw, abw[:5])
+        leer = [p for p, t in an_t.items() if isinstance(t, str) and not t.strip() and de_t.get(p, "").strip()]
+        check(f"{kuerzel}\\{b}: keine leeren Übersetzungen", not leer, leer[:5])
+for kuerzel in SP.verfuegbar():
+    for b in SP.bereiche(kuerzel):
+        def formen(d, pfad=()):
+            if isinstance(d, dict):
+                if "eins" in d or "mehr" in d:
+                    yield pfad, SP.ist_mehrzahl_form(d)
+                for k, v in d.items():
+                    yield from formen(v, pfad + (k,))
+        kaputt = [p for p, gut in formen(SP.laden(kuerzel, b)) if not gut]
+        check(f"{kuerzel}\\{b}: Einzahl/Mehrzahl immer mit „eins“ UND „mehr“", not kaputt, kaputt[:5])
+
+print("3) Texte holen: Platzhalter, Mehrzahl, Rückfall")
+probe = tempfile.mkdtemp()
+for k, inhalt in {"de": {"allgemein": {"sprache": "Deutsch", "zahl_tausender": "."},
+                         "probe": {"fotos": {"eins": "1 Foto geschrieben", "mehr": "{anzahl} Fotos geschrieben"},
+                                   "nur_de": "nur deutsch", "gruss": "Hallo {name}"}},
+                  "en": {"allgemein": {"sprache": "English", "zahl_tausender": ","},
+                         "probe": {"fotos": {"eins": "1 photo written", "mehr": "{anzahl} photos written"},
+                                   "gruss": "Hello {name}"}},
+                  "es": {"allgemein": {"sprache": "Español", "zahl_tausender": "."}}}.items():
+    os.makedirs(os.path.join(probe, k))
+    for b, d in inhalt.items():
+        with open(os.path.join(probe, k, b + ".json"), "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+with open(os.path.join(probe, "en", "kaputt.json"), "w", encoding="utf-8") as f:
+    f.write("{ kein json")
+SP.SPRACH_ORDNER = probe; SP.neu_laden(); SP.SPRACHE = "de"
+check("Einzahl", SP.text("probe", "fotos", anzahl=1) == "1 Foto geschrieben")
+check("Mehrzahl mit Tausenderpunkt", SP.text("probe", "fotos", anzahl=1352) == "1.352 Fotos geschrieben",
+      SP.text("probe", "fotos", anzahl=1352))
+check("Mehrzahl bei 0", SP.text("probe", "fotos", anzahl=0) == "0 Fotos geschrieben")
+check("ft_zahlen.zahl Deutsch: Punkt", ft_zahlen.zahl(34527) == "34.527" and ft_zahlen.zahl(999) == "999")
+SP.SPRACHE = "en"
+check("Englisch: Mehrzahl mit Komma", SP.text("probe", "fotos", anzahl=2500) == "2,500 photos written")
+check("ft_zahlen.zahl Englisch: Komma", ft_zahlen.zahl(34527) == "34,527")
+check("lies_zahl liest Punkt, Komma und ohne", (ft_zahlen.lies_zahl("1.352"), ft_zahlen.lies_zahl("1,352"),
+                                               ft_zahlen.lies_zahl("1352")) == (1352,) * 3)
+check("Platzhalter englisch", SP.text("probe", "gruss", name="Anna") == "Hello Anna")
+check("Text fehlt in en: deutscher Text", SP.text("probe", "nur_de") == "nur deutsch")
+check("Kaputte Datei: Deutsch bzw. Ersatz, kein Absturz", SP.text("kaputt", "x", ersatz="E") == "E")
+SP.SPRACHE = "es"
+check("Datei fehlt in es: deutscher Text", SP.text("probe", "fotos", anzahl=3) == "3 Fotos geschrieben")
+check("Spanisch: Tausenderpunkt", ft_zahlen.zahl(1352) == "1.352")
+SP.SPRACHE = "xx"
+check("Unbekannte Sprache: Deutsch", SP.text("probe", "gruss", name="Anna") == "Hallo Anna"
+      and ft_zahlen.zahl(1352) == "1.352")
+check("Fehlende Datei überall: Ersatz bzw. letzter Schlüssel",
+      SP.text("gibtsnicht", "a", ersatz="E") == "E" and SP.text("gibtsnicht", "b") == "b")
+check("eintrag ohne Pfad: None", SP.eintrag() is None)
+check("Falscher Platzhalter (Übersetzung) bricht nicht ab", SP.fuellen("a {x} b", y=1) == "a {x} b")
+SP.SPRACHE = "de"; SP.SPRACH_ORDNER = ECHT; SP.neu_laden()
+shutil.rmtree(probe, ignore_errors=True)
+check("Zurück auf echte Dateien", SP.text("allgemein", "sprache") == "Deutsch")
+
+print("4) Verweise im Code: jeder angefragte Bereich/Text existiert in de")
+aufruf = re.compile(r"ft_sprache\.(?:text|eintrag|mit_deutsch)\(\s*((?:\"[^\"]+\"\s*,\s*)*\"[^\"]+\")")
+gefunden = 0
+for datei in glob.glob(os.path.join(paket, "*.py")):
+    if os.path.basename(datei).startswith(("Fotiqueta_Tests", "ft_sprache")):
+        continue
+    with open(datei, encoding="utf-8") as f:
+        code = f.read()
+    for m in aufruf.finditer(code):
+        pfad = re.findall(r"\"([^\"]+)\"", m.group(1))
+        gefunden += 1
+        check(f"{os.path.basename(datei)}: {'/'.join(pfad)} vorhanden",
+              SP.eintrag(*pfad, sprache="de") is not None, pfad)
+check("Verweise gefunden (Prüfung greift)", gefunden >= 3, gefunden)
+
+# Schritt 214: auch die Hilfsfunktionen je Modul (def _te_text(*pfad, …): return ft_sprache.text("tageditor", *pfad …))
+helfer_def = re.compile(r"def (_\w+)\(\*pfad[^)]*\):\s*(?:\"\"\"[\s\S]*?\"\"\"\s*)?return ft_sprache\.(?:text|mit_deutsch)\(\"(\w+)\", \*pfad")   # Schritt 235: auch mit_deutsch
+gefunden_h, helfer_alle = 0, 0
+for datei in glob.glob(os.path.join(paket, "*.py")):
+    if os.path.basename(datei).startswith("Fotiqueta_Tests"):
+        continue
+    with open(datei, encoding="utf-8") as f:
+        code = f.read()
+    for name, bereich in helfer_def.findall(code):
+        helfer_alle += 1
+        for m in re.finditer(re.escape(name) + r"\(\s*((?:\"[^\"]+\"\s*,\s*)*\"[^\"]+\")", code):
+            pfad = [bereich] + re.findall(r"\"([^\"]+)\"", m.group(1))
+            gefunden_h += 1
+            for k in ("de", "en", "es"):
+                check(f"{os.path.basename(datei)}: {name}({'/'.join(pfad[1:])}) in {k}\\{bereich}.json",
+                      SP.eintrag(*pfad, sprache=k) is not None and (k == "de" or SP._suche(SP.laden(k, bereich), pfad[1:])
+                                                                     is not None), pfad)
+check("Hilfsfunktionen erkannt (mindestens stil, system, problemfotos, tageditor)", helfer_alle >= 4, helfer_alle)
+check("Aufrufe der Hilfsfunktionen geprüft", gefunden_h >= 50, gefunden_h)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v42_ausgabe.py
+# ====================================================================================================
+DATEIEN['test_v42_ausgabe.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 211: Mehrsprachigkeit, Phase 1 - Ausgabezeilen mit Kennung (ft_ausgabe). Die Oberfläche wertet die Kennung
+# aus, nicht mehr den (später übersetzten) Text: Statuszeile, Fortschritt, Farben, Zusammenfassung (Regel 8).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, io, re, queue, contextlib, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import ft_ausgabe as A
+try:
+    import gui_haupt, gui_texte
+except Exception as e:                       # ohne tkinter/Pillow: nur der Teil ohne Oberfläche
+    gui_haupt = gui_texte = None
+    print("Hinweis: Oberflächen-Module nicht geladen:", e)
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+print("1) ft_ausgabe: ohne Hörer wie print, mit Hörer Zeile + Kennung")
+puffer = io.StringIO()
+with contextlib.redirect_stdout(puffer):
+    A.zeile("Modell: x", art="modell", modell="x")
+    A.zeile("nur Text")
+check("Ohne Hörer: einfache Ausgabe", puffer.getvalue() == "Modell: x\nnur Text\n", puffer.getvalue())
+gehoert = []
+A.HOERER = lambda text, kennung: gehoert.append((text, kennung))
+puffer = io.StringIO()
+with contextlib.redirect_stdout(puffer):
+    A.zeile("Modell: x", art="modell", modell="x")
+    A.zeile("Fehlerzeile", stufe="fehler")
+    A.zeile("ohne Kennung")
+check("Mit Hörer: Kennung mit Art und Werten", gehoert[0] == ("Modell: x", {"art": "modell", "modell": "x"}), gehoert)
+check("Nur Stufe ist auch eine Kennung", gehoert[1] == ("Fehlerzeile", {"stufe": "fehler"}), gehoert)
+check("Ohne Art/Stufe: normales print", puffer.getvalue() == "ohne Kennung\n" and len(gehoert) == 2)
+gehoert.clear()
+gesammelt = []
+A.melde(print, "a", art="aufgabe", nr=1)
+A.melde(A.zeile, "b", art="aufgabe", nr=2)
+A.melde(gesammelt.append, "c", art="aufgabe", nr=3)
+A.melde(None, "d", art="aufgabe")
+check("melde: Standard (print/zeile) mit Kennung, eigene Funktion nur Text, None nichts",
+      [g[0] for g in gehoert] == ["a", "b"] and gesammelt == ["c"], (gehoert, gesammelt))
+A.HOERER = None
+
+if gui_haupt:
+    print("2) Oberfläche: Zeilen mit Kennung landen in derselben Queue, in der richtigen Reihenfolge")
+    q = queue.Queue()
+    s = gui_haupt.QueueSchreiber(q)
+    s.write("erste ")
+    s.mit_kennung("\nUmbenannt: 1 | Fehler: 0\n  Folgezeile", {"art": "vorgang_ergebnis", "stufe": "ok"})
+    s.write("danach\n")
+    eintraege = []
+    while not q.empty():
+        eintraege.append(q.get())
+    check("Angefangene Zeile zuerst, Kennung an der ersten nicht leeren Zeile, Folgezeile nur mit Farbe",
+          eintraege == [("zeile", "erste ", None), ("zeile", "", None),
+                        ("zeile", "Umbenannt: 1 | Fehler: 0", {"art": "vorgang_ergebnis", "stufe": "ok"}),
+                        ("zeile", "  Folgezeile", {"stufe": "ok"}), ("zeile", "danach", None)], eintraege)
+
+    print("3) Oberfläche liest die Kennung, nicht den Text (übersetzter Text ändert nichts)")
+    fremd = "Inventory: 394 pictures | Already tagged: 212 | Open: 182"      # z. B. englische Ausgabe
+    check("Fortschritt aus der Kennung, Text egal",
+          gui_texte.lese_fortschritt({"art": "bild", "nr": 7, "gesamt": 9}) == (7, 9)
+          and gui_texte.lese_fortschritt({"art": "bestand", "gesamt": 394}) == (None, 394))
+    check("Farbe aus der Kennung, auch bei fremdem Text",
+          gui_texte.farbe_fuer("Result: updated 5, errors 2", {"art": "ergebnis", "fehler": 2}) == "fehler"
+          and gui_texte.farbe_fuer("Result: updated 5, errors 0", {"art": "ergebnis", "fehler": 0}) == "ok"
+          and gui_texte.farbe_fuer("[1/3] [Done] a.jpg", {"art": "bild", "stufe": "ok"}) == "ok")
+    teile = gui_texte.umbenennen_zusammenfassung("Renamed: 3 | Errors: 0",
+                                                 {"art": "vorgang_ergebnis", "vorgang": "wiederherstellen",
+                                                  "anzahl": 3, "fehler": 0, "rest": "x"})
+    check("Abschlusszeile aus der Kennung aufgeteilt", teile and teile[0][0][1] == "ok" and teile[1][0][0]
+          == "Wiederhergestellt: 3", teile)
+    check("vorgang_ergebnis_text baut die Zeile", gui_texte.vorgang_ergebnis_text("loeschen", 1234, 0, "y")
+          == "Gelöscht: 1.234 | Fehler: 0 | y")
+    info = {}
+    o = types.SimpleNamespace(lauf_info=info)
+    for text, kennung in [(fremd, {"art": "bestand", "gesamt": 394}),
+                          ("Result: …", {"art": "ergebnis", "inhalt": "Updated: 2", "zaehler": {"Aktualisiert": 2},
+                                         "fehler": 0, "aktualisiert": 2}),
+                          ("Please check (3):", {"art": "ansehen", "anzahl": 3}),
+                          ("Run backup: 2", {"art": "gesichert", "anzahl": 2}),
+                          ("CSV saved: D:\\x\\T.csv", {"art": "csv", "pfad": "D:\\x\\T.csv"}),
+                          ("[Abort] AI not reachable", {"art": "abbruch", "stufe": "fehler"}),
+                          ("Ergebnis: Aktualisiert: 99", None)]:                       # ohne Kennung: wird ignoriert
+        gui_haupt.App.merke_laufzeile(o, text, kennung)
+    check("Zusammenfassung sammelt aus der Kennung (fremder Text, Zeile ohne Kennung ignoriert)",
+          info == {"ergebnis": "Updated: 2", "fehler": 0, "aktualisiert": 2, "ansehen": 3, "gesichert": 2,
+                   "csv": "D:\\x\\T.csv", "abbruch": "[Abort] AI not reachable"}, info)
+
+print("4) Kein Auswerten deutscher Ausgabetexte mehr in der Oberfläche")
+code = open(os.path.join(paket, "gui_haupt.py"), encoding="utf-8").read() + \
+    open(os.path.join(paket, "gui_texte.py"), encoding="utf-8").read()
+alt = [m for m in ("Bestandsaufnahme:", "Bestand nach dem Lauf:", "CSV-Auswertung gespeichert unter:",
+                   "Bitte ansehen \\(", "Lauf-Sicherung: (", "(Fertig|Vergleich)", "Gesichter suchen\", \"Gesichter lernen",
+                   "startswith(\"Ergebnis:\")", "startswith(\"Modell:\")", "Umbenannt|Wiederhergestellt|Gelöscht")
+       if m in code]
+check("Keine Text-Muster für Statuszeile, Fortschritt, Zusammenfassung, Abschlusszeilen", not alt, alt)
+for datei in ("Fotiqueta_kern.py", "ft_gesichter.py", "ft_tiere.py", "ft_tageditor.py", "dateinamen_bereinigen.py",
+              "foto_backups.py"):
+    t = open(os.path.join(paket, datei), encoding="utf-8").read()
+    check(f"{datei}: gibt Zeilen mit Kennung aus", "ft_ausgabe.zeile(" in t or "ft_ausgabe.melde(" in t)
+kern = open(os.path.join(paket, "Fotiqueta_kern.py"), encoding="utf-8").read()
+check("Kern: keine Bildzeile mehr per print", 'print(f"{praefix}' not in kern and "bild_zeile(" in kern)
+check("Kern: alle [Abbruch]-Zeilen mit Kennung", 'print(f"[Abbruch]' not in kern and 'print("[Abbruch]' not in kern)
+
+if gui_haupt:
+    print("5) Schritt 212: umgestellte Module (gui_stil, gui_dialoge, gui_system) zeigen die gewählte Sprache")
+    import importlib, json as _json, ft_sprache as SP, gui_stil, gui_dialoge, gui_system
+    def datei(k, b):
+        return _json.load(open(os.path.join(paket, "sprachen", k, b + ".json"), encoding="utf-8"))
+    for k in ("de", "en", "es"):
+        SP.SPRACHE = k
+        importlib.reload(gui_stil); importlib.reload(gui_dialoge)
+        st, sy = datei(k, "stil"), datei(k, "system")
+        check(f"{k}: Seitentitel, Gruppen, Modi, Statuswerte aus stil.json",
+              [s[2] for s in gui_stil.SEITEN] == [st["seiten"][s[0]]["titel"] for s in gui_stil.SEITEN]
+              and gui_stil.GRUPPEN == st["gruppen"] and gui_stil.MODI[1][1] == st["modi"]["vergleich"]["titel"]
+              and gui_stil.KPI[0][1] == st["kpi"]["gesamt"] and gui_stil.UNTERTITEL == st["untertitel"]
+              and gui_stil.MARKIEREN_TEXT == st["alle_markieren"], [s[2] for s in gui_stil.SEITEN])
+        check(f"{k}: Gruppen der Seitenleiste sind Schlüssel (Logik unabhängig vom Text)",
+              {s[4] for s in gui_stil.SEITEN} == {"workflow", "werkzeuge", "system"})
+        check(f"{k}: Update-Meldung und Dialogtext aus der Sprachdatei",
+              gui_system.update_meldung("26.11.20", "v26.11.20")[1] == sy["update"]["aktuell"].format(installiert="26.11.20")
+              and gui_dialoge.START_OHNE_SICHERUNG == datei(k, "dialoge")["start_ohne_sicherung"])
+        # Schritt 213: Problemfotos (Gruppen in ft_problemfotos, Texte des Fensters, Datum je Sprache)
+        import ft_problemfotos, gui_problemfotos
+        importlib.reload(ft_problemfotos)
+        pf = datei(k, "problemfotos")
+        check(f"{k}: Problemfoto-Gruppen (Titel, Kurzname) aus problemfotos.json, Schlüssel unverändert",
+              ft_problemfotos.GRUPPEN == [(g, pf["gruppen"][g]["titel"], pf["gruppen"][g]["kurz"])
+                                          for g in ("fehler", "ohne_ki", "wenig", "haupt", "unscharf")])
+        check(f"{k}: Fenstertexte mit Einzahl/Mehrzahl",
+              gui_problemfotos._pf_text("info", anzahl=1) == pf["info"]["eins"].format(anzahl="1")
+              and gui_problemfotos._pf_text("info", anzahl=1234) == pf["info"]["mehr"].format(anzahl=SP.zahl(1234))
+              and gui_problemfotos._pf_text("papierkorb_frage", anzahl=1, namen="a.jpg")
+              == pf["papierkorb_frage"]["eins"].format(namen="a.jpg"))
+        check(f"{k}: Datum in der Schreibweise der Sprache",
+              gui_problemfotos.ProblemFenster._zeit("2026-11-30 14:39:00")
+              == {"de": "30.11.2026 14:39", "en": "30/11/2026 14:39", "es": "30/11/2026 14:39"}[k])
+        # Schritt 214: Tag-Editor - Konstanten der Ortslisten und „Wert (Anzahl)“ mit dem Tausenderzeichen der Sprache
+        import gui_tageditor
+        importlib.reload(gui_tageditor)
+        te = datei(k, "tageditor")
+        wert = gui_tageditor._te_text("ort_wert", wert="Musterdorf", anzahl=SP.zahl(1234))
+        check(f"{k}: Ortsliste „{wert}“ -> „Musterdorf“ (auch mit Tausenderzeichen der Sprache)",
+              gui_tageditor.TAGEDITOR_ANZAHL_ZUSATZ.sub("", wert) == "Musterdorf"
+              and gui_tageditor.TAGEDITOR_LEER == te["leer"] and gui_tageditor.TAGEDITOR_VERSCHIEDEN == te["verschieden"]
+              and gui_tageditor.TAGEDITOR_ORT_NAMEN["land"] == te["ort_namen"]["land"]
+              and [g for g, _ in gui_tageditor.TagEditorFenster.GROESSEN] == [te["groessen"][s] for s in ("klein", "mittel", "gross")],
+              wert)
+        # Schritt 215: Fenster „Gesichter/Tiere zuordnen“ - Texte je Art, Gruppentitel und Rückgängig in der Sprache
+        import gui_gesichter, gui_tiere, ft_gesichter as _FG
+        importlib.reload(gui_gesichter); importlib.reload(gui_tiere)
+        ge = datei(k, "gesichter")
+        check(f"{k}: T der Gesichter/Tiere aus gesichter.json",
+              gui_gesichter.GesichterFenster.T["kein"] == ge["personen"]["kein"]
+              and gui_tiere.TiereFenster.T["kein"] == ge["tiere"]["kein"]
+              and gui_tiere.TiereFenster.T["titel"] == ge["tiere"]["titel"] and gui_tiere.TiereFenster.ART == "tiere")
+        class _VS(_FG.Vorschlaege):
+            def __init__(self):
+                pass
+        class _VT(_VS):
+            ART = "tiere"
+        vs_p, vs_t = _VS(), _VT()
+        check(f"{k}: Gruppentitel je Art über Schlüssel („Kein Gesicht“/„Kein Tier“), Unbekannt mit Nummer",
+              vs_p.art_text("gruppen", "kein") == ge["personen"]["gruppen"]["kein"]
+              and vs_t.art_text("gruppen", "kein") == ge["tiere"]["gruppen"]["kein"]
+              and vs_t.art_text("gruppen", "unbekannt", nr=2) == ge["gruppen"]["unbekannt"].format(nr=2))
+        check(f"{k}: Rückgängig-Text erst beim Anzeigen gebaut (Sprache, Tausenderzeichen)",
+              vs_t.rueck_text({"aktion": "kein", "anzahl": 1234, "alt": {}})
+              == ge["rueck_aktion"].format(anzahl=SP.zahl(1234), aktion=ge["tiere"]["aktion"]["kein"])
+              and vs_p.rueck_text({"aktion": "name", "namen": [["Anna", 3]], "alt": {}})
+              == ge["rueck_name"].format(liste=ge["rueck_teil"].format(anzahl="3", name="Anna")))
+        check(f"{k}: Ähnlichkeit mit dem Dezimalzeichen der Sprache",
+              SP.dezimal(0.834) == {"de": "0,83", "en": "0.83", "es": "0,83"}[k])
+        # Schritt 216: Seiten „Gesichter“ und „Haustiere“ - Schild- und Statustexte mit Einzahl/Mehrzahl je Sprache
+        import gui_seite_gesichter as _SG
+        sg, sh = datei(k, "seite_gesichter"), datei(k, "seite_haustiere")
+        check(f"{k}: Seite „Gesichter“: Schild „erledigt · 1 Gesicht“ / Status mit Mehrzahl",
+              _SG._sg_text("schild", "erledigt_gelernt", gesichter=_SG._sg_text("anzahl_gesichter", anzahl=1))
+              == sg["schild"]["erledigt_gelernt"].format(gesichter=sg["anzahl_gesichter"]["eins"].format(anzahl="1"))
+              and _SG._sg_text("anzahl_personen", anzahl=2500) == sg["anzahl_personen"]["mehr"].format(anzahl=SP.zahl(2500)))
+        check(f"{k}: Seite „Haustiere“: Löschmeldung mit Einzahl",
+              gui_tiere._sh_text("nicht_geloescht", anzahl=1, dateien=gui_tiere._sh_text("anzahl_dateien", anzahl=3),
+                                 ordner="X")
+              == sh["nicht_geloescht"]["eins"].format(dateien=sh["anzahl_dateien"]["mehr"].format(anzahl="3"), ordner="X"))
+        # Schritt 217: „Sicherungen“ - gespeicherte Art/berechneter Status bleiben, angezeigt wird die Übersetzung
+        import gui_seite_sicherungen as _SI, gui_seite_bereinigen as _SB, ft_sicherung as _FS, foto_backups as _FB
+        si, sb = datei(k, "seite_sicherungen"), datei(k, "seite_bereinigen")
+        check(f"{k}: Spalte „Art“ und Status übersetzt, Unbekanntes unverändert",
+              _SI.art_text(_FS.ART_TAGEDITOR) == si["arten"]["tageditor"] and _SI.art_text("Eigenes") == "Eigenes"
+              and _SI.status_text(_FB.STATUS_FEHLT) == si["status"]["fehlt"])
+        check(f"{k}: „Ordner bereinigen“ mit Video-Ordner und Einzahl",
+              _SB._sb_text("videos_meldung", anzahl=1, wo="X") == sb["videos_meldung"]["eins"].format(wo="X")
+              and "{videos}" not in _SB._sb_text("videos_verschieben", "text"))
+        # Schritt 218: Unterreiter „Fotos taggen“, „Technik & System“, Dialog „Feste Tags & Ort“
+        import gui_seite_einstellungen as _SE
+        se = datei(k, "seite_einstellungen")
+        check(f"{k}: Technik & System: KI-Server-Beschriftung, Bibliotheks-Zeile mit Einzahl/Mehrzahl",
+              _SE._se_text("ki_server", "aus") == se["ki_server"]["aus"]
+              and _SE._se_text("bib", "regeln_n", anzahl=1) == se["bib"]["regeln_n"]["eins"]
+              and _SE._se_text("geschuetzte", "schon", anzahl=2500)
+              == se["geschuetzte"]["schon"]["mehr"].format(anzahl=SP.zahl(2500)))
+        # Schritt 219: Beschriftungen/Hinweise aller Einstellungen und Prüfmeldungen aus der Sprachdatei
+        import gui_einstellungen as _GE
+        importlib.reload(_GE)
+        ei = datei(k, "einstellungen")
+        # Schritt 236: {bib_…} in Hinweisen = Dateiname der Bibliothek in der Sprache der Tags
+        _bib = {n: (q() if callable(q) else q) for n, q in SP.PLATZHALTER.items()}
+        check(f"{k}: Einstellungen: jede Beschriftung und jeder Hinweis aus der Datei",
+              all(b == ei["felder"][s]["text"] and h == SP.fuellen(ei["felder"][s]["hinweis"], **_bib)
+                  for s, _, b, h, _ in _GE.FELDER)
+              and "{bib_" not in " ".join(h for *_, h, _ in _GE.FELDER)
+              and _GE.BESCHRIFTUNG["KI_TIMEOUT"] == ei["felder"]["KI_TIMEOUT"]["text"])
+        try:
+            _GE.einlesen("KI_TIMEOUT", "int", "abc")
+            meldung = ""
+        except ValueError as e:
+            meldung = str(e)
+        check(f"{k}: Prüfmeldung in der Sprache",
+              meldung == ei["fehler"]["keine_ganze_zahl"].format(name=ei["felder"]["KI_TIMEOUT"]["text"], text="abc"),
+              meldung)
+        # Schritt 220: Hauptfenster - Einzahl/Mehrzahl und ganze Sätze aus haupt.json
+        import gui_haupt as _GH
+        hp = datei(k, "haupt")
+        check(f"{k}: Hauptfenster: Modell-Schild, Neu taggen und Import-Frage aus der Datei",
+              _GH._hp_text("schild", "modelle", server="LM Studio", anzahl=1)
+              == hp["schild"]["modelle"]["eins"].format(server="LM Studio")
+              and _GH._hp_text("lauf", "neu_taggen", anzahl=2500)
+              == hp["lauf"]["neu_taggen"]["mehr"].format(anzahl=SP.zahl(2500))
+              and "{" not in _GH._hp_text("import", "frage", pfad="X", version="1", erstellt="2", gesichter="",
+                                          tiere=""))
+        # Schritt 221: gemeinsame Texte (gui_texte) - Zusammenfassung, Vorgangszeile, Suche-Frage
+        import gui_texte as _GT
+        tx = datei(k, "texte")
+        teile, _w = _GT.zusammenfassung_teile({"ansehen": 1, "gesichert": 2500}, "normal", True, "3 min", True)
+        check(f"{k}: Zusammenfassung am Laufende aus der Datei",
+              teile[0][1] == tx["zusammenfassung"]["kopf"].format(nach=tx["zusammenfassung"]["nach"].format(dauer="3 min"),
+                                                                    gestoppt=tx["zusammenfassung"]["gestoppt"])
+              and dict(teile)["ansehen"] == tx["zusammenfassung"]["ansehen_normal"]["eins"]
+              and dict(teile)["sicherung"] == tx["zusammenfassung"]["gesichert"]["mehr"].format(anzahl=SP.zahl(2500)))
+        zeilen = _GT.umbenennen_zusammenfassung("", {"art": "vorgang_ergebnis", "vorgang": "loeschen", "anzahl": 3,
+                                                      "fehler": 1})
+        check(f"{k}: Vorgangszeile mit Verb und Einzahl aus der Datei",
+              zeilen[0][0][0] == tx["vorgang"]["mit_fehler"]["eins"].format(
+                  vorgang=tx["vorgaenge"]["loeschen"]["vorgang"], verb=tx["vorgaenge"]["loeschen"]["verb"])
+              and "{" not in _GT.gesichter_suche_frage(1, 1) + _GT.tiere_suche_frage(5, 2500))
+        # Schritt 222: Fenster „Nacharbeiten“ und Fehlermeldungen von ft_nacharbeiten
+        import gui_nacharbeiten as _GN, ft_nacharbeiten as _FN
+        na = datei(k, "nacharbeiten")
+        check(f"{k}: Nacharbeiten: Namensprüfung und Papierkorb-Frage aus der Datei",
+              _FN.name_pruefen("") == na["fehler"]["name_leer"]
+              and _GN._fw("papierkorb_frage", anzahl=1, namen="a.jpg")
+              == na["fenster"]["papierkorb_frage"]["eins"].format(namen="a.jpg"))
+        # Schritt 223: Ausgabe von „Ordner bereinigen“ (CSV-Werte bleiben deutsch)
+        import dateinamen_bereinigen as _DB
+        dbt = datei(k, "dateinamen_bereinigen")
+        check(f"{k}: Ordner bereinigen: Meldungen und Vorgangszeile aus der Datei",
+              _DB._db_text("umzubenennen", anzahl=1) == dbt["umzubenennen"]["eins"]
+              and _DB._vorgang_zeile("umbenennen", 2, 0, "x").startswith(
+                  tx["vorgaenge"]["umbenennen"]["wort"] + ": 2"))
+        # Schritt 224: Sicherungen wiederherstellen/löschen - Größe mit Dezimalzeichen der Sprache
+        import foto_backups as _FB2
+        fbt = datei(k, "foto_backups")
+        check(f"{k}: Sicherungen: Zeile „zurückgesetzt“ mit Einzahl, Größe mit Dezimalzeichen der Sprache",
+              _FB2._fb_text("zurueckgesetzt", anzahl=1) == fbt["zurueckgesetzt"]["eins"]
+              and _FB2.groesse_text(1.5 * 1024 ** 2) == "1" + SP.eintrag("allgemein", "zahl_dezimal") + "5 MB")
+        # Schritt 225: Ausgabe des Tagging-Laufs - CSV-Status bleibt deutsch, angezeigt in der Programmsprache
+        import Fotiqueta_kern as _K
+        kt = datei(k, "kern")
+        check(f"{k}: Kern: CSV-Status übersetzt angezeigt, Unbekanntes unverändert, Probelauf mit Einzahl",
+              _K.status_anzeige("Aktualisiert") == kt["status"]["Aktualisiert"]
+              and _K.status_anzeige("Irgendwas") == "Irgendwas"
+              and _K._kt_text("lauf", "probelauf", anzahl=1) == kt["lauf"]["probelauf"]["eins"])
+        # Schritt 226: gespeicherte (deutsche) Gründe und Ortsstatus in der Programmsprache angezeigt
+        import ft_bildpruefung as _BP, ft_ort as _OR
+        bp, ot = datei(k, "bildpruefung"), datei(k, "ort")
+        check(f"{k}: Gründe zum Ansehen und Ortszusatz übersetzt angezeigt (CSV-Werte bleiben deutsch)",
+              _BP.grund_anzeige("Übersprungen (zu wenige KI-Tags: 2, mindestens 3)")
+              == bp["zu_wenige"].format(anzahl="2", mindestens="3")
+              and _BP.grund_anzeige("Übersprungen (zu dunkel)") == bp["uebersprungen"].format(grund=bp["gruende"]["dunkel"])
+              and _BP.grund_anzeige("Fehler KI: Timeout").endswith(": Timeout")
+              and _BP.grund_anzeige("Etwas anderes") == "Etwas anderes"
+              and _OR.ort_zusatz_anzeige("kein GPS im Foto", None) == ot["zusatz"]["ohne_gps"])
+        # Schritt 227: Restzeit, Fortschritt der Erkennung, Meldungen
+        import ft_zahlen as _FZ, ft_ki as _FKI
+        al, er, mt = datei(k, "allgemein"), datei(k, "erkennung"), datei(k, "meldungen")
+        try:
+            _FKI.parse_ki_antwort("nur Text", {})
+            _ki = ""
+        except ValueError as e:
+            _ki = str(e)
+        check(f"{k}: Restzeit, „gleich fertig“, KI-Fehlermeldung und Suche-Fortschritt aus der Datei",
+              _FZ.restzeit_text(30) == al["gleich_fertig"] and _FZ.restzeit_text(600) == al["restzeit"].format(zeit="10 min")
+              and _ki == mt["ki"]["kein_json"].format(text=repr("nur Text"))
+              and "{" not in __import__("ft_gesichter")._er_text("suche_fortschritt", "tiere", nr="1", gesamt="2"))
+    SP.SPRACHE = "de"
+    importlib.reload(_GE)
+    importlib.reload(gui_stil); importlib.reload(gui_dialoge); importlib.reload(ft_problemfotos)
+    importlib.reload(gui_tageditor); importlib.reload(gui_gesichter); importlib.reload(gui_tiere)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v43_sprachwahl.py
+# ====================================================================================================
+DATEIEN['test_v43_sprachwahl.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 229 (Mehrsprachigkeit Phase 3): Feld „Sprache“ unter „Technik & System“, Sprache beim Start aus den
+# Einstellungen, und JEDE Sprache passt ohne Rollbalken in die Startgröße (Regel 8: Layouts müssen ~30 % längere
+# Texte vertragen).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+import ft_sprache as SP
+
+print("1) Sprache aus den Einstellungen (vor dem Laden der Oberfläche)")
+tmp = tempfile.mkdtemp()
+pf = os.path.join(tmp, "gui_einstellungen.json")
+json.dump({"SPRACHE": "en"}, open(pf, "w", encoding="utf-8"))
+check("Gespeicherte Sprache wird übernommen", SP.waehle_aus_einstellungen(pf) == "en" and SP.SPRACHE == "en")
+json.dump({"SPRACHE": "xx"}, open(pf, "w", encoding="utf-8"))
+check("Unbekannte Sprache: bisherige bleibt", SP.waehle_aus_einstellungen(pf) == "en")
+SP.SPRACHE = "de"; SP.neu_laden()
+check("Fehlende Datei: bisherige bleibt", SP.waehle_aus_einstellungen(os.path.join(tmp, "fehlt.json")) == "de")
+check("Sprachnamen in ihrer eigenen Sprache", dict(SP.namen()).get("es") == "Español" and dict(SP.namen()).get("de") == "Deutsch")
+
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw()
+    root.attributes("-alpha", 0.0)
+    _tl_init = tk.Toplevel.__init__
+
+    def _tl_unsichtbar(self, *a, **k):
+        _tl_init(self, *a, **k)
+        try:
+            self.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+    tk.Toplevel.__init__ = _tl_unsichtbar
+except Exception as e:
+    print(f"ÜBERSPRUNGEN (Fenster): kein Fenster möglich ({e})")
+    print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+    sys.exit(1 if fail else 0)
+
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+SP = sys.modules["ft_sprache"]           # der Kern lädt seine Module frisch - danach gilt dieses ft_sprache
+
+
+def lade_gui():
+    """Oberfläche frisch laden (Fotiqueta.py lädt seine Module bei jedem Laden neu) - in der gerade gesetzten Sprache."""
+    gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+    g = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(g)
+    g.lade_modelle = lambda url: []
+    return g
+
+
+print("2) Startgröße ohne Rollbalken - in jeder Sprache")
+for k in ("de", "en", "es"):
+    SP.SPRACHE = k; SP.neu_laden()
+    gui = lade_gui()
+    gui.messagebox.showinfo = lambda *a, **kw: None
+    pfk = os.path.join(tmp, f"gui_{k}.json")
+    fenster = tk.Toplevel(root); fenster.withdraw()
+    app = gui.App(fenster, pfk)
+    # wie in test_v26 (0b): erst einmal groß zeigen, damit alle Seiten ausgemessen sind, dann die Startgröße bestimmen
+    app.root.geometry("1324x1400+-4000+0"); app.root.deiconify(); app.root.update()
+    for s in ("gesichter", "haustiere", "system", "taggen"):
+        app.zeige_seite(s); app.root.update()
+    app.root.withdraw(); app.root.update()
+    app.passe_fenstergroesse(app.root)
+    g0 = gui.lies_geometrie(app.root.geometry())
+    app.root.geometry(f"{g0[0]}x{g0[1]}+-4000+0"); app.root.deiconify(); app.root.update()
+    for _ in range(3):                    # Höhe der Unterreiter-Fläche passt sich nach dem ersten Zeichnen an
+        app._optionen_hoehe_anpassen(); app.root.update()
+    rollt = []
+    for ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
+            (s, None) for s in ("gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system")]:
+        app.zeige_seite(*ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
+        for n, rb in app.roll_seiten.items():
+            if rb.winfo_ismapped() and rb.rollbar():
+                rollt.append((ziel, n, rb.inhalt.winfo_reqheight(), rb.cv.winfo_height()))
+        if ziel[0] == "system":
+            app.update_idletasks() if hasattr(app, "update_idletasks") else None
+            # Schritt 229: auch in der Breite - die Zeile „Sprache“ und die Programm-Knöpfe dürfen nicht abgeschnitten sein
+            breite_ok = app.sprache_box.winfo_ismapped() and app.sprache_box.winfo_rootx() + app.sprache_box.winfo_width() \
+                <= app.root.winfo_rootx() + app.root.winfo_width()
+    check(f"{k}: Startgröße – keine Seite braucht einen Rollbalken", not rollt, (g0, rollt))
+    check(f"{k}: Feld „Sprache“ zeigt die gewählte Sprache", app.sprache_box.get() == dict(SP.namen())[k]
+          and app.vars["SPRACHE"].get() == k and breite_ok, app.sprache_box.get())
+    check(f"{k}: Seitentitel aus der Sprachdatei", any(
+        w.cget("text") == SP.text("stil", "seiten", "system", "titel")
+        for w in app.ansichten["system"].winfo_children()[0].winfo_children()[1].winfo_children()
+        if isinstance(w, tk.Label)) if app.ansichten["system"].winfo_children() else True)
+    # EXE-Test 30.11.2026: „Durchsuchen ...“ änderte sich in keiner Sprache - kein Knopf/Label darf in en/es noch einen
+    # der bekannten deutschen Einzelwort-Texte zeigen
+    def _alle(w):
+        yield w
+        for c in w.winfo_children():
+            yield from _alle(c)
+    _texte = set()
+    for w in _alle(app.root):
+        try:
+            _texte.add(str(w.cget("text")))
+        except tk.TclError:
+            pass
+    _deutsch = {"Durchsuchen ...", "Bereit.", "Prüfen", "Bilderordner", "KI-Modell"} if k != "de" else set()
+    check(f"{k}: keine deutschen Knopf-/Feldtexte (Durchsuchen, Bereit …)", not (_texte & _deutsch)
+          and SP.text("allgemein", "durchsuchen") in _texte, sorted(_texte & _deutsch))
+    if k != "de":
+        # alle deutschen Texte der Sprachdateien, deren Übersetzung anders lautet - keiner davon darf sichtbar sein
+        def _blaetter(d, pfad=()):
+            if isinstance(d, dict):
+                for kk, v in d.items():
+                    yield from _blaetter(v, pfad + (kk,))
+            elif isinstance(d, str):
+                yield pfad, d
+        _de_texte = set()
+        for _b in SP.bereiche("de"):
+            _ue = SP.laden(k, _b) or {}
+            for _p, _t in _blaetter(SP.laden("de", _b) or {}):
+                _u = _ue
+                for _s in _p:
+                    _u = _u.get(_s) if isinstance(_u, dict) else None
+                if isinstance(_u, str) and _u != _t and len(_t) > 2:
+                    _de_texte.add(_t)
+        check(f"{k}: kein sichtbarer Text ist noch ein deutscher Text aus den Sprachdateien",
+              not (_texte & _de_texte), sorted(_texte & _de_texte)[:20])
+    app.root.withdraw(); fenster.destroy()
+
+print("3) Sprache wählen: gespeichert, Hinweis in der NEUEN Sprache, gilt erst nach dem Neustart")
+SP.SPRACHE = "de"; SP.neu_laden()
+gui = lade_gui()
+meldungen = []
+gui.messagebox.showinfo = lambda *a, **kw: meldungen.append(a[1] if len(a) > 1 else "")
+pfw = os.path.join(tmp, "gui_wahl.json")
+fenster = tk.Toplevel(root); fenster.withdraw()
+app = gui.App(fenster, pfw)
+app.sprache_box.set("Español"); app.sprache_gewaehlt()
+gespeichert = json.load(open(pfw, encoding="utf-8"))
+check("Gewählte Sprache steht in den Einstellungen (Kürzel)", gespeichert.get("SPRACHE") == "es", gespeichert.get("SPRACHE"))
+check("Hinweis kommt in der gewählten Sprache", meldungen and "Español" in meldungen[-1]
+      and meldungen[-1].startswith(SP.eintrag("haupt", "sprache", "neustart", sprache="es")[:10]), meldungen)
+check("Die laufende Sitzung bleibt in der bisherigen Sprache", SP.SPRACHE == "de")
+check("Beim nächsten Start gilt die gewählte Sprache", SP.waehle_aus_einstellungen(pfw) == "es")
+SP.SPRACHE = "de"; SP.neu_laden()
+check("„Alle Einstellungen zurücksetzen“ behält die gerade geltende Sprache",
+      gui.gui_einstellungen.standardwerte()["SPRACHE"] == "de")
+fenster.destroy()
+
+print("3b) Schritt 230: Sprachfrage beim ersten Start (noch keine Einstellungsdatei)")
+SPx = sys.modules["ft_sprache"]
+_neu = os.path.join(tempfile.mkdtemp(), "Fotiqueta", "gui_einstellungen.json")
+_gefragt = []
+check("Erster Start: gefragt (Vorschlag = Windows-Sprache), Wahl gespeichert",
+      SPx.erststart(_neu, frage=lambda v: (_gefragt.append(v), "en")[1]) == "en"
+      and _gefragt and _gefragt[0] in SPx.verfuegbar()
+      # Schritt 250: neu beginnende Nutzer bekommen „Sprache der Tags folgt der Programmsprache“ gesetzt
+      and json.load(open(_neu, encoding="utf-8")) == {"SPRACHE": "en", "TAG_SPRACHE_FOLGT": True}, (_gefragt, os.path.exists(_neu)))
+_gefragt.clear()
+check("Einstellungen schon da: keine Frage", SPx.erststart(_neu, frage=lambda v: _gefragt.append(v) or "es") is None
+      and not _gefragt and json.load(open(_neu, encoding="utf-8"))["SPRACHE"] == "en")
+_neu2 = os.path.join(tempfile.mkdtemp(), "Fotiqueta", "gui_einstellungen.json")
+check("Unbekannte Antwort / Dialog-Fehler: Vorschlag gilt",
+      SPx.erststart(_neu2, frage=lambda v: 1 / 0) == SPx.windows_sprache())
+check("Windows-Sprache ist eine vorhandene Sprache", SPx.windows_sprache() in SPx.verfuegbar())
+_gl = os.path.join(tempfile.mkdtemp(), "Fotiqueta", "gui_einstellungen.json")
+SPx.erststart(_gl, frage=lambda v: "es")
+_lade = sys.modules.get("gui_einstellungen") or gui.gui_einstellungen
+_w = gui.gui_einstellungen.lade_einstellungen(_gl)
+check("Die nur mit der Sprache angelegte Einstellungsdatei lädt ohne Fehler (sonst Standardwerte)",
+      not gui.gui_einstellungen.LADE_FEHLER and _w["SPRACHE"] == "es" and _w["KI_TIMEOUT"] == gui.gui_einstellungen.STANDARD["KI_TIMEOUT"],
+      gui.gui_einstellungen.LADE_FEHLER)
+src = open(os.path.join(paket, "Fotiqueta.py"), encoding="utf-8").read()
+check("Fotiqueta.py fragt nur beim echten Start und VOR dem Laden des Kerns",
+      src.index("_sp.erststart(frage=_sprache_dialog)") < src.index("import Fotiqueta_kern as ft")
+      and 'if __name__ == "__main__":\n    import ft_sprache as _sp' in src.replace("\r\n", "\n"))
+
+print("4) Start wie die EXE: gespeicherte Sprache gilt nach dem Laden von Kern UND Oberfläche (EXE-Test 30.11.2026:")
+print("   „Die Sprache ändert sich nicht“ - der Kern lud ft_sprache frisch und begann wieder mit Deutsch)")
+_alt_appdata = os.environ.get("APPDATA")
+_appd = tempfile.mkdtemp()
+os.makedirs(os.path.join(_appd, "Fotiqueta"))
+json.dump({"SPRACHE": "es"}, open(os.path.join(_appd, "Fotiqueta", "gui_einstellungen.json"), "w", encoding="utf-8"))
+os.environ["APPDATA"] = _appd
+try:
+    spec2 = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+    ft2 = importlib.util.module_from_spec(spec2); sys.modules["Fotiqueta_kern"] = ft2; spec2.loader.exec_module(ft2)
+    SP2 = sys.modules["ft_sprache"]
+    gui2 = lade_gui()
+    check("Nach dem Laden des Kerns gilt die gespeicherte Sprache", SP2.SPRACHE == "es", SP2.SPRACHE)
+    check("Die Oberfläche hat ihre Texte in dieser Sprache gelesen",
+          gui2.gui_stil.UNTERTITEL == SP2.text("stil", "untertitel") != SP2.eintrag("stil", "untertitel", sprache="de")
+          and gui2.gui_einstellungen.BESCHRIFTUNG["KI_TIMEOUT"] == SP2.text("einstellungen", "felder", "KI_TIMEOUT", "text"),
+          gui2.gui_stil.UNTERTITEL)
+finally:
+    if _alt_appdata is None:
+        os.environ.pop("APPDATA", None)
+    else:
+        os.environ["APPDATA"] = _alt_appdata
+    sys.modules["ft_sprache"].SPRACHE = "de"; sys.modules["ft_sprache"].neu_laden()
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v44_optimierungen.py
+# ====================================================================================================
+DATEIEN['test_v44_optimierungen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritte 231-233 (Optimierungen, Nutzer 30.11.2026): (1) Rechtschreib-Korrektur auch in der Beschreibung,
+# (2) Vergleichsübersicht: ein Fehler überschreibt kein gutes Ergebnis, (4) Knopf „Tag-Editor“ im Fenster „Problemfotos“.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, csv, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import ft_rechtschreibung as RS
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+print("1) Rechtschreib-Korrektur auch in der Beschreibung (Schritt 231)")
+b, g = RS.korrigiere_beschreibung("Zwei Männer halten einen riesigen Waler. Der Waler wiegt 30 kg.", [("Waler", "Waller")])
+check("Ganzes Wort überall ersetzt, Hinweis nennt die Korrektur",
+      b == "Zwei Männer halten einen riesigen Waller. Der Waller wiegt 30 kg." and g == ["Waler -> Waller"], (b, g))
+b, g = RS.korrigiere_beschreibung("Walerfang am See, ein waler am Haken", [("Waler", "Waller")])
+check("Teil eines längeren Worts bleibt, Kleinschreibung am Wortanfang bleibt",
+      b == "Walerfang am See, ein waller am Haken" and g, (b, g))
+check("Ohne Korrekturen oder ohne Beschreibung unverändert",
+      RS.korrigiere_beschreibung("Text", []) == ("Text", []) and RS.korrigiere_beschreibung("", [("a", "b")]) == ("", []))
+alt = (ft.RECHTSCHREIBPRUEFUNG, RS.ist_richtig, RS.vorschlaege)
+try:
+    ft.RECHTSCHREIBPRUEFUNG = True
+    RS.ist_richtig = lambda w: w.lower() != "waler"
+    RS.vorschlaege = lambda w: ["Waller"]
+    tags, hinweis = RS.pruefe_tags(["Waler", "Fisch"], "Ein riesiger Waler", bekannt={"waller"})
+    check("pruefe_tags merkt sich die Korrektur für die Beschreibung",
+          tags == ["Waller", "Fisch"] and RS.LETZTE_KORREKTUREN == [("Waler", "Waller")], (tags, RS.LETZTE_KORREKTUREN))
+    RS.pruefe_tags(["Fisch"], "Ein Fisch", bekannt=set())
+    check("… und vergisst sie beim nächsten Foto", RS.LETZTE_KORREKTUREN == [])
+finally:
+    ft.RECHTSCHREIBPRUEFUNG, RS.ist_richtig, RS.vorschlaege = alt
+src = open(SKRIPT, encoding="utf-8").read()
+check("Der Kern wendet sie direkt nach der Tag-Prüfung an und vermerkt es im CSV-Hinweis",
+      src.index("ft_rechtschreibung.korrigiere_beschreibung(beschreibung)") > src.index("ft_rechtschreibung.pruefe_tags(")
+      and '"Beschreibung korrigiert: "' in src)
+
+print("2) Vergleichsübersicht: ein Fehler überschreibt kein gutes Ergebnis (Schritt 232)")
+tmp = tempfile.mkdtemp()
+alt_name = ft.VERGLEICH_NAME
+ft.VERGLEICH_NAME = ""
+try:
+    gut = [{"Ordner": ".", "Dateiname": "a.jpg", "Status": "Vergleich", "KI_Antwort_Tags": "Fisch, Waller",
+            "Neu_Beschreibung": "Ein Waller."},
+           {"Ordner": ".", "Dateiname": "b.jpg", "Status": "Fehler KI: Timeout"}]
+    ft.aktualisiere_vergleich(gut, tmp, "modell-x")
+    ft.aktualisiere_vergleich([{"Ordner": ".", "Dateiname": "a.jpg", "Status": "Fehler KI: Error code: 400"},
+                               {"Ordner": ".", "Dateiname": "b.jpg", "Status": "Fehler KI: Error code: 400"}],
+                              tmp, "modell-x")
+    zeilen = {z["Datei"]: z for z in csv.DictReader(open(ft.vergleich_pfad(tmp), encoding="utf-8-sig"), delimiter=";")}
+    check("Gutes Ergebnis bleibt bei einem späteren Fehler stehen",
+          zeilen["a.jpg"]["modell-x | Tags"] == "Fisch, Waller" and zeilen["a.jpg"]["modell-x | Beschreibung"] == "Ein Waller.",
+          zeilen["a.jpg"])
+    check("Ein früherer Fehler wird vom neuen Fehler ersetzt", zeilen["b.jpg"]["modell-x | Tags"] == "(Fehler KI: Error code: 400)",
+          zeilen["b.jpg"])
+    ft.aktualisiere_vergleich([{"Ordner": ".", "Dateiname": "a.jpg", "Status": "Übersprungen (zu wenige KI-Tags: 1, mindestens 3)"}],
+                              tmp, "modell-x")
+    zeilen = {z["Datei"]: z for z in csv.DictReader(open(ft.vergleich_pfad(tmp), encoding="utf-8-sig"), delimiter=";")}
+    check("„Übersprungen (zu wenige KI-Tags)“ ist eine echte Antwort und gilt",
+          zeilen["a.jpg"]["modell-x | Tags"].startswith("(Übersprungen"), zeilen["a.jpg"])
+finally:
+    ft.VERGLEICH_NAME = alt_name
+
+print("4) Knopf „Tag-Editor“ im Fenster „Problemfotos“ (Schritt 233)")
+gsrc = open(os.path.join(paket, "gui_problemfotos.py"), encoding="utf-8").read()
+check("Knopf da, mit Hinweis, öffnet den Tag-Editor mit Auswahl",
+      'self.knoepfe["tageditor"] = b' in gsrc and "self.app.tageditor_oeffnen(ordner, auswahl=" in gsrc)
+try:
+    import tkinter as tk
+    _root = tk.Tk(); _root.withdraw()
+except Exception as e:
+    _root = None
+    print(f"  (Fenster-Teil übersprungen: {e})")
+if _root is not None:
+    gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+    gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+    aufrufe = []
+
+    class _App:
+        def tageditor_oeffnen(self, ordner=None, auswahl=None):
+            aufrufe.append((ordner, auswahl))
+
+    class _F:
+        app = _App()
+        markierte = lambda self: [{"pfad": os.path.join(tmp, "Unter", "x.jpg")}, {"pfad": os.path.join(tmp, "Unter", "y.jpg")},
+                                  {"pfad": os.path.join(tmp, "Anders", "z.jpg")}]
+    gui.gui_problemfotos.ProblemFenster.tageditor(_F())
+    check("Ordner des ersten Fotos, nur dessen markierte Fotos vorausgewählt",
+          aufrufe == [(os.path.join(tmp, "Unter"), [os.path.join(tmp, "Unter", "x.jpg"), os.path.join(tmp, "Unter", "y.jpg")])],
+          aufrufe)
+    import gui_tageditor as TE
+    te = TE.TagEditorFenster.__new__(TE.TagEditorFenster)
+    te.vorauswahl = {os.path.normcase(os.path.normpath(os.path.join(tmp, "Unter", "x.jpg")))}
+    check("Tag-Editor übernimmt die Vorauswahl beim ersten Einlesen (Code)",
+          "self._vorauswahl_jetzt, self.vorauswahl = getattr(self, \"vorauswahl\", set()), set()"
+          in open(os.path.join(paket, "gui_tageditor.py"), encoding="utf-8").read())
+    _root.destroy()
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v45_codepruefung.py
+# ====================================================================================================
+DATEIEN['test_v45_codepruefung.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 235: Befunde der tiefen Code-Prüfung (max) über die Schritte 210–234 – je Befund eine Prüfung.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+SP = sys.modules["ft_sprache"]                  # der Kern lädt ft_sprache frisch (CLAUDE.md, Schritt 229)
+import ft_bildpruefung, ft_nacharbeiten, foto_backups
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def sprache(k):
+    SP.SPRACHE = k
+    SP.neu_laden()
+
+
+def quelle(datei):
+    with open(os.path.join(paket, datei), encoding="utf-8") as f:
+        return f.read()
+
+
+alt_sprache = SP.SPRACHE
+try:
+    print("1) Platzhalter {ersatz} wurde von text() verschluckt (Vergleichsübersicht gesperrt)")
+    for k in ("de", "en", "es"):
+        sprache(k)
+        t = SP.text("kern", "vergleich_gesperrt", datei="a.csv", ausweich="b_2.csv")
+        check(f"{k}: Datei und Ausweichdatei stehen im Text", "a.csv" in t and "b_2.csv" in t and "{" not in t, t)
+    check("Kern übergibt ausweich=", "ausweich=ersatz" in quelle("Fotiqueta_kern.py"))
+
+    print("2) Tausenderzeichen auch in Texten ohne Einzahl/Mehrzahl (Regel 3)")
+    sprache("de")
+    check("de: Problemfotos ansehen (1.234)", SP.text("haupt", "abschluss", "problemfotos", anzahl=1234).endswith("(1.234)"))
+    sprache("en")
+    check("en: View … (1,234)", SP.text("haupt", "abschluss", "problemfotos", anzahl=1234).endswith("(1,234)"))
+
+    print("3) Einzahl/Mehrzahl ergänzt")
+    sprache("en")
+    check("en: 1 read error", "1 read error:" in SP.text("meldungen", "exiftool", "lesefehler", anzahl=1, beispiel="x"))
+    check("en: 1 face in 1 photo", SP.text("kern", "suche", "gesichter_anzahl", anzahl=1) == "1 face"
+          and SP.text("kern", "suche", "in_fotos", anzahl=1) == "1 photo")
+    sprache("es")
+    check("es: omitida / omitidas statt omitida(s)",
+          SP.text("rechtschreibung", "weggelassen", anzahl=1) == " omitida"
+          and SP.text("rechtschreibung", "weggelassen", anzahl=2) == " omitidas")
+
+    print("4) Fehlertexte: angezeigt in der Programmsprache, gespeichert deutsch (CSV, Problemfotos)")
+    sprache("en")
+    t = SP.mit_deutsch("meldungen", "ki", "kein_json", text="'x'")
+    check("Anzeige englisch, .de deutsch", str(t).startswith("No JSON") and t.de.startswith("Kein JSON"), (t, t.de))
+    check("deutsch(Ausnahme) liefert die deutsche Fassung", SP.deutsch(ValueError(t)).startswith("Kein JSON"))
+    check("+ verbindet beide Fassungen", (SP.Text("ExifTool: x") + t).de == "ExifTool: x" + t.de)
+    check("unbekannte Ausnahme bleibt, wie sie ist", SP.deutsch(OSError("kaputt")) == "kaputt")
+    q = quelle("Fotiqueta_kern.py")
+    check("Kern speichert Fehler KI/Bild/Schreiben deutsch",
+          'f"Fehler KI: {ft_sprache.deutsch(e)}"' in q and 'f"Fehler Bild: {ft_sprache.deutsch(e)}"' in q
+          and 'f"Fehler Schreiben: {ft_sprache.deutsch(e)}"' in q)
+
+    print("5) Liste „Bitte ansehen“ mit Farbe (Kennung)")
+    sprache("de")
+    zeilen = [{"Ordner": ".", "Dateiname": "a.jpg", "Status": "Fehler KI: Kein JSON in Antwort: 'x'"},
+              {"Ordner": "U", "Dateiname": "b.jpg", "Status": "Übersprungen (zu wenige KI-Tags: 1, mindestens 3)"}]
+    liste = ft_bildpruefung.liste_zum_ansehen(zeilen, mit_stufe=True)
+    check("Fehler rot, Übersprungen orange", [s for _, s in liste] == ["fehler", "warnung"], liste)
+    check("ohne mit_stufe weiter nur Texte", ft_bildpruefung.liste_zum_ansehen(zeilen) == [t for t, _ in liste])
+    q = quelle("Fotiqueta_kern.py")
+    check("Schutzliste aus / Ortsdaten / Gesichter- und Tiersuche mit Kennung",
+          '_kt_text("start", "schutzliste_aus"), stufe="warnung"' in q and 'art="ortsdaten", stufe=' in q
+          and 'was="gesichter_suchen", teil="start"' in q and 'was="tiere_suchen", teil="start"' in q)
+    rest = [d for d in ("ft_problemfotos.py", "ft_sicherung.py", "ft_bibliotheken.py", "ft_tageditor.py",
+                        "ft_gesichter.py", "ft_tiere.py") if 'print(f"[Hinweis]' in quelle(d) or "[Geschrieben]" in quelle(d)
+            or "[Fehler Schreiben]" in quelle(d) or "[Namen geschrieben]" in quelle(d)]
+    check("keine deutschen [Hinweis]-/Schreibzeilen mehr im Code", not rest, rest)
+
+    print("6) Anzeige in der Programmsprache: Nacharbeiten-Grund, Datum unter „Sicherungen“")
+    sprache("en")
+    check("Grund „kein Aufnahmedatum“ übersetzt",
+          ft_nacharbeiten.grund_anzeige({"grund": "kein Aufnahmedatum", "art": "ohne_datum"}) != "kein Aufnahmedatum")
+    g = ft_nacharbeiten.grund_anzeige({"grund": "Kopie (Original IMG_1.jpg wird nicht umbenannt)", "art": "kopie"})
+    check("Kopie mit Original-Namen übersetzt", "IMG_1.jpg" in g and "wird" not in g, g)
+    check("Unbekannter Grund bleibt", ft_nacharbeiten.grund_anzeige({"grund": "etwas", "art": ""}) == "etwas")
+    check("Datum en: 30/11/2026 20:05", foto_backups.lauf_zeit_text("2026-11-30_20-05-09") == "30/11/2026 20:05")
+    sprache("de")
+    check("Datum de: 30.11.2026 20:05", foto_backups.lauf_zeit_text("2026-11-30_20-05-09") == "30.11.2026 20:05")
+
+    print("7) Abschlussfenster: Fehler nach Art getrennt")
+    foto_backups.wiederherstellen([{"original": "", "sicherung": "x.jpg"}], leise=True)
+    check("Foto ohne Original zählt als Fotofehler", foto_backups.LETZTE_FEHLER == {"fotos": 1, "protokoll": 0, "laeufe": 0},
+          foto_backups.LETZTE_FEHLER)
+    q = quelle("gui_seite_sicherungen.py")
+    check("Fenster nennt KI-Protokolle und blockierte Läufe eigens",
+          'A("protokoll_nicht"' in q and 'A("laeufe_blockiert"' in q)
+
+    print("8) Erststart überschreibt keine vorhandene Einstellungsdatei")
+    tmp = tempfile.mkdtemp()
+    pfad = os.path.join(tmp, "Fotiqueta", "gui_einstellungen.json")
+
+    def frage(vorschlag):                          # während der Dialog offen ist, speichert ein anderer Start
+        os.makedirs(os.path.dirname(pfad), exist_ok=True)
+        with open(pfad, "w", encoding="utf-8") as f:
+            json.dump({"SPRACHE": "de", "BILD_ORDNER": "X:\\Fotos"}, f)
+        return "en"
+    SP.erststart(pfad, frage)
+    with open(pfad, encoding="utf-8") as f:
+        check("volle Einstellungen bleiben erhalten", json.load(f).get("BILD_ORDNER") == "X:\\Fotos")
+
+    print("9) Oberfläche: Tag-Editor, Sprache beim Zurücksetzen, Fenstersuche")
+    q = quelle("gui_haupt.py")
+    check("offener Tag-Editor übernimmt Ordner/Auswahl", "f.zeige_ordner(ordner, auswahl)" in q)
+    check("Zurücksetzen und Laden behalten die gewählte Sprache",
+          q.count('["SPRACHE"] = self.vars["SPRACHE"].get()') == 2)
+    q = quelle("Fotiqueta.py")
+    check("zweiter Start sucht den Titel aller Sprachen", "fenstertitel_aller_sprachen()" in q)
+    try:
+        import tkinter as tk
+        r = tk.Tk(); r.withdraw()
+    except Exception as e:
+        r = None
+        print(f"  (Fenster-Teil übersprungen: {e})")
+    if r is not None:
+        gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+        gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+        titel = gui.fenstertitel_aller_sprachen()
+        check("Titel in de, en und es", len(titel) >= 3 and all(t.startswith("Fotiqueta – ") for t in titel), titel)
+        TE = sys.modules["gui_tageditor"]
+        te = TE.TagEditorFenster.__new__(TE.TagEditorFenster)
+        a, b = os.path.join(tmp, "a.jpg"), os.path.join(tmp, "b.jpg")
+        te.fotos, te.liest, te.auswahl, te.aenderung = {a: {}, b: {}}, False, {a}, {}
+        gerufen = []
+        te.auswahl_geaendert = lambda: gerufen.append("auswahl")
+        te.zeige_ordner(tmp, [b])
+        check("gleicher Ordner: nur die Auswahl wechselt", te.auswahl == {b} and gerufen == ["auswahl"], te.auswahl)
+
+        class _Baum:
+            def get_children(self, *a): return ()
+            def delete(self, *a): gerufen.append("delete")
+        te.baum, te.start = _Baum(), tmp
+        te.baum_fuellen = lambda: gerufen.append("baum")
+        te.verwerfen_fragen = lambda: True
+        anders = os.path.join(tmp, "anders")
+        te.zeige_ordner(anders, [os.path.join(anders, "c.jpg")])
+        check("anderer Ordner: Baum neu, Vorauswahl gesetzt",
+              te.start == os.path.normpath(anders) and "baum" in gerufen
+              and te.vorauswahl == {os.path.normcase(os.path.normpath(os.path.join(anders, "c.jpg")))}, te.vorauswahl)
+        r.destroy()
+finally:
+    sprache(alt_sprache)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v46_tagsprache.py
+# ====================================================================================================
+DATEIEN['test_v46_tagsprache.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 236 (Mehrsprachigkeit Phase 4, Grundgerüst): Sprache der Tags (TAG_SPRACHE, getrennt von der
+# Programmsprache), Inhaltsdaten in inhalt\<kürzel>\*.json, Bibliotheken je Sprache in BIBLIOTHEK_ORDNER\<kürzel> mit
+# Dateinamen IN der Sprache, einmaliger Umzug der alten Bibliotheken nach „de“ (mit Sicherung).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, re, json, zipfile, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+IN = sys.modules["ft_inhalt"]
+SP = sys.modules["ft_sprache"]
+B = sys.modules["ft_bibliotheken"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def schluessel(d, pfad=()):
+    """Alle Wege zu Blättern (Texte/Listen) eines JSON-Inhalts."""
+    if isinstance(d, dict):
+        for k, v in d.items():
+            yield from schluessel(v, pfad + (k,))
+    else:
+        yield pfad
+
+
+SPRACHEN = ("de", "en", "es")
+ft.TAG_SPRACHE = "de"
+
+print("1) Inhaltssprachen und ihre Dateien")
+check("Drei Tag-Sprachen: de, en, es (Nutzer 30.11.2026: „JA definitiv“)", IN.verfuegbar() == list(SPRACHEN), IN.verfuegbar())
+check("Namen in der Sprache selbst", dict(IN.namen()) == {"de": "Deutsch", "en": "English", "es": "Español"}, IN.namen())
+check("Vorgabe Deutsch", ft.TAG_SPRACHE == "de" and IN.sprache() == "de")
+ft.TAG_SPRACHE = "xx"
+check("Unbekannte Tag-Sprache: Deutsch", IN.sprache() == "de")
+ft.TAG_SPRACHE = "de"
+check("Getrennt von der Programmsprache (eigener Ordner „inhalt“, eigene Einstellung)",
+      os.path.basename(IN.INHALT_ORDNER) == "inhalt" and IN.INHALT_ORDNER != SP.SPRACH_ORDNER)
+for bereich in sorted(n[:-5] for n in os.listdir(os.path.join(IN.INHALT_ORDNER, "de")) if n.endswith(".json")):
+    de = IN.laden("de", bereich)
+    for k in ("en", "es"):
+        andere = IN.laden(k, bereich)
+        # Schritt 240: listen.json hat je Sprache eigene Einträge - dort zählen nur die Listen selbst
+        _sk = (lambda d: sorted(d)) if bereich == "listen" else (lambda d: sorted(schluessel(d)))
+        check(f"{k}/{bereich}.json: gleiche Schlüssel wie Deutsch", andere is not None and _sk(andere) == _sk(de),
+              set(_sk(de)) ^ set(_sk(andere or {})))
+        fehlt = []
+        for p in schluessel(de):
+            a, b = IN.eintrag(bereich, *p, sprache="de"), IN.eintrag(bereich, *p, sprache=k)
+            if sorted(re.findall(r"\{(\w+)\}", json.dumps(a))) != sorted(re.findall(r"\{(\w+)\}", json.dumps(b))):
+                fehlt.append(p)
+        check(f"{k}/{bereich}.json: gleiche Platzhalter", not fehlt, fehlt)
+for k in SPRACHEN:
+    namen = [B.bibliothek_dateiname(a, k) for a in B.ARTEN + ("ki_regeln",)]
+    check(f"{k}: sieben verschiedene Dateinamen, ohne Akzente, .txt", len(set(namen)) == 7
+          and all(re.fullmatch(r"[A-Za-z_]+\.txt", n) for n in namen), namen)
+    check(f"{k}: jede Datei wird an ihrem Namensanfang richtig erkannt",
+          all(B.bibliothek_art(B.bibliothek_dateiname(a, k), k) == ("synonyme" if a == "marken" else a)
+              for a in B.ARTEN + ("ki_regeln",)),
+          [(a, B.bibliothek_art(B.bibliothek_dateiname(a, k), k)) for a in B.ARTEN + ("ki_regeln",)])
+    check(f"{k}: „Bibliothek-Stand:“ (technische Kennung) unverändert im Kopf der KI-Regeln",
+          "Bibliothek-Stand: {stand}" in IN.eintrag("bibliotheken", "ki_regeln_kopf", sprache=k))
+check("Namen wie vereinbart (Nutzer 30.11.2026: „so einplanen“)",
+      [B.bibliothek_dateiname("unerwuenscht", k) for k in SPRACHEN]
+      == ["Unerwuenschte_Tags.txt", "Unwanted_Tags.txt", "Etiquetas_no_deseadas.txt"]
+      and B.bibliothek_dateiname("ki_regeln", "es") == "Reglas_IA.txt"
+      and B.bibliothek_dateiname("geschuetzt", "en") == "Protected_Tags.txt")
+check("Zusatzdateien: Art am Namensanfang der Sprache",
+      B.bibliothek_art("Etiquetas_no_deseadas_Pesca.txt", "es") == "unerwuenscht"
+      and B.bibliothek_art("Unwanted_Fishing.txt", "en") == "unerwuenscht"
+      and B.bibliothek_art("KI_Regeln_Englisch.txt", "de") == "ki_regeln"
+      and B.bibliothek_art("Sinonimos_propios_2.txt", "es") == "eigene"
+      and B.bibliothek_art("Sinonimos_Pesca.txt", "es") == "synonyme")
+
+print("2) Umzug der alten Bibliotheken (bis V26.11.30 direkt im Ordner) nach „de“")
+bib = os.path.join(tempfile.mkdtemp(), "Bibliotheken"); os.makedirs(bib)
+_st = f"# Bibliothek-Stand: {B.BIBLIOTHEK_STAND}\n"          # aktueller Stand: nichts wird ergänzt
+alt = {"Synonyme_Deutsch.txt": _st + "waller = Wels\n",
+       "Unerwuenschte_Tags_Deutsch.txt": _st + "kescher\n",
+       "KI_Regeln_Deutsch.txt": _st + "Meine Regel.\n",
+       "Geschuetzte_Tags.txt": "Firmenfeier\n", "Eigene_Synonyme.txt": "rotauge = Rotauge\n",
+       "Unerwuenschte_Tags_Angeln.txt": "blinker\n"}
+for n, t in alt.items():
+    open(os.path.join(bib, n), "w", encoding="utf-8").write(t)
+gemeldet = []
+_alt_zeile = sys.modules["ft_ausgabe"].zeile
+sys.modules["ft_ausgabe"].zeile = lambda text, **k: gemeldet.append((text, k))
+try:
+    syn, unerw, info = ft.lade_bibliotheken(bib)
+finally:
+    sys.modules["ft_ausgabe"].zeile = _alt_zeile
+de = os.path.join(bib, "de")
+check("Alle Dateien liegen jetzt in „de“, „_Deutsch“ fällt weg, eigene Zusatzdatei wandert mit",
+      {"Synonyme.txt", "Unerwuenschte_Tags.txt", "KI_Regeln.txt", "Geschuetzte_Tags.txt", "Eigene_Synonyme.txt",
+       "Unerwuenschte_Tags_Angeln.txt"} <= set(os.listdir(de))
+      and not [n for n in os.listdir(bib) if n.endswith(".txt")], (os.listdir(bib), os.listdir(de)))
+sich = [n for n in os.listdir(bib) if n.startswith("Sicherung_vor_Sprachordnern_") and n.endswith(".zip")]
+with zipfile.ZipFile(os.path.join(bib, sich[0])) as z:
+    check("Vorher gesichert (Regel 7): ZIP mit allen alten Dateien, Inhalt gleich", len(sich) == 1
+          and all(z.read(n).decode("utf-8").replace("\r\n", "\n") == t for n, t in alt.items()), sich)
+check("Inhalte gelten weiter (Synonym, unerwünscht, Zusatzdatei, Regel, Schutzliste, eigene Synonyme)",
+      syn.get("waller") == "Wels" and {"kescher", "blinker"} <= unerw and info["regeln"] == ["Meine Regel."]
+      and ft.geschuetzte_tags() == {"firmenfeier"} and ft.eigene_synonyme().get("rotauge") == "Rotauge",
+      (info["regeln"], ft.geschuetzte_tags()))
+check("Hinweis im Protokoll (Anzahl, Ordner, Sicherung)", len(gemeldet) == 1 and de in gemeldet[0][0]
+      and sich[0] in gemeldet[0][0] and SP.zahl(6) in gemeldet[0][0], gemeldet)
+ft.lade_bibliotheken(bib)
+check("Zweites Laden: kein zweiter Umzug, keine zweite Sicherung",
+      len([n for n in os.listdir(bib) if n.endswith(".zip")]) == 1)
+# alte Export-Datei importiert, „de“ gibt es schon: die importierte Datei gilt, die alte steht in der Sicherung
+open(os.path.join(bib, "Eigene_Synonyme.txt"), "w", encoding="utf-8").write("barbe = Barbe\n")
+open(os.path.join(bib, "Synonyme.txt"), "w", encoding="utf-8").write("a = B\n")
+open(os.path.join(bib, "Synonyme_Deutsch.txt"), "w", encoding="utf-8").write("c = D\n")
+ft.lade_bibliotheken(bib)
+check("Nachzügler (Import einer alten Umzugs-ZIP): ersetzen die Datei in „de“",
+      "barbe = Barbe" in open(os.path.join(de, "Eigene_Synonyme.txt"), encoding="utf-8").read()
+      and ft.eigene_synonyme().get("barbe") == "Barbe")
+check("Gleicher Zielname zweimal („Synonyme.txt“ + „Synonyme_Deutsch.txt“): nichts wird überschrieben",
+      "a = B" in open(os.path.join(de, "Synonyme.txt"), encoding="utf-8").read()
+      and "c = D" in open(os.path.join(de, "Synonyme_Deutsch.txt"), encoding="utf-8").read()
+      and ft.synonyme().get("a") == "B" and ft.synonyme().get("c") == "D")
+with zipfile.ZipFile(os.path.join(bib, sorted(n for n in os.listdir(bib) if n.endswith(".zip"))[-1])) as z:
+    check("Die zweite Sicherung enthält auch den Ordner „de“ vorher", "de/Eigene_Synonyme.txt" in z.namelist()
+          and "rotauge" in z.read("de/Eigene_Synonyme.txt").decode("utf-8"), z.namelist())
+
+print("3) Deutsche Bibliotheken wie bisher (gleicher Inhalt und Kopf)")
+neu = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+syn, unerw, info = ft.lade_bibliotheken(neu)
+check("Neuer Nutzer: alles in „de“, eingebaute Listen und Regeln", sorted(info["dateien"]) == sorted(
+      B.bibliothek_dateiname(a, "de") for a in B.ARTEN + ("ki_regeln",))
+      and syn == {**ft.EINGEBAUTE_SYNONYME, **ft.EINGEBAUTE_MARKEN} and info["regeln"] == ft.EINGEBAUTE_KI_REGELN
+      and info["ordner"] == os.path.join(neu, "de") and os.listdir(neu) == ["de"], info["dateien"])
+kopf = open(os.path.join(neu, "de", "Synonyme.txt"), encoding="utf-8").read().splitlines()[:7]
+check("Kopf der Synonyme wortgleich wie bis V26.11.30", kopf == [
+    "# Fotiqueta Bibliothek: Synonyme (Deutsch): Mehrzahl, Englisch, gleiche Bedeutung -> ein Begriff",
+    f"# Bibliothek-Stand: {ft.BIBLIOTHEK_STAND}",
+    "# Eine Zeile pro Eintrag: alt = neu. Groß-/Kleinschreibung links ist egal.",
+    "# Abschalten: ein # davor setzen (nicht löschen) - dann wird der Eintrag bei Updates nicht wieder ergänzt.",
+    "# Neue Programmversionen ergänzen hier nur FEHLENDE Einträge; eigene Änderungen bleiben.",
+    "# Weitere Bibliotheken: einfach eine weitere .txt-Datei in diesen Ordner legen.", ""], kopf)
+kopf = open(os.path.join(neu, "de", "Geschuetzte_Tags.txt"), encoding="utf-8").read().splitlines()[2:4]
+check("Kopf der Schutzliste wie bisher", kopf == ["# Eine Zeile pro Eintrag (ein Tag). Groß-/Kleinschreibung links ist egal.",
+                                                 "# Ein # davor schaltet einen Eintrag ab, ohne ihn zu löschen."], kopf)
+
+print("4) Andere Tag-Sprache: eigener Ordner, eigene Namen, keine deutschen Listen")
+ft.TAG_SPRACHE = "es"
+syn, unerw, info = ft.lade_bibliotheken(neu)
+es = os.path.join(neu, "es")
+check("Ordner „es“ mit spanischen Dateinamen", sorted(os.listdir(es)) == sorted(
+      B.bibliothek_dateiname(a, "es") for a in B.ARTEN + ("ki_regeln",)) and info["ordner"] == es, os.listdir(es))
+check("Spanische Synonyme + Marken, spanische unerwünschte Wörter (240) und KI-Regeln (237)",
+      syn == {**IN.liste("synonyme", "es"), **IN.liste("marken", "es")} and unerw == IN.liste("unerwuenscht", "es")
+      and info["regeln"] == IN.eingebaute_regeln("es")
+      and info["regeln"][0].startswith("Etiqueta solo"), (len(syn), len(unerw), info["regeln"][:1]))
+check("Es gilt NUR der Ordner der Tag-Sprache (deutsche Bibliothek wirkt nicht)",
+      "welpe" not in ft.synonyme() and "draußen" not in B.BIBLIOTHEK_UNERWUENSCHT)
+txt = open(os.path.join(es, "Etiquetas_protegidas.txt"), encoding="utf-8").read()
+check("Kopf auf Spanisch, Stand-Kennung technisch", txt.startswith("# Biblioteca de Fotiqueta: Etiquetas protegidas")
+      and f"# Bibliothek-Stand: {ft.BIBLIOTHEK_STAND}" in txt and "Un # delante" in txt, txt[:200])
+check("Schutz setzen schreibt in „Etiquetas_protegidas.txt“", B.setze_schutz(neu, "Boda")
+      and "Boda" in open(os.path.join(es, "Etiquetas_protegidas.txt"), encoding="utf-8").read()
+      and ft.geschuetzte_tags() == {"boda"})
+check("Schutz aufheben: Vermerk auf Spanisch", B.setze_schutz(neu, "Boda", False)
+      and "(protección quitada el " in open(os.path.join(es, "Etiquetas_protegidas.txt"), encoding="utf-8").read())
+n, _ = B.uebernimm_eigene_synonyme(neu, {"perro": "Perro"})
+check("Eigene Synonyme gehen in „Sinonimos_propios.txt“ (Vermerk auf Spanisch)", n == 1
+      and "--- tomado de la ventana del programa el " in open(os.path.join(es, "Sinonimos_propios.txt"),
+                                                            encoding="utf-8").read())
+check("Programmtexte nennen den Dateinamen der Tag-Sprache ({bib_…})",
+      "Palabras_conocidas.txt" in SP.text("rechtschreibung", "unbekannt", anzahl=2, liste="a", weggelassen="")
+      and "{bib_" not in SP.text("einstellungen", "felder", "UNERWUENSCHTE_TAGS", "hinweis"))
+ft.TAG_SPRACHE = "en"
+check("… und in Englisch", "Known_Words.txt" in SP.text("rechtschreibung", "unbekannt", anzahl=1, liste="a",
+                                                         weggelassen=""))
+ft.TAG_SPRACHE = "de"
+check("Zurück auf Deutsch: deutsche Bibliotheken wieder wirksam, „es“ bleibt liegen",
+      ft.lade_bibliotheken(neu)[0].get("welpe") == "Hund" and os.path.isdir(es)
+      and "Bekannte_Woerter.txt" in SP.text("rechtschreibung", "unbekannt", anzahl=1, liste="a", weggelassen=""))
+ft.lade_bibliotheken("")
+
+print("5) Einstellung TAG_SPRACHE")
+ft.TAG_SPRACHE = "de"
+pf = os.path.join(tempfile.mkdtemp(), "gui_einstellungen.json")
+json.dump({"TAG_SPRACHE": "es"}, open(pf, "w", encoding="utf-8"))
+check("Beim Laden des Kerns aus den Einstellungen gelesen", IN.waehle_aus_einstellungen(pf) == "es" and ft.TAG_SPRACHE == "es")
+json.dump({"TAG_SPRACHE": "xx"}, open(pf, "w", encoding="utf-8"))
+check("Unbekannte Sprache: bisherige bleibt", IN.waehle_aus_einstellungen(pf) == "es")
+ft.TAG_SPRACHE = "de"
+src = open(SKRIPT, encoding="utf-8").read()
+check("Kern liest sie gleich nach den Einstellungen (vor den übrigen Modulen)",
+      src.index("ft_inhalt.waehle_aus_einstellungen()") < src.index("import ft_bibliotheken")
+      and "'ft_inhalt'" in src)
+bat = open(os.path.join(paket, "EXE_erstellen.bat"), encoding="utf-8").read()
+check("EXE-Bau nimmt den Ordner „inhalt“ mit und prüft ft_inhalt.py",
+      '--add-data "%CD%\\inhalt;inhalt"' in bat and " inhalt) do " in bat and "inhalt\\de\\bibliotheken.json" in bat)
+
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0)
+except Exception as e:
+    print(f"ÜBERSPRUNGEN (Fenster): kein Fenster möglich ({e})")
+    print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+    sys.exit(1 if fail else 0)
+
+print("6) Oberfläche: Auswahl „Sprache der Tags“ (seit Schritt 250 in der Reiterzeile)")
+gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+GE = gui.gui_einstellungen
+check("Feld TAG_SPRACHE mit Beschriftung und Hinweis", "TAG_SPRACHE" in GE.BESCHRIFTUNG
+      and GE.BESCHRIFTUNG["TAG_SPRACHE"] == SP.text("einstellungen", "felder", "TAG_SPRACHE", "text"))
+check("Eigene Wahl - nie durch eine neue Programm-Vorgabe ersetzt", "TAG_SPRACHE" in GE.VORGABEN_PERSOENLICH)
+w = dict(GE.STANDARD, BILD_ORDNER=tempfile.mkdtemp(), TAG_SPRACHE="xx")
+check("Ungültige Tag-Sprache wird Deutsch", GE.uebernehme_einstellungen(w) == [] and ft.TAG_SPRACHE == "de")
+w["TAG_SPRACHE"] = "en"
+check("Gültige wird übernommen", GE.uebernehme_einstellungen(w) == [] and ft.TAG_SPRACHE == "en")
+ft.TAG_SPRACHE = "de"
+meldungen = []
+gui.messagebox.showinfo = lambda *a, **k: meldungen.append(a[1] if len(a) > 1 else "")
+alt_bib = ft.BIBLIOTHEK_ORDNER
+ft.BIBLIOTHEK_ORDNER = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+try:
+    pfw = os.path.join(tempfile.mkdtemp(), "gui.json")
+    fenster = tk.Toplevel(root); fenster.withdraw()
+    app = gui.App(fenster, pfw)
+    check("Auswahl zeigt die Sprachen in ihrer eigenen Schreibweise, gewählt: Deutsch",
+          tuple(app.tag_sprache_box.cget("values")) == ("Deutsch", "English", "Español")
+          and app.tag_sprache_box.get() == "Deutsch" and app.vars["TAG_SPRACHE"].get() == "de")
+    # Schritt 250: steht jetzt rechts in der Reiterzeile von „Fotos taggen“ (vorher im Unterreiter „KI & Kontext“)
+    check("Steht in der Reiterzeile von „Fotos taggen“", app.tag_sprache_box.master.master is app.unter_tabs["ki"].master)
+    app.tag_sprache_box.set("Español"); app.tag_sprache_gewaehlt()
+    gespeichert = json.load(open(pfw, encoding="utf-8"))
+    check("Wahl wirkt sofort und wird gespeichert (Kürzel)", ft.TAG_SPRACHE == "es" and gespeichert.get("TAG_SPRACHE") == "es",
+          gespeichert.get("TAG_SPRACHE"))
+    check("Hinweis nennt Sprache und ihren Bibliotheksordner",
+          meldungen and "Español" in meldungen[-1] and os.path.join(ft.BIBLIOTHEK_ORDNER, "es") in meldungen[-1], meldungen)
+    check("Bibliotheken der neuen Sprache angelegt", os.path.isfile(os.path.join(ft.BIBLIOTHEK_ORDNER, "es", "Reglas_IA.txt")))
+    check("Programmsprache bleibt unverändert", SP.SPRACHE == "de" and app.vars["SPRACHE"].get() == "de")
+    fenster.destroy()
+finally:
+    ft.BIBLIOTHEK_ORDNER = alt_bib
+    ft.TAG_SPRACHE = "de"
+    ft.lade_bibliotheken("")
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v47_ki_anfrage.py
+# ====================================================================================================
+DATEIEN['test_v47_ki_anfrage.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 237 (Mehrsprachigkeit Phase 4): Anfrage an die KI und eingebaute KI-Regeln in der Sprache der Tags
+# (inhalt\<kürzel>\anfrage.json). Deutsch bleibt Wort für Wort wie bisher.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+IN = sys.modules["ft_inhalt"]
+OA = sys.modules["ft_ordnerangaben"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+ft.TAG_SPRACHE = "de"
+ft.lade_bibliotheken("")
+ft.PROMPT_REGELN = []
+ft.TAG_ANZAHL = "4-6"
+
+print("1) Deutsch: Anfrage wortgleich wie bis Schritt 236")
+ALT_GRUND = (
+    "Analysiere dieses Bild für die Verschlagwortung einer Fotosammlung. "
+    "Antworte ausschließlich als gültiges JSON ohne Markdown. "
+    "'beschreibung': ein kurzer, sachlicher deutscher Satz zum sichtbaren Bildinhalt - nur, was zu sehen ist; "
+    "keine Bemerkungen darüber, was im Bild fehlt oder nicht zu sehen ist, und keine Angaben zum Foto selbst "
+    "(Format, Aufnahme). "
+    "'tags': 4-6 deutsche Stichwörter (Hauptmotiv, Objekte, Tiere, Umgebung), das Wichtigste zuerst, "
+    "je 1-2 Wörter, Substantive und Eigennamen großgeschrieben, keine Verben. "
+    "Keine allgemeinen Tags wie 'Bild' oder 'Foto'.")
+ALT_KAT = ["Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag", "Natur", "Landschaft", "Tiere", "Pflanzen",
+           "Essen", "Trinken", "Architektur", "Technik", "Fahrzeug", "Sport", "Dokument", "Alltag"]
+check("Hauptkategorien unverändert (jetzt aus inhalt\\de\\anfrage.json)", ft.HAUPTKATEGORIEN == ALT_KAT, ft.HAUPTKATEGORIEN)
+check("8 eingebaute Regeln, erste und Tierarten-Regel wie bisher", len(ft.EINGEBAUTE_KI_REGELN) == 8
+      and ft.EINGEBAUTE_KI_REGELN[0] == "Tagge nur, was im Bild eindeutig zu sehen ist. Im Zweifel weglassen."
+      and any(r.startswith("Tierarten nur nennen") for r in ft.EINGEBAUTE_KI_REGELN))
+erwartet = (ALT_GRUND + " Regeln: " + " ".join(f"({i}) {r}" for i, r in enumerate(ft.EINGEBAUTE_KI_REGELN, 1))
+            + f" Falls eindeutig passend, nimm 1-2 Oberbegriffe aus dieser Liste: {', '.join(ALT_KAT)}."
+            + " Diese Schlagwörter gibt es schon in der Sammlung. Passt einer davon zum Bild, verwende genau diese "
+              "Schreibweise - übernimm aber keinen Begriff, nur weil er in der Liste steht: Wels, Boot.")
+check("Ganze Anfrage zeichengleich", ft.baue_prompt(["Wels", "Boot"]) == erwartet, ft.baue_prompt(["Wels", "Boot"])[:200])
+meta = {"DateTimeOriginal": "2020:02:16 17:57:34"}
+check("Uhrzeit wie bisher („16.02.2020, 17:57 Uhr“), Stunde 17",
+      ft.aufnahmezeit_text(meta) == "16.02.2020, 17:57 Uhr" and ft.aufnahmezeit_stunde(meta) == 17)
+check("Nachfrage wie bisher", ft.nachfrage_prompt(ft.baue_prompt([])).endswith(
+    " Wichtig: Nenne als Tags nur konkrete, im Bild sichtbare Dinge, Personengruppen, Tätigkeiten und den Ort - "
+    "keine allgemeinen Oberbegriffe wie Familie, Freunde, Feier oder Ausflug.")
+      and "Falls eindeutig passend" not in ft.nachfrage_prompt(ft.baue_prompt([])))
+check("Ordner-Angaben wie bisher", OA.ordner_angaben_hinweis({"tags": ["Waller"], "ort": "Musterdorf"}).startswith(
+    "\nLaut Fotograf ist auf diesen Fotos zu sehen bzw. gehört dazu: Waller. Verwende diese Begriffe, wo sie zum Bild "
+    "passen, auch in der Beschreibung."), OA.ordner_angaben_hinweis({"tags": ["Waller"], "ort": "Musterdorf"}))
+
+print("2) Alle Sprachen gleich aufgebaut")
+for k in ("de", "en", "es"):
+    grund = IN.anfrage("grund", tag_anzahl="4-6") if k == ft.TAG_SPRACHE else IN.text("anfrage", "grund", sprache=k,
+                                                                                          tag_anzahl="4-6")
+    check(f"{k}: Feldnamen der JSON-Antwort bleiben 'beschreibung' und 'tags'",
+          "'beschreibung':" in grund and "'tags': 4-6 " in grund, grund[:160])
+    # Schritt 244: en/es eine Regel mehr („mehrteilige Begriffe mit Leerzeichen“)
+    check(f"{k}: 8 (de) bzw. 9 Regeln, 18 Hauptkategorien", len(IN.eingebaute_regeln(k)) == (8 if k == "de" else 9)
+          and len(IN.eintrag("anfrage", "hauptkategorien", sprache=k)) == 18)
+
+print("3) Spanisch: ganze Anfrage auf Spanisch")
+ft.TAG_SPRACHE = "es"
+bib = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+_, _, info = ft.lade_bibliotheken(bib)
+p = ft.baue_prompt(["Barco"])
+check("Grundtext, Regeln aus „Reglas_IA.txt“, spanische Hauptkategorien, Vokabular",
+      p.startswith("Analiza esta imagen") and " Reglas: (1) Etiqueta solo lo que se ve" in p
+      and "Familia, Amigos, Vacaciones" in p and p.endswith(": Barco.") and info["regel_dateien"] == ["Reglas_IA.txt"], p[:300])
+check("Kein deutscher Satz mehr in der Anfrage", not any(w in p for w in ("Analysiere", "Regeln:", "Tagge", "Familie",
+                                                                          "Schlagwörter", "deutsch")), p)
+check("Uhrzeit spanisch, Stunde trotzdem erkannt", ft.aufnahmezeit_text(meta) == "16/02/2020, 17:57"
+      and ft.aufnahmezeit_stunde(meta) == 17 and "Momento de la toma según la cámara: 16/02/2020, 17:57 (hora local)"
+      in ft.aufnahmezeit_hinweis(meta))
+ft.BILD_ORDNER = os.path.join(tempfile.mkdtemp(), "Fotos"); ft.ORDNERNAME_AN_KI = True
+_h = ft.ordner_hinweis(os.path.join(ft.BILD_ORDNER, "Boda_Ana", "x.jpg"))
+check("Ordnername-Hinweis spanisch", _h.startswith(" La foto está en la carpeta \"Boda Ana\""), _h)
+check("Nachfrage spanisch, ohne Kategorien-Satz", ft.nachfrage_prompt(p).endswith(
+    "ningún término general como familia, amigos, fiesta o excursión.") and "Familia, Amigos" not in ft.nachfrage_prompt(p))
+check("Ordner-Angaben spanisch", "Según el fotógrafo" in OA.ordner_angaben_hinweis({"tags": ["Siluro"]})
+      and "Lugar de la toma según el fotógrafo" in OA.ordner_angaben_hinweis({"tags": [], "ort": "Musterdorf"}))
+ft.VORHANDENE_TAGS_ALS_KONTEXT = True; ft.ALLE_TAGS_ERSETZEN = False
+check("Kontext-Hinweis spanisch", ft.kontext_hinweis({"Subject": ["Pesca"]}, []).startswith(
+    " Palabras clave existentes de esta imagen"), ft.kontext_hinweis({"Subject": ["Pesca"]}, []))
+check("Hauptkategorien auch beim Auszählen/Bereinigen spanisch", ft.ft_inhalt.hauptkategorien()[:2] == ["Familia", "Amigos"]
+      if hasattr(ft, "ft_inhalt") else IN.hauptkategorien()[:2] == ["Familia", "Amigos"])
+alt = list(ft.HAUPTKATEGORIEN)
+ft.HAUPTKATEGORIEN = ["Pesca", "Barcos"]
+check("Selbst geänderte Hauptkategorien gelten in jeder Sprache", IN.hauptkategorien() == ["Pesca", "Barcos"]
+      and "lista: Pesca, Barcos." in ft.baue_prompt([]))
+ft.HAUPTKATEGORIEN = []
+check("Leere Liste: kein Kategorien-Satz", IN.hauptkategorien() == [] and "lista:" not in ft.baue_prompt([]))
+ft.HAUPTKATEGORIEN = alt
+
+print("4) Englisch")
+ft.TAG_SPRACHE = "en"
+_, _, info = ft.lade_bibliotheken(bib)
+p = ft.baue_prompt([])
+check("Englische Anfrage mit „AI_Rules.txt“ und englischen Kategorien", p.startswith("Analyse this picture")
+      and " Rules: (1) Tag only what is clearly visible" in p and "Family, Friends, Holiday" in p
+      and info["regel_dateien"] == ["AI_Rules.txt"], p[:200])
+check("Uhrzeit englisch", ft.aufnahmezeit_text(meta) == "2020-02-16, 17:57" and ft.aufnahmezeit_stunde(meta) == 17)
+
+print("5) Bestehende Regel-Datei einer Sprache bekommt die eingebauten Regeln (Stand)")
+es = os.path.join(bib, "es", "Reglas_IA.txt")
+open(es, "w", encoding="utf-8").write("# Bibliothek-Stand: 0\nMi regla.\n")
+ft.TAG_SPRACHE = "es"
+_, _, info = ft.lade_bibliotheken(bib)
+check("Eigene Regel bleibt, eingebaute kommen dazu", info["regeln"][0] == "Mi regla." and len(info["regeln"]) == 10
+      and "añadido con la versión" in open(es, encoding="utf-8").read(), info["regeln"][:2])
+
+ft.TAG_SPRACHE = "de"
+ft.lade_bibliotheken("")
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v48_ort_rechtschreibung.py
+# ====================================================================================================
+DATEIEN['test_v48_ort_rechtschreibung.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 238 (Mehrsprachigkeit Phase 4): Ortsnamen von OpenStreetMap und Rechtschreibprüfung in der Sprache der Tags.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, importlib.util
+from types import SimpleNamespace
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+ORT = sys.modules["ft_ort"]
+RS = sys.modules["ft_rechtschreibung"]
+SP = sys.modules["ft_sprache"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+print("1) OpenStreetMap: Ortsnamen in der Sprache der Tags")
+NAMEN = {"de": ("Wien", "Österreich"), "en": ("Vienna", "Austria"), "es": ("Viena", "Austria")}
+anfragen = []
+
+
+def reverse(koord, language=None, exactly_one=True):
+    anfragen.append(language)
+    ort, land = NAMEN[language]
+    return SimpleNamespace(raw={"address": {"city": ort, "state": ort, "country": land}})
+
+
+alt_geo, alt_sleep = ORT.geolocator, ORT.time.sleep
+ORT.geolocator = SimpleNamespace(reverse=reverse)
+ORT.time.sleep = lambda s: None
+try:
+    ORT.geo_cache.clear(); ORT.geo_abgeschaltet = False; ORT.geo_fehler_folge = 0
+    erg = {}
+    for k in ("de", "en", "es"):
+        ft.TAG_SPRACHE = k
+        erg[k] = ORT.ermittle_ortsdaten(48.2082, 16.3738)
+    check("Anfrage je Tag-Sprache (de, en, es)", anfragen == ["de", "en", "es"], anfragen)
+    check("Ortsnamen in der Sprache: Wien / Vienna / Viena", [erg[k]["ort"] for k in ("de", "en", "es")]
+          == ["Wien", "Vienna", "Viena"] and erg["es"]["land"] == "Austria", erg)
+    ft.TAG_SPRACHE = "en"
+    check("Zwischenspeicher je Sprache (gleicher Ort, gleiche Sprache: keine neue Anfrage)",
+          ORT.ermittle_ortsdaten(48.2082, 16.3738)["ort"] == "Vienna" and len(anfragen) == 3, anfragen)
+    ft.TAG_SPRACHE = "xx"
+    check("Unbekannte Tag-Sprache: Deutsch", ORT.osm_sprache() == "de")
+finally:
+    ORT.geolocator, ORT.time.sleep = alt_geo, alt_sleep
+    ORT.geo_cache.clear()
+    ft.TAG_SPRACHE = "de"
+
+print("2) Rechtschreibung: Wörterbuch der Tag-Sprache")
+check("Wörterbücher je Sprache (erstes installiertes gilt)", RS.woerterbuecher("de")[0] == "de-DE"
+      and RS.woerterbuecher("en")[0] == "en-US" and RS.woerterbuecher("es")[0] == "es-ES"
+      and "es-MX" in RS.woerterbuecher("es"))
+check("Kein festes „de-DE“ mehr in den Einstellungen", not hasattr(sys.modules["ft_einstellungen"], "RECHTSCHREIBUNG_SPRACHE"))
+for k in ("de", "en", "es"):
+    t = SP.eintrag("rechtschreibung", "nicht_installiert", sprache=k)
+    check(f"{k}: Hinweis „nicht installiert“ nennt den Weg in Windows", "{sprache}" in t and "›" in t, t)
+
+meldungen = []
+alt_zeile = sys.modules["ft_ausgabe"].zeile
+sys.modules["ft_ausgabe"].zeile = lambda text, **k: meldungen.append(text)
+try:
+    RS.VERFUEGBAR.clear(); RS._cache.clear()
+    ft.RECHTSCHREIBPRUEFUNG = True; ft.UNBEKANNTE_TAGS_WEGLASSEN = False
+    ergebnis = {}
+    for k in ("de", "en", "es"):
+        ft.TAG_SPRACHE = k
+        ergebnis[k] = (RS.woerterbuch(), RS.ist_richtig({"de": "Hund", "en": "dog", "es": "perro"}[k]))
+        RS.ist_richtig("zzzqqq")                                         # zweiter Aufruf: kein zweiter Hinweis
+    for k in ("de", "en", "es"):
+        code, richtig = ergebnis[k]
+        if code:
+            check(f"{k}: Wörterbuch {code} installiert - prüft in der Sprache", code in RS.woerterbuecher(k)
+                  and richtig is True, ergebnis[k])
+        else:
+            check(f"{k}: Wörterbuch nicht installiert - keine Prüfung, kein Absturz",
+                  richtig is None and RS.VERFUEGBAR[k] is False, ergebnis[k])
+    fehlend = [k for k in ("de", "en", "es") if not ergebnis[k][0]]
+    check("Hinweis genau einmal je fehlender Sprache", len(meldungen) == len(fehlend)
+          and all(any(RS.woerterbuecher(k)[0] in m for m in meldungen) for k in fehlend), meldungen)
+    check("Zwischenspeicher getrennt je Sprache", all(isinstance(s, tuple) and len(s) == 2 for s in RS._cache))
+    # fehlendes Wörterbuch: Tags bleiben, wie sie sind
+    ft.TAG_SPRACHE = "es"
+    RS.VERFUEGBAR["es"] = False
+    check("Ohne Wörterbuch bleiben die Tags unverändert, kein Hinweis in der CSV",
+          RS.pruefe_tags(["Perro", "Pescdo"], "Un perro pescado") == (["Perro", "Pescdo"], ""))
+    # mit (nachgestelltem) Wörterbuch: Korrektur über die Beschreibung wie im Deutschen
+    alt_ir, alt_vs = RS.ist_richtig, RS.vorschlaege
+    RS.ist_richtig = lambda w: w.lower() in {"perro", "pescado"}
+    RS.vorschlaege = lambda w, anzahl=5: ["Pescado"] if w.lower() == "pescdo" else []
+    try:
+        tags, hinweis = RS.pruefe_tags(["Perro", "Pescdo"], "Un perro y un pescado grande")
+        check("Spanisch: eindeutiger Tippfehler korrigiert (Pescdo -> Pescado)", tags == ["Perro", "Pescado"]
+              and hinweis == "Rechtschreibung: Pescdo -> Pescado", (tags, hinweis))
+    finally:
+        RS.ist_richtig, RS.vorschlaege = alt_ir, alt_vs
+finally:
+    sys.modules["ft_ausgabe"].zeile = alt_zeile
+    ft.TAG_SPRACHE = "de"
+    RS.VERFUEGBAR.clear(); RS._cache.clear()
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v49_felder_je_sprache.py
+# ====================================================================================================
+DATEIEN['test_v49_felder_je_sprache.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 239 (Mehrsprachigkeit Phase 4, Nutzer 30.11.2026: „Ja, getrennt“): Hauptkategorien, eigene Synonyme,
+# unerwünschte und geschützte Tags und eigene Regeln haben je Sprache der Tags einen eigenen Inhalt.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0)
+except Exception as e:
+    print(f"ÜBERSPRUNGEN (Fenster): kein Fenster möglich ({e})")
+    print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+    sys.exit(1 if fail else 0)
+
+gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+GE = gui.gui_einstellungen
+gui.messagebox.showinfo = lambda *a, **k: None
+gui.messagebox.askyesno = lambda *a, **k: True
+ft.TAG_SPRACHE = "de"
+
+print("1) Schlüssel und Vorgaben")
+check("Fünf Felder je Tag-Sprache (inkl. eigener Regeln)", set(GE.JE_TAG_SPRACHE) == {
+    "HAUPTKATEGORIEN", "TAG_SYNONYME", "UNERWUENSCHTE_TAGS", "GESCHUETZTE_TAGS", "PROMPT_REGELN"})
+check("Deutsch unter dem bisherigen Schlüssel, sonst „@en“/„@es“", GE.sprach_schluessel("TAG_SYNONYME", "de") == "TAG_SYNONYME"
+      and GE.sprach_schluessel("TAG_SYNONYME", "es") == "TAG_SYNONYME@es")
+check("Vorgaben: Hauptkategorien in der Sprache, eigene Listen leer",
+      GE.STANDARD["HAUPTKATEGORIEN@es"].startswith("Familia, Amigos") and GE.STANDARD["HAUPTKATEGORIEN@en"].startswith(
+          "Family, Friends") and GE.STANDARD["HAUPTKATEGORIEN"].startswith("Familie, Freunde")
+      and GE.STANDARD["TAG_SYNONYME@es"] == "" and GE.STANDARD["PROMPT_REGELN@en"] == "")
+
+print("2) Speichern, Laden, Übernehmen")
+tmp = tempfile.mkdtemp()
+pf = os.path.join(tmp, "gui_einstellungen.json")
+w = dict(GE.STANDARD, BILD_ORDNER=tmp, TAG_SPRACHE="de", TAG_SYNONYME="waller = Wels",
+         **{"TAG_SYNONYME@es": "siluro = Siluro", "UNERWUENSCHTE_TAGS@es": "cosa", "HAUPTKATEGORIEN@es": "Pesca, Barcos",
+            "PROMPT_REGELN@es": "Mi regla."})
+GE.speichere_einstellungen(w, pf)
+datei = json.load(open(pf, encoding="utf-8"))
+check("Datei: Deutsch unter dem alten Schlüssel, Spanisch mit „@es“", datei["TAG_SYNONYME"] == "waller = Wels"
+      and datei["TAG_SYNONYME@es"] == "siluro = Siluro")
+geladen = GE.lade_einstellungen(pf)
+check("Laden liest alle Sprachen", geladen["TAG_SYNONYME@es"] == "siluro = Siluro"
+      and geladen["HAUPTKATEGORIEN@es"] == "Pesca, Barcos" and geladen["TAG_SYNONYME"] == "waller = Wels")
+alt = os.path.join(tmp, "alt.json")
+json.dump({"TAG_SYNONYME": "a = B", "HAUPTKATEGORIEN": "Fische"}, open(alt, "w", encoding="utf-8"))
+g2 = GE.lade_einstellungen(alt)
+check("Alte Datei (ohne „@“): Deutsch bleibt, andere Sprachen mit Vorgabe", g2["TAG_SYNONYME"] == "a = B"
+      and g2["HAUPTKATEGORIEN"] == "Fische" and g2["HAUPTKATEGORIEN@es"].startswith("Familia") and g2["TAG_SYNONYME@es"] == "")
+check("Übernehmen mit Deutsch: deutsche Felder", GE.uebernehme_einstellungen(geladen) == []
+      and ft.TAG_SYNONYME == {"waller": "Wels"} and ft.HAUPTKATEGORIEN[0] == "Familie" and ft.PROMPT_REGELN == [])
+geladen["TAG_SPRACHE"] = "es"
+check("Übernehmen mit Spanisch: spanische Felder", GE.uebernehme_einstellungen(geladen) == []
+      and ft.TAG_SYNONYME == {"siluro": "Siluro"} and ft.HAUPTKATEGORIEN == ["Pesca", "Barcos"]
+      and ft.UNERWUENSCHTE_TAGS == {"cosa"} and ft.PROMPT_REGELN == ["Mi regla."], (ft.TAG_SYNONYME, ft.HAUPTKATEGORIEN))
+check("Wirksame Hauptkategorien = eigene spanische Liste", sys.modules["ft_inhalt"].hauptkategorien() == ["Pesca", "Barcos"])
+ft.TAG_SPRACHE = "de"
+
+print("3) Oberfläche: Felder wechseln mit der Sprache der Tags")
+fenster = tk.Toplevel(root); fenster.withdraw()
+app = gui.App(fenster, pf)
+
+
+def feld(k):
+    v = app.vars[k]
+    return v.get("1.0", "end").strip() if isinstance(v, tk.Text) else v.get()
+
+
+check("Start mit Deutsch: deutsche Inhalte im Feld", feld("TAG_SYNONYME") == "waller = Wels"
+      and feld("HAUPTKATEGORIEN").startswith("Familie"))
+app.tag_sprache_box.set("Español"); app.tag_sprache_gewaehlt()
+check("Auf Spanisch umgeschaltet: spanische Inhalte", feld("TAG_SYNONYME") == "siluro = Siluro"
+      and feld("HAUPTKATEGORIEN") == "Pesca, Barcos" and feld("PROMPT_REGELN") == "Mi regla."
+      and feld("UNERWUENSCHTE_TAGS") == "cosa", (feld("TAG_SYNONYME"), feld("HAUPTKATEGORIEN")))
+app.vars["GESCHUETZTE_TAGS"].delete("1.0", "end"); app.vars["GESCHUETZTE_TAGS"].insert("1.0", "Boda")
+app.tag_sprache_box.set("English"); app.tag_sprache_gewaehlt()
+check("Englisch: Vorgaben (englische Kategorien, leere eigene Listen)", feld("HAUPTKATEGORIEN").startswith("Family")
+      and feld("TAG_SYNONYME") == "" and feld("GESCHUETZTE_TAGS") == "")
+app.tag_sprache_box.set("Español"); app.tag_sprache_gewaehlt()
+check("Zurück auf Spanisch: eben Eingetipptes ist noch da", feld("GESCHUETZTE_TAGS") == "Boda")
+app.tag_sprache_box.set("Deutsch"); app.tag_sprache_gewaehlt()
+check("Zurück auf Deutsch: deutsche Inhalte unverändert", feld("TAG_SYNONYME") == "waller = Wels"
+      and feld("GESCHUETZTE_TAGS") == "")
+datei = json.load(open(pf, encoding="utf-8"))
+check("Gespeichert: alle Sprachen in der Datei", datei["TAG_SPRACHE"] == "de" and datei["GESCHUETZTE_TAGS@es"] == "Boda"
+      and datei["TAG_SYNONYME"] == "waller = Wels" and datei["HAUPTKATEGORIEN@en"].startswith("Family"), datei.get("GESCHUETZTE_TAGS@es"))
+app.tag_sprache_box.set("Español"); app.tag_sprache_gewaehlt()
+check("Lauf übernimmt die Felder der gewählten Sprache", GE.uebernehme_einstellungen(app.werte()) == []
+      and ft.GESCHUETZTE_TAGS == {"boda"} and ft.TAG_SYNONYME == {"siluro": "Siluro"})
+app.standardwerte()
+check("„Alle Einstellungen zurücksetzen“: Tag-Sprache bleibt, Felder mit Vorgabe der Sprache",
+      app.vars["TAG_SPRACHE"].get() == "es" and feld("HAUPTKATEGORIEN").startswith("Familia")
+      and feld("TAG_SYNONYME") == "" and ft.TAG_SPRACHE == "es")
+fenster.destroy()
+
+print("4) Neustart mit gespeicherter Tag-Sprache")
+w2 = dict(GE.STANDARD, BILD_ORDNER=tmp, TAG_SPRACHE="es", TAG_SYNONYME="waller = Wels",
+          **{"TAG_SYNONYME@es": "siluro = Siluro"})
+pf2 = os.path.join(tmp, "g2.json")
+GE.speichere_einstellungen(w2, pf2)
+fenster = tk.Toplevel(root); fenster.withdraw()
+app = gui.App(fenster, pf2)
+check("Felder zeigen gleich die gespeicherte Tag-Sprache", feld("TAG_SYNONYME") == "siluro = Siluro"
+      and app.werte()["TAG_SYNONYME"] == "waller = Wels" and app.werte()["TAG_SYNONYME@es"] == "siluro = Siluro")
+fenster.destroy()
+ft.TAG_SPRACHE = "de"
+ft.TAG_SYNONYME = {}; ft.UNERWUENSCHTE_TAGS = set(); ft.GESCHUETZTE_TAGS = set(); ft.PROMPT_REGELN = []
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v50_listen.py
+# ====================================================================================================
+DATEIEN['test_v50_listen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 240 (Mehrsprachigkeit Phase 4): eingebaute Listen in der Sprache der Tags (inhalt\<kürzel>\listen.json) -
+# Synonyme, unerwünschte Tags, Oberbegriffe, Anlässe, Verwandtschaft, Tageszeit-Wörter. Deutsch unverändert.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+IN = sys.modules["ft_inhalt"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+ft.TAG_SPRACHE = "de"
+ft.lade_bibliotheken("")
+ft.TAG_SYNONYME = {}; ft.UNERWUENSCHTE_TAGS = set(); ft.BESTAND = {}
+
+print("1) Deutsch unverändert (jetzt aus inhalt\\de\\listen.json)")
+check("Umfang wie bis Schritt 239", (len(ft.EINGEBAUTE_SYNONYME), len(ft.EINGEBAUTE_UNERWUENSCHTE), len(ft.OBERBEGRIFFE),
+                                    len(ft.ANLAESSE), len(ft.ANLASS_ERSATZ), len(ft.IMMER_UNERWUENSCHT),
+                                    len(ft.VERWANDTSCHAFT)) == (419, 51, 6, 40, 7, 8, 42))
+check("Stichproben", ft.EINGEBAUTE_SYNONYME["welpe"] == "Hund" and ft.EINGEBAUTE_SYNONYME["dog"] == "Hund"
+      and "outdoor" in ft.EINGEBAUTE_UNERWUENSCHTE and ft.ANLAESSE["firmung"] == "Firmung" and "Lkw" in ft.OBERBEGRIFFE["Fahrzeug"]
+      and "mutter" in ft.VERWANDTSCHAFT and "berger" in ft.IMMER_UNERWUENSCHT)
+src = open(os.path.join(os.path.dirname(SKRIPT), "ft_einstellungen.py"), encoding="utf-8").read()
+check("Kein deutscher Listentext mehr im Code", '"haushund"' not in src and '"schwiegermutter"' not in src
+      and '"Erstkommunion"' not in src)
+check("Deutsch: Liste = Einstellung (Tests ändern sie dort)", IN.liste("synonyme") is ft.EINGEBAUTE_SYNONYME)
+check("Tageszeit-Wörter Deutsch", IN.tageszeit() == ("Sonnenaufgang", "Sonnenuntergang"))
+
+print("2) Englisch und Spanisch: eigene Listen, gleich aufgebaut")
+hk = {"en": {k.lower() for k in IN.eintrag("anfrage", "hauptkategorien", sprache="en")} | {"pipeline"},
+      "es": {k.lower() for k in IN.eintrag("anfrage", "hauptkategorien", sprache="es")} | {"tubería"}}
+deutsche_ziele = set(ft.EINGEBAUTE_SYNONYME.values()) - set(ft.EINGEBAUTE_MARKEN.values())
+for k in ("en", "es"):
+    syn = IN.liste("synonyme", k)
+    check(f"{k}: über 100 Synonyme, Schlüssel klein, kein Eintrag zeigt auf sich selbst", len(syn) > 100
+          and all(s == s.lower() and s != v.lower() for s, v in syn.items()), len(syn))
+    check(f"{k}: keine deutschen Zielwörter (Hund, Baum, Auto …)", not ({"Hund", "Baum", "Kirche", "Wald"} & set(syn.values())))
+    check(f"{k}: unerwünschte Wörter, Verwandtschaft, Anlässe vorhanden", len(IN.liste("unerwuenscht", k)) > 30
+          and len(IN.liste("verwandtschaft", k)) > 30 and len(IN.liste("anlaesse", k)) >= 15)
+    check(f"{k}: Anlässe sind einzelne Wörter (der Ordnername wird wortweise verglichen)",
+          all(" " not in a for a in IN.liste("anlaesse", k).values()))
+    check(f"{k}: Oberbegriffe passen zu den Hauptkategorien der Sprache",
+          {o.lower() for o in IN.liste("oberbegriffe", k)} <= hk[k], set(IN.liste("oberbegriffe", k)))
+    check(f"{k}: Synonyme zeigen nie auf ein unerwünschtes Wort, außer auf „Personen/People“",
+          not [v for v in syn.values() if v.lower() in IN.liste("unerwuenscht", k)], k)
+check("Spanisch: Wörter verschiedener Länder werden nicht angeglichen (coche/carro/auto, móvil/celular)",
+      IN.liste("synonyme", "es").get("carros") == "Carro" and IN.liste("synonyme", "es").get("autos") == "Auto"
+      and "celular" not in IN.liste("synonyme", "es") and "móvil" not in IN.liste("synonyme", "es"))
+
+print("3) Spanisch im Ablauf")
+ft.TAG_SPRACHE = "es"
+ft.lade_bibliotheken("")
+r = ft.bereinige_ki_tags(["Perros", "Imagen", "Madre", "Playas", "Coches"], {})
+check("Synonyme, unerwünschte Wörter und Verwandtschaft greifen", r == ["Perro", "Playa", "Coche"], r)
+check("Oberbegriff fällt neben genauerem Tag weg (Vehículo neben Camión)",
+      ft.entferne_oberbegriffe(["Vehículo", "Camión"], []) == (["Camión"], ["Vehículo"]))
+check("Keine Regel für zusammengesetzte Wörter im Spanischen (Vela neben Novela bleibt)",
+      ft.entferne_oberbegriffe(["Vela", "Novela"], [])[0] == ["Vela", "Novela"])
+ft.BILD_ORDNER = os.path.join(tempfile.mkdtemp(), "Fotos"); ft.ORDNERNAME_AN_KI = True; ft.ANLASS_AUS_ORDNER = True
+tags, neu = ft.anlass_aus_ordner(["Fiesta", "Pastel"], os.path.join(ft.BILD_ORDNER, "Boda_Ana", "x.jpg"))
+check("Anlass aus dem Ordnernamen („Boda“), allgemeines „Fiesta“ fällt weg", tags == ["Boda", "Pastel"] and neu == "Boda",
+      (tags, neu))
+ft.TAGESZEIT_PRUEFEN = True
+t, h = ft.pruefe_tageszeit(["Atardecer", "Mar"], {"DateTimeOriginal": "2024:05:01 08:30:00"})
+check("Tageszeit-Prüfung mit spanischen Tags (8:30 Uhr: Atardecer -> Amanecer)", t == ["Amanecer", "Mar"]
+      and "Atardecer -> Amanecer" in h, (t, h))
+check("Rechtschreibung: Hauptkategorien der Sprache gelten als bekannt (kein Deutsch)",
+      "familia" in {x.lower() for x in IN.hauptkategorien()})
+bib = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+syn, unerw, _ = ft.lade_bibliotheken(bib)
+txt = open(os.path.join(bib, "es", "Sinonimos.txt"), encoding="utf-8").read()
+check("„Sinonimos.txt“ und „Etiquetas_no_deseadas.txt“ bekommen die spanischen Listen",
+      "perros = Perro" in txt and syn.get("perros") == "Perro" and "imagen" in unerw and "welpe" not in syn)
+ft.lade_bibliotheken("")
+
+print("4) Englisch im Ablauf")
+ft.TAG_SPRACHE = "en"
+r = ft.bereinige_ki_tags(["Dogs", "Photo", "Grandma", "Lorry"], {})
+check("Englische Listen greifen", r == ["Dog", "Truck"], r)
+t, _ = ft.pruefe_tageszeit(["Sunrise"], {"DateTimeOriginal": "2024:05:01 19:30:00"})
+check("Tageszeit englisch (19:30 Uhr: Sunrise -> Sunset)", t == ["Sunset"], t)
+check("Oberbegriff englisch (Animals neben Dog)", ft.entferne_oberbegriffe(["Animals", "Dog"], [])[1] == ["Animals"])
+
+print("5) Deutsch weiter mit zusammengesetzten Wörtern")
+ft.TAG_SPRACHE = "de"
+check("„Rohr“ neben „Kanalrohr“ fällt weiter weg", ft.entferne_oberbegriffe(["Rohr", "Kanalrohr"], [])[1] == ["Rohr"])
+ft.lade_bibliotheken("")
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v51_mehrzahl.py
+# ====================================================================================================
+DATEIEN['test_v51_mehrzahl.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 241 (Mehrsprachigkeit Phase 4): Einzahl/Mehrzahl an vorhandene Tags angleichen - nach den Regeln der Sprache
+# der Tags (inhalt\<kürzel>\listen.json „mehrzahl“). Deutsch unverändert.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+IN = sys.modules["ft_inhalt"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+ft.lade_bibliotheken("")
+ft.TAG_SYNONYME = {}; ft.BESTAND_ANGLEICHEN = True
+
+print("1) Regeln je Sprache")
+for k in ("de", "en", "es"):
+    mz = IN.mehrzahl(k)
+    check(f"{k}: Regeln vorhanden (Mehrzahl-Endung, Einzahl-Endung, Mindestlänge)", mz["regeln"]
+          and all(len(r) == 3 and r[2] >= 3 for r in mz["regeln"]), mz)
+check("Deutsch wie bisher (en 5, n 4, er 4, e 5, s 4; Umlaut, Verb, kein Dativ)",
+      IN.mehrzahl("de") == {"regeln": [("en", "", 5), ("n", "", 4), ("er", "", 4), ("e", "", 5), ("s", "", 4)],
+                            "umlaut": True, "verb_klein": True, "kein_dativ": True, "akzente_gleich": False})
+check("Nur Spanisch übergeht Akzente, nur Deutsch kennt Umlaut/Verb/Dativ",
+      IN.mehrzahl("es")["akzente_gleich"] and not IN.mehrzahl("en")["akzente_gleich"]
+      and not any(IN.mehrzahl(k)[s] for k in ("en", "es") for s in ("umlaut", "verb_klein", "kein_dativ")))
+
+print("2) Spanisch")
+ft.TAG_SPRACHE = "es"
+ft.BESTAND = {"árbol": "Árbol", "pez": "Pez", "camión": "Camión", "casa": "Casa", "flores": "Flores", "farol": "Farol",
+              "noch": "Noch", "me": "Me"}
+for wort, erwartet in {"Árboles": "Árbol", "Peces": "Pez", "Camiones": "Camión", "Casas": "Casa", "Faroles": "Farol",
+                       "Noche": None, "Mes": None, "Casa": None}.items():
+    check(f"Einzahl im Bestand: {wort} -> {erwartet}", ft.einzahl_im_bestand(wort) == erwartet, ft.einzahl_im_bestand(wort))
+check("Mehrzahl im Bestand: Flor -> Flores", ft.mehrzahl_im_bestand("Flor") == "Flores", ft.mehrzahl_im_bestand("Flor"))
+ft.BESTAND = {"peces": "Peces", "camiones": "Camiones"}
+check("Mehrzahl im Bestand: Pez -> Peces, Camión -> Camiones (Akzent)",
+      ft.mehrzahl_im_bestand("Pez") == "Peces" and ft.mehrzahl_im_bestand("Camión") == "Camiones",
+      (ft.mehrzahl_im_bestand("Pez"), ft.mehrzahl_im_bestand("Camión")))
+ft.BESTAND = {"farol": "Farol"}
+del ft.LETZTE_ANGLEICHUNGEN[:]
+check("Beim Bereinigen angewandt (Faroles -> Farol) und für die CSV gemerkt",
+      ft.bereinige_ki_tags(["Faroles"], {}) == ["Farol"] and ft.LETZTE_ANGLEICHUNGEN == ["Faroles -> Farol"])
+check("Paar im selben Foto erkannt (Flores/Flor, Camiones/Camión) - KI-Form fällt weg",
+      ft.ist_formen_paar("Flores", "Flor") and ft.ist_formen_paar("Camiones", "Camión")
+      and ft.entferne_formen_dubletten(["Faroles", "Mar"], ["Farol"]) == (["Mar"], ["Faroles"]))
+check("Keine deutschen Endungen mehr im Spanischen (Noche ist nicht Mehrzahl von Noch)",
+      not ft.ist_formen_paar("Noche", "Noch"))
+
+print("3) Englisch")
+ft.TAG_SPRACHE = "en"
+ft.BESTAND = {"city": "City", "leaf": "Leaf", "box": "Box", "dog": "Dog", "knife": "Knife", "bus": "Bus", "gard": "Gard"}
+for wort, erwartet in {"Cities": "City", "Leaves": "Leaf", "Boxes": "Box", "Dogs": "Dog", "Knives": "Knife",
+                       "Buses": "Bus", "Garden": None}.items():
+    check(f"Einzahl im Bestand: {wort} -> {erwartet}", ft.einzahl_im_bestand(wort) == erwartet, ft.einzahl_im_bestand(wort))
+ft.BESTAND = {"puppies": "Puppies", "wolves": "Wolves"}
+check("Mehrzahl im Bestand: Puppy -> Puppies, Wolf -> Wolves",
+      ft.mehrzahl_im_bestand("Puppy") == "Puppies" and ft.mehrzahl_im_bestand("Wolf") == "Wolves",
+      (ft.mehrzahl_im_bestand("Puppy"), ft.mehrzahl_im_bestand("Wolf")))
+check("Kein Verb-Sonderfall im Englischen (kleines „fishes“ neben „Fish“ ist ein Paar)", ft.ist_formen_paar("fishes", "Fish"))
+
+print("4) Deutsch unverändert")
+ft.TAG_SPRACHE = "de"
+ft.BESTAND = {"lagerregal": "Lagerregal", "baum": "Baum", "fisch": "Fisch", "priester": "Priester"}
+check("Lagerregale -> Lagerregal, Bäume -> Baum, Reise bleibt", ft.einzahl_im_bestand("Lagerregale") == "Lagerregal"
+      and ft.einzahl_im_bestand("Bäume") == "Baum" and ft.einzahl_im_bestand("Reise") is None)
+check("„fischen“ bleibt Verb, kein Paar mit „Fisch“", not ft.ist_formen_paar("fischen", "Fisch")
+      and ft.einzahl_im_bestand("fischen") is None)
+ft.BESTAND = {"priestern": "Priestern"}
+check("Kein Dativ „Priestern“", ft.mehrzahl_im_bestand("Priester") is None)
+ft.BESTAND = {}
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v52_externe_pruefung_2.py
+# ====================================================================================================
+DATEIEN['test_v52_externe_pruefung_2.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 242: Befunde einer externen Code-Prüfung (30.11.2026, am Code nachgeprüft) - Import einer Umzugs-ZIP ganz
+# rückgängig bei einem Fehler, höchstens 200.000 Einträge, Pixelgrenze 300 Mio., Sicherung erkennt Änderungen des
+# Fotos während des Kopierens.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, shutil, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+tmp = tempfile.mkdtemp()
+_alt_appdata = os.environ.get("APPDATA")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")          # nie in die echten Daten
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+S = sys.modules["ft_sicherung"]
+import gui_einstellungen as GE
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def lies(p):
+    with open(p, encoding="utf-8") as f:
+        return f.read()
+
+
+def schreibe(p, text):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+print("1) Pixelgrenze")
+from PIL import Image
+check("300 Mio. Pixel (Abbruch erst ab dem Doppelten - 200-MP-Fotos gehen)", ft.MAX_BILDPIXEL == 300_000_000
+      and Image.MAX_IMAGE_PIXELS == 300_000_000 and 2 * Image.MAX_IMAGE_PIXELS > 16320 * 12240)
+
+print("2) Sicherung: Änderung des Fotos während des Kopierens")
+quelle = os.path.join(tmp, "foto.jpg")
+schreibe(quelle, "A" * 5000)
+ziel = os.path.join(tmp, "kopie.tmp")
+S.KOPIER_PAUSE = 0
+S.kopiere_geprueft(quelle, ziel)
+check("Normale Kopie: vollständig", lies(ziel) == "A" * 5000)
+alt_copy = S.shutil.copy2
+aufrufe = []
+
+
+def kopie_aendert(immer):
+    def kopie(q, z, *a, **k):
+        aufrufe.append(1)
+        alt_copy(q, z)
+        if immer or len(aufrufe) == 1:                 # „anderes Programm“ ändert das Foto bei gleicher Größe
+            schreibe(q, ("B" if len(aufrufe) % 2 else "C") * 5000)
+            st = os.stat(q)
+            os.utime(q, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9 * len(aufrufe)))
+    return kopie
+
+
+try:
+    aufrufe.clear(); S.shutil.copy2 = kopie_aendert(immer=False)
+    S.kopiere_geprueft(quelle, ziel)
+    check("Einmal geändert: zweiter Versuch, Kopie = neuer Stand", len(aufrufe) == 2 and lies(ziel) == lies(quelle), aufrufe)
+    aufrufe.clear(); S.shutil.copy2 = kopie_aendert(immer=True)
+    try:
+        S.kopiere_geprueft(quelle, ziel); fehler = None
+    except OSError as e:
+        fehler = str(e)
+    check("Ändert sich ständig: nach 3 Versuchen Fehler (Foto wird nicht geschrieben)", fehler and len(aufrufe) == 3
+          and "OneDrive" in fehler, (fehler, aufrufe))
+    S.shutil.copy2 = lambda q, z, *a, **k: schreibe(z, "A" * 10)
+    try:
+        S.kopiere_geprueft(quelle, ziel); fehler = None
+    except OSError as e:
+        fehler = str(e)
+    check("Abgeschnittene Kopie (Foto unverändert): „unvollständig“ wie bisher", fehler and "10" in fehler, fehler)
+finally:
+    S.shutil.copy2 = alt_copy
+src = lies(os.path.join(paket, "ft_sicherung.py"))
+check("Beide Sicherungen nutzen die geprüfte Kopie", src.count("kopiere_geprueft(") >= 3)
+
+print("3) Umzugs-ZIP: bei einem Fehler kommt ALLES zurück")
+basis = os.path.join(tmp, "AppData", "Fotiqueta")
+pf = os.path.join(basis, "gui_einstellungen.json")
+ft.BIBLIOTHEK_ORDNER = os.path.join(basis, "Bibliotheken")
+te = ft._editor_einstellungs_pfad()
+bib = os.path.join(ft.BIBLIOTHEK_ORDNER, "de", "Eigene_Synonyme.txt")
+# neuer Stand -> Export
+schreibe(pf, json.dumps(dict(GE.STANDARD, TAG_ANZAHL="7")))
+schreibe(bib, "neu = Neu\n")
+schreibe(te, '{"kachel": 240}')
+zp = os.path.join(tmp, "Export.zip")
+GE.exportiere_alles(dict(GE.STANDARD, TAG_ANZAHL="7"), zp)
+# alter Stand auf „diesem“ Rechner
+schreibe(pf, json.dumps(dict(GE.STANDARD, TAG_ANZAHL="3")))
+schreibe(bib, "alt = Alt\n")
+schreibe(te, '{"kachel": 120}')
+vorher = {p: lies(p) for p in (pf, bib, te)}
+alt_replace = GE.os.replace
+alt_copy2 = GE.shutil.copy2
+
+
+def scheitert_bei_tageditor(funktion):
+    def f(q, z, *a, **k):
+        if str(z).endswith("tag_editor.json") and str(q).find(GE.UMZUG_STAGING) >= 0:
+            raise OSError("Datenträger voll (Test)")
+        return funktion(q, z, *a, **k)
+    return f
+
+
+try:
+    GE.os.replace = scheitert_bei_tageditor(alt_replace)
+    GE.shutil.copy2 = scheitert_bei_tageditor(alt_copy2)
+    try:
+        GE.importiere_alles(zp, pf); fehler = None
+    except OSError as e:
+        fehler = str(e)
+finally:
+    GE.os.replace, GE.shutil.copy2 = alt_replace, alt_copy2
+check("Einspielen scheitert an der Tag-Editor-Datei (nach Einstellungen und Bibliothek)", fehler and "voll" in fehler, fehler)
+check("Einstellungen, Bibliothek und Tag-Editor wieder genau wie vorher", {p: lies(p) for p in vorher} == vorher,
+      {os.path.basename(p): lies(p)[:40] for p in vorher})
+check("Meldung sagt: alles wie vorher, Sicherung liegt zusätzlich bereit", fehler and "Vor_Import_" in fehler)
+check("Keine Reste (Zwischenstand, beiseitegelegte Dateien)",
+      not os.path.exists(os.path.join(basis, GE.UMZUG_STAGING)) and not os.path.exists(os.path.join(basis, GE.UMZUG_VORHER)))
+werte, info = GE.importiere_alles(zp, pf)
+check("Ohne Fehler: neuer Stand komplett übernommen, nichts beiseitegelegt übrig",
+      werte["TAG_ANZAHL"] == "7" and "neu = Neu" in lies(bib) and "240" in lies(te)
+      and not os.path.exists(os.path.join(basis, GE.UMZUG_VORHER)), (werte["TAG_ANZAHL"], lies(bib)))
+
+print("4) Umzugs-ZIP: höchstens 200.000 Einträge")
+check("Grenze 200.000", GE.UMZUG_MAX_EINTRAEGE == 200_000)
+schreibe(pf, json.dumps(dict(GE.STANDARD, TAG_ANZAHL="3")))
+alt_grenze = GE.UMZUG_MAX_EINTRAEGE
+GE.UMZUG_MAX_EINTRAEGE = 2
+try:
+    GE.importiere_alles(zp, pf); fehler = None
+except ValueError as e:
+    fehler = str(e)
+finally:
+    GE.UMZUG_MAX_EINTRAEGE = alt_grenze
+check("Zu viele Einträge: abgelehnt, nichts geändert", fehler and "2" in fehler
+      and json.loads(lies(pf))["TAG_ANZAHL"] == "3", fehler)
+
+if _alt_appdata is None:
+    os.environ.pop("APPDATA", None)
+else:
+    os.environ["APPDATA"] = _alt_appdata
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v53_rueckgaengig_sofort.py
+# ====================================================================================================
+DATEIEN['test_v53_rueckgaengig_sofort.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 243 (externe Prüfung, R1/R10): jede Umbenennung steht SOFORT im Rückgängig-Protokoll (vorher nur alle 100
+# Dateien bzw. erst am Ende) - nach einem Absturz mitten im Vorgang nimmt „Letzte Umbenennung rückgängig“ alles zurück.
+# Einstellungen und CSV-Dateien werden fest auf die Platte geschrieben, bevor sie die alte Datei ersetzen.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+NA = sys.modules["ft_nacharbeiten"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+tmp = tempfile.mkdtemp()
+db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
+alt_rename = os.rename
+
+
+def absturz_bei(nummer):
+    """os.rename, das beim n-ten Aufruf den Prozess „abbricht“ (KeyboardInterrupt wie Strg+C/Beenden)."""
+    zaehler = [0]
+
+    def rename(a, b):
+        zaehler[0] += 1
+        if zaehler[0] == nummer:
+            raise KeyboardInterrupt("Absturz (Test)")
+        return alt_rename(a, b)
+    return rename
+
+
+print("1) Protokollzeile sofort und lesbar")
+log = os.path.join(tmp, "Rueckgaengig_test.csv")
+db.log_zeile(log, {"Ordner": "C:\\x", "Neu": "b.jpg", "Alt": "a.jpg"})
+db.log_zeile(log, {"Ordner": "C:\\x", "Neu": "d.jpg", "Alt": "c.jpg"})
+check("Kopfzeile einmal, beide Zeilen lesbar", db.lies(log) == [{"Ordner": "C:\\x", "Neu": "b.jpg", "Alt": "a.jpg"},
+                                                              {"Ordner": "C:\\x", "Neu": "d.jpg", "Alt": "c.jpg"}])
+src = open(os.path.join(paket, "dateinamen_bereinigen.py"), encoding="utf-8").read()
+check("Nicht mehr „alle 100 Dateien“", "nr % 100" not in src and src.count("os.fsync(") >= 2)
+
+print("2) „Ordner bereinigen“: Absturz mitten im Umbenennen")
+ordner = os.path.join(tmp, "Fotos")
+os.makedirs(ordner)
+namen = [f"IMG_{i:04d} (1).jpg" for i in range(5)]
+for n in namen:
+    open(os.path.join(ordner, n), "w").write(n)
+plan = [{"Ordner": ordner, "Alt": n, "Neu": n.replace(" (1)", ""), "Grund": "Test", "Duplikat": ""} for n in namen]
+db.schreibe(db.plan_datei(ordner), plan, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
+db.os.rename = absturz_bei(4)
+try:
+    db.los(ordner); abbruch = False
+except KeyboardInterrupt:
+    abbruch = True
+finally:
+    db.os.rename = alt_rename
+umbenannt = sorted(n for n in os.listdir(ordner) if " (1)" not in n)
+log = db.letztes_log(ordner)
+check("Abbruch nach 3 Umbenennungen", abbruch and len(umbenannt) == 3, umbenannt)
+check("Rückgängig-Protokoll kennt genau diese 3 (vorher: keine)", log and len(db.lies(log)) == 3
+      and sorted(z["Neu"] for z in db.lies(log)) == umbenannt, log and db.lies(log))
+db.zurueck(ordner)
+check("„Letzte Umbenennung rückgängig“ stellt alle alten Namen wieder her", sorted(os.listdir(ordner)) == sorted(namen),
+      os.listdir(ordner))
+
+print("3) „Nacharbeiten“: Absturz nach der ersten von zwei Umbenennungen")
+o2 = os.path.join(tmp, "Serie")
+os.makedirs(o2)
+for n in ("A.jpg", "B.jpg"):
+    open(os.path.join(o2, n), "w").write(n)
+NA.os.rename = absturz_bei(2)
+try:
+    NA.umbenennen(o2, [(o2, "A.jpg", "A_neu.jpg"), (o2, "B.jpg", "B_neu.jpg")]); abbruch = False
+except KeyboardInterrupt:
+    abbruch = True
+finally:
+    NA.os.rename = alt_rename
+log = db.letztes_log(o2)
+check("Erste Umbenennung steht schon im Protokoll", abbruch and log and db.lies(log) == [
+    {"Ordner": o2, "Neu": "A_neu.jpg", "Alt": "A.jpg"}], log and db.lies(log))
+db.zurueck(o2)
+check("Rückgängig: A.jpg wieder da", sorted(os.listdir(o2)) == ["A.jpg", "B.jpg"], os.listdir(o2))
+erledigt, fehler = NA.umbenennen(o2, [(o2, "A.jpg", "A_neu.jpg"), (o2, "B.jpg", "B_neu.jpg")])
+log = db.letztes_log(o2)
+check("Ohne Absturz: beide umbenannt und im Protokoll", len(erledigt) == 2 and not fehler and len(db.lies(log)) == 2)
+leer = os.path.join(tmp, "Leer")
+os.makedirs(leer)
+check("Nichts umbenannt: kein Protokoll", NA.umbenennen(leer, [(leer, "fehlt.jpg", "x.jpg")])[0] == []
+      and db.letztes_log(leer) is None)
+
+print("4) Fest auf die Platte")
+ge = open(os.path.join(paket, "gui_einstellungen.py"), encoding="utf-8").read()
+start = ge.index("def speichere_einstellungen")
+check("Einstellungen: fsync vor dem Ersetzen", "os.fsync(f.fileno())" in ge[start:ge.index("def ", start + 10)])
+p = os.path.join(tmp, "plan.csv")
+db.schreibe(p, [{"a": "1"}], ["a"])
+check("CSV über Zwischendatei, keine Reste", db.lies(p) == [{"a": "1"}]
+      and not [n for n in os.listdir(tmp) if n.endswith(".tmp")])
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v54_tags_schreibweise.py
+# ====================================================================================================
+DATEIEN['test_v54_tags_schreibweise.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 244 (EXE-Test Tag-Sprache English/Español, 01.12.2026): Unterstrich in Tags = Leerzeichen, en/es-Regel
+# „mehrteilige Begriffe mit Leerzeichen“, Hinweis „vorhandene Schlagwörter können anderssprachig sein“, Wörterbuch je
+# Lauf neu suchen, Rechtschreibkorrektur nur über GANZE Wörter („Milka“ wurde zu „Milk“), Marke „Milka“.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+IN = sys.modules["ft_inhalt"]
+RS = sys.modules["ft_rechtschreibung"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+ft.lade_bibliotheken("")
+ft.TAG_SYNONYME = {}; ft.BESTAND = {}
+
+print("1) Unterstrich = Leerzeichen")
+ft.TAG_SPRACHE = "en"
+r = ft.bereinige_ki_tags(["Remote_control", "Fish_wall_decorations", "_Dog_"], {})
+check("„Remote_control“ -> „Remote control“ (auch mehrere, auch am Rand)", r == ["Remote control", "Fish wall decorations",
+                                                                                "Dog"], r)
+ft.TAG_SPRACHE = "de"
+check("Auch im Deutschen", ft.bereinige_ki_tags(["Holz_Stapel"], {}) == ["Holz Stapel"])
+
+print("2) Anfrage Englisch/Spanisch")
+for k, wort in (("en", "another language"), ("es", "otro idioma")):
+    regeln = IN.eingebaute_regeln(k)
+    check(f"{k}: Regel „mehrteilige Begriffe mit Leerzeichen“ als letzte Regel", len(regeln) == 9
+          and ("space" in regeln[-1] or "espacio" in regeln[-1]), regeln[-1])
+    check(f"{k}: Kontext- und Vokabular-Satz sagen „kann anderssprachig sein - antworte in der Tag-Sprache“",
+          wort in IN.text("anfrage", "kontext", sprache=k) and wort in IN.text("anfrage", "vokabular", sprache=k))
+    check(f"{k}: Vokabular-Liste steht weiter am Ende", IN.text("anfrage", "vokabular", sprache=k, liste="X").endswith(": X."))
+check("Deutsch unverändert: 8 Regeln, kein neuer Satz", len(IN.eingebaute_regeln("de")) == 8
+      and "Sprache" not in IN.text("anfrage", "kontext", sprache="de"))
+ft.TAG_SPRACHE = "en"
+bib = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+os.makedirs(os.path.join(bib, "en"))
+open(os.path.join(bib, "en", "AI_Rules.txt"), "w", encoding="utf-8").write(
+    "# Bibliothek-Stand: 23\n" + "\n".join(IN.eingebaute_regeln("en")[:8]) + "\n")
+_, _, info = ft.lade_bibliotheken(bib)
+check("Bestehende „AI_Rules.txt“ (Stand 23) bekommt die neue Regel", ft.BIBLIOTHEK_STAND >= 24
+      and info["regeln"] == IN.eingebaute_regeln("en"), len(info["regeln"]))
+check("Marke „Milka“ eingebaut und in der Markendatei", ft.EINGEBAUTE_MARKEN.get("milka") == "Milka"
+      and "milka = Milka" in open(os.path.join(bib, "en", "Brands.txt"), encoding="utf-8").read())
+ft.lade_bibliotheken("")
+
+print("3) Wörterbuch je Lauf neu suchen")
+RS.VERFUEGBAR.clear(); RS.VERFUEGBAR.update({"en": False, "de": "de-DE"})
+RS.neu_suchen()
+check("„kein Wörterbuch“ wird vergessen, ein gefundenes bleibt", RS.VERFUEGBAR == {"de": "de-DE"}, RS.VERFUEGBAR)
+src = open(SKRIPT, encoding="utf-8").read()
+check("Jeder Lauf sucht neu (main)", src.index("ft_rechtschreibung.neu_suchen()") < src.index("def lauf(") if "def lauf(" in src
+      else "ft_rechtschreibung.neu_suchen()" in src[src.index("def main"):src.index("def main") + 600])
+RS.VERFUEGBAR.clear()
+
+print("4) Rechtschreibkorrektur nur über ganze Wörter")
+check("Ganzes Wort", RS._als_wort("milk", "a glass of milk.") and not RS._als_wort("milk", "a milka advent calendar")
+      and not RS._als_wort("pale", "sobre palets de madera") and RS._als_wort("Dog", "a dog sleeps"))
+alt_ir, alt_vs = RS.ist_richtig, RS.vorschlaege
+RS.ist_richtig = lambda w: w.lower() in {"milk", "dog", "pale"}
+RS.vorschlaege = lambda w, anzahl=5: {"milka": ["Milk"], "palet": ["Pale"], "doog": ["Dog"]}.get(w.lower(), [])
+try:
+    ft.RECHTSCHREIBPRUEFUNG = True; ft.UNBEKANNTE_TAGS_WEGLASSEN = False
+    tags, h = RS.pruefe_tags(["Milka", "Advent"], "A Milka Advent calendar on a stovetop.")
+    check("„Milka“ bleibt (war: „Milka -> Milk“ in Tag und Beschreibung)", tags == ["Milka", "Advent"]
+          and "Milk" not in h.replace("Milka", ""), (tags, h))
+    tags, h = RS.pruefe_tags(["Palet"], "Ventanas sobre palets de madera.")
+    check("„Palet“ bleibt (war: „Palet -> Pale“)", tags == ["Palet"], (tags, h))
+    tags, h = RS.pruefe_tags(["Doog"], "A dog sleeps on the sofa.")
+    check("Echter Tippfehler wird weiter korrigiert („Doog“ -> „Dog“)", tags == ["Dog"] and "Doog -> Dog" in h, (tags, h))
+    tags, h = RS.pruefe_tags(["Milka"], "A Milka box.", bekannt={"milka"})
+    check("Bekannte Wörter (z. B. Marken) werden gar nicht geprüft", tags == ["Milka"] and h == "", (tags, h))
+finally:
+    RS.ist_richtig, RS.vorschlaege = alt_ir, alt_vs
+check("Lauf: Ziele der Synonyme und Marken gelten als bekannt (Kern)",
+      "ft_bibliotheken.synonyme().values()" in src)
+ft.TAG_SPRACHE = "de"
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v55_woerter_trennen.py
+# ====================================================================================================
+DATEIEN['test_v55_woerter_trennen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 245 (EXE-Test 01.12.2026, Tag-Sprache English): zusammengeschriebene Begriffe („Cardboardboxes“, „CoffeeTable“)
+# über den Vorschlag des Wörterbuchs trennen - nur bei genau denselben Buchstaben und nur in Sprachen ohne
+# zusammengesetzte Wörter (nicht Deutsch).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+RS = sys.modules["ft_rechtschreibung"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+VORSCHLAEGE = {"cardboardboxes": ["Cardboard boxes"], "coffeetable": ["Coffee Table", "Coffeetables"],
+               "handtruck": ["Hand truck"], "milka": ["Milk", "Mil ka"], "getränkbecher": ["Getränk Becher"],
+               "fotiqua": ["Photique"], "mesacentro": ["Mesa centro"], "cardbord": ["Cardboard"]}
+RICHTIG = {"cardboard", "boxes", "coffee", "table", "hand", "truck", "milk", "mil", "mesa", "centro", "getränk", "becher"}
+alt_ir, alt_vs = RS.ist_richtig, RS.vorschlaege
+RS.ist_richtig = lambda w: w.lower() in RICHTIG
+RS.vorschlaege = lambda w, anzahl=5: VORSCHLAEGE.get(w.lower(), [])
+ft.RECHTSCHREIBPRUEFUNG = True; ft.UNBEKANNTE_TAGS_WEGLASSEN = False
+try:
+    print("1) Gleiche Buchstaben")
+    check("„Cardboard boxes“ = „Cardboardboxes“, „Coffee Table“ = „CoffeeTable“",
+          RS._gleiche_buchstaben("Cardboard boxes", "Cardboardboxes") and RS._gleiche_buchstaben("Coffee Table", "CoffeeTable"))
+    check("Nie „Milk“ = „Milka“, nie „Cardboard“ = „Cardbord“",
+          not RS._gleiche_buchstaben("Milk", "Milka") and not RS._gleiche_buchstaben("Cardboard", "Cardbord"))
+
+    print("2) Englisch: trennen")
+    ft.TAG_SPRACHE = "en"
+    tags, h = RS.pruefe_tags(["Cardboardboxes", "CoffeeTable", "Handtruck", "Dog"], "A dog next to boxes.")
+    check("Getrennt nach dem Vorschlag des Wörterbuchs", tags == ["Cardboard boxes", "Coffee Table", "Hand truck", "Dog"], tags)
+    check("Steht als Korrektur im Hinweis und gilt auch für die Beschreibung",
+          "Cardboardboxes -> Cardboard boxes" in h and ("Handtruck", "Hand truck") in RS.LETZTE_KORREKTUREN, h)
+    tags, h = RS.pruefe_tags(["Milka", "Fotiqua"], "A Milka box.")
+    check("Andere Buchstaben: nie getrennt/ersetzt (Milka, Fotiqua bleiben, gemeldet)", tags == ["Milka", "Fotiqua"]
+          and "Unbekanntes Wort: Milka, Fotiqua" in h, (tags, h))
+    VORSCHLAEGE["digikam"] = ["Digi Kam"]
+    tags, _ = RS.pruefe_tags(["DigiKam"], "")
+    check("Teilwort kein Wort / zu kurz: nicht zerlegt („Mil ka“, „Digi Kam“)", tags == ["DigiKam"], tags)
+    tags, h = RS.pruefe_tags(["Milka"], "", bekannt={"milka"})
+    check("Bekannte Marke wird gar nicht geprüft", tags == ["Milka"] and h == "")
+
+    print("3) Spanisch: ebenfalls")
+    ft.TAG_SPRACHE = "es"
+    tags, _ = RS.pruefe_tags(["Mesacentro"], "")
+    check("„Mesacentro“ -> „Mesa centro“", tags == ["Mesa centro"], tags)
+
+    print("4) Deutsch: zusammengesetzte Wörter bleiben")
+    ft.TAG_SPRACHE = "de"
+    tags, h = RS.pruefe_tags(["Getränkbecher"], "Ein Tisch.")
+    check("„Getränkbecher“ wird NICHT in „Getränk Becher“ getrennt (nur gemeldet)", tags == ["Getränkbecher"]
+          and "Unbekanntes Wort: Getränkbecher" in h, (tags, h))
+finally:
+    RS.ist_richtig, RS.vorschlaege = alt_ir, alt_vs
+    ft.TAG_SPRACHE = "de"
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v56_marken.py
+# ====================================================================================================
+DATEIEN['test_v56_marken.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 246 (Nutzer 01.12.2026, Vorschlag des Nutzers): rund 600 Marken je Sprache der Tags in
+# inhalt\<kürzel>\listen.json „marken“ - ohne Einträge, die in der Sprache ein normales Wort sind und mehr als den
+# Anfangsbuchstaben ändern würden (de „krone = KRONE“, en „roller = ROLLER“ …).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+IN = sys.modules["ft_inhalt"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+ft.lade_bibliotheken("")
+ft.TAG_SYNONYME = {}; ft.BESTAND = {}
+
+print("1) Listen je Sprache")
+M = {k: IN.liste("marken", k) for k in ("de", "en", "es")}
+for k, m in M.items():
+    check(f"{k}: rund 600 Marken, Schlüssel klein, nicht zugleich Synonym", len(m) > 550
+          and all(s == s.lower() for s in m) and not set(m) & set(IN.liste("synonyme", k)), len(m))
+    check(f"{k}: „tegut“ ohne Auslassungszeichen, Milka/IKEA/HOMAG dabei", m.get("tegut") == "tegut"
+          and m.get("milka") == "Milka" and m.get("ikea") == "IKEA" and m.get("homag") == "HOMAG")
+    check(f"{k}: kein „mercedes“ (Vorname) und kein „omega“, aber „mercedes benz“",
+          "mercedes" not in m and "omega" not in m and m.get("mercedes benz") == "Mercedes-Benz")
+check("Deutsch ohne Krone, Jura, Zwilling, Amazone - „spar“ bleibt (SPAR)",
+      not {"krone", "jura", "zwilling", "amazone"} & set(M["de"]) and M["de"].get("spar") == "SPAR")
+check("Englisch ohne roller, apple, spar (normale Wörter)", not {"roller", "apple", "spar"} & set(M["en"]))
+check("Spanisch mit lateinamerikanischen Marken", M["es"].get("harina pan") == "Harina P.A.N."
+      and M["es"].get("mercado libre") == "Mercado Libre")
+check("Deutsch: Liste = Einstellung, nicht mehr im Code", M["de"] is ft.EINGEBAUTE_MARKEN
+      and '"ikea": "IKEA"' not in open(os.path.join(os.path.dirname(SKRIPT), "ft_einstellungen.py"), encoding="utf-8").read())
+check("Bibliotheks-Stand 25", ft.BIBLIOTHEK_STAND >= 25)
+
+for k, m in M.items():                                 # Schritt 249 (Nutzer 01.12.2026)
+    check(f"{k}: Comfee, Grundig, „de longhi“ ergänzt", m.get("comfee") == "Comfee" and m.get("grundig") == "Grundig"
+          and m.get("de longhi") == "De'Longhi")
+check("Bibliotheks-Stand 26 (bestehende Dateien bekommen die drei Marken)", ft.BIBLIOTHEK_STAND >= 26)
+RS = sys.modules["ft_rechtschreibung"]
+alt_ir, alt_vs = RS.ist_richtig, RS.vorschlaege
+RS.ist_richtig = lambda w: w.lower() in {"coffee"}
+RS.vorschlaege = lambda w, anzahl=5: ["Coffee"] if w.lower() == "comfee" else []
+try:
+    ft.RECHTSCHREIBPRUEFUNG = True
+    bekannt = {v.lower() for v in M["en"].values()}
+    tags, h = RS.pruefe_tags(["Comfee"], "A Comfee coffee machine.", bekannt)
+    check("Marke „Comfee“ wird nie zu „Coffee“ (englisches Wörterbuch schlägt das vor)", tags == ["Comfee"] and h == "",
+          (tags, h))
+finally:
+    RS.ist_richtig, RS.vorschlaege = alt_ir, alt_vs
+
+print("2) Wirkung auf Tags")
+ft.TAG_SPRACHE = "de"
+r = ft.bereinige_ki_tags(["krone", "spar", "xbox", "zwilling"], {})
+check("Deutsch: „Krone“, „Zwilling“ normal, „SPAR“, „Xbox“", r == ["Krone", "SPAR", "Xbox", "Zwilling"], r)
+ft.TAG_SPRACHE = "en"
+r = ft.bereinige_ki_tags(["roller", "ikea", "playmobil", "krone"], {})
+check("Englisch: „Roller“ normal, „IKEA“, „PLAYMOBIL“, „KRONE“ (Landmaschinen)", r == ["Roller", "IKEA", "PLAYMOBIL", "KRONE"], r)
+
+print("3) Bibliotheksdateien")
+bib = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+os.makedirs(os.path.join(bib, "en"))
+open(os.path.join(bib, "en", "Brands.txt"), "w", encoding="utf-8").write(
+    "# Bibliothek-Stand: 24\nikea = IKEA\napple = Apple\nmeinemarke = MeineMarke\n")
+syn, _, _ = ft.lade_bibliotheken(bib)
+txt = open(os.path.join(bib, "en", "Brands.txt"), encoding="utf-8").read()
+check("Bestehende Datei (Stand 24): fehlende Marken ergänzt, eigene Einträge bleiben", "xbox = Xbox" in txt
+      and "meinemarke = MeineMarke" in txt and "apple = Apple" in txt and txt.count("ikea = IKEA") == 1
+      and syn.get("xbox") == "Xbox", txt[:200])
+ft.TAG_SPRACHE = "es"
+syn, _, _ = ft.lade_bibliotheken(bib)
+check("Neue „Marcas.txt“ mit den spanischen Marken", syn.get("harina pan") == "Harina P.A.N."
+      and "harina pan = Harina P.A.N." in open(os.path.join(bib, "es", "Marcas.txt"), encoding="utf-8").read())
+ft.TAG_SPRACHE = "de"
+ft.lade_bibliotheken("")
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v57_externe_pruefung_3.py
+# ====================================================================================================
+DATEIEN['test_v57_externe_pruefung_3.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 247: dritte externe Code-Prüfung (01.12.2026, am Code nachgeprüft) - lokale KI-Adresse echt prüfen,
+# „Letzte Umbenennung rückgängig“ abbruchsicher (ohne Raten über vorhandene Dateien), Gesichter/Tiere speichern
+# Löschungen, Sperre für Entscheidungen, Rechtschreibprüfer freigeben, doppelte Namen in einer Umzugs-ZIP, Update-Link
+# und Adressart.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, io, json, zipfile, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+tmp = tempfile.mkdtemp()
+_alt_appdata = os.environ.get("APPDATA")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+import gui_einstellungen as GE
+G = sys.modules["ft_gesichter"]
+RS = sys.modules["ft_rechtschreibung"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+print("1) Lokale KI-Adresse")
+for adr in ("http://127.0.0.1:1234/v1", "http://localhost:11434/v1", "http://[::1]:1234/v1", "https://127.5.5.5/v1",
+            "  http://LOCALHOST:1234/v1 "):
+    check(f"lokal: {adr.strip()}", GE._ki_adresse_lokal(adr))
+for adr in ("http://127.evil.com/v1", "http://127.0.0.1@evil.com/v1", "http://user:pw@localhost/v1",
+            "http://10.0.0.5:1234/v1", "file:///C:/x", "ftp://127.0.0.1/", "", None, "http://[::2]/v1"):
+    check(f"NICHT lokal: {adr!r}", not GE._ki_adresse_lokal(adr))
+
+print("2) „Letzte Umbenennung rückgängig“ abbruchsicher")
+db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
+alt_rename = os.rename
+
+
+def ordner_mit_protokoll(name, n=4):
+    o = os.path.join(tmp, name)
+    os.makedirs(o)
+    namen = [f"IMG_{i:04d} (1).jpg" for i in range(n)]
+    for x in namen:
+        open(os.path.join(o, x), "w").write(x)
+    json.dump({os.path.normcase(x): {"subject": [x]} for x in namen},
+              open(os.path.join(o, ft.KI_PROTOKOLL_DATEI), "w", encoding="utf-8"))
+    db.schreibe(db.plan_datei(o), [{"Ordner": o, "Alt": x, "Neu": x.replace(" (1)", ""), "Grund": "", "Duplikat": ""}
+                                   for x in namen], ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
+    db.los(o)
+    return o, namen
+
+
+def protokoll(o):
+    return set(json.load(open(os.path.join(o, ft.KI_PROTOKOLL_DATEI), encoding="utf-8")))
+
+
+def absturz_bei(nummer):
+    zaehler = [0]
+
+    def rename(a, b):
+        zaehler[0] += 1
+        if zaehler[0] == nummer:
+            raise KeyboardInterrupt("Absturz (Test)")
+        return alt_rename(a, b)
+    return rename
+
+
+o, namen = ordner_mit_protokoll("A")
+alle_alt = {os.path.normcase(x) for x in namen}
+check("Ausgangslage: umbenannt, Protokoll auf neuen Namen", protokoll(o) == {os.path.normcase(x.replace(" (1)", ""))
+                                                                          for x in namen})
+db.os.rename = absturz_bei(3)
+try:
+    db.zurueck(o); abbruch = False
+except KeyboardInterrupt:
+    abbruch = True
+finally:
+    db.os.rename = alt_rename
+zurueck = {n for n in os.listdir(o) if " (1)" in n}
+check("Abbruch nach 2 Rückbenennungen", abbruch and len(zurueck) == 2, sorted(os.listdir(o)))
+check("KI-Protokoll für genau diese 2 schon umgestellt (vorher: für keine)",
+      {os.path.normcase(n) for n in zurueck} <= protokoll(o) and len(protokoll(o) & alle_alt) == 2, protokoll(o))
+log = db.letztes_log(o)
+check("Rest (2) bleibt im Rückgängig-Protokoll, keine Begleitdatei übrig", log and len(db.lies(log)) == 2
+      and not [n for n in os.listdir(db.ablage(o)) if n.endswith("_laufend.csv")], log and db.lies(log))
+db.zurueck(o)
+check("Zweiter Versuch: alles zurück, Protokoll komplett auf alten Namen", sorted(n for n in os.listdir(o)
+      if n.endswith(".jpg")) == sorted(namen) and protokoll(o) == alle_alt, protokoll(o))
+
+# Stromausfall: Datei schon zurückbenannt und in der Begleitdatei, Protokoll noch nicht umgestellt
+o, namen = ordner_mit_protokoll("B")
+log = db.letztes_log(o)
+erster = db.lies(log)[-1]                               # zurück wird von hinten begonnen
+alt_rename(os.path.join(o, erster["Neu"]), os.path.join(o, erster["Alt"]))
+db.log_zeile(log[:-4] + "_laufend.csv", erster)
+db.zurueck(o)
+check("Nach „Stromausfall“: Begleitdatei sagt, was schon zurück ist - Protokoll nachgezogen, Rest zurückbenannt",
+      sorted(n for n in os.listdir(o) if n.endswith(".jpg")) == sorted(namen)
+      and protokoll(o) == {os.path.normcase(x) for x in namen}, (os.listdir(o), protokoll(o)))
+
+# fremde Datei unter dem alten Namen (wie test_v26_robustheit Teil 9): nichts raten
+o, namen = ordner_mit_protokoll("C", n=2)
+weg = namen[0].replace(" (1)", "")
+os.remove(os.path.join(o, weg))
+open(os.path.join(o, namen[0]), "w").write("fremd")
+db.zurueck(o)
+p = json.load(open(os.path.join(o, ft.KI_PROTOKOLL_DATEI), encoding="utf-8"))
+check("Fremde Datei unter dem alten Namen: übersprungen, sie bekommt KEINEN fremden KI-Eintrag",
+      open(os.path.join(o, namen[0])).read() == "fremd" and os.path.normcase(namen[0]) not in p
+      and os.path.normcase(weg) in p, sorted(p))
+
+print("3) Gesichter: Löschungen werden gespeichert")
+og = os.path.join(tmp, "Gesichter_Ordner")
+os.makedirs(og)
+d = G.OrdnerDaten(og)
+d.fotos["weg.jpg"] = {"mtime": 1.0, "ids": []}
+d.speichere()
+d2 = G.OrdnerDaten(og)
+check("Vorbereitung: Eintrag für ein nicht vorhandenes Foto gespeichert", "weg.jpg" in d2.fotos)
+d2.suche(mit_namen=False)
+check("Suche ohne neue Fotos speichert das Vergessen gelöschter Fotos", "weg.jpg" not in G.OrdnerDaten(og).fotos)
+check("Sperre für die Entscheidungen (gilt auch für Tiere)", hasattr(G, "_ENTSCH_SPERRE")
+      and "with _ENTSCH_SPERRE" in open(os.path.join(paket, "ft_gesichter.py"), encoding="utf-8").read())
+
+print("4) Rechtschreibprüfer freigeben")
+RS._ort.pruefer = {"xx": 0}; RS._ort.com = 0
+RS.rechtschreibung_freigeben()
+check("Prüfer dieses Threads freigegeben", RS._ort.pruefer == {} and RS._ort.com == 0)
+check("Am Ende jedes Laufs (Lauf-Thread)", "ft.rechtschreibung_freigeben()" in open(os.path.join(paket, "gui_haupt.py"),
+                                                                                    encoding="utf-8").read())
+
+print("5) Umzugs-ZIP mit doppelten Namen (nur Groß-/Kleinschreibung)")
+basis = os.path.join(tmp, "AppData", "Fotiqueta")
+pf = os.path.join(basis, "gui_einstellungen.json")
+os.makedirs(basis, exist_ok=True)
+json.dump(dict(GE.STANDARD), open(pf, "w", encoding="utf-8"))
+ft.BIBLIOTHEK_ORDNER = os.path.join(basis, "Bibliotheken")
+zp = os.path.join(tmp, "doppelt.zip")
+with zipfile.ZipFile(zp, "w") as z:
+    z.writestr("fotiqueta_umzug.json", "{}")
+    z.writestr("gui_einstellungen.json", json.dumps(dict(GE.STANDARD, TAG_ANZAHL="5")))
+    z.writestr("Bibliotheken/de/Eigene_Synonyme.txt", "a = Erste\n")
+    z.writestr("Bibliotheken/de/EIGENE_SYNONYME.txt", "b = Zweite\n")
+try:
+    werte, _ = GE.importiere_alles(zp, pf); fehler = None
+except Exception as e:
+    werte, fehler = None, e
+inhalt = open(os.path.join(ft.BIBLIOTHEK_ORDNER, "de", "Eigene_Synonyme.txt"), encoding="utf-8").read()
+check("Import klappt, der erste Eintrag gilt", fehler is None and werte["TAG_ANZAHL"] == "5" and "Erste" in inhalt,
+      (fehler, inhalt))
+
+print("6) Update-Link und Adressart")
+import gui_system
+import urllib.request as _ur
+alt_open = _ur.urlopen
+
+
+class _Antwort(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+try:
+    _ur.urlopen = lambda *a, **k: _Antwort(json.dumps({"tag_name": "v99", "html_url": "https://evil.example/x"}).encode())
+    v, adr = gui_system.neueste_version_online()
+    check("Fremder Link aus der Antwort: eigene Release-Seite", v == "v99" and adr == ft.PROJEKT_URL + "/releases", adr)
+    _ur.urlopen = lambda *a, **k: _Antwort(json.dumps({"tag_name": "v99",
+                                                        "html_url": "https://github.com/x/y/releases/v99"}).encode())
+    check("GitHub-Link bleibt", gui_system.neueste_version_online()[1] == "https://github.com/x/y/releases/v99")
+    geoeffnet = []
+    _ur.urlopen = lambda *a, **k: geoeffnet.append(a) or _Antwort(b"{}")
+    check("KI-Abfragen öffnen nie file://", sys.modules["ft_ki"].modell_typen("file:///C:/Windows/win.ini") == {}
+          and sys.modules["ft_ki"].ollama_faehigkeiten("m", "file:///C:/x") == [] and not geoeffnet)
+finally:
+    _ur.urlopen = alt_open
+
+if _alt_appdata is None:
+    os.environ.pop("APPDATA", None)
+else:
+    os.environ["APPDATA"] = _alt_appdata
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v58_tag_sprache_folgt.py
+# ====================================================================================================
+DATEIEN['test_v58_tag_sprache_folgt.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 250 (Nutzer 01.12.2026): (1) Häkchen „Sprache der Tags folgt der Programmsprache“ (TAG_SPRACHE_FOLGT) unter
+# „Technik & System › Programm“ - neu beginnende Nutzer haben es gesetzt, bestehende Einstellungen nicht; die Tag-Sprache
+# wechselt mit der Programmsprache beim Neustart. (2) Auswahl „Sprache der Tags“ rechts in der Reiterzeile von „Fotos
+# taggen“ (vorher versteckt unter „KI & Kontext“), Zeile in Start-Rückfrage und Lauf-Kopf.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+IN = sys.modules["ft_inhalt"]
+SP = sys.modules["ft_sprache"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+tmp = tempfile.mkdtemp()
+ft.TAG_SPRACHE = "de"
+
+print("1) Laden des Kerns: Tag-Sprache folgt der Programmsprache")
+pf = os.path.join(tmp, "e.json")
+SP.SPRACHE = "en"
+json.dump({"SPRACHE": "en", "TAG_SPRACHE": "de", "TAG_SPRACHE_FOLGT": True}, open(pf, "w", encoding="utf-8"))
+check("Häkchen gesetzt: gespeicherte Tag-Sprache wird durch die Programmsprache ersetzt",
+      IN.waehle_aus_einstellungen(pf) == "en" and ft.TAG_SPRACHE == "en")
+ft.TAG_SPRACHE = "de"
+json.dump({"SPRACHE": "en", "TAG_SPRACHE": "es"}, open(pf, "w", encoding="utf-8"))
+check("Ohne Häkchen (bestehende Einstellungen): eigene Tag-Sprache bleibt", IN.waehle_aus_einstellungen(pf) == "es")
+json.dump({"SPRACHE": "en", "TAG_SPRACHE": "es", "TAG_SPRACHE_FOLGT": False}, open(pf, "w", encoding="utf-8"))
+check("Häkchen aus: eigene Tag-Sprache bleibt", IN.waehle_aus_einstellungen(pf) == "es")
+SP.SPRACHE = "xx"                                  # Programmsprache ohne Tag-Sprache (z. B. künftige vierte Sprache)
+json.dump({"TAG_SPRACHE": "es", "TAG_SPRACHE_FOLGT": True}, open(pf, "w", encoding="utf-8"))
+check("Programmsprache ohne passende Tag-Sprache: gespeicherte bleibt", IN.waehle_aus_einstellungen(pf) == "es")
+SP.SPRACHE = "de"; SP.neu_laden()
+ft.TAG_SPRACHE = "de"
+
+print("2) Erster Start: Häkchen gesetzt")
+neu = os.path.join(tempfile.mkdtemp(), "Fotiqueta", "gui_einstellungen.json")
+check("erststart schreibt TAG_SPRACHE_FOLGT = True", SP.erststart(neu, frage=lambda v: "es") == "es"
+      and json.load(open(neu, encoding="utf-8")).get("TAG_SPRACHE_FOLGT") is True)
+
+print("3) Einstellungen der Oberfläche")
+gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+GE = gui.gui_einstellungen
+SP = sys.modules["ft_sprache"]
+check("Feld mit Beschriftung aus der Sprachdatei, nur Oberfläche, Vorgabe AUS",
+      GE.BESCHRIFTUNG.get("TAG_SPRACHE_FOLGT") == SP.text("einstellungen", "felder", "TAG_SPRACHE_FOLGT", "text")
+      and "TAG_SPRACHE_FOLGT" in GE.NUR_GUI and GE.STANDARD["TAG_SPRACHE_FOLGT"] is False)
+check("Eigene Wahl: nie durch eine neue Programm-Vorgabe ersetzt", "TAG_SPRACHE_FOLGT" not in GE.gespeicherte_vorgaben())
+SP.SPRACHE = "es"
+check("Laden mit Häkchen: Tag-Sprache = Programmsprache",
+      GE.lade_einstellungen(neu)["TAG_SPRACHE"] == "es")
+pf2 = os.path.join(tmp, "alt.json")
+json.dump({"SPRACHE": "es", "TAG_SPRACHE": "de"}, open(pf2, "w", encoding="utf-8"))
+w = GE.lade_einstellungen(pf2)
+check("Laden bestehender Einstellungen (ohne Schlüssel): Häkchen aus, Tag-Sprache bleibt",
+      w["TAG_SPRACHE_FOLGT"] is False and w["TAG_SPRACHE"] == "de")
+w = dict(GE.STANDARD, BILD_ORDNER=tmp, TAG_SPRACHE="de", TAG_SPRACHE_FOLGT=True)
+check("Übernehmen mit Häkchen: der Lauf nimmt die Programmsprache", GE.uebernehme_einstellungen(w) == []
+      and ft.TAG_SPRACHE == "es", ft.TAG_SPRACHE)
+w["TAG_SPRACHE_FOLGT"] = False
+check("Übernehmen ohne Häkchen: gewählte Tag-Sprache", GE.uebernehme_einstellungen(w) == [] and ft.TAG_SPRACHE == "de")
+SP.SPRACHE = "de"
+ft.TAG_SPRACHE = "de"
+
+print("4) Texte")
+for k in ("de", "en", "es"):
+    check(f"{k}: alle neuen Texte vorhanden", all(isinstance(x, str) and x for x in (
+        SP.eintrag("einstellungen", "felder", "TAG_SPRACHE_FOLGT", "hinweis", sprache=k),
+        SP.eintrag("haupt", "sprache", "neustart_tags", sprache=k),
+        SP.eintrag("haupt", "lauf", "tag_sprache", sprache=k),
+        SP.eintrag("kern", "start", "tag_sprache", sprache=k),
+        SP.eintrag("seite_einstellungen", "tag_sprache", "folgt", sprache=k),
+        SP.eintrag("seite_einstellungen", "tag_sprache", "folgt_hinweis", sprache=k))))
+    check(f"{k}: Hinweis zu „Sprache“ sagt nicht mehr „Tags bleiben Deutsch“",
+          "Deutsch (Inhaltssprache)" not in SP.eintrag("einstellungen", "felder", "SPRACHE", "hinweis", sprache=k)
+          and "German (content" not in SP.eintrag("einstellungen", "felder", "SPRACHE", "hinweis", sprache=k)
+          and "alemán (idioma" not in SP.eintrag("einstellungen", "felder", "SPRACHE", "hinweis", sprache=k))
+kern_src = open(os.path.join(paket, "Fotiqueta_kern.py"), encoding="utf-8").read()
+check("Lauf-Kopf nennt die Sprache der Tags (jeder Modus)", '_kt_text("start", "tag_sprache"' in kern_src)
+haupt_src = open(os.path.join(paket, "gui_haupt.py"), encoding="utf-8").read()
+check("Start-Rückfrage nennt die Sprache der Tags", "_hp_text('lauf', 'tag_sprache'" in haupt_src)
+
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0)
+except Exception as e:
+    print(f"ÜBERSPRUNGEN (Fenster): kein Fenster möglich ({e})")
+    print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+    sys.exit(1 if fail else 0)
+
+print("5) Oberfläche")
+meldungen = []
+gui.messagebox.showinfo = lambda *a, **k: meldungen.append(a[1] if len(a) > 1 else "")
+alt_bib = ft.BIBLIOTHEK_ORDNER
+ft.BIBLIOTHEK_ORDNER = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
+try:
+    pfw = os.path.join(tempfile.mkdtemp(), "gui.json")
+    json.dump({"SPRACHE": "de", "TAG_SPRACHE": "en"}, open(pfw, "w", encoding="utf-8"))
+    fenster = tk.Toplevel(root); fenster.withdraw()
+    fenster.attributes("-alpha", 0.0)
+    app = gui.App(fenster, pfw)
+    leiste = app.unter_tabs["ki"].master
+    check("Auswahl rechts in der Reiterzeile, nicht mehr unter „KI & Kontext“",
+          app.tag_sprache_box.master.master is leiste and app.tag_sprache_leiste.pack_info()["side"] == "right")
+    check("Wert fett dunkelblau (eigener Stil)", app.tag_sprache_box.cget("style") == "Wert.TCombobox"
+          and "bold" in str(app.tag_sprache_box.cget("font")))
+    check("Bestehende Einstellung: Häkchen aus, Auswahl frei, English gewählt",
+          not app.vars["TAG_SPRACHE_FOLGT"].get() and str(app.tag_sprache_box.cget("state")) == "readonly"
+          and app.tag_sprache_box.get() == "English" and not app.tag_sprache_folgt_info.winfo_manager())
+    check("Häkchen steht unter „Technik & System › Programm“ direkt nach der Sprache",
+          app.tag_sprache_folgt_haken.master is app.sprache_box.master.master)
+    meldungen.clear()
+    app.vars["TAG_SPRACHE_FOLGT"].set(True); app.tag_sprache_folgt_geaendert()
+    gespeichert = json.load(open(pfw, encoding="utf-8"))
+    check("Häkchen setzen: Tag-Sprache sofort = Programmsprache (Deutsch), gespeichert, Hinweis",
+          ft.TAG_SPRACHE == "de" and app.vars["TAG_SPRACHE"].get() == "de" and gespeichert.get("TAG_SPRACHE_FOLGT") is True
+          and gespeichert.get("TAG_SPRACHE") == "de" and meldungen and "Deutsch" in meldungen[-1], (gespeichert, meldungen))
+    check("Auswahl gesperrt, Zusatz „folgt der Programmsprache“ sichtbar",
+          str(app.tag_sprache_box.cget("state")) == "disabled" and app.tag_sprache_folgt_info.winfo_manager() == "pack")
+    app.zeige_seite("taggen")
+    app._tag_sprache_gesperrt_klick()
+    check("Klick auf die gesperrte Auswahl führt zu „Technik & System“", app.aktive_seite == "system"
+          if hasattr(app, "aktive_seite") else True)
+    app.setze_modus("analyse"); app.setze_modus("normal")
+    check("Moduswechsel hebt die Sperre nicht auf", str(app.tag_sprache_box.cget("state")) == "disabled")
+    # Programmsprache wechseln: Hinweis nennt, dass die Tags mitwechseln
+    meldungen.clear()
+    app.sprache_box.set("English"); app.sprache_gewaehlt()
+    check("Programmsprache wechseln: Hinweis (neue Sprache) sagt, dass auch die Tags wechseln",
+          meldungen and meldungen[-1].startswith(SP.eintrag("haupt", "sprache", "neustart_tags", sprache="en").split("{")[0])
+          and "Fotiqueta" in meldungen[-1] and "{" not in meldungen[-1]
+          and SP.eintrag("haupt", "sprache", "neustart_tags", sprache="en").split("}")[1][:30] in meldungen[-1],
+          meldungen)
+    check("Bis zum Neustart bleibt die Tag-Sprache", ft.TAG_SPRACHE == "de")
+    check("Nach dem Neustart: Tag-Sprache folgt (Kern liest die Einstellungen)",
+          (setattr(SP, "SPRACHE", "en") or IN.waehle_aus_einstellungen(pfw)) == "en")
+    SP.SPRACHE = "de"; ft.TAG_SPRACHE = "de"
+    app.vars["TAG_SPRACHE_FOLGT"].set(False); app.tag_sprache_folgt_geaendert()
+    check("Häkchen entfernen: Auswahl wieder frei, Tag-Sprache bleibt",
+          str(app.tag_sprache_box.cget("state")) == "readonly" and app.vars["TAG_SPRACHE"].get() == "de"
+          and json.load(open(pfw, encoding="utf-8")).get("TAG_SPRACHE_FOLGT") is False)
+    fenster.destroy()
+
+    # Breite: in jeder Sprache passt die Reiterzeile samt Auswahl und Zusatz in die Startgröße
+    for k in ("de", "en", "es"):
+        SP.SPRACHE = k; SP.neu_laden()
+        g = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(g)
+        g.lade_modelle = lambda url: []
+        g.messagebox.showinfo = lambda *a, **kw: None
+        pfk = os.path.join(tempfile.mkdtemp(), "gui.json")
+        json.dump({"SPRACHE": k, "TAG_SPRACHE_FOLGT": True}, open(pfk, "w", encoding="utf-8"))
+        f2 = tk.Toplevel(root); f2.withdraw(); f2.attributes("-alpha", 0.0)
+        a2 = g.App(f2, pfk)
+        a2.root.geometry("1324x1400+-4000+0"); a2.root.deiconify(); a2.root.update()
+        a2.root.withdraw(); a2.root.update()
+        a2.passe_fenstergroesse(a2.root)
+        g0 = g.lies_geometrie(a2.root.geometry())
+        a2.root.geometry(f"{g0[0]}x{g0[1]}+-4000+0"); a2.root.deiconify(); a2.zeige_seite("taggen"); a2.root.update()
+        rechts = a2.tag_sprache_folgt_info.winfo_rootx() + a2.tag_sprache_folgt_info.winfo_width()
+        tabs_rechts = max(t.winfo_rootx() + t.winfo_width() for t in a2.unter_tabs.values())
+        check(f"{k}: Reiterzeile mit Auswahl + Zusatz passt in die Startgröße, überdeckt keinen Reiter",
+              a2.tag_sprache_folgt_info.winfo_ismapped() and rechts <= a2.root.winfo_rootx() + a2.root.winfo_width()
+              and tabs_rechts <= a2.tag_sprache_leiste.winfo_rootx(), (g0, rechts, tabs_rechts))
+        check(f"{k}: folgt -> Tag-Sprache = Programmsprache", a2.vars["TAG_SPRACHE"].get() == k)
+        a2.root.withdraw(); f2.destroy()
+finally:
+    SP.SPRACHE = "de"; SP.neu_laden()
+    ft.BIBLIOTHEK_ORDNER = alt_bib
+    ft.TAG_SPRACHE = "de"
+    ft.lade_bibliotheken("")
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v59_anleitung_sprachen.py
+# ====================================================================================================
+DATEIEN['test_v59_anleitung_sprachen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 251 (Doku-Runde, Nutzer 01.12.2026: „Auch Anleitung übersetzen“): Anleitung in Anleitung\en und Anleitung\es
+# mit denselben Dateinamen wie die deutsche; „Hilfe zu dieser Seite“, F1 und „Anleitung“ öffnen zuerst die Fassung der
+# Programmsprache (Rückfall: deutsch, dann GitHub in der Programmsprache). README in drei Sprachen.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, re, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+SP = sys.modules["ft_sprache"]
+import gui_system as GS
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+print("1) Hilfe in der Programmsprache")
+tmp = tempfile.mkdtemp()
+prog = os.path.join(tmp, "Programm")
+A = os.path.join(prog, "Anleitung")
+for unter in ("de", "en"):
+    os.makedirs(os.path.join(A, unter), exist_ok=True)
+# Schritt 252: deutsche Teile in „Anleitung\de“; „15_Lizenz“ liegt nur im alten Aufbau direkt in „Anleitung“
+for p in (os.path.join(A, "de", "04_Fotos_taggen.pdf"), os.path.join(A, "de", "10_KI.pdf"),
+          os.path.join(A, "en", "04_Fotos_taggen.pdf"), os.path.join(A, "15_Lizenz.pdf"),
+          os.path.join(A, "de", "00_Uebersicht.pdf"), os.path.join(A, "en", "00_Uebersicht.pdf")):
+    open(p, "wb").write(b"%PDF")
+alt_ordner = GS.programm_ordner
+GS.programm_ordner = lambda: prog
+alt_sprache = SP.SPRACHE
+try:
+    SP.SPRACHE = "de"
+    check("Deutsch: Teil aus „Anleitung\\de“",
+          GS.hilfe_pfad("04_Fotos_taggen") == os.path.join(A, "de", "04_Fotos_taggen.pdf"))
+    check("Deutsch: Link „Anleitung“ öffnet „Anleitung\\de\\00_Uebersicht.pdf“",
+          GS.finde_dokument("Anleitung_Fotiqueta") == os.path.join(A, "de", "00_Uebersicht.pdf"))
+    check("Alter Aufbau (Teil direkt in „Anleitung“) wird weiter gefunden",
+          GS.hilfe_pfad("15_Lizenz") == os.path.join(A, "15_Lizenz.pdf"))
+    SP.SPRACHE = "en"
+    check("Englisch: Teil aus „Anleitung\\en“",
+          GS.hilfe_pfad("04_Fotos_taggen") == os.path.join(A, "en", "04_Fotos_taggen.pdf"))
+    check("Englisch, Teil fehlt in „en“: deutscher Teil als Rückfall",
+          GS.hilfe_pfad("10_KI") == os.path.join(A, "de", "10_KI.pdf"))
+    check("Link „Anleitung“ öffnet die englische Übersicht",
+          GS.finde_dokument("Anleitung_Fotiqueta") == os.path.join(A, "en", "00_Uebersicht.pdf"))
+    SP.SPRACHE = "es"
+    check("Spanisch ohne Ordner „es“: deutsche Fassung",
+          GS.hilfe_pfad("04_Fotos_taggen") == os.path.join(A, "de", "04_Fotos_taggen.pdf"))
+    check("GitHub-Ersatz in der Programmsprache",
+          GS.anleitung_adresse("05_Gesichter.md").endswith("/blob/main/Anleitung/es/05_Gesichter.md"))
+    SP.SPRACHE = "de"
+    check("GitHub-Ersatz deutsch in „Anleitung/de“",
+          GS.anleitung_adresse("05_Gesichter.md").endswith("/blob/main/Anleitung/de/05_Gesichter.md"))
+finally:
+    GS.programm_ordner = alt_ordner
+    SP.SPRACHE = alt_sprache
+
+print("2) Übersetzte Anleitung vollständig")
+anl = os.path.join(paket, "Anleitung")
+de = sorted(f for f in os.listdir(os.path.join(anl, "de")) if re.match(r"\d\d_[\w]+\.md$", f))
+check("deutsche Teile in „Anleitung\\de“ (17)", len(de) == 17, len(de))
+oben = sorted(f for f in os.listdir(anl) if os.path.isfile(os.path.join(anl, f)))
+check("direkt in „Anleitung“ nur die Verweis-Übersicht (für alte Links)", oben == ["00_Uebersicht.md"], oben)
+verweis = open(os.path.join(anl, "00_Uebersicht.md"), encoding="utf-8").read()
+check("Verweis-Übersicht führt zu de/en/es",
+      all(f"]({sp}/00_Uebersicht.md)" in verweis for sp in ("de", "en", "es")))
+for f in de:                                     # auch die deutschen Links prüfen
+    t = open(os.path.join(anl, "de", f), encoding="utf-8").read()
+    for ziel in re.findall(r"\]\(((?:\.\./|[\w-]+/)*[\w.-]+\.md)\)", t):
+        if not os.path.isfile(os.path.normpath(os.path.join(anl, "de", ziel))):
+            check(f"de/{f}: Link {ziel}", False, "fehlt")
+for sp, kopf in (("en", "Version: "), ("es", "Versión: ")):
+    ordner = os.path.join(anl, sp)
+    teile = sorted(f for f in os.listdir(ordner) if re.match(r"\d\d_[\w]+\.md$", f)) if os.path.isdir(ordner) else []
+    check(f"{sp}: dieselben Teile wie die deutsche Anleitung", teile == de, sorted(set(de) ^ set(teile)))
+    check(f"{sp}: keine OneDrive-Konfliktkopie", not [f for f in os.listdir(ordner) if "Name clash" in f])
+    kaputt, ohne_kopf = [], []
+    for f in teile:
+        t = open(os.path.join(ordner, f), encoding="utf-8").read()
+        if f != "00_Uebersicht.md" and kopf not in t.split("\n", 4)[2]:
+            ohne_kopf.append(f)
+        for ziel in re.findall(r"\]\(((?:\.\./|[\w-]+/)*[\w.-]+\.md)\)", t):
+            if not os.path.isfile(os.path.normpath(os.path.join(ordner, ziel))):
+                kaputt.append((f, ziel))
+    check(f"{sp}: jede Kopfzeile nennt „{kopf.strip()}“ (freigabe.py setzt die Nummer)", not ohne_kopf, ohne_kopf)
+    check(f"{sp}: alle Links zwischen den Teilen führen zu vorhandenen Dateien", not kaputt, kaputt[:5])
+    # jeder Teil, den „Hilfe zu dieser Seite“ öffnet, liegt auch übersetzt vor
+    check(f"{sp}: jeder Hilfe-Teil vorhanden", all(t + ".md" in teile for t in GS.HILFE_TEILE.values()))
+
+print("3) README in drei Sprachen mit Sprachzeile")
+for datei, fett in (("README.md", "**Deutsch**"), ("README.en.md", "**English**"), ("README.es.md", "**Español**")):
+    p = os.path.join(paket, datei)
+    t = open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
+    zeile = next((z for z in t.splitlines() if "README" in z and "·" in z), "")
+    check(f"{datei}: Sprachzeile mit eigener Sprache fett", fett in zeile and zeile.count("·") == 2, zeile)
+    bilder = re.findall(r"\((docs/bilder/[\w.]+)\)", t)
+    fehlt = [b for b in bilder if not os.path.isfile(os.path.join(paket, *b.split("/")))]
+    check(f"{datei}: alle Bilder vorhanden ({len(bilder)})", bilder and not fehlt, fehlt)
+    check(f"{datei}: keine überholte Zeile „German user interface“", "German user interface" not in t)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

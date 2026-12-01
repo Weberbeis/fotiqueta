@@ -9,7 +9,9 @@ import time
 import threading
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
+import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung
 import ft_gesichter                    # Gesichtserkennung (Schritt 71): Fenster „Gesichter“, Reiter „Gesichter“
+import ft_sprache                      # Schritt 216: Anzeigetexte aus sprachen\<kürzel>\seite_gesichter.json
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -24,6 +26,11 @@ import gui_gesichter
 import gui_stil
 
 
+def _sg_text(*pfad, **werte):
+    """Schritt 216 (Regel 8): Texte der Seite „Gesichter“."""
+    return ft_sprache.text("seite_gesichter", *pfad, **werte)
+
+
 class SeiteGesichter:
     """Reiter „Gesichter“ (Namen lernen, Gesichter suchen) - Teil des Hauptfensters (App erbt davon)."""
 
@@ -32,27 +39,18 @@ class SeiteGesichter:
         # Schritt 155 (Umbau 3c, Prototyp): „In drei Schritten“ mit Stand je Schritt - der nächste offene Schritt ist blau
         # umrahmt (Nutzer 27.11.2026: „Wie komme ich am schnellsten zu „Gesichter zuordnen“?“), offene Schritte rot
         S = gui_stil
-        g = self.gruppe(seite, "In drei Schritten", 0, "voll")
-        ttk.Label(g, text="Foto-Bibliothek = oberster Ordner ALLER Fotos mit benannten Gesichtern (zum Lernen). "
-                          "Bilderordner = der Ordner oben, der gerade bearbeitet wird.", foreground=S.GRAU).grid(
+        g = self.gruppe(seite, _sg_text("gruppe_schritte"), 0, "voll")
+        ttk.Label(g, text=_sg_text("erklaerung"), foreground=S.GRAU).grid(
             row=0, column=0, columnspan=3, sticky="w", pady=(0, 4))
         self.feld(g, "FOTO_BIBLIOTHEK", 1, werte, beschriftung=gui_einstellungen.BESCHRIFTUNG["FOTO_BIBLIOTHEK"] + ":")
         self.gs_schritte = tk.Frame(g, bg=S.KARTE)
         self.gs_schritte.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(S.px(8), 0))
         self.gs_karten = {}
-        for i, (schl, nr, titel, text, befehl, hilfe) in enumerate((
-                ("lernen", "1", "Namen lernen", "Einmalig ~20 min, danach nur Neues", self.gesichter_lernen,
-                 "Liest alle schon benannten Gesichter der Foto-Bibliothek (z. B. aus digiKam oder von Fotiqueta "
-                 "geschrieben) und merkt sich, wie Ihre Personen "
-                 "aussehen. Beim ersten Mal dauert das (etwa 0,3 s je Foto mit Gesicht), danach nur neue/geänderte."),
-                ("suchen", "2", "Gesichter suchen", "im Bilderordner samt Unterordnern",
-                 self.gesichter_suchen,
-                 "Sucht die Gesichter im eingestellten Bilderordner (auch ohne zu taggen) – z. B. für alte, schon "
-                 "getaggte Ordner. Bereits untersuchte, unveränderte Fotos werden übersprungen."),
-                ("zuordnen", "3", "Gesichter zuordnen", "Vorschläge bestätigen, in Fotos schreiben",
-                 self.gesichter_oeffnen,
-                 "Namen bestätigen, ändern, später, ignorieren – mit dem ganzen Foto im Blick. Geschrieben wird erst "
-                 "mit „In Fotos schreiben“ (mit Sicherung, rückgängig unter „Sicherungen“)."))):
+        for i, (schl, nr, befehl) in enumerate((("lernen", "1", self.gesichter_lernen),
+                                                ("suchen", "2", self.gesichter_suchen),
+                                                ("zuordnen", "3", self.gesichter_oeffnen))):
+            titel, text, hilfe = (_sg_text("schritte", schl, "titel"), _sg_text("schritte", schl, "text"),
+                                  _sg_text("schritte", schl, "hilfe"))
             self.gs_schritte.columnconfigure(i, weight=1, uniform="schritt")
             f = tk.Frame(self.gs_schritte, bg=S.KPI_GRUND, highlightthickness=1, highlightbackground=S.RAND)
             f.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else S.px(6), 0))
@@ -79,22 +77,20 @@ class SeiteGesichter:
         self.gs_weiter.pack(side="left")
         self.gs_weiter.bind("<Button-1>", lambda e: getattr(self, "_gs_weiter_aktion", None) and self._gs_weiter_aktion())
         # Schritt 109: eigener Stopp-Knopf (nur während Lernen/Suchen bedienbar)
-        self.gesichter_stopp_knopf = ttk.Button(g, text="Lernen/Suchen stoppen", style="Stopp.TButton",
+        self.gesichter_stopp_knopf = ttk.Button(g, text=_sg_text("stopp", "text"), style="Stopp.TButton",
                                                 command=self.stoppen, state="disabled")
         self.gesichter_stopp_knopf.grid(row=4, column=0, columnspan=3, sticky="w", pady=(S.px(8), 0))
         # Nutzer 27.11.2026 („wo war der Designer?“): ein dauerhaft grauer Klotz wirkt kaputt - der Knopf erscheint nur,
         # solange gelernt oder gesucht wird (dann rot), sonst ist er weg (_gesichter_stopp)
         self.gesichter_stopp_knopf.grid_remove()
-        gui_dialoge.Hinweis(self.gesichter_stopp_knopf, "Hält „Namen lernen“ bzw. „Gesichter im Bilderordner suchen“ an. Was bis "
-                                            "dahin gelesen wurde, bleibt gespeichert – beim nächsten Mal geht es dort "
-                                            "weiter.")
+        gui_dialoge.Hinweis(self.gesichter_stopp_knopf, _sg_text("stopp", "hinweis"))
 
         # Stand neu, sobald Foto-Bibliothek bzw. Bilderordner (Schritt 162: Zahl-Schild) geändert sind
         for k in ("FOTO_BIBLIOTHEK", "BILD_ORDNER"):
             if k in self.vars:
                 self.vars[k].trace_add("write", lambda *_, k=k: self._gs_feld_geaendert(k))
 
-        g = self.gruppe(seite, "Beim Taggen", 1, 0)
+        g = self.gruppe(seite, _sg_text("gruppe_taggen"), 1, 0)
         hz = ttk.Frame(g)
         hz.grid(row=0, column=0, columnspan=3, sticky="w", pady=1)
         self.kurzfeld(hz, "GESICHTER_IM_LAUF", werte)
@@ -110,12 +106,13 @@ class SeiteGesichter:
         self.vars["GESICHTER_IM_LAUF"].trace_add("write", vergleich_freigeben)
         vergleich_freigeben()
 
-        g = self.gruppe(seite, "Anzeige & Vorschläge", 1, 1)
+        g = self.gruppe(seite, _sg_text("gruppe_anzeige"), 1, 1)
         self.feld(g, "GESICHT_MIN_PX", 0, werte, beschriftung=gui_einstellungen.BESCHRIFTUNG["GESICHT_MIN_PX"] + ":")
         self.feld(g, "GESICHT_MIN_SCHAERFE", 1, werte, beschriftung=gui_einstellungen.BESCHRIFTUNG["GESICHT_MIN_SCHAERFE"] + ":")
         # Schritt 152: moderne Regler (gui_stil.regler); die linken Wörter rechtsbündig in gleicher Breite, damit beide
         # Regler an derselben Stelle beginnen (Nutzer 27.11.2026: „ausgerichtet … war gut erkannt“)
-        paare = (("GESICHT_VORSCHLAEGE", "vorsichtig", "großzügig"), ("GESICHT_GRUPPIERUNG", "streng", "locker"))
+        paare = (("GESICHT_VORSCHLAEGE", _sg_text("regler", "vorsichtig"), _sg_text("regler", "grosszuegig")),
+                 ("GESICHT_GRUPPIERUNG", _sg_text("regler", "streng"), _sg_text("regler", "locker")))
         breite_links = max(len(p[1]) for p in paare)
         self.gesichter_regler = {}
         for z, (k, links, rechts) in enumerate(paare, 2):
@@ -132,18 +129,16 @@ class SeiteGesichter:
         def standard():
             for k in ("GESICHT_MIN_PX", "GESICHT_MIN_SCHAERFE", "GESICHT_VORSCHLAEGE", "GESICHT_GRUPPIERUNG"):
                 self.vars[k].set(gui_einstellungen.STANDARD[k] if k.startswith("GESICHT_MIN") else int(gui_einstellungen.STANDARD[k]))
-        b = ttk.Button(g, text="Standardwerte", command=standard)
+        b = ttk.Button(g, text=_sg_text("standard"), command=standard)
         b.grid(row=4, column=0, sticky="w", pady=(6, 0))
-        gui_dialoge.Hinweis(b, "Setzt Mindestbreite, Mindestschärfe und die beiden Regler auf die erprobten Werte zurück.")
+        gui_dialoge.Hinweis(b, _sg_text("standard_hinweis"))
 
-        g = self.gruppe(seite, "Datenschutz & Personen-Zweig", 2, "voll")    # Doku-Runde 201: allgemeiner
-        ttk.Label(g, text="Alles bleibt auf diesem Rechner. Die „Fingerabdrücke“ der Gesichter sind biometrische "
-                          "Daten; sie liegen nur in Ihrem Benutzerordner (%APPDATA%\\Fotiqueta\\Gesichter).",
+        g = self.gruppe(seite, _sg_text("gruppe_datenschutz"), 2, "voll")    # Doku-Runde 201: allgemeiner
+        ttk.Label(g, text=_sg_text("datenschutz"),
                   wraplength=gui_stil.px(900), foreground=gui_stil.GRAU).grid(row=0, column=0, columnspan=3, sticky="w")
-        b = ttk.Button(g, text="Lernsammlung und Gesichter-Daten löschen …", command=self.gesichter_daten_loeschen)
+        b = ttk.Button(g, text=_sg_text("loeschen", "text"), command=self.gesichter_daten_loeschen)
         b.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 4))
-        gui_dialoge.Hinweis(b, "Löscht alle gelernten Gesichter und die Gesichter-Daten aller Ordner (nicht die Namen in den "
-                   "Fotos). Danach muss neu gelernt werden.")
+        gui_dialoge.Hinweis(b, _sg_text("loeschen", "hinweis"))
         self.feld(g, "PERSONEN_ELTERNTAG", 2, werte, breite=14, beschriftung=gui_einstellungen.BESCHRIFTUNG["PERSONEN_ELTERNTAG"] + ":")
         self.root.after(500, self.gesichter_status_zeigen)
 
@@ -151,24 +146,24 @@ class SeiteGesichter:
     def _gesichter_vorbereiten(self, ordner_noetig=True):
         """Einstellungen übernehmen, ExifTool und Modelle prüfen. Gibt True zurück, wenn es losgehen kann."""
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _sg_text("lauf_laeuft"))
             return False
         werte = self.werte()
         fehler = gui_einstellungen.uebernehme_einstellungen(werte)
         if fehler:
-            messagebox.showerror(gui_einstellungen.TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler))
+            messagebox.showerror(gui_einstellungen.TITEL, _sg_text("korrigieren", liste="\n- ".join(fehler)))
             return False
         gui_einstellungen.speichere_einstellungen(werte, self.einstellungs_pfad)
         ok, grund = ft_gesichter.verfuegbar()
         if not ok:
-            messagebox.showerror(gui_einstellungen.TITEL, f"Die Gesichtserkennung ist nicht verfügbar: {grund}")
+            messagebox.showerror(gui_einstellungen.TITEL, _sg_text("nicht_verfuegbar", grund=grund))
             return False
         pfad, info = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
         if not pfad:
-            messagebox.showerror(gui_einstellungen.TITEL, f"ExifTool: {info}")
+            messagebox.showerror(gui_einstellungen.TITEL, _sg_text("exiftool", info=info))
             return False
         if ordner_noetig and not os.path.isdir(ft.BILD_ORDNER or ""):
-            messagebox.showerror(gui_einstellungen.TITEL, f"Bilderordner nicht gefunden: {ft.BILD_ORDNER or '(leer)'}")
+            messagebox.showerror(gui_einstellungen.TITEL, _sg_text("kein_ordner", ordner=ft.BILD_ORDNER or _sg_text("leer")))
             return False
         return True
 
@@ -209,7 +204,7 @@ class SeiteGesichter:
             s = ft_gesichter.lade_sammlung()
             st["gelernt"], st["personen"] = len(s["name"]), len(set(s["name"]))
         except Exception as e:
-            st["grund"] = f"Lernsammlung nicht lesbar ({e})"
+            st["grund"] = _sg_text("lernsammlung_fehler", fehler=e)
         if st["ordner"]:
             dateien = []
             for w, _, ns in os.walk(ordner):
@@ -298,7 +293,7 @@ class SeiteGesichter:
         self._gs_eingabe = eingabe
         nr, ergebnis = self._gs_nr, {}
         try:
-            self.gesichter_status.configure(text="Stand wird ermittelt …", fg=gui_stil.GRAU)
+            self.gesichter_status.configure(text=_sg_text("stand_ermittelt"), fg=gui_stil.GRAU)
         except tk.TclError:
             return
 
@@ -329,60 +324,60 @@ class SeiteGesichter:
         self._gs_stand = st
         if not st.get("verfuegbar", True):
             zustaende = {k: ("warten", "–") for k in ("lernen", "suchen", "zuordnen")}
-            text, art, weiter, aktion = f"⚠  Gesichtserkennung nicht verfügbar: {st.get('grund', '')}", "fehler", "", None
+            text, art, weiter, aktion = _sg_text("status", "nicht_verfuegbar", grund=st.get("grund", "")), "fehler", "", None
         else:
             gelernt, nd, dateien = st["gelernt"], st["nicht_durchsucht"], st["dateien"]
             n_offen, f_offen = st["offen"]
             # Nutzer 27.11.2026: streng aufeinander - ohne Foto-Bibliothek kein Schritt 1, ohne Schritt 1 keine Zahl
             # in Schritt 2 (gelernt zählt auch ohne Bibliothek: früher gelernte Namen bleiben gültig)
             if gelernt:
-                s1 = ("ok", f"✓ erledigt · {z(gelernt)} Gesichter")
+                s1 = ("ok", _sg_text("schild", "erledigt_gelernt", gesichter=_sg_text("anzahl_gesichter", anzahl=gelernt)))
             elif not st.get("bibliothek", True):
-                s1 = ("warten", "erst Foto-Bibliothek angeben")
+                s1 = ("warten", _sg_text("schild", "erst_bibliothek"))
             else:
-                s1 = ("offen", "offen · noch nie gelernt")
+                s1 = ("offen", _sg_text("schild", "nie_gelernt"))
             if s1[0] != "ok":
-                s2 = ("warten", "erst nach Schritt 1")
+                s2 = ("warten", _sg_text("schild", "erst_schritt1"))
             elif not st["ordner"]:
-                s2 = ("warten", "Bilderordner fehlt")
+                s2 = ("warten", _sg_text("schild", "ordner_fehlt"))
             elif not dateien:
-                s2 = ("warten", "keine Fotos im Ordner")
+                s2 = ("warten", _sg_text("schild", "keine_fotos"))
             elif nd:
-                s2 = ("offen", f"offen · {z(nd)} von {z(dateien)} {'Foto' if dateien == 1 else 'Fotos'}")
+                s2 = ("offen", _sg_text("schild", "offen_fotos", anzahl=z(nd), fotos=_sg_text("anzahl_fotos", anzahl=dateien)))
             else:
-                s2 = ("ok", "✓ erledigt")
+                s2 = ("ok", _sg_text("schild", "erledigt"))
             if s2[0] != "ok":
-                s3 = ("warten", "erst nach Schritt 2")
+                s3 = ("warten", _sg_text("schild", "erst_schritt2"))
             elif n_offen:
-                s3 = ("arbeit", f"{z(n_offen)} offen")
+                s3 = ("arbeit", _sg_text("schild", "n_offen", anzahl=z(n_offen)))
             else:
-                s3 = ("ok", "✓ nichts offen")
+                s3 = ("ok", _sg_text("schild", "nichts_offen"))
             zustaende = {"lernen": s1, "suchen": s2, "zuordnen": s3}
             if s1[0] == "warten":
-                text = ("⚠  Zuerst oben die Foto-Bibliothek angeben – den obersten Ordner aller Fotos mit "
-                        "benannten Gesichtern.")
-                art, weiter = "fehler", "Foto-Bibliothek wählen →"
+                text = _sg_text("status", "bibliothek_fehlt")
+                art, weiter = "fehler", _sg_text("status", "bibliothek_waehlen")
 
                 def aktion():
-                    self._ordner_waehlen("FOTO_BIBLIOTHEK", "Foto-Bibliothek (oberster Ordner aller Fotos)")
+                    self._ordner_waehlen("FOTO_BIBLIOTHEK", _sg_text("status", "bibliothek_titel"))
                     self.gesichter_status_zeigen(erzwingen=True)
             elif s1[0] == "offen":
-                text, art = "⚠  Noch keine Namen gelernt – ohne Schritt 1 gibt es keine Vorschläge.", "fehler"
-                weiter, aktion = "Weiter mit Schritt 1 →", self.gesichter_lernen
+                text, art = _sg_text("status", "nichts_gelernt"), "fehler"
+                weiter, aktion = _sg_text("status", "weiter1"), self.gesichter_lernen
             elif s2[0] == "offen":
-                text = (f"⚠  Der Bilderordner ist noch nicht nach Gesichtern durchsucht: {z(nd)} von {z(dateien)} "
-                        f"{'Foto' if dateien == 1 else 'Fotos'} offen.")
-                art, weiter, aktion = "fehler", "Weiter mit Schritt 2 →", self.gesichter_suchen
+                text = _sg_text("status", "nicht_durchsucht", anzahl=z(nd), fotos=_sg_text("anzahl_fotos", anzahl=dateien))
+                art, weiter, aktion = "fehler", _sg_text("status", "weiter2"), self.gesichter_suchen
             elif s2[0] == "warten":                            # Schritt 169: nicht grün „nichts offen“
-                text = ("⚠  Bilderordner nicht gefunden – oben einen vorhandenen Ordner wählen." if not st["ordner"]
-                        else "Im Bilderordner sind keine Fotos.")
+                text = (_sg_text("status", "ordner_nicht_gefunden") if not st["ordner"]
+                        else _sg_text("status", "keine_fotos"))
                 art, weiter, aktion = ("fehler" if not st["ordner"] else "ok"), "", None
             else:
-                text = (f"✓  Gelernt: {z(gelernt)} Gesichter von {z(st['personen'])} Personen"
-                        + (f" · offen im Bilderordner: {z(n_offen)} Gesichter in {z(f_offen)} "
-                           f"{'Foto' if f_offen == 1 else 'Fotos'}" if n_offen else " · im Bilderordner ist nichts offen"))
+                text = (_sg_text("status", "gelernt", gesichter=_sg_text("anzahl_gesichter", anzahl=gelernt),
+                           personen=_sg_text("anzahl_personen", anzahl=st["personen"]))
+                        + (_sg_text("status", "offen_zusatz", gesichter=_sg_text("anzahl_gesichter", anzahl=n_offen),
+                              fotos=_sg_text("anzahl_fotos", anzahl=f_offen)) if n_offen
+                           else _sg_text("status", "nichts_offen_zusatz")))
                 art = "ok"
-                weiter, aktion = ("Jetzt zuordnen →", self.gesichter_oeffnen) if n_offen else ("", None)
+                weiter, aktion = (_sg_text("status", "jetzt_zuordnen"), self.gesichter_oeffnen) if n_offen else ("", None)
             if hasattr(self, "setze_nav_zahl"):
                 self.setze_nav_zahl("gesichter", n_offen)
         naechster = next((k for k in ("lernen", "suchen", "zuordnen") if zustaende[k][0] in ("offen", "arbeit")), None)
@@ -413,15 +408,15 @@ class SeiteGesichter:
             return
         bib = ft.FOTO_BIBLIOTHEK
         if not bib or not os.path.isdir(bib):
-            messagebox.showerror(gui_einstellungen.TITEL, "Bitte zuerst die Foto-Bibliothek angeben (der oberste Fotoordner, in dem "
-                                        "Gesichter benannt sind – z. B. in digiKam).")
+            messagebox.showerror(gui_einstellungen.TITEL, _sg_text("bibliothek_noetig"))
             return
 
         def arbeit():
             gelesen, zu_lernen, gesamt, personen = ft_gesichter.lerne_bibliothek(
                 bib, abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
-            print(f"Ergebnis: {gui_texte.lern_ergebnis(gelesen, zu_lernen, gesamt, personen)}")
-        self._gesichter_aufgabe(arbeit, "Gesichter lernen")
+            ft_ausgabe.zeile(gui_texte.ergebnis_zeile(gui_texte.lern_ergebnis(gelesen, zu_lernen, gesamt, personen)),
+                             art="ergebnis", fehler=0)                 # Schritt 211: Kennung
+        self._gesichter_aufgabe(arbeit, _sg_text("aufgabe_lernen"))
 
     def gesichter_suchen(self, danach_oeffnen=True):
         if not self._gesichter_vorbereiten():
@@ -431,8 +426,9 @@ class SeiteGesichter:
         def arbeit():
             od = ft_gesichter.OrdnerDaten(ordner)
             n = od.suche(abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
-            print(f"Ergebnis: {ft_zahlen.zahl(n)} Fotos untersucht, {ft_zahlen.zahl(len(od.g))} Gesichter im Ordner.")
-        self._gesichter_aufgabe(arbeit, "Gesichter suchen",
+            ft_ausgabe.zeile(_sg_text("ergebnis_suchen", fotos=_sg_text("anzahl_fotos", anzahl=n),
+                                    gesichter=_sg_text("anzahl_gesichter", anzahl=len(od.g))), art="ergebnis", fehler=0)
+        self._gesichter_aufgabe(arbeit, _sg_text("aufgabe_suchen"),
                                 nach_ende=(lambda: self.gesichter_oeffnen(suchen=False)) if danach_oeffnen else None)
 
     def gesichter_oeffnen(self, suchen=True):
@@ -440,8 +436,7 @@ class SeiteGesichter:
         if not self._gesichter_vorbereiten():
             return None
         if not len(ft_gesichter.lade_sammlung()["name"]) and not messagebox.askyesno(
-                gui_einstellungen.TITEL, "Es wurden noch keine Namen gelernt – dann gibt es keine Vorschläge, nur Gruppen unbekannter "
-                       "Gesichter.\n\nTrotzdem öffnen? (Sonst auf der Seite „Gesichter“ zuerst „Namen lernen“.)"):
+                gui_einstellungen.TITEL, _sg_text("ohne_namen")):
             return None
         od = ft_gesichter.OrdnerDaten(ft.BILD_ORDNER)
         dateien = [os.path.join(w, n) for w, _, ns in os.walk(ft.BILD_ORDNER) for n in ns
@@ -466,11 +461,9 @@ class SeiteGesichter:
 
     def gesichter_daten_loeschen(self):
         if self.lauf.laeuft():                  # Schritt 169: ein laufendes Lernen schriebe die Sammlung danach neu
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig "
-                                                         "ist (oder stoppen Sie sie), und löschen Sie dann.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _sg_text("aufgabe_laeuft"))
             return
-        if not messagebox.askyesno(gui_einstellungen.TITEL, "Alle gelernten Gesichter und die Gesichter-Daten aller Ordner löschen?\n\n"
-                                          "Die Namen in Ihren Fotos bleiben. Danach muss neu gelernt werden.",
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _sg_text("loeschen_frage"),
                                    icon="warning"):
             return
         f = self.gesichter_fenster
@@ -485,9 +478,9 @@ class SeiteGesichter:
             except OSError:
                 uebrig.append(p)
         if uebrig:
-            messagebox.showwarning(gui_einstellungen.TITEL, f"Gelöscht: {ft_zahlen.zahl(n)} Datei(en). "
-                                   f"{ft_zahlen.zahl(len(uebrig))} Datei(en) ließen sich nicht löschen (gerade in "
-                                   f"Benutzung) – bitte gleich noch einmal löschen:\n\n{ft_gesichter.daten_ordner()}")
+            messagebox.showwarning(gui_einstellungen.TITEL, _sg_text("nicht_geloescht", anzahl=len(uebrig),
+                                                              dateien=_sg_text("anzahl_dateien", anzahl=n),
+                                                              ordner=ft_gesichter.daten_ordner()))
         else:
-            messagebox.showinfo(gui_einstellungen.TITEL, f"Gelöscht: {ft_zahlen.zahl(n)} Datei(en).")
+            messagebox.showinfo(gui_einstellungen.TITEL, _sg_text("geloescht", dateien=_sg_text("anzahl_dateien", anzahl=n)))
         self.gesichter_status_zeigen(erzwingen=True)

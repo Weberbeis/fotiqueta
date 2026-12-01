@@ -27,6 +27,75 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = _Stumm()
 
+
+
+def _sprache_dialog(vorschlag):
+    """Schritt 230: kleines Fenster „Sprache · Language · Idioma“ beim ersten Start - VOR dem Laden von Kern und
+    Oberfläche (sie lesen ihre Texte beim Laden). Farben wie gui_stil (das hier noch nicht geladen werden darf)."""
+    import tkinter as tk_
+    from tkinter import ttk as ttk_
+    import ft_sprache as sp
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        pass
+    blau, grau, weiss, schrift = "#204b87", "#667085", "#ffffff", "Segoe UI"     # AKZENT_DUNKEL, GRAU, KARTE
+    r = tk_.Tk()
+    r.title("Fotiqueta")
+    r.configure(bg=weiss)
+    r.resizable(False, False)
+    for ordner in (getattr(sys, "_MEIPASS", ""), os.path.dirname(os.path.abspath(__file__))):
+        ico = os.path.join(ordner, "Fotiqueta.ico")
+        if ordner and os.path.isfile(ico):
+            try:
+                r.iconbitmap(ico)
+            except tk_.TclError:
+                pass
+            break
+    rahmen = tk_.Frame(r, bg=weiss, padx=28, pady=22)
+    rahmen.pack(fill="both", expand=True)
+    kopf = " · ".join(sp.eintrag("allgemein", "sprache_wort", sprache=k) or k for k in sp.verfuegbar())
+    tk_.Label(rahmen, text=kopf, font=(schrift, 14, "bold"), fg=blau, bg=weiss).pack(anchor="w", pady=(0, 12))
+    wahl = tk_.StringVar(value=vorschlag)
+    st = ttk_.Style(r)
+    st.configure("Sprache.TRadiobutton", background=weiss, font=(schrift, 11))
+    for k, name in sp.namen():
+        ttk_.Radiobutton(rahmen, text=name, value=k, variable=wahl, style="Sprache.TRadiobutton").pack(anchor="w", pady=2)
+    hinweis = tk_.Label(rahmen, font=(schrift, 9), fg=grau, bg=weiss, justify="left", wraplength=360)
+    hinweis.pack(anchor="w", pady=(12, 14))
+    knopf = ttk_.Button(rahmen, command=r.destroy)
+    knopf.pack(anchor="e")
+
+    def zeigen(*_):                        # Hinweis und Knopf in der gerade gewählten Sprache
+        hinweis.configure(text=sp.eintrag("allgemein", "sprache_spaeter", sprache=wahl.get()) or "")
+        knopf.configure(text=sp.eintrag("allgemein", "ok", sprache=wahl.get()) or "OK")
+    wahl.trace_add("write", zeigen)
+    zeigen()
+    r.bind("<Return>", lambda e: r.destroy())
+    r.bind("<Escape>", lambda e: r.destroy())
+    r.protocol("WM_DELETE_WINDOW", r.destroy)          # Schließen = gewählte (vorgeschlagene) Sprache
+    r.update_idletasks()
+    x = (r.winfo_screenwidth() - r.winfo_reqwidth()) // 2
+    y = (r.winfo_screenheight() - r.winfo_reqheight()) // 3
+    r.geometry(f"+{max(0, x)}+{max(0, y)}")
+    r.attributes("-topmost", True)
+    r.after(300, lambda: r.attributes("-topmost", False))
+    knopf.focus_set()
+    ergebnis = {}
+    wahl.trace_add("write", lambda *_: ergebnis.__setitem__("k", wahl.get()))
+    ergebnis["k"] = vorschlag
+    r.mainloop()
+    return ergebnis["k"]
+
+
+# Schritt 230: erster Start nach der Installation (noch keine Einstellungen) - Sprache erfragen, bevor etwas geladen wird
+if __name__ == "__main__":
+    import ft_sprache as _sp
+    _sp.erststart(frage=_sprache_dialog)
+
+# Schritt 229 (Phase 3): die Programmsprache liest der Kern beim Laden (nach dem Neuladen seiner Module) - die Module
+# der Oberfläche werden erst danach geladen und lesen ihre Texte in dieser Sprache
 import Fotiqueta_kern as ft
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
@@ -125,6 +194,21 @@ def programm_sperre_erwerben(pfad=None):
     return "ok"
 
 
+def fenstertitel_aller_sprachen():
+    """Schritt 235 (Code-Prüfung): Der Fenstertitel enthält den Untertitel in der Programmsprache. Nach einem
+    Sprachwechsel trägt das offene Fenster noch den Titel der alten Sprache - deshalb alle Sprachen durchprobieren
+    (eigene zuerst)."""
+    import ft_sprache
+    titel = [gui_einstellungen.TITEL]
+    for k in ft_sprache.verfuegbar():
+        u = ft_sprache.eintrag("stil", "untertitel", sprache=k)
+        if isinstance(u, str):
+            t = f"Fotiqueta – {u} V{ft.VERSION}"
+            if t not in titel:
+                titel.append(t)
+    return titel
+
+
 def vorhandenes_fenster_zeigen():
     """Das schon offene Hauptfenster nach vorne holen (gleiche Version = gleicher Fenstertitel). True, wenn gefunden."""
     if os.name != "nt":
@@ -132,7 +216,11 @@ def vorhandenes_fenster_zeigen():
     try:
         import ctypes
         user32 = ctypes.windll.user32
-        h = user32.FindWindowW(None, gui_einstellungen.TITEL)
+        h = 0
+        for titel in fenstertitel_aller_sprachen():
+            h = user32.FindWindowW(None, titel)
+            if h:
+                break
         if not h:
             return False
         if user32.IsIconic(h):
@@ -167,7 +255,7 @@ def hinweis_im_vordergrund(titel, text):
 
 def starte_gui():
     if tk is None:
-        print("tkinter fehlt - bitte Python von python.org installieren (enthält tkinter).")
+        print(__import__("ft_sprache").text("meldungen", "start", "tkinter"))
         return
     if os.name == "nt":
         try:                                   # scharfe Schrift auf hochauflösenden Bildschirmen
@@ -179,9 +267,9 @@ def starte_gui():
         # Schritt 137: ein zweites Fenster würde dieselben Fotos, Sicherungen und KI-Protokolle beschreiben (Tag-Editor,
         # Gesichter, Ordner bereinigen haben keine eigene Sperre) - lieber das offene Fenster zeigen
         gezeigt = vorhandenes_fenster_zeigen()
-        hinweis_im_vordergrund(gui_einstellungen.TITEL, "Fotiqueta ist bereits geöffnet."
-                               + (" Das offene Fenster wurde nach vorne geholt." if gezeigt else
-                                  "\nBitte das vorhandene Fenster verwenden (Taskleiste)."))
+        import ft_sprache                                      # Schritt 228: Startmeldung in der Programmsprache
+        hinweis_im_vordergrund(gui_einstellungen.TITEL, ft_sprache.text("meldungen", "start", "offen")
+                               + ft_sprache.text("meldungen", "start", "nach_vorne" if gezeigt else "taskleiste"))
         return
     root = tk.Tk()
     gui_haupt.App(root)

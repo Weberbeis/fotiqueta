@@ -4,6 +4,8 @@ Teil des Kerns (Fotiqueta_kern.py) - seit Schritt 48 ein eigenes Modul. Einstell
 gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderungen von Oberfläche und Tests
 über den Kern (ft.NAME = ...) überall ankommen."""
 import io
+import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<kürzel>\
+import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 import os
 import re
 import json
@@ -11,8 +13,14 @@ import base64
 from openai import OpenAI, BadRequestError
 from PIL import Image, ImageOps
 import ft_einstellungen as E
+import ft_inhalt                       # Schritt 237: Anfrage in der Sprache der Tags
 import ft_bibliotheken
 import ft_tags
+
+
+def _mt_text(*pfad, **werte):
+    """Schritt 227 (Regel 8): Fehler- und Hinweismeldungen (sprachen\\<sprache>\\meldungen.json)."""
+    return ft_sprache.mit_deutsch("meldungen", *pfad, **werte)       # Schritt 235: deutsche Fassung für CSV/Grund
 
 
 def erstelle_client():
@@ -63,8 +71,7 @@ def entferne_denktext(text):
     # Schritt 200 (externe Prüfung): auch ein ZWEITER, abgeschnittener Denkblock nach dem ersten </think> - sonst kam nur
     # „kein JSON“ statt des Hinweises auf MAX_ANTWORT_TOKENS
     if "<think>" in text:
-        raise ValueError("Denkvorgang nicht abgeschlossen (Antwort abgeschnitten?) - "
-                         "MAX_ANTWORT_TOKENS oder KI_TIMEOUT erhöhen")
+        raise ValueError(_mt_text("ki", "denken"))
     return text
 
 
@@ -90,7 +97,7 @@ def parse_ki_antwort(text, vokabular_map):
     """
     text = entferne_denktext(text)
     if "{" not in text:
-        raise ValueError(f"Kein JSON in Antwort: {text[:120]!r}")
+        raise ValueError(_mt_text("ki", "kein_json", text=repr(text[:120])))
     decoder = json.JSONDecoder()
     daten, letzter_fehler = None, None
     for treffer in re.finditer(r"\{", text):
@@ -104,7 +111,7 @@ def parse_ki_antwort(text, vokabular_map):
             break
     if daten is None:
         grund = f" ({letzter_fehler})" if letzter_fehler else ""
-        raise ValueError(f"Ungültiges JSON in Antwort: {text[:120]!r}{grund}")
+        raise ValueError(_mt_text("ki", "ungueltig", text=repr(text[:120]), grund=grund))
     beschreibung = ft_tags.text_aus(daten.get("beschreibung"))
     if beschreibung:
         beschreibung = beschreibung[0].upper() + beschreibung[1:]
@@ -114,55 +121,55 @@ def parse_ki_antwort(text, vokabular_map):
 def hauptkategorien_satz():
     """Satz mit der Liste der Hauptkategorien in der Anfrage ('' ohne Liste). Eigene Funktion, damit die Nachfrage
     aus Schritt 67 ihn wieder herausnehmen kann."""
-    if not E.HAUPTKATEGORIEN:
+    kategorien = ft_inhalt.hauptkategorien()               # Schritt 237: in der Sprache der Tags
+    if not kategorien:
         return ""
-    return f" Falls eindeutig passend, nimm 1-2 Oberbegriffe aus dieser Liste: {', '.join(E.HAUPTKATEGORIEN)}."
+    return ft_inhalt.anfrage("hauptkategorien_satz", liste=", ".join(kategorien))
 
 
 def nachfrage_prompt(prompt_text):
     """Schritt 67, Nachtrag: Anfrage für die Nachfrage - OHNE die Liste der Hauptkategorien (bei gleicher Anfrage
     schrieb das Modell sie bei Temperatur 0 wieder ab) und mit der Bitte um konkrete Tags am Ende."""
     satz = hauptkategorien_satz()
-    return (prompt_text.replace(satz, "", 1) if satz else prompt_text) + KATEGORIEN_NACHFRAGE_TEXT
+    return (prompt_text.replace(satz, "", 1) if satz else prompt_text) + ft_inhalt.anfrage("nachfrage")
 
 
 def baue_prompt(vokabular_liste):
-    teile = [
-        "Analysiere dieses Bild für die Verschlagwortung einer Fotosammlung. "
-        "Antworte ausschließlich als gültiges JSON ohne Markdown. "
-        "'beschreibung': ein kurzer, sachlicher deutscher Satz zum sichtbaren Bildinhalt - nur, was zu sehen ist; "
-        "keine Bemerkungen darüber, was im Bild fehlt oder nicht zu sehen ist, und keine Angaben zum Foto selbst "
-        "(Format, Aufnahme). "                                     # Schritt 64
-        f"'tags': {E.TAG_ANZAHL} deutsche Stichwörter (Hauptmotiv, Objekte, Tiere, Umgebung), das Wichtigste zuerst, "
-        "je 1-2 Wörter, Substantive und Eigennamen großgeschrieben, keine Verben. "
-        "Keine allgemeinen Tags wie 'Bild' oder 'Foto'."
-    ]
+    """Anfrage an die KI - seit Schritt 237 in der Sprache der Tags (inhalt\\<kürzel>\\anfrage.json; Schritt 64:
+    nur Sichtbares beschreiben)."""
+    teile = [ft_inhalt.anfrage("grund", tag_anzahl=E.TAG_ANZAHL)]
     regeln = ft_bibliotheken.ki_regeln()
     if regeln:
-        teile.append(" Regeln: " + " ".join(f"({i}) {r}" for i, r in enumerate(regeln, 1)))
+        teile.append(ft_inhalt.anfrage("regeln", liste=" ".join(ft_inhalt.anfrage("regel", nr=i, regel=r)
+                                                                  for i, r in enumerate(regeln, 1))))
     teile.append(hauptkategorien_satz())
     if vokabular_liste:
-        teile.append(
-            f" Diese Schlagwörter gibt es schon in der Sammlung. Passt einer davon zum Bild, verwende genau diese "
-            f"Schreibweise - übernimm aber keinen Begriff, nur weil er in der Liste steht: {', '.join(vokabular_liste)}."
-        )
+        teile.append(ft_inhalt.anfrage("vokabular", liste=", ".join(vokabular_liste)))
     return "".join(teile)
 
 
-def aufnahmezeit_text(meta):
-    """'16.02.2020, 17:57 Uhr' aus DateTimeOriginal / CreateDate / XMP:DateCreated - sonst ''."""
+def _aufnahmezeit(meta):
+    """(jahr, monat, tag, stunde, minute) als Texte aus DateTimeOriginal / CreateDate / XMP:DateCreated - sonst None."""
     for feld in ("DateTimeOriginal", "CreateDate", "DateCreated"):
         m = re.match(r"(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2})", str(meta.get(feld) or ""))
         if m and m.group(1) != "0000" and m.group(2) != "00":
-            j, mo, t, h, mi = m.groups()
-            return f"{t}.{mo}.{j}, {h}:{mi} Uhr"
-    return ""
+            return m.groups()
+    return None
+
+
+def aufnahmezeit_text(meta):
+    """'16.02.2020, 17:57 Uhr' (Schreibweise der Tag-Sprache, Schritt 237) - sonst ''."""
+    zeit = _aufnahmezeit(meta)
+    if not zeit:
+        return ""
+    j, mo, t, h, mi = zeit
+    return ft_inhalt.anfrage("uhrzeit", jahr=j, monat=mo, tag=t, stunde=h, minute=mi)
 
 
 def aufnahmezeit_stunde(meta):
     """Stunde der Aufnahme (0-23) oder None."""
-    m = re.search(r", (\d{2}):\d{2} Uhr$", aufnahmezeit_text(meta))
-    return int(m.group(1)) if m else None
+    zeit = _aufnahmezeit(meta)
+    return int(zeit[3]) if zeit else None
 
 
 def pruefe_tageszeit(ki_tags, meta):
@@ -174,17 +181,18 @@ def pruefe_tageszeit(ki_tags, meta):
     stunde = aufnahmezeit_stunde(meta)
     if not E.TAGESZEIT_PRUEFEN or stunde is None:
         return ki_tags, ""
+    auf, unter = ft_inhalt.tageszeit()                     # Schritt 240: Tags in der Sprache der Tags
     neu, geaendert = [], []
     for t in ki_tags:
         low = t.lower()
-        if low not in ("sonnenaufgang", "sonnenuntergang"):
+        if low not in (auf.lower(), unter.lower()):
             neu.append(t)
         elif 10 <= stunde < 15:
             geaendert.append(f"{t} entfernt")
-        elif stunde < 12 and low == "sonnenuntergang":
-            neu.append("Sonnenaufgang"); geaendert.append("Sonnenuntergang -> Sonnenaufgang")
-        elif stunde >= 12 and low == "sonnenaufgang":
-            neu.append("Sonnenuntergang"); geaendert.append("Sonnenaufgang -> Sonnenuntergang")
+        elif stunde < 12 and low == unter.lower():
+            neu.append(auf); geaendert.append(f"{unter} -> {auf}")
+        elif stunde >= 12 and low == auf.lower():
+            neu.append(unter); geaendert.append(f"{auf} -> {unter}")
         else:
             neu.append(t)
     if not geaendert:
@@ -213,8 +221,7 @@ def kontext_hinweis(meta, alte_ki_subject):
     tags = kontext_tags(meta, alte_ki_subject)
     if not tags:
         return ""
-    return (" Vorhandene Schlagwörter dieses Bildes (vom Besitzer vergeben, gelten als richtig): " + ", ".join(tags)
-            + ". Ergänze nur fehlende Begriffe und widersprich ihnen nicht (z. B. keine andere Tierart).")
+    return ft_inhalt.anfrage("kontext", liste=", ".join(tags))
 
 
 # Schritt 60: Ordnernamen als Hinweis auf Anlass und Ort ("Kinder_Firmung_20190518" -> "Kinder Firmung 2019")
@@ -267,16 +274,11 @@ def ordner_hinweis(pfad):
     begriffe = ordner_begriffe(pfad)
     if not begriffe:
         return ""
-    return (f" Das Foto liegt im Ordner \"{' / '.join(begriffe)}\" (vom Besitzer benannt). Nutze den Ordnernamen nur, "
-            "um Ereignis und Ort einzuordnen; passt ein Ereignis oder Ort daraus zum Bild, darf er ein Tag sein. "
-            "Ordnernamen enthalten oft Vornamen: Verwende keine Personennamen als Tag und nenne sie nicht in der "
-            "Beschreibung. Keine Jahreszahlen als Tag.")
+    return ft_inhalt.anfrage("ordner", ordner=" / ".join(begriffe))
 
 
-# Schritt 67: Zusatz am ENDE der Anfrage, wenn die erste Antwort nur die Hauptkategorien-Liste wiederholt hat.
-KATEGORIEN_NACHFRAGE_TEXT = (
-    " Wichtig: Nenne als Tags nur konkrete, im Bild sichtbare Dinge, Personengruppen, Tätigkeiten und den Ort - "
-    "keine allgemeinen Oberbegriffe wie Familie, Freunde, Feier oder Ausflug.")
+# Schritt 67: Zusatz am ENDE der Anfrage, wenn die erste Antwort nur die Hauptkategorien-Liste wiederholt hat -
+# seit Schritt 237 „nachfrage“ in inhalt\<kürzel>\anfrage.json. Die Hinweise sind CSV-Werte (bleiben deutsch).
 KATEGORIEN_HINWEIS_OK = "Nachgefragt: erste KI-Antwort nannte fast nur Hauptkategorien"
 KATEGORIEN_HINWEIS_BLEIBT = "KI nennt fast nur Hauptkategorien (auch nach Nachfrage)"
 
@@ -328,15 +330,16 @@ def pruefe_ordner_tags(ki_tags, pfad):
 def anlaesse_im_ordner(pfad):
     """Schritt 70: Anlässe (E.ANLAESSE), die als Wort in den Ordnernamen vorkommen - vom obersten Ordner zum Foto
     ('Firmung_Max/Messe' -> ['Firmung', 'Messe']), höchstens zwei. Auch zusammengesetzt am Wortanfang
-    ('Geburtstagsfeier' -> 'Geburtstag'), nie mitten im Wort."""
+    ('Geburtstagsfeier' -> 'Geburtstag'), nie mitten im Wort. Schritt 240: Anlässe der Sprache der Tags."""
+    anlaesse = ft_inhalt.liste("anlaesse")
     gefunden = []
     for b in ordner_begriffe(pfad):
         for w in b.split():
             low = w.lower()
-            for a in sorted(E.ANLAESSE, key=len, reverse=True):
+            for a in sorted(anlaesse, key=len, reverse=True):
                 if low == a or (low.startswith(a) and len(low) - len(a) >= 3):
-                    if E.ANLAESSE[a] not in gefunden:
-                        gefunden.append(E.ANLAESSE[a])
+                    if anlaesse[a] not in gefunden:
+                        gefunden.append(anlaesse[a])
                     break
     return gefunden[:2]
 
@@ -350,7 +353,7 @@ def anlass_aus_ordner(ki_tags, pfad):
     if not anlaesse:
         return ki_tags, ""
     klein = {a.lower() for a in anlaesse}
-    rest = [t for t in ki_tags if t.lower() not in E.ANLASS_ERSATZ or t.lower() in klein]
+    rest = [t for t in ki_tags if t.lower() not in ft_inhalt.liste("anlass_ersatz") or t.lower() in klein]
     vorhanden = {t.lower() for t in ki_tags}
     neu = [a for a in anlaesse if a.lower() not in vorhanden]
     return list(dict.fromkeys(neu + rest)), ", ".join(neu)
@@ -364,10 +367,7 @@ def aufnahmezeit_hinweis(meta):
     if not zeit:
         return ""
     # Bewusst ohne Beispielsätze - manche Modelle schreiben Formulierungen aus der Anfrage wörtlich ab.
-    return (f" Aufnahmezeitpunkt laut Kamera: {zeit} (Ortszeit). Er dient nur dazu, die Tageszeit richtig "
-            "einzuordnen. Sonnenaufgang oder Sonnenuntergang nur angeben, wenn die Sonne im Bild zu sehen ist oder "
-            "tief am Horizont steht - vormittags nie Sonnenuntergang, nachmittags nie Sonnenaufgang. "
-            "Erwähne die Uhrzeit nicht und leite daraus KEINE Jahreszeit ab.")
+    return ft_inhalt.anfrage("aufnahmezeit", zeit=zeit)
 
 
 def analysiere_bild(pfad, modell, prompt_text, vokabular_map):
@@ -402,8 +402,7 @@ def analysiere_bild(pfad, modell, prompt_text, vokabular_map):
         return parse_ki_antwort(wahl.message.content, vokabular_map)
     except ValueError as e:
         if getattr(wahl, "finish_reason", None) == "length":
-            raise ValueError(f"Antwort nach {E.MAX_ANTWORT_TOKENS} Tokens abgeschnitten - "
-                             f"MAX_ANTWORT_TOKENS erhöhen ({e})") from e
+            raise ValueError(_mt_text("ki", "abgeschnitten", tokens=E.MAX_ANTWORT_TOKENS, fehler=e)) from e
         raise
 
 
@@ -430,6 +429,11 @@ def ist_embedding_modell(modell_id):
     return "embed" in str(modell_id or "").lower()
 
 
+def _ist_web_adresse(adresse):
+    """Schritt 247 (externe Prüfung): nur http(s)-Adressen abfragen (urllib öffnete sonst auch „file://…“)."""
+    return str(adresse or "").strip().lower().startswith(("http://", "https://"))
+
+
 def modell_typen(url=None):
     """Schritt 127: Modell-Typen laut LM Studios eigener Schnittstelle (/api/v0/models): {id: "vlm"|"llm"|
     "embeddings"}. Leer, wenn es die Schnittstelle nicht gibt (anderer Server, ältere LM-Studio-Version) - dann wird
@@ -437,6 +441,8 @@ def modell_typen(url=None):
     import json
     import urllib.request
     basis = re.sub(r"/v1/?$", "", str(url or E.LM_STUDIO_URL or "").rstrip("/"))
+    if not _ist_web_adresse(basis):                    # Schritt 247: nie file:// o. Ä. öffnen
+        return {}
     try:
         with urllib.request.urlopen(basis + "/api/v0/models", timeout=3) as r:
             daten = json.loads(r.read().decode("utf-8", "replace"))
@@ -447,7 +453,10 @@ def modell_typen(url=None):
 
 def ki_server_name(art=None):
     """Schritt 176: „LM Studio“, „Ollama“ bzw. „ohne KI“ - für Meldungen."""
-    return E.KI_SERVER_NAMEN.get(art or E.KI_SERVER, "KI-Server")
+    art = art or E.KI_SERVER
+    if art == "aus" or art not in E.KI_SERVER_NAMEN:                 # Schritt 228: Anzeige in der Programmsprache
+        return _mt_text("server", "aus" if art == "aus" else "unbekannt")
+    return E.KI_SERVER_NAMEN[art]
 
 
 _OLLAMA_FAEHIGKEITEN = {}                # (Basisadresse, Modell) -> [„vision“, „thinking“, …]; je Programmlauf gemerkt
@@ -459,6 +468,8 @@ def ollama_faehigkeiten(modell, url=None):
     import urllib.request
     basis = re.sub(r"/v1/?$", "", str(url or E.LM_STUDIO_URL or "").rstrip("/"))
     schluessel = (basis, str(modell))
+    if not _ist_web_adresse(basis):                    # Schritt 247: nie file:// o. Ä. öffnen
+        return []
     if schluessel not in _OLLAMA_FAEHIGKEITEN:
         try:
             anfrage = urllib.request.Request(basis + "/api/show", data=json.dumps({"model": str(modell)}).encode(),
@@ -497,23 +508,18 @@ def waehle_modell():
     """
     name = ki_server_name()
     if E.KI_SERVER == "aus":
-        raise RuntimeError("Die KI ist ausgeschaltet (Technik & System › KI-Server: „Ohne KI“). Ohne KI geht nur "
-                           "„Nur analysieren“.")
+        raise RuntimeError(_mt_text("ki", "aus"))
     if E.MODELL and ist_embedding_modell(E.MODELL):
-        raise RuntimeError(f"'{E.MODELL}' ist ein Embedding-Modell und kann keine Bilder beschreiben - {name} würde "
-                           "die Anfragen still an ein anderes Modell weitergeben. Bitte ein Bild-Modell (Vision) "
-                           "wählen, z. B. qwen3-vl-8b-nsfw-caption-v4.5.")
+        raise RuntimeError(_mt_text("ki", "embedding", modell=E.MODELL, server=name))
     modelle = modell_liste()
     if not modelle:
-        raise RuntimeError(f"In {name} ist kein Modell mit Bildverständnis verfügbar."
-                           + (" (Ollama: z. B. „ollama pull qwen3-vl:8b-instruct“.)" if E.KI_SERVER == "ollama" else ""))
+        raise RuntimeError(_mt_text("ki", "kein_modell", server=name)
+                           + (_mt_text("ki", "ollama_tipp") if E.KI_SERVER == "ollama" else ""))
     if not E.MODELL:
         if len(modelle) > 1:
-            print(f"[Hinweis] Mehrere Modelle verfügbar, verwende das erste: {modelle[0]} "
-                  f"(andere: {', '.join(modelle[1:])})")
+            ft_ausgabe.zeile(_mt_text("ki", "mehrere", modell=modelle[0], andere=", ".join(modelle[1:])), stufe="warnung")
         return modelle[0]
     for m in modelle:
         if m.lower() == E.MODELL.lower():
             return m
-    raise RuntimeError(f"Modell '{E.MODELL}' ist in {name} nicht verfügbar. "
-                       f"Verfügbar: {', '.join(modelle)} -> oben unter „KI-Modell“ eines davon wählen.")
+    raise RuntimeError(_mt_text("ki", "nicht_verfuegbar", modell=E.MODELL, server=name, liste=", ".join(modelle)))

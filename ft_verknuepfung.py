@@ -6,12 +6,13 @@ Windows-Schnittstellen (IShellLinkW/IPersistFile per ctypes, Desktop über SHGet
 er z. B. unter OneDrive\\Desktop); kein PowerShell-Aufruf, keine zusätzliche Bibliothek.
 """
 import ctypes
+import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<kürzel>\
 import json
 import os
 import uuid
 
 NAME = "Fotiqueta.lnk"
-BESCHREIBUNG = "Fotiqueta – lokale KI-Verschlagwortung für Fotos"
+BESCHREIBUNG = ft_sprache.text("meldungen", "verknuepfung")      # Schritt 227
 _FOLDERID_DESKTOP = "B4BFCC3A-DB2C-424C-B029-7FE99A87C641"
 _CLSID_SHELLLINK = "00021401-0000-0000-C000-000000000046"
 _IID_ISHELLLINKW = "000214F9-0000-0000-C000-000000000046"

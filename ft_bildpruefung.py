@@ -9,7 +9,15 @@
 - Liste am Laufende: alle Fotos, die man sich ansehen sollte (Fehler, zu wenige KI-Tags, übersprungen, unscharf).
 Pillow wird erst beim Prüfen geladen; lässt sich ein Bild nicht prüfen, gibt es kein Urteil (die KI entscheidet).
 """
+import re
 import ft_einstellungen as E
+import ft_sprache                      # Schritt 226: Anzeige der Gründe (sprachen\<kürzel>\bildpruefung.json)
+
+
+def _bp_text(*pfad, **werte):
+    """Schritt 226 (Regel 8): Anzeige der Gründe. Die CSV-Werte (Status, Hinweis) bleiben deutsch - grund_anzeige
+    übersetzt sie nur für Ausgabe und Fenster."""
+    return ft_sprache.text("bildpruefung", *pfad, **werte)
 
 GRUND = {"dunkel": "zu dunkel", "hell": "zu hell", "einfarbig": "einfarbig", "voellig_unscharf": "völlig unscharf"}
 UNSCHARF_TEXT = "möglicherweise unscharf"
@@ -76,13 +84,43 @@ def grund_zum_ansehen(zeile):
     return None
 
 
-def liste_zum_ansehen(zeilen):
-    """Zeilen für die Liste am Laufende: ["Ordner\\datei.jpg  -  Grund", ...]."""
+def grund_text(art):
+    """Grund eines Problembilds („dunkel“ …) in der Programmsprache (für die Ausgabe je Foto)."""
+    return _bp_text("gruende", art, ersatz=GRUND.get(art, art))
+
+
+def grund_anzeige(grund):
+    """Schritt 226: einen gespeicherten (deutschen) Grund aus CSV/Problemfotos in der Programmsprache anzeigen -
+    Unbekanntes bleibt, wie es ist."""
+    grund = grund or ""
+    m = re.fullmatch(r"Übersprungen \(zu wenige KI-Tags: (\d+), mindestens (\d+)\)", grund)
+    if m:
+        return _bp_text("zu_wenige", anzahl=m.group(1), mindestens=m.group(2))
+    for art, text in GRUND.items():
+        if grund == f"Übersprungen ({text})":
+            return _bp_text("uebersprungen", grund=grund_text(art))
+        if grund == text:
+            return grund_text(art)
+    if grund == UNSCHARF_TEXT:
+        return _bp_text("unscharf")
+    if grund == "KI nennt fast nur Hauptkategorien":
+        return _bp_text("nur_kategorien")
+    m = re.match(r"(Fehler [^:]+): (.*)", grund, re.S)
+    if m:
+        status = ft_sprache.text("kern", "status", m.group(1), ersatz=m.group(1))
+        return _bp_text("fehler", status=status, text=m.group(2))
+    return grund
+
+
+def liste_zum_ansehen(zeilen, mit_stufe=False):
+    """Zeilen für die Liste am Laufende: ["Ordner\\datei.jpg  -  Grund", ...]. Schritt 235 (Code-Prüfung): mit_stufe
+    liefert (Text, Stufe) - Fehler rot, sonst orange (die Farbe kommt seit Schritt 228 nur noch aus der Kennung)."""
     liste = []
     for z in zeilen:
         grund = grund_zum_ansehen(z)
         if grund:
             ordner = z.get("Ordner") or "."
             name = z.get("Dateiname") or ""
-            liste.append(f"{name if ordner == '.' else ordner + chr(92) + name}  -  {grund}")
+            text = f"{name if ordner == '.' else ordner + chr(92) + name}  -  {grund_anzeige(grund)}"
+            liste.append((text, "fehler" if grund.startswith("Fehler") else "warnung") if mit_stufe else text)
     return liste

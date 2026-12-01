@@ -104,12 +104,12 @@ def ordner_angaben_ort_text(angaben):
 
 def ordner_angaben_hinweis(angaben, mit_ort=True):
     """Satz für die KI-Anfrage (leer ohne Angaben). mit_ort=False, wenn das Foto eigene GPS-Daten hat."""
+    import ft_inhalt                   # Schritt 237: in der Sprache der Tags (inhalt\<kürzel>\anfrage.json)
     teile = []
     if angaben and angaben.get("tags"):
-        teile.append("Laut Fotograf ist auf diesen Fotos zu sehen bzw. gehört dazu: " + ", ".join(angaben["tags"])
-                     + ". Verwende diese Begriffe, wo sie zum Bild passen, auch in der Beschreibung.")
+        teile.append(ft_inhalt.anfrage("ordner_angaben_tags", liste=", ".join(angaben["tags"])))
     if mit_ort and ordner_angaben_ort(angaben):
-        teile.append(f"Aufnahmeort laut Fotograf: {ordner_angaben_ort_text(angaben)}.")
+        teile.append(ft_inhalt.anfrage("ordner_angaben_ort", ort=ordner_angaben_ort_text(angaben)))
     return ("\n" + " ".join(teile)) if teile else ""
 
 

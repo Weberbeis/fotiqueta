@@ -12,7 +12,12 @@ import json
 import shutil
 import subprocess
 import Fotiqueta_kern as ft
+import ft_sprache                      # Schritt 212: Anzeigetexte aus sprachen\<kürzel>\system.json
 import gui_einstellungen
+
+
+def _system_text(*pfad, **werte):
+    return ft_sprache.text("system", *pfad, **werte)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -141,15 +146,16 @@ def finde_exiftool(wunsch_ordner=""):
             kandidaten += [os.path.join(ordner, n) for n in namen]
     gefunden = next((k for k in kandidaten if os.path.isfile(k)), None) or shutil.which("exiftool")
     if not gefunden:
-        return None, "nicht gefunden"
+        return None, _system_text("exiftool", "nicht_gefunden")
     try:
         res = subprocess.run([gefunden, "-ver"], capture_output=True, text=True, timeout=30,
                              stdin=subprocess.DEVNULL, creationflags=gui_einstellungen.KEIN_FENSTER)
         version = (res.stdout or "").strip()
         if res.returncode != 0 or not version:
-            return None, f"startet nicht ({(res.stderr or '').strip()[:80] or 'Ordner exiftool_files fehlt?'})"
+            return None, _system_text("exiftool", "startet_nicht",
+                            grund=(res.stderr or '').strip()[:80] or _system_text("exiftool", "ordner_fehlt"))
     except Exception as e:
-        return None, f"startet nicht ({e})"
+        return None, _system_text("exiftool", "startet_nicht", grund=e)
     ft.EXIFTOOL = gefunden
     return gefunden, version
 
@@ -175,7 +181,9 @@ def oeffne(pfad):
         subprocess.Popen(["xdg-open", pfad])
 
 
-DOKUMENTE = {"Anleitung": "Anleitung_Fotiqueta", "Release Notes": "Release_Notes_Fotiqueta"}
+# Anzeigetext -> Dateianfang (Schritt 212: Anzeigetext aus der Sprachdatei)
+DOKUMENTE = {_system_text("dokumente", "anleitung"): "Anleitung_Fotiqueta",
+             _system_text("dokumente", "release_notes"): "Release_Notes_Fotiqueta"}
 
 
 # Schritt 73: Die Release-Notes erscheinen nur noch als Textdatei (ab V26.11.20); ältere PDFs werden weiter gefunden.
@@ -186,14 +194,39 @@ DOKUMENT_ENDUNGEN = {"Anleitung_Fotiqueta": ("pdf",), "Release_Notes_Fotiqueta":
 ANLEITUNG_ORDNER, ANLEITUNG_EINSTIEG = "Anleitung", "00_Uebersicht.pdf"
 
 
+def anleitung_sprachen():
+    """Schritt 251 (Doku-Runde, Phase 5): Unterordner der Anleitung in der Reihenfolge, in der sie gesucht werden -
+    zuerst die Programmsprache („Anleitung\\en“, „Anleitung\\es“), dann die deutsche Fassung („Anleitung\\de“, seit
+    Schritt 252 - Nutzerwunsch, alle Sprachen gleich), zuletzt „Anleitung“ selbst (Aufbau bis V26.11.30). Gleiche
+    Dateinamen in allen Sprachen. Der Kern lädt ft_sprache beim Start neu - deshalb über sys.modules (siehe
+    CLAUDE.md)."""
+    sprache = getattr(sys.modules.get("ft_sprache", ft_sprache), "SPRACHE", "de") or "de"
+    return ([sprache] if sprache != "de" else []) + ["de", ""]
+
+
+def anleitung_teil(ordner, datei):
+    """Pfad eines Teils der Anleitung unter „ordner“ in der Programmsprache (sonst deutsch) - None, wenn er fehlt."""
+    for unter in anleitung_sprachen():
+        pfad = os.path.join(ordner, ANLEITUNG_ORDNER, unter, datei) if unter else os.path.join(ordner, ANLEITUNG_ORDNER, datei)
+        if os.path.isfile(pfad):
+            return pfad
+    return None
+
+
+def anleitung_adresse(teil_md):
+    """GitHub-Fassung eines Teils (Markdown) in der Programmsprache (deutsch: „Anleitung/de“)."""
+    return f"{ft.PROJEKT_URL}/blob/main/{ANLEITUNG_ORDNER}/{anleitung_sprachen()[0]}/{teil_md}"
+
+
 def finde_dokument(praefix):
     """Anleitung (PDF) bzw. Release-Notes (TXT): neben der EXE (Windows-ZIP) oder eine Ebene darüber (EXE in
     "dist"). Bevorzugt die Datei zur laufenden Version, sonst die neueste. None, wenn keine da ist.
-    Seit Schritt 125: Anleitung in Teilen im Ordner „Anleitung“, Einstieg „00_Uebersicht.pdf“ (ohne Versionsnummer)."""
+    Seit Schritt 125: Anleitung in Teilen im Ordner „Anleitung“, Einstieg „00_Uebersicht.pdf“ (ohne Versionsnummer);
+    seit Schritt 251 zuerst in der Programmsprache („Anleitung\\en\\00_Uebersicht.pdf“)."""
     if praefix == "Anleitung_Fotiqueta":
         for ordner in (programm_ordner(), os.path.dirname(programm_ordner())):
-            teil = os.path.join(ordner, ANLEITUNG_ORDNER, ANLEITUNG_EINSTIEG)
-            if os.path.isfile(teil):
+            teil = anleitung_teil(ordner, ANLEITUNG_EINSTIEG)
+            if teil:
                 return teil
     for ordner in (programm_ordner(), os.path.dirname(programm_ordner())):
         for endung in DOKUMENT_ENDUNGEN.get(praefix, ("pdf",)):
@@ -212,7 +245,7 @@ def dokument_adresse(praefix):
     if not getattr(ft, "PROJEKT_URL", ""):
         return None
     if praefix == "Anleitung_Fotiqueta":                 # Schritt 125: Übersicht der Teile (auf GitHub lesbar)
-        return f"{ft.PROJEKT_URL}/blob/main/{ANLEITUNG_ORDNER}/{ANLEITUNG_EINSTIEG[:-4]}.md"
+        return anleitung_adresse(f"{ANLEITUNG_EINSTIEG[:-4]}.md")
     endung = "txt" if DOKUMENT_ENDUNGEN.get(praefix, ("pdf",))[0] == "txt" else "md"
     return f"{ft.PROJEKT_URL}/blob/main/{praefix}_V{ft.VERSION}.{endung}"
 
@@ -239,17 +272,18 @@ def oeffne_adresse(adresse):
 HILFE_TEILE = {("taggen", "durchlauf"): "04_Fotos_taggen", ("taggen", "ki"): "10_KI",
                ("taggen", "tags"): "09_Schlagwoerter", ("taggen", "meta"): "08_Metadaten_schreiben",
                ("gesichter", None): "05_Gesichter", ("tageditor", None): "06_Tag_Editor",
-               # Schritt 188: bis zur Doku-Runde (eigener Teil) der Teil „Gesichter“ - gleiche Bedienung
+               # Schritt 188/196: Teil 05 „Gesichter & Haustiere“ (Dateiname bleibt) - gleiche Bedienung
                ("haustiere", None): "05_Gesichter",
                ("sicherungen", None): "11_Sicherungen", ("bereinigen", None): "12_Ordner_bereinigen",
                ("system", None): "10_KI"}
 
 
 def hilfe_pfad(teil):
-    """Teil-PDF der Anleitung neben der EXE (oder eine Ebene darüber, EXE in „dist“) - None, wenn es fehlt."""
+    """Teil-PDF der Anleitung neben der EXE (oder eine Ebene darüber, EXE in „dist“) - None, wenn es fehlt.
+    Seit Schritt 251 zuerst in der Programmsprache (Anleitung\\en, Anleitung\\es), sonst deutsch."""
     for ordner in (programm_ordner(), os.path.dirname(programm_ordner())):
-        pfad = os.path.join(ordner, ANLEITUNG_ORDNER, teil + ".pdf")
-        if os.path.isfile(pfad):
+        pfad = anleitung_teil(ordner, teil + ".pdf")
+        if pfad:
             return pfad
     return None
 
@@ -261,7 +295,7 @@ def oeffne_hilfe(teil):
         oeffne(pfad)
         return pfad
     if getattr(ft, "PROJEKT_URL", ""):
-        adresse = f"{ft.PROJEKT_URL}/blob/main/{ANLEITUNG_ORDNER}/{teil}.md"
+        adresse = anleitung_adresse(f"{teil}.md")
         oeffne_adresse(adresse)
         return adresse
     return None
@@ -281,9 +315,9 @@ def herunterfahren_planen(sekunden=HERUNTERFAHREN_SEKUNDEN):
     """Windows-Herunterfahren mit Vorwarnung planen ('shutdown /s /t'). Gibt eine Fehlermeldung zurück oder None."""
     try:
         r = subprocess.run(["shutdown", "/s", "/t", str(int(sekunden)), "/c",
-                            "Fotiqueta: Lauf beendet - der Rechner wird heruntergefahren."],
+                            _system_text("herunterfahren")],
                            capture_output=True, text=True, creationflags=OHNE_KONSOLE)
-        return None if r.returncode == 0 else (r.stderr or r.stdout or f"Rückgabewert {r.returncode}").strip()
+        return None if r.returncode == 0 else (r.stderr or r.stdout or _system_text("rueckgabewert", wert=r.returncode)).strip()
     except OSError as e:
         return str(e)
 
@@ -292,7 +326,7 @@ def herunterfahren_abbrechen():
     """Geplantes Herunterfahren abbrechen ('shutdown /a'). Gibt eine Fehlermeldung zurück oder None."""
     try:
         r = subprocess.run(["shutdown", "/a"], capture_output=True, text=True, creationflags=OHNE_KONSOLE)
-        return None if r.returncode == 0 else (r.stderr or r.stdout or f"Rückgabewert {r.returncode}").strip()
+        return None if r.returncode == 0 else (r.stderr or r.stdout or _system_text("rueckgabewert", wert=r.returncode)).strip()
     except OSError as e:
         return str(e)
 
@@ -312,18 +346,21 @@ def neueste_version_online(timeout=10):
                                                    "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(anfrage, timeout=timeout) as antwort:
         daten = json.loads(antwort.read().decode("utf-8"))
-    return daten.get("tag_name") or daten.get("name") or "", daten.get("html_url") or ft.PROJEKT_URL + "/releases"
+    # Schritt 247 (externe Prüfung): nur eine Release-Seite auf github.com öffnen - sonst die eigene Projektseite
+    adresse = str(daten.get("html_url") or "")
+    if not adresse.startswith("https://github.com/"):
+        adresse = ft.PROJEKT_URL + "/releases"
+    return daten.get("tag_name") or daten.get("name") or "", adresse
 
 
 def update_meldung(installiert, online):
     """(neuer, Text) für das Ergebnis der Update-Prüfung."""
     i, o = versions_tupel(installiert), versions_tupel(online)
     if o and i and o > i:
-        return True, (f"Eine neuere Version ist verfügbar: V{'.'.join(f'{x:02d}' for x in o)}\n"
-                      f"Installiert: V{installiert}\n\nRelease-Seite auf GitHub öffnen?")
+        return True, _system_text("update", "neuer", neu=".".join(f"{x:02d}" for x in o), installiert=installiert)
     if o and i:
-        return False, f"Die installierte Version V{installiert} ist aktuell."
-    return False, f"Die Version auf GitHub ({online or 'unbekannt'}) konnte nicht verglichen werden."
+        return False, _system_text("update", "aktuell", installiert=installiert)
+    return False, _system_text("update", "nicht_vergleichbar", online=online or _system_text("update", "unbekannt"))
 
 
 def arbeitsbereich_bei(x, y, widget):

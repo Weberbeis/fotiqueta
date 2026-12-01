@@ -27,8 +27,24 @@ import shutil
 import ctypes
 from datetime import datetime
 import ft_zahlen
+import ft_ausgabe                     # Schritt 211: Ausgabezeilen mit Kennung (nur Standardbibliothek)
 import ft_sicherung
+import ft_sprache                      # Schritt 224: Texte aus sprachen\<kürzel>\foto_backups.json (Regel 8)
 Z = ft_zahlen.zahl          # Tausenderpunkt in der Ausgabe (Schritt 66) - kurzer Name für die vielen Meldungen
+
+
+def _fb_text(*pfad, **werte):
+    """Schritt 224 (Regel 8): Ausgabe beim Wiederherstellen und Löschen (sprachen\\<sprache>\\foto_backups.json)."""
+    return ft_sprache.text("foto_backups", *pfad, **werte)
+
+
+def _vorgang_zeile(vorgang, anzahl, fehler, rest):
+    """„Wiederhergestellt: 5 | Fehler: 0 | …“ - Wörter aus texte.json (wie gui_texte.vorgang_ergebnis_text; dieses
+    Modul importiert die Oberfläche nicht)."""
+    trenner = ft_sprache.text("texte", "vorgang", "trenner")
+    return (ft_sprache.text("texte", "vorgang", "wort_teil", wort=ft_sprache.text("texte", "vorgaenge", vorgang, "wort"),
+                            anzahl=Z(anzahl)) + trenner
+            + ft_sprache.text("texte", "vorgang", "fehler_teil", fehler=Z(fehler)) + trenner + rest)
 
 ENDUNG_ORIGINAL = "_original"
 TMP_ENDUNG = ".fotiqueta_tmp"
@@ -234,7 +250,8 @@ def lauf_art(kopf):
 
 def lauf_zeit_text(lauf_id):
     m = re.match(r"(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)", lauf_id or "")
-    return f"{m.group(3)}.{m.group(2)}.{m.group(1)} {m.group(4)}:{m.group(5)}" if m else (lauf_id or "")
+    # Schritt 235 (Code-Prüfung): Schreibweise der Sprache - wie im Fenster „Problemfotos“ (en: 30/11/2026 20:00)
+    return ft_sprache.datum_zeit(*m.groups()[:5]) if m else (lauf_id or "")
 
 
 def spaetere_laeufe_mit_denselben_fotos(sicherungs_ordner, lauf_id):
@@ -284,7 +301,7 @@ def laeufe_loeschen(sicherungs_ordner, lauf_ids, endgueltig=False):
     ordner = [os.path.join(laeufe_basis(sicherungs_ordner), i) for i in lauf_ids]
     ordner = [o for o in ordner if os.path.isdir(o)]
     if not ordner:
-        print("Nichts zu löschen.")
+        print(_fb_text("nichts_loeschen"))
         return 0, 0, False
     # Umfang VOR dem Löschen ermitteln (Fotos und Größe je Lauf) - für die Ausgabe
     umfang = {}
@@ -300,7 +317,7 @@ def laeufe_loeschen(sicherungs_ordner, lauf_ids, endgueltig=False):
     if not endgueltig:
         if not in_papierkorb(ordner):
             rest = [o for o in ordner if os.path.exists(o)]
-            print(f"[Hinweis] Papierkorb nicht möglich für {Z(len(rest))} Lauf/Läufe - nichts endgültig gelöscht.")
+            ft_ausgabe.zeile(_fb_text("papierkorb_laeufe", anzahl=len(rest)), stufe="warnung")
             return len(ordner) - len(rest), 0, True
         geloescht, fehler = len(ordner), 0
     else:
@@ -311,7 +328,7 @@ def laeufe_loeschen(sicherungs_ordner, lauf_ids, endgueltig=False):
                 geloescht += 1
             except OSError as ex:
                 fehler += 1
-                print(f"[Fehler] {o}: {ex}")
+                ft_ausgabe.zeile(_fb_text("fehler_zeile", pfad=o, fehler=ex), stufe="fehler")
     fotos = groesse = 0
     for o in ordner:
         if os.path.exists(_lp(o)):
@@ -319,11 +336,13 @@ def laeufe_loeschen(sicherungs_ordner, lauf_ids, endgueltig=False):
         n, g = umfang[o]
         fotos += n
         groesse += g
-        print(f"   Lauf {lauf_zeit_text(os.path.basename(o))} gelöscht mit {anzahl_text(n, 'Foto', 'Fotos')} "
-              f"({groesse_text(g)})")
-    art = "endgültig gelöscht" if endgueltig else "in den Papierkorb verschoben"
-    print(f"\nGelöscht: {Z(geloescht)} | Fehler: {Z(fehler)} | {anzahl_text(geloescht, 'Lauf', 'Läufe')} mit zusammen "
-          f"{anzahl_text(fotos, 'Foto', 'Fotos')} ({groesse_text(groesse)}) {art}")
+        print(_fb_text("lauf_geloescht", zeit=lauf_zeit_text(os.path.basename(o)), fotos=_fb_text("fotos", anzahl=n),
+                       groesse=groesse_text(g)))
+    art = _fb_text("endgueltig" if endgueltig else "papierkorb")
+    rest = _fb_text("rest_laeufe", laeufe=_fb_text("laeufe", anzahl=geloescht), fotos=_fb_text("fotos", anzahl=fotos),
+                    groesse=groesse_text(groesse), art=art)
+    ft_ausgabe.zeile("\n" + _vorgang_zeile("loeschen", geloescht, fehler, rest), art="vorgang_ergebnis",
+                     vorgang="loeschen", anzahl=geloescht, fehler=fehler, rest=rest)      # Schritt 211: Kennung
     return geloescht, fehler, False
 
 
@@ -338,7 +357,8 @@ def groesse_text(n):
             if einheit == "Bytes":
                 return f"{Z(int(n))} {einheit}"
             ganz, komma = f"{n:.1f}".split(".")
-            return f"{Z(int(ganz))},{komma} {einheit}"          # 1.234,5 GB
+            dezimal = ft_sprache.eintrag("allgemein", "zahl_dezimal")     # Schritt 224: Dezimalzeichen der Sprache
+            return f"{Z(int(ganz))}{dezimal if isinstance(dezimal, str) else ','}{komma} {einheit}"   # 1.234,5 GB
         n /= 1024.0
     return ""
 
@@ -405,7 +425,7 @@ def _setze_ki_protokoll(aenderungen):
                 geaendert += anzahl
                 break
             except ValueError as e:                # Protokoll unlesbar - ein neuer Versuch hilft nicht
-                print(f"[Fehler] KI-Protokoll {p} konnte nicht angepasst werden ({e}).")
+                ft_ausgabe.zeile(_fb_text("protokoll_fehler", pfad=p, fehler=e), stufe="fehler")
                 fehlgeschlagen.append(p)
                 break
             except OSError as e:
@@ -417,7 +437,7 @@ def _setze_ki_protokoll(aenderungen):
                 if versuch < PROTOKOLL_VERSUCHE:
                     time.sleep(PROTOKOLL_PAUSE)
                     continue
-                print(f"[Fehler] KI-Protokoll {p} konnte nicht angepasst werden ({e}).")
+                ft_ausgabe.zeile(_fb_text("protokoll_fehler", pfad=p, fehler=e), stufe="fehler")
                 fehlgeschlagen.append(p)
     return geaendert, fehlgeschlagen
 
@@ -448,7 +468,7 @@ def _kopiere_zurueck(sicherung, original):
     try:
         shutil.copy2(_lp(sicherung), tmp)
         if os.path.getsize(tmp) != os.path.getsize(_lp(sicherung)):
-            raise OSError("Kopie unvollständig")
+            raise OSError(_fb_text("kopie_unvollstaendig"))
         for versuch in range(1, ERSETZEN_VERSUCHE + 1):
             try:
                 os.replace(tmp, _lp(original))
@@ -476,7 +496,10 @@ def _erkennung_neu_untersuchen(pfade):
         ft_gesichter.fotos_neu_untersuchen(pfade)
         ft_gesichter.fotos_neu_untersuchen(pfade, ft_tiere.daten_ordner())
     except Exception as ex:                           # noqa: BLE001 - nur ein Hinweis
-        print(f"[Hinweis] Gesichter-/Tier-Daten nicht angepasst ({ex}) - ggf. dort neu suchen.")
+        ft_ausgabe.zeile(_fb_text("erkennung_hinweis", fehler=ex), stufe="warnung")
+
+
+LETZTE_FEHLER = {"fotos": 0, "protokoll": 0, "laeufe": 0}   # Schritt 235: Fehler des letzten Vorgangs nach Art
 
 
 def wiederherstellen(eintraege, leise=False):
@@ -489,11 +512,13 @@ def wiederherstellen(eintraege, leise=False):
     for nr, e in enumerate(eintraege, 1):
         o, s = e["original"], e["sicherung"]
         if not o:
-            print(f"[{Z(nr)}/{Z(gesamt)}] [Übersprungen] {s}: Original unbekannt")
+            ft_ausgabe.zeile(_fb_text("bild", "original_unbekannt", nr=Z(nr), gesamt=Z(gesamt), pfad=s), art="bild", nr=nr,
+                             gesamt=gesamt, stufe="warnung")
             fehler += 1
             continue
         if not os.path.isdir(_lp(os.path.dirname(o))):
-            print(f"[{Z(nr)}/{Z(gesamt)}] [Fehler] {o}: Ordner existiert nicht mehr")
+            ft_ausgabe.zeile(_fb_text("bild", "ordner_fehlt", nr=Z(nr), gesamt=Z(gesamt), pfad=o), art="bild", nr=nr,
+                             gesamt=gesamt, stufe="fehler")
             fehler += 1
             continue
         try:
@@ -506,24 +531,30 @@ def wiederherstellen(eintraege, leise=False):
             else:                                   # Einmal-Sicherung: Stand vor dem ersten Taggen
                 aenderungen += _alte_protokoll_aenderungen(o)
             if not leise:
-                print(f"[{Z(nr)}/{Z(gesamt)}] [Wiederhergestellt] {o}")
+                ft_ausgabe.zeile(_fb_text("bild", "ok", nr=Z(nr), gesamt=Z(gesamt), pfad=o), art="bild", nr=nr, gesamt=gesamt,
+                                 stufe="ok")
         except OSError as ex:
             fehler += 1
-            print(f"[{Z(nr)}/{Z(gesamt)}] [Fehler] {o}: {ex}")
+            ft_ausgabe.zeile(_fb_text("bild", "fehler", nr=Z(nr), gesamt=Z(gesamt), pfad=o, fehler=ex), art="bild", nr=nr, gesamt=gesamt,
+                             stufe="fehler")
     if zurueck:
         _erkennung_neu_untersuchen(zurueck)
     protokoll, protokoll_fehler = _setze_ki_protokoll(aenderungen) if aenderungen else (0, [])
+    # Schritt 235 (Code-Prüfung): Fehler getrennt merken - das Abschlussfenster nannte sonst KI-Protokolle als Fotos
+    global LETZTE_FEHLER
+    LETZTE_FEHLER = {"fotos": fehler, "protokoll": len(protokoll_fehler), "laeufe": 0}
     if protokoll_fehler:
         # Fotos sind zurück, das KI-Protokoll nicht: als Fehler zählen, damit der Lauf NICHT als "zurückgenommen"
         # markiert wird. Ein erneutes Zurücknehmen ist gefahrlos (die Fotos werden nur noch einmal gleich kopiert).
         fehler += len(protokoll_fehler)
-        print("[Fehler] Die Fotos sind wiederhergestellt, aber das KI-Protokoll nicht - bitte Wiederherstellen "
-              "wiederholen (z. B. wenn OneDrive die Datei gerade synchronisiert).")
+        ft_ausgabe.zeile(_fb_text("protokoll_nicht"), stufe="fehler")
     if leise:
         return ok, fehler
-    print(f"\nWiederhergestellt: {Z(ok)} | Fehler: {Z(fehler)} | KI-Protokoll-Einträge angepasst: {Z(protokoll)}")
+    rest = _fb_text("eintraege_angepasst", anzahl=Z(protokoll))
+    ft_ausgabe.zeile("\n" + _vorgang_zeile("wiederherstellen", ok, fehler, rest), art="vorgang_ergebnis",
+                     vorgang="wiederherstellen", anzahl=ok, fehler=fehler, rest=rest)
     if ok:
-        print("Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Sicherungen bleiben erhalten.")
+        print(_fb_text("tipp"))
     return ok, fehler
 
 
@@ -539,40 +570,51 @@ def markiere_zurueckgenommen(lauf_ordner):
 def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
     """Läufe exakt zurücknehmen (neuester zuerst): Bilder auf den Stand VOR dem Lauf, KI-Protokoll ebenso.
     Ein Lauf wird nur zurückgenommen, wenn kein neuerer, noch gültiger Lauf dieselben Fotos geändert hat."""
+    global LETZTE_FEHLER
     gesamt_ok = gesamt_fehler = zurueck = 0
+    teile = {"fotos": 0, "protokoll": 0, "laeufe": 0}
     for lauf_id in sorted(lauf_ids, reverse=True):
         ordner = os.path.join(laeufe_basis(sicherungs_ordner), lauf_id)
         kopf, bilder = lies_lauf(ordner)
         if kopf.get("zurueckgenommen"):
-            print(f"Lauf {lauf_zeit_text(lauf_id)}: wurde schon zurückgenommen - übersprungen.")
+            print(_fb_text("schon_zurueck", zeit=lauf_zeit_text(lauf_id)))
             continue
         spaeter = spaetere_laeufe_mit_denselben_fotos(sicherungs_ordner, lauf_id)
         if spaeter:
-            print(f"[Fehler] Lauf {lauf_zeit_text(lauf_id)}: Neuere Läufe haben dieselben Fotos geändert - bitte "
-                  f"zuerst diese zurücknehmen: {', '.join(lauf_zeit_text(s) for s in spaeter)}")
+            ft_ausgabe.zeile(_fb_text("neuere", zeit=lauf_zeit_text(lauf_id),
+                                      liste=", ".join(lauf_zeit_text(s) for s in spaeter)), stufe="fehler")
             gesamt_fehler += 1
+            teile["laeufe"] += 1
             continue
-        print(f"Lauf {lauf_zeit_text(lauf_id)} ({Z(len(bilder))} Fotos) wird zurückgenommen ...")
+        print(_fb_text("lauf_start", zeit=lauf_zeit_text(lauf_id), anzahl=len(bilder)))
         eintraege, fehlend = [], 0
         for b in bilder:
             if not os.path.isfile(_lp(b["original"])):
-                print(f"   [Übersprungen] {b['original']}: Foto nicht mehr an diesem Ort")
+                ft_ausgabe.zeile(_fb_text("nicht_am_ort", pfad=b["original"]), stufe="warnung")
                 fehlend += 1
                 continue
             eintraege.append({"original": b["original"], "sicherung": os.path.join(ordner, b["sicherung"]), "ki": b})
+        LETZTE_FEHLER = {"fotos": 0, "protokoll": 0, "laeufe": 0}
         ok, fehler = wiederherstellen(eintraege, leise=True)
+        teile["fotos"] += LETZTE_FEHLER["fotos"] + fehlend
+        teile["protokoll"] += LETZTE_FEHLER["protokoll"]
         fehler += fehlend                         # Schritt 43: übersprungene Fotos zählen für die Markierung mit
         gesamt_ok += ok
         gesamt_fehler += fehler
-        print(f"   {Z(ok)} Foto(s) zurückgesetzt" + (f", {Z(fehler)} Fehler" if fehler else ""))
+        ft_ausgabe.zeile(_fb_text("zurueckgesetzt", anzahl=ok) + (_fb_text("fehler_anzahl", anzahl=Z(fehler)) if fehler else ""),
+                         stufe="warnung" if fehler else None)
         # Nur vollständig zurückgenommene Läufe markieren - sonst gälten übersprungene Fotos als zurückgesetzt
         # und ältere Läufe derselben Fotos würden freigegeben.
         if not fehler:
             markiere_zurueckgenommen(ordner)
             zurueck += 1
-    print(f"\nWiederhergestellt: {Z(gesamt_ok)} | Fehler: {Z(gesamt_fehler)} | Läufe zurückgenommen: {Z(zurueck)}")
+    LETZTE_FEHLER = teile
+    rest = _fb_text("laeufe_zurueck", anzahl=Z(zurueck))
+    ft_ausgabe.zeile("\n" + _vorgang_zeile("wiederherstellen", gesamt_ok, gesamt_fehler, rest),
+                     art="vorgang_ergebnis", vorgang="wiederherstellen", anzahl=gesamt_ok, fehler=gesamt_fehler,
+                     rest=rest)
     if gesamt_ok:
-        print("Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Lauf-Sicherungen bleiben erhalten.")
+        print(_fb_text("tipp_laeufe"))
     return gesamt_ok, gesamt_fehler, zurueck
 
 
@@ -631,7 +673,7 @@ def loeschen(eintraege, sicherungs_ordner, endgueltig=False, block=200):
             if not in_papierkorb(teil):
                 rest = [p for p in teil if os.path.exists(_lp(p))]
                 geloescht += len(teil) - len(rest)
-                print(f"[Hinweis] Papierkorb nicht möglich für {Z(len(rest))} Datei(en) - nichts endgültig gelöscht.")
+                ft_ausgabe.zeile(_fb_text("papierkorb_dateien", anzahl=len(rest)), stufe="warnung")
                 return geloescht, fehler, True
             geloescht += len(teil)
         else:
@@ -641,12 +683,15 @@ def loeschen(eintraege, sicherungs_ordner, endgueltig=False, block=200):
                     geloescht += 1
                 except OSError as ex:
                     fehler += 1
-                    print(f"[Fehler] {p}: {ex}")
-        print(f"[{Z(min(i + block, gesamt))}/{Z(gesamt)}] Sicherungen gelöscht")
+                    ft_ausgabe.zeile(_fb_text("fehler_zeile", pfad=p, fehler=ex), stufe="fehler")
+        ft_ausgabe.zeile(_fb_text("bild", "geloescht", nr=Z(min(i + block, gesamt)), gesamt=Z(gesamt)), art="bild",
+                         nr=min(i + block, gesamt), gesamt=gesamt)
     for ordner in sorted({os.path.dirname(p) for p in pfade}, key=len, reverse=True):
         entferne_leere_ordner(ordner, sicherungs_ordner)
-    art = "endgültig gelöscht" if endgueltig else "in den Papierkorb verschoben"
+    art = _fb_text("endgueltig" if endgueltig else "papierkorb")
     frei = sum(g for p, g in groessen.items() if not os.path.exists(_lp(p)))
-    print(f"\nGelöscht: {Z(geloescht)} | Fehler: {Z(fehler)} | "
-          f"{anzahl_text(geloescht, 'Foto-Sicherung', 'Foto-Sicherungen')} ({groesse_text(frei)}) {art}")
+    rest = _fb_text("rest_sicherungen", sicherungen=_fb_text("sicherungen", anzahl=geloescht),
+                    groesse=groesse_text(frei), art=art)
+    ft_ausgabe.zeile("\n" + _vorgang_zeile("loeschen", geloescht, fehler, rest), art="vorgang_ergebnis",
+                     vorgang="loeschen", anzahl=geloescht, fehler=fehler, rest=rest)
     return geloescht, fehler, False

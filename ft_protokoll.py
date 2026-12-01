@@ -4,6 +4,8 @@ Teil des Kerns (Fotiqueta_kern.py) - seit Schritt 48 ein eigenes Modul. Einstell
 gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderungen von Oberfläche und Tests
 über den Kern (ft.NAME = ...) überall ankommen."""
 import os
+import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<kürzel>\
+import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 import re
 import csv
 import glob
@@ -19,6 +21,11 @@ import ft_tags
 # ----------------------------------------------------------------------------
 # KI-Protokoll (welche Tags hat die KI gesetzt?)
 # ----------------------------------------------------------------------------
+def _mt_text(*pfad, **werte):
+    """Schritt 227 (Regel 8): Fehler- und Hinweismeldungen (sprachen\\<sprache>\\meldungen.json)."""
+    return ft_sprache.text("meldungen", *pfad, **werte)
+
+
 def protokoll_schluessel(pfad):
     return os.path.normcase(os.path.relpath(os.path.normpath(pfad), E.BILD_ORDNER))
 
@@ -173,7 +180,7 @@ def rekonstruiere_alte_feste(ordner):
                     teil = hinweis.split(FESTE_HINWEIS, 1)[1].split("; ")[0]
                     ergebnis[schluessel] |= {t.strip() for t in teil.split(",") if t.strip()}
         except Exception as e:
-            print(f"   [Hinweis] Alte Auswertung nicht lesbar ({os.path.basename(datei)}): {e}")
+            ft_ausgabe.zeile(_mt_text("protokoll", "alte_auswertung", datei=os.path.basename(datei), fehler=e), stufe="warnung")
     return {k: sorted(v) for k, v in ergebnis.items()}
 
 
@@ -248,7 +255,7 @@ def lade_weitere_protokolle(protokoll, protokoll_pfad):
         try:
             fremd = lade_ki_protokoll(pfad)
         except Exception as e:
-            print(f"   [Hinweis] Protokoll {pfad} nicht lesbar ({e}) - wird ignoriert.")
+            ft_ausgabe.zeile(_mt_text("protokoll", "nicht_lesbar", pfad=pfad, fehler=e), stufe="warnung")
             continue
         for k, eintrag in fremd.items():
             neu_k = umrechnen(k)
@@ -318,7 +325,7 @@ def rekonstruiere_alte_ki_tags(ordner):
                         if t and t.lower() not in vorher:
                             ergebnis[schluessel].add(t)
         except Exception as e:
-            print(f"   [Hinweis] Alte Auswertung nicht lesbar ({os.path.basename(datei)}): {e}")
+            ft_ausgabe.zeile(_mt_text("protokoll", "alte_auswertung", datei=os.path.basename(datei), fehler=e), stufe="warnung")
     return {k: sorted(v) for k, v in ergebnis.items()}
 
 

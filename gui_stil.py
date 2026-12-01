@@ -11,6 +11,7 @@ try:                                   # tkinter wird nur für das Fenster gebra
 except ImportError:                    # pragma: no cover
     tk = tkfont = ttk = filedialog = messagebox = None
 import gui_dialoge
+import ft_sprache                      # Schritt 212: Anzeigetexte aus sprachen\<kürzel>\stil.json
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -94,19 +95,22 @@ TEILER_MIN_OBEN = 60                     # Schritt 58: Reiterleiste bleibt beim 
 TEILER_MIN_UNTEN = 200                   # Startleiste, Statuszeile, Fortschritt und einige Zeilen Ausgabe
 
 
-EINKLAPPEN_TEXT = {True: "▲ Einstellungen ausblenden", False: "▼ Einstellungen einblenden"}
-
-
 REITER_SCHRIFT = ("Segoe UI", 9)         # wie die übrige Oberfläche (vorher 10 - nahm unnötig Breite weg)
 
 
 REITER_ABSTAND = (12, 5)                 # Innenabstand der Reiter (waagrecht, senkrecht)
 
 
-LAUF_STATUS_UNVOLLSTAENDIG = "unvollständig (abgebrochen?) - rückgängig möglich"
+def _stil_text(*pfad):
+    """Schritt 212 (Regel 8): Anzeigetext aus sprachen\\<sprache>\\stil.json - beim Laden des Moduls gelesen,
+    eine andere Sprache gilt also nach einem Neustart (Phase 3)."""
+    return ft_sprache.text("stil", *pfad)
 
 
-MARKIEREN_TEXT, AUFHEBEN_TEXT = "Alle markieren", "Auswahl aufheben"   # ein Knopf, Text wechselt
+LAUF_STATUS_UNVOLLSTAENDIG = _stil_text("lauf_unvollstaendig")
+
+
+MARKIEREN_TEXT, AUFHEBEN_TEXT = _stil_text("alle_markieren"), _stil_text("auswahl_aufheben")   # ein Knopf, Text wechselt
 
 
 def richte_reiter_stil_ein():
@@ -131,10 +135,6 @@ def richte_gruppen_stil_ein():
     st = ttk.Style()
     st.configure("Gruppe.TLabelframe.Label", font=REITER_SCHRIFT + ("bold",), foreground=gui_dialoge.REITER_FARBE)
     st.configure("Gruppe.TLabelframe", padding=(10, 4, 10, 8))
-
-
-STATUSZEILE = (("gesamt", "Bilder gesamt:"), ("offen", "Offen:"), ("getaggt", "Bereits getaggt (inkl. digiKam):"),
-               ("modell", "Modell:"))
 
 
 START_BLAU, START_BLAU_MAUS = gui_dialoge.REITER_FARBE, "#2A62AA"   # blau statt grün - Grün wirkte zu einladend
@@ -176,7 +176,7 @@ try:
 except ImportError:                    # pragma: no cover
     Image = ImageDraw = ImageTk = None
 
-NAME, UNTERTITEL = "Fotiqueta", "der lokale Foto-Tagger"
+NAME, UNTERTITEL = "Fotiqueta", _stil_text("untertitel")
 SCHRIFT = "Segoe UI"
 BG = "#f3f5f9"                         # Fensterhintergrund
 KARTE = "#ffffff"
@@ -313,10 +313,20 @@ def richte_neuen_stil_ein(root):
            fieldbackground=[("disabled", "#f6f7f9"), ("readonly", NUR_LESEN_GRUND)], foreground=[("disabled", HELLGRAU)])
     st.configure("TCombobox", fieldbackground="white", bordercolor=RAND, lightcolor=RAND, darkcolor=RAND,
                  padding=(5, 3), arrowsize=px(13))
-    st.map("TCombobox", bordercolor=[("focus", AKZENT), ("active", AKZENT)], fieldbackground=[("readonly", "white")],
+    # lightcolor/darkcolor mit: sonst blieb der rechte Rand bei Fokus hellgrau (Nutzer 30.11.2026: „wird der blaue Rand
+    # … rechts abgeschnitten?“)
+    st.map("TCombobox", bordercolor=[("focus", AKZENT), ("active", AKZENT)],
+           lightcolor=[("focus", AKZENT), ("active", AKZENT)], darkcolor=[("focus", AKZENT), ("active", AKZENT)],
+           fieldbackground=[("readonly", "white")],
            # nach der Auswahl blieb der Name grau markiert (Nutzer 27.11.2026, Screenshot): ohne Fokus keine Markierung
            selectbackground=[("!focus", "white"), ("focus", AKZENT_HELL)],
            selectforeground=[("!focus", TEXT), ("focus", TEXT)])
+    # Schritt 250: wichtige Auswahl (Sprache der Tags) - Wert dunkelblau wie Abschnittsüberschriften, gesperrt grau
+    st.configure("Wert.TCombobox", foreground=AKZENT_DUNKEL)
+    st.map("Wert.TCombobox", foreground=[("disabled", GRAU)],
+           fieldbackground=[("disabled", BG), ("readonly", "white")],
+           selectforeground=[("disabled", GRAU), ("!focus", AKZENT_DUNKEL), ("focus", AKZENT_DUNKEL)],
+           selectbackground=[("disabled", BG), ("!focus", "white"), ("focus", AKZENT_HELL)])
     if "pfeil" in BILDER:
         try:
             st.element_create("Fq.Combobox.downarrow", "image", BILDER["pfeil"],
@@ -678,20 +688,14 @@ def lade_logo(pfad, groesse):
     return ImageTk.PhotoImage(b)
 
 
-# Seiten der neuen Oberfläche: Schlüssel, Symbol, Titel, Untertitel, Gruppe in der Seitenleiste
-SEITEN = (("taggen", "🏷", "Fotos taggen", "Modus wählen, Optionen prüfen, Start. Fotos werden nur im normalen "
-                                           "Durchlauf verändert.", "WORKFLOW"),
-          ("gesichter", "☺", "Gesichter", "Benannte Gesichter lernen, Gesichter finden, Vorschläge bestätigen – alles "
-                                          "lokal auf diesem Rechner.", "WORKFLOW"),
-          ("haustiere", "🐾", "Haustiere", "Hunde und Katzen finden, die eigenen Tiere wiedererkennen und benennen – "
-                                           "alles lokal.", "WORKFLOW"),          # Schritt 188
-          ("tageditor", "✎", "Tag-Editor", "Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten – mit "
-                                           "Sicherung und Rückgängig.", "WORKFLOW"),
-          ("sicherungen", "⟲", "Sicherungen", "Läufe und einzelne Fotos auf den Stand vor dem Taggen zurückholen.",
-           "WERKZEUGE"),
-          ("bereinigen", "🗂", "Ordner bereinigen", "Am besten VOR dem Taggen: Namen aufräumen, dann die Ordnerstruktur "
-                                                   "bauen. Alles mit Plan und Rückgängig.", "WERKZEUGE"),
-          ("system", "⚙", "Technik & System", "Einmal einrichten – entlastet die täglichen Seiten.", "SYSTEM"))
+# Seiten der neuen Oberfläche: Schlüssel, Symbol, Titel, Untertitel, Gruppe in der Seitenleiste (Schlüssel)
+# Schritt 212: Titel/Untertitel aus der Sprachdatei; die Gruppe ist ein Schlüssel, ihr Anzeigetext steht in GRUPPEN
+SEITEN = tuple((schl, symbol, _stil_text("seiten", schl, "titel"), _stil_text("seiten", schl, "untertitel"), gruppe)
+               for schl, symbol, gruppe in (("taggen", "🏷", "workflow"), ("gesichter", "☺", "workflow"),
+                                            ("haustiere", "🐾", "workflow"),        # Schritt 188
+                                            ("tageditor", "✎", "workflow"), ("sicherungen", "⟲", "werkzeuge"),
+                                            ("bereinigen", "🗂", "werkzeuge"), ("system", "⚙", "system")))
+GRUPPEN = {g: _stil_text("gruppen", g) for g in ("workflow", "werkzeuge", "system")}
 # Schritt 163 (Nutzer 28.11.2026: „sieht doch zu sehr nach einer Blume aus“): „⚙“ aus Segoe UI hat runde Zacken -
 # das Zahnrad der Windows-Symbolschrift (wie in den Windows-Einstellungen) ist eindeutig. „⚙“ bleibt der Rückfall.
 ZAHNRAD = ""
@@ -727,18 +731,17 @@ def symbol_breite(widget, schrift, zeichen=3):
         return zeichen
 
 
-UNTERREITER = (("durchlauf", "Durchlauf"), ("ki", "KI & Kontext"), ("tags", "Schlagwörter"), ("meta", "Metadaten"))
-MODI = (("normal", "Normaler Durchlauf", "KI analysiert und schreibt Metadaten in die Fotos"),
-        ("vergleich", "Vergleichsmodus", "KI analysiert, Fotos bleiben unverändert – Ergebnis als CSV"),
-        ("analyse", "Nur analysieren", "Bestandsaufnahme ohne KI, nichts wird verändert"))
-KPI = (("gesamt", "Bilder gesamt", TEXT), ("offen", "Offen", AKZENT), ("getaggt", "Getaggt (inkl. digiKam)", GRUEN),
-       ("rest", "Restzeit", TEXT), ("je", "je Bild", TEXT))
-EINKLAPPEN_TEXT_NEU = {True: "▴ Einklappen", False: "▾ Ausklappen"}    # eingeklappt: Knopf hervorgehoben
+UNTERREITER = tuple((s, _stil_text("unterreiter", s)) for s in ("durchlauf", "ki", "tags", "meta"))
+MODI = tuple((m, _stil_text("modi", m, "titel"), _stil_text("modi", m, "text")) for m in ("normal", "vergleich", "analyse"))
+KPI = tuple((s, _stil_text("kpi", s), farbe) for s, farbe in (("gesamt", TEXT), ("offen", AKZENT), ("getaggt", GRUEN),
+                                                    ("rest", TEXT), ("je", TEXT)))
+EINKLAPPEN_TEXT_NEU = {True: _stil_text("einklappen"), False: _stil_text("ausklappen")}    # eingeklappt: Knopf hervorgehoben
 # Schritt 152: im Modus ausgegraut (zusätzlich: „Vergleichsmodus: Bezeichnung“ außerhalb des Vergleichsmodus und bei
 # „Nur analysieren“ alles unter KI & Kontext, Schlagwörter, Metadaten außer dem CSV-Bericht - gui_haupt.gesperrte_felder)
 MODUS_AUS = {"vergleich": ("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN", "IPTC_NORMGERECHT"),
              "analyse": ("PROBELAUF_AKTIV", "PROBELAUF_ANZAHL")}
-# Bisherige Reiternamen -> Seite und Unterreiter der neuen Oberfläche (Fenster-Merker, Hinweise, Tests)
+# Bisherige Reiternamen -> Seite und Unterreiter der neuen Oberfläche (Fenster-Merker, Hinweise, Tests).
+# Schritt 212: interne Namen (gespeichert im Fenster-Merker), werden NICHT übersetzt und nicht angezeigt.
 REITER_ORT = {"Fotos taggen": ("taggen", "durchlauf"), "KI-Einstellungen": ("taggen", "ki"),
               "Schlagwörter": ("taggen", "tags"), "Metadaten schreiben": ("taggen", "meta"),
               "Gesichter": ("gesichter", None), "Haustiere": ("haustiere", None), "Tag-Editor": ("tageditor", None),

@@ -7,7 +7,15 @@ import re
 import time
 from geopy.geocoders import Nominatim
 import ft_einstellungen as E
+import ft_inhalt                       # Schritt 238: Ortsnamen in der Sprache der Tags
 import ft_zahlen
+import ft_sprache                      # Schritt 226: Anzeige aus sprachen\<kürzel>\ort.json (Regel 8)
+import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
+
+
+def _ot_text(*pfad, **werte):
+    """Schritt 226 (Regel 8): Anzeigetexte der Ortsauflösung (ort.json). CSV-Werte (Ortsdaten_Status) bleiben deutsch."""
+    return ft_sprache.text("ort", *pfad, **werte)
 
 
 def programm_kennung():
@@ -55,12 +63,20 @@ def ist_gps_platzhalter(lat, lon):
 letzte_ursache = ""
 
 
+def osm_sprache():
+    """Schritt 238: Sprache der Ortsnamen = Sprache der Tags („Wien“ / „Vienna“ / „Viena“) - inhalt\\<kürzel>\\
+    allgemein.json „openstreetmap“; sonst Deutsch."""
+    wert = ft_inhalt.eintrag("allgemein", "openstreetmap")
+    return wert if isinstance(wert, str) and wert else ft_inhalt.RUECKFALL
+
+
 def ermittle_ortsdaten(lat, lon):
     global geo_fehler_folge, geo_abgeschaltet, letzte_ursache
     letzte_ursache = "keine Antwort"
     if lat is None or lon is None or geo_abgeschaltet:
         return None
-    key = (round(float(lat), 3), round(float(lon), 3))
+    sprache = osm_sprache()
+    key = (round(float(lat), 3), round(float(lon), 3), sprache)      # Schritt 238: je Sprache eigene Ortsnamen
     if key in geo_cache:
         letzte_ursache = "" if geo_cache[key] else "kein Ort"
         return geo_cache[key]
@@ -68,7 +84,7 @@ def ermittle_ortsdaten(lat, lon):
     for versuch in range(3):
         try:
             time.sleep(1.1)  # OSM-Limit: max. 1 Anfrage/Sekunde
-            location = geolocator.reverse((lat, lon), language="de", exactly_one=True)
+            location = geolocator.reverse((lat, lon), language=sprache, exactly_one=True)
             geo_fehler_folge = 0   # Dienst hat geantwortet
             if not location:
                 geo_cache[key] = None
@@ -84,15 +100,14 @@ def ermittle_ortsdaten(lat, lon):
             letzte_ursache = ""
             return ergebnis
         except Exception as e:
-            print(f"   [Hinweis] Ortsauflösung Versuch {versuch + 1}/3 fehlgeschlagen: {e}")
+            ft_ausgabe.zeile(_ot_text("versuch", nr=versuch + 1, fehler=e), stufe="warnung")
             if any(w in type(e).__name__ for w in ("RateLimit", "Quota", "Insufficient")):
                 break   # gesperrt/gedrosselt: Wiederholen verschlimmert es nur
             time.sleep(3)
     geo_fehler_folge += 1
     if E.GEO_MAX_FEHLER and geo_fehler_folge >= E.GEO_MAX_FEHLER:
         geo_abgeschaltet = True
-        print(f"[Warnung] Nominatim antwortet bei {geo_fehler_folge} Bildern in Folge nicht - "
-              f"Ortsauflösung wird für den Rest dieses Laufs abgeschaltet. Vorhandene Ortstags bleiben erhalten.")
+        ft_ausgabe.zeile(_ot_text("abgeschaltet", anzahl=ft_zahlen.zahl(geo_fehler_folge)), stufe="warnung")
     return None
 
 
@@ -104,12 +119,12 @@ def ort_zusatz_anzeige(status, ortsdaten):
     Koordinaten hat oder die Ortsauflösung ABGESCHALTET ist (beides sah vorher gleich aus: kein Zusatz)."""
     if ortsdaten and any(ortsdaten.get(k) for k in ("ort", "bundesland", "land")):
         text = ", ".join(ortsdaten[k] for k in ("ort", "land") if ortsdaten.get(k)) or ortsdaten.get("bundesland", "")
-        return f" | Ort: {text}" + (" (Ordner-Angaben)" if status == ORT_AUS_ORDNER else "")
-    return {"kein GPS im Foto": " | Foto ohne GPS",
-            "Ortsauflösung aus": " | Ortsauflösung aus",
-            "ohne Ergebnis": " | Ort: keine Antwort von OpenStreetMap",
-            "kein Ort gefunden": " | Ort: OpenStreetMap kennt hier keinen Ort",          # Schritt 139
-            "abgeschaltet nach Fehlern": " | Ortsauflösung nach Fehlern abgeschaltet"}.get(status, "")
+        return _ot_text("zusatz", "ort", ort=text) + (_ot_text("zusatz", "ordner") if status == ORT_AUS_ORDNER else "")
+    # Schritt 226: Schlüssel = deutscher CSV-Wert (Regel 8), angezeigt in der Programmsprache
+    schl = {"kein GPS im Foto": "ohne_gps", "Ortsauflösung aus": "aus", "ohne Ergebnis": "keine_antwort",
+            "kein Ort gefunden": "kein_ort",                                                # Schritt 139
+            "abgeschaltet nach Fehlern": "nach_fehlern"}.get(status)
+    return _ot_text("zusatz", schl) if schl else ""
 
 
 def zusammenfassung(zeilen):
@@ -122,18 +137,17 @@ def zusammenfassung(zeilen):
         return ""
     n = ft_zahlen.zahl
     mit_gps = [z for z in bearbeitet if z.get("GPS_Koordinaten")]
-    text = f"Ortsdaten: {n(len(mit_gps))} von {n(len(bearbeitet))} bearbeiteten Fotos mit GPS-Koordinaten"
+    Z = "zusammenfassung"
+    text = _ot_text(Z, "gps", mit_gps=n(len(mit_gps)), bearbeitet=n(len(bearbeitet)))
     aus_ordner = sum(1 for z in bearbeitet if z.get("Ortsdaten_Status") == ORT_AUS_ORDNER)      # Schritt 114
-    ordner_text = f"; {n(aus_ordner)} Foto(s) mit Ort aus den Ordner-Angaben" if aus_ordner else ""
-    aus_text = " Die Ortsauflösung ist außerdem abgeschaltet (Fotos taggen › Durchlauf)." \
-        if not E.GPS_ZU_ORT_AUFLOESEN else ""                          # Schritt 112: immer nennen, wenn aus
+    ordner_text = _ot_text(Z, "ordner", anzahl=aus_ordner) if aus_ordner else ""
+    aus_text = _ot_text(Z, "auch_aus") if not E.GPS_ZU_ORT_AUFLOESEN else ""     # Schritt 112: immer nennen, wenn aus
     if not mit_gps:
-        return (text + ordner_text + " – ohne GPS in den Fotos kann kein Ort ermittelt werden (z. B. Kamera ohne GPS, "
-                "Bilder aus Messengern)." + aus_text)
+        return text + ordner_text + _ot_text(Z, "ohne_gps") + aus_text
     if not E.GPS_ZU_ORT_AUFLOESEN:
-        return text + ordner_text + " – die Ortsauflösung ist abgeschaltet (Fotos taggen › Durchlauf)."
+        return text + ordner_text + _ot_text(Z, "aus")
     orte = sum(1 for z in mit_gps if z.get("Ermittelter_Ort") or z.get("Ermitteltes_Land"))
-    text += f", davon {n(orte)} mit ermitteltem Ort" + ordner_text
+    text += _ot_text(Z, "ermittelt", anzahl=n(orte)) + ordner_text
     if geo_abgeschaltet:
-        text += " – die Ortsauflösung wurde nach Fehlern in Folge abgeschaltet (Internetverbindung prüfen)"
+        text += _ot_text(Z, "nach_fehlern")
     return text + "."

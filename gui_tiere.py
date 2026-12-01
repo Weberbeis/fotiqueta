@@ -10,7 +10,9 @@ import threading
 import time
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
+import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung
 import ft_tiere                        # Haustiere (Schritte 186-188)
+import ft_sprache                      # Schritt 216: Texte der Seite aus sprachen\<kürzel>\seite_haustiere.json
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     from tkinter import ttk, messagebox
@@ -36,43 +38,9 @@ class TiereFenster(gui_gesichter.GesichterFenster):
     """Fenster „Tiere zuordnen“: Gruppen ähnlicher Tiere benennen, Vorschläge bestätigen, „In Fotos schreiben“
     (Tag „Haustiere/Name“). Bedienung, Tasten und Großansicht wie bei den Gesichtern."""
     SEITE = "haustiere"
-    T = dict(gui_gesichter.GesichterFenster.T)
-    T.update({
-        "titel": "Tiere zuordnen", "einer": "Tier", "viele": "Tiere", "bild": "Tierbild",
-        "fenster": "das Fenster „Tiere zuordnen“", "fenster_des": "Fensters „Tiere zuordnen“",
-        "wer_ist": "Name des Tieres:",
-        "einst_tip": "Mindestgröße, Mindestschärfe, Vorschläge und Gruppierung stehen auf der Seite „Haustiere“ des "
-                     "Hauptfensters. Nach einer Änderung hier „Neu einlesen“.",
-        "neu_einlesen_tip": "Einstellungen von der Seite „Haustiere“ übernehmen und alles neu berechnen.",
-        "alle_ign_tip": "Ignoriert alle offenen Tiere OHNE Vorschlag (Gruppen „Unbekannt“ und „Einzelne“) auf einmal "
-                        "– z. B. fremde Hunde auf dem Spaziergang. Rückgängig geht.",
-        "schreiben_tip": "Schreibt alle bestätigten Namen als Tag „Haustiere/Name“ in die Fotos (kein Rahmen) – "
-                         "Fotoverwaltungen wie digiKam zeigen sie unter „Haustiere“. Mit Sicherung: rückgängig unter "
-                         "„Sicherungen“.",
-        "vorschau_tip": "Klick: ganzes Foto groß – dort gehen alle Tasten, ein Klick auf ein anderes Tier wählt es aus.",
-        "neu_tip": "Das Tier ist noch nicht bekannt: Namen eintippen.",
-        "behalten": "Vorhandenen Namen behalten",
-        "ignor_tip": "Echtes Tier, aber nicht Ihres (fremder Hund, Tier im Zoo …) – wird nie wieder vorgelegt.",
-        "kein": "Kein Tier (Fehlerkennung)",
-        "kein_tip": "Der Tierfinder hat sich geirrt (Stein, Schatten, Kissen …) – der Fund wird gemerkt und nicht mehr "
-                    "gezeigt.",
-        "offen_tip": "Entscheidung zurücknehmen (in Später/Bestätigt/Ignoriert/Kein Tier).",
-        "datenschutz": "🔒 Alles lokal auf diesem Rechner. Die Tier-Daten bleiben in Ihrem Benutzerordner und lassen "
-                       "sich auf der Seite „Haustiere“ jederzeit löschen.",
-        "benannt_abschnitt": "Schon benannt (Tag „Haustiere/…“)", "quelle": "Tag", "aus_quelle": "aus dem Tag",
-        "benannt": "Im Foto benannt", "quelle_sagt": "Im Foto steht",
-        "hinweis_u": "Diese Tiere sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten. "
-                     "Ähnliche Fotos derselben Situation landen oft gemeinsam hier.",
-        "hinweis_e": "Tiere ohne ähnliche Tiere. Fremde mit I ignorieren, Fehlfunde mit K.",
-        "hinweis_pruefen": "Name aus dem Foto, aber einem anderen Tier deutlich ähnlicher. Enter = ändern, "
-                           "B = behalten.",
-        "hinweis_vorhanden": "Im Foto schon benannt – nur zur Ansicht.",
-        "keine_bekannten": "Noch keine bekannten Tiere – den Namen unten eintippen. Danach schlägt Fotiqueta ihn in "
-                           "ähnlichen Fotos vor.",
-        "suchen": "Tier suchen oder neuen Namen eintippen:",
-        "ohne_vorschlag_ign": "Tiere ohne Vorschlag ignorieren?",
-        "geschrieben_wird": "Geschrieben wird nur der Tag „Haustiere/Name“ (kein Rahmen).",
-    })
+    # Schritt 215: Texte der Art „tiere“ aus sprachen\<kürzel>\gesichter.json (vorher hier fest eingetragen)
+    ART = "tiere"
+    T = gui_gesichter.gesichter_texte("tiere")
 
     def vorschlaege_klasse(self):
         return ft_tiere.TierVorschlaege
@@ -82,8 +50,9 @@ class TiereFenster(gui_gesichter.GesichterFenster):
 
     def groesse_text(self, g):
         schaerfe = g.get("schaerfe", -1)
-        return (f"Tier {ft_zahlen.zahl(round(g['seite']))} px (kürzere Seite)"
-                + (f" · Schärfe {ft_zahlen.zahl(round(schaerfe))}" if schaerfe is not None and schaerfe >= 0 else ""))
+        return (self.art_text("groesse", px=ft_zahlen.zahl(round(g["seite"])))
+                + (self.art_text("schaerfe_zusatz", wert=ft_zahlen.zahl(round(schaerfe)))
+                   if schaerfe is not None and schaerfe >= 0 else ""))
 
     def namen_schreiben(self, od, vs):
         return ft_tiere.schreibe_namen(od, vs)
@@ -95,27 +64,27 @@ class TiereFenster(gui_gesichter.GesichterFenster):
         self.app.tiere_status_zeigen(erzwingen=True)
 
 
+def _sh_text(*pfad, **werte):
+    """Schritt 216 (Regel 8): Texte der Seite „Haustiere“."""
+    return ft_sprache.text("seite_haustiere", *pfad, **werte)
+
+
 class SeiteHaustiere:
     """Seite „Haustiere“ (Schritt 188) - Teil des Hauptfensters (App erbt davon). Ablauf in zwei Schritten wie bei den
     Gesichtern: Tiere suchen, Tiere zuordnen (dort auch schreiben)."""
 
     def baue_seite_haustiere(self, seite, werte):
         S = gui_stil
-        g = self.gruppe(seite, "In zwei Schritten", 0, "voll")
-        ttk.Label(g, text="Fotiqueta findet Hunde und Katzen und erkennt Ihre eigenen Tiere wieder. Beim ersten Mal "
-                          "benennen Sie eine Gruppe ähnlicher Tiere – danach kommen Vorschläge.",
+        g = self.gruppe(seite, _sh_text("gruppe_schritte"), 0, "voll")
+        ttk.Label(g, text=_sh_text("erklaerung"),
                   foreground=S.GRAU, wraplength=S.px(900)).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 4))
         self.ts_schritte = tk.Frame(g, bg=S.KARTE)
         self.ts_schritte.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(S.px(4), 0))
         self.ts_karten = {}
-        for i, (schl, nr, titel, text, befehl, hilfe) in enumerate((
-                ("suchen", "1", "Tiere suchen", "im Bilderordner samt Unterordnern", self.tiere_suchen,
-                 "Sucht Hunde und Katzen im eingestellten Bilderordner (etwa 0,12 s je Foto, ohne Grafikkarte). "
-                 "Bereits untersuchte, unveränderte Fotos werden übersprungen."),
-                ("zuordnen", "2", "Tiere zuordnen", "benennen, Vorschläge bestätigen, in Fotos schreiben",
-                 self.tiere_oeffnen,
-                 "Gruppen ähnlicher Tiere benennen, Vorschläge bestätigen, fremde Tiere ignorieren – mit dem ganzen Foto "
-                 "im Blick. Geschrieben wird erst mit „In Fotos schreiben“ (Tag „Haustiere/Name“, mit Sicherung)."))):
+        for i, (schl, nr, befehl) in enumerate((("suchen", "1", self.tiere_suchen),
+                                                ("zuordnen", "2", self.tiere_oeffnen))):
+            titel, text, hilfe = (_sh_text("schritte", schl, "titel"), _sh_text("schritte", schl, "text"),
+                                  _sh_text("schritte", schl, "hilfe"))
             self.ts_schritte.columnconfigure(i, weight=1, uniform="schritt")
             f = tk.Frame(self.ts_schritte, bg=S.KPI_GRUND, highlightthickness=1, highlightbackground=S.RAND)
             f.grid(row=0, column=i, sticky="nsew", padx=(0 if i == 0 else S.px(6), 0))
@@ -140,16 +109,15 @@ class SeiteHaustiere:
         self.ts_weiter.pack(side="left")
         self.ts_weiter.bind("<Button-1>", lambda e: getattr(self, "_ts_weiter_aktion", None) and self._ts_weiter_aktion())
         # Schritt 193: „Stoppen“ statt „Suchen stoppen“ - der Knopf erscheint auch beim Lernen und Schreiben
-        self.tiere_stopp_knopf = ttk.Button(g, text="Stoppen", style="Stopp.TButton", command=self.stoppen,
+        self.tiere_stopp_knopf = ttk.Button(g, text=_sh_text("stopp", "text"), style="Stopp.TButton", command=self.stoppen,
                                             state="disabled")
         self.tiere_stopp_knopf.grid(row=3, column=0, columnspan=3, sticky="w", pady=(S.px(8), 0))
         self.tiere_stopp_knopf.grid_remove()               # nur sichtbar, solange gesucht/gelernt/geschrieben wird
-        gui_dialoge.Hinweis(self.tiere_stopp_knopf, "Hält Suchen, Lernen bzw. Schreiben vor dem nächsten Foto an. Was "
-                                                    "bis dahin erledigt ist, bleibt gespeichert.")
+        gui_dialoge.Hinweis(self.tiere_stopp_knopf, _sh_text("stopp", "hinweis"))
         if "BILD_ORDNER" in self.vars:
             self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self._ts_feld_geaendert())
 
-        g = self.gruppe(seite, "Beim Taggen", 1, 0)
+        g = self.gruppe(seite, _sh_text("gruppe_taggen"), 1, 0)
         hz = ttk.Frame(g)
         hz.grid(row=0, column=0, columnspan=3, sticky="w", pady=1)
         self.kurzfeld(hz, "TIERE_IM_LAUF", werte)
@@ -164,14 +132,15 @@ class SeiteHaustiere:
                 pass
         self.vars["TIERE_IM_LAUF"].trace_add("write", vergleich_freigeben)
         vergleich_freigeben()
-        ttk.Label(g, text="In die Fotos wird dabei nichts geschrieben.", foreground=S.GRAU,
+        ttk.Label(g, text=_sh_text("nichts_geschrieben"), foreground=S.GRAU,
                   wraplength=S.px(420)).grid(row=2, column=0, columnspan=3, sticky="w", pady=(2, 0))
 
-        g = self.gruppe(seite, "Anzeige & Vorschläge", 1, 1)
+        g = self.gruppe(seite, _sh_text("gruppe_anzeige"), 1, 1)
         self.feld(g, "TIER_MIN_PX", 0, werte, beschriftung=gui_einstellungen.BESCHRIFTUNG["TIER_MIN_PX"] + ":")
         self.feld(g, "TIER_MIN_SCHAERFE", 1, werte,                   # Schritt 191 (gleich zu den Gesichtern)
                   beschriftung=gui_einstellungen.BESCHRIFTUNG["TIER_MIN_SCHAERFE"] + ":")
-        paare = (("TIER_VORSCHLAEGE", "vorsichtig", "großzügig"), ("TIER_GRUPPIERUNG", "streng", "locker"))
+        paare = (("TIER_VORSCHLAEGE", _sh_text("regler", "vorsichtig"), _sh_text("regler", "grosszuegig")),
+                 ("TIER_GRUPPIERUNG", _sh_text("regler", "streng"), _sh_text("regler", "locker")))
         breite_links = max(len(p[1]) for p in paare)
         self.tiere_regler = {}
         for z, (k, links, rechts) in enumerate(paare, 2):
@@ -189,25 +158,21 @@ class SeiteHaustiere:
             for k in TIER_FELDER_SEITE:
                 self.vars[k].set(gui_einstellungen.STANDARD[k] if k.startswith("TIER_MIN")
                                  else int(gui_einstellungen.STANDARD[k]))
-        b = ttk.Button(g, text="Standardwerte", command=standard)
+        b = ttk.Button(g, text=_sh_text("standard"), command=standard)
         b.grid(row=4, column=0, sticky="w", pady=(6, 0))
-        gui_dialoge.Hinweis(b, "Setzt Mindestgröße, Mindestschärfe und die beiden Regler auf die erprobten Werte zurück.")
+        gui_dialoge.Hinweis(b, _sh_text("standard_hinweis"))
 
-        g = self.gruppe(seite, "Lernen, Datenschutz & Zweig", 2, "voll")    # Doku-Runde 201: allgemeiner
-        ttk.Label(g, text="Alles bleibt auf diesem Rechner (%APPDATA%\\Fotiqueta\\Tiere). Stehen Tiernamen schon als Tag "
-                          "„Haustiere/Name“ in Fotos der Foto-Bibliothek (Seite „Gesichter“), kann Fotiqueta daraus "
-                          "lernen – sonst lernt es beim Zuordnen.",
+        g = self.gruppe(seite, _sh_text("gruppe_lernen"), 2, "voll")    # Doku-Runde 201: allgemeiner
+        ttk.Label(g, text=_sh_text("datenschutz"),
                   wraplength=S.px(900), foreground=S.GRAU).grid(row=0, column=0, columnspan=3, sticky="w")
         z = ttk.Frame(g)
         z.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 4))
-        b = ttk.Button(z, text="Aus der Foto-Bibliothek lernen", command=self.tiere_lernen)
+        b = ttk.Button(z, text=_sh_text("lernen", "text"), command=self.tiere_lernen)
         b.pack(side="left")
-        gui_dialoge.Hinweis(b, "Liest die Tags „Haustiere/Name“ der Foto-Bibliothek und lernt aus Fotos mit genau einem "
-                               "Tier und einem Namen. Ohne solche Tags nicht nötig.")
-        b = ttk.Button(z, text="Tier-Daten löschen …", command=self.tiere_daten_loeschen)
+        gui_dialoge.Hinweis(b, _sh_text("lernen", "hinweis"))
+        b = ttk.Button(z, text=_sh_text("loeschen", "text"), command=self.tiere_daten_loeschen)
         b.pack(side="left", padx=(8, 0))
-        gui_dialoge.Hinweis(b, "Löscht alle gelernten Tiere und die Tier-Daten aller Ordner (nicht die Namen in den "
-                               "Fotos).")
+        gui_dialoge.Hinweis(b, _sh_text("loeschen", "hinweis"))
         self.feld(g, "TIERE_ELTERNTAG", 2, werte, breite=14,
                   beschriftung=gui_einstellungen.BESCHRIFTUNG["TIERE_ELTERNTAG"] + ":")
         self.root.after(600, self.tiere_status_zeigen)
@@ -216,25 +181,25 @@ class SeiteHaustiere:
     def _tiere_vorbereiten(self, ordner_noetig=True):
         """Einstellungen übernehmen, ExifTool und Modelle prüfen. True = es kann losgehen."""
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _sh_text("lauf_laeuft"))
             return False
         werte = self.werte()
         fehler = gui_einstellungen.uebernehme_einstellungen(werte)
         if fehler:
-            messagebox.showerror(gui_einstellungen.TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler))
+            messagebox.showerror(gui_einstellungen.TITEL, _sh_text("korrigieren", liste="\n- ".join(fehler)))
             return False
         gui_einstellungen.speichere_einstellungen(werte, self.einstellungs_pfad)
         ok, grund = ft_tiere.verfuegbar()
         if not ok:
-            messagebox.showerror(gui_einstellungen.TITEL, f"Die Tiererkennung ist nicht verfügbar: {grund}")
+            messagebox.showerror(gui_einstellungen.TITEL, _sh_text("nicht_verfuegbar", grund=grund))
             return False
         pfad, info = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad",
                                                                           werte.get("EXIFTOOL_ORDNER", "")))
         if not pfad:
-            messagebox.showerror(gui_einstellungen.TITEL, f"ExifTool: {info}")
+            messagebox.showerror(gui_einstellungen.TITEL, _sh_text("exiftool", info=info))
             return False
         if ordner_noetig and not os.path.isdir(ft.BILD_ORDNER or ""):
-            messagebox.showerror(gui_einstellungen.TITEL, f"Bilderordner nicht gefunden: {ft.BILD_ORDNER or '(leer)'}")
+            messagebox.showerror(gui_einstellungen.TITEL, _sh_text("kein_ordner", ordner=ft.BILD_ORDNER or _sh_text("leer")))
             return False
         return True
 
@@ -262,9 +227,9 @@ class SeiteHaustiere:
             od = ft_tiere.TierDaten(ordner)
             n = od.suche(abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
             t = len(od.g)                                      # Schritt 199: Einzahl/Mehrzahl
-            print(f"Ergebnis: {ft_zahlen.zahl(n)} {'Foto' if n == 1 else 'Fotos'} untersucht, {ft_zahlen.zahl(t)} "
-                  f"{'Tier' if t == 1 else 'Tiere'} im Ordner.")
-        self._tiere_aufgabe(arbeit, "Tiere suchen",
+            ft_ausgabe.zeile(_sh_text("ergebnis_suchen", fotos=_sh_text("anzahl_fotos", anzahl=n), tiere=_sh_text("anzahl_tiere", anzahl=t)),
+                             art="ergebnis", fehler=0)                 # Schritt 211: Kennung
+        self._tiere_aufgabe(arbeit, _sh_text("aufgabe_suchen"),
                             nach_ende=(lambda: self.tiere_oeffnen(suchen=False)) if danach_oeffnen else None)
 
     def tiere_lernen(self):
@@ -272,20 +237,19 @@ class SeiteHaustiere:
             return
         bib = ft.FOTO_BIBLIOTHEK
         if not bib or not os.path.isdir(bib):
-            messagebox.showerror(gui_einstellungen.TITEL, "Bitte zuerst auf der Seite „Gesichter“ die Foto-Bibliothek "
-                                                          "angeben (der oberste Fotoordner).")
+            messagebox.showerror(gui_einstellungen.TITEL, _sh_text("bibliothek_noetig"))
             return
 
         def arbeit():
             gelesen, zu_lernen, gesamt, namen = ft_tiere.lerne_bibliothek(bib, abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
-            z = ft_zahlen.zahl
-            tiere = "Tier" if gesamt == 1 else "Tiere"         # Schritt 199: Einzahl/Mehrzahl
+            tiere = _sh_text("anzahl_tiere", anzahl=gesamt)          # Schritt 199/216: Einzahl/Mehrzahl
             if zu_lernen is None:
-                print(f"Ergebnis: gestoppt – Lernsammlung unverändert ({z(gesamt)} {tiere}).")
+                ft_ausgabe.zeile(_sh_text("ergebnis_gestoppt", tiere=tiere), art="ergebnis", fehler=0)
             else:
-                print(f"Ergebnis: {z(gelesen)} von {z(zu_lernen)} {'Foto' if zu_lernen == 1 else 'Fotos'} gelesen – "
-                      f"Lernsammlung: {z(gesamt)} {tiere}, {z(namen)} {'Name' if namen == 1 else 'Namen'}.")
-        self._tiere_aufgabe(arbeit, "Tiere lernen")
+                ft_ausgabe.zeile(_sh_text("ergebnis_lernen", gelesen=ft_zahlen.zahl(gelesen),
+                                     fotos=_sh_text("anzahl_fotos", anzahl=zu_lernen), tiere=tiere,
+                                     namen=_sh_text("anzahl_namen", anzahl=namen)), art="ergebnis", fehler=0)
+        self._tiere_aufgabe(arbeit, _sh_text("aufgabe_lernen"))
 
     def tiere_oeffnen(self, suchen=True):
         """Fenster „Tiere zuordnen“ für den Bilderordner; noch nicht untersuchte Fotos werden vorher gesucht."""
@@ -312,11 +276,9 @@ class SeiteHaustiere:
 
     def tiere_daten_loeschen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig "
-                                                         "ist (oder stoppen Sie sie), und löschen Sie dann.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _sh_text("aufgabe_laeuft"))
             return
-        if not messagebox.askyesno(gui_einstellungen.TITEL, "Alle gelernten Tiere und die Tier-Daten aller Ordner "
-                                                            "löschen?\n\nDie Namen in Ihren Fotos bleiben.",
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _sh_text("loeschen_frage"),
                                    icon="warning"):
             return
         f = getattr(self, "tiere_fenster", None)
@@ -325,15 +287,13 @@ class SeiteHaustiere:
         n, uebrig = ft_tiere.loesche_lernsammlung()
         # Schritt 193 (Code-Prüfung): ehrlich sagen, dass Kopien in den automatischen Sicherungen vor einem Import
         # bleiben (Tier-Daten kommen in jede Sicherung; sie zu löschen würde die Einstellungs-Sicherungen mitnehmen)
-        kopien = ("\n\nKopien in den automatischen Sicherungen vor einem Import (Vor_Import_…zip, „Technik & System“ → "
-                  "„Automatische Sicherungen öffnen“) bleiben erhalten.")
+        kopien = _sh_text("kopien")
         if uebrig:
-            messagebox.showwarning(gui_einstellungen.TITEL, f"Gelöscht: {ft_zahlen.zahl(n)} Datei(en). "
-                                   f"{ft_zahlen.zahl(len(uebrig))} Datei(en) ließen sich nicht löschen (gerade in "
-                                   f"Benutzung) – bitte gleich noch einmal löschen:\n\n{ft_tiere.daten_ordner()}"
-                                   + kopien)
+            messagebox.showwarning(gui_einstellungen.TITEL, _sh_text("nicht_geloescht", anzahl=len(uebrig),
+                                                              dateien=_sh_text("anzahl_dateien", anzahl=n),
+                                                              ordner=ft_tiere.daten_ordner()) + kopien)
         else:
-            messagebox.showinfo(gui_einstellungen.TITEL, f"Gelöscht: {ft_zahlen.zahl(n)} Datei(en)." + kopien)
+            messagebox.showinfo(gui_einstellungen.TITEL, _sh_text("geloescht", dateien=_sh_text("anzahl_dateien", anzahl=n)) + kopien)
         self.tiere_status_zeigen(erzwingen=True)
 
     # ---------- Stand der Schritte und Zahl-Schild
@@ -352,7 +312,7 @@ class SeiteHaustiere:
             s = ft_tiere.lade_sammlung()
             st["gelernt"], st["namen"] = len(s["name"]), len(set(s["name"]))
         except Exception as e:
-            st["grund"] = f"Lernsammlung nicht lesbar ({e})"
+            st["grund"] = _sh_text("lernsammlung_fehler", fehler=e)
         if st["ordner"]:
             dateien = []
             for w, _, ns in os.walk(ordner):
@@ -432,7 +392,7 @@ class SeiteHaustiere:
         self._ts_eingabe = eingabe
         nr, ergebnis = self._ts_nr, {}
         try:
-            self.tiere_status.configure(text="Stand wird ermittelt …", fg=gui_stil.GRAU)
+            self.tiere_status.configure(text=_sh_text("stand_ermittelt"), fg=gui_stil.GRAU)
         except tk.TclError:
             return
 
@@ -464,42 +424,41 @@ class SeiteHaustiere:
         n_offen = 0
         if not st.get("verfuegbar", True):
             zustaende = {"suchen": ("warten", "–"), "zuordnen": ("warten", "–")}
-            text, art, weiter, aktion = f"⚠  Tiererkennung nicht verfügbar: {st.get('grund', '')}", "fehler", "", None
+            text, art, weiter, aktion = _sh_text("status", "nicht_verfuegbar", grund=st.get("grund", "")), "fehler", "", None
         else:
             nd, dateien = st["nicht_durchsucht"], st["dateien"]
             n_offen, f_offen = st["offen"]
             if not st["ordner"]:
-                s1 = ("warten", "Bilderordner fehlt")
+                s1 = ("warten", _sh_text("schild", "ordner_fehlt"))
             elif not dateien:
-                s1 = ("warten", "keine Fotos im Ordner")
+                s1 = ("warten", _sh_text("schild", "keine_fotos"))
             elif nd:
-                s1 = ("offen", f"offen · {z(nd)} von {z(dateien)} {'Foto' if dateien == 1 else 'Fotos'}")
+                s1 = ("offen", _sh_text("schild", "offen_fotos", anzahl=z(nd), fotos=_sh_text("anzahl_fotos", anzahl=dateien)))
             else:
-                s1 = ("ok", f"✓ erledigt · {z(st['gefunden'])} {'Tier' if st['gefunden'] == 1 else 'Tiere'}")
+                s1 = ("ok", _sh_text("schild", "erledigt_gefunden", tiere=_sh_text("anzahl_tiere", anzahl=st["gefunden"])))
             if s1[0] != "ok":
-                s2 = ("warten", "erst nach Schritt 1")
+                s2 = ("warten", _sh_text("schild", "erst_schritt1"))
             elif n_offen:
-                s2 = ("arbeit", f"{z(n_offen)} offen")
+                s2 = ("arbeit", _sh_text("schild", "n_offen", anzahl=z(n_offen)))
             else:
-                s2 = ("ok", "✓ nichts offen")
+                s2 = ("ok", _sh_text("schild", "nichts_offen"))
             zustaende = {"suchen": s1, "zuordnen": s2}
             if s1[0] == "offen":
-                text = (f"⚠  Der Bilderordner ist noch nicht nach Tieren durchsucht: {z(nd)} von {z(dateien)} "
-                        f"{'Foto' if dateien == 1 else 'Fotos'} offen.")
-                art, weiter, aktion = "fehler", "Weiter mit Schritt 1 →", self.tiere_suchen
+                text = _sh_text("status", "nicht_durchsucht", anzahl=z(nd), fotos=_sh_text("anzahl_fotos", anzahl=dateien))
+                art, weiter, aktion = "fehler", _sh_text("status", "weiter1"), self.tiere_suchen
             elif s1[0] == "warten":
-                text = ("⚠  Bilderordner nicht gefunden – oben einen vorhandenen Ordner wählen." if not st["ordner"]
-                        else "Im Bilderordner sind keine Fotos.")
+                text = (_sh_text("status", "ordner_nicht_gefunden") if not st["ordner"]
+                        else _sh_text("status", "keine_fotos"))
                 art, weiter, aktion = ("fehler" if not st["ordner"] else "ok"), "", None
             else:
-                bekannt = (f"Bekannt: {z(st['namen'])} {'Tier' if st['namen'] == 1 else 'Tiere'}" if st["namen"]
-                           else "Noch kein Tier benannt")
-                text = (f"✓  {bekannt}" + (f" · offen im Bilderordner: {z(n_offen)} "
-                                          f"{'Tier' if n_offen == 1 else 'Tiere'} in {z(f_offen)} "
-                                          f"{'Foto' if f_offen == 1 else 'Fotos'}" if n_offen
-                                          else " · im Bilderordner ist nichts offen"))
+                bekannt = (_sh_text("status", "bekannt", tiere=_sh_text("anzahl_tiere", anzahl=st["namen"])) if st["namen"]
+                           else _sh_text("status", "kein_tier"))
+                text = (_sh_text("status", "ok", text=bekannt)
+                        + (_sh_text("status", "offen_zusatz", tiere=_sh_text("anzahl_tiere", anzahl=n_offen),
+                              fotos=_sh_text("anzahl_fotos", anzahl=f_offen)) if n_offen
+                           else _sh_text("status", "nichts_offen_zusatz")))
                 art = "ok"
-                weiter, aktion = ("Jetzt zuordnen →", self.tiere_oeffnen) if n_offen else ("", None)
+                weiter, aktion = (_sh_text("status", "jetzt_zuordnen"), self.tiere_oeffnen) if n_offen else ("", None)
         self.setze_nav_zahl("haustiere", n_offen)
         naechster = next((k for k in ("suchen", "zuordnen") if zustaende[k][0] in ("offen", "arbeit")), None)
         farben = {"ok": (S.GRUEN, S.GRUEN_HELL), "offen": (S.ROT, S.ROT_HELL), "arbeit": (S.AKZENT, "white"),

@@ -32,6 +32,8 @@ import ft_sicherung
 import ft_protokoll
 import ft_tags
 import ft_zahlen
+import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung
+import ft_sprache                      # Schritt 214: Texte aus sprachen\<kürzel>\tageditor.json
 
 EDITOR_ORT_FELDER = ("ort", "bundesland", "land")
 EDITOR_LESEFELDER = (
@@ -62,7 +64,7 @@ def _editor_json(res):
               if z.strip().lower().startswith("error") or "can't locate" in z.lower()]
     if not (res.stdout or "").strip():
         if fehler:
-            raise RuntimeError("ExifTool konnte nicht lesen: " + " | ".join(fehler[:3]))
+            raise RuntimeError(ft_sprache.text("tageditor", "lesen", "exiftool", fehler=" | ".join(fehler[:3])))
         return []
     return ft_exiftool.json_laden(res.stdout)
 
@@ -97,7 +99,7 @@ def editor_lies_foto(pfad):
     daten = _editor_json(ft_exiftool.run_exiftool(["-j", "-n"] + ft_exiftool.JSONQ + list(EDITOR_LESEFELDER) + [pfad],
                                                   timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN))
     if not daten:
-        raise RuntimeError("Foto nicht lesbar")
+        raise RuntimeError(ft_sprache.text("tageditor", "lesen", "foto"))
     return daten[0]
 
 
@@ -297,9 +299,11 @@ def editor_aenderung_text(info, a):
     if weg:
         teile.append("− " + ", ".join(weg))
     if a["ort"] is not None:
-        teile.append("Ort " + (", ".join(v for v in a["ort"].values() if v) or "gelöscht"))
+        ort = ", ".join(v for v in a["ort"].values() if v)
+        teile.append(ft_sprache.text("tageditor", "aenderung", "ort", ort=ort) if ort
+                     else ft_sprache.text("tageditor", "aenderung", "ort_geloescht"))
     if a["beschreibung"] is not None:
-        teile.append("Beschreibung neu" if a["beschreibung"] else "Beschreibung gelöscht")
+        teile.append(ft_sprache.text("tageditor", "aenderung", "beschr_neu" if a["beschreibung"] else "beschr_geloescht"))
     return "; ".join(teile)
 
 
@@ -475,8 +479,7 @@ def editor_schreiben(ordner, aenderungen, infos=None, fortschritt=print, abbruch
     try:
         for nr, pfad in enumerate(pfade, 1):
             if abbruch():
-                fortschritt(f"Schreiben gestoppt – {z(ok)} Foto(s) geschrieben, die Änderungen an den übrigen "
-                            f"{z(len(pfade) - nr + 1)} Foto(s) sind noch vorgemerkt.")
+                fortschritt(ft_sprache.text("tageditor", "gestoppt", ok=z(ok), rest=z(len(pfade) - nr + 1)))
                 break
             rel = os.path.relpath(os.path.abspath(pfad), basis)
             stand = {"gesichert": False, "schreibt": False}
@@ -487,7 +490,8 @@ def editor_schreiben(ordner, aenderungen, infos=None, fortschritt=print, abbruch
                 if editor_plan_leer(plan):
                     fertig.append(pfad)
                     ok += 1
-                    fortschritt(f"[{z(nr)}/{z(len(pfade))}] [Unverändert] {rel}: steht schon so im Foto")
+                    ft_ausgabe.melde(fortschritt, ft_sprache.text("tageditor", "zeile", "unveraendert", nr=z(nr),
+                                     gesamt=z(len(pfade)), pfad=rel), art="bild", nr=nr, gesamt=len(pfade), stufe="info")
                     continue
                 p_pfad, schl, eintrag = editor_protokoll_fuer(pfad, protokolle)
                 eintrag_schreiben = plan["tags_geaendert"] and (p_pfad is not None or editor_braucht_eintrag(meta))
@@ -497,12 +501,13 @@ def editor_schreiben(ordner, aenderungen, infos=None, fortschritt=print, abbruch
                 args = editor_args(pfad, plan)
                 if E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER:
                     if ft_sicherung.LAUF is None:      # nie still ohne die versprochene Sicherung schreiben
-                        raise RuntimeError("Lauf-Sicherung nicht bereit - Foto nicht geschrieben")
+                        raise RuntimeError(ft_sprache.text("tageditor", "sicherung_nicht_bereit"))
                     ft_sicherung.sichere_fuer_lauf(pfad, eintrag, p_pfad, schl)
                     stand["gesichert"] = True
                 stand["schreibt"] = True
                 ft_exiftool.schreibe_mit_exiftool(args, pfad)
                 text = editor_aenderung_text(infos[pfad], a) if infos and pfad in infos else ""
+                stufe = None
                 if eintrag_schreiben:
                     try:
                         if p_pfad not in protokolle:
@@ -511,15 +516,20 @@ def editor_schreiben(ordner, aenderungen, infos=None, fortschritt=print, abbruch
                                                       schl, editor_neuer_eintrag(eintrag, plan))
                         beruehrt.add(p_pfad)
                     except (OSError, ValueError) as e:
-                        text += f" [Hinweis: KI-Protokoll nicht angepasst ({e})]"
+                        text += ft_sprache.text("tageditor", "ki_protokoll_hinweis", fehler=e)
+                        stufe = "warnung"                  # Schritt 235: Hinweis wieder orange
                 fertig.append(pfad)
                 ok += 1
-                fortschritt(f"[{z(nr)}/{z(len(pfade))}] [Geschrieben] {rel}" + (f": {text}" if text else ""))
+                ft_ausgabe.melde(fortschritt, ft_sprache.text("tageditor", "zeile", "geschrieben_mit" if text else
+                                 "geschrieben", nr=z(nr), gesamt=z(len(pfade)), pfad=rel, text=text),
+                                 art="bild", nr=nr, gesamt=len(pfade), stufe=stufe)
             except Exception as e:
                 fehler += 1
                 if stand["gesichert"] and not stand["schreibt"] and ft_sicherung.LAUF:
                     ft_sicherung.verwirf_lauf_sicherung(pfad)
-                fortschritt(f"[{z(nr)}/{z(len(pfade))}] [Fehler Schreiben] {rel}: {e}")
+                ft_ausgabe.melde(fortschritt, ft_sprache.text("tageditor", "zeile", "fehler", nr=z(nr),
+                                 gesamt=z(len(pfade)), pfad=rel, fehler=e),
+                                 art="bild", nr=nr, gesamt=len(pfade), stufe="fehler")
     finally:
         ft_sicherung.beende_lauf_sicherung()
         # Schritt 137: Journal gleich zusammenführen - ein offenes Journal hielt sonst „Ordner bereinigen“ (KI-Protokoll
@@ -528,8 +538,8 @@ def editor_schreiben(ordner, aenderungen, infos=None, fortschritt=print, abbruch
             try:
                 ft_protokoll.kompaktiere_ki_protokoll(protokolle[p], p)
             except OSError as e:               # z. B. OneDrive sperrt kurz: Journal bleibt, nichts geht verloren
-                fortschritt(f"[Hinweis] KI-Protokoll {p} nicht zusammengeführt ({e}) – das Journal bleibt erhalten "
-                            f"und wird beim nächsten Lauf übernommen.")
+                ft_ausgabe.melde(fortschritt, ft_sprache.text("tageditor", "zusammenfuehren", pfad=p, fehler=e),
+                                 stufe="warnung")             # Schritt 235: übersetzt und orange
     return ok, fehler, fertig
 
 

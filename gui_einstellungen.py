@@ -14,10 +14,12 @@ import zipfile
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in Meldungen (Schritt 175)
 import ft_tiere                        # Schritt 192: Tier-Daten im Umzug (nicht in der Fassade des Kerns)
+import ft_sprache                      # Schritt 217: Anzeigetexte (Mehrsprachigkeit, Regel 8)
+import ft_inhalt                       # Schritt 236: Sprache der Tags
 import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
 
 
-TITEL = f"Fotiqueta – der lokale Foto-Tagger V{ft.VERSION}"
+TITEL = f"Fotiqueta – {ft_sprache.text('stil', 'untertitel')} V{ft.VERSION}"      # Schritt 228: Untertitel je Sprache
 
 
 KEIN_FENSTER = 0x08000000 if os.name == "nt" else 0       # CREATE_NO_WINDOW
@@ -26,262 +28,98 @@ KEIN_FENSTER = 0x08000000 if os.name == "nt" else 0       # CREATE_NO_WINDOW
 # ----------------------------------------------------------------------------------------------------------------
 # Was die Oberfläche anzeigt: (Schlüssel, Typ, Beschriftung, Hilfetext, Reiter)
 # ----------------------------------------------------------------------------------------------------------------
-FELDER = [
-    ("BILD_ORDNER", "pfad", "Bilderordner", "Wird inklusive aller Unterordner bearbeitet.", "oben"),
-    ("MODELL", "modell", "KI-Modell",
-     "Modelle, die der KI-Server (LM Studio oder Ollama) gerade anbietet - nur Modelle mit Bildverständnis (Vision). "
-     "Leer = erstes verfügbares Modell.", "oben"),
-    # --- Fotos taggen ---
-    ("NUR_ANALYSIEREN", "bool", "Nur analysieren (Bestandsaufnahme ohne KI, nichts verändern)",
-     "Zählt nur, welche Bilder schon Tags haben, und schreibt die CSV. Ein KI-Server wird nicht gebraucht.", "Fotos taggen"),
-    ("NUR_VERGLEICHEN", "bool", "Vergleichsmodus (KI analysiert, Bilder bleiben unverändert)",
-     "Ergebnisse nur in der CSV und in _Modellvergleich_Uebersicht.csv - zum Vergleichen von Modellen und "
-     "Einstellungen. Je Modell einen Lauf machen.", "Fotos taggen"),
-    ("VERGLEICH_NAME", "text", "Bezeichnung des Vergleichslaufs (optional)",
-     "z. B. 'ohne Vorlage' - wird an die Spalten der Vergleichsübersicht gehängt, um Einstellungen mit demselben "
-     "Modell zu vergleichen.", "Fotos taggen"),
-    ("PROBELAUF_AKTIV", "bool", "Probelauf: nach dieser Anzahl Bilder stoppen",
-     "Zum Testen. Gezählt werden Bilder, die geändert (bzw. im Vergleichsmodus analysiert) wurden.", "Fotos taggen"),
-    ("PROBELAUF_ANZAHL", "int", "Anzahl Bilder im Probelauf",
-     "So viele Bilder verarbeitet der Probelauf, dann stoppt er. Gezählt werden Bilder, die geändert (bzw. im "
-     "Vergleichsmodus analysiert) wurden – übersprungene zählen nicht. Wirkt nur mit dem Häkchen „Probelauf“.",
-     "Fotos taggen"),
-    ("BEREITS_GETAGGTE_UEBERSPRINGEN", "bool", "Bereits getaggte Bilder überspringen",
-     "Bilder mit Sach-Tags oder Beschreibung (auch aus digiKam) werden ausgelassen. Nur Gesichter/Personen "
-     "zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten.", "Fotos taggen"),
-    ("EXIFTOOL_MARKER_UEBERSPRINGEN", "bool", "Von Fotiqueta bearbeitete Bilder überspringen",
-     "Bilder mit dem Fotiqueta-Marker werden ausgelassen - praktisch zum Fortsetzen nach einem Abbruch.", "Fotos taggen"),
-    ("GLEICHES_MODELL_UEBERSPRINGEN", "bool", "Schon mit diesem KI-Modell getaggte Bilder überspringen",
-     "Ein erneuter Lauf mit demselben Modell liefert nur andere, nicht bessere Tags. Mit einem neuen Modell werden die "
-     "Bilder automatisch neu getaggt. Ausschalten, wenn geänderte Synonyme/Regeln auf schon getaggte Bilder "
-     "angewendet werden sollen.", "Fotos taggen"),
-    ("PROBLEMBILDER_UEBERSPRINGEN", "bool", "Fast schwarze, weiße, einfarbige oder völlig unscharfe Bilder ohne KI überspringen",
-     "Z. B. versehentlich in der Tasche ausgelöste Fotos oder ein Finger vor der Linse. Sie bleiben unverändert, stehen "
-     "am Ende des Laufs unter 'Bitte ansehen' und im Fenster „Problemfotos“ (mit Vorschau) und zählen nicht als "
-     "KI-Fehler (kein Abbruch nach mehreren in Folge).",
-     "Fotos taggen"),
-    ("UNSCHAERFE_HINWEIS", "bool", "Möglicherweise unscharfe Bilder melden",
-     "Unscharfe Bilder werden trotzdem getaggt, aber im CSV-Hinweis, am Ende des Laufs unter 'Bitte ansehen' und im "
-     "Fenster „Problemfotos“ genannt. Gewollte Unschärfe (Nebel, Nacht, Hintergrund) kann ebenfalls gemeldet werden – "
-     "solche Fotos dort einfach abhaken.", "Fotos taggen"),
-    ("UNSCHAERFE_GRENZE", "int", "Grenze für 'möglicherweise unscharf'",
-     "Schärfewert der schärfsten Bildbereiche; darunter wird gemeldet. Höher = mehr Meldungen, niedriger = nur deutlich "
-     "verwackelte Bilder. Der Wert jedes gemeldeten Bildes steht im CSV-Hinweis und im Fenster „Problemfotos“ "
-     "(Spalte „Schärfe“ und beim einzelnen Foto). Standard 180.", "Fotos taggen"),
-    ("GPS_ZU_ORT_AUFLOESEN", "bool", "GPS in Ortsnamen umwandeln (OpenStreetMap)",
-     "ACHTUNG: sendet die GPS-Koordinaten an OpenStreetMap (Nominatim). Die Bilder selbst bleiben lokal. "
-     "Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright).", "Fotos taggen"),
-    ("GEO_MAX_FEHLER", "int", "Ortsauflösung abschalten nach Fehlern in Folge",
-     "Nach so vielen Bildern in Folge ohne Antwort von OpenStreetMap wird die Ortsauflösung für den Lauf "
-     "abgeschaltet. 0 = nie.", "Fotos taggen"),
-    ("ORTSNAMEN_VORSILBEN_ENTFERNEN", "liste", "Vorsilben aus Ortsnamen entfernen (mit Komma getrennt)",
-     "Z. B. 'Parroquia' macht aus 'Parroquia San José' den Ort 'San José'. Mehrere mit Komma trennen. Leer = aus.", "Fotos taggen"),
-    # --- Metadaten schreiben / Sicherungen ---
+def _ei_text(*pfad, **werte):
+    """Schritt 219 (Regel 8): Texte der Einstellungen (Datei sprachen\\<sprache>\\einstellungen.json)."""
+    return ft_sprache.text("einstellungen", *pfad, **werte)
+
+
+def _feld(k, typ, reiter):
+    """(Schlüssel, Typ, Beschriftung, Hilfetext, Reiter) - die Texte aus der Sprachdatei."""
+    return k, typ, _ei_text("felder", k, "text"), _ei_text("felder", k, "hinweis"), reiter
+
+
+FELDER = [_feld(k, typ, reiter) for k, typ, reiter in (
+    # Schritt 219 (Regel 8): Beschriftung und Hinweis stehen in sprachen\<sprache>\einstellungen.json („felder“).
     # SICHERUNG_ERSTELLEN ist KEINE Einstellung mehr: im Programm immer an (Nutzer 27.11.2026: „Nie ohne Sicherung“)
-    ("SICHERUNG_ORDNER", "pfad", "Sicherungsordner",
-     "Außerhalb von OneDrive und außerhalb des Bilderordners. Leer = 'bild.jpg_original' neben dem Bild "
-     "(wird mit OneDrive hochgeladen und blockiert wiederholtes Taggen).", "Sicherungen"),
-    ("KI_TAGS_ERSETZEN", "bool", "Frühere KI-Tags ersetzen statt anhäufen",
-     "Eigene Tags, Personen und digiKam-/Lightroom-Tags bleiben immer erhalten.", "Metadaten schreiben"),
-    ("ALLE_TAGS_ERSETZEN", "bool", "ALLE vorhandenen Tags ersetzen (auch eigene und aus digiKam)",
-     "Vorsicht: Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die "
-     "digiKam-/Lightroom-Hierarchie. Es bleiben nur Personen (auch „Personen/…“) und Ortstags (Ort, Bundesland, Land, "
-     "Zweig „Orte/…“); feste Tags (Feste Tags & Ort je Ordner) kommen wieder hinein. Vorhandene Tags gehen dann nicht als "
-     "Kontext an die KI. Startet nur mit Sicherung. Tipp: erst im Vergleichsmodus ansehen, was wegfiele, und "
-     "„Bereits getaggte Bilder überspringen“ ausschalten. Beschreibungen: eigenes Häkchen darunter. "
-     "digiKam danach: „Metadaten aus Dateien neu einlesen“. Standard aus.", "Metadaten schreiben"),
-    ("KI_BESCHREIBUNG_ERSETZEN", "bool", "Von Fotiqueta geschriebene Beschreibungen ersetzen",
-     "Für den Wechsel zu einem besseren Modell: Eine Beschreibung, die Fotiqueta selbst geschrieben hat und die "
-     "seitdem niemand geändert hat, wird durch die neue ersetzt. Eigene oder in digiKam geänderte Beschreibungen "
-     "bleiben immer. Aus = vorhandene Beschreibungen werden nie überschrieben.", "Metadaten schreiben"),
-    ("ALTE_CSV_AUSWERTEN", "bool", "Alte KI-Tags aus früheren CSV-Berichten erkennen",
-     "Für Bilder, die mit älteren Versionen (v5 und früher) getaggt wurden.", "Metadaten schreiben"),
-    ("UNVERAENDERTE_NICHT_SCHREIBEN", "bool", "Unveränderte Bilder nicht neu schreiben",
-     "Schont OneDrive: kein erneuter Upload, wenn sich nichts ändert.", "Metadaten schreiben"),
-    ("DATEIDATUM_ERHALTEN", "bool", "Änderungsdatum der Dateien erhalten",
-     "Wichtig für die Sortierung nach Datum im Explorer.", "Metadaten schreiben"),
-    ("CSV_EXPORTIEREN", "bool", "CSV-Bericht im Bilderordner speichern",
-     "Dateiname _Tagging_Auswertung_DATUM.csv, im Vergleichsmodus _Tagging_Vergleich_DATUM.csv. Semikolon-getrennt, UTF-8 - öffnet mit jeder Tabellenkalkulation (z. B. LibreOffice Calc, Microsoft Excel) "
-     "oder einem Texteditor. Die Problemfotos merkt sich Fotiqueta auch ohne CSV-Bericht (Fenster "
-     "„Problemfotos“).", "Metadaten schreiben"),
-    ("IPTC_NORMGERECHT", "bool", "IPTC-Werte normgerecht kürzen",
-     "IPTC erlaubt nur begrenzte Längen (Schlagwort 64 Bytes). XMP behält immer den vollen Text.",
-     "Metadaten schreiben"),
-    # digiKam: seit 27.11.2026 im Unterreiter „Metadaten“ (bestimmt, wie geschrieben wird; „ohne scrollen“)
-    ("DIGIKAM_TAGSLIST_ERGAENZEN", "bool", "KI-Tags auch in die digiKam-TagsList eintragen",
-     "Nur bei Bildern, die schon eine digiKam-TagsList haben; sonst zeigt digiKam die neuen Tags nicht.",
-     "Metadaten schreiben"),
-    ("DIGIKAM_KI_ELTERNTAG", "text", "Eltern-Tag in digiKam",
-     "KI-Tags erscheinen in digiKam darunter, z. B. 'KI-Tags/Hund'. Leer = ohne Eltern-Tag.", "Metadaten schreiben"),
-    ("DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN", "bool", "Vorhandene digiKam-Hierarchie nutzen",
-     "Statt 'KI-Tags/Hund' einen vorhandenen Pfad wie 'Tiere/Hund' verwenden.", "Metadaten schreiben"),
-    # --- Schlagwörter ---
-    ("VORHANDENE_TAGS_ALS_VORLAGE", "bool", "Vorhandene Tags der KI als Vorlage geben",
-     "Für einheitliche Schreibweise mit deinem Bestand. Mehr Vorlage = die KI übernimmt eher unpassende Begriffe.",
-     "Schlagwörter"),
-    ("MAX_VORLAGE_TAGS", "int", "Höchstzahl Vorlage-Tags", "Mehr Tags machen den Prompt länger.", "Schlagwörter"),
-    ("TAG_ANZAHL", "text", "Gewünschte Tag-Anzahl", "z. B. 4-6. Weniger Tags = weniger Vermutungen.",
-     "Schlagwörter"),
-    ("HAUPTKATEGORIEN", "liste", "Hauptkategorien (mit Komma getrennt)",
-     "Die KI nimmt daraus 1-2 Oberbegriffe, wenn sie eindeutig passen. Leer = aus. Schreibt die KI fast nur diese "
-     "Liste ab, fragt Fotiqueta einmal nach; hilft das nicht, steht das Foto im Fenster „Problemfotos“.",
-     "Schlagwörter"),
-    ("UNERWUENSCHTE_TAGS", "menge", "Eigene unerwünschte Tags (mit Komma getrennt)",
-     "Zusätzlich zur Bibliothek 'Unerwuenschte_Tags_Deutsch.txt': diese Tags werden verworfen.",
-     "Schlagwörter"),
-    ("GESCHUETZTE_TAGS", "menge", "Geschützte Tags (mit Komma getrennt)",
-     "Schutzliste (Schritt 140): diese Tags fallen nie weg – weder bei „ALLE vorhandenen Tags ersetzen“ noch bei "
-     "„Frühere KI-Tags ersetzen“ oder „Unerwünschte auch aus vorhandenen Tags“. Für Anlass-Tags, die die KI nicht "
-     "sehen kann (Firmenfeier, Messe, Dienstreise …). Zusätzlich zur Bibliothek „Geschuetzte_Tags.txt“ (dort auch "
-     "ganze digiKam-Zweige als „Vereine/*“); im Tag-Editor per Rechtsklick „Tag schützen“.", "Schlagwörter"),
-    ("SCHUTZLISTE_AKTIV", "bool", "Schutzliste aktiv",
-     "An = geschützte Tags (Feld darunter und „Geschuetzte_Tags.txt“) bleiben immer erhalten. Aus = Verhalten wie "
-     "früher (die Liste bleibt gespeichert).", "Schlagwörter"),
-    ("TAG_SYNONYME", "synonyme", "Eigene Synonyme (eine Zeile pro Eintrag: alt = neu)",
-     "Zusätzlich zu den Bibliotheken (Synonyme, Marken) - eigene Einträge haben Vorrang, z. B. 'hunde = Hund'. "
-     "Ein eigener Eintrag gilt genau so geschrieben, auch wenn deine Tags noch eine andere Groß-/Kleinschreibung "
-     "haben (z. B. 'homag = HOMAG'). Sonst gilt die häufigste Schreibweise deiner Tags.", "Schlagwörter"),
-    ("BESTAND_ANGLEICHEN", "bool", "Einzahl/Mehrzahl an vorhandene Tags angleichen",
-     "Liefert die KI 'Lagerregale' und gibt es in deinen Tags schon 'Lagerregal', wird die vorhandene Form genommen - "
-     "ebenso umgekehrt ('Brett' wird zu deinem 'Bretter'). "
-     "Es wird nur auf Begriffe abgebildet, die du schon verwendest.", "Schlagwörter"),
-    ("OBERBEGRIFFE_WEGLASSEN", "bool", "Allgemeine Begriffe weglassen, wenn ein genauerer da ist",
-     "Kein KI-Tag 'Fahrzeug' neben 'Lkw', kein 'Rohr' neben 'Kanalrohr', kein 'Holz' neben 'Brennholz'. "
-     "Eigene Tags und Ortstags werden nie entfernt.", "Schlagwörter"),
-    # --- KI-Einstellungen ---
-    # Schritt 176: KI-Server wählbar (LM Studio, Ollama, ohne KI)
-    ("KI_SERVER", "text", "KI-Server",
-     "LM Studio oder Ollama (beide lokal) - oder „Ohne KI“: dann gibt es kein automatisches Taggen, aber Gesichter, "
-     "Tag-Editor, feste Tags & Ort, die Werkzeuge und „Nur analysieren“ gehen weiter, ohne Fehlermeldungen.",
-     "KI-Einstellungen"),
-    ("LM_STUDIO_URL", "text", "Adresse des KI-Servers", "LM Studio: http://127.0.0.1:1234/v1, Ollama: "
-     "http://127.0.0.1:11434/v1 (wird beim Wechsel des Servers vorgeschlagen). 127.0.0.1 ist schneller als "
-     "„localhost“, das unter Windows je Verbindung ca. 2 s kostet (erst IPv6, dann IPv4).", "KI-Einstellungen"),
-    ("MAX_BILDSEITE", "int", "Bildgröße für die KI (längste Seite, Pixel; 0 = nicht verkleinern)",
-     "Nur die Kopie für die KI wird verkleinert, das Foto bleibt unverändert. Größer = mehr Details, braucht aber "
-     "mehr Context Length und Grafikspeicher. 0 = Originalgröße (für starke Hardware).", "KI-Einstellungen"),
-    ("AUFNAHMEZEIT_AN_KI", "bool", "Aufnahmezeit an die KI geben",
-     "Datum und Uhrzeit aus den Bilddaten werden mitgeschickt - hilft bei Sonnenaufgang/-untergang und Tag/Nacht. "
-     "Eine Jahreszeit wird daraus bewusst nicht abgeleitet.", "KI-Einstellungen"),
-    ("VORHANDENE_TAGS_ALS_KONTEXT", "bool", "Vorhandene Tags des Bildes als Kontext an die KI geben",
-     "Die eigenen Tags (ohne Personen und frühere KI-Tags) gelten als richtig - die KI ergänzt nur fehlende Begriffe "
-     "und widerspricht nicht (z. B. kein 'Aal' neben 'Wels').", "Schlagwörter"),
-    ("ORDNERNAME_AN_KI", "bool", "Ordnernamen als Hinweis auf Anlass und Ort an die KI geben",
-     "Die Ordner vom Bilderordner bis zum Foto gehen bereinigt mit, z. B. 'Kinder_Firmung_20190518' als "
-     "'Kinder Firmung 2019' - so erkennt die KI etwa eine Firmung, Hochzeit oder ein Urlaubsziel. Allgemeine Namen wie "
-     "'Bilder' oder 'DCIM' entfallen. Personennamen daraus sollen weder Tag noch Beschreibung werden.", "Schlagwörter"),
-    ("TAGESZEIT_PRUEFEN", "bool", "Sonnenauf-/-untergang mit der Uhrzeit abgleichen",
-     "Vormittags wird ein KI-Tag 'Sonnenuntergang' zu 'Sonnenaufgang', nachmittags umgekehrt; zwischen 10 und 15 Uhr "
-     "fallen beide weg. Gilt überall auf der Welt.", "KI-Einstellungen"),
-    ("KI_MIN_TAGS", "int", "Mindestzahl brauchbarer Tags",
-     "Weniger = Bild bleibt unverändert ('Übersprungen'), gar keine = 'Fehler KI'. 0 = Prüfung aus. Solche Fotos "
-     "stehen im Fenster „Problemfotos“ und lassen sich dort einzeln neu taggen.",
-     "Schlagwörter"),
-    ("KI_MAX_TAGS", "int", "Höchstzahl Tags", "Mehr werden abgeschnitten (die ersten zählen). 0 = keine Grenze.",
-     "Schlagwörter"),
-    ("MAX_ANTWORT_TOKENS", "int", "Höchstlänge der KI-Antwort (Tokens)",
-     "Inklusive Denktext. Bei 'Antwort abgeschnitten' erhöhen. 0 = ohne Grenze.", "KI-Einstellungen"),
-    ("KI_TIMEOUT", "int", "Wartezeit pro Bild (Sekunden)", "Danach gilt das Bild als 'Fehler KI'.", "KI-Einstellungen"),
-    ("KI_TEMPERATUR", "float", "Temperatur",
-     "0 = bei gleichem Foto (fast) immer dieselbe Antwort (empfohlen). Höher = abwechslungsreicher, aber jeder Lauf "
-     "liefert andere Tags. Denkmodelle laufen mit 0.6 oft stabiler.", "KI-Einstellungen"),
-    ("KI_MAX_FEHLER_FOLGE", "int", "Abbruch nach KI-Fehlern in Folge", "0 = nie abbrechen.", "KI-Einstellungen"),
-    ("PROMPT_REGELN", "zeilen", "Eigene Regeln für die KI (eine pro Zeile)",
-     "Zusätzlich zur Bibliothek 'KI_Regeln_Deutsch.txt' (Knopf 'Bibliotheken öffnen' darunter): eigene Regeln werden "
-     "danach nummeriert an die Anfrage gehängt, z. B. 'Tagge nur, was eindeutig zu sehen ist.'", "KI-Einstellungen"),
-    ("EXIFTOOL_ORDNER", "pfad", "ExifTool-Ordner (optional)",
-     "Nur nötig, wenn ExifTool weder im PATH noch neben dieser Anwendung (auch im Unterordner 'exiftool') liegt. "
-     "Der Ordner muss exiftool.exe und exiftool_files enthalten.", "KI-Einstellungen"),
-    # --- Schritt 70: Schlagwörter prüfen ---
-    ("ANLASS_AUS_ORDNER", "bool", "Anlass aus dem Ordnernamen für jedes Foto als Tag (z. B. Firmung, Hochzeit)",
-     "Steht im Ordnernamen ein Anlass wie Firmung, Taufe, Hochzeit oder Geburtstag, bekommt JEDES Foto des Ordners "
-     "diesen Tag; allgemeine Ersatzwörter der KI (Ausflug, Fest, Feier) fallen dann weg. Nur mit Ordnernamen als "
-     "Hinweis.", "Schlagwörter"),
-    ("VERWANDTSCHAFT_ERLAUBEN", "bool", "Verwandtschaft (Mutter, Bruder, Oma …) als Tag erlauben",
-     "Aus = solche Wörter werden nie zum Tag: Die KI kann Verwandtschaft nicht sehen, sie rät nur („Mutter und "
-     "Bruder“ neben einem Jugendlichen). Die echten Namen liefert die Gesichtserkennung.", "Schlagwörter"),
-    ("RECHTSCHREIBPRUEFUNG", "bool", "Rechtschreibung neuer Tags prüfen (Windows-Wörterbuch)",
-     "Korrigiert nur Eindeutiges, z. B. „Getränkbecher“ zu „Getränkebecher“, wenn die KI das Wort in der "
-     "Beschreibung richtig geschrieben hat. Unbekannte Wörter stehen als Hinweis in der CSV und am Ende des Laufs; "
-     "richtige Wörter (Marken, Namen) in der Bibliothek „Bekannte_Woerter_Deutsch.txt“ eintragen. Nutzt die in Windows "
-     "eingebaute Prüfung (deutsches Wörterbuch) - nichts wird heruntergeladen.", "Schlagwörter"),
-    ("UNBEKANNTE_TAGS_WEGLASSEN", "bool", "Wörter, die das Wörterbuch nicht kennt, weglassen",
-     "Entfernt erfundene Wörter wie „Firibekleidung“. Achtung: auch Marken und Eigennamen, die das Wörterbuch nicht "
-     "kennt (z. B. „Huracan“), fallen dann weg. Standard aus.", "Schlagwörter"),
-    ("UNERWUENSCHTE_AUS_VORHANDENEN", "bool", "Unerwünschte Wörter auch aus vorhandenen Tags entfernen",
-     "Sonst gelten die unerwünschten Wörter nur für neue KI-Tags. An = auch vorhandene Tags wie „Mutter“ oder "
-     "„Anlass“ verschwinden (nie Personennamen). Mit Sicherung wie jede Änderung.", "Schlagwörter"),
-    ("SYNONYME_AUF_VORHANDENE", "bool", "Eigene Synonyme auch auf vorhandene Tags anwenden",
-     "Sonst gelten Synonyme nur für neue KI-Tags. An = Ihre eigenen Synonyme (Feld „Eigene Synonyme“ und "
-     "„Eigene_Synonyme.txt“) ändern auch Tags, die schon im Foto stehen – z. B. „waller = Waller“ macht aus einem "
-     "alten „waller“ ein „Waller“ (auch in der digiKam-Hierarchie). Nie Personennamen, nicht die eingebaute "
-     "Bibliothek. Mit Sicherung wie jede Änderung.", "Schlagwörter"),
-    ("MARKER_OHNE_PROTOKOLL_ALS_KI", "bool", "Kopierte Ordner: frühere Fotiqueta-Inhalte als KI-Inhalte behandeln",
-     "Gilt nur für Ordner ganz ohne Vorgeschichte (kein KI-Protokoll, keine alten Berichte), z. B. eine Kopie: Trägt "
-     "ein Foto Fotiqueta-Marker, werden seine Tags (und mit „Beschreibungen ersetzen“ die Beschreibung) wie "
-     "frühere KI-Tags ersetzt. Eigene Tags, die nach dem früheren Lauf dazukamen, würden mit ersetzt.",
-     "Metadaten schreiben"),
-    # --- Schritt 71: Gesichter ---
-    ("GESICHTER_IM_LAUF", "bool", "Beim Taggen die Gesichter gleich mitsuchen",
-     "Nach dem Taggen sucht Fotiqueta in den bearbeiteten Fotos die Gesichter (etwa 0,3 s je Foto, ohne "
-     "Grafikkarte). Danach im Fenster „Gesichter“ Namen bestätigen. Geschrieben wird erst dort. Im normalen "
-     "Durchlauf; im Vergleichsmodus nur mit „auch im Vergleichsmodus“, bei „Nur analysieren“ nie (dann „Gesichter "
-     "im Bilderordner suchen“).",
-     "Gesichter"),
-    ("GESICHTER_IM_VERGLEICH", "bool", "auch im Vergleichsmodus",
-     "Sucht die Gesichter auch nach einem Vergleichslauf – erst nach dem letzten Foto, damit die Zeit je Foto für den "
-     "Modellvergleich unverfälscht bleibt. In die Fotos wird dabei nichts geschrieben; die gefundenen Gesichter stehen "
-     "danach im Fenster „Gesichter“ bereit (Daten nur in %APPDATA%). Wirkt nur, wenn „Beim Taggen die Gesichter "
-     "gleich mitsuchen“ an ist.",
-     "Gesichter"),
-    ("FOTO_BIBLIOTHEK", "pfad", "Foto-Bibliothek (zum Lernen der Namen)",
-     "Oberster Fotoordner mit benannten Gesichtern – z. B. in digiKam oder schon mit Fotiqueta benannt (meist Ihr "
-     "ganzer Bilder-Ordner). Daraus "
-     "lernt die Erkennung einmalig, wie Ihre Personen aussehen; danach nur noch neue oder geänderte Fotos.",
-     "Gesichter"),
-    ("GESICHT_MIN_PX", "int", "Mindestbreite eines Gesichts (Pixel)",
-     "Kleinere Gesichter (meist zufällig im Hintergrund) werden nicht vorgelegt. Gilt für Fotos ab 1.600 px; kleinere "
-     "Bilder anteilig, mindestens 40. Standard 80.", "Gesichter"),
-    ("GESICHT_MIN_SCHAERFE", "int", "Mindestschärfe eines Gesichts",
-     "Unschärfere Gesichter werden nicht vorgelegt. Gemessen an der Gesichtsmitte – andere Skala als die Schärfe des "
-     "ganzen Fotos. Standard 100.", "Gesichter"),
-    ("GESICHT_VORSCHLAEGE", "int", "Vorschläge",
-     "Vorsichtig: weniger Vorschläge, fast nie falsch. Großzügig: mehr Vorschläge, mehr davon zum Prüfen. "
-     "Ausgewogen (Mitte) = erprobte Voreinstellung.", "Gesichter"),
-    ("GESICHT_GRUPPIERUNG", "int", "Unbekannte gruppieren",
-     "Streng: kleine Gruppen, fast immer nur eine Person. Locker: größere Gruppen, eher gemischt. Ausgewogen (Mitte) "
-     "= erprobte Voreinstellung.", "Gesichter"),
-    ("PERSONEN_ELTERNTAG", "text", "Zweig für Personennamen",
-     "Wie in digiKam üblich: „Personen/Name“. Nur ändern, wenn Ihr Personen-Zweig anders heißt (z. B. People).",
-     "Gesichter"),
-    # --- Schritt 188: Haustiere ---
-    ("TIERE_IM_LAUF", "bool", "Beim Taggen die Tiere gleich mitsuchen",
-     "Nach dem Taggen sucht Fotiqueta in den bearbeiteten Fotos Hunde und Katzen (etwa 0,12 s je Foto, ohne "
-     "Grafikkarte). Benannt und geschrieben wird erst unter „Haustiere“ › „Tiere zuordnen“. Nur im normalen "
-     "Durchlauf; im Vergleichsmodus nur mit „auch im Vergleichsmodus“, bei „Nur analysieren“ nie.", "Haustiere"),
-    ("TIERE_IM_VERGLEICH", "bool", "auch im Vergleichsmodus",
-     "Sucht die Tiere auch nach einem Vergleichslauf – erst nach dem letzten Foto, damit die Zeit je Foto für den "
-     "Modellvergleich unverfälscht bleibt. In die Fotos wird dabei nichts geschrieben; die gefundenen Tiere stehen "
-     "danach unter „Haustiere“ bereit. Wirkt nur, wenn „Beim Taggen die Tiere gleich mitsuchen“ an ist.", "Haustiere"),
-    ("TIER_MIN_PX", "int", "Mindestgröße eines Tiers (Pixel)",
-     "Kleinere Tiere (weit weg, im Hintergrund) werden nicht vorgelegt. Gemessen an der kürzeren Seite des Tiers, "
-     "bezogen auf ein Foto mit 1.600 px langer Seite. Standard 64.", "Haustiere"),
-    ("TIER_MIN_SCHAERFE", "int", "Mindestschärfe eines Tiers",
-     "Verwischte Tiere werden nicht vorgelegt. Gemessen am Tier selbst – eigene Skala, nicht vergleichbar mit der "
-     "Schärfe der Gesichter. Dunkle Tiere haben von Natur aus niedrigere Werte. Standard 40 (an echten Fotos "
-     "abgestimmt: kein scharfer Hund lag darunter). 0 = aus.", "Haustiere"),
-    ("TIER_VORSCHLAEGE", "int", "Vorschläge",
-     "Vorsichtig: weniger Vorschläge, fast nie falsch. Großzügig: mehr Vorschläge, mehr davon zum Prüfen. "
-     "Ausgewogen (Mitte) = im Blindtest erprobte Voreinstellung.", "Haustiere"),
-    ("TIER_GRUPPIERUNG", "int", "Unbekannte gruppieren",
-     "Streng: kleine Gruppen, fast immer nur ein Tier. Locker: größere Gruppen, eher gemischt. Ausgewogen (Mitte) "
-     "= Voreinstellung.", "Haustiere"),
-    ("TIERE_ELTERNTAG", "text", "Zweig für Tiernamen",
-     "„Haustiere/Name“ – bewusst nicht „Tiere“: dort stehen in digiKam oft Tierarten („Tiere/Hund“), die sonst als "
-     "Namen gelten würden. Alles unter diesem Zweig gilt als Tiername – deshalb dort keine Tierarten ablegen "
-     "(nicht „Haustiere/Hund“). Auch verschachtelt möglich („Tiere/Haustiere“). Nur ändern, wenn Ihr Zweig für "
-     "Tiernamen anders heißt.", "Haustiere"),
-]
+    ("BILD_ORDNER", "pfad", "oben"),
+    ("MODELL", "modell", "oben"),
+    ("NUR_ANALYSIEREN", "bool", "Fotos taggen"),
+    ("NUR_VERGLEICHEN", "bool", "Fotos taggen"),
+    ("VERGLEICH_NAME", "text", "Fotos taggen"),
+    ("PROBELAUF_AKTIV", "bool", "Fotos taggen"),
+    ("PROBELAUF_ANZAHL", "int", "Fotos taggen"),
+    ("BEREITS_GETAGGTE_UEBERSPRINGEN", "bool", "Fotos taggen"),
+    ("EXIFTOOL_MARKER_UEBERSPRINGEN", "bool", "Fotos taggen"),
+    ("GLEICHES_MODELL_UEBERSPRINGEN", "bool", "Fotos taggen"),
+    ("PROBLEMBILDER_UEBERSPRINGEN", "bool", "Fotos taggen"),
+    ("UNSCHAERFE_HINWEIS", "bool", "Fotos taggen"),
+    ("UNSCHAERFE_GRENZE", "int", "Fotos taggen"),
+    ("GPS_ZU_ORT_AUFLOESEN", "bool", "Fotos taggen"),
+    ("GEO_MAX_FEHLER", "int", "Fotos taggen"),
+    ("ORTSNAMEN_VORSILBEN_ENTFERNEN", "liste", "Fotos taggen"),
+    ("SICHERUNG_ORDNER", "pfad", "Sicherungen"),
+    ("KI_TAGS_ERSETZEN", "bool", "Metadaten schreiben"),
+    ("ALLE_TAGS_ERSETZEN", "bool", "Metadaten schreiben"),
+    ("KI_BESCHREIBUNG_ERSETZEN", "bool", "Metadaten schreiben"),
+    ("ALTE_CSV_AUSWERTEN", "bool", "Metadaten schreiben"),
+    ("UNVERAENDERTE_NICHT_SCHREIBEN", "bool", "Metadaten schreiben"),
+    ("DATEIDATUM_ERHALTEN", "bool", "Metadaten schreiben"),
+    ("CSV_EXPORTIEREN", "bool", "Metadaten schreiben"),
+    ("IPTC_NORMGERECHT", "bool", "Metadaten schreiben"),
+    ("DIGIKAM_TAGSLIST_ERGAENZEN", "bool", "Metadaten schreiben"),
+    ("DIGIKAM_KI_ELTERNTAG", "text", "Metadaten schreiben"),
+    ("DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN", "bool", "Metadaten schreiben"),
+    ("VORHANDENE_TAGS_ALS_VORLAGE", "bool", "Schlagwörter"),
+    ("MAX_VORLAGE_TAGS", "int", "Schlagwörter"),
+    ("TAG_ANZAHL", "text", "Schlagwörter"),
+    ("HAUPTKATEGORIEN", "liste", "Schlagwörter"),
+    ("UNERWUENSCHTE_TAGS", "menge", "Schlagwörter"),
+    ("GESCHUETZTE_TAGS", "menge", "Schlagwörter"),
+    ("SCHUTZLISTE_AKTIV", "bool", "Schlagwörter"),
+    ("TAG_SYNONYME", "synonyme", "Schlagwörter"),
+    ("BESTAND_ANGLEICHEN", "bool", "Schlagwörter"),
+    ("OBERBEGRIFFE_WEGLASSEN", "bool", "Schlagwörter"),
+    ("KI_SERVER", "text", "KI-Einstellungen"),
+    ("LM_STUDIO_URL", "text", "KI-Einstellungen"),
+    ("MAX_BILDSEITE", "int", "KI-Einstellungen"),
+    ("AUFNAHMEZEIT_AN_KI", "bool", "KI-Einstellungen"),
+    ("VORHANDENE_TAGS_ALS_KONTEXT", "bool", "Schlagwörter"),
+    ("ORDNERNAME_AN_KI", "bool", "Schlagwörter"),
+    ("TAG_SPRACHE", "text", "Schlagwörter"),                 # Schritt 236: Sprache der Tags („de“/„en“/„es“)
+    ("TAGESZEIT_PRUEFEN", "bool", "KI-Einstellungen"),
+    ("KI_MIN_TAGS", "int", "Schlagwörter"),
+    ("KI_MAX_TAGS", "int", "Schlagwörter"),
+    ("MAX_ANTWORT_TOKENS", "int", "KI-Einstellungen"),
+    ("KI_TIMEOUT", "int", "KI-Einstellungen"),
+    ("KI_TEMPERATUR", "float", "KI-Einstellungen"),
+    ("KI_MAX_FEHLER_FOLGE", "int", "KI-Einstellungen"),
+    ("PROMPT_REGELN", "zeilen", "KI-Einstellungen"),
+    ("EXIFTOOL_ORDNER", "pfad", "KI-Einstellungen"),
+    ("SPRACHE", "text", "KI-Einstellungen"),                 # Schritt 229: Programmsprache (gilt nach Neustart)
+    ("TAG_SPRACHE_FOLGT", "bool", "KI-Einstellungen"),       # Schritt 250: Sprache der Tags = Programmsprache
+    ("ANLASS_AUS_ORDNER", "bool", "Schlagwörter"),
+    ("VERWANDTSCHAFT_ERLAUBEN", "bool", "Schlagwörter"),
+    ("RECHTSCHREIBPRUEFUNG", "bool", "Schlagwörter"),
+    ("UNBEKANNTE_TAGS_WEGLASSEN", "bool", "Schlagwörter"),
+    ("UNERWUENSCHTE_AUS_VORHANDENEN", "bool", "Schlagwörter"),
+    ("SYNONYME_AUF_VORHANDENE", "bool", "Schlagwörter"),
+    ("MARKER_OHNE_PROTOKOLL_ALS_KI", "bool", "Metadaten schreiben"),
+    ("GESICHTER_IM_LAUF", "bool", "Gesichter"),
+    ("GESICHTER_IM_VERGLEICH", "bool", "Gesichter"),
+    ("FOTO_BIBLIOTHEK", "pfad", "Gesichter"),
+    ("GESICHT_MIN_PX", "int", "Gesichter"),
+    ("GESICHT_MIN_SCHAERFE", "int", "Gesichter"),
+    ("GESICHT_VORSCHLAEGE", "int", "Gesichter"),
+    ("GESICHT_GRUPPIERUNG", "int", "Gesichter"),
+    ("PERSONEN_ELTERNTAG", "text", "Gesichter"),
+    ("TIERE_IM_LAUF", "bool", "Haustiere"),
+    ("TIERE_IM_VERGLEICH", "bool", "Haustiere"),
+    ("TIER_MIN_PX", "int", "Haustiere"),
+    ("TIER_MIN_SCHAERFE", "int", "Haustiere"),
+    ("TIER_VORSCHLAEGE", "int", "Haustiere"),
+    ("TIER_GRUPPIERUNG", "int", "Haustiere"),
+    ("TIERE_ELTERNTAG", "text", "Haustiere"),
+)]
 
 
 REITER = ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen",
@@ -295,14 +133,17 @@ REITER = ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schl
 MIT_STARTLEISTE = [r for r in REITER[:6] if r not in ("Gesichter", "Haustiere")]
 
 
-NUR_GUI = {"PROBELAUF_AKTIV", "EXIFTOOL_ORDNER"}
+NUR_GUI = {"PROBELAUF_AKTIV", "EXIFTOOL_ORDNER", "SPRACHE",   # Schritt 229: SPRACHE liest ft_sprache selbst
+           "TAG_SPRACHE_FOLGT"}                                # Schritt 250: wirkt über TAG_SPRACHE (folgende_tag_sprache)
 
 
-# Anzeigefilter im Reiter "Sicherungen"
-ANZEIGE_ALLE, ANZEIGE_MIT_FOTO, ANZEIGE_OHNE_FOTO = "Alle", "Nur mit Foto", "Nur ohne Foto (verwaist)"
+# Anzeigefilter im Reiter "Sicherungen" (Texte der Auswahlliste; Schritt 217: aus der Sprachdatei)
+ANZEIGE_ALLE, ANZEIGE_MIT_FOTO, ANZEIGE_OHNE_FOTO = (ft_sprache.text("seite_sicherungen", "anzeige", k)
+                                                     for k in ("alle", "mit_foto", "ohne_foto"))
 
 
-ANSICHT_LAEUFE, ANSICHT_FOTOS = "Läufe", "Einzelne Fotos"
+# Schritt 217: Schlüssel der Ansicht (der Anzeigetext steht in seite_sicherungen.json „ansichten“)
+ANSICHT_LAEUFE, ANSICHT_FOTOS = "laeufe", "fotos"
 
 
 MINIMUM = {"PROBELAUF_ANZAHL": 1, "GEO_MAX_FEHLER": 0, "MAX_VORLAGE_TAGS": 0, "MAX_BILDSEITE": 0,
@@ -344,6 +185,76 @@ def standardwerte():
     werte["PROBELAUF_AKTIV"] = True                       # beim ersten Start sicher: nur ein Probelauf
     werte["PROBELAUF_ANZAHL"] = str(ft.PROBELAUF_ANZAHL or 3)
     werte["EXIFTOOL_ORDNER"] = ""
+    # Schritt 229: die gerade geltende Sprache - „Alle Einstellungen zurücksetzen“ wechselt sie so nicht still
+    werte["SPRACHE"] = ft_sprache.SPRACHE
+    # Schritt 250: Vorgabe AUS - bestehende Einstellungen (ohne den Schlüssel) behalten ihre eigene Tag-Sprache; beim
+    # ersten Start schreibt ft_sprache.erststart das Häkchen gesetzt mit
+    werte["TAG_SPRACHE_FOLGT"] = False
+    # Schritt 239: Felder je Sprache der Tags - Vorgaben der anderen Sprachen (Hauptkategorien in ihrer Sprache)
+    for s in ft_inhalt.verfuegbar():
+        if s != ft_inhalt.RUECKFALL:
+            for k in JE_TAG_SPRACHE:
+                if k == "HAUPTKATEGORIEN":
+                    werte[sprach_schluessel(k, s)] = ", ".join(
+                        ft_inhalt.eintrag("anfrage", "hauptkategorien", sprache=s) or [])
+                else:                                    # eigene Listen: anfangs leer
+                    werte[sprach_schluessel(k, s)] = ""
+    return werte
+
+
+# Schritt 239 (Nutzer 30.11.2026: „Ja, getrennt“): diese Felder haben je Sprache der Tags einen eigenen Inhalt. In der
+# Einstellungsdatei steht Deutsch wie bisher unter dem Schlüssel selbst, die anderen Sprachen als „SCHLÜSSEL@en“ usw.;
+# die Oberfläche zeigt im Feld immer die gewählte Tag-Sprache. „Eigene Regeln“ gehören dazu (gehen an die KI).
+JE_TAG_SPRACHE = ("HAUPTKATEGORIEN", "TAG_SYNONYME", "UNERWUENSCHTE_TAGS", "GESCHUETZTE_TAGS", "PROMPT_REGELN")
+
+
+def sprach_schluessel(k, sprache):
+    """Schlüssel in der Einstellungsdatei: Deutsch = k, sonst „k@en“, „k@es“."""
+    return k if not sprache or sprache == ft_inhalt.RUECKFALL else f"{k}@{sprache}"
+
+
+def fuer_tag_sprache(werte, sprache=None):
+    """Werte (Form der Datei) -> Kopie, in der die Felder aus JE_TAG_SPRACHE den Inhalt der Tag-Sprache haben."""
+    w = dict(werte)
+    s = sprache or w.get("TAG_SPRACHE") or ft_inhalt.sprache()
+    for k in JE_TAG_SPRACHE:
+        sk = sprach_schluessel(k, s)
+        w[k] = w[sk] if sk in w else STANDARD.get(sk, w.get(k, ""))
+    return w
+
+
+def sprach_werte(werte):
+    """Alle sprachabhängigen Werte {„k“/„k@en“ …: Text} aus Werten in Dateiform (fehlende = Vorgabe)."""
+    return {sprach_schluessel(k, s): werte.get(sprach_schluessel(k, s), STANDARD.get(sprach_schluessel(k, s), ""))
+            for k in JE_TAG_SPRACHE for s in ft_inhalt.verfuegbar() or [ft_inhalt.RUECKFALL]}
+
+
+def mit_sprach_werten(feld_werte, gemerkt):
+    """Werte der Felder (Inhalt = gewählte Tag-Sprache) + gemerkte Werte der übrigen Sprachen -> Dateiform."""
+    w = dict(feld_werte)
+    s = w.get("TAG_SPRACHE") or ft_inhalt.sprache()
+    alle = dict(gemerkt)
+    for k in JE_TAG_SPRACHE:
+        if k in feld_werte:
+            alle[sprach_schluessel(k, s)] = feld_werte[k]
+    w.update(alle)
+    return w
+
+
+def folgende_tag_sprache(werte):
+    """Schritt 250 (Nutzer 01.12.2026): bei „Sprache der Tags folgt der Programmsprache“ die Programmsprache, die
+    gerade gilt (ft_sprache.SPRACHE - eine neu gewählte gilt erst nach dem Neustart, dann für beide gleichzeitig);
+    None, wenn das Häkchen aus ist oder es zur Programmsprache keine Tag-Sprache gibt (dann bleibt die bisherige)."""
+    if werte.get("TAG_SPRACHE_FOLGT") is True and ft_sprache.SPRACHE in ft_inhalt.verfuegbar():
+        return ft_sprache.SPRACHE
+    return None
+
+
+def gleiche_tag_sprache_an(werte):
+    """Schritt 250: werte (direkt) - TAG_SPRACHE auf die Programmsprache setzen, wenn sie ihr folgt."""
+    s = folgende_tag_sprache(werte)
+    if s:
+        werte["TAG_SPRACHE"] = s
     return werte
 
 
@@ -360,21 +271,21 @@ def einlesen(schluessel, typ, wert):
         try:
             zahl = int(text)
         except ValueError:
-            raise ValueError(f"{name}: '{text}' ist keine ganze Zahl")
+            raise ValueError(_ei_text("fehler", "keine_ganze_zahl", name=name, text=text))
         if zahl < MINIMUM.get(schluessel, 0):
-            raise ValueError(f"{name}: mindestens {MINIMUM.get(schluessel, 0)}")
+            raise ValueError(_ei_text("fehler", "mindestens", name=name, wert=MINIMUM.get(schluessel, 0)))
         if schluessel in MAXIMUM and zahl > MAXIMUM[schluessel]:
-            raise ValueError(f"{name}: höchstens {MAXIMUM[schluessel]}")
+            raise ValueError(_ei_text("fehler", "hoechstens", name=name, wert=MAXIMUM[schluessel]))
         if schluessel == "MAX_BILDSEITE" and 0 < zahl < 256:
-            raise ValueError(f"{name}: 0 (nicht verkleinern) oder mindestens 256")
+            raise ValueError(_ei_text("fehler", "bildseite", name=name))
         return zahl
     if typ == "float":
         try:
             zahl = float(text.replace(",", "."))
         except ValueError:
-            raise ValueError(f"{name}: '{text}' ist keine Zahl")
+            raise ValueError(_ei_text("fehler", "keine_zahl", name=name, text=text))
         if not 0 <= zahl <= 2:
-            raise ValueError(f"{name}: erlaubt sind 0 bis 2")
+            raise ValueError(_ei_text("fehler", "null_bis_zwei", name=name))
         return zahl
     if typ == "pfad":
         return os.path.abspath(os.path.expanduser(text.strip('"'))) if text else ""
@@ -392,7 +303,7 @@ def einlesen(schluessel, typ, wert):
                 continue
             teile = re.split(r"\s*(?:=|->)\s*", zeile.strip(), maxsplit=1)
             if len(teile) != 2 or not teile[0] or not teile[1]:
-                raise ValueError(f"{name}: Zeile {nr} '{zeile.strip()}' - Format 'alt = neu'")
+                raise ValueError(_ei_text("fehler", "synonym_zeile", name=name, nr=nr, zeile=zeile.strip()))
             ergebnis[teile[0].lower()] = teile[1]
         return ergebnis
     return text
@@ -407,6 +318,7 @@ def uebernehme_einstellungen(werte, pruefe=None):
     still übergangen (alter Wert bleibt). Für den Tag-Editor, der z. B. keinen gültigen Bilderordner braucht."""
     def zaehlt(k):
         return pruefe is None or k in pruefe
+    werte = fuer_tag_sprache(gleiche_tag_sprache_an(dict(werte)))   # Schritt 239/250: Felder der geltenden Tag-Sprache
     fehler, neu = [], {}
     for k, typ, *_ in FELDER:
         if k == "PROBELAUF_ANZAHL" and not werte.get("PROBELAUF_AKTIV"):
@@ -420,19 +332,21 @@ def uebernehme_einstellungen(werte, pruefe=None):
     ordner = neu.get("BILD_ORDNER", "")
     if not ordner or not os.path.isdir(ordner):
         if zaehlt("BILD_ORDNER"):
-            fehler.append(f"Bilderordner nicht gefunden: {ordner or '(leer)'}")
+            fehler.append(_ei_text("fehler", "bilderordner", ordner=ordner or _ei_text("fehler", "leer")))
         else:
             neu.pop("BILD_ORDNER", None)
+    if "TAG_SPRACHE" in neu and neu["TAG_SPRACHE"] not in ft_inhalt.verfuegbar():   # Schritt 236: nie eine fehlende
+        neu["TAG_SPRACHE"] = ft_inhalt.RUECKFALL
     if neu.get("KI_SERVER") not in ft.KI_SERVER_ARTEN:                # Schritt 176
         neu["KI_SERVER"] = STANDARD.get("KI_SERVER", "lmstudio")
     if neu.get("KI_SERVER") != "aus" and not str(neu.get("LM_STUDIO_URL", "")).startswith(("http://", "https://")):
         if zaehlt("LM_STUDIO_URL"):
-            fehler.append("Adresse des KI-Servers muss mit http:// beginnen")
+            fehler.append(_ei_text("fehler", "adresse"))
         else:
             neu.pop("LM_STUDIO_URL", None)
     if not neu.get("TAG_ANZAHL"):
         if zaehlt("TAG_ANZAHL"):
-            fehler.append("Gewünschte Tag-Anzahl darf nicht leer sein")
+            fehler.append(_ei_text("fehler", "tag_anzahl"))
         else:
             neu.pop("TAG_ANZAHL", None)
     # Schritt 199 (Code-Prüfung): Tier-Zweig nie leer (sonst „/Luna“, nie wieder erkannt) und ohne Leerzeichen am Rand
@@ -441,11 +355,11 @@ def uebernehme_einstellungen(werte, pruefe=None):
         if teile:
             neu["TIERE_ELTERNTAG"] = "/".join(teile)
         elif zaehlt("TIERE_ELTERNTAG"):
-            fehler.append("Zweig für Tiernamen darf nicht leer sein (Standard: Haustiere)")
+            fehler.append(_ei_text("fehler", "tierzweig"))
         else:
             neu.pop("TIERE_ELTERNTAG", None)
     if neu.get("EXIFTOOL_ORDNER") and not os.path.isdir(neu["EXIFTOOL_ORDNER"]):
-        fehler.append(f"ExifTool-Ordner nicht gefunden: {neu['EXIFTOOL_ORDNER']}")
+        fehler.append(_ei_text("fehler", "exiftool", ordner=neu["EXIFTOOL_ORDNER"]))
     if fehler:
         return fehler
     for k, wert in neu.items():
@@ -605,7 +519,8 @@ LADE_FEHLER = ""      # Schritt 72: Meldung für die Oberfläche, wenn die Einst
 #   Wert = frühere Vorgabe (nie selbst geändert)  -> neue Vorgabe still übernehmen (VORGABEN_UEBERNOMMEN)
 #   Wert selbst geändert, Vorgabe inzwischen neu  -> Wert bleibt, einmal nachfragen (NEUE_VORGABEN)
 # Persönliche Felder (Ordner, Modell) bleiben immer. Vorher wird automatisch gesichert (beim Programmstart).
-VORGABEN_PERSOENLICH = {"BILD_ORDNER", "MODELL", "SICHERUNG_ORDNER", "FOTO_BIBLIOTHEK", "EXIFTOOL_ORDNER"}
+VORGABEN_PERSOENLICH = {"BILD_ORDNER", "MODELL", "SICHERUNG_ORDNER", "FOTO_BIBLIOTHEK", "EXIFTOOL_ORDNER",
+                        "TAG_SPRACHE"}                       # Schritt 236: Sprache der Tags = eigene Wahl
 # Frühere Vorgaben für Einstellungen, die noch ohne „_vorgaben“ gespeichert wurden (vor Schritt 206). Ergänzen, wenn
 # sich eine Vorgabe ändert, damit auch ältere Einstellungen sie bekommen.
 FRUEHERE_VORGABEN = {
@@ -669,12 +584,10 @@ def lade_einstellungen(pfad=None, start=False):
         kopie = os.path.splitext(datei)[0] + time.strftime("_defekt_%Y-%m-%d_%H-%M-%S.json")
         try:
             shutil.copy2(datei, kopie)
-            wo = f"Die Datei wurde aufbewahrt als:\n{kopie}"
+            wo = _ei_text("laden", "aufbewahrt", pfad=kopie)
         except OSError:
-            wo = f"Die Datei liegt unter:\n{datei}"
-        LADE_FEHLER = (f"Die gespeicherten Einstellungen konnten nicht gelesen werden ({e}). Es gelten die "
-                       f"Standardwerte.\n\n{wo}\n\nÜber „Einstellungen ▾ → Automatische Sicherungen öffnen“ lässt "
-                       "sich ein früherer Stand mit „Einstellungen laden …“ zurückholen.")
+            wo = _ei_text("laden", "liegt", pfad=datei)
+        LADE_FEHLER = _ei_text("laden", "nicht_lesbar", fehler=e, wo=wo)
         return werte
     try:
         for k, v in gespeichert.items():
@@ -726,9 +639,8 @@ def lade_einstellungen(pfad=None, start=False):
             except OSError:
                 pass
     except Exception as e:                             # Umstellung alter Stände: gelesene Werte bleiben gültig
-        LADE_FEHLER = (f"Einstellungen geladen, aber die Umstellung von einer älteren Version war nicht ganz möglich "
-                       f"({e}). Bitte die Einstellungen kurz prüfen.")
-    return werte
+        LADE_FEHLER = _ei_text("laden", "umstellung", fehler=e)
+    return gleiche_tag_sprache_an(werte)               # Schritt 250
 
 
 def speichere_einstellungen(werte, pfad=None):
@@ -741,6 +653,8 @@ def speichere_einstellungen(werte, pfad=None):
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(dict(werte, _synonyme_stand=SYNONYME_STAND, _vorgaben=gespeicherte_vorgaben()), f,
                       ensure_ascii=False, indent=1)
+            f.flush()
+            os.fsync(f.fileno())                       # Schritt 243: fest auf der Platte, bevor sie ersetzt
         for versuch in range(5):                       # OneDrive/Virenscanner sperren kurz
             try:
                 os.replace(tmp, pfad)
@@ -800,9 +714,9 @@ def importiere_einstellungen(pfad):
         with open(pfad, encoding="utf-8") as f:
             gespeichert = json.load(f)
     except (OSError, ValueError) as e:
-        raise ValueError(f"Die Datei kann nicht gelesen werden ({e}).")
+        raise ValueError(_ei_text("laden", "datei_nicht_lesbar", fehler=e))
     if not isinstance(gespeichert, dict) or not any(k in STANDARD for k in gespeichert):
-        raise ValueError("Die Datei enthält keine Fotiqueta-Einstellungen.")
+        raise ValueError(_ei_text("laden", "keine_einstellungen"))
     return lade_einstellungen(pfad)          # gleiche Prüfung und Ergänzung wie beim Programmstart
 
 
@@ -826,6 +740,9 @@ UMZUG_NICHT_UEBERNEHMEN = ("EXIFTOOL_ORDNER",)
 UMZUG_MAX_VOR_IMPORT = 3              # automatische Sicherungen vor einem Import, die aufgehoben werden
 UMZUG_MAX_BYTES = 4 * 2 ** 30         # Schritt 200: höchstens 4 GB entpackt (große Gesichter-Daten passen gut hinein)
 UMZUG_STAGING = "_Import_Zwischenstand"
+# Schritt 242 (externe Prüfung): beim Einspielen ersetzte Dateien liegen hier, bis alles geklappt hat (sonst zurück)
+UMZUG_VORHER = "_Import_vorher"
+UMZUG_MAX_EINTRAEGE = 200_000        # Schritt 242: höchstens so viele Einträge in einer Umzugs-ZIP
 
 
 def _umzug_temp(n):
@@ -898,9 +815,9 @@ def lies_umzug(pfad):
             # für die Rückfrage, die dann klar „ALLE Tier-Daten“ nennt
             kopf["mit_tieren"] = any(n.startswith("Tiere/") for n in z.namelist())
     except KeyError:
-        raise ValueError("Die Datei ist kein Fotiqueta-Export (es fehlen die Einstellungen bzw. die Kennung).")
+        raise ValueError(_ei_text("umzug", "kein_export"))
     except Exception as e:                    # BadZipFile, zlib.error, RuntimeError (Kennwort), NotImplementedError …
-        raise ValueError(f"Die Datei kann nicht gelesen werden ({e}).")
+        raise ValueError(_ei_text("umzug", "nicht_lesbar", fehler=e))
     return kopf
 
 
@@ -927,10 +844,23 @@ def _umzug_ziel(name, einstellungs_pfad):
 
 
 def _ki_adresse_lokal(adresse):
-    """Schritt 175: KI-Adresse auf diesem Rechner (localhost/127.x/::1)?"""
-    m = re.match(r"^\s*https?://(\[[^\]]+\]|[^/:]+)", str(adresse or ""), re.I)
-    host = (m.group(1).strip("[]").lower() if m else "")
-    return host in ("localhost", "::1") or host.startswith("127.")
+    """Schritt 175: KI-Adresse auf diesem Rechner (localhost/127.x/::1)? Schritt 247 (externe Prüfung): echt zerlegen -
+    vorher galten „http://127.evil.com“ und „http://127.0.0.1@evil.com“ als lokal (nur „beginnt mit 127.“ geprüft)."""
+    from urllib.parse import urlparse
+    import ipaddress
+    try:
+        u = urlparse(str(adresse or "").strip())
+        host = u.hostname
+        if u.scheme.lower() not in ("http", "https") or u.username or u.password or not host:
+            return False
+    except ValueError:
+        return False
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 def _vor_import_aufraeumen(ordner, behalten=UMZUG_MAX_VOR_IMPORT):
@@ -973,17 +903,26 @@ def importiere_alles(pfad, einstellungs_pfad=None):
         # 1) prüfen und entpacken - noch nichts ersetzt
         try:
             with zipfile.ZipFile(pfad) as z:
+                # Schritt 242 (externe Prüfung): auch die Zahl der Einträge begrenzen (sehr viele winzige Dateien)
+                if len(z.infolist()) > UMZUG_MAX_EINTRAEGE:
+                    raise ValueError(_ei_text("umzug", "zu_viele", anzahl=ft_zahlen.zahl(len(z.infolist())),
+                                              grenze=ft_zahlen.zahl(UMZUG_MAX_EINTRAEGE)))
                 # Schritt 200 (externe Prüfung): Größengrenze - eine manipulierte/defekte ZIP füllt sonst die Platte.
                 # zipfile liest je Eintrag nie mehr als dessen angegebene Größe, die Summe genügt als Prüfung.
                 gesamt = sum(i.file_size for i in z.infolist() if _umzug_ziel(i.filename, einstellungs_pfad))
                 if gesamt > UMZUG_MAX_BYTES:
-                    raise ValueError(f"Die Datei ist zu groß ({gesamt // 2 ** 20:,} MB entpackt, höchstens "
-                                     f"{UMZUG_MAX_BYTES // 2 ** 20:,} MB). Es wurde nichts geändert."
-                                     .replace(",", "."))
+                    raise ValueError(_ei_text("umzug", "zu_gross", gesamt=ft_zahlen.zahl(gesamt // 2 ** 20),
+                                              grenze=ft_zahlen.zahl(UMZUG_MAX_BYTES // 2 ** 20)))
+                schon = set()
                 for info in z.infolist():
                     ziel = _umzug_ziel(info.filename, einstellungs_pfad)
                     if ziel is None:
                         continue
+                    # Schritt 247 (externe Prüfung): zwei Einträge, die unter Windows dieselbe Datei sind („a.txt“/
+                    # „A.txt“) - nur der erste zählt (vorher scheiterte das Einspielen und alles wurde zurückgesetzt)
+                    if os.path.normcase(ziel) in schon:
+                        continue
+                    schon.add(os.path.normcase(ziel))
                     zwischen = os.path.join(staging, *info.filename.split("/"))
                     os.makedirs(os.path.dirname(zwischen), exist_ok=True)
                     with z.open(info) as quelle, open(zwischen, "wb") as f:
@@ -992,7 +931,7 @@ def importiere_alles(pfad, einstellungs_pfad=None):
         except (OSError, ValueError):                       # ValueError: Größengrenze (Meldung schon verständlich)
             raise
         except Exception as e:                # BadZipFile (CRC), zlib.error, EOFError, RuntimeError, …
-            raise ValueError(f"Die Datei ist beschädigt oder nicht lesbar ({e}). Es wurde nichts geändert.")
+            raise ValueError(_ei_text("umzug", "beschaedigt", fehler=e))
         einst = next((zw for n, zw, _ in plan if n == UMZUG_EINSTELLUNGEN), None)
         try:
             with open(einst, encoding="utf-8") as f:
@@ -1000,7 +939,7 @@ def importiere_alles(pfad, einstellungs_pfad=None):
             if not isinstance(neu, dict):
                 raise ValueError("kein gültiger Inhalt")
         except (OSError, ValueError, TypeError) as e:
-            raise ValueError(f"Die Einstellungen in der Datei sind nicht lesbar ({e}). Es wurde nichts geändert.")
+            raise ValueError(_ei_text("umzug", "einstellungen_nicht_lesbar", fehler=e))
         alt = lade_einstellungen(einstellungs_pfad)
         for k in UMZUG_NICHT_UEBERNEHMEN:
             if k in neu and str(neu.get(k, "")).strip() != str(alt.get(k, "")).strip():
@@ -1022,9 +961,9 @@ def importiere_alles(pfad, einstellungs_pfad=None):
         # und nichts ist geändert. Vorher waren die Gesichter-Daten schon gelöscht, wenn das Löschen der Tier-Daten
         # danach scheiterte.
         beiseite = []
-        ersetzen = [(ft.daten_ordner(), "Gesichter")] if mit_ges else []
+        ersetzen = [(ft.daten_ordner(), "gesichter_in_benutzung")] if mit_ges else []
         if any(n.startswith("Tiere/") for n, _, _ in plan):
-            ersetzen.append((ft_tiere.daten_ordner(), "Tier"))
+            ersetzen.append((ft_tiere.daten_ordner(), "tiere_in_benutzung"))
         def zurueck_legen():
             for a_o, o in reversed(beiseite):
                 try:
@@ -1049,11 +988,36 @@ def importiere_alles(pfad, einstellungs_pfad=None):
                         time.sleep(ft.DATEN_ERSETZEN_PAUSE)
                         continue
                     zurueck_legen()
-                    raise OSError(f"{was}-Daten gerade in Benutzung. Es wurde nichts eingespielt. Der vorherige Stand "
-                                  f"liegt zusätzlich in: {vorher}")
+                    raise OSError(_ei_text("umzug", was, vorher=vorher))
+        # Schritt 242 (externe Prüfung): jede Datei, die ersetzt wird (Einstellungen, Bibliotheken, Tag-Editor), erst
+        # beiseitelegen - scheitert eine spätere Datei, kommt ALLES zurück (vorher blieb ein Gemisch aus alt und neu)
+        vorher_ordner = os.path.join(basis, UMZUG_VORHER)
+        shutil.rmtree(vorher_ordner, ignore_errors=True)
+        ersetzt = []                                       # [(ziel, beiseitegelegte alte Datei oder None)]
+
+        def alles_zurueck():
+            for ziel_d, alt_d in reversed(ersetzt):
+                try:
+                    if os.path.lexists(ziel_d):
+                        os.remove(ziel_d)
+                    if alt_d:
+                        shutil.move(alt_d, ziel_d)
+                except OSError:
+                    pass
+            try:
+                os.rmdir(vorher_ordner)                # nur, wenn alles zurück ist (sonst bleibt es zum Nachsehen)
+            except OSError:
+                pass
+            zurueck_legen()
         try:
-            for name, zwischen, ziel in plan:
+            for nr, (name, zwischen, ziel) in enumerate(plan):
                 os.makedirs(os.path.dirname(ziel), exist_ok=True)
+                alt_d = None
+                if os.path.isfile(ziel):
+                    alt_d = os.path.join(vorher_ordner, str(nr))
+                    os.makedirs(vorher_ordner, exist_ok=True)
+                    shutil.move(ziel, alt_d)
+                ersetzt.append((ziel, alt_d))
                 try:
                     os.replace(zwischen, ziel)
                 except OSError:
@@ -1066,13 +1030,13 @@ def importiere_alles(pfad, einstellungs_pfad=None):
                     zaehler["tiere"] += 1
         except OSError as e:
             # Schritt 199 (Code-Prüfung): scheitert das Einspielen (volle Platte …), kommen die beiseitegelegten
-            # Gesichter-/Tier-Daten zurück - vorher blieb „….vor_import“ liegen und die Daten fehlten
-            zurueck_legen()
-            raise OSError(f"Einspielen fehlgeschlagen ({e}). Gesichter- und Tier-Daten sind wieder wie vorher; "
-                          f"Einstellungen und Bibliotheken ggf. teilweise übernommen. Der vorherige Stand liegt in: "
-                          f"{vorher}")
+            # Gesichter-/Tier-Daten zurück - vorher blieb „….vor_import“ liegen und die Daten fehlten. Schritt 242: und
+            # alle schon ersetzten Dateien
+            alles_zurueck()
+            raise OSError(_ei_text("umzug", "fehlgeschlagen", fehler=e, vorher=vorher))
         for alt_ordner, _ in beiseite:                     # erst jetzt die alten Daten weg (Stand liegt im Vor_Import)
             shutil.rmtree(alt_ordner, ignore_errors=True)
+        shutil.rmtree(vorher_ordner, ignore_errors=True)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     werte = lade_einstellungen(einstellungs_pfad)          # gleiche Prüfung und Umstellung wie beim Programmstart

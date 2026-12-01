@@ -1,5 +1,6 @@
 """Fotiqueta: Rechtschreibprüfung neuer KI-Tags (seit Schritt 70) über die in Windows eingebaute Prüfung
-(Windows Spell Checking API, deutsches Wörterbuch des Systems) - kein Download, keine Wörterbuchdatei im Paket.
+(Windows Spell Checking API, Wörterbuch des Systems in der Sprache der Tags - Schritt 238) - kein Download, keine
+Wörterbuchdatei im Paket.
 
 Die KI erfindet gelegentlich Wörter ("Firibchen", "Firibekleidung") oder lässt Buchstaben aus ("Getränkbecher").
 pruefe_tags() korrigiert einen Tag nur, wenn ein Vorschlag der Rechtschreibprüfung genau EINEN Buchstaben abweicht
@@ -14,11 +15,58 @@ import threading
 import uuid
 
 import ft_einstellungen as E
+import ft_inhalt                       # Schritt 238: Wörterbuch der Sprache der Tags
 import ft_zahlen
+import ft_sprache                      # Schritt 226: Zeile am Laufende (sprachen\<kürzel>\rechtschreibung.json)
+import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 
-_ort = threading.local()
-_cache = {}
-VERFUEGBAR = None              # None = noch nicht geprüft, sonst True/False
+
+def _rs_text(*pfad, **werte):
+    """Schritt 226 (Regel 8): Anzeige. Die CSV-Hinweise („Rechtschreibung: …“, „Unbekanntes Wort: …“) bleiben
+    deutsch - zusammenfassung liest sie selbst wieder."""
+    return ft_sprache.text("rechtschreibung", *pfad, **werte)
+
+_ort = threading.local()       # je Thread: {Tag-Sprache: ISpellChecker}
+_cache = {}                    # (Tag-Sprache, Wort) -> (richtig, Vorschläge)
+# Schritt 238: je Tag-Sprache - fehlt fehlt (nicht geprüft) / das verwendete Windows-Wörterbuch („es-ES“) / False
+VERFUEGBAR = {}
+
+
+def woerterbuecher(sprache=None):
+    """Schritt 238: Windows-Wörterbücher der Tag-Sprache in der Reihenfolge, in der sie versucht werden (inhalt\\
+    <kürzel>\\allgemein.json „rechtschreibung“, z. B. ["es-ES", "es-MX", "es-US"])."""
+    liste = ft_inhalt.eintrag("allgemein", "rechtschreibung", sprache=sprache)
+    return [str(c) for c in liste] if isinstance(liste, list) and liste else ["de-DE"]
+
+
+def rechtschreibung_freigeben():
+    """Schritt 247 (externe Prüfung): am Ende eines Laufs die Prüfer DIESES Threads freigeben und COM abmelden -
+    vorher blieb je Lauf (eigener Thread) ein Prüfer samt Wörterbuch im Speicher."""
+    for p in list((getattr(_ort, "pruefer", None) or {}).values()):
+        try:
+            _freigeben(p)
+        except Exception:
+            pass
+    _ort.pruefer = {}
+    for _ in range(getattr(_ort, "com", 0)):
+        try:
+            ctypes.windll.ole32.CoUninitialize()
+        except Exception:
+            pass
+    _ort.com = 0
+
+
+def neu_suchen():
+    """Schritt 244 (EXE-Test 01.12.2026): „kein Wörterbuch“ galt für die ganze Sitzung - nach dem Installieren eines
+    Windows-Wörterbuchs wurde ohne Neustart weder geprüft noch gewarnt. Jetzt zu Beginn jedes Laufs neu suchen (ein
+    schon gefundenes Wörterbuch bleibt); fehlt es weiter, kommt der Hinweis in diesem Lauf wieder."""
+    for s in [s for s, wert in VERFUEGBAR.items() if wert is False]:
+        del VERFUEGBAR[s]
+
+
+def woerterbuch():
+    """Das Windows-Wörterbuch, mit dem gerade geprüft wird (z. B. „de-DE“) - oder None (nicht verfügbar)."""
+    return _pruefer() and VERFUEGBAR.get(ft_inhalt.sprache()) or None
 
 
 class _GUID(ctypes.Structure):
@@ -48,47 +96,55 @@ def _freigeben(zeiger):
 
 
 def _pruefer():
-    """ISpellChecker für Deutsch in diesem Thread (COM verlangt das je Thread) - oder None."""
-    global VERFUEGBAR
-    if VERFUEGBAR is False:
+    """ISpellChecker für die Sprache der Tags in diesem Thread (COM verlangt das je Thread) - oder None. Schritt 238:
+    das erste installierte Wörterbuch aus woerterbuecher(); fehlt jedes, einmal ein Hinweis und keine Prüfung."""
+    sprache = ft_inhalt.sprache()
+    if VERFUEGBAR.get(sprache) is False:
         return None
-    if getattr(_ort, "pruefer", None):
-        return _ort.pruefer
+    vorhanden = getattr(_ort, "pruefer", None) or {}
+    if vorhanden.get(sprache):
+        return vorhanden[sprache]
+    codes = woerterbuecher(sprache)
     try:
         ole32 = ctypes.windll.ole32
-        ole32.CoInitializeEx(None, 0)
+        if ole32.CoInitializeEx(None, 0) in (0, 1):        # S_OK/S_FALSE: später CoUninitialize (Schritt 247)
+            _ort.com = getattr(_ort, "com", 0) + 1
         fabrik = ctypes.c_void_p()
         hr = ole32.CoCreateInstance(ctypes.byref(_guid("7AB36653-1796-484B-BDFA-E74F1DB7C1DC")), None, 1,
                                     ctypes.byref(_guid("8E018A9D-2415-4677-BF08-794EA61F94BB")), ctypes.byref(fabrik))
         if hr != 0 or not fabrik:
             raise OSError(f"SpellCheckerFactory: {hr:#x}")
         try:                                           # Schritt 200 (externe Prüfung): Fabrik IMMER freigeben
-            unterstuetzt = ctypes.c_int(0)
-            _methode(fabrik.value, 4, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_int))(E.RECHTSCHREIBUNG_SPRACHE,
-                                                                                        ctypes.byref(unterstuetzt))
-            if not unterstuetzt.value:
-                raise OSError(f"Sprache {E.RECHTSCHREIBUNG_SPRACHE} nicht installiert")
+            code = None
+            for c in codes:
+                unterstuetzt = ctypes.c_int(0)
+                _methode(fabrik.value, 4, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_int))(c, ctypes.byref(unterstuetzt))
+                if unterstuetzt.value:
+                    code = c
+                    break
+            if not code:
+                raise OSError(_rs_text("nicht_installiert", sprache=" / ".join(codes)))
             pruefer = ctypes.c_void_p()
-            _methode(fabrik.value, 5, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(E.RECHTSCHREIBUNG_SPRACHE,
-                                                                                           ctypes.byref(pruefer))
+            _methode(fabrik.value, 5, ctypes.c_wchar_p, ctypes.POINTER(ctypes.c_void_p))(code, ctypes.byref(pruefer))
         finally:
             _freigeben(fabrik.value)
         if not pruefer:
-            raise OSError("kein Prüfer")
-        _ort.pruefer = pruefer.value
-        VERFUEGBAR = True
-        return _ort.pruefer
+            raise OSError(_rs_text("kein_pruefer"))
+        _ort.pruefer = {**vorhanden, sprache: pruefer.value}
+        VERFUEGBAR[sprache] = code
+        return pruefer.value
     except Exception as e:                                  # kein Windows / API fehlt / Sprache fehlt
-        if VERFUEGBAR is None:
-            print(f"[Hinweis] Rechtschreibprüfung nicht verfügbar ({e}) - Tags werden nicht geprüft.")
-        VERFUEGBAR = False
+        if sprache not in VERFUEGBAR:                       # Hinweis einmal je Sprache
+            ft_ausgabe.zeile(_rs_text("nicht_verfuegbar", fehler=e), stufe="warnung")
+        VERFUEGBAR[sprache] = False
         return None
 
 
 def ist_richtig(wort):
     """True/False - oder None, wenn nicht prüfbar."""
-    if wort in _cache:
-        return _cache[wort][0]
+    schl = (ft_inhalt.sprache(), wort)
+    if schl in _cache and _cache[schl][0] is not None:
+        return _cache[schl][0]
     p = _pruefer()
     if not p:
         return None
@@ -100,13 +156,14 @@ def ist_richtig(wort):
     hr = _methode(fehler.value, 3, ctypes.POINTER(ctypes.c_void_p))(ctypes.byref(eins))
     richtig = hr != 0 or not eins                             # S_FALSE = keine Fehler
     _freigeben(eins.value); _freigeben(fehler.value)
-    _cache[wort] = (richtig, _cache.get(wort, (None, None))[1])
+    _cache[schl] = (richtig, _cache.get(schl, (None, None))[1])
     return richtig
 
 
 def vorschlaege(wort, anzahl=5):
-    if wort in _cache and _cache[wort][1] is not None:
-        return _cache[wort][1]
+    schl = (ft_inhalt.sprache(), wort)
+    if schl in _cache and _cache[schl][1] is not None:
+        return _cache[schl][1]
     p = _pruefer()
     if not p:
         return []
@@ -122,7 +179,7 @@ def vorschlaege(wort, anzahl=5):
         erg.append(ctypes.wstring_at(s.value))
         ctypes.windll.ole32.CoTaskMemFree(s)
     _freigeben(aufz.value)
-    _cache[wort] = (_cache.get(wort, (None, None))[0], erg)
+    _cache[schl] = (_cache.get(schl, (None, None))[0], erg)
     return erg
 
 
@@ -136,12 +193,52 @@ def _ein_zeichen_daneben(a, b):
     return any(lang[:i] + lang[i + 1:] == kurz for i in range(len(lang)))
 
 
+def _gleiche_buchstaben(a, b):
+    """Schritt 245: dieselben Buchstaben in derselben Reihenfolge - Leerzeichen, Bindestriche und Groß-/Kleinschreibung
+    zählen nicht („Cardboard boxes“ = „Cardboardboxes“, „Coffee Table“ = „CoffeeTable“, aber nie „Milk“ = „Milka“)."""
+    rein = lambda s: re.sub(r"[\s\-]+", "", s).lower()
+    return rein(a) == rein(b)
+
+
+def _als_wort(wort, text):
+    """Schritt 244: steht wort als ganzes Wort in text (klein geschrieben)? Wortgrenzen = keine Buchstaben daneben."""
+    return re.search(r"(?<![^\W\d_])" + re.escape(wort.lower()) + r"(?![^\W\d_])", text) is not None
+
+
+LETZTE_KORREKTUREN = []        # Schritt 231: [(falsch, richtig)] der letzten pruefe_tags-Runde (je Foto)
+
+
+def korrigiere_beschreibung(beschreibung, korrekturen=None):
+    """Schritt 231 (Optimierung 1, Nutzer 30.11.2026): die eindeutigen Tag-Korrekturen („Waler“ -> „Waller“) auch in der
+    Beschreibung anwenden - nur ganze Wörter, Groß-/Kleinschreibung am Wortanfang bleibt wie im Text. Gibt
+    (beschreibung, ["Waler -> Waller", …]) zurück; ohne Korrekturen unverändert."""
+    korrekturen = LETZTE_KORREKTUREN if korrekturen is None else korrekturen
+    if not beschreibung or not korrekturen:
+        return beschreibung, []
+    geaendert = []
+    for falsch, richtig in korrekturen:
+        muster = re.compile(r"(?<![^\W\d_])" + re.escape(falsch) + r"(?![^\W\d_])", re.IGNORECASE)
+
+        def ersetze(m, richtig=richtig):
+            w = m.group(0)
+            return (richtig[0].upper() if w[:1].isupper() else richtig[0].lower()) + richtig[1:]
+        neu = muster.sub(ersetze, beschreibung)
+        if neu != beschreibung:
+            geaendert.append(f"{falsch} -> {richtig}")
+            beschreibung = neu
+    return beschreibung, geaendert
+
+
 def pruefe_tags(tags, beschreibung="", bekannt=()):
     """Gibt (tags, hinweis) zurück. bekannt = Wörter, die nie geprüft werden (Bestand, Vokabular, Hauptkategorien)."""
+    del LETZTE_KORREKTUREN[:]
     if not E.RECHTSCHREIBPRUEFUNG or not tags:
         return tags, ""
     bekannt = {b.lower() for b in bekannt}
     text = (beschreibung or "").lower()
+    sprache = ft_inhalt.sprache()
+    trennen = not (ft_inhalt.laden(sprache, "listen") or {}).get("zusammengesetzte_woerter",
+                                                                 sprache == ft_inhalt.RUECKFALL)
     neu, korrigiert, unbekannt = [], [], []
     for t in tags:
         if t.lower() in bekannt or " " in t or len(t) < 4 or not re.fullmatch(r"[^\W\d_]+(-[^\W\d_]+)*", t):
@@ -151,17 +248,35 @@ def pruefe_tags(tags, beschreibung="", bekannt=()):
         if richtig is None or richtig:
             neu.append(t)
             continue
+        # Schritt 245 (EXE-Test 01.12.2026): zusammengeschriebene Begriffe („Cardboardboxes“, „CoffeeTable“) über den
+        # Vorschlag des Wörterbuchs trennen - nur, wenn er aus GENAU denselben Buchstaben besteht (nur Leerzeichen
+        # dazu), und nur in Sprachen ohne zusammengesetzte Wörter (im Deutschen ist „Getränkebecher“ richtig)
+        if trennen:
+            # jedes Teilwort mind. 3 Buchstaben und selbst richtig - sonst würde eine unbekannte Marke in Bruchstücke
+            # zerlegt („Milka“ -> „Mil ka“, „DigiKam“ -> „Digi Kam“)
+            getrennt = next((v for v in vorschlaege(t) if " " in v.strip() and _gleiche_buchstaben(v, t)
+                             and all(len(w) >= 3 and ist_richtig(w) for w in v.split())), None)
+            if getrennt:
+                v = getrennt.strip()
+                v = v[0].upper() + v[1:] if t[:1].isupper() else v
+                korrigiert.append(f"{t} -> {v}")
+                LETZTE_KORREKTUREN.append((t, v))
+                neu.append(v)
+                continue
         # Kandidaten: Vorschläge der Prüfung und Wörter aus der KI-Beschreibung, die nur einen Buchstaben abweichen
         # ("Getränkbecher" -> "Getränkebecher" steht in der Beschreibung). Genommen wird nur, was die KI selbst so
         # geschrieben hat oder was im Bestand steht - so wird aus einer Marke nie ein ähnliches Wort.
         woerter = {w for w in re.findall(r"[^\W\d_]{4,}", beschreibung or "")}
         kandidaten = [v for v in vorschlaege(t) if " " not in v] + sorted(woerter)
+        # Schritt 244: als GANZES Wort in der Beschreibung - vorher genügte ein Teilstück („milk“ steckt in „Milka“,
+        # „pale“ in „palets“), so wurde aus der Marke „Milka“ das Wort „Milk“, im Tag und in der Beschreibung
         treffer = [v for v in kandidaten if _ein_zeichen_daneben(t, v)
-                   and (v.lower() in bekannt or v.lower() in text) and ist_richtig(v) is not False]
+                   and (v.lower() in bekannt or _als_wort(v, text)) and ist_richtig(v) is not False]
         if treffer:
             v = treffer[0]
             v = v[0].upper() + v[1:] if t[:1].isupper() else v
             korrigiert.append(f"{t} -> {v}")
+            LETZTE_KORREKTUREN.append((t, v))                  # Schritt 231: auch für die Beschreibung
             neu.append(v)
             continue
         unbekannt.append(t)
@@ -190,14 +305,13 @@ def zusammenfassung(hinweise, hoechstens=12):
         return ""
 
     def liste(zaehler):
-        teile = [f"{w} ({n}x)" if n > 1 else w for w, n in zaehler.most_common(hoechstens)]
+        teile = [_rs_text("anzahl_mal", wort=w, anzahl=n) if n > 1 else w for w, n in zaehler.most_common(hoechstens)]
         rest = len(zaehler) - hoechstens
-        return ", ".join(teile) + (f" und {ft_zahlen.zahl(rest)} weitere" if rest > 0 else "")
+        return ", ".join(teile) + (_rs_text("weitere", anzahl=ft_zahlen.zahl(rest)) if rest > 0 else "")
     teile = []
     if korrigiert:
-        teile.append(f"{ft_zahlen.zahl(sum(korrigiert.values()))} Tag(s) korrigiert ({liste(korrigiert)})")
+        teile.append(_rs_text("korrigiert", anzahl=sum(korrigiert.values()), liste=liste(korrigiert)))
     if unbekannt:
-        teile.append(f"{ft_zahlen.zahl(len(unbekannt))} unbekannte(s) Wort/Wörter{' weggelassen' if weggelassen else ''}: "
-                     f"{liste(unbekannt)} – richtige Wörter in „Bekannte_Woerter_Deutsch.txt“ eintragen "
-                     f"(Bibliotheken öffnen)")
-    return "Rechtschreibung: " + "; ".join(teile)
+        teile.append(_rs_text("unbekannt", anzahl=len(unbekannt), liste=liste(unbekannt),
+                              weggelassen=_rs_text("weggelassen", anzahl=len(unbekannt)) if weggelassen else ""))
+    return _rs_text("zeile", teile="; ".join(teile))

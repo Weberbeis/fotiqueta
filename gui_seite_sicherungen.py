@@ -8,6 +8,7 @@ import os
 import foto_backups as fb              # Reiter "Sicherungen": Sicherungen auflisten, wiederherstellen, löschen
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import ft_sicherung                    # Herkunft der Läufe (Spalte „Art“, Schritt 161)
+import ft_sprache                      # Schritt 217: Anzeigetexte aus sprachen\<kürzel>\seite_sicherungen.json
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -19,6 +20,27 @@ import gui_system
 import gui_dialoge
 import gui_texte
 import gui_stil
+
+
+def _si_text(*pfad, **werte):
+    """Schritt 217 (Regel 8): Texte der Seite „Sicherungen“."""
+    return ft_sprache.text("seite_sicherungen", *pfad, **werte)
+
+
+# Schritt 217: gespeicherte bzw. berechnete Werte (Art im Kopf des Laufs, Status aus foto_backups) bleiben, wie sie
+# sind (Regel 8: feste Werte) - übersetzt wird nur die Anzeige; Unbekanntes erscheint unverändert
+ART_ANZEIGE = {ft_sicherung.ART_TAGGEN: "taggen", ft_sicherung.ART_NEU_TAGGEN: "neu_taggen",
+               ft_sicherung.ART_GESICHTER: "gesichter", ft_sicherung.ART_TAGEDITOR: "tageditor",
+               ft_sicherung.ART_TIERE: "tiere"}
+STATUS_ANZEIGE = {fb.STATUS_DA: "da", fb.STATUS_FEHLT: "fehlt", fb.STATUS_UNBEKANNT: "unbekannt"}
+
+
+def art_text(art):
+    return _si_text("arten", ART_ANZEIGE[art]) if art in ART_ANZEIGE else str(art or "")
+
+
+def status_text(status):
+    return _si_text("status", STATUS_ANZEIGE[status]) if status in STATUS_ANZEIGE else str(status or "")
 
 
 def _sicherungs_alter(eintrag):
@@ -58,19 +80,17 @@ class SeiteSicherungen:
 
     def baue_reiter_sicherungen(self, seite, werte):
         seite.rowconfigure(1, weight=1)                 # die Verwaltung nimmt den freien Platz ein
-        g = self.gruppe(seite, "Sicherungs-Einstellungen", 0, "voll")
+        g = self.gruppe(seite, _si_text("gruppe_einstellungen"), 0, "voll")
         # Nutzer 27.11.2026: „Nie ohne Sicherung“ - kein Häkchen mehr, die Sicherung ist immer an. Schritt 158
         # (Prototyp): Hinweis und Sicherungsordner in EINER Zeile
-        l = ttk.Label(g, text="🛡  Originale werden immer gesichert (je Lauf, samt KI-Protokoll)",
+        l = ttk.Label(g, text=_si_text("immer"),
                       foreground=gui_stil.GRUEN)
         l.grid(row=0, column=0, columnspan=3, sticky="w", padx=(0, gui_stil.px(16)))
-        gui_dialoge.Hinweis(l, "Vor jeder Änderung sichert Fotiqueta den bisherigen Stand der Fotos – mit Sicherungsordner je "
-                               "Lauf in einem eigenen Ordner (ganzer Lauf rückgängig), ohne als „*_original“ neben dem "
-                               "Foto (nur einzelne Fotos). Abschalten lässt sich das nicht.")
+        gui_dialoge.Hinweis(l, _si_text("immer_hinweis"))
         g.columnconfigure(1, weight=0)
         g.columnconfigure(4, weight=1)
-        self.feld(g, "SICHERUNG_ORDNER", 0, werte, spalte=1, beschriftung="Sicherungsordner:")
-        g = self.gruppe(seite, "Gesicherte Läufe & einzelne Fotos verwalten", 1, "voll")
+        self.feld(g, "SICHERUNG_ORDNER", 0, werte, spalte=1, beschriftung=_si_text("sicherungsordner"))
+        g = self.gruppe(seite, _si_text("gruppe_verwalten"), 1, "voll")
         self.baue_backup_reiter(g)
 
     # ---------- Reiter "Sicherungen" ----------
@@ -81,26 +101,22 @@ class SeiteSicherungen:
         zeile_px = tkfont.nametofont("TkDefaultFont").metrics("linespace") + 6
         ttk.Style().configure("Sicherungen.Treeview", rowheight=zeile_px)
         # Schritt 158 (Prototyp): die lange Erklärung steht hinter „?“ am Ende der Filterzeile
-        text = ("Vor jedem Schreiben sichert Fotiqueta den bisherigen Stand der Fotos – je Lauf in einem eigenen "
-                "Ordner (Einstellungen oben). Ansicht „Läufe“: einen ganzen Lauf exakt rückgängig machen "
-                "(Fotos und KI-Protokoll). Ansicht „Einzelne Fotos“: einzelne Fotos zurücksetzen. Nicht mehr "
-                "benötigte Sicherungen lassen sich löschen (in den Papierkorb). Ein Klick markiert einen Eintrag "
-                "oder hebt die Markierung wieder auf.")
+        text = _si_text("erklaerung")
 
         filter_zeile = ttk.Frame(seite)
         filter_zeile.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 4))
-        ttk.Label(filter_zeile, text="Ansicht:").pack(side="left")
+        ttk.Label(filter_zeile, text=_si_text("ansicht")).pack(side="left")
         self.backup_ansicht = tk.StringVar(value=gui_einstellungen.ANSICHT_LAEUFE)
-        for wert in (gui_einstellungen.ANSICHT_LAEUFE, gui_einstellungen.ANSICHT_FOTOS):
-            ttk.Radiobutton(filter_zeile, text=wert, value=wert, variable=self.backup_ansicht,
+        for wert in (gui_einstellungen.ANSICHT_LAEUFE, gui_einstellungen.ANSICHT_FOTOS):     # Schritt 217: Wert = Schlüssel
+            ttk.Radiobutton(filter_zeile, text=_si_text("ansichten", wert), value=wert, variable=self.backup_ansicht,
                             command=self.backup_ansicht_wechseln).pack(side="left", padx=(6, 0))
         ttk.Separator(filter_zeile, orient="vertical").pack(side="left", fill="y", padx=12)
         self.backup_nur_ordner = tk.BooleanVar(value=False)    # Standard: alle Sicherungen zeigen
-        nur = ttk.Checkbutton(filter_zeile, text="Nur Fotos aus dem gewählten Bilderordner",
+        nur = ttk.Checkbutton(filter_zeile, text=_si_text("nur_ordner"),
                               variable=self.backup_nur_ordner, command=self.backups_aktualisieren)
         nur.pack(side="left")
-        gui_dialoge.Hinweis(nur, "Aus: alle Sicherungen im Sicherungsordner anzeigen - auch von anderen Ordnern und Laufwerken.")
-        self.backup_anzeige_label = ttk.Label(filter_zeile, text="Anzeigen:")
+        gui_dialoge.Hinweis(nur, _si_text("nur_ordner_hinweis"))
+        self.backup_anzeige_label = ttk.Label(filter_zeile, text=_si_text("anzeigen"))
         self.backup_anzeige_label.pack(side="left", padx=(16, 4))
         self.backup_anzeige = tk.StringVar(value=gui_einstellungen.ANZEIGE_ALLE)
         self.backup_anzeige_box = ttk.Combobox(filter_zeile, textvariable=self.backup_anzeige, state="readonly",
@@ -108,9 +124,7 @@ class SeiteSicherungen:
         self.backup_anzeige_box.pack(side="left")
         self.backup_anzeige_box.bind("<<ComboboxSelected>>", lambda e: self.backups_aktualisieren())
         gui_stil.frage(filter_zeile, text).pack(side="left", padx=(gui_stil.px(12), 0))
-        gui_dialoge.Hinweis(self.backup_anzeige_box, "„Nur ohne Foto“ zeigt verwaiste Sicherungen - das Foto wurde gelöscht, "
-                                         "verschoben oder umbenannt. Mit „Alle markieren“ und „Markierte löschen“ "
-                                         "lassen sie sich entfernen.")
+        gui_dialoge.Hinweis(self.backup_anzeige_box, _si_text("anzeige_hinweis"))
         self.backup_info = ttk.Label(seite, text="", foreground="#1A3358")
         self.backup_info.grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
@@ -158,28 +172,26 @@ class SeiteSicherungen:
             return rahmen, b
 
         self.backup_rahmen, self.backup_baum = baum((
-            ("original", "Foto", 430, True, ""), ("lauf", "Gesichert in", 180, False, "Lauf vom 30.12.2026 20:00"),
-            ("groesse", "Größe", 80, False, "888,8 MB"),
-            ("status", "Status", 210, False, max((fb.STATUS_DA, fb.STATUS_FEHLT, fb.STATUS_UNBEKANNT), key=len))))
+            ("original", _si_text("spalten", "foto"), 430, True, ""),
+            ("lauf", _si_text("spalten", "gesichert_in"), 180, False, _si_text("muster_lauf", zeit="30.12.2026 20:00")),
+            ("groesse", _si_text("spalten", "groesse"), 80, False, "888,8 MB"),
+            ("status", _si_text("spalten", "status"), 210, False, max((status_text(s) for s in STATUS_ANZEIGE), key=len))))
         self.lauf_rahmen, self.lauf_baum = baum((
-            ("lauf", "Lauf vom", 130, False, "30.12.2026 20:00"),
-            ("art", "Art", 120, False, max((ft_sicherung.ART_TAGGEN, ft_sicherung.ART_NEU_TAGGEN,
-                                             ft_sicherung.ART_GESICHTER, ft_sicherung.ART_TAGEDITOR,
-                                             ft_sicherung.ART_TIERE), key=len)),
-            ("ordner", "Bilderordner", 380, True, ""),
-            ("fotos", "Fotos", 60, False, "888888"), ("groesse", "Größe", 80, False, "888,8 MB"),
-            ("status", "Status", 250, False, max((gui_stil.LAUF_STATUS_UNVOLLSTAENDIG, "zurückgenommen am 30.12.2026 20:00"),
-                                                 key=len))))
+            ("lauf", _si_text("spalten", "lauf_vom"), 130, False, "30.12.2026 20:00"),
+            ("art", _si_text("spalten", "art"), 120, False, max((art_text(a) for a in ART_ANZEIGE), key=len)),
+            ("ordner", _si_text("spalten", "bilderordner"), 380, True, ""),
+            ("fotos", _si_text("spalten", "fotos"), 60, False, "888888"), ("groesse", _si_text("spalten", "groesse"), 80, False, "888,8 MB"),
+            ("status", _si_text("spalten", "status"), 250, False,
+             max((gui_stil.LAUF_STATUS_UNVOLLSTAENDIG, _si_text("muster_zurueck", zeit="30.12.2026 20:00")), key=len))))
         self.backup_eintraege, self.lauf_eintraege = {}, {}
 
         def leiste(knoepfe, baum):
             rahmen = ttk.Frame(seite)
-            for beschriftung, befehl, hilfe in knoepfe:
-                # Schritt 158 (Prototyp): Hauptaktion blau, Löschen rot
-                stil = ("Primaer.TButton" if beschriftung in ("Markierte Läufe rückgängig machen", "Markierte wiederherstellen")
-                        else "Gefahr.TButton" if "löschen" in beschriftung else "TButton")
+            # Schritt 158 (Prototyp): Hauptaktion blau, Löschen rot - Schritt 217: die Art steht beim Knopf (vorher am
+            # Text erkannt: „löschen“ in der Beschriftung, Regel 8)
+            for beschriftung, befehl, hilfe, stil in knoepfe:
                 k = ttk.Button(rahmen, text=beschriftung, command=befehl, style=stil)
-                if beschriftung == gui_stil.MARKIEREN_TEXT:   # Text wechselt zu "Auswahl aufheben" - Breite fest, nichts springt
+                if getattr(befehl, "markieren", False):   # Text wechselt - Breite fest, nichts springt
                     k.configure(width=max(len(gui_stil.MARKIEREN_TEXT), len(gui_stil.AUFHEBEN_TEXT)))
                     self.markier_knoepfe[str(baum)] = k
                     baum.bind("<<TreeviewSelect>>", lambda e, b=baum: self.markier_text_aktualisieren(b), add="+")
@@ -189,24 +201,25 @@ class SeiteSicherungen:
             return rahmen
 
         self.backup_knoepfe, self.markier_knoepfe = [], {}
+        def markieren(baum):
+            f = lambda: self.alle_markieren_umschalten(baum)
+            f.markieren = True                    # Knopf „Alle markieren“ (Text wechselt)
+            return f
+
+        kn = lambda schl: (_si_text("knoepfe", schl, "text"), _si_text("knoepfe", schl, "hinweis"))
         self.foto_leiste = leiste((
-            ("Markierte wiederherstellen", self.backups_wiederherstellen,
-             "Kopiert die Sicherung über das Foto. Die Sicherung bleibt erhalten."),
-            ("Markierte löschen", self.backups_loeschen, "Verschiebt die markierten Sicherungen in den Papierkorb."),
-            (gui_stil.MARKIEREN_TEXT, lambda: self.alle_markieren_umschalten(self.backup_baum),
-             "Alle angezeigten Sicherungen auswählen (Strg+A) - nochmals drücken hebt die Auswahl wieder auf."),
-            ("Liste aktualisieren", self.backups_aktualisieren, "Sicherungen neu einlesen."),
-            ("Sicherungsordner öffnen", self.backup_ordner_oeffnen, "Öffnet den Sicherungsordner im Explorer.")),
+            (kn("wiederherstellen")[0], self.backups_wiederherstellen, kn("wiederherstellen")[1], "Primaer.TButton"),
+            (kn("loeschen")[0], self.backups_loeschen, kn("loeschen")[1], "Gefahr.TButton"),
+            (gui_stil.MARKIEREN_TEXT, markieren(self.backup_baum), _si_text("knoepfe", "markieren_fotos", "hinweis"), "TButton"),
+            (kn("aktualisieren_fotos")[0], self.backups_aktualisieren, kn("aktualisieren_fotos")[1], "TButton"),
+            (kn("ordner")[0], self.backup_ordner_oeffnen, kn("ordner")[1], "TButton")),
             self.backup_baum)
         self.lauf_leiste = leiste((
-            ("Markierte Läufe rückgängig machen", self.laeufe_rueckgaengig,
-             "Setzt die Fotos der markierten Läufe auf den Stand VOR dem Lauf zurück - samt KI-Protokoll."),
-            ("Markierte Läufe löschen", self.laeufe_loeschen,
-             "Verschiebt die Sicherungen der markierten Läufe in den Papierkorb."),
-            (gui_stil.MARKIEREN_TEXT, lambda: self.alle_markieren_umschalten(self.lauf_baum),
-             "Alle Läufe auswählen (Strg+A) - nochmals drücken hebt die Auswahl wieder auf."),
-            ("Liste aktualisieren", self.backups_aktualisieren, "Läufe neu einlesen."),
-            ("Sicherungsordner öffnen", self.backup_ordner_oeffnen, "Öffnet den Sicherungsordner im Explorer.")),
+            (kn("rueckgaengig")[0], self.laeufe_rueckgaengig, kn("rueckgaengig")[1], "Primaer.TButton"),
+            (kn("laeufe_loeschen")[0], self.laeufe_loeschen, kn("laeufe_loeschen")[1], "Gefahr.TButton"),
+            (gui_stil.MARKIEREN_TEXT, markieren(self.lauf_baum), _si_text("knoepfe", "markieren_laeufe", "hinweis"), "TButton"),
+            (kn("aktualisieren_laeufe")[0], self.backups_aktualisieren, kn("aktualisieren_laeufe")[1], "TButton"),
+            (kn("ordner")[0], self.backup_ordner_oeffnen, kn("ordner")[1], "TButton")),
             self.lauf_baum)
         self.backup_ansicht_wechseln(aktualisieren=False)
 
@@ -252,29 +265,30 @@ class SeiteSicherungen:
         self.lauf_eintraege = {}
         for l in laeufe:
             if l["zurueckgenommen"]:
-                status, tag = f"zurückgenommen am {fb.lauf_zeit_text(l['zurueckgenommen'].replace(' ', '_').replace(':', '-'))}", ("zurueck",)
+                status, tag = _si_text("status", "zurueck", zeit=fb.lauf_zeit_text(
+                    l["zurueckgenommen"].replace(" ", "_").replace(":", "-"))), ("zurueck",)
             elif l["laeuft"]:
                 status, tag = gui_stil.LAUF_STATUS_UNVOLLSTAENDIG, ()
             else:
-                status, tag = "rückgängig möglich", ()
+                status, tag = _si_text("status", "moeglich"), ()
             if l["fehlen"]:
-                status += f" | {ft_zahlen.zahl(l['fehlen'])} Foto(s) fehlen"
+                status += _si_text("status", "fehlen", anzahl=l["fehlen"])
                 tag = tag or ("fehlt",)
             iid = self.lauf_baum.insert("", "end", tags=tag, values=(
-                fb.lauf_zeit_text(l["id"]), l["art"], l["kopf"].get("bild_ordner", ""), ft_zahlen.zahl(l["anzahl"]),
+                fb.lauf_zeit_text(l["id"]), art_text(l["art"]), l["kopf"].get("bild_ordner", ""), ft_zahlen.zahl(l["anzahl"]),
                 fb.groesse_text(l["groesse"]), status))
             self.lauf_eintraege[iid] = l
         alte = len([e for e in fb.liste(sicherung, bild if os.path.isdir(bild or "") else None, nur)
                     if e["lauf"] == fb.ALTE_SICHERUNG]) if sicherung and os.path.isdir(sicherung) else 0
         if not sicherung:
-            text = "Kein Sicherungsordner eingestellt - Läufe werden nur mit Sicherungsordner einzeln gesichert."
+            text = _si_text("info", "kein_ordner")
         elif not os.path.isdir(sicherung):
-            text = f"Sicherungsordner gibt es noch nicht: {sicherung}"
+            text = _si_text("info", "fehlt", ordner=sicherung)
         else:
-            text = (f"{gui_texte.laeufe_text(len(laeufe))}, {fb.groesse_text(sum(l['groesse'] for l in laeufe))} - "
-                    f"im Sicherungsordner {sicherung}")
+            text = _si_text("info", "laeufe", laeufe=_si_text("laeufe", anzahl=len(laeufe)),
+                           groesse=fb.groesse_text(sum(l["groesse"] for l in laeufe)), ordner=sicherung)
             if alte:
-                text += f"   |   dazu {ft_zahlen.zahl(alte)} Einmal-Sicherung(en) aus älteren Versionen (Ansicht „Einzelne Fotos“)"
+                text += _si_text("info", "alte", anzahl=alte)
         self.backup_info.configure(text=text)
         if not nur:
             self.setze_nav_zahl("sicherungen", self.sicherungen_offen(laeufe))
@@ -316,51 +330,52 @@ class SeiteSicherungen:
 
     def laeufe_rueckgaengig(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = [l for l in self._markierte_laeufe() if not l["zurueckgenommen"]]
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Bitte zuerst einen oder mehrere Läufe markieren, die noch nicht "
-                                       "zurückgenommen sind.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("laeufe_markieren"))
             return
         sicherung = self._sicherungs_ordner()
         ids = {l["id"] for l in markiert}
         fehlend = sorted({s for l in markiert for s in fb.spaetere_laeufe_mit_denselben_fotos(sicherung, l["id"])
                           if s not in ids})
         if fehlend:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Neuere Läufe haben dieselben Fotos danach noch einmal geändert. Bitte diese "
-                                       "zuerst zurücknehmen (oder mit markieren):\n\n" +
-                                "\n".join(fb.lauf_zeit_text(s) for s in fehlend))
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("neuere_zuerst", liste="\n".join(fb.lauf_zeit_text(s) for s in fehlend)))
             return
-        namen = "\n".join(f"  • {fb.lauf_zeit_text(l['id'])}  ({l['anzahl']} Fotos)" for l in markiert)
-        if not messagebox.askyesno(gui_einstellungen.TITEL, f"{gui_texte.laeufe_text(len(markiert))} rückgängig machen?\n\n{namen}\n\n"
-                                          f"{gui_texte.fotos_text_fuer_laeufe(markiert)} erhalten den Stand VOR dem Lauf "
-                                          "zurück, das KI-Protokoll "
-                                          "ebenso. Änderungen, die seitdem an diesen Fotos gemacht wurden (z. B. in "
-                                          "digiKam), gehen dabei verloren. Die Sicherungen bleiben erhalten.",
+        namen = "\n".join(_si_text("lauf_zeile", zeit=fb.lauf_zeit_text(l["id"]), fotos=_si_text("anzahl_fotos", anzahl=l["anzahl"]))
+                          for l in markiert)
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("rueckgaengig_frage", laeufe=_si_text("laeufe", anzahl=len(markiert)),
+                                                                   liste=namen,
+                                                                   fotos=gui_texte.fotos_text_fuer_laeufe(markiert)),
                                    icon="warning"):
             return
-        self._starte_aufgabe(lambda: fb.laeufe_zuruecknehmen(sicherung, sorted(ids)),
-                             "Sicherungen: Läufe rückgängig machen", nach_ende=self.backups_aktualisieren)
+        ergebnis = {}
+
+        def arbeit():
+            ergebnis["wert"] = fb.laeufe_zuruecknehmen(sicherung, sorted(ids))
+
+        def danach():
+            self.backups_aktualisieren()
+            if "wert" in ergebnis:                           # Schritt 224: Abschlussfenster (Nutzer 30.11.2026)
+                ok, fehler, zurueck = ergebnis["wert"]
+                self.sicherungen_abschluss("rueckgaengig", ok, fehler, laeufe=(zurueck, len(ids)))
+        self._starte_aufgabe(arbeit, _si_text("aufgabe_rueckgaengig"), nach_ende=danach)
 
     def laeufe_loeschen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = self._markierte_laeufe()
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Bitte zuerst einen oder mehrere Läufe markieren.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("laeufe_markieren_kurz"))
             return
         sicherung = self._sicherungs_ordner()
         originale = sum(fb.enthaelt_originale(sicherung, l["id"]) for l in markiert if not l["zurueckgenommen"])
-        warnung = (f"\n\nACHTUNG: Für {originale} Foto(s) ist das die älteste Sicherung - also das Original vor dem "
-                   "ersten Taggen. Danach lassen sich diese Fotos nicht mehr auf den Ursprungszustand zurücksetzen."
-                   if originale else "")
+        warnung = _si_text("originale_warnung", anzahl=originale) if originale else ""
         groesse = fb.groesse_text(sum(l["groesse"] for l in markiert))
-        if not messagebox.askyesno(gui_einstellungen.TITEL, f"Sicherungen von {gui_texte.laeufe_text(len(markiert), dativ=True)} ({groesse}) löschen?\n\n"
-                                          "Sie werden in den Windows-Papierkorb verschoben. Diese Läufe lassen sich "
-                                          "danach nicht mehr rückgängig machen. Die Fotos selbst bleiben unverändert."
-                                          + warnung, icon="warning"):
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("laeufe_loeschen_frage", laeufe=_si_text("laeufen", anzahl=len(markiert)),
+                                                                   groesse=groesse) + warnung, icon="warning"):
             return
         ids = [l["id"] for l in markiert]
         ergebnis = {}
@@ -370,12 +385,14 @@ class SeiteSicherungen:
 
         def danach():
             self.backups_aktualisieren()
-            if ergebnis.get("wert", (0, 0, False))[2] and messagebox.askyesno(
-                    gui_einstellungen.TITEL, "Der Papierkorb ist hier nicht möglich (z. B. Netzlaufwerk).\n\nDie Sicherungen dieser "
-                           "Läufe ENDGÜLTIG löschen? Das lässt sich nicht rückgängig machen.", icon="warning"):
-                self._starte_aufgabe(lambda: fb.laeufe_loeschen(sicherung, ids, endgueltig=True),
-                                     "Sicherungen: Endgültig löschen", nach_ende=self.backups_aktualisieren)
-        self._starte_aufgabe(arbeit, "Sicherungen: Läufe löschen", nach_ende=danach)
+            wert = ergebnis.get("wert", (0, 0, False))
+            if wert[2]:
+                if messagebox.askyesno(gui_einstellungen.TITEL, _si_text("kein_papierkorb_laeufe"), icon="warning"):
+                    self._starte_aufgabe(lambda: fb.laeufe_loeschen(sicherung, ids, endgueltig=True),
+                                         _si_text("aufgabe_endgueltig"), nach_ende=self.backups_aktualisieren)
+            elif "wert" in ergebnis:                         # Schritt 224: Abschlussfenster
+                self.sicherungen_abschluss("loeschen", wert[0], wert[1], was="geloescht_laeufe")
+        self._starte_aufgabe(arbeit, _si_text("aufgabe_laeufe_loeschen"), nach_ende=danach)
 
     def _fotos_aktualisieren(self):
         sicherung = self._sicherungs_ordner()
@@ -398,21 +415,20 @@ class SeiteSicherungen:
         self.backup_eintraege = {}
         for e in eintraege:
             tag = ("fehlt",) if e["status"] == fb.STATUS_FEHLT else ("unbekannt",) if e["status"] == fb.STATUS_UNBEKANNT else ()
-            gesichert = ("Einmal-Sicherung (alt)" if e["lauf"] == fb.ALTE_SICHERUNG
-                         else "*_original neben dem Bild" if e["lauf"] == fb.NEBEN_DEM_BILD
-                         else f"Lauf vom {fb.lauf_zeit_text(e['lauf'])}")
+            gesichert = (_si_text("gesichert", "alt") if e["lauf"] == fb.ALTE_SICHERUNG
+                         else _si_text("gesichert", "neben") if e["lauf"] == fb.NEBEN_DEM_BILD
+                         else _si_text("gesichert", "lauf", zeit=fb.lauf_zeit_text(e["lauf"])))
             iid = self.backup_baum.insert("", "end", tags=tag, values=(
-                e["original"] or e["sicherung"], gesichert, fb.groesse_text(e["groesse"]), e["status"]))
+                e["original"] or e["sicherung"], gesichert, fb.groesse_text(e["groesse"]), status_text(e["status"])))
             self.backup_eintraege[iid] = e
         gesamt = sum(e["groesse"] for e in eintraege)
-        wo = (f"im Sicherungsordner {sicherung}" if sicherung
-              else "als „*_original“ neben den Bildern (kein Sicherungsordner eingestellt)")
+        wo = (_si_text("info", "wo_ordner", ordner=sicherung) if sicherung else _si_text("info", "wo_neben"))
         if sicherung and not os.path.isdir(sicherung):
-            self.backup_info.configure(text=f"Sicherungsordner gibt es noch nicht: {sicherung}")
+            self.backup_info.configure(text=_si_text("info", "fehlt", ordner=sicherung))
         else:
-            text = f"{ft_zahlen.zahl(len(eintraege))} Sicherung(en) angezeigt, {fb.groesse_text(gesamt)} - {wo}"
+            text = _si_text("info", "fotos", anzahl=len(eintraege), groesse=fb.groesse_text(gesamt), wo=wo)
             if ohne_foto and anzeige != gui_einstellungen.ANZEIGE_OHNE_FOTO:
-                text += f"   |   davon ohne Foto: {ohne_foto}"
+                text += _si_text("info", "ohne_foto", anzahl=ft_zahlen.zahl(ohne_foto))
             self.backup_info.configure(text=text)
         return eintraege
 
@@ -443,53 +459,51 @@ class SeiteSicherungen:
 
     def backups_wiederherstellen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = self._markierte_backups()
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Bitte zuerst Sicherungen in der Liste markieren (Strg+A = alle).")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("sicherungen_markieren"))
             return
         moeglich = [e for e in markiert if e["status"] == fb.STATUS_DA]
         ohne = len(markiert) - len(moeglich)
         if not moeglich:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Für die markierten Sicherungen gibt es kein Foto mehr am ursprünglichen Ort "
-                                       "(umbenannt, verschoben oder gelöscht) - nichts wiederherzustellen.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("kein_foto_mehr"))
             return
-        zusatz = (f"\n\n{ohne} markierte Sicherung(en) werden übersprungen: Das Foto liegt nicht mehr am "
-                  f"ursprünglichen Ort." if ohne else "")
+        zusatz = _si_text("uebersprungen", anzahl=ohne) if ohne else ""
         mehrfach = mehrfach_gesicherte_fotos(moeglich)
         if mehrfach:
             wahl = gui_dialoge.waehle_knopf(
-                self.root, f"Für {mehrfach} Foto(s) sind mehrere Sicherungen markiert (aus verschiedenen Läufen). "
-                           "Welcher Stand soll zurückkommen?\n\n"
-                           "Älteste Sicherung: Stand vor dem ersten Lauf – meist das Original.\n"
-                           "Neueste Sicherung: Stand vor dem letzten Lauf.",
-                [("Älteste Sicherung", "alt"), ("Neueste Sicherung", "neu"), ("Abbrechen", None)])
+                self.root, _si_text("mehrfach", anzahl=mehrfach),
+                [(_si_text("aelteste"), "alt"), (_si_text("neueste"), "neu"), (ft_sprache.text("allgemein", "abbrechen"), None)])
             if wahl is None:
                 return
             moeglich = eine_sicherung_je_foto(moeglich, aelteste=(wahl == "alt"))
-        if not messagebox.askyesno(gui_einstellungen.TITEL, f"{ft_zahlen.zahl(len(moeglich))} Foto(s) aus der Sicherung wiederherstellen?\n\n"
-                                          "Die Fotos erhalten den Stand aus der markierten Sicherung zurück (Spalte "
-                                          "„Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und "
-                                          "Beschreibungen (auch aus digiKam) gehen in diesen Dateien verloren. Die "
-                                          "Sicherungen selbst bleiben erhalten." + zusatz, icon="warning"):
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("wiederherstellen_frage", anzahl=len(moeglich), zusatz=zusatz),
+                                   icon="warning"):
             return
-        self._starte_aufgabe(lambda: fb.wiederherstellen(moeglich), "Sicherungen: Wiederherstellen",
-                             nach_ende=self.backups_aktualisieren)
+        ergebnis = {}
+
+        def arbeit():
+            ergebnis["wert"] = fb.wiederherstellen(moeglich)
+
+        def danach():
+            self.backups_aktualisieren()
+            if "wert" in ergebnis:                           # Schritt 224: Abschlussfenster
+                self.sicherungen_abschluss("wiederherstellen", *ergebnis["wert"])
+        self._starte_aufgabe(arbeit, _si_text("aufgabe_wiederherstellen"), nach_ende=danach)
 
     def backups_loeschen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = self._markierte_backups()
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Bitte zuerst Sicherungen in der Liste markieren (Strg+A = alle).")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("sicherungen_markieren"))
             return
         groesse = fb.groesse_text(sum(e["groesse"] for e in markiert))
-        if not messagebox.askyesno(gui_einstellungen.TITEL, f"{ft_zahlen.zahl(len(markiert))} Sicherung(en) ({groesse}) löschen?\n\n"
-                                          "Sie werden in den Windows-Papierkorb verschoben. Danach lassen sich diese "
-                                          "Fotos nicht mehr über Fotiqueta auf den Stand vor dem Taggen "
-                                          "zurücksetzen. Die Fotos selbst bleiben unverändert.", icon="warning"):
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("loeschen_frage", anzahl=len(markiert), groesse=groesse),
+                                   icon="warning"):
             return
         sicherung = self._sicherungs_ordner()
         ergebnis = {}
@@ -499,15 +513,56 @@ class SeiteSicherungen:
 
         def danach():
             self.backups_aktualisieren()
-            if ergebnis.get("wert", (0, 0, False))[2]:
+            wert = ergebnis.get("wert", (0, 0, False))
+            if wert[2]:
                 rest = [e for e in markiert if os.path.isfile(e["sicherung"])]
                 if rest and messagebox.askyesno(
-                        gui_einstellungen.TITEL, f"Der Papierkorb ist hier nicht möglich (z. B. Netzlaufwerk).\n\n{ft_zahlen.zahl(len(rest))} "
-                               "Sicherung(en) ENDGÜLTIG löschen? Das lässt sich nicht rückgängig machen.",
-                        icon="warning"):
+                        gui_einstellungen.TITEL, _si_text("kein_papierkorb", anzahl=len(rest)), icon="warning"):
                     self._starte_aufgabe(lambda: fb.loeschen(rest, sicherung, endgueltig=True),
-                                         "Sicherungen: Endgültig löschen", nach_ende=self.backups_aktualisieren)
-        self._starte_aufgabe(arbeit, "Sicherungen: Löschen", nach_ende=danach)
+                                         _si_text("aufgabe_endgueltig"), nach_ende=self.backups_aktualisieren)
+            elif "wert" in ergebnis:                         # Schritt 224: Abschlussfenster
+                self.sicherungen_abschluss("loeschen", wert[0], wert[1], was="geloescht_sicherungen")
+        self._starte_aufgabe(arbeit, _si_text("aufgabe_loeschen"), nach_ende=danach)
+
+    def sicherungen_abschluss(self, vorgang, ok, fehler, laeufe=None, was=None):
+        """Schritt 224 (Nutzer 30.11.2026: „es fehlt mir ein Fenster nach ENDE der Wiederherstellung“): Meldung nach
+        Rückgängig, Wiederherstellen und Löschen - gegliedert wie die Zusammenfassung am Laufende; bei Problemen
+        orange/rot mit Hinweis aufs Protokoll. vorgang: "rueckgaengig", "wiederherstellen" oder "loeschen"."""
+        A = lambda *p, **w: _si_text("abschluss", *p, **w)
+        abschnitte = []
+        if vorgang == "loeschen":
+            abschnitte.append(("ergebnis", A(was or "geloescht_sicherungen", anzahl=ok)))
+            if fehler:
+                abschnitte.append(("ansehen", A("nicht_geloescht", anzahl=fehler)))
+            abschnitte.append(("modus", A("papierkorb")))
+        else:
+            abschnitte.append(("ergebnis", A("zurueckgesetzt", fotos=A("fotos", anzahl=ok))))
+            if laeufe:
+                abschnitte.append(("modus", A("laeufe", anzahl=ft_zahlen.zahl(laeufe[0]),
+                                              gesamt=ft_zahlen.zahl(laeufe[1]))))
+            if fehler:
+                # Schritt 235 (Code-Prüfung): nach Art getrennt - KI-Protokolle und blockierte Läufe sind keine Fotos
+                teile = getattr(fb, "LETZTE_FEHLER", None) or {}
+                if sum(teile.get(k, 0) for k in ("fotos", "protokoll", "laeufe")) != fehler:
+                    teile = {"fotos": fehler}
+                if teile.get("fotos"):
+                    abschnitte.append(("ansehen", A("nicht", anzahl=teile["fotos"])))
+                if teile.get("protokoll"):
+                    abschnitte.append(("ansehen", A("protokoll_nicht", anzahl=teile["protokoll"])))
+                if teile.get("laeufe"):
+                    abschnitte.append(("ansehen", A("laeufe_blockiert", anzahl=teile["laeufe"])))
+                if laeufe:
+                    abschnitte.append(("modus", A("bleibt")))
+            if ok:
+                abschnitte.append(("sicherung", A("tipp")))
+        kopf = A("kopf_fehler" if fehler else "kopf_ok", vorgang)
+        self.letzter_abschluss = (kopf, abschnitte)                       # für Tests
+        if getattr(self, "_abschluss_still", False):
+            return None
+        return gui_dialoge.waehle_knopf(
+            self.root, "\n\n".join(t for _, t in abschnitte), [(ft_sprache.text("allgemein", "ok"), None)],
+            kopf=kopf, kopf_farbe=gui_system.WARN_ROT if fehler else gui_dialoge.REITER_FARBE,
+            symbol="warning" if fehler else "information", fokus=0, abschnitte=abschnitte, primaer=0)
 
     def backup_ordner_oeffnen(self):
         sicherung = self._sicherungs_ordner()
@@ -515,4 +570,4 @@ class SeiteSicherungen:
         if ziel and os.path.isdir(ziel):
             gui_system.oeffne(ziel)
         else:
-            messagebox.showinfo(gui_einstellungen.TITEL, f"Den Ordner gibt es (noch) nicht: {ziel or '(nicht eingestellt)'}")
+            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("ordner_fehlt", ordner=ziel or _si_text("nicht_eingestellt")))

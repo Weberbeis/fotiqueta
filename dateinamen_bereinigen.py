@@ -15,7 +15,7 @@ Regeln:
      in Konfliktkopien.csv gemeldet (kein Hochzählen - sonst würde eine falsche Übersicht weitergeführt).
   6. Sync-Konfliktkopien "(# Name clash ... #)" / "(# Edit conflict ... #)" werden NICHT umbenannt, sondern in
      Konfliktkopien.csv aufgelistet (mit Vergleich zum Original) - die gehören von Hand geprüft. Seit Schritt 205
-     auch die von Nextcloud, Dropbox und Syncthing (Muster in sprachen\\Texte_de.json, Bereich „konfliktkopien“).
+     auch die von Nextcloud, Dropbox und Syncthing (Muster in sprachen\\de\\konfliktkopien.json).
   7. Fotiqueta_KI_Tags.json (KI-Protokoll von Fotiqueta) wird auf die neuen Namen umgestellt, ebenso
      _Fotiqueta_Problemfotos.json (Fenster „Problemfotos“, Schritt 69)
      (vorher gesichert). "zurueck" stellt die Einträge nur für tatsächlich zurückbenannte Dateien wieder um;
@@ -40,8 +40,20 @@ bleibt der neueste Auswertungsbericht, die Vergleichsübersicht und jeder Berich
 import os, re, sys, csv, json, shutil, hashlib
 from datetime import datetime
 import ft_zahlen
-import ft_sprache                      # Schritt 205: Texte und Muster aus sprachen\Texte_<kürzel>.json
+import ft_ausgabe                     # Schritt 211: Ausgabezeilen mit Kennung (nur Standardbibliothek)
+import ft_sprache                      # Schritt 205: Texte und Muster aus sprachen\<kürzel>\<modul>.json
 Z = ft_zahlen.zahl          # Tausenderpunkt in der Ausgabe (Schritt 66) - kurzer Name für die vielen Meldungen
+
+
+def _db_text(*pfad, **werte):
+    """Schritt 223 (Regel 8): Ausgabe und Meldungen (sprachen\\<sprache>\\dateinamen_bereinigen.json). Die Spalten und
+    Werte der CSV-Listen (Grund, Ergebnis) bleiben deutsch - das Programm liest sie selbst wieder."""
+    return ft_sprache.text("dateinamen_bereinigen", *pfad, **werte)
+
+
+def _ba_text(*pfad, **werte):
+    """Texte von „Alte Berichte aufräumen“ (Abschnitt „berichte_alt“)."""
+    return _db_text("berichte_alt", *pfad, **werte)
 
 BILD_VIDEO = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".tif", ".tiff", ".bmp", ".dng",
               ".cr2", ".cr3", ".nef", ".arw", ".orf", ".rw2", ".raf",
@@ -52,7 +64,7 @@ HIER = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.p
 PROTOKOLL_WURZEL = os.path.join(HIER, "Protokolle")   # die Fotiqueta-Oberfläche setzt hier ihren eigenen Ordner
 PROTOKOLL = "Fotiqueta_KI_Tags.json"
 # Schritt 205: Erkennungsmuster der Sync-Konfliktkopien stehen im Bereich „konfliktkopien“ der Sprachdateien
-# sprachen\Texte_<kürzel>.json (ft_sprache) - die Muster sind in allen Sprachen gleich, gelesen wird die deutsche.
+# sprachen\<kürzel>\konfliktkopien.json (ft_sprache) - die Muster sind in allen Sprachen gleich, gelesen wird die deutsche.
 
 
 def _konflikt_regex():
@@ -225,7 +237,8 @@ def konflikt_datei(wurzel):
 
 def letztes_log(wurzel):
     logs = sorted(f for f in os.listdir(ablage(wurzel))
-                  if f.startswith("Rueckgaengig_") and f.endswith(".csv") and "_zurueckgenommen" not in f)
+                  if f.startswith("Rueckgaengig_") and f.endswith(".csv") and "_zurueckgenommen" not in f
+                  and not f.endswith("_laufend.csv"))                   # Schritt 247: Begleitdatei von zurueck()
     return os.path.join(ablage(wurzel), logs[-1]) if logs else None
 
 
@@ -394,9 +407,32 @@ def plane(wurzel):
 
 
 def schreibe(pfad, zeilen, felder):
-    with open(pfad, "w", encoding="utf-8-sig", newline="") as f:
+    """CSV schreiben. Schritt 243 (externe Prüfung): über eine Zwischendatei und fest auf die Platte - ein Absturz
+    beim Schreiben ließ sonst ein halbes Rückgängig-Protokoll/einen halben Plan zurück."""
+    tmp = f"{pfad}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=felder, delimiter=";")
         w.writeheader(); w.writerows(zeilen)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, pfad)
+
+
+RUECK_FELDER = ["Ordner", "Neu", "Alt"]
+
+
+def log_zeile(pfad, zeile, felder=RUECK_FELDER):
+    """Schritt 243 (externe Prüfung): EINE erledigte Umbenennung sofort ans Rückgängig-Protokoll anhängen und fest auf
+    die Platte schreiben (wie das KI-Protokoll). Vorher wurde das Protokoll nur alle 100 Dateien bzw. erst am Ende
+    geschrieben - nach einem Absturz kannte „Letzte Umbenennung rückgängig“ bis zu 99 umbenannte Dateien nicht."""
+    neu = not os.path.exists(pfad)
+    with open(pfad, "a", encoding="utf-8-sig" if neu else "utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=felder, delimiter=";")
+        if neu:
+            w.writeheader()
+        w.writerow(zeile)
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def lies(pfad):
@@ -405,35 +441,33 @@ def lies(pfad):
 
 
 def zusammenfassung(wurzel, zeilen, konflikte):
-    print(f"\nOrdner: {wurzel}")
+    print(_db_text("ordner", ordner=wurzel))
     berichte = sum(1 for z in zeilen if z["Grund"].startswith("Bericht"))
-    print(f"Umzubenennen: {Z(len(zeilen) - berichte)} Bild-/Videodateien"
-          + (f" und {berichte} Bericht(e) von Fotiqueta („_“ vorangestellt)" if berichte else ""))
+    ft_ausgabe.zeile(_db_text("umzubenennen", anzahl=len(zeilen) - berichte)
+                     + (_db_text("berichte", anzahl=berichte) if berichte else ""),
+                     art="plan", anzahl=len(zeilen) - berichte)          # Schritt 211: Kennung
     k = [z for z in zeilen if "existiert" in z["Grund"]]
     if k:
-        print(f"  davon {Z(len(k))} mit Zähler, weil der Name schon existiert"
-              f" ({sum(1 for z in k if z['Duplikat'])} davon bytegleiche Duplikate)")
+        print(_db_text("mit_zaehler", anzahl=Z(len(k)), duplikate=Z(sum(1 for z in k if z["Duplikat"]))))
     videos = sum(1 for z in zeilen if z["Grund"].startswith("Video nach"))
     if videos:
-        print(f"  davon {Z(videos)} Video(s), die in einen Unterordner „{VIDEO_ORDNER}“ neben ihren Fotos verschoben "
-              f"werden (Videos von Live-Fotos bleiben beim Foto)")
+        print(_db_text("videos_plan", anzahl=videos, ordner=VIDEO_ORDNER))
     for z in zeilen[:12]:
         ziel = (os.path.relpath(os.path.join(z["Ordner"], z["Neu"]), os.path.abspath(wurzel))
                 if z["Grund"].startswith("Video nach") else z["Neu"])
         print(f"    {z['Alt']}  ->  {ziel}")
     if len(zeilen) > 12:
-        print(f"    ... {Z(len(zeilen) - 12)} weitere")
+        print(_db_text("weitere", anzahl=Z(len(zeilen) - 12)))
     bericht_k = [z for z in konflikte if z["Ergebnis"].startswith("Bericht")]
     sync_k = [z for z in konflikte if not z["Ergebnis"].startswith("Bericht")]
     if sync_k:
         ident = sum(1 for z in sync_k if z["Ergebnis"].startswith("identisch"))
-        print(f"Sync-Konfliktkopien (werden NICHT umbenannt): {Z(len(sync_k))} - {Z(ident)} identisch mit Original")
+        print(_db_text("sync", anzahl=Z(len(sync_k)), identisch=Z(ident)))
     for z in bericht_k:
-        print(f"HINWEIS: {os.path.join(z['Ordner'], z['Datei'])} bleibt, wie er ist - „{z['Original']}“ gibt es "
-              f"schon (bei Bedarf von Hand zusammenführen oder eine der beiden Dateien umbenennen)")
+        ft_ausgabe.zeile(_db_text("bericht_bleibt", pfad=os.path.join(z["Ordner"], z["Datei"]), original=z["Original"]), stufe="warnung")
     if konflikte:
-        print(f"Liste: {konflikt_datei(wurzel)}")
-    print(f"Vollständiger Plan: {plan_datei(wurzel)}")
+        print(_db_text("liste", pfad=konflikt_datei(wurzel)))
+    print(_db_text("plan", pfad=plan_datei(wurzel)))
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -460,8 +494,7 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung):
         for p in finde_protokolle(z["Ordner"], wurzel):
             if p not in geladen:
                 if os.path.exists(p + ".journal"):
-                    print(f"  HINWEIS: {p}.journal vorhanden - KI-Protokoll wird NICHT angepasst "
-                          f"(erst Fotiqueta einmal laufen lassen)")
+                    ft_ausgabe.zeile(_db_text("journal", pfad=p), stufe="warnung")
                     geladen[p] = None
                     continue
                 # Schritt 200: ein unlesbares Protokoll (z. B. in einem Oberordner) wird übersprungen - es blockiert
@@ -470,9 +503,9 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung):
                     with open(p, encoding="utf-8") as f:
                         inhalt = json.load(f)
                     if not isinstance(inhalt, dict):
-                        raise ValueError("kein gültiger Inhalt")
+                        raise ValueError(_db_text("ungueltig"))
                 except (OSError, ValueError) as e:
-                    print(f"  HINWEIS: {p} nicht lesbar ({e}) - dieses KI-Protokoll wird nicht angepasst")
+                    ft_ausgabe.zeile(_db_text("protokoll_unlesbar", pfad=p, fehler=e), stufe="warnung")
                     geladen[p] = None
                     continue
                 os.makedirs(sicherung, exist_ok=True)
@@ -518,7 +551,7 @@ def stelle_problemfotos_um(erledigt, wurzel):
                         with open(p, encoding="utf-8") as f:
                             geladen[p] = json.load(f)
                     except Exception as e:
-                        print(f"  HINWEIS: {p} nicht lesbar ({e}) - Problemfotos nicht umgestellt")
+                        ft_ausgabe.zeile(_db_text("problemfotos_unlesbar", pfad=p, fehler=e), stufe="warnung")
                         geladen[p] = None
                 daten = geladen[p]
                 if isinstance(daten, dict):
@@ -544,13 +577,22 @@ def stelle_problemfotos_um(erledigt, wurzel):
     return umgestellt
 
 
+def _vorgang_zeile(vorgang, anzahl, fehler, rest):
+    """„Umbenannt: 5 | Fehler: 0 | …“ - Wörter aus texte.json („vorgaenge“, „vorgang“), wie gui_texte.vorgang_ergebnis_text
+    (dieses Modul importiert die Oberfläche nicht)."""
+    trenner = ft_sprache.text("texte", "vorgang", "trenner")
+    return (ft_sprache.text("texte", "vorgang", "wort_teil", wort=ft_sprache.text("texte", "vorgaenge", vorgang, "wort"),
+                            anzahl=Z(anzahl)) + trenner
+            + ft_sprache.text("texte", "vorgang", "fehler_teil", fehler=Z(fehler)) + trenner + rest)
+
+
 def los(wurzel):
     if not os.path.isfile(plan_datei(wurzel)):                     # Schritt 72: verständlich statt Traceback
-        print("Kein Plan vorhanden – bitte zuerst „plan“ ausführen (in der Oberfläche: „Plan erstellen“).")
+        print(_db_text("kein_plan"))
         return
     plan = lies(plan_datei(wurzel))
     if not plan:
-        print("Nichts umzubenennen.")
+        ft_ausgabe.zeile(_db_text("nichts"), art="plan", anzahl=0)
         return
     zeit = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     log = os.path.join(ablage(wurzel), f"Rueckgaengig_{zeit}.csv")
@@ -570,88 +612,127 @@ def los(wurzel):
             alt, neu = os.path.join(z["Ordner"], z["Alt"]), os.path.join(z["Ordner"], z["Neu"])
             try:
                 if not os.path.isfile(alt):
-                    raise FileNotFoundError("Quelle fehlt")
+                    raise FileNotFoundError(_db_text("quelle_fehlt"))
                 if os.path.exists(neu):
                     ziel = schluessel(z["Ordner"], z["Neu"])
                     if ziel in noch_offen and ziel != schluessel(z["Ordner"], z["Alt"]):
                         zurueck_gestellt.append(z)
                         continue
-                    raise FileExistsError("Ziel existiert inzwischen")
+                    raise FileExistsError(_db_text("ziel_existiert"))
                 os.makedirs(os.path.dirname(os.path.abspath(neu)), exist_ok=True)   # Schritt 102: Videos-Unterordner
                 os.rename(alt, neu)                              # os.rename überschreibt unter Windows nie
-                erledigt.append({"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})
+                eintrag = {"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]}
+                erledigt.append(eintrag)
+                log_zeile(log, eintrag)                          # Schritt 243: sofort, nicht alle 100 Dateien
                 weiter = True
             except Exception as e:
-                fehler.append(f"{alt}: {e}")
+                fehler.append(_db_text("datei_fehler", pfad=alt, fehler=e))
             noch_offen.discard(schluessel(z["Ordner"], z["Alt"]))
             nr += 1
-            if nr % 100 == 0:
-                schreibe(log, erledigt, ["Ordner", "Neu", "Alt"])
         if zurueck_gestellt and not weiter:            # Kreis (A -> B, B -> A): nicht auflösbar, ehrlich melden
-            fehler += [f"{os.path.join(z['Ordner'], z['Alt'])}: Ziel existiert inzwischen" for z in zurueck_gestellt]
+            fehler += [_db_text("datei_fehler", pfad=os.path.join(z["Ordner"], z["Alt"]), fehler=_db_text("ziel_existiert"))
+                       for z in zurueck_gestellt]
             break
         offen = zurueck_gestellt
-    schreibe(log, erledigt, ["Ordner", "Neu", "Alt"])
+    if not erledigt:                                     # wie bisher: auch ein leeres Protokoll anlegen
+        schreibe(log, erledigt, RUECK_FELDER)
     try:
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)
     except Exception as e:
-        umgestellt = f"FEHLER ({e}) - Dateien sind umbenannt, KI-Protokoll unverändert"
+        umgestellt = _db_text("protokoll_fehler", fehler=e)
     try:
         stelle_problemfotos_um(erledigt, wurzel)
     except Exception as e:
-        print(f"  HINWEIS: Problemfotos nicht auf die neuen Namen umgestellt ({e})")
+        ft_ausgabe.zeile(_db_text("problemfotos_neu", fehler=e), stufe="warnung")
     # Schritt 104: Videos deutlich nennen; Schritt 142: einsortierte Fotos getrennt zählen
     verschoben = sum(1 for z in erledigt if ist_verschoben(z) and os.path.splitext(z["Alt"])[1].lower() in VIDEO)
     einsortiert = sum(1 for z in erledigt if ist_verschoben(z) and os.path.splitext(z["Alt"])[1].lower() not in VIDEO)
-    print(f"\nUmbenannt: {Z(len(erledigt))} | Fehler: {Z(len(fehler))}"
-          + (f" | davon Videos verschoben: {Z(verschoben)}" if verschoben else "")
-          + (f" | davon Fotos einsortiert: {Z(einsortiert)}" if einsortiert else "")
-          + f" | KI-Protokoll-Einträge umgestellt: {Z(umgestellt)}")
+    rest = ((_db_text("videos_teil", anzahl=Z(verschoben)) if verschoben else "")
+            + (_db_text("fotos_teil", anzahl=Z(einsortiert)) if einsortiert else "")
+            + _db_text("eintraege_umgestellt", anzahl=Z(umgestellt)))
+    ft_ausgabe.zeile("\n" + _vorgang_zeile("umbenennen", len(erledigt), len(fehler), rest), art="vorgang_ergebnis",
+                     vorgang="umbenennen", anzahl=len(erledigt), fehler=len(fehler), rest=rest)
     if verschoben:
-        print(f"{Z(verschoben)} Video(s) in einen Unterordner „{VIDEO_ORDNER}“ neben ihren Fotos verschoben.")
+        print(_db_text("videos_fertig", anzahl=verschoben, ordner=VIDEO_ORDNER))
     for f in fehler[:20]:
-        print("  FEHLER", f)
-    print(f"Rückgängig-Protokoll: {log}")
+        ft_ausgabe.zeile(_db_text("fehler_zeile", fehler=f), stufe="fehler")
+    print(_db_text("rueckgaengig_protokoll", pfad=log))
 
 
 def zurueck(wurzel):
     log = letztes_log(wurzel)
     if not log:
-        print("Kein Rückgängig-Protokoll für diesen Ordner gefunden.")
+        print(_db_text("kein_rueckgaengig"))
         return
     eintraege = lies(log)
     zurueck_ok, uebersprungen = [], []
-    for z in reversed(eintraege):
-        neu, alt = os.path.join(z["Ordner"], z["Neu"]), os.path.join(z["Ordner"], z["Alt"])
-        if os.path.isfile(neu) and not os.path.exists(alt):
-            try:
-                os.rename(neu, alt)
-            except OSError as e:
-                # Schritt 72: eine gesperrte Datei (digiKam, OneDrive) bricht nicht mehr alles ab - sonst blieben
-                # die schon zurückbenannten Fotos ohne Umstellung im KI-Protokoll
-                print("  übersprungen:", neu, f"({e})")
-                uebersprungen.append(z)
-                continue
-            # umgekehrte Richtung: im KI-Protokoll wird der jetzige (neue) Name wieder zum alten
-            zurueck_ok.append({"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]})
-            # Schritt 102: leer gewordene Unterordner von „Videos“ wieder entfernen (nur leere, nie mehr)
-            # Schritt 142: ebenso die Jahr-/Monatsordner beim Einsortieren - nur Ordner, aus denen gerade eine
-            # verschobene Datei zurückkam, nie den Bilderordner selbst
-            o = os.path.dirname(os.path.abspath(neu))
-            basis = os.path.normcase(os.path.normpath(os.path.abspath(wurzel)))
-            while ist_verschoben(z) and os.path.normcase(o).startswith(basis + os.sep):
+    # Schritt 247 (externe Prüfung): jede gelungene Rückbenennung steht sofort in einer Begleitdatei. Brach ein früherer
+    # Versuch ab, bevor das KI-Protokoll umgestellt war (Absturz, Stromausfall), stehen dort GENAU die Dateien, die er
+    # schon zurückbenannt hat - ihr Protokoll wird jetzt nachgezogen. Kein Raten über vorhandene Dateien (unter dem
+    # alten Namen kann inzwischen eine fremde Datei liegen, test_v26_robustheit Teil 9).
+    laufend = log[:-4] + "_laufend.csv"
+    if os.path.isfile(laufend):
+        schon = lies(laufend)
+        erkannt = {(z["Ordner"], z["Neu"], z["Alt"]) for z in schon}
+        zurueck_ok += [{"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]} for z in schon]
+        eintraege_rest = [z for z in eintraege if (z["Ordner"], z["Neu"], z["Alt"]) not in erkannt]
+    else:
+        eintraege_rest = eintraege
+    offen = list(reversed(eintraege_rest))
+    fertig = False
+    try:
+        while offen:
+            z = offen[0]
+            neu, alt = os.path.join(z["Ordner"], z["Neu"]), os.path.join(z["Ordner"], z["Alt"])
+            if os.path.isfile(neu) and not os.path.exists(alt):
                 try:
-                    os.rmdir(o)                              # schlägt fehl, wenn noch etwas darin liegt
-                except OSError:
-                    break
-                o = os.path.dirname(o)
-        else:
-            print("  übersprungen:", neu, "(alter Name inzwischen belegt)" if os.path.exists(alt) else "(Datei fehlt)")
-            uebersprungen.append(z)
+                    os.rename(neu, alt)
+                except OSError as e:
+                    # Schritt 72: eine gesperrte Datei (digiKam, OneDrive) bricht nicht mehr alles ab - sonst blieben
+                    # die schon zurückbenannten Fotos ohne Umstellung im KI-Protokoll
+                    ft_ausgabe.zeile(_db_text("uebersprungen", pfad=neu, grund=e), stufe="warnung")
+                    uebersprungen.append(offen.pop(0))
+                    continue
+                # umgekehrte Richtung: im KI-Protokoll wird der jetzige (neue) Name wieder zum alten
+                eintrag = {"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]}
+                zurueck_ok.append(eintrag)
+                log_zeile(laufend, {"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})   # Schritt 247: sofort
+                offen.pop(0)
+                # Schritt 102: leer gewordene Unterordner von „Videos“ wieder entfernen (nur leere, nie mehr)
+                # Schritt 142: ebenso die Jahr-/Monatsordner beim Einsortieren - nur Ordner, aus denen gerade eine
+                # verschobene Datei zurückkam, nie den Bilderordner selbst
+                o = os.path.dirname(os.path.abspath(neu))
+                basis = os.path.normcase(os.path.normpath(os.path.abspath(wurzel)))
+                while ist_verschoben(z) and os.path.normcase(o).startswith(basis + os.sep):
+                    try:
+                        os.rmdir(o)                              # schlägt fehl, wenn noch etwas darin liegt
+                    except OSError:
+                        break
+                    o = os.path.dirname(o)
+            else:
+                ft_ausgabe.zeile(_db_text("uebersprungen", pfad=neu,
+                                          grund=_db_text("alter_name_belegt" if os.path.exists(alt) else "datei_fehlt")),
+                                 stufe="warnung")
+                uebersprungen.append(offen.pop(0))
+        fertig = True
+    finally:
+        # Schritt 247 (externe Prüfung): auch bei einem Abbruch mittendrin das KI-Protokoll für alles Zurückbenannte
+        # umstellen und den Rest im Rückgängig-Protokoll lassen (vorher erst nach der ganzen Schleife)
+        if not fertig:
+            _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen + offen, still=True)
+    _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege)
+    _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen)
+
+
+def _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege):
     zurueck_videos = sum(1 for z in zurueck_ok if ist_verschoben({"Neu": z["Alt"]}))    # Schritt 104
-    print(f"Zurückbenannt: {Z(len(zurueck_ok))} von {Z(len(eintraege))}"
-          + (f" (davon {Z(zurueck_videos)} Video(s) aus „{VIDEO_ORDNER}“ an den alten Ort zurückgeholt)"
-             if zurueck_videos else ""))
+    ft_ausgabe.zeile(_db_text("zurueckbenannt", anzahl=Z(len(zurueck_ok)), gesamt=Z(len(eintraege)))
+                     + (_db_text("zurueck_videos", anzahl=zurueck_videos, ordner=VIDEO_ORDNER) if zurueck_videos else ""), art="ergebnis",
+                     # Schritt 235 (Code-Prüfung): teilweise zurückbenannt = orange, nicht grün
+                     stufe="warnung" if uebersprungen or not zurueck_ok else None, fehler=len(uebersprungen))
+
+
+def _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen, still=False):
     # KI-Protokoll NUR für tatsächlich zurückbenannte Dateien umstellen (Schritt 43). Früher wurde die ganze
     # Sicherung des Protokolls zurückkopiert - auch für übersprungene Dateien, deren alter Name inzwischen einer
     # ANDEREN Datei gehört (deren Einträge zeigten dann auf das falsche Foto), und Einträge aus späteren
@@ -661,20 +742,25 @@ def zurueck(wurzel):
         sicherung = os.path.join(ablage(wurzel), f"KI_Protokoll_Sicherung_{zeit}_vor_Rueckgaengig")
         try:
             umgestellt = stelle_protokolle_um(zurueck_ok, wurzel, sicherung)
-            print(f"KI-Protokoll-Einträge zurückgestellt: {umgestellt}")
+            print(_db_text("zurueckgestellt", anzahl=Z(umgestellt)))
         except Exception as e:
-            print(f"  FEHLER: KI-Protokoll nicht angepasst ({e}) - die Dateien tragen wieder die alten Namen.")
+            ft_ausgabe.zeile(_db_text("zurueck_fehler", fehler=e), stufe="fehler")
         try:
             stelle_problemfotos_um(zurueck_ok, wurzel)
         except Exception as e:
-            print(f"  HINWEIS: Problemfotos nicht auf die alten Namen zurückgestellt ({e})")
+            ft_ausgabe.zeile(_db_text("problemfotos_alt", fehler=e), stufe="warnung")
     if uebersprungen:
         # Rest bleibt im Rückgängig-Protokoll: "Letzte Umbenennung rückgängig" versucht ihn später erneut
         schreibe(log, list(reversed(uebersprungen)), ["Ordner", "Neu", "Alt"])
-        print(f"  HINWEIS: {Z(len(uebersprungen))} Datei(en) übersprungen - ihre KI-Protokoll-Einträge bleiben beim "
-              f"neuen Namen. Nach dem Freimachen des alten Namens erneut rückgängig machen.")
+        if not still:
+            ft_ausgabe.zeile(_db_text("uebersprungen_hinweis", anzahl=len(uebersprungen)), stufe="warnung")
     else:
         os.replace(log, log[:-4] + "_zurueckgenommen.csv")   # nicht versehentlich doppelt zurücknehmen
+    # Schritt 247: KI-Protokoll umgestellt und Rest-Protokoll geschrieben - die Begleitdatei wird nicht mehr gebraucht
+    try:
+        os.remove(log[:-4] + "_laufend.csv")
+    except OSError:
+        pass
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -711,9 +797,9 @@ def _wird_noch_gebraucht(csv_pfad):
     try:
         protokolle = _protokolle_oberhalb(ordner)
     except Exception as e:
-        return f"KI-Protokoll nicht lesbar ({e})"
+        return _ba_text("protokoll_unlesbar", fehler=e)
     if protokolle is None:
-        return "KI-Protokoll hat ein offenes Journal (erst Fotiqueta einmal laufen lassen)"
+        return _ba_text("journal_offen")
     try:
         with open(csv_pfad, encoding="utf-8-sig", errors="replace", newline="") as f:
             kopf = f.readline(); f.seek(0)
@@ -739,9 +825,9 @@ def _wird_noch_gebraucht(csv_pfad):
                     except ValueError:                        # anderes Laufwerk
                         continue
                 if not bekannt:
-                    return f"enthält KI-Tags von {os.path.basename(foto)}, die kein KI-Protokoll kennt"
+                    return _ba_text("unbekannte_tags", datei=os.path.basename(foto))
     except Exception as e:
-        return f"nicht lesbar ({e})"
+        return _ba_text("nicht_lesbar", fehler=e)
     return ""
 
 
@@ -754,25 +840,25 @@ def plane_berichte(wurzel):
                               key=lambda d: AUSWERTUNG.fullmatch(d).group(1))     # Zeitstempel, mit oder ohne "_"
         for d in sorted(dateien):
             if VERGLEICH.fullmatch(d):
-                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": "Vergleichslauf (Fotos blieben unverändert)"})
+                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": _ba_text("vergleichslauf")})
             elif UEBERSICHT_KOPIE.fullmatch(d):
-                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": "Kopie der Vergleichsübersicht (war gesperrt)"})
+                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": _ba_text("uebersicht_kopie")})
         for i, d in enumerate(auswertungen):
             if i == len(auswertungen) - 1:
-                behalten.append({"Ordner": ordner, "Datei": d, "Grund": "neuester Bericht in diesem Ordner"})
+                behalten.append({"Ordner": ordner, "Datei": d, "Grund": _ba_text("neuester")})
                 continue
             grund = _wird_noch_gebraucht(os.path.join(ordner, d))
             if grund:
                 behalten.append({"Ordner": ordner, "Datei": d, "Grund": grund})
             else:
-                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": "älterer Bericht (neuerer vorhanden)"})
+                loeschen.append({"Ordner": ordner, "Datei": d, "Grund": _ba_text("aelter")})
     return loeschen, behalten
 
 
 def in_papierkorb(pfad):
     """Datei in den Windows-Papierkorb verschieben (wiederherstellbar). Fehler als Ausnahme."""
     if os.name != "nt":
-        raise OSError("Papierkorb nur unter Windows")
+        raise OSError(_ba_text("nur_windows"))
     import ctypes
     from ctypes import wintypes
 
@@ -785,22 +871,22 @@ def in_papierkorb(pfad):
                          FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, False, None, None)
     rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
     if rc or op.fAnyOperationsAborted or os.path.exists(pfad):
-        raise OSError(f"Papierkorb fehlgeschlagen (Code {rc})")
+        raise OSError(_ba_text("papierkorb_fehler", code=rc))
 
 
 def zeige_berichte_plan(wurzel):
     loeschen, behalten = plane_berichte(wurzel)
-    print(f"\nOrdner: {wurzel}")
-    print(f"Alte Berichte für den Papierkorb: {Z(len(loeschen))}")
+    print(_db_text("ordner", ordner=wurzel))
+    print(_ba_text("plan", anzahl=Z(len(loeschen))))
     for z in loeschen[:40]:
-        print(f"    {os.path.relpath(os.path.join(z['Ordner'], z['Datei']), wurzel)}  -  {z['Grund']}")
+        print(_ba_text("zeile", datei=os.path.relpath(os.path.join(z["Ordner"], z["Datei"]), wurzel), grund=z["Grund"]))
     if len(loeschen) > 40:
-        print(f"    ... {Z(len(loeschen) - 40)} weitere")
+        print(_db_text("weitere", anzahl=Z(len(loeschen) - 40)))
     if behalten:
-        print(f"Bleiben: {Z(len(behalten))}")
+        print(_ba_text("bleiben", anzahl=Z(len(behalten))))
         for z in behalten[:40]:
-            print(f"    {os.path.relpath(os.path.join(z['Ordner'], z['Datei']), wurzel)}  -  {z['Grund']}")
-    print("Die Vergleichsübersicht (_Modellvergleich_Uebersicht.csv) und das KI-Protokoll bleiben immer.")
+            print(_ba_text("zeile", datei=os.path.relpath(os.path.join(z["Ordner"], z["Datei"]), wurzel), grund=z["Grund"]))
+    print(_ba_text("immer"))
     return loeschen
 
 
@@ -816,9 +902,11 @@ def berichte_aufraeumen(wurzel, liste=None):
         except Exception as e:
             fehler.append(f"{pfad}: {e}")
     # gleicher Aufbau wie "Umbenannt: n | Fehler: m" - die Oberfläche färbt die Zeile danach ein
-    print(f"\nGelöscht: {Z(ok)} | Fehler: {Z(len(fehler))} | in den Papierkorb verschoben (dort wiederherstellbar)")
+    rest = _ba_text("papierkorb_rest")
+    ft_ausgabe.zeile("\n" + _vorgang_zeile("loeschen", ok, len(fehler), rest), art="vorgang_ergebnis",
+                     vorgang="loeschen", anzahl=ok, fehler=len(fehler), rest=rest)
     for f in fehler[:20]:
-        print("  FEHLER", f)
+        ft_ausgabe.zeile(_db_text("fehler_zeile", fehler=f), stufe="fehler")
     return ok, fehler
 
 
@@ -833,10 +921,12 @@ def zeige_uebrig(wurzel, was):
     if not LETZTE_UEBRIG:
         return
     from collections import Counter
-    gruende = Counter(z["Grund"].split(" (")[0] for z in LETZTE_UEBRIG)
-    print(f"Nicht {was}: {Z(len(LETZTE_UEBRIG))} Datei(en) – "
-          + ", ".join(f"{g} {Z(n)}" for g, n in gruende.most_common()) + " – bleiben unverändert")
-    print(f"Liste zum Nacharbeiten: {uebrig_datei(wurzel)}")
+    # Schritt 223: Anzeige über die Art (Schlüssel); die Spalte „Grund“ der CSV bleibt deutsch
+    gruende = Counter(ft_sprache.text("dateinamen_bereinigen", "uebrig", "arten", z.get("Art") or "-",
+                                      ersatz=z["Grund"].split(" (")[0]) for z in LETZTE_UEBRIG)
+    print(_db_text("uebrig", "nicht", was=_db_text("uebrig", was), anzahl=len(LETZTE_UEBRIG),
+                   gruende=", ".join(f"{g} {Z(n)}" for g, n in gruende.most_common())))
+    print(_db_text("uebrig", "liste", pfad=uebrig_datei(wurzel)))
 
 
 def erstelle_plan(wurzel):
@@ -846,8 +936,8 @@ def erstelle_plan(wurzel):
     zusammenfassung(wurzel, zeilen, konflikte)
     if NACH_DATUM_UMBENENNEN:                                                   # Schritt 141
         datum = sum(1 for z in zeilen if z["Grund"].startswith("nach Aufnahmedatum"))
-        print(f"Nach Aufnahmedatum umbenannt werden: {Z(datum)} Foto(s) mit reinem Kameranamen")
-        zeige_uebrig(wurzel, "nach Datum umbenannt")
+        print(_db_text("nach_datum", anzahl=datum))
+        zeige_uebrig(wurzel, "datum")
     else:                       # Schritt 204: keine veraltete Liste eines früheren Plans mit Datum stehen lassen
         try:
             os.remove(uebrig_datei(wurzel))
@@ -909,16 +999,16 @@ def plane_einsortieren(wurzel):
 def erstelle_einsortier_plan(wurzel):
     zeilen = plane_einsortieren(wurzel)
     schreibe(plan_datei(wurzel), zeilen, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
-    print(f"\nOrdner: {wurzel}")
+    print(_db_text("ordner", ordner=wurzel))
     videos = sum(1 for z in zeilen if os.path.basename(os.path.dirname(z["Neu"])).lower() == VIDEO_ORDNER.lower())
-    print(f"Einzusortieren: {Z(len(zeilen))} lose Datei(en) nach Jahr\\Monat"
-          + (f" (davon {Z(videos)} Video(s) nach „Jahr\\Monat\\{VIDEO_ORDNER}“)" if videos else ""))
+    print(_db_text("einsortieren", anzahl=len(zeilen))
+          + (_db_text("einsortieren_videos", anzahl=videos, ordner=VIDEO_ORDNER) if videos else ""))
     from collections import Counter
     for teil, n in sorted(Counter(os.path.dirname(z["Neu"]) for z in zeilen).items())[:24]:
         print(f"    {teil}: {Z(n)}")
     zeige_uebrig(wurzel, "einsortiert")
-    print("Ordner mit eigenem Namen und ihr Inhalt bleiben unverändert.")
-    print(f"Vollständiger Plan: {plan_datei(wurzel)}")
+    print(_db_text("eigene_ordner"))
+    print(_db_text("plan", pfad=plan_datei(wurzel)))
     return zeilen
 
 
@@ -929,7 +1019,7 @@ if __name__ == "__main__":
     ordner = argumente[1] if befehl != "interaktiv" and len(argumente) > 1 else (argumente[0] if argumente else "")
     ordner = ordner.strip().strip('"')
     if not ordner or not os.path.isdir(ordner):
-        print("Ordner fehlt oder nicht gefunden. Ordner auf Dateinamen_bereinigen.bat ziehen oder:")
+        print(_db_text("kommandozeile", "ordner_fehlt"))
         print('  python dateinamen_bereinigen.py plan "D:\\Fotos"')
         sys.exit(1)
     ordner = os.path.abspath(ordner)
@@ -941,9 +1031,9 @@ if __name__ == "__main__":
         zurueck(ordner)
     else:
         if erstelle_plan(ordner):
-            antwort = input("\nJetzt umbenennen? (j = ja, alles andere = abbrechen): ")
+            antwort = input(_db_text("kommandozeile", "frage"))
             antwort = antwort.replace("﻿", "").strip().lower()
-            if antwort in ("j", "ja"):
+            if antwort in [a.strip() for a in _db_text("kommandozeile", "ja").split(",")]:
                 los(ordner)
             else:
-                print("Abgebrochen - nichts wurde verändert.")
+                print(_db_text("kommandozeile", "abgebrochen"))

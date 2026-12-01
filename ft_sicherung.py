@@ -4,11 +4,18 @@ Teil des Kerns (Fotiqueta_kern.py) - seit Schritt 48 ein eigenes Modul. Einstell
 gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderungen von Oberfläche und Tests
 über den Kern (ft.NAME = ...) überall ankommen."""
 import os
+import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<kürzel>\
+import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 import re
 import json
 import shutil
 from datetime import datetime
 import ft_einstellungen as E
+
+
+def _mt_text(*pfad, **werte):
+    """Schritt 227 (Regel 8): Fehler- und Hinweismeldungen (sprachen\\<sprache>\\meldungen.json)."""
+    return ft_sprache.mit_deutsch("meldungen", *pfad, **werte)       # Schritt 235: deutsche Fassung für CSV/Grund
 
 
 def sicherungs_ziel(pfad, sicherung=None, pm=os.path):
@@ -29,7 +36,7 @@ def sicherungs_ziel(pfad, sicherung=None, pm=os.path):
     norm = pm.normcase
     if (not teile or norm(ziel) == norm(voll)
             or not norm(ziel).startswith(norm(sicherung).rstrip("\\/") + pm.sep)):
-        raise RuntimeError(f"Sicherungsziel unsicher ({ziel}) - Bild wird nicht geschrieben")
+        raise RuntimeError(_mt_text("sicherung", "unsicher", ziel=ziel))
     return ziel
 
 
@@ -51,6 +58,34 @@ def ist_teilkopie(sicherung, pfad, block=65536):
                 return False
 
 
+KOPIER_VERSUCHE = 3          # Schritt 242: so oft kopieren, wenn sich das Foto währenddessen ändert
+KOPIER_PAUSE = 0.5           # Sekunden zwischen den Versuchen
+
+
+def _stand(pfad):
+    s = os.stat(pfad)
+    return s.st_size, s.st_mtime_ns
+
+
+def kopiere_geprueft(quelle, tmp):
+    """Schritt 242 (externe Prüfung): Kopie für eine Sicherung. Vorher wurde nur die Größe verglichen - ändert ein
+    anderes Programm (OneDrive, Bildbearbeitung) das Foto WÄHREND des Kopierens bei gleicher Größe, wäre die Sicherung
+    ein Gemisch gewesen. Jetzt: Größe und Änderungszeit vor und nach dem Kopieren gleich und die Kopie vollständig -
+    sonst erneut kopieren; nach KOPIER_VERSUCHE Versuchen OSError (dann wird das Foto nicht geschrieben)."""
+    import time
+    for versuch in range(KOPIER_VERSUCHE):
+        vorher = _stand(quelle)
+        shutil.copy2(quelle, tmp)
+        nachher = _stand(quelle)
+        if os.path.getsize(tmp) != nachher[0] and vorher == nachher:
+            raise OSError(_mt_text("sicherung", "unvollstaendig", kopiert=os.path.getsize(tmp), gesamt=nachher[0]))
+        if vorher == nachher:
+            return
+        if versuch < KOPIER_VERSUCHE - 1:
+            time.sleep(KOPIER_PAUSE)
+    raise OSError(_mt_text("sicherung", "geaendert", pfad=quelle))
+
+
 def sichere_original(pfad, bild_bearbeitet=False):
     """
     Kopiert das Bild vor der ersten Änderung in den Sicherungsordner (vorhandene Sicherung bleibt).
@@ -65,13 +100,11 @@ def sichere_original(pfad, bild_bearbeitet=False):
     if os.path.exists(ziel):
         if bild_bearbeitet or not ist_teilkopie(ziel, lp):
             return                        # gültige Sicherung vorhanden - das allererste Original bleibt
-        print(f"   [Hinweis] Unvollständige Sicherung gefunden und ersetzt: {ziel}")
+        ft_ausgabe.zeile(_mt_text("sicherung", "teilkopie", ziel=ziel), stufe="warnung")
     os.makedirs(os.path.dirname(ziel), exist_ok=True)
     tmp = ziel + ".fotiqueta_tmp"
     try:
-        shutil.copy2(lp, tmp)
-        if os.path.getsize(tmp) != os.path.getsize(lp):
-            raise OSError(f"Sicherung unvollständig ({os.path.getsize(tmp)} von {os.path.getsize(lp)} Bytes)")
+        kopiere_geprueft(lp, tmp)                  # Schritt 242: auch gegen Änderungen während des Kopierens
         os.replace(tmp, ziel)
     finally:
         if os.path.exists(tmp):
@@ -159,7 +192,7 @@ def beende_lauf_sicherung():
         try:
             lauf_kopf_speichern()
         except OSError as e:
-            print(f"[Hinweis] Lauf-Sicherung: Abschluss nicht gespeichert ({e}) - die Sicherungen sind vollständig.")
+            ft_ausgabe.zeile(_mt_text("hinweise", "sicherung_abschluss", fehler=e), stufe="warnung")   # Schritt 235
     LAUF = None
 
 
@@ -182,10 +215,7 @@ def sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel):
     os.makedirs(os.path.dirname(lz), exist_ok=True)
     tmp = lz + ".fotiqueta_tmp"
     try:
-        shutil.copy2(lang_pfad(pfad), tmp)
-        if os.path.getsize(tmp) != os.path.getsize(lang_pfad(pfad)):
-            raise OSError(f"Sicherung unvollständig ({os.path.getsize(tmp)} von {os.path.getsize(lang_pfad(pfad))} "
-                          f"Bytes)")
+        kopiere_geprueft(lang_pfad(pfad), tmp)     # Schritt 242: auch gegen Änderungen während des Kopierens
         os.chmod(tmp, 0o666)                      # Schreibschutz des Bildes nicht in die Sicherung übernehmen
         os.replace(tmp, lz)
     finally:

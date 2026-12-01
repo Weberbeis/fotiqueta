@@ -15,6 +15,7 @@ je Ordner ordner_<kennung>). Vorhandene Namen = Tags „Haustiere/Name“ - eine
 Tier gefunden wurde und genau ein Tiername steht (Tags haben keinen Rahmen).
 """
 import json
+import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<kürzel>\
 import os
 import time
 
@@ -28,6 +29,7 @@ import ft_gesichter
 import ft_sicherung
 import ft_tags
 import ft_zahlen
+import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung
 
 DETEKTOR_DATEI = "object_detection_nanodet_2022nov.onnx"
 MERKMAL_DATEI = "dinov2_small_int8.onnx"
@@ -54,15 +56,20 @@ STD_RGB = np.array([0.229, 0.224, 0.225], np.float32)
 
 
 # ------------------------------------------------------------------ Pfade und Modelle
+def _er_text(*pfad, **werte):
+    """Schritt 227 (Regel 8): Fortschritt und Meldungen der Erkennung (sprachen\\<sprache>\\erkennung.json)."""
+    return ft_sprache.text("erkennung", *pfad, **werte)
+
+
 def verfuegbar():
     """(True, '') oder (False, Grund) - Modelle und onnxruntime vorhanden?"""
     for d in (DETEKTOR_DATEI, MERKMAL_DATEI):
         if not os.path.isfile(ft_gesichter.modell_pfad(d)):
-            return False, f"Modell fehlt: modelle\\{d}"
+            return False, _er_text("modell_fehlt", datei=d)
     try:
         import onnxruntime  # noqa: F401
     except ImportError:
-        return False, "onnxruntime ist nicht installiert"
+        return False, _er_text("onnx")
     return True, ""
 
 
@@ -233,7 +240,7 @@ def sauberer_name(name):
     return " ".join(str(name).replace("/", "-").replace("|", "-").split())
 
 
-def lies_tiernamen(dateien, abbruch=None, fortschritt=None, wofuer="Tiere suchen"):
+def lies_tiernamen(dateien, abbruch=None, fortschritt=None, wofuer=None, was="tiere_suchen"):
     """{normcase(pfad): {"pfad", "namen": [...]}} per ExifTool, in Paketen (wie ft_gesichter.lies_rahmen)."""
     dateien = list(dateien)
     erg, z = {}, ft_zahlen.zahl
@@ -249,10 +256,12 @@ def lies_tiernamen(dateien, abbruch=None, fortschritt=None, wofuer="Tiere suchen
                                                                            f.get("HierarchicalSubject"))}
         fertig = a + len(teil)
         if fortschritt and len(dateien) > NAMEN_PAKET:
-            text = f"{wofuer} – Tiernamen einlesen: {z(fertig)}/{z(len(dateien))} Fotos"
+            text = _er_text("namen_einlesen", "tiere", aufgabe=wofuer or _er_text("aufgaben", was, ersatz=was),
+                            nr=z(fertig), gesamt=z(len(dateien)))
             if fertig < len(dateien):
-                text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, fertig, len(dateien)))
-            fortschritt(text)
+                text += _er_text("restzeit", zeit=ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, fertig, len(dateien))))
+            ft_ausgabe.melde(fortschritt, text, art="aufgabe", was=was, teil="namen_einlesen", nr=fertig,
+                             gesamt=len(dateien))                  # Schritt 211: Kennung statt Text auswerten
     return erg
 
 
@@ -313,11 +322,12 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
     s = lade_sammlung()
     dateien = [os.path.join(w, n) for w, _, ns in os.walk(bibliothek) for n in ns
                if n.lower().endswith(E.ENDUNGEN) and not n.startswith("_")]
-    fortschritt(f"Tiere lernen: lese Tiernamen in {bibliothek} … (Stoppen möglich)")
+    ft_ausgabe.melde(fortschritt, _er_text("lernen_start", "tiere", ordner=bibliothek),
+                     art="aufgabe", was="tiere_lernen", teil="start")
     try:
-        namen = lies_tiernamen(dateien, abbruch=abbruch, fortschritt=fortschritt, wofuer="Tiere lernen")
+        namen = lies_tiernamen(dateien, abbruch=abbruch, fortschritt=fortschritt, was="tiere_lernen")
     except ft_exiftool.ExifToolAbgebrochen:
-        fortschritt("Lernen abgebrochen (beim Einlesen der Tiernamen) – die Lernsammlung ist unverändert.")
+        fortschritt(_er_text("lernen_abbruch_einlesen", "tiere"))
         return 0, None, len(s["v"]), len(set(s["name"]))
     alle = {k: r for k, r in namen.items() if len(r["namen"]) == 1}
     stand = dict(s["stand"])
@@ -350,7 +360,7 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
     start, uhr, z, gelesen = time.time(), ft_zahlen.Restzeit(), ft_zahlen.zahl, 0
     for nr, (k, r, mt) in enumerate(zu_tun, 1):
         if abbruch():
-            fortschritt("Lernen abgebrochen – der bisherige Stand ist gespeichert.")
+            fortschritt(_er_text("lernen_abbruch"))
             break
         gelesen = nr
         try:
@@ -362,12 +372,13 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
                     v.append(t["v"]); name.append(t["name"]); pfad.append(r["pfad"])
             stand[k] = mt
         except Exception as e:
-            fortschritt(f"[Hinweis] Tiere nicht lesbar: {r['pfad']} ({e})")
+            ft_ausgabe.melde(fortschritt, _er_text("nicht_lesbar", "tiere", pfad=r["pfad"], fehler=e), stufe="warnung")
         if nr % 50 == 0 or nr == len(zu_tun):
-            text = f"Tiere lernen: {z(nr)}/{z(len(zu_tun))} Fotos"
+            text = _er_text("lernen_fortschritt", "tiere", nr=z(nr), gesamt=z(len(zu_tun)))
             if nr < len(zu_tun):
-                text += ", " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun)))
-            fortschritt(text)
+                text += _er_text("restzeit", zeit=ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun))))
+            ft_ausgabe.melde(fortschritt, text, art="aufgabe", was="tiere_lernen", teil=None, nr=nr,
+                             gesamt=len(zu_tun))
     speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
     return gelesen, len(zu_tun), len(v), len(set(name))
 
@@ -383,6 +394,7 @@ class TierDaten(ft_gesichter.OrdnerDaten):
     """Tiere eines Bilderordners samt Entscheidungen (wie die Gesichter; Felder je Tier: rel, v, box, seite,
     sicherheit, lang, name, groesse)."""
     WAS = "Tiere"
+    KENNUNG = "tiere"                     # Schritt 211: Schlüssel für die Kennung der Fortschrittszeilen
     NAMEN_QUELLE = "Tiernamen"            # Schritt 193: nicht „Namen aus digiKam“
     NAMEN_ABBRUCH = "Tiernamen"
 
@@ -397,7 +409,7 @@ class TierDaten(ft_gesichter.OrdnerDaten):
         self.lade()
 
     def lies_namen(self, dateien, abbruch, fortschritt):
-        return lies_tiernamen(dateien, abbruch=abbruch, fortschritt=fortschritt)
+        return lies_tiernamen(dateien, abbruch=abbruch, fortschritt=fortschritt, was=f"{self.KENNUNG}_suchen")
 
     def lade(self):
         idx = ft_gesichter._lies_json(self.index_datei)
@@ -498,10 +510,9 @@ def _innen_anteil(a, b):
 class TierVorschlaege(ft_gesichter.Vorschlaege):
     """Vorschläge/Gruppen/Entscheidungen über den Tieren eines Ordners (Regeln wie bei den Gesichtern, eigene
     Grenzen; „ein Name je Foto“ gilt auch hier)."""
-    TITEL = {"Kein Gesicht": "Kein Tier"}
+    ART = "tiere"                      # Schritt 215: eigene Texte (Gruppentitel „Kein Tier“, Rückgängig)
     PRUEF = ABSTAND                    # Schritt 193: „Prüfen“ mit dem Tier-Abstand (nicht 0,08 der Gesichter)
     DOPPELT = DOPPELT_ABSTAND          # Schritt 194: kein Ersatzname, wenn ein vergebener Name viel ähnlicher ist
-    AKTION_TEXT = dict(ft_gesichter.Vorschlaege.AKTION_TEXT, kein="kein Tier", behalten="Namen behalten")
 
     def __init__(self, od, sammlung=None):
         self.od = od
@@ -533,9 +544,6 @@ class TierVorschlaege(ft_gesichter.Vorschlaege):
     def tiere(self):
         return self.personen()
 
-    def gruppen(self):
-        return [(s, self.TITEL.get(t, t), ks) for s, t, ks in super().gruppen()]
-
 
 # ------------------------------------------------------------------ Schreiben (Schritt 187)
 def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORDERT):
@@ -554,8 +562,8 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
     try:
         for nr, (rel, ids) in enumerate(sorted(nach_foto.items()), 1):
             if abbruch():
-                fortschritt(f"Schreiben gestoppt – {z(ok)} Foto(s) geschrieben, die Namen in den übrigen "
-                            f"{z(len(nach_foto) - nr + 1)} Foto(s) bleiben bestätigt (später „In Fotos schreiben“).")
+                fortschritt(_er_text("schreiben_gestoppt", ok=_er_text("fotos", anzahl=ok),
+                                     rest=_er_text("schreiben_gestoppt_rest", anzahl=len(nach_foto) - nr + 1)))
                 break
             pfad = od.voll(rel)
             stand = {"gesichert": False, "schreibt": False}
@@ -571,13 +579,16 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
                 if od.fotos[rel].get("mtime") is not None:     # Schritt 199: „neu untersuchen“ bleibt stehen
                     od.fotos[rel]["mtime"] = round(os.path.getmtime(pfad), 2)
                 ok += 1
-                fortschritt(f"[{z(nr)}/{z(len(nach_foto))}] [Tiernamen geschrieben] {rel}: "
-                            + ", ".join(od.g[i]["name"] for i in ids))
+                ft_ausgabe.melde(fortschritt, ft_sprache.text("erkennung", "schreibzeile", "tiernamen", nr=z(nr),
+                                 gesamt=z(len(nach_foto)), pfad=rel, namen=", ".join(od.g[i]["name"] for i in ids)),
+                                 art="bild", nr=nr, gesamt=len(nach_foto))
             except Exception as e:
                 fehler += 1
                 if stand["gesichert"] and not stand["schreibt"] and ft_sicherung.LAUF:
                     ft_sicherung.verwirf_lauf_sicherung(pfad)
-                fortschritt(f"[{z(nr)}/{z(len(nach_foto))}] [Fehler Schreiben] {rel}: {e}")
+                ft_ausgabe.melde(fortschritt, ft_sprache.text("erkennung", "schreibzeile", "fehler", nr=z(nr),
+                                 gesamt=z(len(nach_foto)), pfad=rel, fehler=e),
+                                 art="bild", nr=nr, gesamt=len(nach_foto), stufe="fehler")
     finally:
         ft_sicherung.beende_lauf_sicherung()
         od.rueck = []
@@ -652,7 +663,7 @@ def _schreibe_foto(pfad, neu, stand=None, bleiben=()):
     # sonst beim nächsten Lauf alle eigenen Tags des Fotos als frühere KI-Tags und wurden ersetzt
     if E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER:
         if ft_sicherung.LAUF is None:                  # nie still ohne die versprochene Sicherung schreiben
-            raise RuntimeError("Lauf-Sicherung nicht bereit - Foto nicht geschrieben")
+            raise RuntimeError(_er_text("lauf_sicherung"))
         p, schl, eintrag = ft_gesichter._protokoll_fuer(pfad)
         ft_sicherung.sichere_fuer_lauf(pfad, eintrag, p, schl)
         stand["gesichert"] = True

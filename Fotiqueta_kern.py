@@ -1,10 +1,10 @@
 """
-Fotiqueta V26.11.30 (Nacharbeiten, neue Vorgaben nach Updates, einheitliche Optik; früher „Foto-Tagger“)
+Fotiqueta V26.12.01 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.11.30, freigegeben am 30.11.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209).
-Release-Notes: Release_Notes_Fotiqueta_V26.11.30.txt, Anleitung: Ordner Anleitung (Einstieg 00_Uebersicht.pdf)
+Version V26.12.01, freigegeben am 01.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253).
+Release-Notes: Release_Notes_Fotiqueta_V26.12.01.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
@@ -22,7 +22,7 @@ from datetime import datetime
 import gc
 import types
 
-VERSION = "26.11.30"
+VERSION = "26.12.01"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -39,11 +39,19 @@ if _HIER not in sys.path:
     sys.path.insert(0, _HIER)
 _MODULNAMEN = ('ft_einstellungen', 'ft_exiftool', 'ft_sicherung', 'ft_protokoll', 'ft_bibliotheken', 'ft_tags', 'ft_ort', 'ft_ki',
                'ft_bildpruefung', 'ft_zahlen', 'ft_problemfotos', 'ft_rechtschreibung', 'ft_gesichter',
-               'ft_verknuepfung', 'ft_ordnerangaben', 'ft_tageditor', 'ft_tiere', 'ft_sprache', 'ft_nacharbeiten')
+               'ft_verknuepfung', 'ft_ordnerangaben', 'ft_tageditor', 'ft_tiere', 'ft_sprache', 'ft_nacharbeiten',
+               'ft_ausgabe', 'ft_inhalt')
 for _n in _MODULNAMEN:
     sys.modules.pop(_n, None)
+# Schritt 229, Nachtrag (EXE-Test: „Die Sprache ändert sich nicht“): die Programmsprache GLEICH NACH dem Neuladen
+# lesen - vorher stand das in Fotiqueta.py vor dem Laden des Kerns, und das frisch geladene ft_sprache begann wieder
+# mit Deutsch. Alle folgenden Module (und die Oberfläche) lesen ihre Texte danach in der gewählten Sprache.
+import ft_sprache
+ft_sprache.waehle_aus_einstellungen()
 import ft_einstellungen as E
 E.VERSION = VERSION   # die Versionsnummer steht für die Hilfsskripte im Kern
+import ft_inhalt        # Schritt 236: Sprache der Tags (inhalt\<kürzel>\…) - nur als ft_inhalt.NAME (nicht in _MODULE)
+ft_inhalt.waehle_aus_einstellungen()
 import ft_exiftool
 import ft_sicherung
 import ft_protokoll
@@ -61,7 +69,8 @@ import ft_ordnerangaben
 import ft_tageditor
 import ft_tiere   # Schritt 186: bewusst NICHT in _MODULE - seine Namen spiegeln ft_gesichter (verfuegbar, ABSTAND …);
 #                   nur als ft_tiere.NAME ansprechen. In _MODULNAMEN, damit es mit ft_gesichter neu geladen wird.
-import ft_sprache        # Schritt 205: Texte aus sprachen\Texte_<kürzel>.json - nur als ft_sprache.NAME
+import ft_sprache        # Schritt 205: Texte aus sprachen\<kürzel>\<modul>.json - nur als ft_sprache.NAME
+import ft_ausgabe       # Schritt 211: Ausgabezeilen mit Kennung - nur als ft_ausgabe.NAME (nicht in _MODULE)
 import ft_nacharbeiten   # Schritt 205: ebenso nicht in _MODULE (Namen wie GRUPPEN gibt es schon) - ft_nacharbeiten.NAME
 _MODULE = (E, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki, ft_bildpruefung,
            ft_zahlen, ft_problemfotos, ft_rechtschreibung, ft_gesichter, ft_verknuepfung, ft_ordnerangaben,
@@ -111,6 +120,17 @@ _eigenes_modul().__class__ = _Fassade
 # ----------------------------------------------------------------------------
 # Verarbeitung
 # ----------------------------------------------------------------------------
+def _kt_text(*pfad, **werte):
+    """Schritt 225 (Regel 8): Ausgabe des Tagging-Laufs (sprachen\\<sprache>\\kern.json). Die CSV-Werte (Status,
+    Hinweis, Ortsdaten_Status) bleiben deutsch - sie werden über status_anzeige angezeigt."""
+    return ft_sprache.text("kern", *pfad, **werte)
+
+
+def status_anzeige(status):
+    """Anzeige eines CSV-Status („Fehler KI“, „Übersprungen“ …) in der Programmsprache; Unbekanntes bleibt."""
+    return ft_sprache.text("kern", "status", status, ersatz=status)
+
+
 def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     vokabular_map = kontext["vokabular_map"]
     rel_pfad = os.path.relpath(pfad, E.BILD_ORDNER)
@@ -124,6 +144,10 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         lat = lon = None                                   # GPS 0, 0 = Platzhalter: wie ein Foto ohne GPS behandeln
     gps_str = f"{lat}, {lon}" if (lat is not None and lon is not None) else ""
     praefix = f"[{ft_zahlen.zahl(nr)}/{ft_zahlen.zahl(gesamt)}]"
+
+    def bild_zeile(text, stufe=None, bearbeitet=False):
+        """Schritt 211: Zeile zu diesem Bild mit Kennung (Fortschritt, Farbe, Probelauf zählt „bearbeitet“)."""
+        ft_ausgabe.zeile(f"{praefix} {text}", art="bild", nr=nr, gesamt=gesamt, bearbeitet=bearbeitet, stufe=stufe)
     angaben = ft_ordnerangaben.ordner_angaben_fuer_foto(pfad)             # Schritt 114: feste Tags + Ort je Ordner
 
     zeile = {
@@ -157,22 +181,22 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
 
     if E.NUR_ANALYSIEREN:
         status = "Vorhanden (Analyse)" if hat_inhalt else "Leer (Analyse)"
-        print(f"{praefix} [{status} | ExifTool: {et_status}] {rel_pfad}")
+        bild_zeile(_kt_text("bild", "analyse_vorhanden" if hat_inhalt else "analyse_leer", marker=et_status, pfad=rel_pfad))
         return fertig(status)
 
     if E.EXIFTOOL_MARKER_UEBERSPRINGEN and et_status == "Ja":
-        print(f"{praefix} [Übersprungen (Marker)] {rel_pfad}")
+        bild_zeile(_kt_text("bild", "marker", pfad=rel_pfad), stufe="warnung")
         return fertig("Übersprungen (ExifTool-Marker vorhanden)")
 
     if E.BEREITS_GETAGGTE_UEBERSPRINGEN and hat_inhalt:
-        print(f"{praefix} [Übersprungen (bereits getaggt / digiKam)] {rel_pfad}")
+        bild_zeile(_kt_text("bild", "getaggt", pfad=rel_pfad), stufe="warnung")
         return fertig("Übersprungen (bereits getaggt / digiKam)")
 
     if E.GLEICHES_MODELL_UEBERSPRINGEN and not E.NUR_VERGLEICHEN and modell:
         eintrag = kontext["protokoll"].get(schluessel)
         if isinstance(eintrag, dict) and eintrag.get("status") == "done" and \
                 str(eintrag.get("modell") or "").lower() == str(modell).lower():
-            print(f"{praefix} [Übersprungen (gleiches Modell)] {rel_pfad}")
+            bild_zeile(_kt_text("bild", "modell", pfad=rel_pfad), stufe="warnung")
             return fertig("Übersprungen (schon mit diesem Modell getaggt)")
 
     # Problembild-Erkennung vor der KI (Schritt 49): fast schwarz/weiß/einfarbig -> ohne KI überspringen (zählt nicht
@@ -180,7 +204,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     pruefung = ft_bildpruefung.pruefe_bild(pfad) if (E.PROBLEMBILDER_UEBERSPRINGEN or E.UNSCHAERFE_HINWEIS) else None
     if pruefung and pruefung["art"] and E.PROBLEMBILDER_UEBERSPRINGEN:
         grund = ft_bildpruefung.GRUND[pruefung["art"]]
-        print(f"{praefix} [Übersprungen ({grund})] {rel_pfad} - ohne KI, Bild bleibt unverändert")
+        bild_zeile(_kt_text("bild", "problem", grund=ft_bildpruefung.grund_text(pruefung["art"]), pfad=rel_pfad), stufe="warnung")
         return fertig(f"Übersprungen ({grund})", Hinweis=ft_bildpruefung.messwerte_text(pruefung))
     if pruefung and pruefung["unscharf"] and E.UNSCHAERFE_HINWEIS:
         zeile["Hinweis"] = "; ".join(h for h in (ft_bildpruefung.unscharf_hinweis(pruefung), zeile["Hinweis"]) if h)
@@ -192,11 +216,12 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
                   + ft_ordnerangaben.ordner_angaben_hinweis(angaben, mit_ort=not gps_str))   # Schritt 114
         beschreibung, ki_tags = ft_ki.analysiere_bild(pfad, modell, prompt_text + zusatz, vokabular_map)
     except ft_ki.BildFehler as e:
-        print(f"{praefix} [Bild nicht lesbar] {rel_pfad}: {e}")
-        return fertig(f"Fehler Bild: {e}")
+        bild_zeile(_kt_text("bild", "bild_fehler", pfad=rel_pfad, fehler=e), stufe="fehler")
+        return fertig(f"Fehler Bild: {ft_sprache.deutsch(e)}")
     except Exception as e:
-        print(f"{praefix} [Fehler bei KI-Analyse] {rel_pfad}: {e}")
-        return fertig(f"Fehler KI: {e}")
+        bild_zeile(_kt_text("bild", "ki_fehler", pfad=rel_pfad, fehler=e), stufe="fehler")
+        # Schritt 235 (Code-Prüfung, Regel 8): im CSV-Status/Problemfotos-Grund immer die deutsche Fassung
+        return fertig(f"Fehler KI: {ft_sprache.deutsch(e)}")
 
     # Schritt 67: Hat die KI nur die Hauptkategorien-Liste abgeschrieben, einmal nachfragen - OHNE die Liste in der
     # Anfrage (sonst schreibt sie sie bei Temperatur 0 wieder ab). Besser ist die zweite Antwort nur, wenn sie keine
@@ -211,7 +236,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
             ki_tags2 = None                       # Nachfrage gescheitert: die erste Antwort gilt
         if ki_tags2 and not ft_tags.ist_kategorien_schablone(ki_tags2):
             oberbegriffe, _ = ft_tags.begrenze_hauptkategorien(
-                [t for t in ki_tags if t.lower() in {str(k).lower() for k in E.HAUPTKATEGORIEN}])
+                [t for t in ki_tags if t.lower() in {str(k).lower() for k in ft_inhalt.hauptkategorien()}])
             beschreibung = beschreibung2
             ki_tags = list(dict.fromkeys(ki_tags2 + oberbegriffe))
             zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_ki.KATEGORIEN_HINWEIS_OK) if h)
@@ -227,8 +252,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], f"Geantwortet hat {geantwortet} (gewählt: {modell})") if h)
         if (modell, geantwortet) not in ft_ki.MODELL_ABWEICHUNG_GEMELDET:
             ft_ki.MODELL_ABWEICHUNG_GEMELDET.add((modell, geantwortet))
-            print(f"[Warnung] Gewählt ist '{modell}', {ft_ki.ki_server_name()} hat aber mit '{geantwortet}' geantwortet - "
-                  f"Protokoll und CSV vermerken '{geantwortet}'.")
+            ft_ausgabe.zeile(_kt_text("modell_warnung", gewaehlt=modell, server=ft_ki.ki_server_name(), antwort=geantwortet),
+                             stufe="warnung")
         modell = geantwortet
         zeile["Modell"] = geantwortet
 
@@ -256,12 +281,12 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     zeile["KI_Antwort_Tags"] = ", ".join(ki_tags)
     if not ki_tags:
         # Gar nichts Brauchbares: das Modell arbeitet nicht richtig -> zählt für den Abbruch nach KI_MAX_FEHLER_FOLGE
-        print(f"{praefix} [Fehler bei KI-Analyse] {rel_pfad}: keine brauchbaren Tags - Bild bleibt unverändert")
+        bild_zeile(_kt_text("bild", "keine_tags", pfad=rel_pfad), stufe="fehler")
         return fertig("Fehler KI: keine brauchbaren Tags", Neu_Beschreibung=beschreibung)
     if len(ki_tags) + len(zu_viele) < E.KI_MIN_TAGS:
         # Wenige, aber vorhandene Tags: oft ein schlichtes Motiv oder Dokument - Bild bleibt unverändert, Lauf geht weiter
-        print(f"{praefix} [Übersprungen (zu wenige KI-Tags)] {rel_pfad}: {len(ki_tags)} von mindestens "
-              f"{E.KI_MIN_TAGS} ({', '.join(ki_tags)}) - Bild bleibt unverändert")
+        bild_zeile(_kt_text("bild", "zu_wenige", pfad=rel_pfad, anzahl=len(ki_tags), mindestens=E.KI_MIN_TAGS,
+                            tags=", ".join(ki_tags)), stufe="warnung")
         return fertig(f"Übersprungen (zu wenige KI-Tags: {len(ki_tags)}, mindestens {E.KI_MIN_TAGS})",
                       Neu_Beschreibung=beschreibung)
 
@@ -271,17 +296,24 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     if anlass:
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], f"Anlass aus Ordnername: {anlass}") if h)
     # Schritt 70: Rechtschreibung neuer Tags (Windows-Prüfung); bekannte Begriffe werden nicht geprüft
-    bekannt = set(vokabular_map) | set(ft_tags.BESTAND) | {h.lower() for h in E.HAUPTKATEGORIEN} | \
-        ft_bibliotheken.bekannte_woerter()                                   # Schritt 79: eigene Liste
+    bekannt = set(vokabular_map) | set(ft_tags.BESTAND) | {h.lower() for h in ft_inhalt.hauptkategorien()} | \
+        ft_bibliotheken.bekannte_woerter() | \
+        {v.lower() for v in ft_bibliotheken.synonyme().values()}   # Schritt 79: eigene Liste; Schritt 244: Ziele der
+    #                                                                Synonyme/Marken (auch Marken.txt) gelten als richtig
     ki_tags, rs_hinweis = ft_rechtschreibung.pruefe_tags(ki_tags, beschreibung, bekannt)
+    # Schritt 231 (Optimierung 1, Nutzer 30.11.2026): ein eindeutig korrigierter Tag („Waler“ -> „Waller“) wird auch in
+    # der Beschreibung ersetzt (ganzes Wort) - vorher blieb dort „hält einen riesigen Waler“ stehen
+    beschreibung, rs_beschr = ft_rechtschreibung.korrigiere_beschreibung(beschreibung)
+    if rs_beschr:
+        rs_hinweis = "; ".join(h for h in (rs_hinweis, "Beschreibung korrigiert: " + ", ".join(rs_beschr)) if h)
     if rs_hinweis:
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], rs_hinweis) if h)
     # Schritt 200 (externe Prüfung): „Unbekannte weglassen“ kann KI-Tags entfernen - die Mindestzahl gilt auch danach,
     # sonst wurden frühere KI-Tags ersetzt, ohne dass genug neue kamen (bei 0 sogar ganz ohne Ersatz gelöscht)
     rest = [t for t in ki_tags if not anlass or t.lower() != anlass.lower()]
     if not rest or len(rest) + len(zu_viele) < E.KI_MIN_TAGS:
-        print(f"{praefix} [Übersprungen (zu wenige KI-Tags)] {rel_pfad}: nach der Rechtschreibprüfung {len(rest)} von "
-              f"mindestens {E.KI_MIN_TAGS} - Bild bleibt unverändert")
+        bild_zeile(_kt_text("bild", "zu_wenige_rs", pfad=rel_pfad, anzahl=len(rest), mindestens=E.KI_MIN_TAGS),
+                   stufe="warnung")
         return fertig(f"Übersprungen (zu wenige KI-Tags: {len(rest)}, mindestens {E.KI_MIN_TAGS})",
                       Neu_Beschreibung=beschreibung)
 
@@ -299,8 +331,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
                                      "Doppelt (Einzahl/Mehrzahl) weggelassen: " + ", ".join(doppelt)) if h)
     if not [t for t in ki_tags if not anlass or t.lower() != anlass.lower()]:
         # Schritt 200: alle KI-Tags fielen als Oberbegriff/Doppelung weg - nichts ersetzen (frühere KI-Tags bleiben)
-        print(f"{praefix} [Übersprungen (zu wenige KI-Tags)] {rel_pfad}: nach dem Abgleich mit den vorhandenen Tags "
-              f"bleibt kein neuer KI-Tag - Bild bleibt unverändert")
+        bild_zeile(_kt_text("bild", "zu_wenige_abgleich", pfad=rel_pfad), stufe="warnung")
         return fertig(f"Übersprungen (zu wenige KI-Tags: 0, mindestens {E.KI_MIN_TAGS})", Neu_Beschreibung=beschreibung)
 
     # Ort erst nach erfolgreicher KI-Antwort abfragen (keine Anfragen für Bilder, die ohnehin scheitern)
@@ -345,7 +376,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "Feste Tags entfernt (nicht mehr in den "
                                                  "Ordner-Angaben): " + ", ".join(plan["feste_weg"])) if h)
     ort_anzeige = ft_ort.ort_zusatz_anzeige(zeile["Ortsdaten_Status"], ortsdaten)    # Schritt 112
-    angepasst_info = f" (angepasst: {', '.join(plan['angepasst'])})" if plan.get("angepasst") else ""
+    angepasst_info = _kt_text("bild", "angepasst", tags=", ".join(plan["angepasst"])) if plan.get("angepasst") else ""
     vorher_subject, vorher_tagslist = ft_protokoll.protokoll_listen(kontext["protokoll"].get(schluessel))
 
     # Beschreibung: eine eigene bleibt immer. Eine von Fotiqueta geschriebene (seitdem unverändert) wird ersetzt,
@@ -363,8 +394,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
 
     # Vergleichsmodus: zeigen, was geschrieben WÜRDE - Bild, Protokoll und Sicherung bleiben unberührt
     if E.NUR_VERGLEICHEN:
-        print(f"{praefix} [Vergleich] {rel_pfad} -> {beschreibung} [{zeile['KI_Antwort_Tags']}]"
-              f"{angepasst_info}{ort_anzeige}")
+        bild_zeile(_kt_text("bild", "vergleich", pfad=rel_pfad, beschreibung=beschreibung, tags=zeile["KI_Antwort_Tags"],
+                            zusatz=angepasst_info + ort_anzeige), stufe="ok", bearbeitet=True)
         return fertig(
             "Vergleich", ortsdaten,
             Neu_Beschreibung=beschreibung,
@@ -381,8 +412,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
             ft_protokoll.merke_ki_eintrag(kontext, schluessel, ft_protokoll.endgueltiger_eintrag(vorher_subject, vorher_tagslist, plan,
                                                                        beschr_danach, modell))
         except OSError as e:   # unkritisch: die Datei bleibt ja unverändert, das alte Protokoll stimmt weiter
-            print(f"{praefix} [Warnung] Protokoll nicht aktualisiert ({e})")
-        print(f"{praefix} [Unverändert] {rel_pfad}{ort_anzeige}")
+            bild_zeile(_kt_text("bild", "protokoll_warnung", fehler=e), stufe="warnung")
+        bild_zeile(_kt_text("bild", "unveraendert", pfad=rel_pfad, zusatz=ort_anzeige), stufe="info")
         return fertig(
             "Unverändert", ortsdaten,
             Gesamte_Bereinigte_Tags=tags_anzeige,
@@ -397,7 +428,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         try:
             ft_sicherung.sichere_fuer_lauf(pfad, kontext["protokoll"].get(schluessel), kontext["protokoll_pfad"], schluessel)
         except Exception as e:
-            print(f"{praefix} [Fehler Sicherung] {rel_pfad}: {e} - Bild wird nicht geschrieben")
+            bild_zeile(_kt_text("bild", "fehler_sicherung", pfad=rel_pfad, fehler=e), stufe="fehler")
             return fertig(f"Fehler Sicherung: {e}", ortsdaten)
 
     pending = {
@@ -422,7 +453,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         # Ohne gesichertes Journal gibt es keine Absturzsicherung -> dieses Bild NICHT schreiben, Lauf geht weiter.
         if ft_sicherung.LAUF is not None:
             ft_sicherung.verwirf_lauf_sicherung(pfad)
-        print(f"{praefix} [Fehler Protokoll] {rel_pfad}: {e} - Bild wird nicht geschrieben")
+        bild_zeile(_kt_text("bild", "fehler_protokoll", pfad=rel_pfad, fehler=e), stufe="fehler")
         return fertig(f"Fehler Protokoll: {e}", ortsdaten)
 
     try:
@@ -433,8 +464,8 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         # Die Lauf-Sicherung bleibt ebenfalls (Schritt 29): Nach einem Schreibfehler - vor allem nach einem
         # abgebrochenen ExifTool - ist nicht sicher, dass das Bild unverändert ist. "Lauf rückgängig" holt dann
         # den Stand vorher zurück; war das Bild doch unverändert, wird nur dieselbe Datei zurückkopiert.
-        print(f"{praefix} [Fehler beim Schreiben] {rel_pfad}: {e}")
-        return fertig(f"Fehler Schreiben: {e}", ortsdaten)
+        bild_zeile(_kt_text("bild", "fehler_schreiben", pfad=rel_pfad, fehler=e), stufe="fehler")
+        return fertig(f"Fehler Schreiben: {ft_sprache.deutsch(e)}", ortsdaten)
 
     fertig_eintrag = ft_protokoll.endgueltiger_eintrag(vorher_subject, vorher_tagslist, plan, beschr_danach, modell)
     try:
@@ -442,11 +473,11 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     except OSError as e:
         # Der pending-Eintrag deckt den Zustand weiterhin ab; im Speicher gilt der endgültige Stand.
         kontext["protokoll"][schluessel] = fertig_eintrag
-        print(f"{praefix} [Warnung] Abschluss-Eintrag nicht ins Journal geschrieben ({e}) - pending-Eintrag bleibt gültig")
+        bild_zeile(_kt_text("bild", "journal_warnung", fehler=e), stufe="warnung")
 
-    entfernt_info = f" (ersetzt: {', '.join(plan['entfernt'])})" if plan["entfernt"] else ""
-    print(f"{praefix} [Fertig] {rel_pfad} -> {beschreibung} [{tags_anzeige}]{entfernt_info}{angepasst_info}"
-          f"{ort_anzeige}")
+    entfernt_info = _kt_text("bild", "ersetzt", tags=", ".join(plan["entfernt"])) if plan["entfernt"] else ""
+    bild_zeile(_kt_text("bild", "fertig", pfad=rel_pfad, beschreibung=beschreibung, tags=tags_anzeige,
+                        zusatz=entfernt_info + angepasst_info + ort_anzeige), stufe="ok", bearbeitet=True)
     return fertig(
         "Aktualisiert", ortsdaten,
         ExifTool_Marker_Details=et_details or f"Neu gesetzt: {E.MARKER}",
@@ -471,7 +502,7 @@ def speichere_csv_bericht(zeilen, ordner):
         writer.writeheader()
         writer.writerows(zeilen)
     print("-" * 70)
-    print(f"CSV-Auswertung gespeichert unter: {pfad}")
+    ft_ausgabe.zeile(_kt_text("csv", pfad=pfad), art="csv", pfad=pfad)
 
 
 def vergleich_pfad(ordner):
@@ -502,7 +533,7 @@ def aktualisiere_vergleich(zeilen, ordner, modell):
                     if z.get("Datei"):
                         zeilen_alt[z["Datei"]] = z
         except Exception as e:
-            print(f"[Hinweis] Vergleichsübersicht nicht lesbar ({e}) - wird neu angelegt.")
+            ft_ausgabe.zeile(_kt_text("vergleich_unlesbar", fehler=e), stufe="warnung")
             zeilen_alt, spalten = {}, list(feste)
     for s in (spalte_tags, spalte_beschr):
         if s not in spalten:
@@ -521,6 +552,12 @@ def aktualisiere_vergleich(zeilen, ordner, modell):
             eintrag[spalte_tags] = z.get("KI_Antwort_Tags", "")
             eintrag[spalte_beschr] = z.get("Neu_Beschreibung", "")
         elif str(z.get("Status", "")).startswith(("Fehler", "Übersprungen")):
+            # Schritt 232 (Optimierung 2, Nutzer 30.11.2026): ein FEHLER (z. B. „Fehler KI: Error code: 400“ beim
+            # Neuladen des Modells) überschreibt kein früheres gutes Ergebnis desselben Modells für dieses Foto -
+            # vorher galt stur der neueste Lauf. „Übersprungen (zu wenige KI-Tags …)“ ist eine echte Antwort und gilt.
+            bisher = str(eintrag.get(spalte_tags) or "")
+            if str(z.get("Status", "")).startswith("Fehler") and bisher and not bisher.startswith("("):
+                continue
             eintrag[spalte_tags] = f"({z['Status'][:80]})"
             eintrag[spalte_beschr] = ""
     tmp = pfad + ".tmp"
@@ -531,11 +568,11 @@ def aktualisiere_vergleich(zeilen, ordner, modell):
             schreiber.writerow(zeilen_alt[datei])
     try:
         os.replace(tmp, pfad)
-        print(f"Vergleichsübersicht aktualisiert: {pfad}")
+        print(_kt_text("vergleich_ok", pfad=pfad))
     except OSError:
         ersatz = pfad.replace(".csv", f"_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv")
         os.replace(tmp, ersatz)
-        print(f"[Hinweis] {os.path.basename(pfad)} ist gesperrt (in einem anderen Programm geöffnet?) - gespeichert als {ersatz}")
+        ft_ausgabe.zeile(_kt_text("vergleich_gesperrt", datei=os.path.basename(pfad), ausweich=ersatz), stufe="warnung")
 
 
 def liegt_in(innen, aussen):
@@ -573,7 +610,7 @@ class LaufSperre:
         except OSError:
             self.datei.close()
             self.datei = None
-            raise RuntimeError("Fotiqueta läuft auf diesem PC bereits. Bitte warten Sie, bis der andere Lauf fertig ist.")
+            raise RuntimeError(_kt_text("laeuft_schon"))
 
     def freigeben(self):
         if not self.datei:
@@ -603,12 +640,19 @@ def gesichter_im_lauf_suchen():
     return bool(E.GESICHTER_IM_VERGLEICH and E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN)
 
 
+def _suche_dauer(sekunden):
+    """„etwa 4 min“ bzw. „kurz“ für die Startzeile der Gesichter-/Tiersuche (Restzeit eher zu hoch, Schritt 111)."""
+    if sekunden < 60:
+        return _kt_text("suche", "kurz")
+    return _kt_text("suche", "etwa", zeit=ft_zahlen.minuten_text(max(1, round(sekunden * 1.2 / 60))))
+
+
 def gesichter_nach_lauf(zeilen):
     """Schritt 71: nach einem schreibenden Lauf die Gesichter der bearbeiteten Fotos suchen (Fenster „Gesichter“).
     Fehler hier stören den Lauf nie - die Tags sind schon geschrieben (im Vergleichsmodus wird nichts geschrieben)."""
     ok, grund = ft_gesichter.verfuegbar()
     if not ok:
-        print(f"[Hinweis] Gesichtserkennung übersprungen: {grund}")
+        ft_ausgabe.zeile(_kt_text("suche", "gesichter_aus", grund=grund), stufe="warnung")
         return
     pfade = [z["Vollstaendiger_Pfad"] for z in zeilen
              if z.get("Vollstaendiger_Pfad") and not str(z.get("Status", "")).startswith("Fehler")]
@@ -618,17 +662,19 @@ def gesichter_nach_lauf(zeilen):
         z = ft_zahlen.zahl
         # Schritt 115: sofort sagen, was jetzt passiert - vorher kam erst am Ende eine Zeile (Nutzer sah nichts)
         dauer = len(pfade) * 0.3
-        print(f"Gesichter suchen in {z(len(pfade))} bearbeiteten Foto(s) … "
-              f"({'etwa ' + ft_zahlen.restzeit_text(dauer * 1.2).replace('noch ca. ', '') if dauer >= 60 else 'kurz'}"
-              f", Stoppen möglich)")
+        # Schritt 235 (Code-Prüfung): als Aufgabe gekennzeichnet - sonst blieb die Fortschrittszeile beim letzten Bild
+        ft_ausgabe.zeile(_kt_text("suche", "gesichter_start", anzahl=len(pfade), dauer=_suche_dauer(dauer)),
+                         art="aufgabe", was="gesichter_suchen", teil="start")
         od = ft_gesichter.OrdnerDaten(E.BILD_ORDNER)
         n = od.suche(dateien=pfade, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
         offen, fotos = ft_gesichter.Vorschlaege(od).offen_zahl()
-        print(f"Gesichter: {z(n)} Foto(s) untersucht – offen: {z(offen)} Gesichter in {z(fotos)} Fotos "
-              f"(Fenster „Gesichter“)" if offen else f"Gesichter: {z(n)} Foto(s) untersucht – nichts offen.")
+        untersucht = _kt_text("suche", "untersucht", anzahl=n)
+        print(_kt_text("suche", "gesichter_offen", fotos=untersucht, offen=_kt_text("suche", "gesichter_anzahl", anzahl=offen),
+                       in_fotos=_kt_text("suche", "in_fotos", anzahl=fotos)) if offen
+              else _kt_text("suche", "gesichter_nichts", fotos=untersucht))
     except Exception as e:
-        print(f"[Hinweis] Gesichtersuche nicht möglich ({e})"
-              + (" - die Tags sind trotzdem geschrieben." if E.schreibt_dateien() else "."))
+        ft_ausgabe.zeile(_kt_text("suche", "gesichter_fehler", fehler=e,
+                                  zusatz=_kt_text("suche", "trotzdem" if E.schreibt_dateien() else "punkt")), stufe="warnung")
 
 
 def tiere_im_lauf_suchen():
@@ -647,7 +693,7 @@ def tiere_nach_lauf(zeilen):
     Fehler hier stören den Lauf nie - die Tags sind schon geschrieben."""
     ok, grund = ft_tiere.verfuegbar()
     if not ok:
-        print(f"[Hinweis] Tiersuche übersprungen: {grund}")
+        ft_ausgabe.zeile(_kt_text("suche", "tiere_aus", grund=grund), stufe="warnung")
         return
     pfade = [z["Vollstaendiger_Pfad"] for z in zeilen
              if z.get("Vollstaendiger_Pfad") and not str(z.get("Status", "")).startswith("Fehler")]
@@ -656,32 +702,33 @@ def tiere_nach_lauf(zeilen):
     try:
         z = ft_zahlen.zahl
         dauer = len(pfade) * 0.12
-        print(f"Tiere suchen in {z(len(pfade))} bearbeiteten Foto(s) … "
-              f"({'etwa ' + ft_zahlen.restzeit_text(dauer * 1.2).replace('noch ca. ', '') if dauer >= 60 else 'kurz'}"
-              f", Stoppen möglich)")
+        ft_ausgabe.zeile(_kt_text("suche", "tiere_start", anzahl=len(pfade), dauer=_suche_dauer(dauer)),
+                         art="aufgabe", was="tiere_suchen", teil="start")
         od = ft_tiere.TierDaten(E.BILD_ORDNER)
         n = od.suche(dateien=pfade, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
         offen, fotos = ft_tiere.TierVorschlaege(od).offen_zahl()
-        print(f"Tiere: {z(n)} Foto(s) untersucht – offen: {z(offen)} Tiere in {z(fotos)} Fotos (Seite „Haustiere“)"
-              if offen else f"Tiere: {z(n)} Foto(s) untersucht – nichts offen.")
+        untersucht = _kt_text("suche", "untersucht", anzahl=n)
+        print(_kt_text("suche", "tiere_offen", fotos=untersucht, offen=_kt_text("suche", "tiere_anzahl", anzahl=offen),
+                      in_fotos=_kt_text("suche", "in_fotos", anzahl=fotos)) if offen
+              else _kt_text("suche", "tiere_nichts", fotos=untersucht))
     except Exception as e:
-        print(f"[Hinweis] Tiersuche nicht möglich ({e})"
-              + (" - die Tags sind trotzdem geschrieben." if E.schreibt_dateien() else "."))
+        ft_ausgabe.zeile(_kt_text("suche", "tiere_fehler", fehler=e,
+                                  zusatz=_kt_text("suche", "trotzdem" if E.schreibt_dateien() else "punkt")), stufe="warnung")
 
 
 def main():
     """Ein Lauf: Einstellungen frisch übernehmen, Grundprüfungen, Sperre gegen Doppelstart, dann der eigentliche Lauf."""
     E.ABBRUCH_ANGEFORDERT = False                     # ein Stopp aus einem früheren Lauf gilt nicht für diesen
+    ft_rechtschreibung.neu_suchen()                   # Schritt 244: ein inzwischen installiertes Wörterbuch gilt
     ft_ki.client = ft_ki.erstelle_client()                      # immer mit den aktuellen Einstellungen (URL, Timeout)
     ft_ort.geo_fehler_folge, ft_ort.geo_abgeschaltet = 0, False   # Ortsauflösung startet jeden Lauf frisch
 
     if E.NUR_ANALYSIEREN and E.NUR_VERGLEICHEN:
-        print("[Hinweis] NUR_ANALYSIEREN und NUR_VERGLEICHEN sind beide an - es wird nur analysiert (ohne KI).")
+        ft_ausgabe.zeile(_kt_text("start", "beide"), stufe="warnung")
     if E.schreibt_dateien() and E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER and \
             (liegt_in(E.SICHERUNG_ORDNER, E.BILD_ORDNER) or liegt_in(E.BILD_ORDNER, E.SICHERUNG_ORDNER)):
-        print(f"[Abbruch] Sicherungsordner und Bilderordner überschneiden sich:\n"
-              f"          Sicherung: {E.SICHERUNG_ORDNER}\n          Bilder:    {E.BILD_ORDNER}\n"
-              f"          Die Sicherungen würden selbst getaggt. SICHERUNG_ORDNER außerhalb wählen.")
+        ft_ausgabe.zeile(_kt_text("start", "ueberschneidung", sicherung=E.SICHERUNG_ORDNER, bilder=E.BILD_ORDNER),
+                         art="abbruch", stufe="fehler")
         return
     sperre = None
     if E.schreibt_dateien():
@@ -692,12 +739,10 @@ def main():
             # Schritt 43: Ohne Sperre könnten zwei Läufe gleichzeitig dieselben Fotos, Sicherungen und das
             # KI-Protokoll schreiben - das ist gefährlicher als ein abgebrochener Lauf. Analysieren und
             # Vergleichsmodus (schreiben keine Fotos) brauchen keine Sperre und laufen weiter.
-            print(f"[Abbruch] Doppelstart-Schutz konnte nicht eingerichtet werden ({e}).\n"
-                  f"          Ohne ihn wird nichts geschrieben. Bitte den Temp-Ordner bzw. die Berechtigungen prüfen\n"
-                  f"          (Sperrdatei: {E.SPERR_DATEI}).")
+            ft_ausgabe.zeile(_kt_text("start", "sperre", fehler=e, datei=E.SPERR_DATEI), art="abbruch", stufe="fehler")
             return
         except RuntimeError as e:
-            print(f"[Abbruch] {e}")
+            ft_ausgabe.zeile(_kt_text("start", "abbruch", fehler=e), art="abbruch", stufe="fehler")
             return
     # Schritt 69: "Neu taggen" aus dem Fenster Problemfotos - nur die gewählten Fotos, auch wenn sie schon getaggt
     # sind; Überspringen-Schalter und Probelauf gelten dafür nicht (danach wieder wie eingestellt).
@@ -721,36 +766,36 @@ ERZWUNGEN_AUS = ("EXIFTOOL_MARKER_UEBERSPRINGEN", "BEREITS_GETAGGTE_UEBERSPRINGE
 
 
 def _lauf():
-    print(f"Scanne Ordner inkl. Unterordner: {E.BILD_ORDNER} ...")
+    print(_kt_text("start", "scanne", ordner=E.BILD_ORDNER))
     ft_ordnerangaben.ordner_angaben_cache_leeren()                        # Schritt 114: Angaben frisch lesen
     for o, a in ft_ordnerangaben.ordner_angaben_liste(E.BILD_ORDNER):
-        teile = ([f"Tags: {', '.join(a['tags'])}"] if a["tags"] else []) + \
-            ([f"Ort: {ft_ordnerangaben.ordner_angaben_ort_text(a)}"] if ft_ordnerangaben.ordner_angaben_ort(a) else [])
+        teile = ([_kt_text("start", "angaben_tags", tags=", ".join(a["tags"]))] if a["tags"] else []) + \
+            ([_kt_text("start", "angaben_ort", ort=ft_ordnerangaben.ordner_angaben_ort_text(a))]
+             if ft_ordnerangaben.ordner_angaben_ort(a) else [])
         innen = os.path.normcase(os.path.abspath(o)).startswith(os.path.normcase(os.path.abspath(E.BILD_ORDNER)))
-        print(f"Ordner-Angaben {os.path.relpath(o, E.BILD_ORDNER) if innen else o}: "
-              + " | ".join(teile))
+        print(_kt_text("start", "angaben", ordner=os.path.relpath(o, E.BILD_ORDNER) if innen else o, teile=" | ".join(teile)))
     try:
         alle_meta = ft_exiftool.lese_alle_metadaten(E.BILD_ORDNER)
     except RuntimeError as e:
-        print(f"[Abbruch] {e}\n          ExifTool-Installation prüfen (Test: exiftool -ver).")
+        ft_ausgabe.zeile(_kt_text("start", "exiftool", fehler=e), art="abbruch", stufe="fehler")
         return
     gesamt = len(alle_meta)
     if not gesamt:
-        print(f"Keine Bilder ({', '.join(E.ENDUNGEN)}) gefunden in {E.BILD_ORDNER} - stimmt der Ordner?")
+        print(_kt_text("start", "keine_bilder", endungen=", ".join(E.ENDUNGEN), ordner=E.BILD_ORDNER))
         return
 
     protokoll_pfad = os.path.join(E.BILD_ORDNER, E.KI_PROTOKOLL_DATEI)
     try:
         protokoll = ft_protokoll.lade_ki_protokoll(protokoll_pfad)
     except Exception as e:
-        print(f"KI-Protokoll {protokoll_pfad} ist beschädigt ({e}). Abbruch, damit nichts doppelt getaggt wird.")
+        ft_ausgabe.zeile(_kt_text("start", "protokoll_kaputt", pfad=protokoll_pfad, fehler=e), art="abbruch", stufe="fehler")
         return
     if os.path.exists(ft_protokoll.journal_pfad(protokoll_pfad)) and E.schreibt_dateien():
-        print("Journal eines früheren (evtl. abgebrochenen) Laufs gefunden - wird ins Protokoll übernommen.")
+        print(_kt_text("start", "journal"))
         ft_protokoll.kompaktiere_ki_protokoll(protokoll, protokoll_pfad)
     weitere = ft_protokoll.lade_weitere_protokolle(protokoll, protokoll_pfad) if E.KI_TAGS_ERSETZEN else 0
     if weitere:
-        print(f"KI-Protokolle aus Unter-/Elternordnern (frühere Läufe mit anderem Ordner): {ft_zahlen.zahl(weitere)} Einträge übernommen.")
+        print(_kt_text("start", "weitere_protokolle", anzahl=ft_zahlen.zahl(weitere)))
     alt_csv = ft_protokoll.rekonstruiere_alte_ki_tags(E.BILD_ORDNER) if (E.ALTE_CSV_AUSWERTEN and E.KI_TAGS_ERSETZEN) else {}
 
     try:
@@ -759,29 +804,28 @@ def _lauf():
             # Schritt 85: verständlich statt „(+ eigene: 0 / 8)“; eigene Synonyme = Feld + Eigene_Synonyme.txt
             z = ft_zahlen.zahl
             eigene_syn = len(ft_bibliotheken.eigene_synonyme())
-            print(f"Bibliotheken: {len(b_info['dateien'])} Dateien – {z(len(b_syn))} Synonyme und Marken"
-                  f"{f' + {z(eigene_syn)} eigene' if eigene_syn else ''}, "
-                  f"{z(len(b_unerw))} unerwünschte Wörter"
-                  f"{f' + {z(len(E.UNERWUENSCHTE_TAGS))} eigene' if E.UNERWUENSCHTE_TAGS else ''}, "
-                  f"{z(b_info.get('bekannt', 0))} bekannte Wörter, {len(b_info['regeln'])} KI-Regeln"
-                  f"{f' + {len(E.PROMPT_REGELN)} eigene' if E.PROMPT_REGELN else ''}")
+            eigene = lambda n: _kt_text("start", "eigene", anzahl=z(n)) if n else ""
+            print(_kt_text("start", "bibliotheken", dateien=z(len(b_info["dateien"])), synonyme=z(len(b_syn)),
+                           eigene_syn=eigene(eigene_syn), unerwuenscht=z(len(b_unerw)),
+                           eigene_unerw=eigene(len(E.UNERWUENSCHTE_TAGS)), bekannt=z(b_info.get("bekannt", 0)),
+                           regeln=z(len(b_info["regeln"])), eigene_regeln=eigene(len(E.PROMPT_REGELN))))
         schutz = ft_bibliotheken.geschuetzte_tags()                         # Schritt 140
         if schutz:
-            print(f"Schutzliste: {z(len(schutz))} geschützte Tag(s)/Zweig(e) – fallen beim Ersetzen nie weg")
+            print(_kt_text("start", "schutzliste", anzahl=len(schutz)))
         elif not E.SCHUTZLISTE_AKTIV and (b_info.get("geschuetzt") or E.GESCHUETZTE_TAGS):
-            print("Schutzliste: abgeschaltet (Fotos taggen › Schlagwörter)")
+            ft_ausgabe.zeile(_kt_text("start", "schutzliste_aus"), stufe="warnung")    # Schritt 235: wieder orange
     except OSError as e:
         ft_bibliotheken.lade_bibliotheken("")                         # eingebaute Listen
-        print(f"[Hinweis] Bibliotheken nicht lesbar ({e}) - es gelten die eingebauten Listen.")
+        ft_ausgabe.zeile(_kt_text("start", "bibliotheken_fehler", fehler=e), stufe="warnung")
     if E.GPS_ZU_ORT_AUFLOESEN and not E.NUR_ANALYSIEREN:
-        print(f"Ortsauflösung an - {E.OSM_QUELLENANGABE}")
+        print(_kt_text("start", "ort_an", quelle=ft_sprache.text("meldungen", "osm")))
 
     marker = sum(1 for m in alle_meta.values() if ft_exiftool.pruefe_exiftool_marker(m)[0] == "Ja")
     getaggt = sum(1 for m in alle_meta.values() if ft_tags.hat_sach_tags_oder_beschreibung(m))
     vokabular_liste = ft_tags.sammle_vokabular_aus_bestand(alle_meta)
 
     # Nachschlage-Map für exakte Schreibweise aus Hauptkategorien + bestehendem Bestand
-    vokabular_map = {t.lower(): t for t in E.HAUPTKATEGORIEN}
+    vokabular_map = {t.lower(): t for t in ft_inhalt.hauptkategorien()}
     for t in vokabular_liste:
         vokabular_map.setdefault(t.lower(), t)
 
@@ -803,45 +847,40 @@ def _lauf():
 
     z = ft_zahlen.zahl
     alle_ersetzen = E.ALLE_TAGS_ERSETZEN and not E.NUR_ANALYSIEREN
-    print(f"Bestandsaufnahme: {z(gesamt)} Bilder | Bereits getaggt (inkl. digiKam): {z(getaggt)} | "
-          f"Fotiqueta-Marker: {z(marker)} | Offen: {z(gesamt - getaggt)}")
+    ft_ausgabe.zeile(_kt_text("start", "bestand", gesamt=z(gesamt), getaggt=z(getaggt), marker=z(marker),
+                              offen=z(gesamt - getaggt)),
+                     art="bestand", gesamt=gesamt, getaggt=getaggt, offen=gesamt - getaggt)
+    # Schritt 250: Sprache der Tags in jedem Lauf nennen (auch Vergleich/Analyse - dort gibt es keine Start-Rückfrage)
+    print(_kt_text("start", "tag_sprache", sprache=dict(ft_inhalt.namen()).get(ft_inhalt.sprache(), ft_inhalt.sprache())))
     if vokabular_liste:
-        print(f"Vokabular-Vorlage aus digiKam-Bestand: {z(len(vokabular_liste))} Begriffe übernommen.")
+        print(_kt_text("start", "vokabular", anzahl=z(len(vokabular_liste))))
     if E.KI_TAGS_ERSETZEN:
         ohne_info = sum(1 for p, m in alle_meta.items()
                         if ft_exiftool.pruefe_exiftool_marker(m)[0] == "Ja"
                         and ft_protokoll.protokoll_schluessel(p) not in protokoll and ft_protokoll.protokoll_schluessel(p) not in alt_csv)
         nur_csv = sum(1 for k in alt_csv if k not in protokoll)
-        print(f"Gemerkte KI-Tags: {z(len(protokoll))} Bilder (Protokoll) + {z(nur_csv)} (aus alten CSVs rekonstruiert).")
+        print(_kt_text("start", "gemerkt", protokoll=z(len(protokoll)), csv=z(nur_csv)))
         # Schritt 134: der Hinweis muss zur Einstellung passen - mit „Alle Tags ersetzen“ entfällt er (Zeile unten),
         # in einem Ordner ohne Vorgeschichte mit MARKER_OHNE_PROTOKOLL_ALS_KI werden die alten Tags ersetzt
         if ohne_info and not alle_ersetzen:
             if E.MARKER_OHNE_PROTOKOLL_ALS_KI and kontext["ohne_vorgeschichte"]:
-                print(f"[Hinweis] {z(ohne_info)} Bilder mit Marker ohne bekannte KI-Tags – Ordner ohne Vorgeschichte "
-                      f"(z. B. Kopie): ihre vorhandenen Sach-Tags gelten als frühere KI-Tags und werden ersetzt.")
+                ft_ausgabe.zeile(_kt_text("start", "marker_ersetzen", anzahl=z(ohne_info)), stufe="warnung")
             else:
-                print(f"[Hinweis] {z(ohne_info)} Bilder mit Marker ohne bekannte KI-Tags – dort werden alte "
-                      f"KI-Tags behalten und neue nur ergänzt.")
+                ft_ausgabe.zeile(_kt_text("start", "marker_behalten", anzahl=z(ohne_info)), stufe="warnung")
     if alle_ersetzen:
-        print("Alle vorhandenen Tags ersetzen: an – vorhandene Sach-Tags werden durch die neuen KI-Tags ersetzt; "
-              "Personen, Ortstags und feste Tags aus Ordner-Angaben bleiben."
-              + (" Im Vergleichsmodus nur in der CSV." if E.NUR_VERGLEICHEN else ""))
+        print(_kt_text("start", "alle_ersetzen") + (_kt_text("start", "nur_csv") if E.NUR_VERGLEICHEN else ""))
     if E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN:
-        print("VERGLEICHSMODUS: Die KI analysiert, Ergebnisse nur in CSV und Vergleichsübersicht - "
-              "Bilder bleiben unverändert." + (f" Bezeichnung: {E.VERGLEICH_NAME}" if E.VERGLEICH_NAME else ""))
+        print(_kt_text("start", "vergleichsmodus")
+              + (_kt_text("start", "bezeichnung", name=E.VERGLEICH_NAME) if E.VERGLEICH_NAME else ""))
         if E.BEREITS_GETAGGTE_UEBERSPRINGEN or E.EXIFTOOL_MARKER_UEBERSPRINGEN:
-            print("[Hinweis] Im Vergleichsmodus sind Überspringen-Schalter aktiv - bereits getaggte bzw. markierte "
-                  "Bilder fehlen im Vergleich. Für einen vollständigen Vergleich beide auf False setzen.")
+            ft_ausgabe.zeile(_kt_text("start", "vergleich_ueberspringen"), stufe="warnung")
     elif E.SICHERUNG_ERSTELLEN and E.schreibt_dateien():
         if E.SICHERUNG_ORDNER:
-            print(f"Sicherung aktiv: Der Stand vor diesem Lauf wird nach {os.path.join(E.SICHERUNG_ORDNER, ft_sicherung.LAEUFE_ORDNER)} "
-                  f"kopiert - der Lauf lässt sich danach komplett zurücknehmen (Reiter 'Sicherungen').")
+            print(_kt_text("start", "sicherung_ordner", ordner=os.path.join(E.SICHERUNG_ORDNER, ft_sicherung.LAEUFE_ORDNER)))
         else:
-            print("Sicherung aktiv: Originale werden als *_original neben den Bildern abgelegt.")
+            print(_kt_text("start", "sicherung_neben"))
     if not E.NUR_ANALYSIEREN and not (E.MAX_BILDSEITE and E.MAX_BILDSEITE > 0):
-        print("[Hinweis] MAX_BILDSEITE = 0: Die Bilder gehen in Originalgröße an die KI. Das braucht sehr viel "
-              "Context Length in LM Studio und Grafikspeicher - bei Fehlern wie 'context length' oder Abbrüchen "
-              "MAX_BILDSEITE wieder auf z. B. 1536 oder 2048 setzen.")
+        ft_ausgabe.zeile(_kt_text("start", "bildseite_null"), stufe="warnung")
     print("-" * 70)
 
     modell = None
@@ -850,22 +889,22 @@ def _lauf():
         try:
             modell = ft_ki.waehle_modell()
             ft_ki.MODELL_ABWEICHUNG_GEMELDET.clear()
-            print(f"Modell: {modell}")
+            ft_ausgabe.zeile(_kt_text("start", "modell", modell=modell), art="modell", modell=modell)
         except RuntimeError as e:
-            print(f"[Abbruch] {e}")
+            ft_ausgabe.zeile(_kt_text("start", "abbruch", fehler=e), art="abbruch", stufe="fehler")
             return
         except Exception as e:
-            print(f"[Abbruch] {ft_ki.ki_server_name()} nicht erreichbar ({E.LM_STUDIO_URL}): {e}\n"
-                  f"          {ki_server_hilfe()}")
+            ft_ausgabe.zeile(_kt_text("start", "nicht_erreichbar", server=ft_ki.ki_server_name(), adresse=E.LM_STUDIO_URL,
+                                      fehler=e, hilfe=ki_server_hilfe()), art="abbruch", stufe="fehler")
             return
 
     zu_bearbeiten = sorted(alle_meta.items())
     if E.NUR_DATEIEN is not None:                 # Schritt 69: "Neu taggen" - nur die gewählten Fotos
         gewaehlt = {os.path.normcase(os.path.abspath(p)) for p in E.NUR_DATEIEN}
         zu_bearbeiten = [(p, m) for p, m in zu_bearbeiten if os.path.normcase(os.path.abspath(p)) in gewaehlt]
-        print(f"NEU TAGGEN: {z(len(zu_bearbeiten))} ausgewählte Foto(s) - auch wenn sie schon getaggt sind.")
+        print(_kt_text("start", "neu_taggen", anzahl=len(zu_bearbeiten)))
         if len(zu_bearbeiten) < len(gewaehlt):
-            print(f"[Hinweis] {z(len(gewaehlt) - len(zu_bearbeiten))} ausgewählte Foto(s) nicht (mehr) im Bilderordner.")
+            ft_ausgabe.zeile(_kt_text("start", "nicht_mehr_da", anzahl=len(gewaehlt) - len(zu_bearbeiten)), stufe="warnung")
         gesamt_lauf = len(zu_bearbeiten)
     else:
         gesamt_lauf = gesamt
@@ -878,15 +917,16 @@ def _lauf():
     try:
         for nr, (pfad, meta) in enumerate(zu_bearbeiten, 1):
             if E.ABBRUCH_ANGEFORDERT:
-                print("Abbruch angefordert - Lauf wird beendet, bisheriger Stand wird gespeichert.")
+                print(_kt_text("lauf", "abbruch_angefordert"))
                 break
             try:
                 zeile = verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt_lauf)
                 unerwartet_in_folge = 0
             except Exception as e:   # unerwarteter Fehler bei EINEM Bild beendet nicht den ganzen Lauf
                 unerwartet_in_folge += 1
-                print(f"[{z(nr)}/{z(gesamt_lauf)}] [Unerwarteter Fehler] {os.path.relpath(pfad, E.BILD_ORDNER)}: "
-                      f"{type(e).__name__}: {e}")
+                ft_ausgabe.zeile(_kt_text("bild", "unerwartet", nr=z(nr), gesamt=z(gesamt_lauf),
+                                          pfad=os.path.relpath(pfad, E.BILD_ORDNER), fehler=f"{type(e).__name__}: {e}"),
+                                 art="bild", nr=nr, gesamt=gesamt_lauf, stufe="fehler")
                 zeile = {k: "" for k in E.SPALTEN}
                 zeile.update({
                     "Zeitpunkt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -897,7 +937,8 @@ def _lauf():
                 })
                 zeilen.append(zeile)
                 if unerwartet_in_folge >= 10:
-                    print("10 unerwartete Fehler in Folge - Lauf wird beendet.")
+                    ft_ausgabe.zeile(_kt_text("lauf", "zehn_fehler"), art="abbruch",
+                                     stufe="fehler")
                     break
                 continue
             zeilen.append(zeile)
@@ -905,39 +946,46 @@ def _lauf():
             if status.startswith("Fehler KI"):
                 ki_fehler_folge += 1
                 if E.KI_MAX_FEHLER_FOLGE and ki_fehler_folge >= E.KI_MAX_FEHLER_FOLGE:
-                    print(f"[Abbruch] {ki_fehler_folge} KI-Fehler in Folge - {ft_ki.ki_server_name()}/Modell prüfen "
-                          f"(letzter Fehler: {status}).")
+                    ft_ausgabe.zeile(_kt_text("lauf", "ki_fehler_folge", anzahl=z(ki_fehler_folge),
+                                              server=ft_ki.ki_server_name(), fehler=status), art="abbruch", stufe="fehler")
                     break
             elif not status.startswith(("Übersprungen", "Fehler Bild", "Vorhanden", "Leer")):
                 ki_fehler_folge = 0   # die KI hat geantwortet
             if status in ("Aktualisiert", "Vergleich"):
                 bearbeitet += 1
                 if E.PROBELAUF_ANZAHL and bearbeitet >= E.PROBELAUF_ANZAHL:
-                    print(f"Probelauf beendet nach {z(bearbeitet)} Bildern.")
+                    print(_kt_text("lauf", "probelauf", anzahl=bearbeitet))
                     break
     except KeyboardInterrupt:
-        print("\nAbgebrochen - bisheriger Stand wird gespeichert.")
+        print(_kt_text("lauf", "abgebrochen"))
     finally:
         if ft_sicherung.LAUF is not None and ft_sicherung.LAUF["angelegt"]:
-            print(f"Lauf-Sicherung: {z(ft_sicherung.LAUF['anzahl'])} Bild(er) in {ft_sicherung.LAUF['ordner']}")
+            ft_ausgabe.zeile(_kt_text("lauf", "sicherung", anzahl=ft_sicherung.LAUF["anzahl"], ordner=ft_sicherung.LAUF["ordner"]),
+                             art="gesichert", anzahl=ft_sicherung.LAUF["anzahl"])
         ft_sicherung.beende_lauf_sicherung()
         ft_tags.BESTAND = {}                                   # gilt nur für diesen Lauf
         if E.schreibt_dateien() and (bearbeitet or os.path.exists(ft_protokoll.journal_pfad(protokoll_pfad))):
             try:
                 ft_protokoll.kompaktiere_ki_protokoll(kontext["protokoll"], protokoll_pfad)
             except Exception as e:
-                print(f"[Hinweis] Protokoll konnte nicht zusammengeführt werden ({e}). "
-                      f"Das Journal bleibt erhalten und wird beim nächsten Start übernommen.")
+                ft_ausgabe.zeile(_kt_text("lauf", "kompaktieren", fehler=e), stufe="warnung")
         if zeilen:
             status_zaehler = Counter(z["Status"].split(":")[0].split(" (")[0] for z in zeilen)
-            print("Ergebnis: " + ", ".join(f"{k}: {z(v)}" for k, v in status_zaehler.most_common()))
+            # Schritt 211: Kennung mit den Zahlen - die Schlüssel sind die festen CSV-Status (Regel 8)
+            # Schritt 225: angezeigt wird der Status in der Programmsprache (status_anzeige), gezählt nach CSV-Status
+            inhalt = ", ".join(_kt_text("ergebnis_teil", status=status_anzeige(k), anzahl=z(v))
+                               for k, v in status_zaehler.most_common())
+            ft_ausgabe.zeile(_kt_text("ergebnis", inhalt=inhalt), art="ergebnis", inhalt=inhalt, zaehler=dict(status_zaehler),
+                             fehler=sum(v for k, v in status_zaehler.items() if k.startswith("Fehler")),
+                             aktualisiert=status_zaehler.get("Aktualisiert", 0))
             if E.schreibt_dateien():
                 # Schritt 54: Bestand nach dem Lauf ohne erneutes Einlesen - jedes "Aktualisiert" hat KI-Tags
                 # geschrieben; neu getaggt sind die Bilder, die vorher weder Sach-Tags noch Beschreibung hatten.
                 neu = sum(1 for z in zeilen if z["Status"] == "Aktualisiert"
                           and not ft_tags.hat_sach_tags_oder_beschreibung(alle_meta.get(z["Vollstaendiger_Pfad"]) or {}))
-                print(f"Bestand nach dem Lauf: {z(gesamt)} Bilder | Bereits getaggt (inkl. digiKam): {z(getaggt + neu)} | "
-                      f"Offen: {z(gesamt - getaggt - neu)}")
+                ft_ausgabe.zeile(_kt_text("lauf", "bestand_nach", gesamt=z(gesamt), getaggt=z(getaggt + neu),
+                                          offen=z(gesamt - getaggt - neu)), art="bestand",
+                                 nach_lauf=True, gesamt=gesamt, getaggt=getaggt + neu, offen=gesamt - getaggt - neu)
             # Schritt 69: Befunde schreibender Läufe für das Fenster "Problemfotos" merken; dort abgehakte Fotos
             # (gleicher Grund) erscheinen nicht mehr in der Liste
             # Schritt 126: auch Vergleichsläufe (sonst meldete die Ausgabe „Bitte ansehen (1)“, das Fenster aber nichts)
@@ -950,16 +998,18 @@ def _lauf():
             weggelassen = len(ft_bildpruefung.liste_zum_ansehen(zeilen)) - len(ansehen)
             rs = ft_rechtschreibung.zusammenfassung(zl.get("Hinweis", "") for zl in zeilen)   # Schritt 79
             if rs:
-                print(rs)
+                ft_ausgabe.zeile(rs, art="rechtschreibung")
             orte = ft_ort.zusammenfassung(zeilen)                 # Schritt 83
             if orte:
-                print(orte)
+                # Schritt 235 (Code-Prüfung): abgeschaltete Ortsauflösung wieder orange (früher am Wort erkannt)
+                ft_ausgabe.zeile(orte, art="ortsdaten", stufe="warnung" if (not E.GPS_ZU_ORT_AUFLOESEN
+                                                                           or ft_ort.geo_abgeschaltet) else None)
             if ansehen:
-                print(f"Bitte ansehen ({z(len(ansehen))}):")
-                for eintrag in ansehen:
-                    print("  " + eintrag)
+                ft_ausgabe.zeile(_kt_text("lauf", "ansehen", anzahl=z(len(ansehen))), art="ansehen", anzahl=len(ansehen))
+                for eintrag, stufe in ft_bildpruefung.liste_zum_ansehen(zu_melden, mit_stufe=True):
+                    ft_ausgabe.zeile("  " + eintrag, stufe=stufe)
             if weggelassen:
-                print(f"({z(weggelassen)} bereits abgehakte(s) Foto(s) nicht aufgeführt - Fenster „Problemfotos“)")
+                print(_kt_text("lauf", "abgehakt", anzahl=weggelassen))
             if gesichter_im_lauf_suchen() and not E.ABBRUCH_ANGEFORDERT:
                 gesichter_nach_lauf(zeilen)                    # Schritt 71
             if tiere_im_lauf_suchen() and not E.ABBRUCH_ANGEFORDERT:
@@ -970,8 +1020,7 @@ def _lauf():
             try:
                 aktualisiere_vergleich(zeilen, E.BILD_ORDNER, modell)
             except Exception as e:
-                print(f"[Hinweis] Vergleichsübersicht konnte nicht geschrieben werden ({e}). "
-                      f"Die Ergebnisse stehen in der CSV dieses Laufs.")
+                ft_ausgabe.zeile(_kt_text("vergleich_fehler", fehler=e), stufe="warnung")
 
 
 # ----------------------------------------------------------------------------
@@ -1012,19 +1061,18 @@ def bereinige_pfad(text):
 
 def frage_ordner(vorschlag):
     while True:
-        eingabe = frage(f"Bilderordner (Enter = {vorschlag}): ")
+        eingabe = frage(_kt_text("befehlszeile", "ordner_frage", vorschlag=vorschlag))
         pfad = bereinige_pfad(eingabe) if eingabe else vorschlag
         if pfad and os.path.isdir(pfad):
             return pfad
-        print(f"   Ordner nicht gefunden: {pfad}\n   Bitte erneut eingeben (Ordner ins Fenster ziehen geht auch).")
+        print(_kt_text("befehlszeile", "ordner_fehlt", pfad=pfad))
 
 
 def ki_server_hilfe():
     """Schritt 176: was tun, wenn der KI-Server nicht antwortet - je nach gewähltem Server."""
     if E.KI_SERVER == "ollama":
-        return ("Ollama starten (Symbol im Infobereich der Taskleiste) und ein Bild-Modell holen, z. B. "
-                "„ollama pull qwen3-vl:8b-instruct“.")
-    return "Server in LM Studio starten (Developer -> Status: Running) und Modell laden."
+        return _kt_text("befehlszeile", "hilfe_ollama")
+    return _kt_text("befehlszeile", "hilfe_lmstudio")
 
 
 def frage_modell(vorschlag, modelle):
@@ -1033,13 +1081,13 @@ def frage_modell(vorschlag, modelle):
         if vorschlag and m.lower() == str(vorschlag).lower():
             std = i
     if len(modelle) == 1:
-        print(f"Modell: {modelle[0]} (einziges verfügbares Modell)")
+        print(_kt_text("befehlszeile", "einziges", modell=modelle[0]))
         return modelle[0]
-    print(f"Verfügbare Modelle in {ft_ki.ki_server_name()} (nur Modelle mit Bildverständnis/Vision sind geeignet):")
+    print(_kt_text("befehlszeile", "verfuegbar", server=ft_ki.ki_server_name()))
     for i, m in enumerate(modelle, 1):
-        print(f"  {i:>2}) {m}{'   <- Vorschlag' if i - 1 == std else ''}")
+        print(f"  {i:>2}) {m}{_kt_text('befehlszeile', 'vorschlag') if i - 1 == std else ''}")
     while True:
-        eingabe = frage(f"Modell-Nummer oder Name (Enter = {std + 1}): ")
+        eingabe = frage(_kt_text("befehlszeile", "modell_frage", nr=std + 1))
         if not eingabe:
             return modelle[std]
         if eingabe.isdigit() and 1 <= int(eingabe) <= len(modelle):
@@ -1047,7 +1095,7 @@ def frage_modell(vorschlag, modelle):
         for m in modelle:
             if m.lower() == eingabe.lower():
                 return m
-        print("   Ungültige Auswahl.")
+        print(_kt_text("befehlszeile", "ungueltig"))
 
 
 def start_auswahl(argv=None):
@@ -1056,21 +1104,20 @@ def start_auswahl(argv=None):
     1. Parameter beim Aufruf  2. Abfrage im Fenster (BEIM_START_FRAGEN)  3. Werte aus den Einstellungen.
     Gibt (ok, interaktiv) zurück.
     """
-    parser = argparse.ArgumentParser(description="Fotiqueta: KI-Verschlagwortung mit LM Studio und ExifTool")
-    parser.add_argument("ordner", nargs="?", help="Bilderordner (ersetzt BILD_ORDNER)")
-    parser.add_argument("--modell", "-m", help="Modellname aus LM Studio (ersetzt MODELL)")
+    parser = argparse.ArgumentParser(description=_kt_text("befehlszeile", "beschreibung"))
+    parser.add_argument("ordner", nargs="?", help=_kt_text("befehlszeile", "hilfe_ordner"))
+    parser.add_argument("--modell", "-m", help=_kt_text("befehlszeile", "hilfe_modell"))
     parser.add_argument("--ohne-fragen", action="store_true",
-                        help="nichts abfragen, Parameter bzw. Einstellungen verwenden (z. B. für geplante Läufe)")
+                        help=_kt_text("befehlszeile", "hilfe_ohne_fragen"))
     parser.add_argument("--vergleich", nargs="?", const="", metavar="NAME",
-                        help="Vergleichsmodus einschalten (Bilder bleiben unverändert); optional mit Bezeichnung, "
-                             "z. B. --vergleich \"ohne Vorlage\"")
+                        help=_kt_text("befehlszeile", "hilfe_vergleich"))
     args = parser.parse_args(argv)
     if args.vergleich is not None:
         E.NUR_VERGLEICHEN = True
         if args.vergleich.strip():
             E.VERGLEICH_NAME = args.vergleich.strip()
-        print("Vergleichsmodus über Parameter eingeschaltet" +
-              (f" - Bezeichnung: {E.VERGLEICH_NAME}" if E.VERGLEICH_NAME else "") + ".")
+        print(_kt_text("befehlszeile", "vergleich_an",
+                       name=_kt_text("befehlszeile", "vergleich_name", name=E.VERGLEICH_NAME) if E.VERGLEICH_NAME else ""))
 
     interaktiv = bool(E.BEIM_START_FRAGEN and not args.ohne_fragen and sys.stdin is not None and sys.stdin.isatty())
     letzte = lade_letzte_wahl() if (E.LETZTE_WAHL_MERKEN and interaktiv) else {}
@@ -1084,7 +1131,7 @@ def start_auswahl(argv=None):
     else:
         ordner = E.BILD_ORDNER
     if not os.path.isdir(ordner):
-        print(f"[Abbruch] Bilderordner nicht gefunden: {ordner}")
+        ft_ausgabe.zeile(_kt_text("befehlszeile", "kein_ordner", ordner=ordner), art="abbruch", stufe="fehler")
         return False, interaktiv
     E.BILD_ORDNER = os.path.abspath(ordner)
 
@@ -1095,11 +1142,11 @@ def start_auswahl(argv=None):
         try:
             modelle = ft_ki.modell_liste()
         except Exception as e:
-            print(f"[Abbruch] {ft_ki.ki_server_name()} nicht erreichbar ({E.LM_STUDIO_URL}): {e}\n"
-                  f"          {ki_server_hilfe()}")
+            ft_ausgabe.zeile(_kt_text("start", "nicht_erreichbar", server=ft_ki.ki_server_name(), adresse=E.LM_STUDIO_URL,
+                                      fehler=e, hilfe=ki_server_hilfe()), art="abbruch", stufe="fehler")
             return False, interaktiv
         if not modelle:
-            print(f"[Abbruch] In {ft_ki.ki_server_name()} ist kein Modell mit Bildverständnis verfügbar.")
+            ft_ausgabe.zeile(_kt_text("befehlszeile", "kein_modell", server=ft_ki.ki_server_name()), art="abbruch", stufe="fehler")
             return False, interaktiv
         E.MODELL = frage_modell(letzte.get("modell") or E.MODELL, modelle)
 
@@ -1110,15 +1157,14 @@ def start_auswahl(argv=None):
 
 
 if __name__ == "__main__":
-    ok, interaktiv = start_auswahl()
+    ok, interaktiv = start_auswahl()               # Sprache: beim Laden gelesen (Schritt 229)
     if ok:
         try:
             main()
         except FileNotFoundError as e:
-            print(f"[Abbruch] Programm oder Datei nicht gefunden: {e}\n"
-                  f"          Ist ExifTool installiert und im PATH? Test in der Eingabeaufforderung: exiftool -ver")
+            ft_ausgabe.zeile(_kt_text("befehlszeile", "nicht_gefunden", fehler=e), art="abbruch", stufe="fehler")
         except Exception:
             import traceback
             traceback.print_exc()
     if interaktiv:   # bei Doppelklick bleibt das Fenster offen, damit das Ergebnis lesbar ist
-        frage("\nFertig - Enter zum Schließen.")
+        frage(_kt_text("befehlszeile", "fertig"))

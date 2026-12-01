@@ -4,6 +4,8 @@ Teil des Kerns (Fotiqueta_kern.py) - seit Schritt 48 ein eigenes Modul. Einstell
 gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderungen von Oberfläche und Tests
 über den Kern (ft.NAME = ...) überall ankommen."""
 import os
+import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<kürzel>\
+import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 import re
 import json
 import tempfile
@@ -26,6 +28,11 @@ class ExifToolZeitueberschreitung(RuntimeError):
 
 class ExifToolAbgebrochen(RuntimeError):
     """Schritt 111: Der Nutzer hat gestoppt - ExifTool wurde beendet (z. B. beim Einlesen einer ganzen Bibliothek)."""
+
+
+def _mt_text(*pfad, **werte):
+    """Schritt 227 (Regel 8): Fehler- und Hinweismeldungen (sprachen\\<sprache>\\meldungen.json)."""
+    return ft_sprache.mit_deutsch("meldungen", *pfad, **werte)       # Schritt 235: deutsche Fassung für CSV/Grund
 
 
 def _beende_prozessbaum(proc):
@@ -94,7 +101,7 @@ def run_exiftool(args, timeout=None, abbruch=None):
                 stdout, stderr = proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
                 beenden()
-                raise ExifToolZeitueberschreitung(f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
+                raise ExifToolZeitueberschreitung(_mt_text("exiftool", "zeit", sekunden=timeout))
         else:                                    # Schritt 111: in kurzen Abständen nach dem Stopp-Wunsch fragen
             ende = None if timeout is None else time.time() + timeout
             while True:
@@ -104,11 +111,11 @@ def run_exiftool(args, timeout=None, abbruch=None):
                 except subprocess.TimeoutExpired:
                     if abbruch():
                         beenden()
-                        raise ExifToolAbgebrochen("ExifTool wurde auf Wunsch beendet")
+                        raise ExifToolAbgebrochen(_mt_text("exiftool", "abgebrochen"))
                     if ende is not None and time.time() > ende:
                         beenden()
                         raise ExifToolZeitueberschreitung(
-                            f"ExifTool hat nach {timeout} s nicht geantwortet und wurde beendet")
+                            _mt_text("exiftool", "zeit", sekunden=timeout))
         return subprocess.CompletedProcess(befehl, proc.returncode, stdout, stderr)
     finally:
         if proc is not None:
@@ -178,17 +185,17 @@ def lese_alle_metadaten(ordner):
               if z.strip().lower().startswith("error") or "can't locate" in z.lower()]
     if not (res.stdout or "").strip():
         if fehler:   # ExifTool selbst ist kaputt (z. B. exiftool_files fehlt) - NICHT als "0 Bilder" ausgeben
-            raise RuntimeError("ExifTool konnte nicht lesen: " + " | ".join(fehler[:3]))
+            raise RuntimeError(_mt_text("exiftool", "nicht_lesen", fehler=" | ".join(fehler[:3])))
         return {}
     if fehler:
-        print(f"[Hinweis] ExifTool meldet {ft_zahlen.zahl(len(fehler))} Lesefehler, z. B.: {fehler[0]}")
+        ft_ausgabe.zeile(_mt_text("exiftool", "lesefehler", anzahl=len(fehler), beispiel=fehler[0]), stufe="warnung")
     ergebnis = {}
     try:
         daten = json_laden(res.stdout)
     except ValueError as e:
         # Schritt 200 (externe Prüfung): abgeschnittene Ausgabe (ExifTool mittendrin abgebrochen) - sauberer Abbruch des
         # Laufs („[Abbruch] …“) statt eines Absturzes
-        raise RuntimeError(f"ExifTool lieferte unvollständige Daten ({e}) - bitte den Lauf neu starten")
+        raise RuntimeError(_mt_text("exiftool", "unvollstaendig", fehler=e))
     for eintrag in daten:
         src = eintrag.get("SourceFile", "")
         if src.lower().endswith(E.ENDUNGEN):
@@ -211,10 +218,9 @@ def pruefe_exiftool_ergebnis(res):
         return
     zeilen = [z.strip() for z in text.splitlines()
               if z.strip().lower().startswith(("error", "warning")) or "weren't updated" in z]
-    meldung = " | ".join(zeilen) or text.strip() or "ExifTool-Fehler (keine Ausgabe)"
+    meldung = ft_sprache.Text(" | ".join(zeilen) or text.strip()) or _mt_text("exiftool", "keine_ausgabe")
     if "already exists" in meldung:
-        meldung += (" -> Eine '*_original'-Sicherung neben dem Bild existiert schon. "
-                    "Für wiederholtes Taggen SICHERUNG_ORDNER setzen.")
+        meldung += _mt_text("exiftool", "original_da")
     raise RuntimeError(meldung)
 
 

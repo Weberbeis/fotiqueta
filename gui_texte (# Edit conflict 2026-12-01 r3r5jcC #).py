@@ -1,0 +1,374 @@
+"""Fotiqueta: Texte für Meldungen, Zusammenfassungen und die Ausgabe (ohne Fenster testbar).
+
+Teil der Oberfläche (Fotiqueta.py) - seit Schritt 149 ein eigenes Modul. Namen anderer Module werden
+als gui_modul.NAME angesprochen (jeder Name steht in genau einem Modul), damit Änderungen von Tests über die
+Startdatei (gui.NAME = ...) überall ankommen.
+"""
+import os
+import re
+import json
+import Fotiqueta_kern as ft
+import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
+import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
+import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung
+import ft_gesichter                    # Gesichtserkennung (Schritt 71): Fenster „Gesichter“, Reiter „Gesichter“
+import ft_tiere                        # Haustiere (Schritt 187): Start-Rückfrage nennt die Tiersuche
+import ft_ordnerangaben                # Ordner-Angaben: feste Tags + Ort je Ordner (Schritt 114)
+import ft_sprache                      # Schritt 221: Anzeigetexte (Mehrsprachigkeit, Regel 8)
+
+
+def _tx_text(*pfad, **werte):
+    """Schritt 221 (Regel 8): gemeinsame Texte der Oberfläche (Datei sprachen\\<sprache>\\texte.json)."""
+    return ft_sprache.text("texte", *pfad, **werte)
+
+
+def ergebnis_zeile(text):
+    """„Ergebnis: …“ in der Sprache des Programms."""
+    return _tx_text("ergebnis_zeile", text=text)
+
+
+def bereinigen_vorschlag(ordner):
+    """Schritt 99 (nur lesend): Wie viele NOCH NIE GETAGGTE Bild-/Videodateien würde „Ordner bereinigen“ umbenennen?
+    Schritt 100: je Foto geprüft - es zählt nur, wer in keinem KI-Protokoll (im Ordner der Datei oder darüber) steht.
+    Vorher galt der ganze Ordner als getaggt, sobald darüber irgendein KI-Protokoll lag (z. B. von einem Lauf über den
+    Oberordner) - dann kam der Tipp nie. Ohne Inhaltsvergleich, damit die Rückfrage schnell kommt."""
+    geladen, oberhalb = {}, {}
+
+    def schluessel(o):                                     # KI-Protokoll eines Ordners: Menge der Schlüssel
+        if o not in geladen:
+            p = os.path.join(o, db.PROTOKOLL)
+            try:
+                with open(p, encoding="utf-8") as f:
+                    daten = json.load(f)
+                geladen[o] = {os.path.normcase(k) for k in (daten if isinstance(daten, dict) else {})}
+            except (OSError, ValueError):
+                geladen[o] = set()
+        return geladen[o]
+
+    def protokoll_ordner(o):                               # Ordner mit KI-Protokoll: o selbst und alle darüber
+        if o not in oberhalb:
+            oben = os.path.dirname(o)
+            darueber = protokoll_ordner(oben) if oben != o else []
+            oberhalb[o] = ([o] if os.path.isfile(os.path.join(o, db.PROTOKOLL)) else []) + darueber
+        return oberhalb[o]
+
+    try:
+        anzahl = 0
+        for wurzel, unterordner, dateien in os.walk(os.path.abspath(ordner)):
+            unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+            for d in dateien:
+                basis, ext = os.path.splitext(d)
+                if ext.lower() not in db.BILD_VIDEO or db.SYNC_KONFLIKT.search(basis) \
+                        or db.neuer_basisname(basis)[0] + ext == d:
+                    continue
+                voll = os.path.join(wurzel, d)
+                if not any(os.path.normcase(os.path.relpath(voll, po)) in schluessel(po)
+                           for po in protokoll_ordner(wurzel)):
+                    anzahl += 1
+        return anzahl
+    except Exception:
+        return 0
+
+
+def lern_ergebnis(gelesen, zu_lernen, gesamt, personen):
+    """Schritt 111: Ergebniszeile von „Namen lernen“ - nennt die WIRKLICH gelesenen Fotos (vorher stand beim Stoppen
+    „3.135 Fotos neu gelesen“, obwohl kein Foto gelesen war)."""
+    z = ft_zahlen.zahl
+    text = _tx_text("lern", "sammlung", gesichter=_tx_text("lern", "gesichter", anzahl=gesamt),
+                    personen=_tx_text("lern", "personen", anzahl=personen))
+    if zu_lernen is None:
+        return text + _tx_text("lern", "gestoppt_einlesen")
+    if gelesen < zu_lernen:
+        return text + _tx_text("lern", "teilweise", gelesen=z(gelesen), zu_lernen=z(zu_lernen))
+    if not zu_lernen:
+        return text + _tx_text("lern", "keine")
+    return text + _tx_text("lern", "neu", anzahl=gelesen)
+
+
+def ordner_angaben_hinweis_start(ordner):
+    """Schritt 114: Zeile für die Start-Rückfrage, wenn Ordner-Angaben gelten (sonst leer)."""
+    try:
+        liste = ft_ordnerangaben.ordner_angaben_liste(ordner)
+    except OSError:
+        return ""
+    if not liste:
+        return ""
+    if len(liste) == 1:
+        a = liste[0][1]
+        teile = ([_tx_text("ordner_angaben", "tags", tags=", ".join(a["tags"]))] if a["tags"] else []) + \
+            ([_tx_text("ordner_angaben", "ort", ort=ft_ordnerangaben.ordner_angaben_ort_text(a))]
+             if ft_ordnerangaben.ordner_angaben_ort(a) else [])
+        return _tx_text("ordner_angaben", "einer", teile="; ".join(teile))
+    return _tx_text("ordner_angaben", "mehrere", anzahl=ft_zahlen.zahl(len(liste)))
+
+
+# Schritt 151, Nachtrag 2: ein Hinweistext für Knopf, Rahmen im Tag-Editor und Seite „Tag-Editor“
+FESTE_TAGS_HINWEIS = _tx_text("feste_tags_hinweis")
+
+
+def alle_tags_hinweis_start():
+    """Schritt 124: deutliche Warnung in der Start-Rückfrage, wenn „ALLE vorhandenen Tags ersetzen“ an ist."""
+    if not ft.ALLE_TAGS_ERSETZEN:
+        return ""
+    return _tx_text("alle_tags_start")
+
+
+def _suche_frage(art, offen, gesamt, je_foto):
+    """Schritt 128/188: Rückfrage vor dem Öffnen von „Gesichter zuordnen“ bzw. „Tiere zuordnen“ (art = Schlüssel)."""
+    minuten = round(offen * je_foto / 60)                      # etwa 0,3 bzw. 0,12 s je Foto (Prozessor)
+    dauer = (_tx_text("suche_frage", "kurz") if minuten < 1
+             else _tx_text("suche_frage", "dauer", zeit=ft_zahlen.minuten_text(minuten)))
+    satz = ft_sprache.eintrag("texte", "suche_frage", art)
+    vorlage = (satz["eins"] if offen == 1 else satz["mehr"]) if ft_sprache.ist_mehrzahl_form(satz) else str(satz)
+    return (ft_sprache.fuellen(vorlage, offen=ft_zahlen.zahl(offen), dauer=dauer,
+                               fotos=_tx_text("suche_frage", "fotos", anzahl=gesamt))
+            + "\n\n" + _tx_text("suche_frage", "antworten"))
+
+
+def gesichter_suche_frage(offen, gesamt):
+    """Schritt 128: Rückfrage vor dem Öffnen des Fensters „Gesichter“, wenn Fotos noch nicht durchsucht sind."""
+    return _suche_frage("gesichter", offen, gesamt, 0.3)
+
+
+def tiere_suche_frage(offen, gesamt):
+    """Schritt 188: Rückfrage vor dem Öffnen des Fensters „Tiere zuordnen“, wenn Fotos noch nicht durchsucht sind."""
+    return _suche_frage("tiere", offen, gesamt, 0.12)
+
+
+def gesichter_hinweis_start():
+    """Schritt 110: Zeile für die Start-Rückfrage (nur schreibende Läufe) - werden Gesichter mitgesucht?"""
+    if not ft.GESICHTER_IM_LAUF:
+        return _tx_text("gesichter_start", "aus")
+    ok, grund = ft_gesichter.verfuegbar()
+    if not ok:
+        return _tx_text("gesichter_start", "nicht_verfuegbar", grund=grund)
+    return _tx_text("gesichter_start", "an")
+
+
+def tiere_hinweis_start():
+    """Schritt 187: Zeile für die Start-Rückfrage (nur schreibende Läufe) - werden Tiere mitgesucht?"""
+    if not ft.TIERE_IM_LAUF:
+        return _tx_text("tiere_start", "aus")
+    ok, grund = ft_tiere.verfuegbar()
+    if not ok:
+        return _tx_text("tiere_start", "nicht_verfuegbar", grund=grund)
+    return _tx_text("tiere_start", "an")
+
+
+def sicherungs_hinweis_start(sicherung_an, sicherung_ordner):
+    """Absatz zur Sicherung für die Rückfrage vor einem schreibenden Lauf: (Text, ohne_sicherung). Die erste Zeile ist
+    die Überschrift. Ohne Sicherung muss klar sein, dass sich NICHTS wiederherstellen lässt (Schritt 52)."""
+    if not sicherung_an:
+        return _tx_text("sicherung_start", "aus"), True
+    if not sicherung_ordner:
+        return _tx_text("sicherung_start", "neben"), False
+    return _tx_text("sicherung_start", "an", pfad=os.path.join(sicherung_ordner, "Laeufe")), False
+
+
+def zusammenfassung_lauf(info, modus, sicherung_an, dauer="", gestoppt=False):
+    """Text der Meldung am Ende eines Tagging-Laufs (muss mit OK bestätigt werden): (Titelzeile + Text, warnen).
+    info: aus der Ausgabe gesammelt - ergebnis ('Ergebnis: …'), ansehen (Anzahl), gesichert (Anzahl Fotos),
+    abbruch (Zeile), csv (Pfad). modus: 'normal', 'vergleich' oder 'analyse'."""
+    teile, warnen = zusammenfassung_teile(info, modus, sicherung_an, dauer, gestoppt)
+    return "\n\n".join(t for _, t in teile), warnen
+
+
+def zusammenfassung_teile(info, modus, sicherung_an, dauer="", gestoppt=False):
+    """Wie zusammenfassung_lauf, aber als Abschnitte [(art, text)] - der Dialog gestaltet sie je Art (Nutzer
+    27.11.2026: „KEINER liest alles, wenn es nur EINFÄRBIGER Text ist“, Problemfotos gingen unter). Arten: kopf,
+    ergebnis, abbruch, ansehen, modus, sicherung, sicherung_warn, ort, rechtschreibung, csv."""
+    Z = "zusammenfassung"
+    teile = [("kopf", _tx_text(Z, "kopf", nach=_tx_text(Z, "nach", dauer=dauer) if dauer else "",
+                               gestoppt=_tx_text(Z, "gestoppt") if gestoppt else ""))]
+    # Schritt 211: info["ergebnis"] ist nur noch Anzeigetext (ohne „Ergebnis:“ - aus der Kennung der Zeile); Fehler
+    # und geänderte Fotos kommen als Zahlen (info["fehler"], info["aktualisiert"]) statt aus dem Text gelesen
+    ergebnis = (info.get("ergebnis") or "").strip()
+    teile.append(("ergebnis", _tx_text(Z, "ergebnis", text=ergebnis or _tx_text(Z, "keine"))))
+    fehler = int(info.get("fehler") or 0)
+    geaendert = int(info.get("aktualisiert") or 0)
+    warnen = bool(fehler or info.get("abbruch"))
+    if info.get("abbruch"):
+        teile.append(("abbruch", info["abbruch"].strip()))
+    if info.get("ansehen"):
+        teile.append(("ansehen", _tx_text(Z, "ansehen_normal" if modus == "normal" else "ansehen",
+                                          anzahl=info["ansehen"])))
+    if modus == "analyse":
+        teile.append(("modus", _tx_text(Z, "analyse")))
+    elif modus == "vergleich":
+        teile.append(("modus", _tx_text(Z, "vergleich")))
+    elif not geaendert and not info.get("gesichert"):
+        teile.append(("modus", _tx_text(Z, "nichts")))
+    elif info.get("gesichert"):
+        teile.append(("sicherung", _tx_text(Z, "gesichert", anzahl=info["gesichert"])))
+    elif not sicherung_an:
+        warnen = True
+        teile.append(("sicherung_warn", _tx_text(Z, "sicherung_aus", anzahl=geaendert)))
+    else:
+        teile.append(("sicherung", _tx_text(Z, "neben")))
+    if info.get("ortsdaten"):                                         # Schritt 83
+        teile.append(("ort", info["ortsdaten"]))
+    if info.get("rechtschreibung"):                                   # Schritt 79
+        teile.append(("rechtschreibung", info["rechtschreibung"]))
+    if info.get("csv"):
+        teile.append(("csv", _tx_text(Z, "csv", datei=os.path.basename(info["csv"]))))
+    return teile, warnen
+
+
+def laeufe_text(n, dativ=False):
+    """'1 Lauf' / '3 Läufe' (Dativ: '3 Läufen') statt 'Lauf/Läufe'."""
+    return _tx_text("laeufe_dativ" if dativ else "laeufe", anzahl=n)
+
+
+def fotos_text_fuer_laeufe(laeufe):
+    """'6 Fotos (9 Sicherungen)': Haben mehrere Läufe dieselben Fotos geändert, zählt jedes Foto nur einmal -
+    die Summe der Sicherungen steht in Klammern. Ohne Überschneidung nur '9 Fotos'."""
+    sicherungen = sum(l["anzahl"] for l in laeufe)
+    verschieden = len({os.path.normcase(os.path.abspath(b["original"])) for l in laeufe for b in l.get("bilder", [])
+                       if b.get("original")}) or sicherungen
+    if verschieden < sicherungen:
+        return _tx_text("fotos_sicherungen", fotos=_tx_text("fotos", anzahl=verschieden),
+                        sicherungen=ft_zahlen.zahl(sicherungen))
+    return _tx_text("fotos", anzahl=sicherungen)
+
+
+def fortschritt_art(kennung):
+    """Schritt 183: Art einer reinen Fortschrittszeile (z. B. ("gesichter_lernen", "namen_einlesen")) - oder None.
+    Solche Zeilen ersetzen im Protokoll die vorige Zeile derselben Art. Seit Schritt 211 aus der Kennung der Zeile
+    (ft_ausgabe), nicht mehr aus dem Text."""
+    if isinstance(kennung, dict) and kennung.get("art") == "aufgabe":
+        return kennung.get("was"), kennung.get("teil")
+    return None
+
+
+def lese_fortschritt(kennung):
+    """(nummer, gesamt) aus einer Bild-Zeile („[12/1.340] …“), (None, gesamt) aus der Bestandsaufnahme vor dem Lauf,
+    sonst None. Seit Schritt 211 aus der Kennung der Zeile (ft_ausgabe)."""
+    if not isinstance(kennung, dict):
+        return None
+    if kennung.get("art") == "bild":
+        return kennung.get("nr"), kennung.get("gesamt")
+    if kennung.get("art") == "bestand" and not kennung.get("nach_lauf"):
+        return None, kennung.get("gesamt")
+    return None
+
+
+def zeit_text(sekunden):
+    sekunden = int(sekunden)
+    if sekunden < 90:
+        return f"{sekunden} s"
+    # Schritt 136: ab 60 min in Stunden („1 h 12 min“ statt „72 min“; Nutzer: wirkte künstlich)
+    return ft_zahlen.minuten_text(round(sekunden / 60))
+
+
+def dauer_je_bild_text(sekunden):
+    """Durchschnittliche Dauer je Bild für die Fortschrittszeile: unter 10 s mit einer Nachkommastelle (4,2 s)."""
+    if sekunden < 10:
+        return f"{ft_sprache.dezimal(sekunden, 1)} s"
+    return zeit_text(sekunden)
+
+
+def schreib_ergebnis(was, ok, fehler):
+    """Schritt 139: Ergebniszeile nach dem Schreiben (Gesichter, Tag-Editor) - richtige Einzahl, Tausenderpunkt und
+    „ohne Fehler“ statt „Fehler: 0“ (die Zeile wirkte sonst wie ein Fehler)."""
+    text = _tx_text("schreib", "ergebnis", was=was, anzahl=ok)
+    return text + (_tx_text("schreib", "ohne_fehler") if not fehler
+                   else _tx_text("schreib", "fehler", fehler=ft_zahlen.zahl(fehler)))
+
+
+def melde_schreib_ergebnis(was, ok, fehler):
+    """Schritt 211: Ergebniszeile nach dem Schreiben ausgeben - mit Kennung (Farbe rot nur bei Fehlern)."""
+    ft_ausgabe.zeile(schreib_ergebnis(was, ok, fehler), art="ergebnis", fehler=fehler)
+
+
+def farbe_fuer(zeile, kennung=None):
+    """Farbe einer Ausgabezeile. Schritt 211: aus der Kennung (ft_ausgabe: „stufe“; Ergebniszeilen rot nur, wenn
+    wirklich Fehler gezählt wurden - Schritt 139). Schritt 228 (Ende Phase 2): kein Erkennen deutscher Wörter mehr -
+    ohne Kennung nur noch Python-Fehlermeldungen (Traceback, …Error), die in jeder Sprache gleich aussehen."""
+    if isinstance(kennung, dict):
+        if kennung.get("art") in ("ergebnis", "vorgang_ergebnis") and "stufe" not in kennung:
+            return "fehler" if kennung.get("fehler") else "ok"
+        if kennung.get("stufe"):
+            return kennung["stufe"]
+    if re.search(r"Traceback|\b\w*(Error|Exception)\b", zeile):
+        return "fehler"
+    return None
+
+
+def plan_umfang(plan):
+    """Schritt 104: Umfang eines Umbenennungsplans in Worten - Verschieben von Videos ausdrücklich genannt."""
+    videos = sum(1 for z in plan if db.ist_verschoben(z))
+    rest = len(plan) - videos
+    teile = []
+    if rest:
+        teile.append(_tx_text("plan", "dateien", anzahl=rest))
+    if videos:
+        teile.append(_tx_text("plan", "videos", anzahl=videos, ordner=db.VIDEO_ORDNER))
+    return ", ".join(teile) + "."
+
+
+def gesichter_hinweis_umbenennen(ordner, plan):
+    """Schritt 93: Zusatz für die Rückfrage vor dem Umbenennen, wenn umzubenennende Fotos schon Gesichter-Daten
+    haben (die hängen am Dateinamen und werden NICHT umgestellt - bewusst, Bereinigen gehört an den Anfang)."""
+    fotos = [os.path.join(z["Ordner"], z["Alt"]) for z in plan
+             if z.get("Alt") and not (z.get("Grund") or "").startswith("Bericht")]
+    try:
+        mit_daten, mit_entsch = ft_gesichter.betroffene_fotos(fotos)
+    except Exception:
+        mit_daten = mit_entsch = 0
+    # Schritt 193 (Code-Prüfung): auch die Tier-Daten hängen am Dateinamen (Bestätigt, Ignoriert, Kein Tier, Später)
+    try:
+        t_daten, t_entsch = ft_gesichter.betroffene_fotos(fotos, basis=ft_tiere.daten_ordner())
+    except Exception:
+        t_daten = t_entsch = 0
+    U = "umbenennen"
+    tiere = ""
+    if t_daten:
+        tiere = _tx_text(U, "tiere", anzahl=t_daten)
+        if t_entsch:
+            tiere += _tx_text(U, "tiere_entsch", anzahl=t_entsch)
+        tiere += _tx_text(U, "tiere_ende")
+    if not mit_daten:
+        return tiere
+    text = _tx_text(U, "gesichter", anzahl=mit_daten)
+    if mit_entsch:
+        text += _tx_text(U, "gesichter_entsch", anzahl=mit_entsch)
+    return text + _tx_text(U, "gesichter_ende") + tiere
+
+
+# Schritt 221: Schlüssel der Vorgänge; Wort, Vorgang und Verb stehen in texte.json („vorgaenge“)
+_VORGAENGE = ("umbenennen", "wiederherstellen", "loeschen")
+
+
+def _vorgang(vorgang, teil):
+    return _tx_text("vorgaenge", vorgang, teil)
+
+
+def vorgang_ergebnis_text(vorgang, anzahl, fehler, rest=""):
+    """Schritt 211: Abschlusszeile von Umbenennen/Wiederherstellen/Löschen („Umbenannt: 5 | Fehler: 0 | …“) - der
+    Text für die Ausgabe; die Kennung dazu baut der Aufrufer (ft_ausgabe, art="vorgang_ergebnis")."""
+    trenner = _tx_text("vorgang", "trenner")
+    return (_tx_text("vorgang", "wort_teil", wort=_vorgang(vorgang, "wort"), anzahl=ft_zahlen.zahl(anzahl)) + trenner
+            + _tx_text("vorgang", "fehler_teil", fehler=ft_zahlen.zahl(fehler)) + (trenner + rest if rest else ""))
+
+
+def umbenennen_zusammenfassung(zeile, kennung=None):
+    """Abschlusszeile von Umbenennen/Wiederherstellen/Löschen farbig aufteilen, statt sie wegen des Worts „Fehler“
+    ganz rot zu zeigen. Liefert Zeilen aus (Text, Farbe)-Stücken - oder None, wenn es nicht diese Zeile ist.
+    Seit Schritt 211 aus der Kennung der Zeile (art="vorgang_ergebnis"), nicht mehr aus dem Text."""
+    if not isinstance(kennung, dict) or kennung.get("art") != "vorgang_ergebnis" \
+            or kennung.get("vorgang") not in _VORGAENGE:
+        return None
+    v = kennung["vorgang"]
+    wort, vorgang, verb = _vorgang(v, "wort"), _vorgang(v, "vorgang"), _vorgang(v, "verb")
+    anzahl, fehler, rest = ft_zahlen.zahl(kennung.get("anzahl", 0)), int(kennung.get("fehler") or 0), \
+        str(kennung.get("rest") or "")
+    if fehler == 0:
+        hinweis = [(_tx_text("vorgang", "ohne_fehler", vorgang=vorgang), "ok")]
+    else:
+        hinweis = [(_tx_text("vorgang", "mit_fehler", vorgang=vorgang, verb=verb, anzahl=fehler), "fehler")]
+    trenner = _tx_text("vorgang", "trenner")
+    zahlen = [(_tx_text("vorgang", "wort_teil", wort=wort, anzahl=anzahl), "ok"), (trenner, None),
+              (_tx_text("vorgang", "fehler_teil", fehler=ft_zahlen.zahl(fehler)), "fehler")]
+    if rest.strip():
+        zahlen += [(trenner, None), (rest.strip(" |"), "blau")]
+    return [hinweis, zahlen]

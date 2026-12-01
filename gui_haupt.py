@@ -14,7 +14,9 @@ import traceback
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import ft_verknuepfung                 # Desktop-Verknüpfung (Schritt 75)
-import ft_sprache                      # Schritt 206: Texte der Meldung „Neue Vorgaben“ (sprachen\Texte_<kürzel>.json)
+import ft_sprache                      # Schritt 206: Texte der Meldung „Neue Vorgaben“ (sprachen\<kürzel>\einstellungen.json)
+import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung (statt Text auswerten)
+import ft_inhalt                       # Schritt 239: Felder je Sprache der Tags
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -35,6 +37,11 @@ import gui_seite_bereinigen
 import gui_tiere                       # Schritt 188: Seite „Haustiere“, Fenster „Tiere zuordnen“
 
 
+def _hp_text(*pfad, **werte):
+    """Schritt 220 (Regel 8): Texte des Hauptfensters (Datei sprachen\\<sprache>\\haupt.json)."""
+    return ft_sprache.text("haupt", *pfad, **werte)
+
+
 # ----------------------------------------------------------------------------------------------------------------
 # Lauf im Hintergrund
 # ----------------------------------------------------------------------------------------------------------------
@@ -47,13 +54,23 @@ class QueueSchreiber:
         self.puffer += str(text)
         while "\n" in self.puffer:
             zeile, self.puffer = self.puffer.split("\n", 1)
-            self.q.put(("zeile", zeile))
+            self.q.put(("zeile", zeile, None))
         return len(str(text))
 
     def flush(self):
         if self.puffer:
-            self.q.put(("zeile", self.puffer))
+            self.q.put(("zeile", self.puffer, None))
             self.puffer = ""
+
+    def mit_kennung(self, text, kennung):
+        """Schritt 211: Zeile mit Kennung (ft_ausgabe.HOERER) - in derselben Queue wie print, also in der richtigen
+        Reihenfolge. Die Kennung hängt an der ersten nicht leeren Zeile, Folgezeilen bekommen nur die Farbe."""
+        self.flush()
+        zeilen = str(text).split("\n")
+        erste = next((i for i, z in enumerate(zeilen) if z.strip()), 0)
+        nur_stufe = {"stufe": kennung["stufe"]} if kennung.get("stufe") else None
+        for i, z in enumerate(zeilen):
+            self.q.put(("zeile", z, kennung if i == erste else (nur_stufe if z.strip() else None)))
 
 
 class Lauf:
@@ -86,15 +103,20 @@ class Lauf:
         alt_out, alt_err = sys.stdout, sys.stderr
         schreiber = QueueSchreiber(self.q)
         sys.stdout = sys.stderr = schreiber
+        ft_ausgabe.HOERER = schreiber.mit_kennung               # Schritt 211: Zeilen mit Kennung
         try:
             getattr(self, "ziel", ft.main)()
         except FileNotFoundError as e:
-            print(f"[Abbruch] Programm oder Datei nicht gefunden: {e}\n"
-                  f"          Ist ExifTool installiert? Unter „Technik & System“ den ExifTool-Ordner angeben.")
+            ft_ausgabe.zeile(_hp_text("abbruch", fehler=e), art="abbruch", stufe="fehler")
         except Exception:
             traceback.print_exc()
         finally:
+            try:
+                ft.rechtschreibung_freigeben()                     # Schritt 247: Prüfer dieses Threads freigeben
+            except Exception:
+                pass
             schreiber.flush()
+            ft_ausgabe.HOERER = None
             sys.stdout, sys.stderr = alt_out, alt_err
             self.q.put(("ende", None))
 
@@ -136,9 +158,8 @@ class StartStopp:
 
     def __init__(self, app, eltern):
         self.app = app
-        self.knopf = gui_stil.Knopf(eltern, "▶  Start", self._klick, art="primaer", gross=True,
-                                    hinweis="Start: Lauf mit den gewählten Optionen. Während eines Laufs: Stoppen "
-                                            "nach dem aktuellen Bild (Protokoll und CSV werden gespeichert).")
+        self.knopf = gui_stil.Knopf(eltern, _hp_text("start"), self._klick, art="primaer", gross=True,
+                                    hinweis=_hp_text("start_hinweis"))
         self.start, self.stopp = _KnopfZustand(self, "start"), _KnopfZustand(self, "stopp")
         self._gesperrt_bis = 0.0
         self._stopp_vorher = False
@@ -163,16 +184,16 @@ class StartStopp:
         self._stopp_vorher = stopp_an
         laeuft = hasattr(self.app, "lauf") and self.app.lauf.laeuft()
         if stopp_an:
-            k.configure(text="■  Stoppen")
+            k.configure(text=_hp_text("stoppen"))
             k.farbe("stopp")
             k.sperren(time.time() < self._gesperrt_bis)
         elif self.start.state != "disabled":
-            k.configure(text="▶  Start")
+            k.configure(text=_hp_text("start"))
             k.farbe("primaer")
             k.sperren(False)
         else:
             gestoppt = laeuft and getattr(self.app.lauf, "stopp_gewuenscht", False)
-            k.configure(text="Wird gestoppt …" if gestoppt else "▶  Start")
+            k.configure(text=_hp_text("wird_gestoppt") if gestoppt else _hp_text("start"))
             k.farbe("sekundaer")                           # gesperrt: grau statt blau
             k.sperren(True)
 
@@ -193,6 +214,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.vorgaben_meldung = (list(gui_einstellungen.VORGABEN_UEBERNOMMEN), list(gui_einstellungen.NEUE_VORGABEN))
         if any(self.vorgaben_meldung):
             root.after(700, self.vorgaben_melden)
+        # Schritt 239: Felder je Sprache der Tags - die Felder zeigen die gewählte, die übrigen werden hier gemerkt
+        self.sprach_werte = gui_einstellungen.sprach_werte(werte)
+        werte = gui_einstellungen.fuer_tag_sprache(werte)
 
         root.title(gui_einstellungen.TITEL)
         self.symbol = gui_system.setze_symbol(root)
@@ -267,15 +291,20 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         txt = tk.Frame(marke, bg=S.KARTE)
         txt.pack(side="left", padx=(S.px(8), 0))
         tk.Label(txt, text=S.NAME, font=(S.SCHRIFT, 16, "bold"), fg=S.TITEL_BLAU, bg=S.KARTE).pack(anchor="w")
-        tk.Label(txt, text=S.UNTERTITEL, font=(S.SCHRIFT, 8), fg=S.GRAU, bg=S.KARTE).pack(anchor="w")
+        # Schritt 252: längere Untertitel (Spanisch „el etiquetador de fotos local“) brechen um, statt abgeschnitten zu
+        # werden - Platz = Breite der Seitenleiste minus Ränder und Logo
+        frei = S.px(S.SEITENLEISTE_BREITE - 14 - 4 - 8 - 4) - (S.px(52) if self.logo_bild else 0)
+        self.kopf_untertitel = tk.Label(txt, text=S.UNTERTITEL, font=(S.SCHRIFT, 8), fg=S.GRAU, bg=S.KARTE,
+                                        justify="left", wraplength=max(frei, S.px(80)))
+        self.kopf_untertitel.pack(anchor="w")
 
         rechts = tk.Frame(k, bg=S.KARTE)
         rechts.pack(side="right", fill="y", padx=S.px(16), pady=S.px(8))
         mitte = tk.Frame(k, bg=S.KARTE)
         mitte.pack(side="left", fill="x", expand=True, padx=(S.px(24), S.px(8)), pady=S.px(8))
         mitte.columnconfigure(1, weight=1)
-        self.pfad_zeile(mitte, 0, "BILD_ORDNER", werte, "Bilderordner")
-        ttk.Label(mitte, text="KI-Modell").grid(row=1, column=0, sticky="w", pady=3)
+        self.pfad_zeile(mitte, 0, "BILD_ORDNER", werte, _hp_text("kopf", "bilderordner"))
+        ttk.Label(mitte, text=_hp_text("kopf", "ki_modell")).grid(row=1, column=0, sticky="w", pady=3)
         self.vars["MODELL"] = tk.StringVar(value=werte["MODELL"])
         # Schritt 127: beim Aufklappen die Liste neu holen (im Hintergrund heruntergeladene Modelle erschienen sonst
         # erst nach „Prüfen“ oder einem Neustart)
@@ -287,32 +316,33 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.modell_box.bind("<ButtonRelease-1>", self._modell_klick, add="+")
         self.modell_box.bind("<<ComboboxSelected>>", lambda e: (self.modell_box.selection_clear(),
                                                                 self.modell_box.icursor("end")), add="+")
-        ttk.Button(mitte, text="Prüfen", command=self.pruefe_programme).grid(row=1, column=2, sticky="ew", pady=3)
+        ttk.Button(mitte, text=_hp_text("kopf", "pruefen"), command=self.pruefe_programme).grid(row=1, column=2, sticky="ew", pady=3)
         schilder = tk.Frame(mitte, bg=S.KARTE)
         schilder.grid(row=0, column=3, rowspan=2, sticky="w", padx=(S.px(12), 0))
         self.lm_status = tk.Label(schilder, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
         self.lm_status.pack(anchor="w", pady=(0, 4))
         self.et_status = tk.Label(schilder, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
         self.et_status.pack(anchor="w")
-        self.lm_status.hinweis = gui_dialoge.Hinweis(self.lm_status, "KI-Server (LM Studio oder Ollama, wählbar unter "
-                                                                     "„Technik & System“) – „Prüfen“ fragt neu nach.")
-        self.et_status.hinweis = gui_dialoge.Hinweis(self.et_status, "ExifTool liest und schreibt die Metadaten.")
-        self._schild(self.lm_status, "KI-Server wird geprüft …", "grau")
-        self._schild(self.et_status, "ExifTool wird geprüft …", "grau")
+        self.lm_status.hinweis = gui_dialoge.Hinweis(self.lm_status, _hp_text("schild", "ki_hinweis"))
+        self.et_status.hinweis = gui_dialoge.Hinweis(self.et_status, _hp_text("schild", "exiftool_hinweis"))
+        self._schild(self.lm_status, _hp_text("schild", "ki_wird_geprueft"), "grau")
+        self._schild(self.et_status, _hp_text("schild", "exiftool_wird_geprueft"), "grau")
         # Doku-Links (öffnen die Datei neben der EXE, sonst die Fassung auf GitHub). Schritt 77: ohne Dateiformat.
         self.doku_links = {}
         zeile = tk.Frame(rechts, bg=S.KARTE)
         zeile.pack(anchor="ne")
-        auf_github = " (fehlt sie neben dem Programm: im Browser auf GitHub)" if getattr(ft, "PROJEKT_URL", "") else ""
-        links_ = [(titel, lambda e, p=praefix: gui_system.oeffne_dokument(p), f"{titel} öffnen{auf_github}")
+        auf_github = _hp_text("links", "auf_github") if getattr(ft, "PROJEKT_URL", "") else ""
+        links_ = [(titel, lambda e, p=praefix: gui_system.oeffne_dokument(p),
+                   _hp_text("links", "oeffnen", titel=titel, github=auf_github),
+                   # Anzeige wie im Prototyp: „Neuigkeiten“ statt „Release Notes“ (Schlüssel in doku_links bleibt);
+                   # Schritt 220: erkannt am Dateinamen, nicht am Anzeigetext
+                   _hp_text("links", "neuigkeiten") if praefix.startswith("Release_Notes") else titel)
                   for titel, praefix in gui_system.DOKUMENTE.items()]
         if getattr(ft, "PROJEKT_URL", ""):
-            links_.append(("Nach Updates suchen", lambda e: self.nach_updates_suchen(),
-                           "Fragt bei GitHub nach, ob es eine neuere Version gibt (nur beim Klick, sonst nie). "
-                           "Übertragen wird dabei nur die Programmkennung, keine Fotos und keine Einstellungen."))
-        for titel, aktion, hinweis in links_:
-            # Anzeige wie im Prototyp: „Neuigkeiten“ statt „Release Notes“ (Schlüssel in doku_links bleibt)
-            link = tk.Label(zeile, text={"Release Notes": "Neuigkeiten"}.get(titel, titel), fg=S.AKZENT, bg=S.KARTE,
+            updates = _hp_text("links", "updates")
+            links_.append((updates, lambda e: self.nach_updates_suchen(), _hp_text("links", "updates_hinweis"), updates))
+        for titel, aktion, hinweis, anzeige in links_:
+            link = tk.Label(zeile, text=anzeige, fg=S.AKZENT, bg=S.KARTE,
                             cursor="hand2",
                             font=(S.SCHRIFT, 9, "underline"))
             link.pack(side="left", padx=(S.px(12), 0))
@@ -340,12 +370,12 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         unten.pack(side="bottom", fill="x", pady=(0, S.px(14)))
         vorher = None
         for schl, symbol, titel, _, gruppe in S.SEITEN:
-            ziel = unten if gruppe == "SYSTEM" else sl
+            ziel = unten if gruppe == "system" else sl                 # Schritt 212: Gruppe ist ein Schlüssel
             if gruppe != vorher:
                 if vorher is not None:
                     tk.Frame(ziel, bg=S.SEITE_LINIE, height=1).pack(fill="x", padx=S.px(16),
                                                                     pady=(S.px(12) if ziel is sl else 0, 0))
-                tk.Label(ziel, text=gruppe, font=(S.SCHRIFT, 8, "bold"), fg=S.SEITE_TITEL, bg=S.SEITE,
+                tk.Label(ziel, text=S.GRUPPEN.get(gruppe, gruppe), font=(S.SCHRIFT, 8, "bold"), fg=S.SEITE_TITEL, bg=S.SEITE,
                          anchor="w").pack(fill="x", padx=S.px(20), pady=(S.px(16) if ziel is sl else S.px(12), S.px(6)))
                 vorher = gruppe
             self.nav_eintrag(ziel, schl, symbol, titel)
@@ -414,13 +444,12 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         z.grid(row=0, column=1, sticky="ew")
         tk.Label(z, text=titel, font=(S.SCHRIFT, 17, "bold"), fg=S.TITEL_BLAU, bg=S.BG).pack(side="left")
         # Schritt 152: Hilfe neben dem Titel (Nutzerentscheid 27.11.2026) - öffnet den passenden Teil der Anleitung
-        hilfe = tk.Label(z, text="Hilfe zu dieser Seite ↗", font=(S.SCHRIFT, 9, "underline"), fg=S.AKZENT, bg=S.BG,
+        hilfe = tk.Label(z, text=_hp_text("hilfe", "text"), font=(S.SCHRIFT, 9, "underline"), fg=S.AKZENT, bg=S.BG,
                          cursor="hand2", takefocus=1)
         hilfe.pack(side="left", padx=(S.px(18), 0), pady=(S.px(6), 0))
         for ereignis in ("<Button-1>", "<Return>", "<space>"):
             hilfe.bind(ereignis, lambda e: self.hilfe_oeffnen())
-        gui_dialoge.Hinweis(hilfe, "Öffnet das passende Kapitel der Anleitung (auch mit der Taste F1). Fehlt die "
-                                   "Anleitung neben dem Programm, öffnet sich die Fassung auf GitHub.")
+        gui_dialoge.Hinweis(hilfe, _hp_text("hilfe", "hinweis"))
         self.hilfe_links[schl] = hilfe
         tk.Label(k, text=untertitel, font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.BG).grid(row=1, column=1, sticky="w",
                                                                                 pady=(2, 0))
@@ -450,7 +479,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         a = self.ansicht(schl)
         unten = tk.Frame(a, bg=S.KARTE, highlightthickness=1, highlightbackground=S.RAND)
         unten.pack(side="bottom", fill="x")
-        kopf = tk.Label(unten, text="▸  Protokoll anzeigen", font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE, anchor="w",
+        kopf = tk.Label(unten, text=_hp_text("protokoll", "anzeigen"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE, anchor="w",
                         padx=S.px(20), pady=S.px(7), cursor="hand2", takefocus=1)
         kopf.pack(fill="x")
         for ereignis in ("<Button-1>", "<Return>", "<space>"):
@@ -477,7 +506,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             ablage.pack(fill="both", expand=True)
         else:
             ablage.pack_forget()
-        self.protokoll_kopf[schl].configure(text="▾  Protokoll ausblenden" if offen else "▸  Protokoll anzeigen")
+        self.protokoll_kopf[schl].configure(text=_hp_text("protokoll", "ausblenden" if offen else "anzeigen"))
         self._werkzeug_anordnen(schl)
 
     def _werkzeug_masse(self, schl):
@@ -552,7 +581,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # Schritt 159 (Nutzer 27.11.2026: „was macht ein fetter grauer Balken?“): dünn und erst sichtbar, wenn ein Lauf
         # oder eine Aufgabe beginnt - danach bleibt er (voll) stehen, bis der nächste Vorgang startet
         self.balken.grid_remove()
-        self.fortschritt_text = tk.Label(fr, text="Bereit.", font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE, anchor="w")
+        self.fortschritt_text = tk.Label(fr, text=ft_sprache.text("allgemein", "bereit"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE, anchor="w")
         self.fortschritt_text.grid(row=1, column=0, sticky="ew", pady=(2, 0))
         self.ausgabe_rahmen = ausgabe = tk.Frame(f, bg=S.KARTE)
         ausgabe.columnconfigure(0, weight=1)
@@ -617,7 +646,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.sicherung_schild = tk.Label(mod, font=(S.SCHRIFT, 9, "bold"), padx=10, pady=5, cursor="hand2")
         self.sicherung_schild.pack(side="right")
         self.sicherung_schild.bind("<Button-1>", lambda e: self.zeige_seite("sicherungen"))
-        gui_dialoge.Hinweis(self.sicherung_schild, "Klick: zur Einstellung unter „Sicherungen“")
+        gui_dialoge.Hinweis(self.sicherung_schild, _hp_text("sicherung_schild", "hinweis"))
         self.modus_info = tk.Label(a, font=(S.SCHRIFT, 9), bg=S.BG, fg=S.GRAU, anchor="w")
         self.modus_info.pack(fill="x", padx=S.px(30), pady=(S.px(5), 0))
 
@@ -647,6 +676,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             t.bind("<Leave>", lambda e, k=schl: self._unter_hover(k, False))
             self.unter_tabs[schl] = t
             self.unter[schl] = self.inhalt_seite(rahmen, alt[schl])[0]
+        # Schritt 250 (Nutzer 01.12.2026: „zu versteckt“): Sprache der Tags rechts in der Reiterzeile - immer sichtbar
+        self.tag_sprache_leiste = self._tag_sprache_auswahl(leiste, werte)
+        self.tag_sprache_leiste.pack(side="right", pady=(0, S.px(4)))
         self._strich = tk.Frame(leiste, bg=S.AKZENT, height=3)
         # Inhalte der Unterreiter (Reihenfolge wie bisher: Felder hängen teils voneinander ab); _baut_unter merkt,
         # in welchem Unterreiter ein Feld steht (Ausgrauen je Modus, Schritt 152)
@@ -671,28 +703,19 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.start_knopf, self.stopp_knopf = self.start_stopp.start, self.start_stopp.stopp
         # Nutzer 27.11.2026: „geht unter“ - ausgeklappt normaler Knopf, eingeklappt hervorgehoben „Ausklappen“
         self.einklapp_knopf = gui_stil.Knopf(akt, gui_stil.EINKLAPPEN_TEXT_NEU[True], self.einstellungen_umschalten,
-                                             hinweis="Optionen ein- oder ausklappen – eingeklappt hat die Ausgabe "
-                                                     "die ganze Höhe. Beim Start eines Laufs werden sie automatisch "
-                                                     "eingeklappt und danach wieder ausgeklappt.")
+                                             hinweis=_hp_text("einklappen_hinweis"))
         self.einklapp_knopf.pack(side="left", padx=S.px(8))
         # rechts (von außen nach innen): Gesichter zuordnen | Tag-Editor | Problemfotos | Vergleich | Bericht | Ordner
-        self.gesichter_knopf = gui_stil.Knopf(
-            akt, "Gesichter zuordnen", self.gesichter_oeffnen,
-            hinweis="Fenster „Gesichter zuordnen“: gefundene Gesichter im Bilderordner benennen, ignorieren oder "
-                    "später entscheiden – mit dem ganzen Foto im Blick. Sind Fotos noch nicht nach Gesichtern "
-                    "durchsucht, fragt der Knopf vorher, ob erst gesucht werden soll.")
-        self.tageditor_knopf = gui_stil.Knopf(
-            akt, "Tag-Editor", self.tageditor_oeffnen,
-            hinweis="Fenster „Tag-Editor“: Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten. Geschrieben "
-                    "wird mit Sicherung (rückgängig unter „Sicherungen“).")
-        self.problem_knopf = gui_stil.Knopf(
-            akt, "Problemfotos", self.problemfotos_oeffnen,
-            hinweis="Fotos, die man sich ansehen sollte (Fehler, unscharf, zu wenige Tags …), aus allen Läufen in "
-                    "diesem Ordner (auch Vergleichsläufen) – mit Vorschau, Neu taggen, Abhaken und Papierkorb.")
+        self.gesichter_knopf = gui_stil.Knopf(akt, _hp_text("knoepfe", "gesichter", "text"), self.gesichter_oeffnen,
+                                              hinweis=_hp_text("knoepfe", "gesichter", "hinweis"))
+        self.tageditor_knopf = gui_stil.Knopf(akt, _hp_text("knoepfe", "tageditor", "text"), self.tageditor_oeffnen,
+                                              hinweis=_hp_text("knoepfe", "tageditor", "hinweis"))
+        self.problem_knopf = gui_stil.Knopf(akt, _hp_text("knoepfe", "problemfotos", "text"), self.problemfotos_oeffnen,
+                                            hinweis=_hp_text("knoepfe", "problemfotos", "hinweis"))
         for knopf in (self.gesichter_knopf, self.tageditor_knopf, self.problem_knopf,
-                      gui_stil.Knopf(akt, "Vergleich öffnen", self.vergleich_oeffnen),
-                      gui_stil.Knopf(akt, "Bericht öffnen", self.bericht_oeffnen),
-                      gui_stil.Knopf(akt, "Ordner öffnen", self.ordner_oeffnen)):
+                      gui_stil.Knopf(akt, _hp_text("knoepfe", "vergleich"), self.vergleich_oeffnen),
+                      gui_stil.Knopf(akt, _hp_text("knoepfe", "bericht"), self.bericht_oeffnen),
+                      gui_stil.Knopf(akt, _hp_text("knoepfe", "ordner"), self.ordner_oeffnen)):
             knopf.pack(side="right", padx=(S.px(6), 0))
         kpi = tk.Frame(unten, bg=S.KARTE)
         kpi.pack(fill="x", padx=S.px(20), pady=(S.px(4), S.px(4)))
@@ -770,7 +793,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                     pass
         if aus:
             if hasattr(self, "lm_status"):
-                self._schild(self.lm_status, "KI aus – einschalten unter „Technik & System“", "grau")
+                self._schild(self.lm_status, _hp_text("schild", "ki_aus"), "grau")
             if getattr(self, "modus", None) is not None and self.modus.get() != "analyse":
                 self.setze_modus("analyse")
         if getattr(self, "seg_knoepfe", None):
@@ -796,10 +819,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                         font=(S.SCHRIFT, 10, "bold" if an else "normal"),
                         cursor="arrow" if gesperrt else "hand2")
         aus = self._ausgrauen(wert)
-        self.modus_info.configure(text=("KI ausgeschaltet (Technik & System › KI-Server) – ohne KI geht nur die "
-                                        "Bestandsaufnahme." if ki_aus else
+        self.modus_info.configure(text=(_hp_text("modus", "ki_aus") if ki_aus else
                                         next(t for w, _, t in S.MODI if w == wert)
-                                        + (" – ausgegraute Optionen wirken in diesem Modus nicht"
+                                        + (_hp_text("modus", "ausgegraut")
                                            if aus - {"VERGLEICH_NAME", "ALLE_TAGS_ERSETZEN"} else "")))
         self._alle_tags_hinweis_zeigen()
         self._sicherung_schild_zeigen()
@@ -813,13 +835,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         wert = self.modus.get() or "normal"
         an, vergleich = self.vars["GESICHTER_IM_LAUF"].get(), self.vars["GESICHTER_IM_VERGLEICH"].get()
         if wert == "analyse":
-            text, farbe = "Gesichter werden bei „Nur analysieren“ nie gesucht", gui_stil.GRAU
+            text, farbe = _hp_text("gesichter_zeile", "analyse"), gui_stil.GRAU
         elif an and (wert == "normal" or vergleich):
-            text = "Gesichter werden nach dem letzten Foto mitgesucht" + (" (schreibt nichts)" if wert == "vergleich"
-                                                                           else "")
+            text = _hp_text("gesichter_zeile", "mit") + (_hp_text("gesichter_zeile", "schreibt_nichts")
+                                                         if wert == "vergleich" else "")
             farbe = gui_stil.TEXT
         else:
-            text, farbe = "Gesichter werden nicht mitgesucht", gui_stil.GRAU
+            text, farbe = _hp_text("gesichter_zeile", "nicht"), gui_stil.GRAU
         zeile.configure(text=text, fg=farbe)
 
     def gesperrte_felder(self, wert):
@@ -847,12 +869,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if l is None:
             return
         if self._sicherungsordner_gesetzt():
-            l.configure(text="Tipp: erst im Vergleichsmodus ansehen, was wegfiele – und Anlass-Tags vorher in die "
-                             "Schutzliste (Unterreiter „Schlagwörter“). Start nur mit Sicherungsordner.",
+            l.configure(text=_hp_text("alle_tags", "tipp"),
                         foreground=gui_stil.GRAU, cursor="")
         else:
-            l.configure(text="⚠  Nur mit Sicherungsordner möglich – damit sich der ganze Lauf zurücknehmen lässt. "
-                             "Sicherungsordner unter „Sicherungen“ angeben →", foreground=gui_stil.ROT,
+            l.configure(text=_hp_text("alle_tags", "warnung"), foreground=gui_stil.ROT,
                         cursor="hand2")
 
     def _ausgrauen(self, wert):
@@ -881,10 +901,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         wert = self.modus.get() or "normal"
         # Nutzer 27.11.2026: „Nie ohne Sicherung“ - der rote Zustand „Sicherung AUS“ entfällt
         if wert == "normal":
-            self.sicherung_schild.configure(text="🛡  Sicherung aktiv · rückgängig möglich", bg=S.GRUEN_HELL,
+            self.sicherung_schild.configure(text=_hp_text("sicherung_schild", "aktiv"), bg=S.GRUEN_HELL,
                                             fg=S.GRUEN)
         else:
-            self.sicherung_schild.configure(text="✓  Fotos bleiben unverändert", bg=S.AKZENT_HELL, fg=S.AKZENT)
+            self.sicherung_schild.configure(text=_hp_text("sicherung_schild", "unveraendert"), bg=S.AKZENT_HELL, fg=S.AKZENT)
 
     def zeige_unter(self, schl, melden=True):
         """Unterreiter von „Fotos taggen“ zeigen."""
@@ -929,33 +949,24 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         rb = gui_stil.Rollbereich(a)
         rb.pack(fill="both", expand=True, padx=(S.px(24), S.px(16)), pady=(0, S.px(10)))
         # Schritt 151, Nachtrag 2 (Nutzer 27.11.2026: „Hier wäre genug Platz, um das deutlicher zu formulieren“)
-        k = gui_stil.karte(rb.inhalt, "Tags vieler Fotos bearbeiten", untertitel=(
-            "Der Tag-Editor zeigt die Fotos im Bilderordner oben als Kacheln (auf Wunsch mit Unterordnern)."))
+        k = gui_stil.karte(rb.inhalt, _hp_text("tageditor_seite", "titel"),
+                           untertitel=_hp_text("tageditor_seite", "untertitel"))
         k.pack(fill="x", pady=(0, S.px(12)))
-        for nr, text in ((1, "Fotos markieren – eines, oder mehrere mit Strg- bzw. Umschalt-Klick."),
-                         (2, "Rechts bearbeiten: Tags entfernen, hinzufügen oder in allen markierten Fotos ersetzen "
-                             "(z. B. „Baum fällen“ → „Linde fällen“); den Ort korrigieren; bei einem Foto auch die "
-                             "Beschreibung."),
-                         (3, "„In ausgewählte Fotos schreiben“ – erst dann ändert sich etwas, immer mit Sicherung "
-                             "(rückgängig unter „Sicherungen“).")):
+        for nr, text in ((n, _hp_text("tageditor_seite", f"schritt{n}")) for n in (1, 2, 3)):
             z = tk.Frame(k.innen, bg=S.KARTE)
             z.pack(fill="x", pady=(0, S.px(6)))
             tk.Label(z, text=str(nr), font=(S.SCHRIFT, 9, "bold"), fg="white", bg=S.AKZENT, width=2).pack(
                 side="left", anchor="n", padx=(0, S.px(10)))
             tk.Label(z, text=text, font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE, justify="left", anchor="w",
                      wraplength=S.px(720)).pack(side="left", fill="x")
-        gui_stil.Knopf(k.innen, "Tag-Editor öffnen", self.tageditor_oeffnen, art="primaer").pack(
+        gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "oeffnen"), self.tageditor_oeffnen, art="primaer").pack(
             anchor="w", pady=(S.px(6), 0))
-        tk.Label(k.innen, text="Personen bearbeiten Sie unter „Gesichter“. Danach in digiKam „Metadaten aus Dateien neu "
-                               "einlesen“, damit es die Änderungen sieht.", font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE,
+        tk.Label(k.innen, text=_hp_text("tageditor_seite", "personen"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE,
                  justify="left", wraplength=S.px(760)).pack(anchor="w", pady=(S.px(10), 0))
-        k = gui_stil.karte(rb.inhalt, "Feste Tags & Ort je Ordner", hilfe=gui_texte.FESTE_TAGS_HINWEIS, untertitel=(
-            "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. "
-            "„Wels“) und den Aufnahmeort für Fotos ohne GPS. Gilt bei jedem späteren Lauf und hilft der KI (Wels statt "
-            "„Karpfen“). Gemeint ist der Bilderordner oben oder einer seiner Unterordner – es wird kein anderer Ordner "
-            "gewählt. Das geht auch im Tag-Editor (links unten)."))
+        k = gui_stil.karte(rb.inhalt, _hp_text("tageditor_seite", "feste_titel"), hilfe=gui_texte.FESTE_TAGS_HINWEIS,
+                           untertitel=_hp_text("tageditor_seite", "feste_untertitel"))
         k.pack(fill="x", pady=(0, S.px(12)))
-        self.feste_tags_knopf = gui_stil.Knopf(k.innen, "Feste Tags & Ort …", self.ordner_angaben_oeffnen,
+        self.feste_tags_knopf = gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "feste_knopf"), self.ordner_angaben_oeffnen,
                                                hinweis=gui_texte.FESTE_TAGS_HINWEIS)
         self.feste_tags_knopf.pack(anchor="w")
 
@@ -970,33 +981,97 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         seite.columnconfigure(0, weight=1)
         seite.columnconfigure(1, weight=1)
         self.baue_technik(seite, werte)
-        g = self.gruppe(seite, "Programm", 2, "voll")
-        gui_dialoge.Hinweis(g, "„Alles exportieren“: Einstellungen, alle Bibliotheken, Tag-Editor, Tier-Daten und auf "
-                               "Wunsch die Gesichter-Daten in EINE ZIP-Datei – auf einem neuen Rechner mit „Alles importieren“ "
-                               "einspielen und weitermachen. „Einstellungen sichern/laden“: nur die Einstellungen (JSON). "
-                               "Vor Import und Zurücksetzen wird automatisch gesichert.")
+        g = self.gruppe(seite, _hp_text("programm", "titel"), 2, "voll")
+        gui_dialoge.Hinweis(g, _hp_text("programm", "hinweis"))
         k = tk.Frame(g, bg=S.KARTE)
         k.grid(row=0, column=0, columnspan=3, sticky="w")
         k.innen = k
+        self._sprache_zeile(k.innen, werte)                    # Schritt 229 (Phase 3): Programmsprache
         self.programm_knoepfe = {}
         # zwei Zeilen: in einer Zeile wurde „Alle Einstellungen zurücksetzen …“ bei 150 % abgeschnitten
-        for reihe in ((("Alles exportieren (für neuen Rechner) …", self.alles_exportieren, "sekundaer"),   # Schritt 173
-                       ("Alles importieren …", self.alles_importieren, "sekundaer")),
-                      (("Einstellungen sichern …", self.einstellungen_sichern, "sekundaer"),
-                       ("Einstellungen laden …", self.einstellungen_laden, "sekundaer"),
-                       ("Automatische Sicherungen öffnen", self.auto_sicherungen_oeffnen, "sekundaer")),
-                      (("Bibliotheken öffnen", self.bibliotheken_oeffnen, "sekundaer"),
-                       ("Desktop-Verknüpfung anlegen", self.verknuepfung_anlegen, "sekundaer"),
-                       ("Alle Einstellungen zurücksetzen …", self.standardwerte, "gefahr"))):
+        # Schritt 220: programm_knoepfe hat Schlüssel (vorher die Beschriftung)
+        for reihe in ((("export", self.alles_exportieren, "sekundaer"),   # Schritt 173
+                       ("import", self.alles_importieren, "sekundaer")),
+                      (("sichern", self.einstellungen_sichern, "sekundaer"),
+                       ("laden", self.einstellungen_laden, "sekundaer"),
+                       ("auto", self.auto_sicherungen_oeffnen, "sekundaer")),
+                      (("bibliotheken", self.bibliotheken_oeffnen, "sekundaer"),
+                       ("verknuepfung", self.verknuepfung_anlegen, "sekundaer"),
+                       ("zuruecksetzen", self.standardwerte, "gefahr"))):
             z = tk.Frame(k.innen, bg=S.KARTE)
             z.pack(anchor="w", pady=(0, S.px(6)))
-            for text, befehl, art in reihe:
-                knopf = gui_stil.Knopf(z, text, befehl, art=art)
+            for schl, befehl, art in reihe:
+                knopf = gui_stil.Knopf(z, _hp_text("programm", schl), befehl, art=art)
                 knopf.pack(side="left", padx=(0, S.px(8)), pady=2)
-                self.programm_knoepfe[text] = knopf
-        tk.Label(k.innen, text="Es kann nur ein Fotiqueta-Fenster geöffnet sein – ein zweiter Start holt das offene "
-                               "nach vorne.", font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w",
+                self.programm_knoepfe[schl] = knopf
+        tk.Label(k.innen, text=_hp_text("programm", "ein_fenster"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w",
                                                                                                pady=(S.px(10), 0))
+
+    def _sprache_zeile(self, eltern, werte):
+        """Schritt 229 (Phase 3): Auswahl der Programmsprache. Gespeichert wird das Kürzel (SPRACHE); die Oberfläche
+        liest ihre Texte beim Start, deshalb gilt eine andere Sprache nach einem Neustart (Hinweis in der neuen
+        Sprache)."""
+        S = gui_stil
+        namen = ft_sprache.namen()
+        z = tk.Frame(eltern, bg=S.KARTE)
+        z.pack(anchor="w", pady=(0, S.px(10)))
+        l = ttk.Label(z, text=_hp_text("sprache", "text"))
+        l.pack(side="left", padx=(0, S.px(8)))
+        self.vars["SPRACHE"] = tk.StringVar(value=werte.get("SPRACHE") or ft_sprache.SPRACHE)
+        anzeige = tk.StringVar()
+        box = ttk.Combobox(z, textvariable=anzeige, values=[n for _, n in namen], state="readonly", width=14)
+        box.pack(side="left")
+        tk.Label(z, text=_hp_text("sprache", "zusatz"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(
+            side="left", padx=(S.px(10), 0))
+        hinweis = next(f[3] for f in gui_einstellungen.FELDER if f[0] == "SPRACHE")
+        for w in (l, box):
+            gui_dialoge.Hinweis(w, hinweis)
+        self.sprache_box = box
+
+        def zeigen(*_):
+            code = self.vars["SPRACHE"].get()
+            anzeige.set(next((n for k, n in namen if k == code), code))
+
+        def gewaehlt(_=None):
+            code = next((k for k, n in namen if n == anzeige.get()), None)
+            if not code or code == self.vars["SPRACHE"].get():
+                return
+            self.vars["SPRACHE"].set(code)
+            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
+            if code != ft_sprache.SPRACHE:                     # Hinweis gleich in der gewählten Sprache
+                # Schritt 250: folgt die Sprache der Tags, wechselt sie beim Neustart mit - das sagt der Hinweis
+                schl = "neustart_tags" if self.vars["TAG_SPRACHE_FOLGT"].get() and code in ft_inhalt.verfuegbar() \
+                    else "neustart"
+                vorlage = ft_sprache.eintrag("haupt", "sprache", schl, sprache=code)
+                messagebox.showinfo(gui_einstellungen.TITEL, ft_sprache.fuellen(
+                    vorlage if isinstance(vorlage, str) else _hp_text("sprache", schl, sprache=anzeige.get()),
+                    sprache=anzeige.get()))
+        self.vars["SPRACHE"].trace_add("write", zeigen)
+        box.bind("<<ComboboxSelected>>", gewaehlt)
+        self.sprache_gewaehlt = gewaehlt                       # für Tests
+        zeigen()
+
+        # Schritt 250 (Nutzer 01.12.2026): Häkchen „Sprache der Tags folgt der Programmsprache“
+        self.vars["TAG_SPRACHE_FOLGT"] = tk.BooleanVar(value=werte.get("TAG_SPRACHE_FOLGT") is True)
+        h = ttk.Checkbutton(eltern, text=gui_einstellungen.BESCHRIFTUNG["TAG_SPRACHE_FOLGT"],
+                            variable=self.vars["TAG_SPRACHE_FOLGT"], command=self.tag_sprache_folgt_geaendert)
+        h.pack(anchor="w", pady=(0, S.px(10)))
+        gui_dialoge.Hinweis(h, next(f[3] for f in gui_einstellungen.FELDER if f[0] == "TAG_SPRACHE_FOLGT"))
+        self.tag_sprache_folgt_haken = h
+        self.vars["TAG_SPRACHE_FOLGT"].trace_add("write", lambda *_: self.tag_sprache_sperre_zeigen())
+        self.tag_sprache_sperre_zeigen()
+
+    def tag_sprache_folgt_geaendert(self):
+        """Schritt 250: Häkchen gesetzt -> Sprache der Tags gleich auf die Programmsprache, die gerade gilt (mit dem
+        üblichen Hinweis); entfernt -> die Tag-Sprache bleibt, wie sie ist, und ist wieder frei wählbar."""
+        s = gui_einstellungen.folgende_tag_sprache({"TAG_SPRACHE_FOLGT": bool(self.vars["TAG_SPRACHE_FOLGT"].get())})
+        if s and s != self.vars["TAG_SPRACHE"].get():
+            self.werte()                                   # Felder der bisherigen Sprache merken
+            self.vars["TAG_SPRACHE"].set(s)
+            self._zeige_sprachfelder(s)
+            self.tag_sprache_gewechselt(s, dict(ft_inhalt.namen()).get(s, s))
+        else:
+            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
 
     # ---------- Desktop-Verknüpfung (Schritt 75) ----------
     def fenster_merker(self):
@@ -1070,14 +1145,12 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         stand = ft_verknuepfung.zustand(exe, lnk)
         if stand == "fehlt" and not merker.get("gefragt"):
             ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), gefragt=True)
-            if messagebox.askyesno(gui_einstellungen.TITEL, "Soll eine Verknüpfung zu Fotiqueta auf dem Desktop angelegt werden?\n\n"
-                                          "Das geht auch später über „Technik & System → Desktop-Verknüpfung anlegen“."):
+            if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("verknuepfung", "frage")):
                 self.verknuepfung_anlegen(still=True)
         elif stand == "veraltet" and not ft_verknuepfung.gleicher_pfad(merker.get("nicht_umstellen", ""), exe):
             ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), nicht_umstellen=exe)
             alt = ft_verknuepfung.ziel_von(lnk)
-            if messagebox.askyesno(gui_einstellungen.TITEL, f"Die Desktop-Verknüpfung startet noch Fotiqueta hier:\n{alt}\n\n"
-                                          f"Soll sie auf dieses Programm umgestellt werden?\n{exe}"):
+            if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("verknuepfung", "umstellen", alt=alt, exe=exe)):
                 self.verknuepfung_anlegen(still=True)
 
     def bereinigen_hinweis(self):
@@ -1089,12 +1162,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if merker.get("bereinigen_gefragt"):
             return False
         ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), bereinigen_gefragt=True)
-        if messagebox.askyesno(gui_einstellungen.TITEL, "Tipp vor dem ersten Taggen: Sie sollten die Dateinamen Ihrer Fotos vorher "
-                                      "bereinigen.\n\n„Ordner bereinigen“ entfernt „(1)“, „(2)“ … "
-                                      "und ersetzt Leerzeichen in Bild- und Videonamen durch „_“ – mit einem Plan zum "
-                                      "Prüfen vorher und „Rückgängig“. Jetzt, vor dem ersten Lauf, ist der beste "
-                                      "Zeitpunkt: Dann passen Berichte und KI-Protokoll gleich zu den neuen Namen.\n\n"
-                                      "Jetzt zu „Ordner bereinigen“ wechseln?"):
+        if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("bereinigen_tipp")):
             self.zeige_reiter("Ordner bereinigen")
             return True
         return False
@@ -1103,21 +1171,20 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         exe = gui_system.programm_exe()
         lnk = ft_verknuepfung.verknuepfung_pfad()
         if not exe:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Die Desktop-Verknüpfung kann nur aus dem fertigen Programm (Fotiqueta.exe) "
-                                       "angelegt werden.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("verknuepfung", "nur_exe"))
             return None
         if not lnk:
-            messagebox.showwarning(gui_einstellungen.TITEL, "Der Desktop-Ordner wurde nicht gefunden.")
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("verknuepfung", "kein_desktop"))
             return None
         try:
             ft_verknuepfung.lege_an(exe, lnk)
         except OSError as e:
-            messagebox.showwarning(gui_einstellungen.TITEL, f"Die Verknüpfung konnte nicht angelegt werden:\n{e}")
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("verknuepfung", "fehler", fehler=e))
             return None
         ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), gefragt=True)
         if not still:
-            messagebox.showinfo(gui_einstellungen.TITEL, f"Verknüpfung angelegt:\n{lnk}")
-        self.schreibe(f"Desktop-Verknüpfung angelegt: {lnk}")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("verknuepfung", "angelegt", pfad=lnk))
+        self.schreibe(_hp_text("verknuepfung", "angelegt_zeile", pfad=lnk))
         return lnk
 
     # ---------- Aufbau der Reiter (Schritt 51) ----------
@@ -1262,18 +1329,17 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.einklapp_knopf.configure(text=S.EINKLAPPEN_TEXT_NEU[zeigen])
         self.einklapp_knopf.farbe("sekundaer" if zeigen else "primaer")
 
-    def aktualisiere_statuszeile(self, zeile):
-        """Feste Statuszeile aus 'Bestandsaufnahme: 394 Bilder | Bereits getaggt (inkl. digiKam): 212 | ... | Offen: 182'
-        und 'Modell: ...'; am Laufende aus 'Bestand nach dem Lauf: ...' (gleicher Aufbau)."""
-        z = zeile.strip()
-        if z.startswith(("Bestandsaufnahme:", "Bestand nach dem Lauf:")):
-            for schluessel, muster in (("gesamt", r"^[^:]*:\s*(\d[\d.]*)"), ("offen", r"Offen:\s*(\d[\d.]*)"),
-                                       ("getaggt", r"Bereits getaggt[^:]*:\s*(\d[\d.]*)")):
-                m = re.search(muster, z)
-                if m:
-                    self.status_werte[schluessel].configure(text=m.group(1))
-        elif z.startswith("Modell:") and "modell" in self.status_werte:
-            self.status_werte["modell"].configure(text=z.split(":", 1)[1].strip())
+    def aktualisiere_statuszeile(self, zeile, kennung=None):
+        """Feste Statuszeile aus der Bestandsaufnahme (Bilder gesamt, bereits getaggt, offen), dem Modell und am
+        Laufende aus „Bestand nach dem Lauf“. Seit Schritt 211 aus der Kennung der Zeile (ft_ausgabe)."""
+        if not isinstance(kennung, dict):
+            return
+        if kennung.get("art") == "bestand":
+            for schluessel in ("gesamt", "offen", "getaggt"):
+                if kennung.get(schluessel) is not None and schluessel in self.status_werte:
+                    self.status_werte[schluessel].configure(text=ft_zahlen.zahl(kennung[schluessel]))
+        elif kennung.get("art") == "modell" and "modell" in self.status_werte:
+            self.status_werte["modell"].configure(text=str(kennung.get("modell", "")))
 
     # ---------- Bausteine ----------
     def passe_fenstergroesse(self, haupt):
@@ -1316,36 +1382,65 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             gewaehlt = filedialog.askdirectory(initialdir=start, title=beschriftung or feld[2])
             if gewaehlt:
                 self.vars[k].set(os.path.normpath(gewaehlt))
-        ttk.Button(eltern, text="Durchsuchen ...", command=waehlen).grid(row=zeile, column=spalte + 2, sticky="ew")
+        ttk.Button(eltern, text=ft_sprache.text("allgemein", "durchsuchen"), command=waehlen).grid(row=zeile, column=spalte + 2, sticky="ew")
 
     def werte(self):
-        return {k: (v.get("1.0", "end").strip() if isinstance(v, tk.Text) else v.get()) for k, v in self.vars.items()}
+        """Alle Einstellungen in der Form der Datei. Schritt 239: die Felder aus JE_TAG_SPRACHE gehören zur gewählten
+        Sprache der Tags, die übrigen Sprachen kommen aus self.sprach_werte."""
+        feld = {k: (v.get("1.0", "end").strip() if isinstance(v, tk.Text) else v.get()) for k, v in self.vars.items()}
+        if not hasattr(self, "sprach_werte"):
+            return feld
+        erg = gui_einstellungen.mit_sprach_werten(feld, self.sprach_werte)
+        self.sprach_werte.update({k: erg[k] for k in self.sprach_werte if k in erg})
+        return erg
+
+    def _zeige_sprachfelder(self, sprache):
+        """Schritt 239: Felder aus JE_TAG_SPRACHE mit dem Inhalt dieser Tag-Sprache füllen."""
+        for k in gui_einstellungen.JE_TAG_SPRACHE:
+            v = self.vars.get(k)
+            if v is None:
+                continue
+            sk = gui_einstellungen.sprach_schluessel(k, sprache)
+            text = self.sprach_werte.get(sk, gui_einstellungen.STANDARD.get(sk, ""))
+            if isinstance(v, tk.Text):
+                v.delete("1.0", "end")
+                v.insert("1.0", text)
+            else:
+                v.set(text)
 
     def setze_werte(self, werte):
+        """Werte in Dateiform in die Felder (Schritt 239: sprachabhängige Felder in der Tag-Sprache aus werte)."""
+        werte = gui_einstellungen.gleiche_tag_sprache_an(dict(werte))     # Schritt 250
+        if hasattr(self, "sprach_werte"):
+            self.sprach_werte = gui_einstellungen.sprach_werte(werte)
+            werte = gui_einstellungen.fuer_tag_sprache(werte)
         for k, v in self.vars.items():
             if isinstance(v, tk.Text):
                 v.delete("1.0", "end")
                 v.insert("1.0", werte[k])
             else:
                 v.set(werte[k])
+        if "TAG_SPRACHE" in self.vars and self.vars["TAG_SPRACHE"].get() in ft_inhalt.verfuegbar():
+            ft.TAG_SPRACHE = self.vars["TAG_SPRACHE"].get()      # Schritt 239: z. B. nach „Alles importieren“
 
-    def schreibe(self, zeile):
+    def schreibe(self, zeile, kennung=None):
+        """Zeile ins Protokoll; kennung (Schritt 211, ft_ausgabe) bestimmt Farbe, Aufteilung und Ersetzen."""
         self.log.configure(state="normal")
         # Schritt 183 (Nutzer 28.11.2026: „Ja, umbauen“): Fortschrittszeilen („Gesichter suchen: 1.250/17.788 Fotos …“)
         # nicht hundertfach untereinander - folgt eine Zeile derselben Art direkt auf die vorige, ersetzt sie diese.
         # So bleibt je Phase EINE Zeile mit dem letzten Stand; Hinweise und Ergebnis gehen nicht mehr unter.
-        art = gui_texte.fortschritt_art(zeile)
+        art = gui_texte.fortschritt_art(kennung)
         if art and getattr(self.log, "fortschritt_art", None) == art:
             self.log.delete("end-2l linestart", "end-1c")
         self.log.fortschritt_art = art
-        teile = gui_texte.umbenennen_zusammenfassung(zeile)
+        teile = gui_texte.umbenennen_zusammenfassung(zeile, kennung)
         if teile:
             for stuecke in teile:
                 for text, farbe in stuecke:
                     self.log.insert("end", text, (farbe, "umbruch") if farbe else "umbruch")
                 self.log.insert("end", "\n")
         else:
-            farbe = gui_texte.farbe_fuer(zeile)
+            farbe = gui_texte.farbe_fuer(zeile, kennung)
             self.log.insert("end", zeile + "\n", (farbe, "umbruch") if farbe else "umbruch")
         if int(self.log.index("end-1c").split(".")[0]) > 20000:     # Speicher schonen
             self.log.delete("1.0", "2000.0")
@@ -1373,9 +1468,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             except (RuntimeError, tk.TclError):
                 pass                      # Fenster inzwischen geschlossen - Ergebnis wird nicht mehr gebraucht
         if server == "aus":
-            self._schild(self.lm_status, "KI aus – einschalten unter „Technik & System“", "grau")
+            self._schild(self.lm_status, _hp_text("schild", "ki_aus"), "grau")
         else:
-            self._schild(self.lm_status, f"{ft.ki_server_name(server)} wird geprüft …", "grau")
+            self._schild(self.lm_status, _hp_text("schild", "server_wird_geprueft", server=ft.ki_server_name(server)), "grau")
         threading.Thread(target=arbeit, daemon=True).start()
 
     def modelle_auffrischen(self):
@@ -1428,30 +1523,30 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                 if self.root.tk.call("winfo", "ismapped", liste):
                     self.root.tk.call(liste, "delete", 0, "end")
                     self.root.tk.call(liste, "insert", "end", *modelle)
-            self._schild(self.lm_status, f"{ft.ki_server_name(self.ki_server())} · {ft_zahlen.zahl(len(modelle))} "
-                                         f"{'Modell' if len(modelle) == 1 else 'Modelle'}", "ok")
+            self._schild(self.lm_status, _hp_text("schild", "modelle", server=ft.ki_server_name(self.ki_server()),
+                                                  anzahl=len(modelle)), "ok")
         except tk.TclError:
             pass
 
     def zeige_status(self, et, modelle, fehler, server=None):
         pfad, info = et
-        self._schild(self.et_status, f"ExifTool {info}" if pfad else f"ExifTool {info} – siehe „Technik & System“",
+        self._schild(self.et_status, _hp_text("schild", "exiftool" if pfad else "exiftool_fehlt", info=info),
                      "ok" if pfad else "fehler")
         server = server or self.ki_server()
         if server != self.ki_server():
             return                                            # inzwischen anderer KI-Server gewählt: veraltet
         if server == "aus":
-            self._schild(self.lm_status, "KI aus – einschalten unter „Technik & System“", "grau")
+            self._schild(self.lm_status, _hp_text("schild", "ki_aus"), "grau")
             return
         name = ft.ki_server_name(server)
         if fehler is not None:
-            self._schild(self.lm_status, f"{name} nicht erreichbar – Server starten, dann „Prüfen“", "fehler")
+            self._schild(self.lm_status, _hp_text("schild", "nicht_erreichbar", server=name), "fehler")
             return
         self.modell_box["values"] = modelle
         if modelle and self.vars["MODELL"].get().lower() not in [m.lower() for m in modelle]:
             self.vars["MODELL"].set(modelle[0])
-        self._schild(self.lm_status, f"{name} · {ft_zahlen.zahl(len(modelle))} "
-                                     f"{'Modell' if len(modelle) == 1 else 'Modelle'}", "ok" if modelle else "warn")
+        self._schild(self.lm_status, _hp_text("schild", "modelle", server=name, anzahl=len(modelle)),
+                     "ok" if modelle else "warn")
 
     # ---------- Lauf ----------
     def starten(self, nur_dateien=None):
@@ -1459,17 +1554,15 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         immer als normaler, schreibender Lauf; Überspringen-Schalter und Probelauf gelten dafür nicht."""
         if self.lauf.laeuft():
             if nur_dateien:
-                messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.")
+                messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "laeuft_schon"))
             return
         if self.ki_aus() and (nur_dateien or not self.vars["NUR_ANALYSIEREN"].get()):     # Schritt 176
-            messagebox.showinfo(gui_einstellungen.TITEL, "Die KI ist ausgeschaltet (Technik & System › KI-Server: "
-                                                         "„Ohne KI“). Ohne KI geht nur „Nur analysieren“ – zum Taggen "
-                                                         "dort LM Studio oder Ollama wählen.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "ki_aus"))
             return
         werte = self.werte()
         fehler = gui_einstellungen.uebernehme_einstellungen(werte)
         if fehler:
-            messagebox.showerror(gui_einstellungen.TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler))
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("lauf", "korrigieren") + "\n\n- " + "\n- ".join(fehler))
             return
         gui_einstellungen.speichere_einstellungen(werte, self.einstellungs_pfad)
         ft.NUR_DATEIEN = list(nur_dateien) if nur_dateien else None
@@ -1477,49 +1570,40 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             ft.NUR_ANALYSIEREN = ft.NUR_VERGLEICHEN = False
         pfad, info = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
         if not pfad:
-            messagebox.showerror(gui_einstellungen.TITEL, f"ExifTool {info}.\n\nBitte ExifTool installieren (siehe Anleitung) oder unter "
-                                        f"„Technik & System“ den ExifTool-Ordner angeben.")
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("lauf", "exiftool", info=info))
             ft.NUR_DATEIEN = None
             return
         # Umbau-Schritt 4 (Nutzer 27.11.2026: „und das machen wir!“): „ALLE vorhandenen Tags ersetzen“ entfernt auch
         # eigene Tags - nur mit Sicherungsordner (ganzer Lauf rückgängig), nicht mit „*_original“ neben dem Foto
         if ft.schreibt_dateien() and ft.ALLE_TAGS_ERSETZEN and not ft.SICHERUNG_ORDNER:
-            if messagebox.askyesno(gui_einstellungen.TITEL, "„ALLE vorhandenen Tags ersetzen“ ist eingeschaltet („Fotos "
-                                   "taggen › Metadaten“). Das entfernt auch Ihre eigenen Tags und geht deshalb nur "
-                                   "mit Sicherungsordner – dann lässt sich der ganze Lauf unter „Sicherungen“ "
-                                   "zurücknehmen.\n\nJetzt zu „Sicherungen“ wechseln und einen Sicherungsordner "
-                                   "angeben?", icon="warning"):
+            if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("lauf", "alle_tags"), icon="warning"):
                 self.zeige_seite("sicherungen")
             ft.NUR_DATEIEN = None
             return
         if ft.schreibt_dateien():
-            umfang =(f"Neu taggen: {ft_zahlen.zahl(len(nur_dateien))} ausgewählte Foto(s) – auch wenn sie schon "
-                      f"getaggt sind." if nur_dateien else
-                      f"Probelauf: höchstens {ft.PROBELAUF_ANZAHL} Bilder werden geändert."
-                      if ft.PROBELAUF_ANZAHL else "Alle passenden Bilder werden geändert.")
-            ort = ("Ortsauflösung: an (Koordinaten gehen an OpenStreetMap)" if ft.GPS_ZU_ORT_AUFLOESEN
-                   else "Ortsauflösung: aus")
+            umfang = (_hp_text("lauf", "neu_taggen", anzahl=len(nur_dateien)) if nur_dateien else
+                      _hp_text("lauf", "probelauf", anzahl=ft.PROBELAUF_ANZAHL) if ft.PROBELAUF_ANZAHL else
+                      _hp_text("lauf", "alle"))
+            ort = _hp_text("lauf", "ort_an" if ft.GPS_ZU_ORT_AUFLOESEN else "ort_aus")
             sicherung, ohne = gui_texte.sicherungs_hinweis_start(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
             kopf, rest = sicherung.split("\n", 1)        # erste Zeile = farbige Überschrift (rot AUS / grün AN)
-            text = (f"{rest}\n\nOrdner: {ft.BILD_ORDNER}\nModell: {ft.MODELL or '(erstes verfügbares)'}\n"
+            text = (f"{rest}\n\n{_hp_text('lauf', 'ordner', ordner=ft.BILD_ORDNER)}\n"
+                    f"{_hp_text('lauf', 'modell', modell=ft.MODELL or _hp_text('lauf', 'erstes_modell'))}\n"
+                    f"{_hp_text('lauf', 'tag_sprache', sprache=dict(ft_inhalt.namen()).get(ft_inhalt.sprache(), ft_inhalt.sprache()))}\n"
                     f"{umfang}\n{ort}\n{gui_texte.gesichter_hinweis_start()}\n{gui_texte.tiere_hinweis_start()}"
                     f"{gui_texte.ordner_angaben_hinweis_start(ft.BILD_ORDNER)}"
                     f"{gui_texte.alle_tags_hinweis_start()}")
             if self.herunterfahren.get():
-                text += (f"\n\nAm Ende wird der Rechner heruntergefahren "
-                         f"({gui_system.HERUNTERFAHREN_SEKUNDEN // 60} Minuten Vorwarnung, abbrechbar).")
+                text += "\n\n" + _hp_text("lauf", "herunterfahren", minuten=gui_system.HERUNTERFAHREN_SEKUNDEN // 60)
             # Schritt 99: neuer Ordner mit unsauberen Dateinamen -> Tipp „Ordner bereinigen“ + eigener Knopf
             unsauber = 0 if nur_dateien else gui_texte.bereinigen_vorschlag(ft.BILD_ORDNER)
             if unsauber:
-                text += (f"\n\nTIPP – VOR DEM ERSTEN TAGGEN: {ft_zahlen.zahl(unsauber)} noch nicht getaggte "
-                         f"Bild-/Videodatei(en) haben „(1)“, „(2)“ … oder Leerzeichen im Namen. Sie sollten den Ordner "
-                         f"vorher unter „Ordner bereinigen“ bereinigen – dann passen Berichte, KI-Protokoll und "
-                         f"Gesichter von Anfang an.")
+                text += "\n\n" + _hp_text("lauf", "tipp", anzahl=unsauber)
             # Nutzer 27.11.2026: „Nie ohne Sicherung“ - kein Knopf „Auf eigene Gefahr ohne Sicherung starten“ mehr
-            knoepfe = [("Starten", True)]
+            knoepfe = [(_hp_text("lauf", "starten"), True)]
             if unsauber:
-                knoepfe.append(("Zuerst Ordner bereinigen", "bereinigen"))
-            knoepfe.append(("Abbrechen", False))
+                knoepfe.append((_hp_text("lauf", "zuerst_bereinigen"), "bereinigen"))
+            knoepfe.append((ft_sprache.text("allgemein", "abbrechen"), False))
             antwort = gui_dialoge.waehle_knopf(self.root, text, knoepfe, kopf=kopf, kopf_farbe=gui_system.OK_GRUEN,
                                                symbol="question", fokus=0)
             if antwort == "bereinigen":
@@ -1541,7 +1625,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.balken.grid()                                     # Schritt 159: erst ab dem ersten Lauf sichtbar
         self.start_zeit, self.erstes_bild_zeit = time.time(), None
         self.bearbeitet, self.erster_treffer_zeit = 0, None
-        self.fortschritt_text.configure(text="Läuft ...")
+        self.fortschritt_text.configure(text=_hp_text("lauf", "laeuft"))
         for schl in ("rest", "je"):
             if schl in self.status_werte:
                 self.status_werte[schl].configure(text="–")
@@ -1559,18 +1643,20 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.stopp_knopf.configure(state="disabled")
         self._gesichter_stopp("disabled")
         self._tiere_stopp("disabled")
-        self.fortschritt_text.configure(text="Wird nach dem aktuellen Bild gestoppt ...")
+        self.fortschritt_text.configure(text=_hp_text("lauf", "stoppt"))
 
     def lese_queue(self):
         self.lauf.halte_stopp_aufrecht()
         try:
             for _ in range(500):
-                art, inhalt = self.lauf.q.get_nowait()
+                eintrag = self.lauf.q.get_nowait()
+                art, inhalt = eintrag[0], eintrag[1]
+                kennung = eintrag[2] if len(eintrag) > 2 else None      # Schritt 211 (ft_ausgabe)
                 if art == "zeile":
-                    self.schreibe(inhalt)
-                    self.aktualisiere_fortschritt(inhalt)
-                    self.aktualisiere_statuszeile(inhalt)
-                    self.merke_laufzeile(inhalt)
+                    self.schreibe(inhalt, kennung)
+                    self.aktualisiere_fortschritt(inhalt, kennung)
+                    self.aktualisiere_statuszeile(inhalt, kennung)
+                    self.merke_laufzeile(inhalt, kennung)
                 else:
                     # Schritt 163: „ende“ kommt kurz VOR dem Ende des Threads - erst abwarten, sonst gilt der Lauf in
                     # lauf_beendet noch als laufend (Zahl-Schild „Gesichter“ würde nicht aufgefrischt)
@@ -1582,26 +1668,26 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             pass
         self.root.after(100, self.lese_queue)
 
-    def aktualisiere_fortschritt(self, zeile):
-        if zeile.strip().startswith(("Ergebnis:", "Umzubenennen:", "Umbenannt:", "Zurückbenannt:",
-                                     "Nichts umzubenennen", "Wiederhergestellt:", "Gelöscht:")):
-            self.ergebnis_text = zeile.strip()          # Tagging-Lauf und Reiter "Dateinamen" / "Sicherungen"
+    def aktualisiere_fortschritt(self, zeile, kennung=None):
+        """Fortschrittszeile und Balken. Seit Schritt 211 aus der Kennung der Zeile (ft_ausgabe), nicht aus dem Text."""
+        kennung = kennung if isinstance(kennung, dict) else {}
+        art = kennung.get("art")
+        if art in ("ergebnis", "vorgang_ergebnis", "plan"):
+            self.ergebnis_text = zeile.strip()          # Tagging-Lauf und „Ordner bereinigen“ / „Sicherungen“
         # Schritt 115: Gesichter lernen/suchen (auch nach dem Taggen) in die Fortschrittszeile - sie zeigt immer,
         # was das Programm JETZT macht (vorher blieb „Bild 234 von 234“ stehen)
         # Schritt 193 (Code-Prüfung): ebenso „Tiere suchen/lernen“ (auch die Tiersuche nach dem Taggen)
-        if zeile.strip().startswith(("Gesichter suchen", "Gesichter lernen", "Tiere suchen", "Tiere lernen")) and \
-                not self.lauf.stopp_gewuenscht:
+        if art == "aufgabe" and not self.lauf.stopp_gewuenscht:
             self.fortschritt_text.configure(text=zeile.strip())
             # Schritt 181: „… 2.400/17.788 Fotos“ - der Balken zeigt den echten Stand statt nur Bewegung
-            m = re.search(r"(\d[\d.]*)/(\d[\d.]*) Fotos", zeile)
-            if m:
-                nr, gesamt = (int(g.replace(".", "")) for g in m.groups())
+            nr, gesamt = kennung.get("nr"), kennung.get("gesamt")
+            if isinstance(nr, int) and isinstance(gesamt, int):
                 if str(self.balken.cget("mode")) == "indeterminate":
                     self.balken.stop()
                 self.balken.configure(mode="determinate", maximum=max(gesamt, 1), value=min(nr, gesamt))
                 if not self.balken.winfo_manager():
                     self.balken.grid()
-        f = gui_texte.lese_fortschritt(zeile)
+        f = gui_texte.lese_fortschritt(kennung)
         if not f:
             return
         nr, gesamt = f
@@ -1620,28 +1706,29 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if ziel:
             # Probelauf: Es zählen nur geänderte bzw. im Vergleichsmodus analysierte Bilder - genau wie beim Stopp
             # im Skript. Übersprungene Bilder gehen schnell und verfälschen sonst die Restzeit.
-            if re.match(r"\[\d[\d.]*/\d[\d.]*\] \[(Fertig|Vergleich)\]", zeile):
+            if kennung.get("bearbeitet"):
                 self.bearbeitet = getattr(self, "bearbeitet", 0) + 1
                 if getattr(self, "erster_treffer_zeit", None) is None:
                     self.erster_treffer_zeit = jetzt
             fertig = min(getattr(self, "bearbeitet", 0), ziel)
             self.balken.configure(value=fertig)
             z = ft_zahlen.zahl
-            text = f"Probelauf: {z(fertig)} von {z(ziel)} Bildern  (Bild {z(nr)} von {z(gesamt)} im Ordner)"
+            text = _hp_text("fortschritt", "probelauf", fertig=z(fertig), ziel=z(ziel), nr=z(nr), gesamt=z(gesamt))
             if fertig > 1:
                 pro_bild = (jetzt - self.erster_treffer_zeit) / (fertig - 1)
-                text += (f"  -  ca. {gui_texte.dauer_je_bild_text(pro_bild)} je Bild"
-                         f"  -  ca. {gui_texte.zeit_text(pro_bild * (ziel - fertig))} verbleibend")
+                text += _hp_text("fortschritt", "zeit", je=gui_texte.dauer_je_bild_text(pro_bild),
+                                 rest=gui_texte.zeit_text(pro_bild * (ziel - fertig)))
                 App._kpi_zeit(self, pro_bild, ziel - fertig)     # über App: Tests rufen mit einer Attrappe auf
         else:
             self.balken.configure(value=nr)
             if self.erstes_bild_zeit is None:
                 self.erstes_bild_zeit = jetzt
-            text = f"{'Foto' if aufgabe else 'Bild'} {ft_zahlen.zahl(nr)} von {ft_zahlen.zahl(gesamt)}"
+            text = _hp_text("fortschritt", "foto" if aufgabe else "bild", nr=ft_zahlen.zahl(nr),
+                            gesamt=ft_zahlen.zahl(gesamt))
             if nr > 1:
                 pro_bild = (jetzt - self.erstes_bild_zeit) / (nr - 1)
-                text += (f"  -  ca. {gui_texte.dauer_je_bild_text(pro_bild)} je Bild"
-                         f"  -  ca. {gui_texte.zeit_text(pro_bild * (gesamt - nr))} verbleibend")
+                text += _hp_text("fortschritt", "zeit", je=gui_texte.dauer_je_bild_text(pro_bild),
+                                 rest=gui_texte.zeit_text(pro_bild * (gesamt - nr)))
                 App._kpi_zeit(self, pro_bild, gesamt - nr)
         if not self.lauf.stopp_gewuenscht:
             self.fortschritt_text.configure(text=text)
@@ -1654,26 +1741,26 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if "rest" in werte:
             werte["rest"].configure(text="≈ " + gui_texte.zeit_text(pro_bild * max(0, rest_bilder)))
 
-    def merke_laufzeile(self, zeile):
-        """Für die Zusammenfassung am Laufende: Ergebnis, 'Bitte ansehen', Sicherung, Abbruch, CSV aus der Ausgabe."""
+    def merke_laufzeile(self, zeile, kennung=None):
+        """Für die Zusammenfassung am Laufende: Ergebnis, „Bitte ansehen“, Sicherung, Abbruch, CSV - seit Schritt 211
+        aus der Kennung der Zeile (ft_ausgabe), nicht mehr aus dem Text."""
         info = getattr(self, "lauf_info", None)
-        if info is None:
+        if info is None or not isinstance(kennung, dict):
             return
-        z = zeile.strip()
-        if z.startswith("Ergebnis:"):
-            info["ergebnis"] = z
-        elif z.startswith("CSV-Auswertung gespeichert unter:"):
-            info["csv"] = z.split(":", 1)[1].strip()
-        elif z.startswith("Rechtschreibung:"):                     # Schritt 79
+        art, z = kennung.get("art"), zeile.strip()
+        if art == "ergebnis" and "zaehler" in kennung:            # nur das Ergebnis des Tagging-Laufs
+            info["ergebnis"] = kennung.get("inhalt", z)
+            info["fehler"], info["aktualisiert"] = kennung.get("fehler", 0), kennung.get("aktualisiert", 0)
+        elif art == "csv":
+            info["csv"] = kennung.get("pfad", "")
+        elif art == "rechtschreibung":                             # Schritt 79
             info["rechtschreibung"] = z
-        elif z.startswith("Ortsdaten:"):                           # Schritt 83
+        elif art == "ortsdaten":                                   # Schritt 83
             info["ortsdaten"] = z
-        elif z.startswith("[Abbruch]") or z.startswith("10 unerwartete Fehler in Folge"):
+        elif art == "abbruch":
             info["abbruch"] = z
-        else:
-            m = re.match(r"Bitte ansehen \((\d[\d.]*)\):", z) or re.match(r"Lauf-Sicherung: (\d[\d.]*) Bild", z)
-            if m:
-                info["ansehen" if z.startswith("Bitte") else "gesichert"] = ft_zahlen.lies_zahl(m.group(1))
+        elif art in ("ansehen", "gesichert"):
+            info[art] = kennung.get("anzahl", 0)
 
     def zeige_zusammenfassung(self, dauer, gestoppt):
         """Meldung am Ende eines Tagging-Laufs - muss mit OK bestätigt werden (Schritt 52)."""
@@ -1686,8 +1773,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         problemfotos = info.get("ansehen") and getattr(self, "lauf_modus", "normal") == "normal"
         # Nutzer 27.11.2026: Problemfotos gingen unter - gibt es welche, ist „Problemfotos ansehen (N)“ der blaue,
         # vorausgewählte Hauptknopf, sonst OK
-        knoepfe = (([(f"Problemfotos ansehen ({ft_zahlen.zahl(info['ansehen'])})", "problemfotos")]
-                    if problemfotos else []) + ([("Bericht öffnen", "bericht")] if bericht else []) + [("OK", None)])
+        knoepfe = (([(_hp_text("abschluss", "problemfotos", anzahl=info['ansehen']), "problemfotos")]
+                    if problemfotos else []) + ([(_hp_text("abschluss", "bericht"), "bericht")] if bericht else [])
+                   + [(ft_sprache.text("allgemein", "ok"), None)])
         haupt = 0 if problemfotos else len(knoepfe) - 1
         wahl = gui_dialoge.waehle_knopf(self.root, rest, knoepfe, kopf=kopf, kopf_farbe=gui_system.WARN_ROT if warnen else gui_dialoge.REITER_FARBE,
                             symbol="warning" if warnen else "information", fokus=haupt, abschnitte=abschnitte,
@@ -1698,18 +1786,17 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             if os.path.isfile(bericht):
                 gui_system.oeffne(bericht)
             else:
-                messagebox.showerror(gui_einstellungen.TITEL, f"Bericht nicht gefunden:\n{bericht}")
+                messagebox.showerror(gui_einstellungen.TITEL, _hp_text("abschluss", "bericht_fehlt", pfad=bericht))
 
     def starte_herunterfahren(self, dauer, gestoppt):
         """Nach dem Lauf herunterfahren (Schritt 53): Windows plant das Herunterfahren mit Vorwarnung; ein eigenes
         Fenster zählt herunter und kann abbrechen. Keine Zusammenfassung, die auf OK wartet - sie würde blockieren."""
         fehler = gui_system.herunterfahren_planen(gui_system.HERUNTERFAHREN_SEKUNDEN)
         if fehler:
-            self.schreibe(f"[Hinweis] Herunterfahren nicht möglich: {fehler}")
-            messagebox.showerror(gui_einstellungen.TITEL, f"Der Rechner konnte nicht heruntergefahren werden:\n{fehler}")
+            self.schreibe(_hp_text("herunterfahren", "fehler_zeile", fehler=fehler), {"stufe": "warnung"})
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("herunterfahren", "fehler", fehler=fehler))
             return self.zeige_zusammenfassung(dauer, gestoppt)
-        self.schreibe(f"Der Rechner wird in {gui_system.HERUNTERFAHREN_SEKUNDEN // 60} Minuten heruntergefahren "
-                      f"(Ergebnis und CSV-Bericht sind gespeichert).")
+        self.schreibe(_hp_text("herunterfahren", "geplant", minuten=gui_system.HERUNTERFAHREN_SEKUNDEN // 60))
         d = tk.Toplevel(self.root)
         d.title(gui_einstellungen.TITEL)
         d.transient(self.root)
@@ -1730,15 +1817,15 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         def abbrechen():
             fehler = gui_system.herunterfahren_abbrechen()
             d.destroy()
-            self.schreibe("Herunterfahren abgebrochen." if not fehler else
-                          f"[Hinweis] Herunterfahren konnte nicht abgebrochen werden: {fehler}")
+            self.schreibe(_hp_text("herunterfahren", "abgebrochen") if not fehler else
+                          _hp_text("herunterfahren", "nicht_abgebrochen_zeile", fehler=fehler),
+                          {"stufe": "warnung"} if fehler else None)
             if fehler:
-                messagebox.showerror(gui_einstellungen.TITEL, f"Abbrechen nicht möglich: {fehler}\n\nNotfalls in der Eingabeaufforderung "
-                                            f"'shutdown /a' eingeben.")
+                messagebox.showerror(gui_einstellungen.TITEL, _hp_text("herunterfahren", "nicht_abgebrochen", fehler=fehler))
             else:
                 self.zeige_zusammenfassung(dauer, gestoppt)
 
-        k = ttk.Button(rahmen, text="Herunterfahren abbrechen", command=abbrechen)
+        k = ttk.Button(rahmen, text=_hp_text("herunterfahren", "knopf"), command=abbrechen)
         k.pack(anchor="e", pady=(16, 0))
         k.focus_set()
         d.protocol("WM_DELETE_WINDOW", abbrechen)               # Schließen-Kreuz = abbrechen (sicherer)
@@ -1748,7 +1835,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             if not d.winfo_exists():
                 return
             rest = max(0, int(ende - time.time()))
-            uhr.configure(text=f"Der Rechner wird in {rest // 60}:{rest % 60:02d} min heruntergefahren.")
+            uhr.configure(text=_hp_text("herunterfahren", "uhr", zeit=f"{rest // 60}:{rest % 60:02d}"))
             d.after(1000, zaehlen)
         zaehlen()
 
@@ -1757,9 +1844,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             self.balken.stop()
             self.balken.configure(mode="determinate", maximum=1, value=1)
         dauer = gui_texte.zeit_text(time.time() - self.start_zeit) if self.start_zeit else ""
-        zusatz = " (gestoppt)" if self.lauf.stopp_gewuenscht else ""
+        zusatz = _hp_text("fortschritt", "gestoppt") if self.lauf.stopp_gewuenscht else ""
         ergebnis = getattr(self, "ergebnis_text", "")
-        self.fortschritt_text.configure(text=f"Fertig nach {dauer}{zusatz}.  {ergebnis}")
+        self.fortschritt_text.configure(text=_hp_text("fortschritt", "fertig", dauer=dauer, zusatz=zusatz,
+                                                      ergebnis=ergebnis))
         if "rest" in getattr(self, "status_werte", {}):
             self.status_werte["rest"].configure(text="–")
         self.start_knopf.configure(state="normal")
@@ -1827,7 +1915,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
               and not self.lauf.laeuft()):
             self._status_merken()                              # Schritt 95: Fortschrittszeile je Ausgabe tauschen
             # Schritt 159: noch nichts gelaufen = „Bereit.“ ohne Balken (vorher leere Zeile unter „Protokoll“)
-            text, wert, hoechst, sichtbar = self.status_je_ausgabe.get(art, ("Bereit.", 0, 100, False))
+            text, wert, hoechst, sichtbar = self.status_je_ausgabe.get(art, (ft_sprache.text("allgemein", "bereit"), 0, 100, False))
             self.balken.stop()
             self.balken.configure(mode="determinate", value=wert, maximum=hoechst)
             if sichtbar:
@@ -1908,15 +1996,14 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if bericht:
             gui_system.oeffne(bericht)
         else:
-            messagebox.showinfo(gui_einstellungen.TITEL, "In diesem Ordner gibt es noch keinen CSV-Bericht.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bericht"))
 
     def vergleich_oeffnen(self):
         pfad = ft.vergleich_pfad(self._ordner())
         if os.path.isfile(pfad):
             gui_system.oeffne(pfad)
         else:
-            messagebox.showinfo(gui_einstellungen.TITEL, "In diesem Ordner gibt es noch keine Vergleichsübersicht.\n"
-                                       "Sie entsteht bei einem Lauf im Vergleichsmodus.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_vergleich"))
 
     def ordner_oeffnen(self):
         if os.path.isdir(self._ordner()):
@@ -1927,7 +2014,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         holen und neu einlesen."""
         ordner = self._ordner()
         if not ordner or not os.path.isdir(ordner):
-            messagebox.showinfo(gui_einstellungen.TITEL, f"Den Bilderordner gibt es (noch) nicht: {ordner or '(nicht eingestellt)'}")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bilderordner",
+                                                                  ordner=ordner or _hp_text("oeffnen", "nicht_eingestellt")))
             return None
         f = self.problem_fenster
         if f and f.fenster.winfo_exists():
@@ -1940,33 +2028,37 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         return self.problem_fenster
 
     # ---------- Tag-Editor (Schritt 129) ----------
-    def tageditor_oeffnen(self, ordner=None):
+    def tageditor_oeffnen(self, ordner=None, auswahl=None):
         """Fenster „Tag-Editor“ für den Bilderordner; ist es schon offen, nach vorne holen."""
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "laeuft_schon"))
             return None
         werte = self.werte()
         # Schritt 200 (externe Prüfung): wie beim Schreiben im Tag-Editor nur prüfen, was er braucht - ungültige
         # KI-Einstellungen (z. B. leere Tag-Anzahl) blockierten sonst schon das Öffnen
         fehler = gui_einstellungen.uebernehme_einstellungen(werte, pruefe=gui_einstellungen.TAGEDITOR_PRUEFT)
         if fehler:
-            messagebox.showerror(gui_einstellungen.TITEL, "Bitte korrigieren:\n\n- " + "\n- ".join(fehler))
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("lauf", "korrigieren") + "\n\n- " + "\n- ".join(fehler))
             return None
         pfad, info = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
         if not pfad:
-            messagebox.showerror(gui_einstellungen.TITEL, f"ExifTool: {info}")
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("oeffnen", "exiftool", info=info))
             return None
+        ordner_vorgegeben = bool(ordner)
         ordner = ordner or self._ordner()
         if not ordner or not os.path.isdir(ordner):
-            messagebox.showinfo(gui_einstellungen.TITEL, f"Den Bilderordner gibt es (noch) nicht: {ordner or '(nicht eingestellt)'}")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bilderordner",
+                                                                  ordner=ordner or _hp_text("oeffnen", "nicht_eingestellt")))
             return None
         f = self.tageditor_fenster
         if f and not f.geschlossen and f.fenster.winfo_exists():
             f.fenster.deiconify()
             f.fenster.lift()
             f.fenster.focus_set()
+            if ordner_vorgegeben or auswahl:                     # Schritt 235: Ordner/Auswahl nicht verwerfen
+                f.zeige_ordner(ordner, auswahl)
             return f
-        self.tageditor_fenster = gui_tageditor.TagEditorFenster(self, ordner)
+        self.tageditor_fenster = gui_tageditor.TagEditorFenster(self, ordner, auswahl=auswahl)   # Schritt 233
         return self.tageditor_fenster
 
     def tageditor_aufgabe(self, funktion, titel, nach_ende=None):
@@ -2008,52 +2100,51 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         return bool(antwort) if neue else None
 
     def standardwerte(self):
-        if not messagebox.askyesno(gui_einstellungen.TITEL, "ALLE Einstellungen auf die Standardwerte zurücksetzen?\n\n"
-                                          "Dazu gehören auch die Synonymliste, die unerwünschten Tags und die Regeln "
-                                          "für die KI. Die jetzigen Einstellungen werden vorher automatisch gesichert "
-                                          "und lassen sich mit „Einstellungen laden“ zurückholen.\n\n"
-                                          "Bilderordner und KI-Modell bleiben.", icon="warning"):
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("zuruecksetzen", "frage"), icon="warning"):
             return
         try:
             gesichert = gui_einstellungen.auto_sicherung(self.werte(), self.einstellungs_pfad)
         except OSError as e:
-            if not messagebox.askyesno(gui_einstellungen.TITEL, f"Die automatische Sicherung ist fehlgeschlagen ({e}).\n\n"
-                                              "Trotzdem zurücksetzen? Eigene Einträge gehen dann verloren.",
+            if not messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("zuruecksetzen", "sicherung_fehler", fehler=e),
                                        icon="warning"):
                 return
             gesichert = None
         std = dict(gui_einstellungen.STANDARD)
         std["BILD_ORDNER"] = self.vars["BILD_ORDNER"].get()
         std["MODELL"] = self.vars["MODELL"].get()
+        if "SPRACHE" in self.vars:                       # Schritt 235: eine gerade gewählte Sprache bleibt
+            std["SPRACHE"] = self.vars["SPRACHE"].get()
+        for k in ("TAG_SPRACHE", "TAG_SPRACHE_FOLGT"):    # Schritt 239/250: Sprache der Tags = eigene Wahl, bleibt
+            if k in self.vars:
+                std[k] = self.vars[k].get()
         self.setze_werte(std)
         if gesichert:
-            messagebox.showinfo(gui_einstellungen.TITEL, f"Zurückgesetzt. Die vorherigen Einstellungen sind gesichert in:\n\n{gesichert}"
-                                       "\n\nZurückholen: Einstellungen ▾ → Einstellungen laden …")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("zuruecksetzen", "fertig", pfad=gesichert))
 
     def einstellungen_sichern(self):
         vorschlag = time.strftime("Fotiqueta_Einstellungen_%Y-%m-%d.json")
         start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
         pfad = filedialog.asksaveasfilename(
-            title="Persönliche Einstellungen sichern", initialfile=vorschlag,
+            title=_hp_text("sichern", "titel"), initialfile=vorschlag,
             initialdir=start if os.path.isdir(start) else os.path.expanduser("~"),
-            defaultextension=".json", filetypes=[("Fotiqueta-Einstellungen", "*.json"), ("Alle Dateien", "*.*")])
+            defaultextension=".json", filetypes=[(_hp_text("dateitypen", "einstellungen"), "*.json"),
+                                                 (_hp_text("dateitypen", "alle"), "*.*")])
         if not pfad:
             return
         try:
             gui_einstellungen.exportiere_einstellungen(self.werte(), pfad)
         except OSError as e:
-            messagebox.showerror(gui_einstellungen.TITEL, f"Sichern fehlgeschlagen: {e}")
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("sichern", "fehler", fehler=e))
             return
-        messagebox.showinfo(gui_einstellungen.TITEL, f"Einstellungen gesichert in:\n\n{pfad}\n\nEnthalten sind alle Seiten - auch "
-                                   "eigene Synonyme, unerwünschte Tags und Regeln für die KI.")
+        messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("sichern", "fertig", pfad=pfad))
 
     def einstellungen_laden(self, pfad=None):
         if pfad is None:
             ordner = gui_einstellungen.auto_sicherungs_ordner(self.einstellungs_pfad)
             pfad = filedialog.askopenfilename(
-                title="Gesicherte Einstellungen laden",
+                title=_hp_text("laden", "titel"),
                 initialdir=ordner if os.path.isdir(ordner) else os.path.expanduser("~"),
-                filetypes=[("Fotiqueta-Einstellungen", "*.json"), ("Alle Dateien", "*.*")])
+                filetypes=[(_hp_text("dateitypen", "einstellungen"), "*.json"), (_hp_text("dateitypen", "alle"), "*.*")])
         if not pfad:
             return False
         try:
@@ -2061,14 +2152,18 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         except ValueError as e:
             messagebox.showerror(gui_einstellungen.TITEL, str(e))
             return False
-        if not messagebox.askyesno(gui_einstellungen.TITEL, f"Einstellungen aus\n{pfad}\nübernehmen?\n\nDie jetzigen Einstellungen "
-                                          "aller Seiten werden ersetzt (Bilderordner und KI-Modell bleiben)."):
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("laden", "frage", pfad=pfad)):
             return False
         neu["BILD_ORDNER"] = self.vars["BILD_ORDNER"].get()
         neu["MODELL"] = self.vars["MODELL"].get()
+        if "SPRACHE" in self.vars:                       # Schritt 235: Sprache wechselt nur über ihr eigenes Feld
+            neu["SPRACHE"] = self.vars["SPRACHE"].get()
+        for k in ("TAG_SPRACHE", "TAG_SPRACHE_FOLGT"):    # Schritt 239/250: ebenso die Sprache der Tags
+            if k in self.vars:
+                neu[k] = self.vars[k].get()
         self.setze_werte(neu)
         gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-        messagebox.showinfo(gui_einstellungen.TITEL, "Einstellungen geladen und übernommen.")
+        messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("laden", "fertig"))
         return True
 
     # ---------- Umzug auf einen neuen Rechner (Schritt 173) ----------
@@ -2123,72 +2218,63 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
     def alles_exportieren(self, pfad=None, mit_gesichter=None):
         """Alles für einen neuen Rechner in EINE ZIP: Einstellungen, Bibliotheken, Tag-Editor, auf Wunsch Gesichter."""
         if self.lauf.laeuft():                # Schritt 175: nicht während Lernen/Suchen die Gesichter-Daten kopieren
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("aufgabe_laeuft"))
             return None
         if mit_gesichter is None:
             mit_gesichter = False
             if self._gesichter_daten_vorhanden():
                 wahl = gui_dialoge.waehle_knopf(
-                    self.root, "Sollen die Gesichter-Daten mit in den Export?\n\nDie Lernsammlung erspart auf dem neuen "
-                    "Rechner das erneute „Namen lernen“, solange die Foto-Bibliothek dort unter demselben Pfad liegt. "
-                    "Gesucht und zugeordnet wird je Bilderordner – auch diese Daten passen nur bei gleichem Pfad (sonst "
-                    "sucht Fotiqueta einmal neu).\n\nAchtung: Die Gesichter-Daten (Fingerabdrücke und Gesichtsbilder) sind "
-                    "biometrische Daten – die Export-Datei dann sorgfältig aufbewahren und nicht weitergeben.",
-                    [("Mit Gesichter-Daten", "mit"), ("Ohne Gesichter-Daten", "ohne"), ("Abbrechen", None)],
-                    kopf="Alles exportieren", symbol="question", fokus=1)
+                    self.root, _hp_text("export", "frage"),
+                    [(_hp_text("export", "mit"), "mit"), (_hp_text("export", "ohne"), "ohne"),
+                     (ft_sprache.text("allgemein", "abbrechen"), None)],
+                    kopf=_hp_text("export", "kopf"), symbol="question", fokus=1)
                 if wahl is None:
                     return None
                 mit_gesichter = wahl == "mit"
         if pfad is None:
             start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
             pfad = filedialog.asksaveasfilename(
-                title="Alles exportieren (für einen neuen Rechner)",
+                title=_hp_text("export", "titel"),
                 initialfile=time.strftime("Fotiqueta_Export_%Y-%m-%d.zip"),
                 initialdir=start if os.path.isdir(start) else os.path.expanduser("~"),
-                defaultextension=".zip", filetypes=[("Fotiqueta-Export", "*.zip"), ("Alle Dateien", "*.*")])
+                defaultextension=".zip", filetypes=[(_hp_text("dateitypen", "export"), "*.zip"),
+                                                    (_hp_text("dateitypen", "alle"), "*.*")])
             if not pfad:
                 return None
         werte = self.werte()
         gui_einstellungen.speichere_einstellungen(werte, self.einstellungs_pfad)
-        info, fehler = self._im_hintergrund("Exportiere … bitte warten.", lambda: gui_einstellungen.exportiere_alles(
+        info, fehler = self._im_hintergrund(_hp_text("export", "warten"), lambda: gui_einstellungen.exportiere_alles(
             werte, pfad, mit_gesichter=mit_gesichter))
         if fehler is not None:
-            messagebox.showerror(gui_einstellungen.TITEL, f"Export fehlgeschlagen: {fehler}\n\nEs wurde keine (halbe) "
-                                                          "Export-Datei angelegt.")
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("export", "fehler", fehler=fehler))
             return None
-        z = ft_zahlen.zahl
-        teile = ["alle Einstellungen", f"{z(info['bibliotheken'])} Bibliotheksdatei(en)"]
+        teile = [_hp_text("export", "einstellungen"), _hp_text("export", "bibliotheken", anzahl=info["bibliotheken"])]
         if info["tag_editor"]:
-            teile.append("die Einstellungen des Tag-Editors")
+            teile.append(_hp_text("export", "tageditor"))
         if info["gesichter"]:
-            teile.append(f"die Gesichter-Daten ({z(info['gesichter'])} Dateien – biometrisch, sorgfältig aufbewahren)")
+            teile.append(_hp_text("export", "gesichter", anzahl=info["gesichter"]))
         if info.get("tiere"):                                   # Schritt 192
-            teile.append(f"die Tier-Daten ({z(info['tiere'])} Dateien)")
-        messagebox.showinfo(gui_einstellungen.TITEL, f"Exportiert nach:\n{pfad}\n\nEnthalten: {', '.join(teile)}.\n\n"
-                            "Auf dem neuen Rechner: Fotiqueta starten, „Technik & System“ → „Alles importieren …“. Die "
-                            "Fotos (mit ihren KI-Protokollen und festen Tags) kopieren Sie wie gewohnt; die Sicherungen "
-                            "der Läufe bei Bedarf separat.")
+            teile.append(_hp_text("export", "tiere", anzahl=info["tiere"]))
+        messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("export", "fertig", pfad=pfad, teile=", ".join(teile)))
         return info
 
     def alles_importieren(self, pfad=None, bestaetigt=False):
         """Umzugs-ZIP einspielen - vorher wird der bisherige Stand gesichert; fehlende Pfade werden genannt."""
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig ist.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("aufgabe_laeuft"))
             return None
         offen = [f for f in (getattr(self, "gesichter_fenster", None), getattr(self, "tageditor_fenster", None),
                              getattr(self, "tiere_fenster", None))
                  if f is not None and not getattr(f, "geschlossen", False) and f.fenster.winfo_exists()]
         if offen:
-            messagebox.showinfo(gui_einstellungen.TITEL, "Bitte zuerst die Fenster „Gesichter zuordnen“, „Tiere zuordnen“ "
-                                                         "bzw. „Tag-Editor“ schließen – ihre Daten werden beim Import "
-                                                         "ersetzt.")
+            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("import", "fenster_offen"))
             return None
         if pfad is None:
             start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
             pfad = filedialog.askopenfilename(
-                title="Alles importieren (Export eines anderen Rechners)",
+                title=_hp_text("import", "titel"),
                 initialdir=start if os.path.isdir(start) else os.path.expanduser("~"),
-                filetypes=[("Fotiqueta-Export", "*.zip"), ("Alle Dateien", "*.*")])
+                filetypes=[(_hp_text("dateitypen", "export"), "*.zip"), (_hp_text("dateitypen", "alle"), "*.*")])
             if not pfad:
                 return None
         try:
@@ -2198,17 +2284,14 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return None
         kopf = {k: str(v) if not isinstance(v, bool) else v for k, v in kopf.items()}   # nur zur Anzeige
         if not bestaetigt and not messagebox.askyesno(
-                gui_einstellungen.TITEL, f"Alles aus\n{pfad}\n(Fotiqueta V{kopf.get('fotiqueta', '?')}, erstellt "
-                f"{kopf.get('erstellt', '?')}) übernehmen?\n\nErsetzt werden alle Einstellungen, gleichnamige "
-                "Bibliotheken und die Tag-Editor-Einstellungen" + (" sowie ALLE Gesichter-Daten" if
-                                                                     kopf.get("mit_gesichter") else "")
-                # Schritt 199 (Code-Prüfung): klar sagen, dass ALLE Tier-Daten dieses Rechners ersetzt werden
-                + (" sowie ALLE Tier-Daten (auch hier gelernte Tiere und noch nicht geschriebene Namen)"
-                   if kopf.get("mit_tieren") else "")
-                + ".\nDer bisherige Stand wird vorher automatisch gesichert."):
+                gui_einstellungen.TITEL, _hp_text(
+                    "import", "frage", pfad=pfad, version=kopf.get("fotiqueta", "?"), erstellt=kopf.get("erstellt", "?"),
+                    gesichter=_hp_text("import", "mit_gesichter") if kopf.get("mit_gesichter") else "",
+                    # Schritt 199 (Code-Prüfung): klar sagen, dass ALLE Tier-Daten dieses Rechners ersetzt werden
+                    tiere=_hp_text("import", "mit_tieren") if kopf.get("mit_tieren") else "")):
             return None
         gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-        ergebnis, fehler = self._im_hintergrund("Importiere … bitte warten.", lambda: gui_einstellungen.importiere_alles(
+        ergebnis, fehler = self._im_hintergrund(_hp_text("import", "warten"), lambda: gui_einstellungen.importiere_alles(
             pfad, self.einstellungs_pfad))
         if fehler is not None:
             # Schritt 175: Prüf- und Lesefehler ändern nichts (alles wird erst in einen Zwischenordner entpackt). Ging
@@ -2216,10 +2299,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             # das Speichern beim Beenden ihn nicht mit alten Werten überschreibt.
             if not isinstance(fehler, ValueError):
                 self.setze_werte(gui_einstellungen.lade_einstellungen(self.einstellungs_pfad))
-            messagebox.showerror(gui_einstellungen.TITEL, f"Import fehlgeschlagen: {fehler}"
-                                 + ("" if isinstance(fehler, ValueError) else
-                                    "\n\nDer vorherige Stand ist unter „Automatische Sicherungen öffnen“ gesichert "
-                                    "(Vor_Import_…zip) und lässt sich mit „Alles importieren …“ zurückholen."))
+            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("import", "fehler", fehler=fehler)
+                                 + ("" if isinstance(fehler, ValueError) else _hp_text("import", "fehler_zusatz")))
             return None
         werte, info = ergebnis
         self.setze_werte(werte)
@@ -2230,19 +2311,17 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             pass
         self.gesichter_status_zeigen(erzwingen=True)
         self.tiere_status_zeigen(erzwingen=True)                # Schritt 192
-        z = ft_zahlen.zahl
-        text = (f"Übernommen: alle Einstellungen, {z(info['bibliotheken'])} Bibliotheksdatei(en)"
-                + (f", Gesichter-Daten ({z(info['gesichter'])} Dateien)" if info["gesichter"] else "")
-                + (f", Tier-Daten ({z(info['tiere'])} Dateien)" if info.get("tiere") else "") + ".")
+        text = (_hp_text("import", "uebernommen", anzahl=info["bibliotheken"])
+                + (_hp_text("import", "gesichter", anzahl=info["gesichter"]) if info["gesichter"] else "")
+                + (_hp_text("import", "tiere", anzahl=info["tiere"]) if info.get("tiere") else "") + ".")
         if info["fehlend"]:
-            text += ("\n\nDiese Ordner gibt es auf diesem Rechner nicht – bitte anpassen:\n"
+            text += ("\n\n" + _hp_text("import", "fehlend") + "\n"
                      + "\n".join(f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {p}" for k, p in info["fehlend"])
-                     + "\n\n(Bilderordner oben, Foto-Bibliothek unter „Gesichter“, Sicherungs- und ExifTool-Ordner unter "
-                       "„Technik & System“ – dort hilft auch „Standard“.)")
+                     + "\n\n" + _hp_text("import", "fehlend_hilfe"))
         if info.get("nicht_uebernommen"):
-            text += ("\n\nAus Sicherheitsgründen nicht übernommen (gilt für diesen Rechner):\n"
+            text += ("\n\n" + _hp_text("import", "nicht_uebernommen") + "\n"
                      + "\n".join(f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {v}" for k, v in info["nicht_uebernommen"]))
-        text += f"\n\nDer vorherige Stand ist gesichert in:\n{info['sicherung']}"
+        text += "\n\n" + _hp_text("import", "vorher", pfad=info["sicherung"])
         try:
             self.sicherungen_zahl_zeigen()                 # anderer Sicherungsordner möglich
         except Exception:
@@ -2271,8 +2350,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             self.update_pruefung_laeuft = False
             seite = ft.PROJEKT_URL + "/releases"
             if "fehler" in ergebnis:
-                if messagebox.askyesno(gui_einstellungen.TITEL, f"GitHub ist gerade nicht erreichbar ({ergebnis['fehler']}).\n\n"
-                                              f"Release-Seite im Browser öffnen?"):
+                if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("updates_fehler", fehler=ergebnis["fehler"])):
                     gui_system.oeffne_adresse(seite)
                 return
             neuer, text = gui_system.update_meldung(ft.VERSION, ergebnis["online"])
@@ -2322,8 +2400,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                             g and g.fenster.winfo_exists() and g.vs.zu_schreiben() for g in fenster[nr + 1:])
                     return
         if self.lauf.laeuft():
-            if messagebox.askyesno(gui_einstellungen.TITEL, "Ein Lauf ist aktiv. Nach dem aktuellen Bild stoppen und schließen?\n"
-                                          "(Protokoll und CSV werden gespeichert.)"):
+            if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("schliessen_lauf")):
                 self.schliessen_nach_ende = True
                 self.stoppen()
             return

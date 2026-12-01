@@ -7,7 +7,7 @@ Umbenennungen landen in einem Rückgängig-Protokoll von „Ordner bereinigen“
 rückgängig“ nimmt sie zurück; KI-Protokoll und Problemfotos werden wie beim Umbenennen umgestellt. Gelöscht wird nur
 in den Windows-Papierkorb.
 
-Texte und Erkennungsmuster stehen in sprachen\\Texte_<kürzel>.json (ft_sprache; Bereiche „konfliktkopien“ und
+Texte und Erkennungsmuster stehen in sprachen\\<kürzel>\\<modul>.json (ft_sprache; Dateien „konfliktkopien“ und
 „nacharbeiten“) - Vorbereitung auf Mehrsprachigkeit (Regel 8). Entschieden wird an festen Schlüsseln (Spalte „Art“),
 nie an Texten.
 Vorlage: Prototyp Foto_tagger_Werkzeuge\\nacharbeiten_prototyp.py (vom Nutzer am 30.11.2026 erprobt).
@@ -75,9 +75,26 @@ def am_text(treffer):
     return ft_sprache.text("allgemein", "am", ersatz=" am {datum}", datum=d) if d else ""
 
 
+def _fehler_text(*pfad, **werte):
+    """Schritt 222 (Regel 8): Fehlermeldungen (nacharbeiten.json, Abschnitt „fehler“)."""
+    return ft_sprache.text("nacharbeiten", "fehler", *pfad, **werte)
+
+
 def warum(schluessel, **werte):
     """Erklärtext „Warum steht das hier?“ aus der Sprachdatei (leer, wenn er fehlt)."""
     return ft_sprache.text("nacharbeiten", "warum", schluessel, ersatz="", **werte)
+
+
+def grund_anzeige(eintrag):
+    """Schritt 235 (Code-Prüfung, Regel 8): Grund aus Nicht_umbenannt.csv (bleibt deutsch) in der Programmsprache -
+    über die Art (Schlüssel); „Kopie (Original … wird nicht umbenannt)“ mit dem Namen des Originals."""
+    grund, art = eintrag.get("grund", ""), eintrag.get("art", "")
+    m = re.fullmatch(r"Kopie \(Original (.+) wird nicht umbenannt\)", grund)
+    if m:
+        return ft_sprache.text("dateinamen_bereinigen", "uebrig", "kopie_original", original=m.group(1), ersatz=grund)
+    if art:
+        return ft_sprache.text("dateinamen_bereinigen", "uebrig", "arten", art, ersatz=grund)
+    return grund
 
 
 def konflikt_warum(datei):
@@ -303,11 +320,11 @@ def vergleiche(a_pfad, b_pfad):
 def name_pruefen(name):
     """Fehlertext für einen ungültigen Dateinamen - oder '' (gültig)."""
     if not name or not name.strip(" ."):
-        return "Der Name ist leer."
+        return _fehler_text("name_leer")
     if _VERBOTEN.search(name):
-        return 'Der Name darf keines dieser Zeichen enthalten:  < > : " / \\ | ? *'
+        return _fehler_text("name_zeichen")
     if name.rstrip(" .") != name:
-        return "Der Name darf nicht mit Leerzeichen oder Punkt enden."
+        return _fehler_text("name_ende")
     return ""
 
 
@@ -316,34 +333,38 @@ def umbenennen(wurzel, liste):
     bereinigen“ (Rueckgaengig_<Zeit>.csv, „Letzte Umbenennung rückgängig“). KI-Protokoll und Problemfotos werden
     umgestellt. Rückgabe (erledigt, fehler)."""
     erledigt, fehler = [], []
+    zeit = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    log = None
     for ordner, alt, neu in liste:
         a, n = os.path.join(ordner, alt), os.path.join(ordner, neu)
         try:
             if not os.path.isfile(a):
-                raise FileNotFoundError("Datei fehlt")
+                raise FileNotFoundError(_fehler_text("datei_fehlt"))
             if os.path.exists(n) and schluessel(n) != schluessel(a):
-                raise FileExistsError(f"„{neu}“ gibt es schon")
+                raise FileExistsError(_fehler_text("gibt_es_schon", name=neu))
+            if log is None:                                 # Name des Protokolls vor der ersten Umbenennung
+                log = os.path.join(db.ablage(wurzel), f"Rueckgaengig_{zeit}.csv")
+                nr = 1
+                while os.path.exists(log):                 # zwei Aktionen in derselben Sekunde
+                    log = os.path.join(db.ablage(wurzel), f"Rueckgaengig_{zeit}_{nr}.csv")
+                    nr += 1
             os.rename(a, n)                                 # os.rename überschreibt unter Windows nie
-            erledigt.append({"Ordner": ordner, "Neu": neu, "Alt": alt})
+            eintrag = {"Ordner": ordner, "Neu": neu, "Alt": alt}
+            erledigt.append(eintrag)
+            # Schritt 243 (externe Prüfung): sofort ins Rückgängig-Protokoll (vorher erst nach allen Umbenennungen)
+            db.log_zeile(log, eintrag)
         except OSError as e:
             fehler.append(f"{alt}: {e.strerror or e}")
     if erledigt:
-        zeit = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        log = os.path.join(db.ablage(wurzel), f"Rueckgaengig_{zeit}.csv")
-        nr = 1
-        while os.path.exists(log):                         # zwei Aktionen in derselben Sekunde
-            log = os.path.join(db.ablage(wurzel), f"Rueckgaengig_{zeit}_{nr}.csv")
-            nr += 1
-        db.schreibe(log, erledigt, ["Ordner", "Neu", "Alt"])
         try:
             db.stelle_protokolle_um(erledigt, wurzel,
                                     os.path.join(db.ablage(wurzel), f"KI_Protokoll_Sicherung_{zeit}_Nacharbeiten"))
         except Exception as e:
-            fehler.append(f"KI-Protokoll nicht umgestellt: {e}")
+            fehler.append(_fehler_text("ki_protokoll", fehler=e))
         try:
             db.stelle_problemfotos_um(erledigt, wurzel)
         except Exception as e:
-            fehler.append(f"Problemfotos nicht umgestellt: {e}")
+            fehler.append(_fehler_text("problemfotos", fehler=e))
     return erledigt, fehler
 
 

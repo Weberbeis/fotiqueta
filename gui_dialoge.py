@@ -11,11 +11,12 @@ try:                                   # tkinter wird nur für das Fenster gebra
     from tkinter import ttk, filedialog, messagebox
 except ImportError:                    # pragma: no cover
     tk = tkfont = ttk = filedialog = messagebox = None
+import ft_sprache                      # Schritt 212: Anzeigetexte aus sprachen\<kürzel>\dialoge.json
 import gui_einstellungen
 import gui_system
 
 
-START_OHNE_SICHERUNG = "Auf eigene Gefahr ohne Sicherung starten"
+START_OHNE_SICHERUNG = ft_sprache.text("dialoge", "start_ohne_sicherung")      # Schritt 212: Sprachdatei
 
 
 def _abschnitte_zeigen(rahmen, abschnitte):

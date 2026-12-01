@@ -1,12 +1,13 @@
 <img src="docs/bilder/logo.png" alt="Fotiqueta Logo" width="96" align="right">
 
+**Deutsch** · [English](README.en.md) · [Español](README.es.md)
+
 # Fotiqueta – der lokale Foto-Tagger
 
 **Lokale KI-Verschlagwortung für Fotos – mit Gesichtern, Haustieren und Tag-Editor in einem Programm.**
-*Local AI photo tagging for Windows (German user interface).*
 
 Ein KI-Modell, das Bilder versteht, sieht sich jedes Foto an und schlägt Stichwörter (Tags) und eine kurze
-deutsche Beschreibung vor. Fotiqueta bereinigt die Vorschläge, ergänzt auf Wunsch den Aufnahmeort aus den GPS-Daten
+Beschreibung vor. Fotiqueta bereinigt die Vorschläge, ergänzt auf Wunsch den Aufnahmeort aus den GPS-Daten
 und schreibt alles mit ExifTool in die Standardfelder **XMP und IPTC** der Bilddatei – sichtbar in jeder
 Fotoverwaltung (z. B. digiKam oder Lightroom), der Windows-Suche und vielen Bildprogrammen. Rund um das Taggen: Gesichtserkennung, Wiedererkennung der eigenen
 Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jeden Lauf.
@@ -18,6 +19,10 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 
 ## Funktionen
 
+- **Deutsch, Englisch und Spanisch:** Oberfläche, Meldungen und Anleitung in drei Sprachen – der erste Start fragt
+  nach der Sprache. Getrennt davon wählen Sie die **Sprache der Tags** (Tags, Beschreibungen, Ortsnamen,
+  Rechtschreibung und Bibliotheken); auf Wunsch folgt sie der Programmsprache (Häkchen „Sprache der Tags folgt der
+  Programmsprache“).
 - **KI-Tags und Beschreibung** mit einem lokalen Bildmodell in [LM Studio](https://lmstudio.ai) oder
   [Ollama](https://ollama.com) (empfohlen: *qwen3-vl-8b-nsfw-caption-v4.5*, rund 4 Sekunden je Foto auf einer
   Grafikkarte mit 8 GB). Ohne KI-Server laufen Gesichter, Haustiere, Tag-Editor und Werkzeuge trotzdem.
@@ -51,24 +56,25 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Fotiqueta_V26.11.30_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Fotiqueta_V26.12.01_Windows.zip` herunterladen und entpacken.
    `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
    *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
-3. `Fotiqueta.exe` starten, Bilderordner und Modell wählen, **Ordner bereinigen**, dann erst einen **Probelauf im
+3. `Fotiqueta.exe` starten (der erste Start fragt nach der Sprache), Bilderordner und Modell wählen, **Ordner bereinigen**, dann erst einen **Probelauf im
    Vergleichsmodus** machen.
 
 Empfohlener Ablauf: Ordner bereinigen → feste Tags & Ort für Ordner, deren Anlass oder Ort Sie kennen → Vergleichslauf
 an einem kleinen Ordner → normaler Durchlauf → Problemfotos und Tag-Editor → Gesichter und Tiere zuordnen → in der
 Fotoverwaltung (falls genutzt) die Metadaten neu einlesen.
 
-Was Fotiqueta ist und kann: **[Einleitung](Anleitung/00_Einleitung.md)**
-([PDF](Anleitung/00_Einleitung.pdf)) ·
-Erste Schritte: **[Schnelleinstieg](Anleitung/02_Schnelleinstieg.md)**
-([PDF](Anleitung/02_Schnelleinstieg.pdf)) ·
-Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/00_Uebersicht.md)**
-([PDF](Anleitung/00_Uebersicht.pdf)) ·
-**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.11.30.txt)**
+Was Fotiqueta ist und kann: **[Einleitung](Anleitung/de/00_Einleitung.md)**
+([PDF](Anleitung/de/00_Einleitung.pdf)) ·
+Erste Schritte: **[Schnelleinstieg](Anleitung/de/02_Schnelleinstieg.md)**
+([PDF](Anleitung/de/02_Schnelleinstieg.pdf)) ·
+Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/de/00_Uebersicht.md)**
+([PDF](Anleitung/de/00_Uebersicht.pdf)) ·
+**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.12.01.txt)** ·
+Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anleitung/es/00_Uebersicht.md)
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
 > signiert ist: *Weitere Informationen → Trotzdem ausführen*.

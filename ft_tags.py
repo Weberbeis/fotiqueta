@@ -6,6 +6,7 @@ gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderung
 import re
 from collections import Counter, defaultdict
 import ft_einstellungen as E
+import ft_inhalt                       # Schritt 237: Hauptkategorien in der Sprache der Tags
 import ft_exiftool
 import ft_protokoll
 import ft_bibliotheken
@@ -181,26 +182,55 @@ def _ohne_umlaut(wort):
     return wort
 
 
-# (Endung, Mindestlänge der Einzahl) - Mindestlängen verhindern Fehlgriffe wie Reise->Reis, Eisen->Eis, Rinde->Rind
-MEHRZAHL_REGELN = (("en", 5), ("n", 4), ("er", 4), ("e", 5), ("s", 4))
+# Schritt 241: die Regeln stehen je Sprache der Tags in inhalt\<kürzel>\listen.json („mehrzahl“), Deutsch:
+# (Endung, Mindestlänge der Einzahl) = en 5, n 4, er 4, e 5, s 4 - Mindestlängen verhindern Fehlgriffe wie Reise->Reis,
+# Eisen->Eis, Rinde->Rind. Mehrzahl mit Umlaut (Bäume/Baum), „fischen“ neben „Fisch“ = Verb, kein Dativ „Priestern“.
+# Spanisch z. B. „peces“ -> „pez“, „árboles“ -> „árbol“, Akzente beim Vergleich gleich („camiones“/„camión“).
 
 
-def _einzahl_formen(low):
-    """Mögliche Einzahl-Formen eines kleingeschriebenen Wortes nach MEHRZAHL_REGELN (mit Mindestlängen)."""
-    for endung, minimum in MEHRZAHL_REGELN:
+_AKZENTE = str.maketrans("áéíóúàèìòùâêîôû", "aeiouaeiouaeiou")
+
+
+def _gleich(wort, mz):
+    """Vergleichsform: mit „akzente_gleich“ ohne Akzente (ñ und ü bleiben)."""
+    return wort.translate(_AKZENTE) if mz.get("akzente_gleich") else wort
+
+
+def _im_bestand(kandidat, mz):
+    """Schlüssel in BESTAND zur Form kandidat (mit „akzente_gleich“ auch mit anderen Akzenten) - sonst None."""
+    if kandidat in BESTAND:
+        return kandidat
+    if mz.get("akzente_gleich"):
+        ziel = _gleich(kandidat, mz)
+        return next((k for k in BESTAND if _gleich(k, mz) == ziel), None)
+    return None
+
+
+def _einzahl_formen(low, mz=None, minimum_lose=None):
+    """Mögliche Einzahl-Formen eines kleingeschriebenen Wortes nach den Regeln der Tag-Sprache (mit Mindestlängen).
+    minimum_lose: feste Mindestlänge statt der Regel (Vergleich zweier Tags im selben Foto, Schritt 139)."""
+    mz = mz or ft_inhalt.mehrzahl()
+    for endung, einzahl, minimum in mz["regeln"]:
         if not low.endswith(endung):
             continue
-        basis = low[:-len(endung)]
-        for kandidat in dict.fromkeys((basis, _ohne_umlaut(basis))):
+        basis = low[:-len(endung)] + einzahl
+        varianten = (basis, _ohne_umlaut(basis)) if mz.get("umlaut") else (basis,)
+        for kandidat in dict.fromkeys(varianten):
             umlaut = kandidat != basis
-            if len(kandidat) >= minimum or (umlaut and len(kandidat) >= 4):
+            if minimum_lose is not None:
+                if len(kandidat) >= minimum_lose:
+                    yield kandidat
+            elif len(kandidat) >= minimum or (umlaut and len(kandidat) >= 4):
                 yield kandidat
 
 
-def _verb_statt_mehrzahl(en_form, andere):
+def _verb_statt_mehrzahl(en_form, andere, mz=None):
     """Schritt 96: Eine KLEIN geschriebene Form auf -en/-n neben einem GROSS geschriebenen Hauptwort ist meist das
-    Verb, nicht die Mehrzahl ('fischen' zu 'Fisch', 'spielen' zu 'Spiel') - dann nicht angleichen."""
-    return (en_form[:1].islower() and andere[:1].isupper() and en_form.lower().endswith("n"))
+    Verb, nicht die Mehrzahl ('fischen' zu 'Fisch', 'spielen' zu 'Spiel') - dann nicht angleichen. Schritt 241: nur,
+    wo die Sprache das kennt („verb_klein“, Deutsch)."""
+    mz = mz or ft_inhalt.mehrzahl()
+    return bool(mz.get("verb_klein")) and (en_form[:1].islower() and andere[:1].isupper()
+                                           and en_form.lower().endswith("n"))
 
 
 def einzahl_im_bestand(tag):
@@ -209,9 +239,11 @@ def einzahl_im_bestand(tag):
     low = tag.lower()
     if not BESTAND or low in BESTAND or " " in low:
         return None
-    for kandidat in _einzahl_formen(low):
-        if kandidat in BESTAND and not _verb_statt_mehrzahl(tag, BESTAND[kandidat]):
-            return BESTAND[kandidat]
+    mz = ft_inhalt.mehrzahl()
+    for kandidat in _einzahl_formen(low, mz):
+        schl = _im_bestand(kandidat, mz)
+        if schl and _gleich(schl, mz) != _gleich(low, mz) and not _verb_statt_mehrzahl(tag, BESTAND[schl], mz):
+            return BESTAND[schl]
     return None
 
 
@@ -222,18 +254,24 @@ def mehrzahl_im_bestand(tag):
     low = tag.lower()
     if not BESTAND or low in BESTAND or " " in low:
         return None
-    staemme = [low] + [low[:i] + {"a": "ä", "o": "ö", "u": "ü"}[low[i]] + low[i + 1:]
-                       for i in range(len(low) - 1, -1, -1) if low[i] in "aou"]
-    for endung, _ in MEHRZAHL_REGELN:
-        if endung == "n" and low.endswith(("er", "el")):
+    mz = ft_inhalt.mehrzahl()
+    for endung, einzahl, _ in mz["regeln"]:
+        if einzahl and not low.endswith(einzahl):
+            continue
+        if mz.get("kein_dativ") and endung == "n" and not einzahl and low.endswith(("er", "el")):
             # Schritt 70: 'Priester' -> 'Priestern', 'Lehrer' -> 'Lehrern' wäre der Dativ, keine Grundform. Lieber nicht
             # angleichen (auch wenn so 'Schwester'/'Schwestern' getrennt bleiben) als eine gebeugte Form verbreiten.
             continue
+        stamm0 = low[:-len(einzahl)] if einzahl else low
+        staemme = [stamm0] + ([stamm0[:i] + {"a": "ä", "o": "ö", "u": "ü"}[stamm0[i]] + stamm0[i + 1:]
+                               for i in range(len(stamm0) - 1, -1, -1) if stamm0[i] in "aou"]
+                              if mz.get("umlaut") else [])
         for stamm in staemme:
-            kandidat = stamm + endung
-            if (kandidat in BESTAND and low in _einzahl_formen(kandidat)
-                    and not _verb_statt_mehrzahl(BESTAND[kandidat], tag)):
-                return BESTAND[kandidat]
+            schl = _im_bestand(stamm + endung, mz)
+            if (schl and _gleich(schl, mz) != _gleich(low, mz)
+                    and _gleich(low, mz) in {_gleich(f, mz) for f in _einzahl_formen(schl, mz)}
+                    and not _verb_statt_mehrzahl(BESTAND[schl], tag, mz)):
+                return BESTAND[schl]
     return None
 
 
@@ -283,8 +321,9 @@ def bereinige_ki_tags(tags, vokabular_map):
     weg = ft_bibliotheken.unerwuenscht()
     del LETZTE_ANGLEICHUNGEN[:]
     for t in tags:
-        # auch typografische Anführungszeichen am Rand entfernen - sonst verwirft FREMDE_SCHRIFT den ganzen Tag
-        t = re.sub(r"\s+", " ", str(t)).strip(" .,;:#\"' -" + TYPO_ANFUEHRUNGSZEICHEN)
+        # auch typografische Anführungszeichen am Rand entfernen - sonst verwirft FREMDE_SCHRIFT den ganzen Tag.
+        # Schritt 244: Unterstrich = Leerzeichen („Remote_control“ -> „Remote control“; englische Läufe, ~jeder 8. Tag)
+        t = re.sub(r"\s+", " ", str(t).replace("_", " ")).strip(" .,;:#\"' -" + TYPO_ANFUEHRUNGSZEICHEN)
         if len(t) < 2 or len(t) > 40 or t.lower() in weg:
             continue
         if FREMDE_SCHRIFT.search(t):          # z. B. chinesische Zeichen - als Tag unbrauchbar
@@ -305,9 +344,9 @@ def bereinige_ki_tags(tags, vokabular_map):
 def begrenze_hauptkategorien(ki_tags):
     """Schritt 62: Höchstens MAX_HAUPTKATEGORIEN Begriffe aus HAUPTKATEGORIEN je Foto unter den KI-Tags - die ersten
     bleiben (die KI nennt das Wichtigste zuerst). Gibt (behaltene_tags, weggelassene_tags) zurück."""
-    if not E.MAX_HAUPTKATEGORIEN or not E.HAUPTKATEGORIEN:
+    if not E.MAX_HAUPTKATEGORIEN or not ft_inhalt.hauptkategorien():
         return ki_tags, []
-    kategorien = {str(k).lower() for k in E.HAUPTKATEGORIEN}
+    kategorien = {str(k).lower() for k in ft_inhalt.hauptkategorien()}
     behalten, weg, anzahl = [], [], 0
     for t in ki_tags:
         if t.lower() in kategorien:
@@ -328,9 +367,9 @@ def ist_kategorien_schablone(ki_tags):
     """Schritt 67: True, wenn die KI im Wesentlichen die Liste der Hauptkategorien abgeschrieben hat - z. B.
     'Familie, Freunde, Urlaub, Ausflug, Feier, Geburtstag' bei einem Gruppenfoto. Nach der Grenze aus Schritt 62
     blieben davon nur 'Familie, Freunde' ohne einen konkreten Tag."""
-    if not E.HAUPTKATEGORIEN or not ki_tags:
+    if not ft_inhalt.hauptkategorien() or not ki_tags:
         return False
-    kategorien = {str(k).lower() for k in E.HAUPTKATEGORIEN}
+    kategorien = {str(k).lower() for k in ft_inhalt.hauptkategorien()}
     anzahl = sum(1 for t in ki_tags if t.lower() in kategorien)
     return anzahl >= KATEGORIEN_SCHABLONE_MIN and len(ki_tags) - anzahl <= KATEGORIEN_SCHABLONE_REST
 
@@ -347,14 +386,18 @@ def entferne_oberbegriffe(ki_tags, vorhandene):
     if not E.OBERBEGRIFFE_WEGLASSEN:
         return list(ki_tags), []
     alle = {t.lower() for t in list(ki_tags) + list(vorhandene)}
-    genauer = {k.lower(): {u.lower() for u in v} for k, v in E.OBERBEGRIFFE.items()}
+    genauer = {k.lower(): {u.lower() for u in v} for k, v in ft_inhalt.liste("oberbegriffe").items()}   # Schritt 240: Tag-Sprache
+    # Schritt 240: Regel 2 passt zum Deutschen (zusammengesetzte Wörter) - im Spanischen strich sie z. B. „Vela“ neben
+    # „Novela“. Je Sprache in listen.json „zusammengesetzte_woerter“.
+    komposita = (ft_inhalt.laden(ft_inhalt.sprache(), "listen") or {}).get("zusammengesetzte_woerter",
+                                                                           ft_inhalt.sprache() == ft_inhalt.RUECKFALL)
     behalten, weg = [], []
     for t in ki_tags:
         low = t.lower()
         andere = alle - {low}
         if low in genauer and genauer[low] & andere:
             weg.append(t)
-        elif len(low) >= 4 and " " not in low and any(
+        elif komposita and len(low) >= 4 and " " not in low and any(
                 a.endswith(low) and len(a) > len(low) + 2 and " " not in a for a in andere):
             weg.append(t)
         else:
@@ -365,13 +408,8 @@ def entferne_oberbegriffe(ki_tags, vorhandene):
 def _formen_lose(low):
     """Schritt 139: Einzahl-Kandidaten mit kurzer Mindestlänge (3) - nur für den Vergleich ZWEIER Tags im selben Foto
     ('Felsen'/'Fels', 'Berge'/'Berg', 'Bäume'/'Baum'). Fehlgriffe wie Eisen/Eis sind hier kaum möglich, weil beide
-    Wörter zugleich am Foto stehen müssten."""
-    for endung in ("en", "n", "er", "e", "s"):
-        if low.endswith(endung):
-            basis = low[:-len(endung)]
-            for kandidat in dict.fromkeys((basis, _ohne_umlaut(basis))):
-                if len(kandidat) >= 3:
-                    yield kandidat
+    Wörter zugleich am Foto stehen müssten. Schritt 241: nach den Regeln der Tag-Sprache."""
+    yield from _einzahl_formen(low, minimum_lose=3)
 
 
 def ist_formen_paar(a, b):
@@ -380,10 +418,12 @@ def ist_formen_paar(a, b):
     la, lb = a.lower(), b.lower()
     if la == lb or " " in la or " " in lb:
         return False
-    if la in _formen_lose(lb):
-        return not _verb_statt_mehrzahl(b, a)
-    if lb in _formen_lose(la):
-        return not _verb_statt_mehrzahl(a, b)
+    mz = ft_inhalt.mehrzahl()
+    ga, gb = _gleich(la, mz), _gleich(lb, mz)
+    if ga in {_gleich(f, mz) for f in _formen_lose(lb)}:
+        return not _verb_statt_mehrzahl(b, a, mz)
+    if gb in {_gleich(f, mz) for f in _formen_lose(la)}:
+        return not _verb_statt_mehrzahl(a, b, mz)
     return False
 
 

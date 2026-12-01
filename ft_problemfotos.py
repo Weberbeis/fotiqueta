@@ -19,18 +19,17 @@ from datetime import datetime
 
 import ft_einstellungen as E
 import ft_bildpruefung
+import ft_ausgabe            # Schritt 235: Hinweise mit Kennung (Farbe)
+import ft_sprache            # Schritt 213: Anzeigetexte aus sprachen\<kürzel>\problemfotos.json
 
 # Diese Status sagen nichts über das Foto selbst (es wurde nicht angesehen) - sie ändern keinen früheren Befund.
 NEUTRAL = ("Vorhanden (Analyse)", "Leer (Analyse)", "Übersprungen (ExifTool-Marker", "Übersprungen (bereits getaggt",
            "Übersprungen (schon mit diesem Modell")
 
-GRUPPEN = [  # (Schlüssel, Überschrift in der Liste, Kurzname auf dem Filterknopf) in Anzeigereihenfolge
-    ("fehler", "Fehler (KI, Bild, Schreiben)", "Fehler"),
-    ("ohne_ki", "Ohne KI übersprungen", "Ohne KI"),
-    ("wenig", "Zu wenige KI-Tags", "Zu wenige Tags"),
-    ("haupt", "KI nennt fast nur Hauptkategorien", "Nur Hauptkategorien"),
-    ("unscharf", "Möglicherweise unscharf", "Unscharf"),
-]
+# (Schlüssel, Überschrift in der Liste, Kurzname auf dem Filterknopf) in Anzeigereihenfolge - Schritt 213: die Texte
+# kommen aus der Sprachdatei, die Schlüssel bleiben (gespeichert wird nur der Grund aus dem CSV-Bericht)
+GRUPPEN = [(g, ft_sprache.text("problemfotos", "gruppen", g, "titel"), ft_sprache.text("problemfotos", "gruppen", g, "kurz"))
+           for g in ("fehler", "ohne_ki", "wenig", "haupt", "unscharf")]
 ZEIT_FORMAT = "%Y-%m-%d %H:%M:%S"
 UNVERAENDERT = "(unverändert)"   # so steht es im Bericht, wenn ein Lauf die Beschreibung nicht geändert hat
 
@@ -129,7 +128,8 @@ def aus_berichten(ordner):
                 uebernehme_zeilen(daten, list(csv.DictReader(f, delimiter=";")), berichtszeit(b),
                                   vergleich="Tagging_Vergleich_" in os.path.basename(b))
         except Exception as e:
-            print(f"[Hinweis] Bericht für die Problemfotos nicht lesbar: {os.path.basename(b)} ({e})")
+            ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "bericht", datei=os.path.basename(b), fehler=e),
+                             stufe="warnung")
     return daten
 
 
@@ -141,7 +141,7 @@ def lade(ordner):
     with open(pfad, encoding="utf-8") as f:
         daten = json.load(f)
     if not isinstance(daten, dict):
-        raise ValueError("unerwarteter Inhalt")
+        raise ValueError(ft_sprache.text("problemfotos", "unerwarteter_inhalt"))      # erscheint im Fenster
     daten.setdefault("fotos", {})
     daten.setdefault("geprueft", {})
     _repariere_beschreibungen(ordner, daten)
@@ -190,7 +190,8 @@ def nach_lauf(ordner, zeilen, zeit=None, vergleich=False):
     try:
         daten = lade(ordner)
     except Exception as e:
-        print(f"[Hinweis] {E.PROBLEMFOTOS_DATEI} nicht lesbar ({e}) - Problemfotos dieses Laufs nicht gemerkt.")
+        ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "problemfotos_lesen", datei=E.PROBLEMFOTOS_DATEI,
+                                         fehler=e), stufe="warnung")
         return None
     geaendert = uebernehme_zeilen(daten, zeilen, zeit, vergleich=vergleich)
     geaendert += entferne_fehlende(ordner, daten)
@@ -198,7 +199,8 @@ def nach_lauf(ordner, zeilen, zeit=None, vergleich=False):
         try:
             speichere(ordner, daten)
         except OSError as e:
-            print(f"[Hinweis] {E.PROBLEMFOTOS_DATEI} konnte nicht gespeichert werden ({e}).")
+            ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "problemfotos_speichern",
+                                             datei=E.PROBLEMFOTOS_DATEI, fehler=e), stufe="warnung")
     return daten
 
 
