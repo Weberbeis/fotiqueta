@@ -1,0 +1,6 @@
+{
+  "_info": "Inhaltssprache (Sprache der Tags, Beschreibungen, KI-Anfrage, Bibliotheken) - getrennt von der Programmsprache (Ordner sprachen). „sprache“ = Name dieser Sprache in ihr selbst (Auswahlliste „Sprache der Tags“). „rechtschreibung“ = Windows-Wörterbücher in dieser Reihenfolge (das erste installierte gilt), „openstreetmap“ = Sprache der Ortsnamen (Schritt 238).",
+  "rechtschreibung": ["en-US", "en-GB", "en-AU", "en-CA"],
+  "openstreetmap": "en",
+  "sprache": "English"
+}

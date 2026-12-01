@@ -1,0 +1,29 @@
+{
+  "_info": "Anfrage an die KI in der Sprache der Tags (Schritt 237): Grundtext, Zusätze am Ende, eingebaute Regeln und Hauptkategorien. 'beschreibung' und 'tags' sind die Feldnamen der JSON-Antwort und bleiben in jeder Sprache genau so. Platzhalter in {…} nicht übersetzen. Bewusst ohne Beispielsätze - manche Modelle schreiben Formulierungen aus der Anfrage wörtlich ab.",
+  "grund": "Analysiere dieses Bild für die Verschlagwortung einer Fotosammlung. Antworte ausschließlich als gültiges JSON ohne Markdown. 'beschreibung': ein kurzer, sachlicher deutscher Satz zum sichtbaren Bildinhalt - nur, was zu sehen ist; keine Bemerkungen darüber, was im Bild fehlt oder nicht zu sehen ist, und keine Angaben zum Foto selbst (Format, Aufnahme). 'tags': {tag_anzahl} deutsche Stichwörter (Hauptmotiv, Objekte, Tiere, Umgebung), das Wichtigste zuerst, je 1-2 Wörter, Substantive und Eigennamen großgeschrieben, keine Verben. Keine allgemeinen Tags wie 'Bild' oder 'Foto'.",
+  "regeln": " Regeln: {liste}",
+  "regel": "({nr}) {regel}",
+  "hauptkategorien_satz": " Falls eindeutig passend, nimm 1-2 Oberbegriffe aus dieser Liste: {liste}.",
+  "vokabular": " Diese Schlagwörter gibt es schon in der Sammlung. Passt einer davon zum Bild, verwende genau diese Schreibweise - übernimm aber keinen Begriff, nur weil er in der Liste steht: {liste}.",
+  "uhrzeit": "{tag}.{monat}.{jahr}, {stunde}:{minute} Uhr",
+  "aufnahmezeit": " Aufnahmezeitpunkt laut Kamera: {zeit} (Ortszeit). Er dient nur dazu, die Tageszeit richtig einzuordnen. Sonnenaufgang oder Sonnenuntergang nur angeben, wenn die Sonne im Bild zu sehen ist oder tief am Horizont steht - vormittags nie Sonnenuntergang, nachmittags nie Sonnenaufgang. Erwähne die Uhrzeit nicht und leite daraus KEINE Jahreszeit ab.",
+  "kontext": " Vorhandene Schlagwörter dieses Bildes (vom Besitzer vergeben, gelten als richtig): {liste}. Ergänze nur fehlende Begriffe und widersprich ihnen nicht (z. B. keine andere Tierart).",
+  "ordner": " Das Foto liegt im Ordner \"{ordner}\" (vom Besitzer benannt). Nutze den Ordnernamen nur, um Ereignis und Ort einzuordnen; passt ein Ereignis oder Ort daraus zum Bild, darf er ein Tag sein. Ordnernamen enthalten oft Vornamen: Verwende keine Personennamen als Tag und nenne sie nicht in der Beschreibung. Keine Jahreszahlen als Tag.",
+  "nachfrage": " Wichtig: Nenne als Tags nur konkrete, im Bild sichtbare Dinge, Personengruppen, Tätigkeiten und den Ort - keine allgemeinen Oberbegriffe wie Familie, Freunde, Feier oder Ausflug.",
+  "ordner_angaben_tags": "Laut Fotograf ist auf diesen Fotos zu sehen bzw. gehört dazu: {liste}. Verwende diese Begriffe, wo sie zum Bild passen, auch in der Beschreibung.",
+  "ordner_angaben_ort": "Aufnahmeort laut Fotograf: {ort}.",
+  "ki_regeln": [
+    "Tagge nur, was im Bild eindeutig zu sehen ist. Im Zweifel weglassen.",
+    "Jahreszeit, Wetter, Tageszeit und Stimmung nur angeben, wenn sie eindeutig erkennbar sind.",
+    "Marken, Hersteller und Produktnamen (z. B. Samsung, Dacia, Nokia, Xiaomi, Philips) als Tag in der offiziellen Schreibweise angeben, aber NUR wenn der Name als Logo oder Schriftzug im Bild lesbar ist. Nie nach Form, Farbe oder Bemalung raten (z. B. keine Airline nach der Lackierung).",
+    "Keine Orte, Länder, Personennamen oder Daten aus abgebildeten Texten, Schildern, Bildschirmen oder Fotos ableiten.",
+    "Tierarten nur nennen, wenn sie eindeutig sind (z. B. Hund, Katze, Kuh, Pferd). Bei Fischen, Vögeln und Insekten im Zweifel nur 'Fisch', 'Vogel' oder 'Insekt'.",
+    "Personen nicht namentlich benennen und keine Orte raten.",
+    "Zeigt das Bild einen Bildschirm, ein Foto oder ein Dokument, tagge zuerst diesen Gegenstand (z. B. Smartphone, Fotoalbum, Dokument) und den Inhalt nur allgemein.",
+    "'Dokument' nur für abfotografiertes Papier, Formulare, Belege oder Text - nie für Fotos von Personen, Fahrzeugen, Gebäuden oder Landschaften."
+  ],
+  "hauptkategorien": [
+    "Familie", "Freunde", "Urlaub", "Ausflug", "Feier", "Geburtstag", "Natur", "Landschaft", "Tiere", "Pflanzen",
+    "Essen", "Trinken", "Architektur", "Technik", "Fahrzeug", "Sport", "Dokument", "Alltag"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "_info": "Bibliotheken der Inhaltssprache (Schritt 236): Dateinamen, Namensanfänge (daran erkennt Fotiqueta die Art einer Datei, auch eigener Zusatzdateien) und die Kommentarzeilen in den Dateien. „Bibliothek-Stand:“ ist eine technische Kennung und steht in allen Sprachen gleich (nicht übersetzen). Platzhalter in {…} nicht übersetzen. „datum“ = Datumsformat für Python (strftime).",
+  "dateien": {
+    "synonyme": "Sinonimos.txt",
+    "marken": "Marcas.txt",
+    "unerwuenscht": "Etiquetas_no_deseadas.txt",
+    "bekannt": "Palabras_conocidas.txt",
+    "eigene": "Sinonimos_propios.txt",
+    "geschuetzt": "Etiquetas_protegidas.txt",
+    "ki_regeln": "Reglas_IA.txt"
+  },
+  "anfaenge": {
+    "ki_regeln": ["Reglas_IA"],
+    "unerwuenscht": ["Etiquetas_no_deseadas"],
+    "bekannt": ["Palabras_conocidas"],
+    "eigene": ["Sinonimos_propios"],
+    "geschuetzt": ["Etiquetas_protegidas"]
+  },
+  "titel": {
+    "synonyme": "Sinónimos (español): plural, otros idiomas, mismo significado -> un solo término",
+    "marken": "Marcas con su escritura oficial",
+    "unerwuenscht": "Etiquetas no deseadas (palabras de relleno sin valor para la búsqueda)",
+    "bekannt": "Palabras conocidas - en la revisión ortográfica de etiquetas nuevas siempre cuentan como correctas (marcas, nombres, términos técnicos, dialecto)",
+    "eigene": "Sinónimos propios - se aplican EXACTAMENTE como están escritos (también mayúsculas/minúsculas) y tienen prioridad sobre todas las demás bibliotecas; tomados del campo «Sinónimos propios» o escritos aquí directamente",
+    "geschuetzt": "Etiquetas protegidas (lista de protección) - nunca se eliminan, ni siquiera con «Reemplazar TODAS las etiquetas existentes»; ramas enteras de digiKam como «Rama/*» (p. ej. «Asociaciones/*»); también con clic derecho «Proteger etiqueta» en el editor de etiquetas"
+  },
+  "kopf": {
+    "titel": "Biblioteca de Fotiqueta: {titel}",
+    "zeile_paar": "Una entrada por línea: antiguo = nuevo. Las mayúsculas/minúsculas a la izquierda dan igual.",
+    "zeile_wort": "Una entrada por línea (una palabra). Las mayúsculas/minúsculas a la izquierda dan igual.",
+    "zeile_tag": "Una entrada por línea (una etiqueta). Las mayúsculas/minúsculas a la izquierda dan igual.",
+    "eigene": ["Un # delante desactiva una entrada sin borrarla."],
+    "standard": [
+      "Desactivar: poner un # delante (no borrar) - así la entrada no se vuelve a añadir con las actualizaciones.",
+      "Las nuevas versiones del programa solo añaden aquí las entradas que FALTAN; sus propios cambios se mantienen.",
+      "Más bibliotecas: basta con poner otro archivo .txt en esta carpeta."
+    ]
+  },
+  "ki_regeln_kopf": [
+    "Biblioteca de Fotiqueta: reglas para la IA (español)",
+    "Bibliothek-Stand: {stand}",
+    "Una regla por línea. Las reglas se numeran en este orden y se añaden a la consulta a la IA.",
+    "Desactivar: poner un # delante (no borrar) - así la regla no se vuelve a añadir con las actualizaciones.",
+    "Las nuevas versiones del programa solo añaden aquí las reglas que FALTAN; sus propios cambios se mantienen.",
+    "Otro idioma: elegir el idioma de las etiquetas en Fotiqueta, en «Etiquetar fotos» (a la derecha, en la fila de pestañas) - cada idioma tiene su propia carpeta.",
+    "Los cambios se aplican a partir de la próxima ejecución. Sus propias reglas de la ventana del programa se añaden al final."
+  ],
+  "vermerke": {
+    "datum": "%d/%m/%Y",
+    "datum_zeit": "%d/%m/%Y %H:%M",
+    "ergaenzt": "--- añadido con la versión {stand} ---",
+    "ersetzt": "(reemplazado el {datum})",
+    "uebernommen": "--- tomado de la ventana del programa el {datum} ---",
+    "schutz_aufgehoben": "(protección quitada el {datum})"
+  }
+}

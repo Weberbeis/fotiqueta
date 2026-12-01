@@ -1,0 +1,56 @@
+{
+  "_info": "Bibliotheken der Inhaltssprache (Schritt 236): Dateinamen, Namensanfänge (daran erkennt Fotiqueta die Art einer Datei, auch eigener Zusatzdateien) und die Kommentarzeilen in den Dateien. „Bibliothek-Stand:“ ist eine technische Kennung und steht in allen Sprachen gleich (nicht übersetzen). Platzhalter in {…} nicht übersetzen. „datum“ = Datumsformat für Python (strftime).",
+  "dateien": {
+    "synonyme": "Synonyms.txt",
+    "marken": "Brands.txt",
+    "unerwuenscht": "Unwanted_Tags.txt",
+    "bekannt": "Known_Words.txt",
+    "eigene": "Custom_Synonyms.txt",
+    "geschuetzt": "Protected_Tags.txt",
+    "ki_regeln": "AI_Rules.txt"
+  },
+  "anfaenge": {
+    "ki_regeln": ["AI_Rules"],
+    "unerwuenscht": ["Unwanted"],
+    "bekannt": ["Known"],
+    "eigene": ["Custom"],
+    "geschuetzt": ["Protected"]
+  },
+  "titel": {
+    "synonyme": "Synonyms (English): plural, other languages, same meaning -> one term",
+    "marken": "Brands in their official spelling",
+    "unerwuenscht": "Unwanted tags (filler words without search value)",
+    "bekannt": "Known words - always count as correct in the spell check of new tags (brands, names, technical terms, dialect)",
+    "eigene": "Custom synonyms - apply EXACTLY as written (including upper/lower case) and take precedence over all other libraries; taken over from the field “Own synonyms” or entered here yourself",
+    "geschuetzt": "Protected tags (protection list) - are never removed, not even with “Replace ALL existing tags”; whole digiKam branches as “Branch/*” (e.g. “Clubs/*”); also via right-click “Protect tag” in the tag editor"
+  },
+  "kopf": {
+    "titel": "Fotiqueta library: {titel}",
+    "zeile_paar": "One entry per line: old = new. Upper/lower case on the left does not matter.",
+    "zeile_wort": "One entry per line (one word). Upper/lower case on the left does not matter.",
+    "zeile_tag": "One entry per line (one tag). Upper/lower case on the left does not matter.",
+    "eigene": ["A # in front switches an entry off without deleting it."],
+    "standard": [
+      "Switching off: put a # in front (do not delete) - then the entry is not added again by updates.",
+      "New program versions only add MISSING entries here; your own changes stay.",
+      "More libraries: simply put another .txt file into this folder."
+    ]
+  },
+  "ki_regeln_kopf": [
+    "Fotiqueta library: rules for the AI (English)",
+    "Bibliothek-Stand: {stand}",
+    "One rule per line. The rules are numbered in this order and appended to the request to the AI.",
+    "Switching off: put a # in front (do not delete) - then the rule is not added again by updates.",
+    "New program versions only add MISSING rules here; your own changes stay.",
+    "Other language: choose the tag language in Fotiqueta under “Tag photos” (right in the tab row) - each language has its own folder.",
+    "Changes take effect from the next run. Your own rules from the program window are added at the end."
+  ],
+  "vermerke": {
+    "datum": "%Y-%m-%d",
+    "datum_zeit": "%Y-%m-%d %H:%M",
+    "ergaenzt": "--- added with version {stand} ---",
+    "ersetzt": "(replaced on {datum})",
+    "uebernommen": "--- taken over from the program window on {datum} ---",
+    "schutz_aufgehoben": "(protection removed on {datum})"
+  }
+}

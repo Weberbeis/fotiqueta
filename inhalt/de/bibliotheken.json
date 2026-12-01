@@ -1,0 +1,56 @@
+{
+  "_info": "Bibliotheken der Inhaltssprache (Schritt 236): Dateinamen, Namensanfänge (daran erkennt Fotiqueta die Art einer Datei, auch eigener Zusatzdateien) und die Kommentarzeilen in den Dateien. „Bibliothek-Stand:“ ist eine technische Kennung und steht in allen Sprachen gleich (nicht übersetzen). Platzhalter in {…} nicht übersetzen. „datum“ = Datumsformat für Python (strftime).",
+  "dateien": {
+    "synonyme": "Synonyme.txt",
+    "marken": "Marken.txt",
+    "unerwuenscht": "Unerwuenschte_Tags.txt",
+    "bekannt": "Bekannte_Woerter.txt",
+    "eigene": "Eigene_Synonyme.txt",
+    "geschuetzt": "Geschuetzte_Tags.txt",
+    "ki_regeln": "KI_Regeln.txt"
+  },
+  "anfaenge": {
+    "ki_regeln": ["KI_Regeln"],
+    "unerwuenscht": ["Unerwuenscht"],
+    "bekannt": ["Bekannt"],
+    "eigene": ["Eigene"],
+    "geschuetzt": ["Geschuetzt"]
+  },
+  "titel": {
+    "synonyme": "Synonyme (Deutsch): Mehrzahl, Englisch, gleiche Bedeutung -> ein Begriff",
+    "marken": "Marken in offizieller Schreibweise",
+    "unerwuenscht": "Unerwünschte Tags (Füllwörter ohne Suchwert)",
+    "bekannt": "Bekannte Wörter - gelten bei der Rechtschreibprüfung neuer Tags immer als richtig (Marken, Namen, Fachwörter, Mundart)",
+    "eigene": "Eigene Synonyme - gelten GENAU SO geschrieben (auch Groß-/Kleinschreibung) und haben Vorrang vor allen anderen Bibliotheken; übernommen aus dem Feld „Eigene Synonyme“ oder hier selbst eingetragen",
+    "geschuetzt": "Geschützte Tags (Schutzliste) - fallen nie weg, auch nicht bei „ALLE vorhandenen Tags ersetzen“; ganze digiKam-Zweige als „Zweig/*“ (z. B. „Vereine/*“); auch per Rechtsklick „Tag schützen“ im Tag-Editor"
+  },
+  "kopf": {
+    "titel": "Fotiqueta Bibliothek: {titel}",
+    "zeile_paar": "Eine Zeile pro Eintrag: alt = neu. Groß-/Kleinschreibung links ist egal.",
+    "zeile_wort": "Eine Zeile pro Eintrag (ein Wort). Groß-/Kleinschreibung links ist egal.",
+    "zeile_tag": "Eine Zeile pro Eintrag (ein Tag). Groß-/Kleinschreibung links ist egal.",
+    "eigene": ["Ein # davor schaltet einen Eintrag ab, ohne ihn zu löschen."],
+    "standard": [
+      "Abschalten: ein # davor setzen (nicht löschen) - dann wird der Eintrag bei Updates nicht wieder ergänzt.",
+      "Neue Programmversionen ergänzen hier nur FEHLENDE Einträge; eigene Änderungen bleiben.",
+      "Weitere Bibliotheken: einfach eine weitere .txt-Datei in diesen Ordner legen."
+    ]
+  },
+  "ki_regeln_kopf": [
+    "Fotiqueta Bibliothek: Regeln für die KI (Deutsch)",
+    "Bibliothek-Stand: {stand}",
+    "Eine Regel pro Zeile. Die Regeln werden in dieser Reihenfolge nummeriert an die Anfrage an die KI gehängt.",
+    "Abschalten: ein # davor setzen (nicht löschen) - dann wird die Regel bei Updates nicht wieder ergänzt.",
+    "Neue Programmversionen ergänzen hier nur FEHLENDE Regeln; eigene Änderungen bleiben.",
+    "Andere Sprache: in Fotiqueta unter „Fotos taggen“ (rechts in der Reiterzeile) die Sprache der Tags wählen - jede Sprache hat einen eigenen Ordner.",
+    "Änderungen wirken ab dem nächsten Lauf. Eigene Regeln in der Oberfläche kommen am Ende dazu."
+  ],
+  "vermerke": {
+    "datum": "%d.%m.%Y",
+    "datum_zeit": "%d.%m.%Y %H:%M",
+    "ergaenzt": "--- ergänzt mit Stand {stand} ---",
+    "ersetzt": "(ersetzt am {datum})",
+    "uebernommen": "--- übernommen aus der Oberfläche am {datum} ---",
+    "schutz_aufgehoben": "(Schutz aufgehoben am {datum})"
+  }
+}
