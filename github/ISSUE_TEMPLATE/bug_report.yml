@@ -1,0 +1,74 @@
+name: Bug report
+description: Something in Fotiqueta does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! English, German or Spanish – whatever suits you best.
+        **This issue is public:** please do not attach private photos, real names or personal folder paths
+        (e.g. replace `C:\Users\YourName\...` with `C:\Users\...`).
+  - type: input
+    id: version
+    attributes:
+      label: Fotiqueta version
+      description: Shown in the window title, e.g. V26.12.06
+      placeholder: V26.12.06
+    validations:
+      required: true
+  - type: dropdown
+    id: sprache
+    attributes:
+      label: Program language
+      options:
+        - Deutsch
+        - English
+        - Español
+    validations:
+      required: true
+  - type: dropdown
+    id: ki_server
+    attributes:
+      label: AI server
+      options:
+        - LM Studio
+        - Ollama
+        - Without AI
+    validations:
+      required: true
+  - type: input
+    id: modell
+    attributes:
+      label: AI model (if used)
+      placeholder: e.g. qwen3-vl-8b-instruct
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: e.g. Windows 11 24H2
+  - type: dropdown
+    id: start
+    attributes:
+      label: How do you run Fotiqueta?
+      options:
+        - Fotiqueta.exe from the release ZIP
+        - From source (Python)
+  - type: textarea
+    id: ablauf
+    attributes:
+      label: What did you do?
+      description: Page and steps, e.g. "Clean up folder → step 3 → Build folder structure"
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: ausgabe
+    attributes:
+      label: Messages or output (optional)
+      description: Copy the relevant lines from the output/log area. Please remove personal paths and names.
+      render: text
