@@ -1,6 +1,6 @@
 # Fotiqueta – Keywords and libraries
 
-*Part 09 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 09 of the manual · Version: V26.12.06 · back to the [overview](00_Uebersicht.md)*
 
 ## Sub-tab “Keywords”
 
@@ -19,10 +19,17 @@ main categories) is under [AI & context](10_KI.md).
 | | Allow kinship (mother, brother, grandma …) as a tag | Default: off. The AI cannot see kinship, it only guesses (“mother and brother” next to a teenager). Real names come from face recognition. |
 | | Also remove unwanted words from existing tags | Default: off. Otherwise unwanted words only apply to new AI tags; on = existing tags like “mother” also disappear (never names of people or pets, never protected tags). With a backup. |
 | | Apply own synonyms to existing tags too | Default: off. On = your **own** synonyms (field and `Custom_Synonyms.txt`, not the built-in library) also change tags that are already in the photo – e.g. `catfish = Catfish` turns an old “catfish” into “Catfish”, also in the tag hierarchy. Never for names of people or pets. The log shows “(adjusted: catfish → Catfish)”. With a backup. |
-| Own lists & libraries | Unwanted tags (comma-separated) | In addition to the library – these words are never written, not even as part of a multi-word AI tag (“children confirmation” is dropped if “children” is unwanted; “children's room” stays). First names from folder names are best entered here. |
+| Own lists & libraries | Unwanted tags (comma-separated) | In addition to the library – these words are never written, not even as part of a multi-word AI tag (“children confirmation” is dropped if “children” is unwanted; “children's room” stays). First names from folder names are best entered here. **Move to library** writes them into `Unwanted_Tags.txt` and empties the field. |
 | | Own synonyms (one line per entry: old = new) | Take priority over the libraries and apply exactly as written, e.g. `homag = HOMAG`. **Move to library** writes them into `Custom_Synonyms.txt` and empties the field – they work the same there. |
 | | Protected tags (protection list active) | See “Protection list” below. **Move to library** writes the entries into `Protected_Tags.txt`. |
-| | Libraries: N files / Open libraries | Number of files (the “i” shows the entries per kind) and the folder of the libraries. |
+| (title line of the card) | Libraries: N files / Open libraries | On the right in the heading “Own lists & libraries”: number of files (the “i” shows the entries per kind) and the folder of the libraries. |
+
+> **Open file and Move to library:** below the three fields “Unwanted tags”, “Own synonyms” and “Protected tags” there
+> are two buttons each. **Open file** opens exactly the matching library file of the chosen tag language in the text
+> editor (one line per entry, “#” in front switches a line off). **Move to library** writes the entries of the field
+> into this file and empties the field – settings and library are backed up automatically beforehand. Entries that the
+> library would read differently (e.g. “#” at the start or a comma) stay in the field; the message names them. Both
+> take effect from the next run.
 
 > **Per tag language:** the fields **Unwanted tags**, **Own synonyms** and **Protected tags** (here) as well as **Own
 > rules** and **Main categories** (under “AI & context”) exist once for each tag language. If you switch the tag

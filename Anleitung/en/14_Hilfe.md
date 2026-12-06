@@ -1,6 +1,6 @@
 # Fotiqueta – Checking results and troubleshooting
 
-*Part 14 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 14 of the manual · Version: V26.12.06 · back to the [overview](00_Uebersicht.md)*
 
 ## Checking results
 
@@ -41,7 +41,7 @@ Fotiqueta creates some files that are its memory. **Do not delete them** – oth
 | `gui_einstellungen.json`, `Einstellungs_Sicherungen\` | `%APPDATA%\Fotiqueta` | All settings, own synonyms, rules and unwanted tags. Without them Fotiqueta starts with default values – your own entries are gone (unless in a saved settings file). |
 | `tag_editor.json` | `%APPDATA%\Fotiqueta` | Tile size and “with subfolders” of the tag editor; if it is missing, the defaults apply. |
 | `Bibliotheken\de\`, `en\`, `es\` | `%APPDATA%\Fotiqueta` | One folder per tag language. If it is missing, the next start creates it anew with the built-in entries – your own changes and additional files are gone. `Sicherung_vor_Sprachordnern_….zip` is the backup from the move into the language folders and may be deleted after checking. |
-| `Dateinamen_Protokolle\` | `%APPDATA%\Fotiqueta` | Plans and undo logs of “Clean up folder”. Without them “Undo last renaming” is no longer possible. |
+| `Dateinamen_Protokolle\` | `%APPDATA%\Fotiqueta` | Plans and undo logs of “Clean up folder”. Without them “Undo last change” is no longer possible. |
 
 > **Tip:** include these files in your normal backup. Rename photos only with “Clean up folder” – otherwise the AI log
 > loses the assignment.
@@ -55,6 +55,7 @@ Fotiqueta creates some files that are its memory. **Do not delete them** – oth
 | Problem | Cause | Solution |
 |---|---|---|
 | Red chip “LM Studio not reachable” (or “Ollama …”) | Server off or wrong address | Switch on the server (LM Studio: API for local models; Ollama runs in the background after installation), then **Check**. Check the address under “Technology & system”. |
+| After “Start” the message “AI model not reachable” or “AI model not available” | Before every run with AI, Fotiqueta briefly checks the server (at most about 12 seconds). The reason is given: “no connection” (server off, wrong address), “timeout”, “error 404 …” (the address usually ends in “/v1”) or the chosen model is missing | Switch on the server or load the model, then **Check again** – or **Cancel run**. While the check is running, no other task starts. |
 | Grey “AI off”, normal run greyed out | “Without AI” is chosen under “Technology & system” | Choose LM Studio or Ollama. |
 | “AI error: Error code 400” | Model without picture understanding or context too small | Model with the eye icon, context length at least 8192 (for Ollama in its settings). |
 | Run stops: “… is an embedding model” | Wrong model chosen | Choose a vision model, e.g. qwen3-vl-8b-nsfw-caption-v4.5. |
@@ -69,6 +70,7 @@ Fotiqueta creates some files that are its memory. **Do not delete them** – oth
 | “[Stopped] protection against double start could not be set up” | Temp folder full, locked or without write permission | Without protection against a second simultaneous run nothing is written. Check the temp folder or permissions; analysing and comparison mode keep working. |
 | A second start does not open a second window | Intended: only one Fotiqueta window per computer | The open window comes to the front. If it hangs, end “Fotiqueta” in Task Manager and start again. |
 | “The photos are restored, but the AI log is not” | OneDrive or a virus scanner is locking the log right now | Simply repeat restoring or undoing – that is safe. |
+| After “Build folder structure” single photos are back in their old place | OneDrive was still syncing during the quick moving back and forth | Wait until OneDrive has finished (or pause syncing for a moment), then create the structure plan again ([Clean up folder](12_Ordner_bereinigen.md)). |
 | “Replace ALL existing tags” greyed out / run does not start | No backup folder | Choose a backup folder under “Technology & system” or “Backups” (**Default**). |
 | New tags or names missing in the photo manager | It has not re-read the files | Re-read the metadata from the files ([digiKam & other photo programs](13_digiKam.md)). |
 | Tags change with every run | same photo, same model tagged again | Switch on “Skip pictures already tagged with this AI model”, temperature 0. |

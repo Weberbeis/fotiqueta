@@ -1,6 +1,6 @@
 # Fotiqueta – Clean up folder
 
-*Part 12 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 12 of the manual · Version: V26.12.06 · back to the [overview](00_Uebersicht.md)*
 
 ## Page “Clean up folder”
 
@@ -108,33 +108,69 @@ For all kinds there are **Open** (also double-click on a picture), **Show in Exp
 and **Tick off as checked** (Space) – files ticked off disappear from the list and from the number on the page; “Show
 ticked-off again” shows them grey. A click on a **folder** shows an overview with “Open folder in Explorer”.
 
-**Undo:** get deleted files back from the **Windows recycle bin**. **Undo last renaming** (at the bottom of the page)
+If a photo is in a **date folder** but its capture date does not match it (kind “capture date does not match the
+folder”, step 3), the window shows the date – put the photo into the matching folder by hand, or tick it off if it is
+right as it is.
+
+**Undo:** get deleted files back from the **Windows recycle bin**. **Undo last change** (at the bottom of the page)
 takes back renamings – each action separately, the newest first; AI log and problem photos are switched as when
 renaming. With “Keep copy instead of original” there are two steps: undo the renaming and restore the original from the
 recycle bin. While an operation is running, the window changes nothing.
 
 ### Step 3 – Build folder structure
 
-Sorts **loose** photos and videos directly in the picture folder into `YYYY\MM` – into the month they were taken. Folders
-with their own name (e.g. “2016-06-18 Outing”) and their contents stay unchanged. Without a capture date the file stays
-where it is (the file date is deliberately not used) and appears in the list of step 2. Photos that are already sorted
-correctly are not touched.
+Sorts **loose** photos and videos directly in the picture folder into date folders by their capture date. The choice
+**Folders:** sets the depth:
+
+| Folders | Example |
+|---|---|
+| **YYYY** | one folder per year: `2024` |
+| **YYYY\MM** (default) | year, with one folder per month inside: `2024\07` |
+| **YYYY\MM\DD** | year and month, with one folder per day inside: `2024\07\15` |
+
+The choice is not saved – after a restart it is back on YYYY\MM. Folders with their own name (e.g. “2016-06-18
+Outing”) and their contents stay unchanged. Without a capture date the file stays where it is (the file date is
+deliberately not used) and appears in the list of step 2. Photos that are already sorted correctly are not touched.
 
 | Videos | Effect |
 |---|---|
-| **by month (YYYY\MM\Videos)** (default) | The video goes to the photos of its month, into their subfolder “Videos”. |
+| **with the photos (…\Videos)** (default) | The video goes into the subfolder “Videos” of its date folder, next to the photos. |
 | **leave alone** | Videos stay where they are. |
 
 The video of a **Live Photo** always stays with the photo in both cases (same folder, same name).
 
-Buttons: **Create structure plan** (changes nothing), **Build folder structure** (with confirmation).
+**Changing the depth later:** a structure that has already been built can be rearranged, e.g. from `YYYY\MM` to
+`YYYY\MM\DD` or back. For this, step 3 also rearranges existing **date folders** (`YYYY` directly in the picture folder,
+in it `MM`, in it `DD`, each with “Videos”) – but only if their name matches the photos in them: at least 80 % of the
+photos and videos with a capture date must belong to the folder name. A folder “2020” full of scanned photos from 2015
+therefore stays, as does an “08” directly in the picture folder; the output names such folders. Single photos with a
+different date in a matching folder stay where they are and appear in step 2. A date folder that has
+**[fixed tags & place](04_Fotos_taggen.md)** always stays – these details only apply to it.
+
+The confirmation says how many files from existing date folders are rearranged. Date folders that become empty are
+removed (even if OneDrive has marked them read-only); undo creates them again. The AI log and the list of problem photos
+move along: an entry always ends up where Fotiqueta looks for it in the next run – if needed in a new AI log in the
+picture folder. The result reads “Sorted in: 142”, when undoing “Brought back: 142”.
+
+If there is nothing to sort, the message gives the reason – e.g. that the photos are only in subfolders with their own
+names or that loose photos have no capture date.
+
+Buttons: **Create structure plan** (changes nothing), **Open plan**, **Build folder structure** (with confirmation).
 
 ### Undo & clean up
 
-**Undo last renaming** takes back the last execution of step 1 or step 3, including moved videos; folders that became
-empty are removed. If an old name has meanwhile been taken by another file, the photo keeps the new name – together with
-its entry in the AI log, so that the tags are never assigned to a different file. After freeing the name, simply press
-it again.
+**Undo last change** takes back the last execution of step 1 or step 3, including moved videos; folders that became
+empty are removed, date folders removed while rearranging are created again. If an old name has meanwhile been taken by
+another file, the photo keeps the new name – together with its entry in the AI log, so that the tags are never assigned
+to a different file. After freeing the name, simply press it again; Fotiqueta remembers across all attempts what has
+already been brought back.
+
+If another program is holding a file at that moment (preview in Explorer, OneDrive while syncing), renaming, moving and
+undoing try again for a few seconds.
+
+> **Tip for OneDrive folders:** after sorting in or undoing, wait until OneDrive has finished syncing before you start
+> the next run. With moves in quick succession, OneDrive put single files back in their old place during a trial.
+> Alternatively pause syncing for a moment.
 
 **Open log folder** shows in Explorer the folder of this picture folder with the plan, `Konfliktkopien.csv`,
 `Nicht_umbenannt.csv`, the list of ticked-off files and all undo logs, also of older renamings and of the actions in the
