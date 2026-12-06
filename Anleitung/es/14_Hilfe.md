@@ -1,6 +1,6 @@
 # Fotiqueta – Revisar resultados y solución de problemas
 
-*Parte 14 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 14 del manual · Versión: V26.12.06 · volver al [índice](00_Uebersicht.md)*
 
 ## Revisar resultados
 
@@ -42,7 +42,7 @@ Fotiqueta crea algunos archivos que son su memoria. **No los borre**; si no, se 
 | `gui_einstellungen.json`, `Einstellungs_Sicherungen\` | `%APPDATA%\Fotiqueta` | Todos los ajustes, sinónimos propios, reglas y etiquetas no deseadas. Sin ellos, Fotiqueta arranca con los valores por defecto y sus entradas se pierden (salvo en un archivo de ajustes guardado). |
 | `tag_editor.json` | `%APPDATA%\Fotiqueta` | Tamaño de las miniaturas y «con subcarpetas» del editor de etiquetas; si falta, valen los valores por defecto. |
 | `Bibliotheken\de\`, `en\`, `es\` | `%APPDATA%\Fotiqueta` | Una carpeta por idioma de las etiquetas. Si falta, el siguiente inicio la vuelve a crear con las entradas integradas; sus cambios y archivos adicionales se pierden. `Sicherung_vor_Sprachordnern_….zip` es la copia del traslado a las carpetas de idioma y se puede borrar tras comprobarlo. |
-| `Dateinamen_Protokolle\` | `%APPDATA%\Fotiqueta` | Planes y registros para deshacer de «Limpiar carpeta». Sin ellos ya no es posible «Deshacer el último cambio de nombres». |
+| `Dateinamen_Protokolle\` | `%APPDATA%\Fotiqueta` | Planes y registros para deshacer de «Limpiar carpeta». Sin ellos ya no es posible «Deshacer el último cambio». |
 
 > **Consejo:** incluya estos archivos en su copia de seguridad habitual. Renombre fotos solo con «Limpiar carpeta»; si
 > no, el registro de IA pierde la asignación.
@@ -56,6 +56,7 @@ Fotiqueta crea algunos archivos que son su memoria. **No los borre**; si no, se 
 | Problema | Causa | Solución |
 |---|---|---|
 | Indicador rojo «LM Studio no accesible» (u «Ollama …») | Servidor apagado o dirección errónea | Active el servidor (LM Studio: API para modelos locales; Ollama funciona en segundo plano tras instalarlo) y pulse **Comprobar**. Revise la dirección en «Técnica y sistema». |
+| Tras «Iniciar», el aviso «Modelo de IA no accesible» o «Modelo de IA no disponible» | Antes de cada pasada con IA, Fotiqueta comprueba brevemente el servidor (como máximo unos 12 segundos). Se indica el motivo: «sin conexión» (servidor apagado, dirección errónea), «tiempo de espera agotado», «error 404 …» (la dirección suele terminar en «/v1») o falta el modelo elegido | Active el servidor o cargue el modelo y pulse **Comprobar de nuevo**, o bien **Cancelar ejecución**. Mientras dura la comprobación no empieza ninguna otra tarea. |
 | Gris «IA desactivada», pasada normal en gris | En «Técnica y sistema» está elegido «Sin IA» | Elija LM Studio u Ollama. |
 | «Error de IA: Error code 400» | Modelo sin comprensión de imágenes o contexto demasiado pequeño | Modelo con el icono del ojo, longitud de contexto de al menos 8192 (en Ollama, en su configuración). |
 | La pasada se detiene: «… es un modelo de embedding» | Modelo equivocado | Elija un modelo de visión, p. ej. qwen3-vl-8b-nsfw-caption-v4.5. |
@@ -70,6 +71,7 @@ Fotiqueta crea algunos archivos que son su memoria. **No los borre**; si no, se 
 | «[Interrupción] no se pudo configurar la protección contra doble inicio» | Carpeta temporal llena, bloqueada o sin permiso de escritura | Sin protección contra una segunda pasada simultánea no se escribe nada. Revise la carpeta temporal o los permisos; analizar y el modo comparación siguen funcionando. |
 | Un segundo inicio no abre una segunda ventana | Es lo previsto: solo una ventana de Fotiqueta por ordenador | La ventana abierta pasa al frente. Si se cuelga, cierre «Fotiqueta» en el Administrador de tareas y vuelva a iniciarlo. |
 | «Las fotos se han restaurado, pero el registro de IA no» | OneDrive o un antivirus está bloqueando el registro en ese momento | Simplemente repita la restauración o el deshacer; es seguro. |
+| Tras «Crear estructura de carpetas», algunas fotos vuelven a estar en su sitio anterior | OneDrive seguía sincronizando durante el ir y venir rápido de archivos | Espere a que OneDrive termine (o pause un momento la sincronización) y vuelva a crear el plan de estructura ([Limpiar carpeta](12_Ordner_bereinigen.md)). |
 | «Reemplazar TODAS las etiquetas existentes» en gris / la pasada no empieza | No hay carpeta de copias | Elija una carpeta de copias en «Técnica y sistema» o «Copias de seguridad» (**Por defecto**). |
 | Faltan etiquetas o nombres nuevos en el gestor de fotos | No ha vuelto a leer los archivos | Vuelva a leer los metadatos de los archivos ([digiKam y otros programas de fotos](13_digiKam.md)). |
 | Las etiquetas cambian en cada pasada | misma foto, mismo modelo etiquetado de nuevo | Active «Omitir imágenes ya etiquetadas con este modelo de IA», temperatura 0. |

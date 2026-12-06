@@ -1,6 +1,6 @@
 # Fotiqueta – Palabras clave y bibliotecas
 
-*Parte 09 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 09 del manual · Versión: V26.12.06 · volver al [índice](00_Uebersicht.md)*
 
 ## Subpestaña «Palabras clave»
 
@@ -19,10 +19,18 @@ plantilla, categorías principales) está en [IA y contexto](10_KI.md).
 | | Permitir parentesco (madre, hermano, abuela …) como etiqueta | Por defecto: desactivado. La IA no puede ver el parentesco, solo lo adivina («madre y hermano» junto a un adolescente). Los nombres reales los da el reconocimiento facial. |
 | | Quitar las palabras no deseadas también de las etiquetas existentes | Por defecto: desactivado. Si no, las palabras no deseadas solo valen para etiquetas de IA nuevas; activado = también desaparecen etiquetas existentes como «madre» (nunca nombres de personas o mascotas, nunca etiquetas protegidas). Con copia de seguridad. |
 | | Aplicar los sinónimos propios también a las etiquetas existentes | Por defecto: desactivado. Activado = sus sinónimos **propios** (campo y `Sinonimos_propios.txt`, no la biblioteca integrada) cambian también etiquetas que ya están en la foto; p. ej. `siluro = Siluro` convierte un antiguo «siluro» en «Siluro», también en la jerarquía de etiquetas. Nunca en nombres de personas o mascotas. El registro muestra «(ajustadas: siluro → Siluro)». Con copia de seguridad. |
-| Listas propias y bibliotecas | Etiquetas no deseadas (separadas por comas) | Además de la biblioteca: estas palabras nunca se escriben, tampoco como parte de una etiqueta de IA de varias palabras («niños confirmación» desaparece si «niños» no es deseada; «habitación infantil» se queda). Los nombres de pila de los nombres de carpeta conviene ponerlos aquí. |
+| Listas propias y bibliotecas | Etiquetas no deseadas (separadas por comas) | Además de la biblioteca: estas palabras nunca se escriben, tampoco como parte de una etiqueta de IA de varias palabras («niños confirmación» desaparece si «niños» no es deseada; «habitación infantil» se queda). Los nombres de pila de los nombres de carpeta conviene ponerlos aquí. **Pasar a la biblioteca** las escribe en `Etiquetas_no_deseadas.txt` y vacía el campo. |
 | | Sinónimos propios (una línea por entrada: antiguo = nuevo) | Tienen prioridad sobre las bibliotecas y valen exactamente como están escritos, p. ej. `homag = HOMAG`. **Pasar a la biblioteca** los escribe en `Sinonimos_propios.txt` y vacía el campo; allí funcionan igual. |
 | | Etiquetas protegidas (lista de protección activa) | Ver «Lista de protección» más abajo. **Pasar a la biblioteca** escribe las entradas en `Etiquetas_protegidas.txt`. |
-| | Bibliotecas: N archivos / Abrir bibliotecas | Número de archivos (la «i» muestra las entradas por tipo) y la carpeta de las bibliotecas. |
+| (línea de título de la tarjeta) | Bibliotecas: N archivos / Abrir bibliotecas | A la derecha del título «Listas propias y bibliotecas»: número de archivos (la «i» muestra las entradas por tipo) y la carpeta de las bibliotecas. |
+
+> **Abrir archivo y Pasar a la biblioteca:** debajo de los tres campos «Etiquetas no deseadas», «Sinónimos propios» y
+> «Etiquetas protegidas» hay dos botones. **Abrir archivo** abre en el editor de texto justo el archivo de biblioteca
+> correspondiente del idioma de las etiquetas elegido (una línea por entrada; un «#» delante desactiva la línea).
+> **Pasar a la biblioteca** escribe las entradas del campo en ese archivo y vacía el campo; antes se guardan
+> automáticamente los ajustes y la biblioteca. Las entradas que la biblioteca leería de otra forma (p. ej. con «#» al
+> principio o con una coma) se quedan en el campo; el mensaje las indica. Ambas cosas surten efecto a partir de la
+> próxima pasada.
 
 > **Por idioma de las etiquetas:** los campos **Etiquetas no deseadas**, **Sinónimos propios** y **Etiquetas
 > protegidas** (aquí), así como **Reglas propias** y **Categorías principales** (en «IA y contexto»), existen una vez

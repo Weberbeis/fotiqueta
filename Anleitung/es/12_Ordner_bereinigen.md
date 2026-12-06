@@ -1,6 +1,6 @@
 # Fotiqueta – Limpiar carpeta
 
-*Parte 12 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 12 del manual · Versión: V26.12.06 · volver al [índice](00_Uebersicht.md)*
 
 ## Página «Limpiar carpeta»
 
@@ -112,34 +112,72 @@ Para todos los tipos hay **Abrir** (también doble clic en una imagen), **Mostra
 la página; «Volver a mostrar las revisadas» los muestra en gris. Un clic en una **carpeta** muestra un resumen con «Abrir
 la carpeta en el Explorador».
 
+Si una foto está en una **carpeta de fecha** pero su fecha de captura no coincide con ella (tipo «la fecha de captura no
+coincide con la carpeta», paso 3), la ventana indica la fecha: ponga la foto a mano en la carpeta adecuada o márquela
+como revisada si así está bien.
+
 **Deshacer:** recupere lo borrado de la **papelera de Windows**. Los cambios de nombre los deshace **Deshacer el último
-cambio de nombres** (abajo en la página), cada acción por separado y la más reciente primero; el registro de IA y las
+cambio** (abajo en la página), cada acción por separado y la más reciente primero; el registro de IA y las
 fotos problemáticas se ajustan igual que al renombrar. Con «Conservar la copia en vez del original» son dos pasos:
 deshacer el cambio de nombre y restaurar el original desde la papelera. Mientras hay una operación en curso, la ventana no
 cambia nada.
 
 ### Paso 3 – Crear estructura de carpetas
 
-Ordena las fotos y vídeos **sueltos** que están directamente en la carpeta de imágenes en `AAAA\MM`, en el mes de su toma.
-Las carpetas con nombre propio (p. ej. «2016-06-18 Excursión») y su contenido no cambian. Sin fecha de captura, el
-archivo se queda donde está (a propósito no se usa la fecha del archivo) y aparece en la lista del paso 2. Las fotos ya
-bien ordenadas no se tocan.
+Ordena las fotos y vídeos **sueltos** que están directamente en la carpeta de imágenes en carpetas de fecha según su
+fecha de captura. La opción **Carpetas:** fija la profundidad:
+
+| Carpetas | Ejemplo |
+|---|---|
+| **AAAA** | una carpeta por año: `2024` |
+| **AAAA\MM** (por defecto) | año y dentro una carpeta por mes: `2024\07` |
+| **AAAA\MM\DD** | año y mes, y dentro una carpeta por día: `2024\07\15` |
+
+La opción no se guarda: tras reiniciar vuelve a estar en AAAA\MM. Las carpetas con nombre propio (p. ej. «2016-06-18
+Excursión») y su contenido no cambian. Sin fecha de captura, el archivo se queda donde está (a propósito no se usa la
+fecha del archivo) y aparece en la lista del paso 2. Las fotos ya bien ordenadas no se tocan.
 
 | Vídeos | Efecto |
 |---|---|
-| **por mes (AAAA\MM\Videos)** (por defecto) | El vídeo va con las fotos de su mes, a su subcarpeta «Videos». |
+| **con las fotos (…\Videos)** (por defecto) | El vídeo va a la subcarpeta «Videos» de su carpeta de fecha, junto a las fotos. |
 | **no tocar** | Los vídeos se quedan donde están. |
 
 El vídeo de una **Live Photo** se queda siempre con la foto en ambos casos (misma carpeta, mismo nombre).
 
-Botones: **Crear plan de estructura** (no cambia nada), **Crear estructura de carpetas** (con pregunta).
+**Cambiar la profundidad más tarde:** una estructura ya creada se puede reorganizar, p. ej. de `AAAA\MM` a `AAAA\MM\DD`
+o al revés. Para ello el paso 3 reordena también las **carpetas de fecha** existentes (`AAAA` directamente en la carpeta
+de imágenes, dentro `MM`, dentro `DD`, cada una con «Videos»), pero solo si su nombre coincide con las fotos que
+contienen: al menos el 80 % de las fotos y vídeos con fecha de captura deben corresponder al nombre de la carpeta. Por
+eso una carpeta «2020» llena de fotos escaneadas de 2015 se queda, igual que una «08» directamente en la carpeta de
+imágenes; la salida indica esas carpetas. Las fotos sueltas con otra fecha dentro de una carpeta que sí coincide se
+quedan donde están y aparecen en el paso 2. Una carpeta de fecha con **[etiquetas fijas y lugar](04_Fotos_taggen.md)**
+se queda siempre: esos datos solo valen para ella.
+
+La pregunta indica cuántos archivos de carpetas de fecha existentes se reordenan. Las carpetas de fecha que quedan
+vacías se eliminan (aunque OneDrive las haya marcado como de solo lectura); deshacer las vuelve a crear. El registro de
+IA y la lista de fotos problemáticas se mueven con ellas: una entrada siempre acaba donde Fotiqueta la busca en la
+próxima pasada, si hace falta en un registro de IA nuevo en la carpeta de imágenes. El resultado dice «Ordenados: 142»;
+al deshacer, «Recuperados: 142».
+
+Si no hay nada que ordenar, el mensaje indica el motivo, p. ej. que las fotos solo están en subcarpetas con nombre propio
+o que las fotos sueltas no tienen fecha de captura.
+
+Botones: **Crear plan de estructura** (no cambia nada), **Abrir plan**, **Crear estructura de carpetas** (con pregunta).
 
 ### Deshacer y limpiar
 
-**Deshacer el último cambio de nombres** deshace la última ejecución del paso 1 o del paso 3, incluidos los vídeos
-movidos; las carpetas que han quedado vacías se eliminan. Si entretanto otro archivo ocupa un nombre antiguo, la foto se
-queda con el nombre nuevo, junto con su entrada en el registro de IA, para que las etiquetas nunca se asignen a otro
-archivo. Tras liberar el nombre, simplemente vuelva a pulsar.
+**Deshacer el último cambio** deshace la última ejecución del paso 1 o del paso 3, incluidos los vídeos movidos; las
+carpetas que han quedado vacías se eliminan y las carpetas de fecha eliminadas al reordenar se vuelven a crear. Si
+entretanto otro archivo ocupa un nombre antiguo, la foto se queda con el nombre nuevo, junto con su entrada en el
+registro de IA, para que las etiquetas nunca se asignen a otro archivo. Tras liberar el nombre, simplemente vuelva a
+pulsar; Fotiqueta recuerda en todos los intentos lo que ya se ha recuperado.
+
+Si en ese momento otro programa retiene un archivo (vista previa en el Explorador, OneDrive al sincronizar), el cambio
+de nombre, el traslado y el deshacer lo reintentan durante unos segundos.
+
+> **Consejo para carpetas de OneDrive:** después de ordenar o deshacer, espere a que OneDrive termine de sincronizar
+> antes de iniciar la siguiente pasada. Con traslados muy seguidos, en una prueba OneDrive devolvió algunos archivos a su
+> sitio anterior. Otra opción es pausar un momento la sincronización.
 
 **Abrir carpeta de registros** muestra en el Explorador la carpeta de esta carpeta de imágenes con el plan,
 `Konfliktkopien.csv`, `Nicht_umbenannt.csv`, la lista de archivos marcados y todos los registros para deshacer, también de
