@@ -37,7 +37,7 @@ Außerdem (Schritt 63, Reiter "Ordner bereinigen"): alte CSV-Berichte von Fotiqu
 bleibt der neueste Auswertungsbericht, die Vergleichsübersicht und jeder Bericht, den Fotiqueta noch braucht
 (siehe plane_berichte).
 """
-import os, re, sys, csv, json, shutil, hashlib
+import os, re, sys, csv, json, shutil, hashlib, stat, time
 from datetime import datetime
 import ft_zahlen
 import ft_ausgabe                     # Schritt 211: Ausgabezeilen mit Kennung (nur Standardbibliothek)
@@ -88,6 +88,10 @@ VIDEO_ORDNER = "Videos"
 # Umbau-Schritt 4 (Prototyp, Schritt 3 „Ordnerstruktur bauen“): Videos beim Monat (JJJJ\MM\Videos) oder nicht anfassen;
 # das Video eines Live-Fotos geht immer mit seinem Foto
 EINSORTIEREN_VIDEOS = True
+# Schritt 260 (Nutzer 05.12.2026): Tiefe der Ordnerstruktur - "jahr" (JJJJ), "monat" (JJJJ\MM, wie bisher) oder
+# "tag" (JJJJ\MM\TT). Lose Videos kommen jeweils in den Unterordner „Videos“ daneben. Die Oberfläche setzt den Wert.
+EINSORTIEREN_TIEFEN = ("jahr", "monat", "tag")
+EINSORTIEREN_TIEFE = "monat"
 VIDEO = {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".3gp", ".mts", ".m2ts", ".wmv", ".mpg", ".mpeg",
          ".vob", ".flv", ".webm", ".divx", ".mod", ".asf", ".ogv", ".ts"}   # Schritt 103: .VOB blieb liegen; .ts (Nutzer)
 assert VIDEO <= BILD_VIDEO
@@ -289,6 +293,13 @@ def ist_verschoben(z):
     return "\\" in z.get("Neu", "") or "/" in z.get("Neu", "")
 
 
+def ist_struktur_plan(plan):
+    """Schritt 265: Plan von „Ordnerstruktur bauen“ (plane_einsortieren: jeder Grund beginnt mit „einsortiert nach“
+    bzw. „umgeordnet von“ - fester, deutscher Planwert, nie übersetzt). Für die Ergebniszeile „Einsortiert“ statt
+    „Umbenannt“ - auch wenn eine Datei am Ziel „_1“ bekam."""
+    return bool(plan) and all(str(z.get("Grund") or "").startswith(("einsortiert nach", "umgeordnet von"))
+                              for z in plan)
+
 def video_ordner(wurzel):
     return os.path.join(os.path.abspath(wurzel), VIDEO_ORDNER)
 
@@ -412,10 +423,61 @@ def schreibe(pfad, zeilen, felder):
     tmp = f"{pfad}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=felder, delimiter=";")
-        w.writeheader(); w.writerows(zeilen)
+        w.writeheader(); w.writerows(ft_zahlen.csv_schutz(z) for z in zeilen)      # Schritt 255: keine Formeln
         f.flush()
         os.fsync(f.fileno())
-    os.replace(tmp, pfad)
+    ersetze_sicher(tmp, pfad)
+
+
+ERSETZEN_VERSUCHE, ERSETZEN_PAUSE = 6, 0.5
+
+
+def ersetze_sicher(tmp, ziel):
+    """Schritt 264: Zwischendatei an ihren Platz - hält OneDrive/digiKam die Zieldatei kurz fest („[WinError 5] Zugriff
+    verweigert“, Erprobung 05.12.2026 bei _Fotiqueta_Problemfotos.json), mehrmals mit kurzer Pause versuchen (wie
+    das Wiederherstellen, Schritt 131). Klappt es gar nicht, wird die Zwischendatei entfernt und der Fehler gemeldet.
+    Schritt 269 (Code-Prüfung): nur noch ein Weg - ft_zahlen.ersetze_sicher (räumt die .tmp auch bei anderen Fehlern
+    auf); Versuche/Pause bleiben über die Werte dieses Moduls einstellbar."""
+    ft_zahlen.ersetze_sicher(tmp, ziel, ERSETZEN_VERSUCHE, ERSETZEN_PAUSE)
+
+
+def benenne_sicher(alt, neu):
+    """Schritt 266: Datei umbenennen/verschieben - ist sie gerade von einem anderen Programm geöffnet (Explorer-Vorschau,
+    OneDrive beim Synchronisieren: „[WinError 32] … von einem anderen Prozess verwendet“, Erprobung 05.12.2026 beim
+    Einsortieren), mehrmals mit kurzer Pause versuchen. os.rename überschreibt unter Windows nie - ein inzwischen
+    belegtes Ziel bleibt ein Fehler (FileExistsError ist kein PermissionError), ebenso eine dauerhaft gesperrte Datei."""
+    for i in range(ERSETZEN_VERSUCHE):
+        try:
+            os.rename(alt, neu)
+            return
+        except PermissionError:
+            if i == ERSETZEN_VERSUCHE - 1:
+                raise
+            time.sleep(ERSETZEN_PAUSE)
+
+
+def entferne_leere_ordner(ordner, wurzel, nur_datum=False):
+    """Leer gewordene Ordner von `ordner` aufwärts entfernen, nie wurzel selbst und nie einen Ordner mit Inhalt.
+    Schritt 264: OneDrive markiert neu angelegte Ordner schreibgeschützt - dann kann Windows sie nicht löschen
+    (Erprobung 05.12.2026: leere Tagesordner blieben stehen); ist der Ordner wirklich leer, wird der Schreibschutz
+    aufgehoben und erneut versucht. nur_datum: nur Ordner der Datumsstruktur (ist_datum_pfad)."""
+    # Schritt 269 (Code-Prüfung): „D:\“ endet schon auf „\“ - mit „+ os.sep“ passte nie ein Ordner („D:\\\\…“)
+    basis = os.path.normcase(os.path.normpath(os.path.abspath(wurzel))).rstrip(os.sep) + os.sep
+    o = os.path.abspath(ordner)
+    while os.path.normcase(o).startswith(basis) and len(os.path.normcase(o)) > len(basis):
+        if nur_datum and not ist_datum_pfad(o, wurzel):
+            break
+        try:
+            if os.listdir(o):
+                break
+            try:
+                os.rmdir(o)
+            except PermissionError:
+                os.chmod(o, stat.S_IWRITE)
+                os.rmdir(o)
+        except OSError:
+            break
+        o = os.path.dirname(o)
 
 
 RUECK_FELDER = ["Ordner", "Neu", "Alt"]
@@ -424,20 +486,47 @@ RUECK_FELDER = ["Ordner", "Neu", "Alt"]
 def log_zeile(pfad, zeile, felder=RUECK_FELDER):
     """Schritt 243 (externe Prüfung): EINE erledigte Umbenennung sofort ans Rückgängig-Protokoll anhängen und fest auf
     die Platte schreiben (wie das KI-Protokoll). Vorher wurde das Protokoll nur alle 100 Dateien bzw. erst am Ende
-    geschrieben - nach einem Absturz kannte „Letzte Umbenennung rückgängig“ bis zu 99 umbenannte Dateien nicht."""
-    neu = not os.path.exists(pfad)
+    geschrieben - nach einem Absturz kannte „Letzte Änderung rückgängig“ bis zu 99 umbenannte Dateien nicht."""
+    # Schritt 254 (Code-Prüfung): auch eine leere Datei (Absturz direkt nach dem Anlegen) bekommt die Kopfzeile -
+    # sonst würde die erste Datenzeile beim Lesen zur Kopfzeile
+    neu = not os.path.exists(pfad) or os.path.getsize(pfad) == 0
     with open(pfad, "a", encoding="utf-8-sig" if neu else "utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=felder, delimiter=";")
         if neu:
             w.writeheader()
-        w.writerow(zeile)
+        w.writerow(ft_zahlen.csv_schutz(zeile))
         f.flush()
         os.fsync(f.fileno())
 
 
 def lies(pfad):
     with open(pfad, encoding="utf-8-sig", newline="") as f:
+        return list(ft_zahlen.csv_zeilen(csv.DictReader(f, delimiter=";")))
+
+
+def lies_roh(pfad):
+    """Schritt 255: dieselbe Datei ohne Entschärfung zurückzunehmen (für Protokolle von vor Schritt 255)."""
+    with open(pfad, encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f, delimiter=";"))
+
+
+def alte_schreibweise(pfad, eintraege, datei_feld="Neu"):
+    """Schritt 255 (Code-Prüfung): Protokolle von vor Schritt 255 hatten kein schützendes „'“ - ein Name, der selbst mit
+    „'“ beginnt, kam beim Lesen ohne an. Gibt es die Datei unter dem wörtlichen Namen, gilt dieser (ändert eintraege).
+    Schritt 258: ebenso Dateien aus Schritt 255/256 mit „,'=“ im Namen (Komma-Regel kam erst mit 257); datei_feld =
+    die Spalte mit dem Namen, der JETZT auf der Platte stehen muss („Neu“ im Rückgängig-Protokoll, „Alt“ im Plan).
+    Schritt 259 (Code-Prüfung): nur wenn GENAU diese Spalte roh anders lautet und es die Datei roh gibt, ist die Zeile in
+    alter Schreibweise - sonst übernahm ein frischer Plan das geschützte „'-Strand.jpg“ der anderen Spalte wörtlich."""
+    try:
+        roh = lies_roh(pfad)
+    except (OSError, ValueError):
+        return eintraege
+    if len(roh) == len(eintraege):
+        for z, r in zip(eintraege, roh):
+            if all(isinstance(r.get(k), str) for k in RUECK_FELDER) and r[datei_feld] != z.get(datei_feld) \
+                    and os.path.isfile(os.path.join(r["Ordner"], r[datei_feld])):
+                z.update({k: r[k] for k in r if isinstance(r[k], str)})
+    return eintraege
 
 
 def zusammenfassung(wurzel, zeilen, konflikte):
@@ -488,48 +577,85 @@ def finde_protokolle(ordner, wurzel):
         o = os.path.dirname(o)
 
 
+def _ausserhalb(rel):
+    """Relativer Pfad führt aus dem Ordner hinaus („..\\…“)?"""
+    return rel == os.pardir or rel.startswith(os.pardir + os.sep)
+
+
 def stelle_protokolle_um(erledigt, wurzel, sicherung):
     geladen, umgestellt, index = {}, 0, {}
+
+    def lade(p):
+        if p in geladen:
+            return geladen[p]
+        if os.path.exists(p + ".journal"):
+            ft_ausgabe.zeile(_db_text("journal", pfad=p), stufe="warnung")
+            geladen[p] = None
+            return None
+        # Schritt 200: ein unlesbares Protokoll (z. B. in einem Oberordner) wird übersprungen - es blockiert
+        # nicht mehr das Umstellen der übrigen
+        try:
+            try:
+                with open(p, encoding="utf-8-sig") as f:      # Schritt 258: auch mit BOM
+                    inhalt = json.load(f)
+            except RecursionError:                             # Schritt 258: zu tief verschachtelt = unlesbar
+                raise ValueError(_db_text("ungueltig")) from None
+            if not isinstance(inhalt, dict) or ft_zahlen.zu_tief(inhalt):     # Schritt 259: auch zu tief
+                raise ValueError(_db_text("ungueltig"))
+        except (OSError, ValueError) as e:
+            ft_ausgabe.zeile(_db_text("protokoll_unlesbar", pfad=p, fehler=e), stufe="warnung")
+            geladen[p] = None
+            return None
+        os.makedirs(sicherung, exist_ok=True)
+        kopie = hashlib.md5(p.lower().encode()).hexdigest()[:12] + "_" + PROTOKOLL
+        shutil.copy2(p, os.path.join(sicherung, kopie))
+        index[kopie] = p
+        geladen[p] = inhalt
+        return inhalt
+    def schluessel(pfad, p):
+        return os.path.normcase(os.path.relpath(pfad, os.path.dirname(p)))
+    empfaenger = []                                      # Protokolle, die Einträge bekommen (zuerst schreiben)
     for z in erledigt:
-        for p in finde_protokolle(z["Ordner"], wurzel):
-            if p not in geladen:
-                if os.path.exists(p + ".journal"):
-                    ft_ausgabe.zeile(_db_text("journal", pfad=p), stufe="warnung")
-                    geladen[p] = None
-                    continue
-                # Schritt 200: ein unlesbares Protokoll (z. B. in einem Oberordner) wird übersprungen - es blockiert
-                # nicht mehr das Umstellen der übrigen
-                try:
-                    with open(p, encoding="utf-8") as f:
-                        inhalt = json.load(f)
-                    if not isinstance(inhalt, dict):
-                        raise ValueError(_db_text("ungueltig"))
-                except (OSError, ValueError) as e:
-                    ft_ausgabe.zeile(_db_text("protokoll_unlesbar", pfad=p, fehler=e), stufe="warnung")
-                    geladen[p] = None
-                    continue
-                os.makedirs(sicherung, exist_ok=True)
-                kopie = hashlib.md5(p.lower().encode()).hexdigest()[:12] + "_" + PROTOKOLL
-                shutil.copy2(p, os.path.join(sicherung, kopie))
-                index[kopie] = p
-                geladen[p] = inhalt
-            daten = geladen[p]
-            if daten is None:
+        alt_pfad = os.path.abspath(os.path.join(z["Ordner"], z["Alt"]))
+        neu_pfad = os.path.abspath(os.path.join(z["Ordner"], z["Neu"]))
+        # Schritt 264: ab dem Ordner der Datei suchen (beim Umordnen „2026\11\06\x.jpg“ kann das Protokoll in
+        # „2026“ liegen); bei einfachen Namen ist das wie bisher z["Ordner"]
+        # Schritt 269 (Code-Prüfung): ALLE Protokolle mit dem alten Namen - der Eintrag des nächsten zieht ins
+        # nächste lesbare Protokoll über dem NEUEN Ort; vorher blieb er in einem Unterordner-Protokoll stehen, während
+        # das Tagging ihn im Protokoll weiter oben suchte (KI-Tags galten dann als eigene), und Rückgängig fand ihn nicht
+        quellen = [p for p in finde_protokolle(os.path.dirname(alt_pfad), wurzel)
+                   if lade(p) is not None and schluessel(alt_pfad, p) in geladen[p]]
+        if not quellen:
+            continue
+        ziel_p = next((q for q in finde_protokolle(os.path.dirname(neu_pfad), wurzel) if lade(q) is not None), None)
+        if ziel_p is None:
+            # kein lesbares Protokoll über dem neuen Ort: ein neues anlegen (im Bilderordner, sonst im neuen Ordner) -
+            # nie über eine vorhandene, aber unlesbare Datei
+            rel = os.path.relpath(neu_pfad, os.path.abspath(wurzel)) if wurzel else os.pardir
+            ziel_p = os.path.join(os.path.dirname(neu_pfad) if _ausserhalb(rel) else os.path.abspath(wurzel), PROTOKOLL)
+            if os.path.exists(ziel_p) or os.path.exists(ziel_p + ".journal"):
                 continue
-            basis = os.path.dirname(p)
-            alt = os.path.normcase(os.path.relpath(os.path.join(z["Ordner"], z["Alt"]), basis))
-            neu = os.path.normcase(os.path.relpath(os.path.join(z["Ordner"], z["Neu"]), basis))
-            if alt in daten and neu not in daten:
-                daten[neu] = daten.pop(alt); umgestellt += 1
+            geladen[ziel_p] = {}
+        eintrag = geladen[quellen[0]][schluessel(alt_pfad, quellen[0])]
+        for p in quellen:
+            geladen[p].pop(schluessel(alt_pfad, p), None)
+        # das Ziel war beim Umbenennen frei (benenne_sicher überschreibt nie) - ein Eintrag dort ist veraltet
+        geladen[ziel_p][schluessel(neu_pfad, ziel_p)] = eintrag
+        umgestellt += 1
+        if ziel_p not in empfaenger:
+            empfaenger.append(ziel_p)
     if index:
         with open(os.path.join(sicherung, "index.json"), "w", encoding="utf-8") as f:   # sofort geschlossen
             json.dump(index, f, ensure_ascii=False, indent=1)
-    for p, daten in geladen.items():
+    # Schritt 269: erst die Protokolle, die Einträge bekommen, dann die abgebenden - scheitert ein Schreiben (OneDrive-
+    # Sperre), ist ein Eintrag höchstens doppelt, nie verloren
+    for p in empfaenger + [p for p in geladen if p not in empfaenger]:
+        daten = geladen[p]
         if daten is not None:
             tmp = p + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(daten, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, p)
+            ersetze_sicher(tmp, p)
     return umgestellt
 
 
@@ -540,40 +666,78 @@ PROBLEMFOTOS = "_Fotiqueta_Problemfotos.json"   # Schritt 69: gemerkte Problemfo
 def stelle_problemfotos_um(erledigt, wurzel):
     """Gemerkte Problemfotos auf die neuen Namen umstellen (sonst fielen umbenannte Fotos aus dem Fenster
     „Problemfotos“, samt Häkchen). Schlüssel = normcase(relativer Pfad), dazu "rel" mit Schreibweise."""
-    geladen, umgestellt, o = {}, 0, None
-    for z in erledigt:
-        o = os.path.abspath(z["Ordner"])
+    geladen, umgestellt = {}, 0
+
+    def listen(ordner):
+        """Lesbare Listen vom Ordner bis zum Laufwerk (Schritt 200), nächste zuerst."""
+        erg, o = [], os.path.abspath(ordner)
         while True:
             p = os.path.join(o, PROBLEMFOTOS)
             if os.path.isfile(p):
                 if p not in geladen:
                     try:
-                        with open(p, encoding="utf-8") as f:
-                            geladen[p] = json.load(f)
-                    except Exception as e:
+                        with open(p, encoding="utf-8-sig") as f:      # Schritt 258: auch mit BOM
+                            daten = json.load(f)
+                        if ft_zahlen.zu_tief(daten):                   # Schritt 259: sonst Absturz beim Speichern
+                            raise ValueError(_db_text("ungueltig"))
+                        # Schritt 258 (Code-Prüfung): Typen prüfen wie ft_problemfotos.lade - eine Liste unter „fotos“
+                        # oder ein Text als Eintrag brach das Umbenennen sonst NACH dem Umbenennen der Fotos ab
+                        if not isinstance(daten, dict) or not isinstance(daten.get("fotos", {}), dict) \
+                                or not isinstance(daten.get("geprueft", {}), dict):
+                            raise ValueError(_db_text("ungueltig"))
+                        daten.setdefault("fotos", {}); daten.setdefault("geprueft", {})
+                        geladen[p] = daten
+                    except Exception as e:                            # (RecursionError gehört dazu)
                         ft_ausgabe.zeile(_db_text("problemfotos_unlesbar", pfad=p, fehler=e), stufe="warnung")
                         geladen[p] = None
-                daten = geladen[p]
-                if isinstance(daten, dict):
-                    basis = os.path.dirname(p)
-                    rel_neu = os.path.relpath(os.path.join(z["Ordner"], z["Neu"]), basis)
-                    alt = os.path.normcase(os.path.relpath(os.path.join(z["Ordner"], z["Alt"]), basis))
-                    neu = os.path.normcase(rel_neu)
-                    fotos, geprueft = daten.get("fotos") or {}, daten.get("geprueft") or {}
-                    if alt in fotos and neu not in fotos:
-                        fotos[neu] = dict(fotos.pop(alt), rel=rel_neu)
-                        umgestellt += 1
-                    if alt in geprueft and neu not in geprueft:
-                        geprueft[neu] = geprueft.pop(alt)
-            if os.path.dirname(o) == o:                # Schritt 200: bis zum Laufwerk (wie finde_protokolle)
-                break
+                if geladen[p] is not None:
+                    erg.append(p)
+            if os.path.dirname(o) == o:
+                return erg
             o = os.path.dirname(o)
-    for p, daten in geladen.items():
+
+    def schluessel(pfad, p):
+        return os.path.normcase(os.path.relpath(pfad, os.path.dirname(p)))
+    empfaenger = []
+    for z in erledigt:
+        alt_pfad = os.path.abspath(os.path.join(z["Ordner"], z["Alt"]))      # Schritt 264: ab dem Ordner der Datei
+        neu_pfad = os.path.abspath(os.path.join(z["Ordner"], z["Neu"]))
+        # Schritt 269 (Code-Prüfung): wie beim KI-Protokoll - der Eintrag zieht in die nächste Liste über dem NEUEN
+        # Ort (vorher blieb er in einer Unterordner-Liste stehen und das Foto fiel aus dem Fenster „Problemfotos“)
+        quellen = [p for p in listen(os.path.dirname(alt_pfad))
+                   if schluessel(alt_pfad, p) in geladen[p]["fotos"] or schluessel(alt_pfad, p) in geladen[p]["geprueft"]]
+        if not quellen:
+            continue
+        ziel_p = next(iter(listen(os.path.dirname(neu_pfad))), None)
+        if ziel_p is None:
+            rel = os.path.relpath(neu_pfad, os.path.abspath(wurzel)) if wurzel else os.pardir
+            ziel_p = os.path.join(os.path.dirname(neu_pfad) if _ausserhalb(rel) else os.path.abspath(wurzel), PROBLEMFOTOS)
+            if os.path.exists(ziel_p):                   # vorhanden, aber unlesbar: nie überschreiben
+                continue
+            geladen[ziel_p] = {"version": 1, "fotos": {}, "geprueft": {}}
+        foto, haken = None, None
+        for p in quellen:
+            k = schluessel(alt_pfad, p)
+            f, g = geladen[p]["fotos"].pop(k, None), geladen[p]["geprueft"].pop(k, None)
+            if foto is None and isinstance(f, dict):
+                foto = f
+            if haken is None and g is not None:
+                haken = g
+        neu = schluessel(neu_pfad, ziel_p)
+        if foto is not None:
+            geladen[ziel_p]["fotos"][neu] = dict(foto, rel=os.path.relpath(neu_pfad, os.path.dirname(ziel_p)))
+            umgestellt += 1
+        if haken is not None:
+            geladen[ziel_p]["geprueft"][neu] = haken
+        if ziel_p not in empfaenger:
+            empfaenger.append(ziel_p)
+    for p in empfaenger + [p for p in geladen if p not in empfaenger]:      # Schritt 269: Empfänger zuerst
+        daten = geladen[p]
         if isinstance(daten, dict):
             tmp = p + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(daten, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, p)
+            ersetze_sicher(tmp, p)
     return umgestellt
 
 
@@ -590,7 +754,7 @@ def los(wurzel):
     if not os.path.isfile(plan_datei(wurzel)):                     # Schritt 72: verständlich statt Traceback
         print(_db_text("kein_plan"))
         return
-    plan = lies(plan_datei(wurzel))
+    plan = alte_schreibweise(plan_datei(wurzel), lies(plan_datei(wurzel)), "Alt")     # Schritt 258: alter Plan
     if not plan:
         ft_ausgabe.zeile(_db_text("nichts"), art="plan", anzahl=0)
         return
@@ -606,6 +770,7 @@ def los(wurzel):
     # einmal versuchen statt „Ziel existiert inzwischen“ (vorher hing es an der alphabetischen Reihenfolge)
     noch_offen = {schluessel(z["Ordner"], z["Alt"]) for z in plan}
     offen, nr = list(plan), 0
+    log_nachholen = False                                # Schritt 254: Anhängen ans Protokoll ist einmal gescheitert
     while offen:
         zurueck_gestellt, weiter = [], False
         for z in offen:
@@ -620,11 +785,17 @@ def los(wurzel):
                         continue
                     raise FileExistsError(_db_text("ziel_existiert"))
                 os.makedirs(os.path.dirname(os.path.abspath(neu)), exist_ok=True)   # Schritt 102: Videos-Unterordner
-                os.rename(alt, neu)                              # os.rename überschreibt unter Windows nie
+                benenne_sicher(alt, neu)                         # überschreibt nie; gesperrt: erneut (Schritt 266)
                 eintrag = {"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]}
                 erledigt.append(eintrag)
-                log_zeile(log, eintrag)                          # Schritt 243: sofort, nicht alle 100 Dateien
                 weiter = True
+                # Schritt 243: sofort, nicht alle 100 Dateien. Schritt 254 (Code-Prüfung): scheitert das Anhängen
+                # (Protokoll kurz gesperrt, Platte voll), ist die Datei trotzdem umbenannt - kein Datei-Fehler, das
+                # ganze Protokoll wird am Ende aus „erledigt“ neu geschrieben
+                try:
+                    log_zeile(log, eintrag)
+                except OSError:
+                    log_nachholen = True
             except Exception as e:
                 fehler.append(_db_text("datei_fehler", pfad=alt, fehler=e))
             noch_offen.discard(schluessel(z["Ordner"], z["Alt"]))
@@ -634,8 +805,13 @@ def los(wurzel):
                        for z in zurueck_gestellt]
             break
         offen = zurueck_gestellt
-    if not erledigt:                                     # wie bisher: auch ein leeres Protokoll anlegen
+    if not erledigt or log_nachholen:                    # wie bisher: auch ein leeres Protokoll anlegen
         schreibe(log, erledigt, RUECK_FELDER)
+    # Schritt 264: beim Umordnen leer gewordene Datumsordner entfernen (nur JJJJ\MM\TT\Videos, nie eigene Ordner);
+    # „Rückgängig“ legt sie wieder an
+    for o in sorted({os.path.dirname(os.path.abspath(os.path.join(z["Ordner"], z["Alt"])))
+                     for z in erledigt if os.sep in z["Alt"] or "/" in z["Alt"]}, key=len, reverse=True):
+        entferne_leere_ordner(o, wurzel, nur_datum=True)
     try:
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)
     except Exception as e:
@@ -647,12 +823,20 @@ def los(wurzel):
     # Schritt 104: Videos deutlich nennen; Schritt 142: einsortierte Fotos getrennt zählen
     verschoben = sum(1 for z in erledigt if ist_verschoben(z) and os.path.splitext(z["Alt"])[1].lower() in VIDEO)
     einsortiert = sum(1 for z in erledigt if ist_verschoben(z) and os.path.splitext(z["Alt"])[1].lower() not in VIDEO)
-    rest = ((_db_text("videos_teil", anzahl=Z(verschoben)) if verschoben else "")
-            + (_db_text("fotos_teil", anzahl=Z(einsortiert)) if einsortiert else "")
-            + _db_text("eintraege_umgestellt", anzahl=Z(umgestellt)))
-    ft_ausgabe.zeile("\n" + _vorgang_zeile("umbenennen", len(erledigt), len(fehler), rest), art="vorgang_ergebnis",
-                     vorgang="umbenennen", anzahl=len(erledigt), fehler=len(fehler), rest=rest)
-    if verschoben:
+    # Schritt 265: „Ordnerstruktur bauen“ benennt nichts um (Plan: nur Ordnerwechsel, gleicher Dateiname) - die
+    # Ergebniszeile sagt dann „Einsortiert“ statt „Umbenannt“
+    struktur = ist_struktur_plan(plan)
+    if struktur:
+        rest = ((_db_text("videos_einsortiert_teil", anzahl=Z(verschoben)) if verschoben else "")
+                + _db_text("eintraege_umgestellt", anzahl=Z(umgestellt)))
+    else:
+        rest = ((_db_text("videos_teil", anzahl=Z(verschoben)) if verschoben else "")
+                + (_db_text("fotos_teil", anzahl=Z(einsortiert)) if einsortiert else "")
+                + _db_text("eintraege_umgestellt", anzahl=Z(umgestellt)))
+    vorgang = "einsortieren" if struktur else "umbenennen"
+    ft_ausgabe.zeile("\n" + _vorgang_zeile(vorgang, len(erledigt), len(fehler), rest), art="vorgang_ergebnis",
+                     vorgang=vorgang, anzahl=len(erledigt), fehler=len(fehler), rest=rest)
+    if verschoben and not struktur:
         print(_db_text("videos_fertig", anzahl=verschoben, ordner=VIDEO_ORDNER))
     for f in fehler[:20]:
         ft_ausgabe.zeile(_db_text("fehler_zeile", fehler=f), stufe="fehler")
@@ -664,7 +848,7 @@ def zurueck(wurzel):
     if not log:
         print(_db_text("kein_rueckgaengig"))
         return
-    eintraege = lies(log)
+    eintraege = alte_schreibweise(log, lies(log))          # Schritt 255
     zurueck_ok, uebersprungen = [], []
     # Schritt 247 (externe Prüfung): jede gelungene Rückbenennung steht sofort in einer Begleitdatei. Brach ein früherer
     # Versuch ab, bevor das KI-Protokoll umgestellt war (Absturz, Stromausfall), stehen dort GENAU die Dateien, die er
@@ -672,13 +856,17 @@ def zurueck(wurzel):
     # alten Namen kann inzwischen eine fremde Datei liegen, test_v26_robustheit Teil 9).
     laufend = log[:-4] + "_laufend.csv"
     if os.path.isfile(laufend):
-        schon = lies(laufend)
+        # Schritt 254 (Code-Prüfung): eine beim Absturz nur halb geschriebene Zeile (fehlende Felder) verwerfen - sie
+        # brach sonst die Umstellung des KI-Protokolls für ALLE zurückbenannten Dateien ab
+        schon = [z for z in lies(laufend) if all(isinstance(z.get(k), str) and z.get(k) for k in RUECK_FELDER)]
         erkannt = {(z["Ordner"], z["Neu"], z["Alt"]) for z in schon}
         zurueck_ok += [{"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]} for z in schon]
         eintraege_rest = [z for z in eintraege if (z["Ordner"], z["Neu"], z["Alt"]) not in erkannt]
     else:
         eintraege_rest = eintraege
     offen = list(reversed(eintraege_rest))
+    spaeter = spaeter_zurueckgeholt(log)                 # Schritt 264
+    schon_da = []                                        # lagen schon am alten Platz (für das KI-Protokoll)
     fertig = False
     try:
         while offen:
@@ -686,7 +874,9 @@ def zurueck(wurzel):
             neu, alt = os.path.join(z["Ordner"], z["Neu"]), os.path.join(z["Ordner"], z["Alt"])
             if os.path.isfile(neu) and not os.path.exists(alt):
                 try:
-                    os.rename(neu, alt)
+                    # Schritt 264: beim Umordnen entfernte Datumsordner wieder anlegen
+                    os.makedirs(os.path.dirname(os.path.abspath(alt)), exist_ok=True)
+                    benenne_sicher(neu, alt)                     # Schritt 266: kurz gesperrt -> erneut
                 except OSError as e:
                     # Schritt 72: eine gesperrte Datei (digiKam, OneDrive) bricht nicht mehr alles ab - sonst blieben
                     # die schon zurückbenannten Fotos ohne Umstellung im KI-Protokoll
@@ -696,22 +886,32 @@ def zurueck(wurzel):
                 # umgekehrte Richtung: im KI-Protokoll wird der jetzige (neue) Name wieder zum alten
                 eintrag = {"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]}
                 zurueck_ok.append(eintrag)
-                log_zeile(laufend, {"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})   # Schritt 247: sofort
-                offen.pop(0)
+                offen.pop(0)                    # Schritt 254: vor dem Anhängen - nie in zurueck_ok UND in offen
+                try:
+                    log_zeile(laufend, {"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})   # Schritt 247: sofort
+                except OSError:
+                    pass                        # nur Absturzschutz; das Protokoll stellt zurueck_ok unten ohnehin um
                 # Schritt 102: leer gewordene Unterordner von „Videos“ wieder entfernen (nur leere, nie mehr)
                 # Schritt 142: ebenso die Jahr-/Monatsordner beim Einsortieren - nur Ordner, aus denen gerade eine
                 # verschobene Datei zurückkam, nie den Bilderordner selbst
-                o = os.path.dirname(os.path.abspath(neu))
-                basis = os.path.normcase(os.path.normpath(os.path.abspath(wurzel)))
-                while ist_verschoben(z) and os.path.normcase(o).startswith(basis + os.sep):
-                    try:
-                        os.rmdir(o)                              # schlägt fehl, wenn noch etwas darin liegt
-                    except OSError:
-                        break
-                    o = os.path.dirname(o)
+                # Schritt 264: mit aufgehobenem OneDrive-Schreibschutz (entferne_leere_ordner)
+                if ist_verschoben(z):
+                    entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), wurzel)
+            elif not os.path.exists(neu) and os.path.isfile(alt) \
+                    and os.path.normcase(os.path.abspath(alt)) in spaeter:
+                # Schritt 264 (Erprobung 05.12.2026): ein SPÄTERER Lauf hat dieselbe Datei vom selben alten Platz
+                # verschoben und wurde schon zurückgenommen - sie liegt also schon wieder hier. Vorher blieb der
+                # Eintrag als „übersprungen“ stehen, und jeder weitere Klick hing an diesem Protokoll fest.
+                schon_da.append({"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]})
+                offen.pop(0)
+                if ist_verschoben(z):
+                    entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), wurzel)
             else:
+                # Schritt 264: Grund in der richtigen Reihenfolge - fehlt die Datei, nützt der Hinweis „alter Name
+                # belegt“ nichts (sie lag dann meist schon am alten Platz)
                 ft_ausgabe.zeile(_db_text("uebersprungen", pfad=neu,
-                                          grund=_db_text("alter_name_belegt" if os.path.exists(alt) else "datei_fehlt")),
+                                          grund=_db_text("datei_fehlt" if not os.path.isfile(neu)
+                                                         else "alter_name_belegt")),
                                  stufe="warnung")
                 uebersprungen.append(offen.pop(0))
         fertig = True
@@ -719,17 +919,48 @@ def zurueck(wurzel):
         # Schritt 247 (externe Prüfung): auch bei einem Abbruch mittendrin das KI-Protokoll für alles Zurückbenannte
         # umstellen und den Rest im Rückgängig-Protokoll lassen (vorher erst nach der ganzen Schleife)
         if not fertig:
-            _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen + offen, still=True)
-    _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege)
-    _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen)
+            _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen + offen, still=True)
+    _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege, schon=len(schon_da))
+    _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen)
 
 
-def _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege):
-    zurueck_videos = sum(1 for z in zurueck_ok if ist_verschoben({"Neu": z["Alt"]}))    # Schritt 104
+def spaeter_zurueckgeholt(log):
+    """Schritt 264: volle Pfade (normcase) aller Dateien, die ein SPÄTERER, schon zurückgenommener Lauf
+    (Rueckgaengig_…_zurueckgenommen.csv mit späterem Zeitstempel) an diesen alten Platz zurückgeholt hat.
+    Schritt 269 (Code-Prüfung): voller Pfad statt (Ordner, Name) - „D:\\Bilder“ + „2026\\x.jpg“ und
+    „D:\\Bilder\\2026“ + „x.jpg“ sind dieselbe Datei; nur echte Rückholungen (die Datei lag danach am alten Platz und
+    nicht mehr am neuen) zählen; die eigene Sammeldatei dieses Protokolls (gleicher Zeitstempel) nie."""
+    ordner, name, erg = os.path.dirname(log), os.path.basename(log), set()
+    try:
+        namen = os.listdir(ordner)
+    except OSError:
+        return erg
+    endung = "_zurueckgenommen.csv"
+    for f in namen:
+        if f.startswith("Rueckgaengig_") and f.endswith(endung) and f[:-len(endung)] > name[:-4]:
+            try:
+                for z in lies(os.path.join(ordner, f)):
+                    o, alt, neu = z.get("Ordner") or "", z.get("Alt") or "", z.get("Neu") or ""
+                    if o and alt and neu and not os.path.exists(os.path.join(o, neu)):
+                        erg.add(os.path.normcase(os.path.abspath(os.path.join(o, alt))))
+            except (OSError, ValueError):
+                pass
+    return erg
+
+
+def _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege, schon=0):
+    # Schritt 264: Videos und Fotos getrennt zählen - seit Schritt 142 wandern auch Fotos in andere Ordner (vorher
+    # „davon 78 Videos aus „Videos“ zurückgeholt“ für 78 Fotos)
+    verschoben = [z for z in zurueck_ok if ist_verschoben({"Neu": z["Alt"]})]
+    zurueck_videos = sum(1 for z in verschoben if os.path.splitext(z["Neu"])[1].lower() in VIDEO)
+    zurueck_fotos = len(verschoben) - zurueck_videos
     ft_ausgabe.zeile(_db_text("zurueckbenannt", anzahl=Z(len(zurueck_ok)), gesamt=Z(len(eintraege)))
-                     + (_db_text("zurueck_videos", anzahl=zurueck_videos, ordner=VIDEO_ORDNER) if zurueck_videos else ""), art="ergebnis",
+                     + (_db_text("zurueck_fotos", anzahl=zurueck_fotos) if zurueck_fotos else "")
+                     + (_db_text("zurueck_videos", anzahl=zurueck_videos) if zurueck_videos else ""), art="ergebnis",
                      # Schritt 235 (Code-Prüfung): teilweise zurückbenannt = orange, nicht grün
-                     stufe="warnung" if uebersprungen or not zurueck_ok else None, fehler=len(uebersprungen))
+                     stufe="warnung" if uebersprungen or not (zurueck_ok or schon) else None, fehler=len(uebersprungen))
+    if schon:
+        print(_db_text("schon_zurueck", anzahl=schon))
 
 
 def _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen, still=False):
@@ -749,13 +980,25 @@ def _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen, still=False):
             stelle_problemfotos_um(zurueck_ok, wurzel)
         except Exception as e:
             ft_ausgabe.zeile(_db_text("problemfotos_alt", fehler=e), stufe="warnung")
+    # Schritt 269 (Code-Prüfung): jede zurückgeholte Datei kommt sofort in die Sammeldatei „…_zurueckgenommen.csv“ -
+    # vorher stand dort nach mehreren Teil-Versuchen nur der letzte Rest, und spaeter_zurueckgeholt kannte die früher
+    # zurückgeholten Dateien nicht (ein älteres Protokoll hing dann wieder an „alter Name belegt“ fest)
+    gesammelt = log[:-4] + "_zurueckgenommen.csv"
+    gesammelt_ok = True
+    try:
+        for z in zurueck_ok:
+            log_zeile(gesammelt, {"Ordner": z["Ordner"], "Neu": z["Alt"], "Alt": z["Neu"]})
+    except OSError:
+        gesammelt_ok = False
     if uebersprungen:
-        # Rest bleibt im Rückgängig-Protokoll: "Letzte Umbenennung rückgängig" versucht ihn später erneut
+        # Rest bleibt im Rückgängig-Protokoll: "Letzte Änderung rückgängig" versucht ihn später erneut
         schreibe(log, list(reversed(uebersprungen)), ["Ordner", "Neu", "Alt"])
         if not still:
             ft_ausgabe.zeile(_db_text("uebersprungen_hinweis", anzahl=len(uebersprungen)), stufe="warnung")
+    elif gesammelt_ok and os.path.isfile(gesammelt):
+        os.remove(log)                                 # nicht versehentlich doppelt zurücknehmen
     else:
-        os.replace(log, log[:-4] + "_zurueckgenommen.csv")   # nicht versehentlich doppelt zurücknehmen
+        os.replace(log, gesammelt)                       # Notlösung wie bisher: das ganze Protokoll
     # Schritt 247: KI-Protokoll umgestellt und Rest-Protokoll geschrieben - die Begleitdatei wird nicht mehr gebraucht
     try:
         os.remove(log[:-4] + "_laufend.csv")
@@ -783,9 +1026,16 @@ def _protokolle_oberhalb(ordner):
         if os.path.isfile(p):
             if os.path.exists(p + ".journal"):
                 return None
-            with open(p, encoding="utf-8") as f:
-                daten = json.load(f)
-            gefunden[o] = {os.path.normcase(k) for k in (daten if isinstance(daten, dict) else {})}
+            try:
+                with open(p, encoding="utf-8-sig") as f:              # Schritt 258: auch mit BOM
+                    daten = json.load(f)
+            except RecursionError:
+                raise ValueError(p) from None
+            # Schritt 258 (Code-Prüfung): ein Protokoll ohne Tabelle gilt als unlesbar (Aufrufer behält die Berichte)
+            # statt als leer - sonst kämen Berichte in den Papierkorb, die frühere KI-Tags noch belegen
+            if not isinstance(daten, dict):
+                raise ValueError(p)
+            gefunden[o] = {os.path.normcase(k) for k in daten}
         if os.path.dirname(o) == o:
             return gefunden
         o = os.path.dirname(o)
@@ -809,11 +1059,19 @@ def _wird_noch_gebraucht(csv_pfad):
             # Bericht wird nicht gebraucht (sonst blieben nach "Lauf rückgängig" alle älteren Berichte stehen).
             if protokolle and "Modell" in (leser.fieldnames or []):
                 return ""
-            for z in leser:
+            for z in ft_zahlen.csv_zeilen(leser):
                 if (z.get("Status") or "").strip() != "Aktualisiert":
                     continue
                 foto = z.get("Vollstaendiger_Pfad") or (os.path.join(ordner, z.get("Ordner") or ".", z["Dateiname"])
                                                          if z.get("Dateiname") else "")
+                # Schritt 255 (Sicherheit): ein Bericht darf nie zum Nachsehen auf einem fremden Server führen. Geprüft und
+                # nachgesehen wird DERSELBE bereinigte Pfad („\??\UNC\…“ sah vorher harmlos aus). Ohne Nachsehen ist nicht
+                # klar, ob der Bericht gebraucht wird - im Zweifel bleibt er (z. B. NAS einmal als \\NAS, heute als Z:\).
+                foto = os.path.abspath(foto) if foto else ""
+                server = os.path.splitdrive(foto)[0]
+                if server.startswith("\\\\") and os.path.normcase(server) != os.path.normcase(
+                        os.path.splitdrive(os.path.abspath(ordner))[0]):
+                    return _ba_text("unbekannte_tags", datei=os.path.basename(foto))
                 if not foto or not os.path.isfile(foto):
                     continue                                  # Foto gibt es nicht mehr - nichts zu rekonstruieren
                 bekannt = False
@@ -831,13 +1089,38 @@ def _wird_noch_gebraucht(csv_pfad):
     return ""
 
 
+_BERICHT_ZEIT = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d")
+
+
+def _berichts_zeit(ordner, datei):
+    """Schritt 257: Zeitpunkt eines Berichts zum Sortieren - aus dem Namen, wenn er ein gültiges Datum trägt, sonst das
+    Dateidatum. Vorher zählte der Text im Namen: ein Bericht „…_zzz.csv“ galt als neuester und der echte neueste kam
+    womöglich in den Papierkorb."""
+    teil = AUSWERTUNG.fullmatch(datei).group(1)
+    # Schritt 258 (Code-Prüfung): das Datum am ANFANG zählt - eine Kopie „…_2026-12-01_10-00-00 - Kopie.csv“ sortierte
+    # sonst nach ihrem (neueren) Dateidatum und galt als neuester Bericht
+    # Schritt 259 (Code-Prüfung): bei gleicher Zeit gilt das Original (Name ohne Zusatz) als neuer als die Kopie - sonst
+    # entschied die Reihenfolge im Verzeichnis (auf FAT/exFAT gewann die Kopie)
+    treffer = _BERICHT_ZEIT.match(teil)
+    if treffer:
+        try:
+            return (datetime.strptime(treffer.group(0), "%Y-%m-%d_%H-%M-%S").strftime("%Y-%m-%d_%H-%M-%S"),
+                    1 if teil == treffer.group(0) else 0)
+        except ValueError:
+            pass
+    try:
+        return (datetime.fromtimestamp(os.path.getmtime(os.path.join(ordner, datei))).strftime("%Y-%m-%d_%H-%M-%S"), 0)
+    except (OSError, ValueError, OverflowError):
+        return ("", 0)
+
+
 def plane_berichte(wurzel):
     """(loeschen, behalten): Listen von {Ordner, Datei, Grund} für alle Berichte im Ordner und den Unterordnern."""
     loeschen, behalten = [], []
     for ordner, unterordner, dateien in os.walk(wurzel):
         unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
         auswertungen = sorted((d for d in dateien if AUSWERTUNG.fullmatch(d)),
-                              key=lambda d: AUSWERTUNG.fullmatch(d).group(1))     # Zeitstempel, mit oder ohne "_"
+                              key=lambda d, o=ordner: _berichts_zeit(o, d))      # Zeitstempel, mit oder ohne "_"
         for d in sorted(dateien):
             if VERGLEICH.fullmatch(d):
                 loeschen.append({"Ordner": ordner, "Datei": d, "Grund": _ba_text("vergleichslauf")})
@@ -949,64 +1232,278 @@ def erstelle_plan(wurzel):
 # ----------------------------------------------------------------------------------------------------------------
 # Schritt 142: Ordnerstruktur bauen - lose Fotos/Videos direkt im Bilderordner nach JJJJ\MM einsortieren (Videos nach
 # JJJJ\MM\Videos - Schritt 144, Struktur des Nutzers). Ordner mit eigenem Namen und deren Inhalt bleiben unverändert; ohne Aufnahmedatum bleibt die Datei
-# liegen (kein Dateidatum als Ersatz). Eigener Schritt nach dem Umbenennen (Nutzer: erst umbenennen, dann auswerten,
+# liegen (kein Dateidatum als Ersatz). Schritt 260: wahlweise auch JJJJ oder JJJJ\MM\TT (EINSORTIEREN_TIEFE).
+# Eigener Schritt nach dem Umbenennen (Nutzer: erst umbenennen, dann auswerten,
 # dann bauen). Ausführen/Rückgängig wie beim Umbenennen (gleicher Plan, gleiches Rückgängig-Protokoll).
 # ----------------------------------------------------------------------------------------------------------------
+def einsortier_teil(datum, tiefe=None):
+    """Schritt 260: Zielordner (relativ) aus „JJJJ:MM:TT hh:mm:ss“ je nach EINSORTIEREN_TIEFE - JJJJ, JJJJ\\MM oder
+    JJJJ\\MM\\TT. Unbekannter Wert -> Monat (bisheriges Verhalten)."""
+    tiefe = tiefe or EINSORTIEREN_TIEFE
+    if tiefe == "jahr":
+        return datum[:4]
+    if tiefe == "tag":
+        return os.path.join(datum[:4], datum[5:7], datum[8:10])
+    return os.path.join(datum[:4], datum[5:7])
+
+
+def aufbau_text(tiefe=None):
+    """Schritt 260: Aufbau der Struktur für Ausgabe/Meldungen in der Programmsprache (z. B. „Jahr\\Monat“)."""
+    tiefe = tiefe if tiefe in EINSORTIEREN_TIEFEN else (EINSORTIEREN_TIEFE if EINSORTIEREN_TIEFE in EINSORTIEREN_TIEFEN
+                                                        else "monat")
+    return _db_text("aufbau", tiefe)
+
+
+# Schritt 264 (Nutzer 05.12.2026: „Wenn die Ordnerstruktur schon JJJJ\MM oder JJJJ\MM\TT ist, sollte ein Wechsel der
+# Strukturtiefe doch möglich sein? Nur ein eigener Ordnername sollte unangetastet bleiben.“): Datumsordner (JJJJ direkt
+# im Bilderordner, darin MM, darin TT, je mit „Videos“) werden mit umgeordnet - aber nur, wenn ihr Name zu den
+# Aufnahmedaten der Fotos darin passt (Nutzer: „dann haben wir nie Konflikte mit eigenen Ordnernamen, die zufällig
+# 2022 oder 08 heißen“). Einzelne Fotos mit anderem Datum in einem passenden Ordner bleiben liegen (Schritt 2).
+DATUM_ORDNER_ANTEIL = 0.8          # so viele der Fotos/Videos mit Datum müssen zum Ordnernamen passen
+_JAHR = re.compile(r"(?:19|20)\d\d")
+_ZWEI = re.compile(r"\d\d")
+LETZTE_DATUM_ORDNER = []           # Datumsordner, die stehen bleiben (Name passt nicht) - für die Ausgabe
+ORDNER_ANGABEN = "_Fotiqueta_Ordner.json"   # Schritt 269: muss zu ft_ordnerangaben.ORDNER_ANGABEN_DATEI passen
+
+
+def datum_ordner(wurzel):
+    """Schritt 264: Datumsordner unter wurzel nach dem NAMEN - {abs. Pfad: (JJJJ, MM|None, TT|None)}. Der Unterordner
+    „Videos“ eines Datumsordners trägt dessen Datum. „08“ direkt im Bilderordner, „2026\\Urlaub“, „2016-06-18 …“ sind
+    eigene Ordner (samt allem darunter). Ob die Fotos zum Namen passen, prüft plane_einsortieren."""
+    erg = {}
+
+    def unter(pfad):
+        # Schritt 269 (Code-Prüfung): keine Verknüpfungen/Junctions - ein „2026“, der auf einen anderen Ort zeigt,
+        # hätte Fotos von dort in den Bilderordner gezogen (und leer gewordene Ordner dort entfernt)
+        try:
+            return sorted(n for n in os.listdir(pfad) if os.path.isdir(os.path.join(pfad, n))
+                          and not os.path.islink(os.path.join(pfad, n)) and not os.path.isjunction(os.path.join(pfad, n))
+                          and not n.startswith(("$RECYCLE", "System Volume Information")))
+        except OSError:
+            return []
+
+    def eintragen(pfad, datum):
+        erg[pfad] = datum
+        for n in unter(pfad):
+            if n.lower() == VIDEO_ORDNER.lower():
+                erg[os.path.join(pfad, n)] = datum
+    for j in unter(wurzel):
+        if not _JAHR.fullmatch(j):
+            continue
+        pj = os.path.join(wurzel, j)
+        eintragen(pj, (j, None, None))
+        for m in unter(pj):
+            if not (_ZWEI.fullmatch(m) and 1 <= int(m) <= 12):
+                continue
+            pm = os.path.join(pj, m)
+            eintragen(pm, (j, m, None))
+            for t in unter(pm):
+                if _ZWEI.fullmatch(t) and 1 <= int(t) <= 31:
+                    eintragen(os.path.join(pm, t), (j, m, t))
+    return erg
+
+
+def ist_datum_pfad(ordner, wurzel):
+    """Schritt 264: liegt `ordner` (nach dem Namen) in der Datumsstruktur - JJJJ[\\MM[\\TT]][\\Videos]? Nur solche leer
+    gewordenen Ordner entfernt „Ordnerstruktur bauen“ - nie einen Ordner mit eigenem Namen."""
+    try:
+        teile = os.path.relpath(os.path.abspath(ordner), os.path.abspath(wurzel)).split(os.sep)
+    except ValueError:
+        return False
+    if teile and teile[-1].lower() == VIDEO_ORDNER.lower():
+        teile = teile[:-1]
+    if not teile or len(teile) > 3 or not _JAHR.fullmatch(teile[0]):
+        return False
+    return (all(_ZWEI.fullmatch(t) for t in teile[1:]) and (len(teile) < 2 or 1 <= int(teile[1]) <= 12)
+            and (len(teile) < 3 or 1 <= int(teile[2]) <= 31))
+
+
+def _passt(datum, soll):
+    """„JJJJ:MM:TT …“ passt zum Datumsordner (JJJJ, MM|None, TT|None)?"""
+    return (datum[:4] == soll[0] and (soll[1] is None or datum[5:7] == soll[1])
+            and (soll[2] is None or datum[8:10] == soll[2]))
+
+
+def _medien(ordner):
+    try:
+        return sorted(d for d in os.listdir(ordner) if os.path.isfile(os.path.join(ordner, d))
+                      and os.path.splitext(d)[1].lower() in BILD_VIDEO and not SYNC_KONFLIKT.search(d))
+    except OSError:
+        return []
+
+
 def plane_einsortieren(wurzel):
     wurzel = os.path.abspath(wurzel)
     del LETZTE_UEBRIG[:]
-    dateien = sorted(d for d in os.listdir(wurzel) if os.path.isfile(os.path.join(wurzel, d))
-                     and os.path.splitext(d)[1].lower() in BILD_VIDEO and not SYNC_KONFLIKT.search(d))
-    infos = lies_aufnahmedaten([os.path.join(wurzel, d) for d in dateien])
-    zeilen, belegt_ziel, geplant = [], {}, {}
-    live = live_videos(wurzel, dateien)                    # Umbau-Schritt 4: Live-Fotos nicht trennen
-    # Fotos vor Videos: der Zielname des Fotos steht fest, bevor sein Video an der Reihe ist
-    dateien = sorted(dateien, key=lambda d: (os.path.splitext(d)[1].lower() in VIDEO, d.lower()))
+    del LETZTE_DATUM_ORDNER[:]
+    ordner_datum = {wurzel: None}
+    ordner_datum.update(datum_ordner(wurzel))
+    je_ordner = {o: _medien(o) for o in ordner_datum}
+    infos = lies_aufnahmedaten([os.path.join(o, d) for o, ds in je_ordner.items() for d in ds])
 
-    def datum_von(d):
-        return (infos.get(os.path.normcase(os.path.join(wurzel, d))) or {}).get("datum")
-    for d in dateien:
-        basis, ext = os.path.splitext(d)
-        if ext.lower() in VIDEO and d.lower() not in live and not EINSORTIEREN_VIDEOS:
-            continue                                       # Auswahl „Videos: nicht anfassen“
-        # Video eines Live-Fotos: kommt mit seinem Foto in denselben Monatsordner (nicht nach „Videos“)
-        datum = datum_von(live[d.lower()]) if d.lower() in live else datum_von(d)
-        if not datum:
-            if d.lower() not in live:
-                _uebrig(wurzel, d, "kein Aufnahmedatum", "ohne_datum")
-            else:
-                _uebrig(wurzel, d, "Live-Foto (Foto ohne Aufnahmedatum – bleibt beim Foto)", "live")
+    def datum_von(o, d):
+        return (infos.get(os.path.normcase(os.path.join(o, d))) or {}).get("datum")
+
+    # Schritt 264: je Datumsordner zählen, wie viele Fotos/Videos mit Datum (in ihm und seinen Datums-Unterordnern)
+    # zu seinem Namen passen
+    # Schritt 269 (Code-Prüfung): jede Datei zählt nur bei ihrem Ordner und dessen Datums-Elternordnern (vorher jeder
+    # Ordner gegen jeden - bei Tausenden Tagesordnern spürbar langsam)
+    zaehler = {o: [0, 0] for o, soll in ordner_datum.items() if soll is not None}
+    for o2, soll2 in ordner_datum.items():
+        if soll2 is None:
             continue
-        teil = os.path.join(datum[:4], datum[5:7])
-        if ext.lower() in VIDEO and d.lower() not in live:
-            # Struktur des Nutzers (26.11.2026): JJJJ\MM\Videos - das Video bleibt bei den Fotos seines Monats
-            teil = os.path.join(teil, VIDEO_ORDNER)
-        ziel_ordner = os.path.join(wurzel, teil)
-        if ziel_ordner not in belegt_ziel:
-            belegt_ziel[ziel_ordner] = ({x.lower() for x in os.listdir(ziel_ordner)}
-                                        if os.path.isdir(ziel_ordner) else set())
-        # Live-Foto: das Video bekommt denselben Namen wie sein Foto am Ziel (auch wenn das Foto „_1“ bekam)
-        stamm = geplant.get(live[d.lower()].lower(), basis) if d.lower() in live else basis
-        ziel = naechster_name(stamm, ext, belegt_ziel[ziel_ordner])
-        belegt_ziel[ziel_ordner].add(ziel.lower())
-        geplant[d.lower()] = os.path.splitext(ziel)[0]
-        grund = (f"einsortiert nach {teil}" + ("; Live-Foto (Video bleibt beim Foto)" if d.lower() in live else "")
-                 + (f"; '{d}' existiert dort -> {ziel}" if ziel != d and stamm == basis else ""))
-        zeilen.append({"Ordner": wurzel, "Alt": d, "Neu": os.path.join(teil, ziel), "Grund": grund, "Duplikat": ""})
+        for d in je_ordner[o2]:
+            dat = datum_von(o2, d)
+            if not dat:
+                continue
+            o = o2
+            while o in zaehler:
+                zaehler[o][0] += 1
+                zaehler[o][1] += _passt(dat, ordner_datum[o])
+                o = os.path.dirname(o)
+    zaehler = {o: tuple(v) for o, v in zaehler.items()}
+
+    # Schritt 269 (Code-Prüfung): ein Datumsordner mit „Feste Tags & Ort“ (_Fotiqueta_Ordner.json) bleibt stehen -
+    # seine Fotos verlören beim Umordnen die Angaben, die nur für diesen Ordner gelten
+    angaben = {o for o, soll in ordner_datum.items() if soll is not None and os.path.isfile(os.path.join(o, ORDNER_ANGABEN))}
+
+    def stimmig(o):
+        if o in angaben:
+            return False
+        mit, passend = zaehler[o]
+        return mit > 0 and passend >= DATUM_ORDNER_ANTEIL * mit
+
+    def gueltig(o):                                     # der Ordner UND alle Datumsordner über ihm passen
+        while o != wurzel:
+            if not stimmig(o):
+                return False
+            o = os.path.dirname(o)
+        return True
+    for o in sorted(zaehler, key=os.path.normcase):
+        # nur den obersten nicht passenden Ordner nennen (seine Unterordner bleiben ohnehin stehen)
+        if (zaehler[o][0] or o in angaben) and not stimmig(o) and gueltig(os.path.dirname(o)) \
+                and (os.path.basename(o).lower() != VIDEO_ORDNER.lower() or o in angaben):
+            LETZTE_DATUM_ORDNER.append({"Ordner": os.path.relpath(o, wurzel), "passend": zaehler[o][1],
+                                        "gesamt": zaehler[o][0]})
+            if o in angaben:
+                LETZTE_DATUM_ORDNER[-1]["angaben"] = True
+
+    zeilen, belegt_ziel, geplant = [], {}, {}
+    for o in sorted(ordner_datum, key=lambda x: (x != wurzel, os.path.normcase(x))):
+        soll = ordner_datum[o]
+        if soll is not None and not gueltig(o):
+            continue                                       # wie ein Ordner mit eigenem Namen: bleibt unverändert
+        dateien = je_ordner[o]
+        live = live_videos(o, dateien)                     # Umbau-Schritt 4: Live-Fotos nicht trennen
+        # Fotos vor Videos: der Zielname des Fotos steht fest, bevor sein Video an der Reihe ist
+        dateien = sorted(dateien, key=lambda d: (os.path.splitext(d)[1].lower() in VIDEO, d.lower()))
+        for d in dateien:
+            basis, ext = os.path.splitext(d)
+            ist_live = d.lower() in live
+            video = ext.lower() in VIDEO and not ist_live
+            if video and not EINSORTIEREN_VIDEOS:
+                continue                                   # Auswahl „Videos: nicht anfassen“
+            # Video eines Live-Fotos: kommt mit seinem Foto in denselben Ordner (nicht nach „Videos“)
+            datum = datum_von(o, live[d.lower()]) if ist_live else datum_von(o, d)
+            if not datum:
+                if soll is not None:
+                    continue                               # liegt schon in einem Datumsordner - bleibt still liegen
+                if not ist_live:
+                    _uebrig(o, d, "kein Aufnahmedatum", "ohne_datum")
+                else:
+                    _uebrig(o, d, "Live-Foto (Foto ohne Aufnahmedatum – bleibt beim Foto)", "live")
+                continue
+            if soll is not None and not _passt(datum, soll):
+                if not ist_live:                           # das Video folgt seinem Foto, auch beim Liegenbleiben
+                    _uebrig(o, d, f"Aufnahmedatum passt nicht zum Ordner ({datum[:10].replace(':', '-')})",
+                            "datum_ordner")
+                continue
+            teil = einsortier_teil(datum)
+            if video:
+                # Struktur des Nutzers (26.11.2026): JJJJ\MM\Videos - das Video bleibt bei den Fotos seines Monats
+                # (Schritt 260: bzw. seines Jahres/Tages)
+                teil = os.path.join(teil, VIDEO_ORDNER)
+            ziel_ordner = os.path.join(wurzel, teil)
+            if os.path.normcase(ziel_ordner) == os.path.normcase(o):
+                geplant[(o, d.lower())] = basis            # liegt schon richtig
+                continue
+            if ziel_ordner not in belegt_ziel:
+                belegt_ziel[ziel_ordner] = ({x.lower() for x in os.listdir(ziel_ordner)}
+                                            if os.path.isdir(ziel_ordner) else set())
+            # Live-Foto: das Video bekommt denselben Namen wie sein Foto am Ziel (auch wenn das Foto „_1“ bekam)
+            stamm = geplant.get((o, live[d.lower()].lower()), basis) if ist_live else basis
+            ziel = naechster_name(stamm, ext, belegt_ziel[ziel_ordner])
+            belegt_ziel[ziel_ordner].add(ziel.lower())
+            geplant[(o, d.lower())] = os.path.splitext(ziel)[0]
+            rel_alt = os.path.relpath(os.path.join(o, d), wurzel)
+            grund = ((f"einsortiert nach {teil}" if soll is None
+                      else f"umgeordnet von {os.path.relpath(o, wurzel)} nach {teil}")
+                     + ("; Live-Foto (Video bleibt beim Foto)" if ist_live else "")
+                     + (f"; '{d}' existiert dort -> {ziel}" if ziel != d and stamm == basis else ""))
+            zeilen.append({"Ordner": wurzel, "Alt": rel_alt, "Neu": os.path.join(teil, ziel), "Grund": grund,
+                           "Duplikat": ""})
     return zeilen
 
 
+def einsortier_stand(wurzel, max_ordner=5):
+    """Schritt 263: warum der Struktur-Plan leer ist - Anzahl loser Fotos/Videos direkt im Bilderordner, solcher in
+    Ordnern mit eigenem Namen (bleiben immer unverändert, samt den ersten dieser Ordner) und - Schritt 264 - in
+    Datumsordnern (liegen schon passend oder Name/Datum passen nicht). Nur lesend."""
+    wurzel = os.path.abspath(wurzel)
+    datum = {os.path.normcase(p) for p in datum_ordner(wurzel)}
+    lose, unter, in_datum, ordner = 0, 0, 0, []
+    for pfad, unterordner, dateien in os.walk(wurzel):
+        unterordner[:] = sorted(u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information")))
+        n = sum(1 for d in dateien if os.path.splitext(d)[1].lower() in BILD_VIDEO and not SYNC_KONFLIKT.search(d))
+        if os.path.normcase(pfad) == os.path.normcase(wurzel):
+            lose = n
+        elif os.path.normcase(pfad) in datum:
+            in_datum += n
+        elif n:
+            unter += n
+            erster = os.path.relpath(pfad, wurzel)
+            # Ordner mit eigenem Namen: der oberste, der kein Datumsordner ist (z. B. „2026\Urlaub“)
+            teile = erster.split(os.sep)
+            for i in range(1, len(teile) + 1):
+                if os.path.normcase(os.path.join(wurzel, *teile[:i])) not in datum:
+                    erster = os.path.join(*teile[:i])
+                    break
+            if erster not in ordner:
+                ordner.append(erster)
+    return {"lose": lose, "unterordner": unter, "datumsordner": in_datum,
+            "ordner": ", ".join(ordner[:max_ordner]) + (" …" if len(ordner) > max_ordner else "")}
+
+
+LETZTE_EINSORTIER_STAND = None     # Schritt 269: (Ordner, einsortier_stand) des letzten leeren Plans
+
+
 def erstelle_einsortier_plan(wurzel):
+    global LETZTE_EINSORTIER_STAND
+    LETZTE_EINSORTIER_STAND = None
     zeilen = plane_einsortieren(wurzel)
+    if not zeilen:
+        # Schritt 269 (Code-Prüfung): den Grund für den leeren Plan hier im Hintergrund ermitteln, nicht in der Oberfläche
+        try:
+            LETZTE_EINSORTIER_STAND = (os.path.abspath(wurzel), einsortier_stand(wurzel))
+        except OSError:
+            pass
     schreibe(plan_datei(wurzel), zeilen, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
     print(_db_text("ordner", ordner=wurzel))
     videos = sum(1 for z in zeilen if os.path.basename(os.path.dirname(z["Neu"])).lower() == VIDEO_ORDNER.lower())
-    print(_db_text("einsortieren", anzahl=len(zeilen))
-          + (_db_text("einsortieren_videos", anzahl=videos, ordner=VIDEO_ORDNER) if videos else ""))
+    umgeordnet = sum(1 for z in zeilen if os.sep in z["Alt"])                  # Schritt 264: aus Datumsordnern
+    print(_db_text("einsortieren", anzahl=len(zeilen), aufbau=aufbau_text())
+          + (_db_text("einsortieren_umgeordnet", anzahl=umgeordnet) if umgeordnet else "")
+          + (_db_text("einsortieren_videos", anzahl=videos, ordner=VIDEO_ORDNER, aufbau=aufbau_text()) if videos else ""))
     from collections import Counter
     for teil, n in sorted(Counter(os.path.dirname(z["Neu"]) for z in zeilen).items())[:24]:
         print(f"    {teil}: {Z(n)}")
     zeige_uebrig(wurzel, "einsortiert")
+    for d in LETZTE_DATUM_ORDNER:                                             # Schritt 264
+        if d.get("angaben"):                                                  # Schritt 269
+            ft_ausgabe.zeile(_db_text("datum_ordner_angaben", ordner=d["Ordner"]), stufe="warnung")
+            continue
+        ft_ausgabe.zeile(_db_text("datum_ordner_bleibt", ordner=d["Ordner"], passend=Z(d["passend"]),
+                                  anzahl=d["gesamt"]), stufe="warnung")
     print(_db_text("eigene_ordner"))
     print(_db_text("plan", pfad=plan_datei(wurzel)))
     return zeilen
