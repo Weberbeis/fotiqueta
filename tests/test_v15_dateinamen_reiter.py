@@ -89,12 +89,13 @@ def namen():
 
 print("1) Reiter vorhanden")
 check("Reiter 'Ordner bereinigen' in der Liste", "Ordner bereinigen" in gui.REITER)
-check("Fünf Knöpfe im Reiter (mit 'Protokollordner öffnen') + zwei für die Ordnerstruktur (Schritt 142)",
-      len(app.dateinamen_knoepfe) == 7 and app.dateinamen_knoepfe[4].cget("text") == "Protokollordner öffnen"
-      and [k.cget("text") for k in app.dateinamen_knoepfe[5:]] == ["Struktur-Plan erstellen", "Ordnerstruktur bauen"])
+check("Fünf Knöpfe im Reiter (mit 'Protokollordner öffnen') + drei für die Ordnerstruktur (Schritt 142, 263)",
+      len(app.dateinamen_knoepfe) == 8 and app.dateinamen_knoepfe[4].cget("text") == "Protokollordner öffnen"
+      and [k.cget("text") for k in app.dateinamen_knoepfe[5:]] == ["Struktur-Plan erstellen", "Plan öffnen",
+                                                                    "Ordnerstruktur bauen"])
 check("Schritt 105: Reihenfolge Plan erstellen, Plan öffnen, Plan ausführen, Rückgängig (ohne Nummern)",
       [k.cget("text") for k in app.dateinamen_knoepfe[:4]]
-      == ["Plan erstellen", "Plan öffnen", "Plan ausführen", "Letzte Umbenennung rückgängig"],
+      == ["Plan erstellen", "Plan öffnen", "Plan ausführen", "Letzte Änderung rückgängig"],
       [k.cget("text") for k in app.dateinamen_knoepfe])
 # Ausgabefenster muss in der Startgröße sichtbar sein (größere Reiter hatten es aus dem Fenster gedrückt)
 fenster.deiconify(); fenster.update_idletasks()
@@ -229,7 +230,7 @@ prot = json.load(open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="
 check("KI-Protokoll wiederhergestellt", "2020\\img_20200216_124109 (1).jpg" in prot, list(prot))
 antworten.clear()
 app.dateinamen_rueckgaengig()
-check("Zweites Rückgängig: Hinweis, nichts zu tun", any("keine Umbenennung" in a for a in antworten), antworten)
+check("Zweites Rückgängig: Hinweis, nichts zu tun", any("keine Änderung" in a for a in antworten), antworten)
 
 print("6) Nichts zu tun")
 for n in os.listdir(os.path.join(ordner, "2020")):

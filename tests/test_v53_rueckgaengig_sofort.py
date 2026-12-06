@@ -1,6 +1,6 @@
 # Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 243 (externe Prüfung, R1/R10): jede Umbenennung steht SOFORT im Rückgängig-Protokoll (vorher nur alle 100
-# Dateien bzw. erst am Ende) - nach einem Absturz mitten im Vorgang nimmt „Letzte Umbenennung rückgängig“ alles zurück.
+# Dateien bzw. erst am Ende) - nach einem Absturz mitten im Vorgang nimmt „Letzte Änderung rückgängig“ alles zurück.
 # Einstellungen und CSV-Dateien werden fest auf die Platte geschrieben, bevor sie die alte Datei ersetzen.
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
@@ -80,7 +80,7 @@ check("Abbruch nach 3 Umbenennungen", abbruch and len(umbenannt) == 3, umbenannt
 check("Rückgängig-Protokoll kennt genau diese 3 (vorher: keine)", log and len(db.lies(log)) == 3
       and sorted(z["Neu"] for z in db.lies(log)) == umbenannt, log and db.lies(log))
 db.zurueck(ordner)
-check("„Letzte Umbenennung rückgängig“ stellt alle alten Namen wieder her", sorted(os.listdir(ordner)) == sorted(namen),
+check("„Letzte Änderung rückgängig“ stellt alle alten Namen wieder her", sorted(os.listdir(ordner)) == sorted(namen),
       os.listdir(ordner))
 
 print("3) „Nacharbeiten“: Absturz nach der ersten von zwei Umbenennungen")

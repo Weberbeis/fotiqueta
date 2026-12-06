@@ -185,7 +185,7 @@ check("Nie überschreiben: Ziel vorhanden -> Fehler",
       N.umbenennen(a, [(a, "Garten.jpg", "IMG_1.jpg")])[1] and os.path.isfile(os.path.join(a, "Garten.jpg")))
 with contextlib.redirect_stdout(io.StringIO()):
     db.zurueck(a)
-check("„Letzte Umbenennung rückgängig“ holt den alten Namen zurück", os.path.isfile(os.path.join(a, "IMG_2.jpg"))
+check("„Letzte Änderung rückgängig“ holt den alten Namen zurück", os.path.isfile(os.path.join(a, "IMG_2.jpg"))
       and os.path.normcase("IMG_2.jpg") in json.load(open(os.path.join(a, db.PROTOKOLL), encoding="utf-8")))
 korb = tempfile.mkdtemp()
 weg = lambda p: shutil.move(p, os.path.join(korb, os.path.basename(p)))

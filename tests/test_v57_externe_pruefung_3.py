@@ -1,6 +1,6 @@
 # Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 247: dritte externe Code-Prüfung (01.12.2026, am Code nachgeprüft) - lokale KI-Adresse echt prüfen,
-# „Letzte Umbenennung rückgängig“ abbruchsicher (ohne Raten über vorhandene Dateien), Gesichter/Tiere speichern
+# „Letzte Änderung rückgängig“ abbruchsicher (ohne Raten über vorhandene Dateien), Gesichter/Tiere speichern
 # Löschungen, Sperre für Entscheidungen, Rechtschreibprüfer freigeben, doppelte Namen in einer Umzugs-ZIP, Update-Link
 # und Adressart.
 import os as _os
@@ -47,7 +47,7 @@ for adr in ("http://127.evil.com/v1", "http://127.0.0.1@evil.com/v1", "http://us
             "http://10.0.0.5:1234/v1", "file:///C:/x", "ftp://127.0.0.1/", "", None, "http://[::2]/v1"):
     check(f"NICHT lokal: {adr!r}", not GE._ki_adresse_lokal(adr))
 
-print("2) „Letzte Umbenennung rückgängig“ abbruchsicher")
+print("2) „Letzte Änderung rückgängig“ abbruchsicher")
 db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
 alt_rename = os.rename
 

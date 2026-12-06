@@ -1,4 +1,4 @@
-# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+﻿# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Umbau-Schritt 4 (Schritt 160): „ALLE vorhandenen Tags ersetzen“ nur mit Sicherungsordner, Tag-Editor zeigt GPS 0,0 als
 # „ohne GPS“, Knopf „Geschützte in Bibliothek übernehmen“, Synonyme „palms“/„palm tree“, und beim Beenden bleibt nichts
 # offen (eigene Fenster zu, laufende ExifTool-Prozesse beendet).
@@ -123,18 +123,92 @@ ft.BIBLIOTHEK_ORDNER = bib
 try:
     check("Knopf „In Bibliothek übernehmen“ direkt unter dem Feld „Geschützte Tags“",
           app.geschuetzte_knopf.cget("text") == "In Bibliothek übernehmen"
-          and app.geschuetzte_knopf.grid_info()["column"] == app.vars["GESCHUETZTE_TAGS"].grid_info()["column"]
-          and app.synonyme_knopf.grid_info()["column"] == app.vars["TAG_SYNONYME"].grid_info()["column"])
+          and app.geschuetzte_knopf.master.grid_info()["column"] == app.vars["GESCHUETZTE_TAGS"].grid_info()["column"]
+          and app.synonyme_knopf.master.grid_info()["column"] == app.vars["TAG_SYNONYME"].grid_info()["column"])
     app.zeige_reiter("Schlagwörter")
     fenster.update()
     _rechts = lambda w: w.winfo_rootx() + w.winfo_width()
-    _oeffnen = app.geschuetzte_knopf.master.grid_slaves(row=2, column=0)[0]      # Zeile „Bibliotheken: … [öffnen]“
-    check("Alle drei Knöpfe der Karte rechtsbündig unter ihrem Feld (Nutzer: „das sollte gleich sein“)",
-          all(abs(_rechts(k) - _rechts(app.vars[f])) <= 2 for k, f in
-              ((app.synonyme_knopf, "TAG_SYNONYME"), (app.geschuetzte_knopf, "GESCHUETZTE_TAGS")))
-          and abs(_rechts(_oeffnen) - _rechts(app.vars["UNERWUENSCHTE_TAGS"])) <= 2,
-          [(_rechts(k), _rechts(app.vars[f])) for k, f in ((app.synonyme_knopf, "TAG_SYNONYME"),
-                                                          (app.geschuetzte_knopf, "GESCHUETZTE_TAGS"))])
+    # Schritt 267: unter JEDEM Feld „Datei öffnen“ + „In Bibliothek übernehmen“ rechtsbündig, „Bibliotheken: …
+    # [Bibliotheken öffnen]“ darunter über die ganze Breite
+    _paare = ((app.unerwuenschte_knopf, "UNERWUENSCHTE_TAGS", "unerwuenscht"),
+              (app.synonyme_knopf, "TAG_SYNONYME", "eigene"), (app.geschuetzte_knopf, "GESCHUETZTE_TAGS", "geschuetzt"))
+    check("Alle drei „In Bibliothek übernehmen“ rechtsbündig unter ihrem Feld (Nutzer: „das sollte gleich sein“)",
+          all(abs(_rechts(k) - _rechts(app.vars[f])) <= 2 for k, f, _a in _paare)
+          and all(k.cget("text") == "In Bibliothek übernehmen" for k, _f, _a in _paare),
+          [(_rechts(k), _rechts(app.vars[f])) for k, f, _a in _paare])
+    check("„Datei öffnen“ links daneben in derselben Zeile, unter jedem Feld",
+          all(app.datei_knoepfe[a].cget("text") == "Datei öffnen"
+              and app.datei_knoepfe[a].winfo_rooty() == k.winfo_rooty()
+              and _rechts(app.datei_knoepfe[a]) < k.winfo_rootx() for k, _f, a in _paare))
+    _karte = app.geschuetzte_knopf.master.master
+    _kopf = _karte.bibliotheks_kopf
+    check("„Bibliotheken: … [Bibliotheken öffnen]“ rechts in der Titelzeile der Karte (passt in die Startgröße)",
+          _kopf.oeffnen_knopf.cget("text") == "Bibliotheken öffnen"
+          and abs(_rechts(_kopf.oeffnen_knopf) - _rechts(app.vars["GESCHUETZTE_TAGS"])) <= 4
+          and _kopf.oeffnen_knopf.winfo_rooty() < app.vars["UNERWUENSCHTE_TAGS"].winfo_rooty()
+          and _kopf.winfo_children()[0].cget("text") == _karte.cget("text"),
+          (_rechts(_kopf.oeffnen_knopf), _rechts(app.vars["GESCHUETZTE_TAGS"])))
+    _geoeffnet = []
+    _alt_oeffne = sys.modules["gui_system"].oeffne
+    sys.modules["gui_system"].oeffne = _geoeffnet.append
+    try:
+        for a, name in (("unerwuenscht", "Unerwuenschte_Tags.txt"), ("eigene", "Eigene_Synonyme.txt"),
+                        ("geschuetzt", "Geschuetzte_Tags.txt")):
+            app.datei_knoepfe[a].invoke()
+            check(f"„Datei öffnen“ öffnet {name} der Tag-Sprache (vorher angelegt)",
+                  _geoeffnet and _geoeffnet[-1] == os.path.join(bib, "de", name) and os.path.isfile(_geoeffnet[-1]),
+                  _geoeffnet)
+    finally:
+        sys.modules["gui_system"].oeffne = _alt_oeffne
+    app.vars["UNERWUENSCHTE_TAGS"].delete("1.0", "end")
+    app.vars["UNERWUENSCHTE_TAGS"].insert("1.0", "Alter, Datenverarbeitung")
+    antworten.clear()
+    n = app.unerwuenschte_in_bibliothek()
+    inhalt = open(os.path.join(bib, "de", "Unerwuenschte_Tags.txt"), encoding="utf-8-sig").read()
+    check("Unerwünschte: 2 Tags in die Bibliothek, Feld leer, Rückfrage nennt die Datei",
+          n == 2 and "\nAlter\n" in inhalt and "\nDatenverarbeitung\n" in inhalt
+          and not app.vars["UNERWUENSCHTE_TAGS"].get("1.0", "end").strip()
+          and any("Unerwuenschte_Tags.txt" in a for a in antworten), (n, antworten))
+    check("… und wirkt sofort (ohne Neustart)", "alter" in ft.unerwuenscht() and "datenverarbeitung" in ft.unerwuenscht())
+    app.vars["UNERWUENSCHTE_TAGS"].insert("1.0", "alter, Wasserwesen")
+    antworten.clear()
+    n = app.unerwuenschte_in_bibliothek()
+    check("Unerwünschte: schon vorhandener Tag nicht doppelt", n == 1 and open(
+        os.path.join(bib, "de", "Unerwuenschte_Tags.txt"), encoding="utf-8-sig").read().lower().count("\nalter\n") == 1
+          and any("(1 stand dort schon)" in a for a in antworten), antworten)
+
+    print("5a) Schritt 267: KI-Regeln – „Datei öffnen“ + „In Bibliothek übernehmen“ wie unter „Schlagwörter“")
+    app.zeige_reiter("KI-Einstellungen")
+    fenster.update()
+    check("Regeln: beide Knöpfe rechtsbündig unter dem Feld, „Bibliotheken öffnen“ darunter",
+          app.regeln_knopf.cget("text") == "In Bibliothek übernehmen"
+          and abs(_rechts(app.regeln_knopf) - _rechts(app.vars["PROMPT_REGELN"])) <= 2
+          and app.datei_knoepfe["ki_regeln"].winfo_rooty() == app.regeln_knopf.winfo_rooty()
+          and app.regeln_knopf.master.master.bibliotheks_kopf.oeffnen_knopf.winfo_ismapped(),
+          (_rechts(app.regeln_knopf), _rechts(app.vars["PROMPT_REGELN"])))
+    sys.modules["gui_system"].oeffne = _geoeffnet.append
+    try:
+        app.datei_knoepfe["ki_regeln"].invoke()
+    finally:
+        sys.modules["gui_system"].oeffne = _alt_oeffne
+    check("„Datei öffnen“ öffnet KI_Regeln.txt (vorher angelegt)",
+          _geoeffnet[-1] == os.path.join(bib, "de", "KI_Regeln.txt") and os.path.isfile(_geoeffnet[-1]), _geoeffnet)
+    app.vars["PROMPT_REGELN"].delete("1.0", "end")
+    app.vars["PROMPT_REGELN"].insert("1.0", "Keine Altersangaben, auch nicht bei Tieren\nMarken nur, wenn lesbar, z. B. Logo")
+    antworten.clear()
+    n = app.regeln_in_bibliothek()
+    inhalt = open(os.path.join(bib, "de", "KI_Regeln.txt"), encoding="utf-8-sig").read()
+    check("Regeln: 2 Zeilen übernommen (Kommas bleiben in der Regel), Feld leer",
+          n == 2 and "\nKeine Altersangaben, auch nicht bei Tieren\n" in inhalt
+          and "\nMarken nur, wenn lesbar, z. B. Logo\n" in inhalt
+          and not app.vars["PROMPT_REGELN"].get("1.0", "end").strip(), (n, antworten))
+    check("… und gehen sofort an die KI", "Keine Altersangaben, auch nicht bei Tieren" in ft.ki_regeln())
+    app.vars["PROMPT_REGELN"].insert("1.0", "Keine Altersangaben, auch nicht bei Tieren")
+    antworten.clear()
+    check("Regeln: schon vorhandene nicht doppelt", app.regeln_in_bibliothek() == 0
+          and open(os.path.join(bib, "de", "KI_Regeln.txt"), encoding="utf-8-sig").read().count("Keine Altersangaben") == 1
+          and any("(1 stand dort schon)" in a for a in antworten), antworten)
+    app.zeige_reiter("Schlagwörter")
     app.vars["GESCHUETZTE_TAGS"].delete("1.0", "end")
     antworten.clear()
     check("Leeres Feld: nur Hinweis", app.geschuetzte_in_bibliothek() is None
@@ -602,10 +676,11 @@ gui.filedialog.asksaveasfilename = lambda **k: (_start_ordner.append(k.get("init
 gui.filedialog.askopenfilename = lambda **k: (_start_ordner.append(k.get("initialdir")), "")[1]
 try:
     app.alles_exportieren(mit_gesichter=False); app.alles_importieren(); app.einstellungen_sichern()
+    app.einstellungen_laden()                    # Schritt 256: auch „Einstellungen laden“
 finally:
     gui.filedialog.asksaveasfilename, gui.filedialog.askopenfilename = _alt_save, _alt_open
-check("Export, Import und „Einstellungen sichern“ schlagen den Ordner „Downloads“ vor",
-      os.path.isdir(_dl) and _start_ordner == [_dl, _dl, _dl], (_dl, _start_ordner))
+check("Export, Import, „Einstellungen sichern“ und „… laden“ schlagen den Ordner „Downloads“ vor",
+      os.path.isdir(_dl) and _start_ordner == [_dl, _dl, _dl, _dl], (_dl, _start_ordner))
 check("Knöpfe „Alles exportieren …“ / „Alles importieren …“ unter „Technik & System › Programm“",
       "export" in app.programm_knoepfe and "import" in app.programm_knoepfe)       # Schritt 220: Schlüssel
 

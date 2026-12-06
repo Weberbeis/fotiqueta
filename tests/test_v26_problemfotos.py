@@ -323,6 +323,7 @@ check("Neu taggen startet einen Lauf nur mit dem markierten Foto", gestartet == 
 app.starten = alt_starten
 
 start_fragen, gestartet = [], []
+ft.ki_bereit = lambda **k: None           # Schritt 260: KI-Server „antwortet“ (sonst echte Verbindung)
 gui.finde_exiftool = lambda w="": ("exiftool", "13.64")
 gui.waehle_knopf = lambda eltern, text, optionen, **k: start_fragen.append(text) or optionen[0][1]
 app.lauf.starte = lambda ziel=None: gestartet.append((ft.NUR_DATEIEN, ft.NUR_VERGLEICHEN, ft.NUR_ANALYSIEREN))
@@ -335,6 +336,23 @@ check("... Rückfrage nennt 'Neu taggen: 1 ausgewähltes Foto'", start_fragen an
 app.vars["NUR_VERGLEICHEN"].set(False); gestartet.clear()
 app.starten()
 check("Normaler Start setzt NUR_DATEIEN zurück", gestartet and gestartet[-1][0] is None, gestartet)
+# Schritt 260: KI-Server nicht erreichbar -> Hinweis VOR der Start-Rückfrage, „Lauf abbrechen“ startet nichts
+_ki_fragen = []
+ft.ki_bereit = lambda **k: ("nicht_erreichbar", "Connection error.")
+_alt_knopf = gui.waehle_knopf
+gui.waehle_knopf = lambda eltern, text, optionen, **k: _ki_fragen.append((k.get("kopf"), text)) or optionen[-1][1]
+gestartet.clear()
+app.starten(nur_dateien=[os.path.join(o, "a.jpg")])
+check("KI nicht erreichbar: Hinweis kommt, „Lauf abbrechen“ startet keinen Lauf, NUR_DATEIEN zurückgesetzt",
+      not gestartet and ft.NUR_DATEIEN is None and len(_ki_fragen) == 1
+      and _ki_fragen[0][0] == "KI-Modell nicht erreichbar", (gestartet, _ki_fragen))
+_ki_fragen.clear()
+app.vars["NUR_ANALYSIEREN"].set(True)
+app.starten()
+check("„Nur analysieren“ braucht keine KI: keine Prüfung, Lauf startet", gestartet and not _ki_fragen, (gestartet, _ki_fragen))
+app.vars["NUR_ANALYSIEREN"].set(False); gestartet.clear()
+ft.ki_bereit = lambda **k: None
+gui.waehle_knopf = _alt_knopf
 # Schritt 99: neuer Ordner mit unsauberen Namen -> Tipp „Ordner bereinigen“ und Knopf „Zuerst Ordner bereinigen“
 _ober = tempfile.mkdtemp()
 _neu = os.path.join(_ober, "Unterordner"); os.makedirs(_neu)

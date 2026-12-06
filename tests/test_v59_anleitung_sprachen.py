@@ -107,7 +107,9 @@ for sp, kopf in (("en", "Version: "), ("es", "Versión: ")):
     check(f"{sp}: jeder Hilfe-Teil vorhanden", all(t + ".md" in teile for t in GS.HILFE_TEILE.values()))
 
 print("3) README in drei Sprachen mit Sprachzeile")
-for datei, fett in (("README.md", "**Deutsch**"), ("README.en.md", "**English**"), ("README.es.md", "**Español**")):
+# Schritt 272: GitHub zeigt README.md – sie ist jetzt die englische Fassung, die deutsche heißt README.de.md
+check("README.en.md gibt es nicht mehr", not os.path.isfile(os.path.join(paket, "README.en.md")))
+for datei, fett in (("README.md", "**English**"), ("README.de.md", "**Deutsch**"), ("README.es.md", "**Español**")):
     p = os.path.join(paket, datei)
     t = open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
     zeile = next((z for z in t.splitlines() if "README" in z and "·" in z), "")
@@ -116,6 +118,19 @@ for datei, fett in (("README.md", "**Deutsch**"), ("README.en.md", "**English**"
     fehlt = [b for b in bilder if not os.path.isfile(os.path.join(paket, *b.split("/")))]
     check(f"{datei}: alle Bilder vorhanden ({len(bilder)})", bilder and not fehlt, fehlt)
     check(f"{datei}: keine überholte Zeile „German user interface“", "German user interface" not in t)
+    # Schritt 273: Abschnitt „Feedback“ mit Issues, Discussions und vertraulicher Sicherheitsmeldung
+    check(f"{datei}: Feedback-Abschnitt", all(f"fotiqueta/{z}" in t for z in ("issues/new/choose", "discussions", "security")))
+
+print("4) Vorlagen für Issues (.github/ISSUE_TEMPLATE)")
+vorlagen = os.path.join(paket, ".github", "ISSUE_TEMPLATE")
+for n in ("bug_report.yml", "feature_request.yml", "config.yml"):
+    p = os.path.join(vorlagen, n)
+    t = open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
+    check(f"{n} vorhanden", bool(t))
+    check(f"{n}: keine Tabulatoren (YAML)", "\t" not in t)
+    if n != "config.yml":
+        check(f"{n}: Kopf name/description/body", all(f"\n{k}:" in "\n" + t for k in ("name", "description", "body")))
+        check(f"{n}: Hinweis auf private Fotos", "private photos" in t)
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

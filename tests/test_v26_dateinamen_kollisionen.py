@@ -164,7 +164,7 @@ try:
     with contextlib.redirect_stdout(_ausgabe):
         db.zurueck(o)
     check("Rückgängig: Videos zurück an den alten Ort, alle Inhalte wie vorher", bestand(o) == vorher, bestand(o))
-    check("Rückgängig nennt die zurückgeholten Videos", "davon 5 Videos aus „Videos“" in _ausgabe.getvalue(),
+    check("Rückgängig nennt die zurückgeholten Videos", "davon 5 Videos an ihren alten Ort" in _ausgabe.getvalue(),   # Schritt 264
           _ausgabe.getvalue())
     check("Rückgängig: leer gewordene Videos-Ordner entfernt, vorhandene bleiben",
           not os.path.exists(os.path.join(o, "Tief", "Unter", "Videos"))

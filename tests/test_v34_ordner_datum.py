@@ -139,8 +139,20 @@ try:
         db.los(w2)
     check("Verschoben", os.path.isfile(os.path.join(w2, "2022", "12", "b.jpg"))
           and os.path.isfile(os.path.join(w2, "2023", "04", "Videos", "film.mp4")))
-    check("Ausgabe zählt Videos und einsortierte Fotos getrennt",
-          "davon Videos verschoben: 1" in aus.getvalue() and "davon Fotos einsortiert: 3" in aus.getvalue(), aus.getvalue())
+    # Schritt 265: Ordnerstruktur benennt nicht um - „Einsortiert“ statt „Umbenannt“, Videos getrennt gezählt
+    check("Ausgabe: „Einsortiert: 4“, davon Videos, kein „Umbenannt“",
+          "Einsortiert: 4" in aus.getvalue() and "davon Videos: 1" in aus.getvalue()
+          and "Umbenannt" not in aus.getvalue() and "davon Fotos" not in aus.getvalue(), aus.getvalue())
+    check("Ist Struktur-Plan erkannt, Umbenennungsplan nicht",
+          db.ist_struktur_plan([{"Alt": "a.jpg", "Neu": "2023\\03\\a_1.jpg", "Grund": "einsortiert nach 2023\\03; x"}])
+          and not db.ist_struktur_plan([{"Alt": "a b.jpg", "Neu": "a_b.jpg", "Grund": "Leerzeichen"}])
+          and not db.ist_struktur_plan([]))
+    import gui_texte as _gt
+    _z = _gt.umbenennen_zusammenfassung("", {"art": "vorgang_ergebnis", "vorgang": "einsortieren", "anzahl": 141,
+                                              "fehler": 1, "rest": "x"})
+    check("Oberfläche: „Einsortieren abgeschlossen - 1 Datei konnte nicht einsortiert werden“",
+          _z and "Einsortieren abgeschlossen" in _z[0][0][0] and "einsortiert werden" in _z[0][0][0]
+          and _z[1][0][0] == "Einsortiert: 141", _z)
     k = json.load(open(prot, encoding="utf-8"))
     check("KI-Protokoll auf den neuen Pfad umgestellt", os.path.normcase(os.path.join("2023", "03", "a_1.jpg")) in k, k)
     with contextlib.redirect_stdout(io.StringIO()):
