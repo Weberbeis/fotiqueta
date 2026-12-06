@@ -5,7 +5,6 @@ als gui_modul.NAME angesprochen (jeder Name steht in genau einem Modul), damit �
 Startdatei (gui.NAME = ...) überall ankommen.
 """
 import os
-import re
 import sys
 import time
 import queue
@@ -78,12 +77,18 @@ class Lauf:
         self.q = queue.Queue()
         self.thread = None
         self.stopp_gewuenscht = False
+        self.reserviert = False         # Schritt 269: Start vorgemerkt (KI-Prüfung läuft) - zählt als „läuft“
 
     def laeuft(self):
-        return self.thread is not None and self.thread.is_alive()
+        """Läuft eine Aufgabe - oder ist der Start vorgemerkt (Schritt 269: während der KI-Prüfung darf keine andere
+        Aufgabe beginnen, sonst liefen danach zwei gleichzeitig auf denselben Fotos)."""
+        return self.reserviert or (self.thread is not None and self.thread.is_alive())
 
     def starte(self, ziel=None):
         """ziel = auszuführende Funktion (Standard: Tagging-Lauf). Ausgaben landen immer im Fenster."""
+        if self.thread is not None and self.thread.is_alive():      # Schritt 269: nie zwei Arbeiter zugleich
+            raise RuntimeError("Lauf.starte: es läuft schon eine Aufgabe")
+        self.reserviert = False
         self.stopp_gewuenscht = False
         self.ziel = ziel or ft.main
         self.thread = threading.Thread(target=self._arbeite, daemon=True)
@@ -1065,6 +1070,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         """Schritt 250: Häkchen gesetzt -> Sprache der Tags gleich auf die Programmsprache, die gerade gilt (mit dem
         üblichen Hinweis); entfernt -> die Tag-Sprache bleibt, wie sie ist, und ist wieder frei wählbar."""
         s = gui_einstellungen.folgende_tag_sprache({"TAG_SPRACHE_FOLGT": bool(self.vars["TAG_SPRACHE_FOLGT"].get())})
+        if s and s != self.vars["TAG_SPRACHE"].get() and self.tag_sprache_im_lauf_gesperrt():
+            self.vars["TAG_SPRACHE_FOLGT"].set(False)      # Schritt 254: Häkchen zurück, Sprache bleibt
+            return
         if s and s != self.vars["TAG_SPRACHE"].get():
             self.werte()                                   # Felder der bisherigen Sprache merken
             self.vars["TAG_SPRACHE"].set(s)
@@ -1556,6 +1564,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             if nur_dateien:
                 messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "laeuft_schon"))
             return
+        if getattr(self, "_ki_pruefung_laeuft", False):     # Schritt 260: Prüfung des KI-Servers läuft noch
+            return
         if self.ki_aus() and (nur_dateien or not self.vars["NUR_ANALYSIEREN"].get()):     # Schritt 176
             messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "ki_aus"))
             return
@@ -1580,8 +1590,21 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                 self.zeige_seite("sicherungen")
             ft.NUR_DATEIEN = None
             return
+        # Schritt 260 (Nutzer 05.12.2026): KI-Server kurz prüfen, BEVOR der Lauf beginnt - sonst kam „nicht erreichbar“
+        # erst nach der Bestandsaufnahme (große Ordner: Minuten). Gilt für jeden Lauf mit KI, auch Vergleichsmodus.
+        if not ft.NUR_ANALYSIEREN:
+            self._ki_pruefung_laeuft = True
+            self.lauf.reserviert = True           # Schritt 269: andere Aufgaben sehen „läuft“ und starten nicht
+            try:
+                bereit = self._ki_bereit_pruefen()
+            finally:
+                self._ki_pruefung_laeuft = False
+                self.lauf.reserviert = False
+            if not bereit or self.lauf.laeuft():
+                ft.NUR_DATEIEN = None
+                return
         if ft.schreibt_dateien():
-            umfang = (_hp_text("lauf", "neu_taggen", anzahl=len(nur_dateien)) if nur_dateien else
+            umfang =(_hp_text("lauf", "neu_taggen", anzahl=len(nur_dateien)) if nur_dateien else
                       _hp_text("lauf", "probelauf", anzahl=ft.PROBELAUF_ANZAHL) if ft.PROBELAUF_ANZAHL else
                       _hp_text("lauf", "alle"))
             ort = _hp_text("lauf", "ort_an" if ft.GPS_ZU_ORT_AUFLOESEN else "ort_aus")
@@ -1638,6 +1661,64 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             self.einstellungen_umschalten(False)
         self.lauf.starte()
 
+    KI_PRUEFUNG_HOECHSTENS = 12     # Schritt 269: Sekunden - danach gilt der Server als „nicht erreichbar“
+
+    def _ki_bereit_pruefen(self):
+        """Schritt 260: True = KI-Server antwortet und das Modell ist da. Sonst Hinweis „KI-Modell nicht erreichbar“
+        mit „Erneut prüfen“ / „Lauf abbrechen“ (Abbrechen ist vorgewählt, Esc/Kreuz = abbrechen). Die Prüfung läuft im
+        Hintergrund (Server hängt: höchstens KI_PRUEFUNG_HOECHSTENS Sekunden), das Fenster bleibt bedienbar; Start und
+        alle anderen Aufgaben sind so lange gesperrt (Lauf.reserviert, Schritt 269)."""
+        while True:
+            ergebnis = {}
+            server = ft.ki_server_name()
+
+            def arbeit():
+                try:
+                    ergebnis["r"] = ft.ki_bereit()
+                except Exception as e:                       # nie hängen bleiben - als „nicht erreichbar“ werten
+                    ergebnis["r"] = ("nicht_erreichbar", str(e))
+            alter_text = self.fortschritt_text.cget("text")
+            self.fortschritt_text.configure(text=_hp_text("lauf", "ki_pruefen", server=server))
+            self.start_knopf.configure(state="disabled")
+            self.root.configure(cursor="watch")
+            t = threading.Thread(target=arbeit, daemon=True)
+            t.start()
+            ende = time.time() + getattr(self, "KI_PRUEFUNG_HOECHSTENS", App.KI_PRUEFUNG_HOECHSTENS)
+            try:
+                while t.is_alive():
+                    if time.time() > ende:                   # Schritt 269: Ollama mit vielen Modellen o. Ä.
+                        ergebnis["r"] = ("nicht_erreichbar", ft.verbindungsfehler_text(TimeoutError()))
+                        break
+                    self.root.update()
+                    t.join(0.03)
+            except tk.TclError:                              # Fenster während der Prüfung geschlossen
+                return False
+            finally:
+                try:
+                    self.root.configure(cursor="")
+                    self.start_knopf.configure(state="normal")
+                    self.fortschritt_text.configure(text=alter_text)
+                except tk.TclError:
+                    pass
+            r = ergebnis.get("r")
+            if r is None:
+                return True
+            art, fehler = r
+            fehler = str(fehler).strip()
+            if len(fehler) > 300:
+                fehler = fehler[:300] + " …"
+            if art == "modell":
+                kopf, text = _hp_text("lauf", "ki_modell_kopf"), _hp_text("lauf", "ki_modell", fehler=fehler)
+            else:
+                kopf = _hp_text("lauf", "ki_nicht_erreichbar_kopf")
+                text = _hp_text("lauf", "ki_nicht_erreichbar", server=server, adresse=ft.LM_STUDIO_URL,
+                                hilfe=ft.ki_server_hilfe(), fehler=fehler)
+            antwort = gui_dialoge.waehle_knopf(
+                self.root, text, [(_hp_text("lauf", "erneut_pruefen"), "nochmal"), (_hp_text("lauf", "abbrechen"), False)],
+                kopf=kopf, kopf_farbe=gui_system.WARN_ROT, symbol="warning", fokus=1)
+            if antwort != "nochmal":
+                return False
+
     def stoppen(self):
         self.lauf.stoppe()
         self.stopp_knopf.configure(state="disabled")
@@ -1647,6 +1728,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
 
     def lese_queue(self):
         self.lauf.halte_stopp_aufrecht()
+        # Schritt 254 (Code-Prüfung): Meldung zum Umzug der Bibliotheken, die beim Aufbau des Fensters ohne Hörer kam
+        offen = getattr(ft, "UMZUG_MELDUNGEN", None)
+        while isinstance(offen, list) and offen:
+            self.lauf.q.put(("zeile", offen.pop(0), {"stufe": "info"}))
         try:
             for _ in range(500):
                 eintrag = self.lauf.q.get_nowait()
@@ -2074,8 +2159,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return None
         t = lambda schl, **w: ft_sprache.text("einstellungen", "vorgaben", schl, **w)
         kurz = lambda w: (str(w)[:60] + "…") if len(str(w)) > 60 else str(w)
-        zeile = lambda k, alt, neu: t("zeile", feld=gui_einstellungen.BESCHRIFTUNG.get(k, k).rstrip(":"),
-                                       alt=kurz(alt), neu=kurz(neu))
+
+        def feld_name(k):
+            # Schritt 254 (Code-Prüfung): „HAUPTKATEGORIEN@en“ -> „Hauptkategorien (English)“ statt des Rohschlüssels
+            basis, _, s = k.partition("@")
+            name = gui_einstellungen.BESCHRIFTUNG.get(basis, basis).rstrip(":")
+            return f"{name} ({dict(ft_inhalt.namen()).get(s, s)})" if s else name
+        zeile = lambda k, alt, neu: t("zeile", feld=feld_name(k), alt=kurz(alt), neu=kurz(neu))
         teile = []
         if uebernommen:
             teile += [t("uebernommen")] + [zeile(*u) for u in uebernommen] + [t("sicherung"), ""]
@@ -2086,6 +2176,16 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                                            kopf_farbe=gui_system.OK_GRUEN, symbol="information", fokus=0)
         if neue and antwort:
             for k, _, neu in neue:
+                # Schritt 254 (Code-Prüfung): Felder je Tag-Sprache - die Vorgabe gehört zu IHRER Sprache. Zeigt das
+                # Feld gerade eine andere Sprache, kommt sie in die gemerkten Werte (vorher landete die deutsche
+                # Vorgabe im Feld der gewählten Sprache, und „…@en“ wurde still übersprungen)
+                basis, _, s = k.partition("@")
+                if basis in gui_einstellungen.JE_TAG_SPRACHE and hasattr(self, "sprach_werte"):
+                    self.werte()                                   # Feld in die gemerkten Werte übernehmen
+                    if (s or ft_inhalt.RUECKFALL) != self.vars["TAG_SPRACHE"].get():
+                        self.sprach_werte[k] = neu
+                        continue
+                    k = basis
                 v = self.vars.get(k)
                 if v is None:
                     continue
@@ -2138,9 +2238,17 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return
         messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("sichern", "fertig", pfad=pfad))
 
+    def netzwerk_fragen(self, werte, netzwerk):
+        """Schritt 255 (Sicherheit): Netzwerkordner aus einer geladenen/importierten Datei erst nach Rückfrage."""
+        if netzwerk and messagebox.askyesno(
+                gui_einstellungen.TITEL, _hp_text("import", "netzwerk_frage", anzahl=len(netzwerk), liste="\n".join(
+                    f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {v}" for k, v in netzwerk.items())),
+                icon="warning", default="no"):
+            werte.update(netzwerk)
+
     def einstellungen_laden(self, pfad=None):
         if pfad is None:
-            ordner = gui_einstellungen.auto_sicherungs_ordner(self.einstellungs_pfad)
+            ordner = gui_system.download_ordner()     # Schritt 256: wie „Einstellungen sichern“ (vorher Sicherungsordner)
             pfad = filedialog.askopenfilename(
                 title=_hp_text("laden", "titel"),
                 initialdir=ordner if os.path.isdir(ordner) else os.path.expanduser("~"),
@@ -2153,7 +2261,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             messagebox.showerror(gui_einstellungen.TITEL, str(e))
             return False
         if not messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("laden", "frage", pfad=pfad)):
+            del gui_einstellungen.OFFENE_UMSTELLUNG[:]   # Schritt 257: „Nein“ - Bibliotheken bleiben unberührt
             return False
+        gui_einstellungen.uebernimm_offene_umstellung(neu)   # Schritt 257: erst jetzt Bibliotheken umstellen
         neu["BILD_ORDNER"] = self.vars["BILD_ORDNER"].get()
         neu["MODELL"] = self.vars["MODELL"].get()
         if "SPRACHE" in self.vars:                       # Schritt 235: Sprache wechselt nur über ihr eigenes Feld
@@ -2161,9 +2271,18 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         for k in ("TAG_SPRACHE", "TAG_SPRACHE_FOLGT"):    # Schritt 239/250: ebenso die Sprache der Tags
             if k in self.vars:
                 neu[k] = self.vars[k].get()
+        # Schritt 255 (Sicherheit): fremde Dateien geprüft wie beim Import - die eigenen automatischen Sicherungen nicht
+        # (sie sollen nach „Zurücksetzen“ alles zurückbringen)
+        nicht, netzwerk = ([], {}) if gui_einstellungen.ist_eigene_sicherung(pfad, self.einstellungs_pfad) \
+            else gui_einstellungen.schuetze_fremde_werte(neu, self.werte())
+        self.netzwerk_fragen(neu, netzwerk)
         self.setze_werte(neu)
         gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-        messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("laden", "fertig"))
+        text = _hp_text("laden", "fertig")
+        if nicht:
+            text += ("\n\n" + _hp_text("import", "nicht_uebernommen") + "\n"
+                     + "\n".join(f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {v}" for k, v in nicht))
+        (messagebox.showwarning if nicht else messagebox.showinfo)(gui_einstellungen.TITEL, text)
         return True
 
     # ---------- Umzug auf einen neuen Rechner (Schritt 173) ----------
@@ -2303,6 +2422,16 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                                  + ("" if isinstance(fehler, ValueError) else _hp_text("import", "fehler_zusatz")))
             return None
         werte, info = ergebnis
+        # Schritt 254 (Code-Prüfung): wie „Einstellungen laden“ - Programmsprache und Sprache der Tags bleiben die
+        # dieses Rechners (vorher übernahm der Import sie still aus der ZIP: Tags plötzlich englisch, Oberfläche
+        # nach dem Neustart spanisch)
+        werte = dict(werte)
+        for k in ("SPRACHE", "TAG_SPRACHE", "TAG_SPRACHE_FOLGT"):
+            if k in self.vars:
+                werte[k] = self.vars[k].get()
+        if info.get("netzwerk"):                                  # Schritt 255 (Sicherheit)
+            self.netzwerk_fragen(werte, info["netzwerk"])
+            info = dict(info, fehlend=gui_einstellungen.fehlende_ordner(werte))   # nach der Antwort neu
         self.setze_werte(werte)
         gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
         try:

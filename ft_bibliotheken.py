@@ -45,6 +45,20 @@ def _stand(sprache):
 ARTEN = ("synonyme", "marken", "unerwuenscht", "bekannt", "eigene", "geschuetzt")   # Standard-Bibliotheken (+ ki_regeln)
 
 
+class BibliothekUnlesbar(OSError):
+    """Schritt 259 (Code-Prüfung): Bibliothek in anderer Kodierung (ANSI, UTF-16) - als OSError, damit die Oberfläche sie
+    wie eine gesperrte Datei meldet (die Aufrufer fangen OSError)."""
+
+
+def _unlesbar(pfad, fehler):
+    return BibliothekUnlesbar(f"{os.path.basename(pfad)}: {fehler}")
+
+
+def _stand_zahl(text):
+    """Schritt 259: „Bibliothek-Stand: 12345…“ mit unsinnig vielen Ziffern (int() bricht ab 4.300 ab) gilt als 0."""
+    return int(text) if len(text) <= 9 else 0
+
+
 def _bt(*pfad, sprache=None, **werte):
     """Text aus inhalt\\<Tag-Sprache>\\bibliotheken.json."""
     return ft_inhalt.text("bibliotheken", *pfad, sprache=sprache, **werte)
@@ -103,6 +117,10 @@ def _umziehen(ordner):
     ziel = os.path.join(ordner, ft_inhalt.RUECKFALL)
     os.makedirs(ziel, exist_ok=True)
     sicherung = os.path.join(ordner, time.strftime(UMZUG_SICHERUNG))
+    nr = 2
+    while os.path.exists(sicherung):             # Schritt 254: zwei Umzüge in derselben Sekunde - keine überschreiben
+        sicherung = os.path.join(ordner, time.strftime(UMZUG_SICHERUNG)[:-4] + f"_{nr}.zip")
+        nr += 1
     with zipfile.ZipFile(sicherung + ".tmp", "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
         for wurzel, _, dateien in os.walk(ordner):
             for d in sorted(dateien):
@@ -116,10 +134,20 @@ def _umziehen(ordner):
         if neu.lower() in belegt:
             neu = n
         belegt.add(neu.lower())
-        os.replace(os.path.join(ordner, n), os.path.join(ziel, neu))   # eine ältere Datei dort ist in der Sicherung
-    ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "bibliotheken_umgezogen", anzahl=len(namen), ordner=ziel,
-                                     sicherung=os.path.basename(sicherung)), stufe="info")
+        # gewollt (Schritt 236, test_v46): eine nachträglich hier abgelegte Datei (Import einer alten Umzugs-ZIP) gilt
+        # und ersetzt die in „de“ - die ältere steht in der Sicherung (Schritt 254: jede Sicherung mit eigenem Namen)
+        os.replace(os.path.join(ordner, n), os.path.join(ziel, neu))
+    meldung = ft_sprache.text("meldungen", "hinweise", "bibliotheken_umgezogen", anzahl=len(namen), ordner=ziel,
+                              sicherung=os.path.basename(sicherung))
+    if ft_ausgabe.HOERER is None:
+        # Schritt 254 (Code-Prüfung): beim ersten Start läuft der Umzug schon beim Aufbau des Fensters - ohne Hörer
+        # ginge die Meldung verloren; die Oberfläche zeigt sie, sobald das Protokoll bereit ist
+        UMZUG_MELDUNGEN.append(meldung)
+    ft_ausgabe.zeile(meldung, stufe="info")
     return sicherung
+
+
+UMZUG_MELDUNGEN = []                     # Schritt 254: noch nicht angezeigte Meldungen zum Umzug (Oberfläche holt sie ab)
 
 
 BIBLIOTHEK_SYNONYME = None               # aus den Dateien geladen (None = eingebaute Listen verwenden)
@@ -169,7 +197,7 @@ def _lies_bibliothek(pfad):
             z = zeile.strip()
             m = re.match(r"#\s*Bibliothek-Stand:\s*(\d+)", z)
             if m:
-                stand = int(m.group(1))
+                stand = _stand_zahl(m.group(1))
                 continue
             aus = z.startswith("#")
             z = z.lstrip("#").strip()
@@ -215,11 +243,18 @@ def schreibe_standard_bibliotheken(ordner):
             with open(pfad, "w", encoding="utf-8") as f:
                 f.write("\n".join(zeilen + [_bibliothek_zeile(k, v) for k, v in eingebaut.items()]) + "\n")
             continue
-        _, bekannt, stand = _lies_bibliothek(pfad)
-        if stand >= soll:
+        # Schritt 258 (Code-Prüfung): eine Datei in anderer Kodierung (ANSI, UTF-16 aus dem Editor) verhinderte sonst
+        # den Programmstart - sie bleibt jetzt unverändert. Schritt 259: ohne eigenen Hinweis (den gibt lade_bibliotheken,
+        # sonst stand er doppelt da)
+        try:
+            _, bekannt, stand = _lies_bibliothek(pfad)
+            if stand >= soll:
+                continue
+            with open(pfad, encoding="utf-8-sig") as f:
+                text = f.read()
+        except (OSError, UnicodeDecodeError):
             continue
         neu = [_bibliothek_zeile(k, v) for k, v in eingebaut.items() if k not in bekannt]
-        text = open(pfad, encoding="utf-8-sig").read()
         if re.search(r"#\s*Bibliothek-Stand:\s*\d+", text):
             text = re.sub(r"#\s*Bibliothek-Stand:\s*\d+", f"# Bibliothek-Stand: {soll}", text, count=1)
         else:
@@ -227,10 +262,21 @@ def schreibe_standard_bibliotheken(ordner):
         if neu:
             text = (text.rstrip("\n") + f"\n\n# {_bt('vermerke', 'ergaenzt', stand=soll, sprache=sprache)}\n"
                     + "\n".join(neu) + "\n")
-        tmp = pfad + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(text)
-        os.replace(tmp, pfad)
+        # Schritt 259 (Code-Prüfung): kurz gesperrt (OneDrive) oder schreibgeschützt - die Datei bleibt beim alten Stand
+        # und gilt weiter; vorher fiel der ganze Lauf auf die eingebauten Listen zurück (ohne Schutzliste, eigene …)
+        _versuche_schreiben(pfad, text)
+
+
+def _versuche_schreiben(pfad, text):
+    try:
+        _schreibe_atomar(pfad, text)
+    except OSError as e:
+        try:
+            os.remove(pfad + ".tmp")
+        except OSError:
+            pass
+        ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "bibliothek_nicht_ergaenzt",
+                                         name=os.path.basename(pfad), fehler=e), stufe="warnung")
 
 
 def _lies_ki_regeln(pfad):
@@ -242,7 +288,7 @@ def _lies_ki_regeln(pfad):
             z = zeile.strip()
             m = re.match(r"#\s*Bibliothek-Stand:\s*(\d+)", z)
             if m:
-                stand = int(m.group(1))
+                stand = _stand_zahl(m.group(1))
             elif z.startswith("#"):
                 bekannt.add(z.lstrip("#").strip())
             elif z:
@@ -276,10 +322,14 @@ def schreibe_ki_regeln(ordner, reihenfolge=None, abgeschaltet=(), sprache=None):
         zeilen += [f"# {r}" if r in abgeschaltet else r for r in regeln]
         _schreibe_atomar(pfad, "\n".join(zeilen) + "\n")
         return
-    _, bekannt, stand = _lies_ki_regeln(pfad)
-    if stand >= soll:
+    try:                                                   # Schritt 258: wie oben (ANSI/UTF-16 → unverändert)
+        _, bekannt, stand = _lies_ki_regeln(pfad)
+        if stand >= soll:
+            return
+        with open(pfad, encoding="utf-8-sig") as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError):                  # Schritt 259: Hinweis gibt lade_bibliotheken
         return
-    text = open(pfad, encoding="utf-8-sig").read()
     if re.search(r"#\s*Bibliothek-Stand:\s*\d+", text):
         text = re.sub(r"#\s*Bibliothek-Stand:\s*\d+", f"# Bibliothek-Stand: {soll}", text, count=1)
     else:
@@ -288,7 +338,7 @@ def schreibe_ki_regeln(ordner, reihenfolge=None, abgeschaltet=(), sprache=None):
     if neu:
         text = (text.rstrip("\n") + f"\n\n# {_bt('vermerke', 'ergaenzt', stand=soll, sprache=sprache)}\n"
                 + "\n".join(neu) + "\n")
-    _schreibe_atomar(pfad, text)
+    _versuche_schreiben(pfad, text)                        # Schritt 259: gesperrt → alter Stand gilt weiter
 
 
 def uebernimm_ki_regeln(ordner, gespeicherte_regeln, abgeschaltet=()):
@@ -302,10 +352,50 @@ def uebernimm_ki_regeln(ordner, gespeicherte_regeln, abgeschaltet=()):
     abgeschaltet = set(abgeschaltet)
     if not abgeschaltet:
         return
-    zeilen = open(pfad, encoding="utf-8-sig").read().splitlines()
+    try:                                                   # Schritt 258: andere Kodierung → Datei bleibt unverändert
+        with open(pfad, encoding="utf-8-sig") as f:
+            zeilen = f.read().splitlines()
+    except UnicodeDecodeError as e:
+        # Schritt 259 (Code-Prüfung): als Fehler weitergeben - der Aufrufer kürzt das Feld nur, wenn die Bibliothek die
+        # gelöschten Regeln wirklich abgeschaltet hat (sonst wären sie später wieder aktiv)
+        raise _unlesbar(pfad, e) from None
     neu = [f"# {z.strip()}" if z.strip() in abgeschaltet else z for z in zeilen]
     if neu != zeilen:
         _schreibe_atomar(pfad, "\n".join(neu) + "\n")
+
+
+def ungeeigneter_eintrag(text, art):
+    """Schritt 269: True, wenn die Bibliothek `art` diesen Eintrag beim Lesen anders verstünde, als er gemeint ist -
+    „#“ am Anfang = abgeschaltet/Kommentar; in Tag-Listen „=“/„->“ = Synonym-Paar und „,“ = mehrere Einträge.
+    Solche Einträge werden nicht übernommen (sie blieben sonst wirkungslos, das Feld wäre aber geleert)."""
+    t = str(text).strip()
+    if t.startswith("#"):
+        return True
+    return art != "ki_regeln" and ("=" in t or "->" in t or "," in t)
+
+
+def trage_ki_regel_ein(ordner, regel):
+    """Schritt 267: eigene Regel als neue Zeile in die Regel-Bibliothek der Tag-Sprache (legt sie bei Bedarf an).
+    True, wenn sich die Datei geändert hat; eine schon wirksame Regel bleibt (False), eine abgeschaltete („# Regel“)
+    wird durch die neue Zeile wieder wirksam. Kommas, „=“ und „->“ gehören zum Text (eine Zeile = eine Regel)."""
+    global BIBLIOTHEK_KI_REGELN
+    regel = " ".join(str(regel).split())
+    if not regel or not ordner or ungeeigneter_eintrag(regel, "ki_regeln"):
+        return False
+    schreibe_ki_regeln(ordner)
+    pfad = bibliothek_datei(ordner, "ki_regeln", ft_inhalt.sprache())
+    try:
+        aktiv, _, _ = _lies_ki_regeln(pfad)
+        with open(pfad, encoding="utf-8-sig") as f:
+            zeilen = f.read().splitlines()
+    except UnicodeDecodeError as e:
+        raise _unlesbar(pfad, e) from None
+    if regel in {" ".join(a.split()) for a in aktiv}:    # Schritt 269: gleiche Regel mit anderen Leerzeichen
+        return False
+    _schreibe_atomar(pfad, "\n".join(zeilen + [regel]) + "\n")
+    if BIBLIOTHEK_KI_REGELN is not None:
+        BIBLIOTHEK_KI_REGELN = [*BIBLIOTHEK_KI_REGELN, regel]
+    return True
 
 
 def ki_regeln():
@@ -318,24 +408,34 @@ def schalte_bibliothek_eintraege_ab(ordner, schluessel):
     """Setzt in den Standard-Bibliotheken ein # vor die Einträge mit diesen Schlüsseln (z. B. früher gelöschte
     eingebaute Synonyme). Sie bleiben sichtbar und werden bei Updates nicht wieder aktiv. Alte Einstellungen = Deutsch."""
     schluessel = {s.lower() for s in schluessel}
+    fehler = None
     for art in ARTEN:
         pfad = bibliothek_datei(ordner, art, ft_inhalt.RUECKFALL)
         if not os.path.isfile(pfad):
             continue
         zeilen, geaendert = [], False
-        with open(pfad, encoding="utf-8-sig") as f:
-            for zeile in f.read().splitlines():
-                z = zeile.strip()
-                k = re.split(r"\s*(?:=|->)\s*", z, maxsplit=1)[0].lower() if z and not z.startswith("#") else None
-                if k in schluessel:
-                    zeilen.append(f"# {z}   (abgeschaltet - war in deinen Einstellungen gelöscht)")
-                    geaendert = True
-                else:
-                    zeilen.append(zeile)
+        try:                                               # Schritt 258: andere Kodierung → Datei bleibt unverändert
+            with open(pfad, encoding="utf-8-sig") as f:
+                inhalt = f.read()
+        except (OSError, UnicodeDecodeError) as e:
+            # Schritt 259: die übrigen Dateien trotzdem umstellen, den ersten Fehler danach melden (Umstellung „nicht
+            # ganz möglich“ statt still)
+            fehler = fehler or _unlesbar(pfad, e)
+            continue
+        for zeile in inhalt.splitlines():
+            z = zeile.strip()
+            k = re.split(r"\s*(?:=|->)\s*", z, maxsplit=1)[0].lower() if z and not z.startswith("#") else None
+            if k in schluessel:
+                zeilen.append(f"# {z}   (abgeschaltet - war in deinen Einstellungen gelöscht)")
+                geaendert = True
+            else:
+                zeilen.append(zeile)
         if geaendert:
             with open(pfad + ".tmp", "w", encoding="utf-8") as f:
                 f.write("\n".join(zeilen) + "\n")
             os.replace(pfad + ".tmp", pfad)
+    if fehler:
+        raise fehler
 
 
 def lade_bibliotheken(ordner=None):
@@ -353,9 +453,14 @@ def lade_bibliotheken(ordner=None):
     sprache = ft_inhalt.sprache()
     schreibe_standard_bibliotheken(ordner)
     schreibe_ki_regeln(ordner)
+    basis = ordner
     ordner = bibliothek_sprach_ordner(ordner, sprache)
     syn, unerw, regeln, dateien, regel_dateien, bekannt, eigene = {}, set(), [], [], [], set(), {}
     geschuetzt = set()
+    schutz_unlesbar = None
+    # Schritt 259 (Code-Prüfung): ist die HAUPTdatei einer Art unlesbar (ANSI …), gelten für diese Art die eingebauten
+    # Einträge - sonst liefen Läufe still ohne eingebaute Regeln (KI_Regeln.txt) bzw. Synonyme; vorher brach der Start ab
+    haupt = {bibliothek_dateiname(a, sprache).lower(): a for a in ("synonyme", "marken", "unerwuenscht", "ki_regeln")}
     for name in sorted(os.listdir(ordner)):
         pfad = os.path.join(ordner, name)
         if not name.lower().endswith(".txt") or not os.path.isfile(pfad):
@@ -379,14 +484,40 @@ def lade_bibliotheken(ordner=None):
                 else:
                     syn.update({k: v for k, v in eintraege.items() if v})
         except (OSError, UnicodeDecodeError) as e:
-            ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "bibliothek", name=name, fehler=e), stufe="warnung")
+            ersatz = haupt.get(name.lower())
+            if ersatz == "ki_regeln":
+                regeln += [r for r in _eingebaute_regeln(sprache) if r not in regeln]
+            elif ersatz == "unerwuenscht":
+                unerw |= set(_eingebaut("unerwuenscht", sprache))
+            elif ersatz:
+                syn.update({k: v for k, v in _eingebaut(ersatz, sprache).items() if v})
+            if art == "geschuetzt" and schutz_unlesbar is None:
+                schutz_unlesbar = (name, e)
+            ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "bibliothek_eingebaut" if ersatz else "bibliothek",
+                                             name=name, fehler=e), stufe="warnung")
             continue
         dateien.append(name)
+    # Schritt 254 (Code-Prüfung): geschützt werden VORHANDENE Tags, die in der Sprache stehen, in der sie geschrieben
+    # wurden - deshalb gelten auch die Schutzlisten der anderen Tag-Sprachen (nur vorhandene Ordner, nichts anlegen)
+    for s in ft_inhalt.verfuegbar():
+        andere = os.path.join(basis, s)
+        if s == sprache or not os.path.isdir(andere):
+            continue
+        for name in sorted(os.listdir(andere)):
+            pfad = os.path.join(andere, name)
+            if name.lower().endswith(".txt") and os.path.isfile(pfad) and bibliothek_art(name, s) == "geschuetzt":
+                try:
+                    geschuetzt |= {k for k, v in _lies_bibliothek(pfad)[0].items() if v is None}
+                except (OSError, UnicodeDecodeError) as e:
+                    if schutz_unlesbar is None:                     # Schritt 259: wie die eigene Schutzliste
+                        schutz_unlesbar = (os.path.join(s, name), e)
     BIBLIOTHEK_SYNONYME, BIBLIOTHEK_UNERWUENSCHT, BIBLIOTHEK_KI_REGELN, BIBLIOTHEK_BEKANNT = syn, unerw, regeln, bekannt
     BIBLIOTHEK_EIGENE = eigene
     BIBLIOTHEK_GESCHUETZT = geschuetzt
+    # Schritt 259: „schutz_unlesbar“ = (Datei, Fehler) - ein schreibender Lauf startet dann nicht (Kern)
     return syn, unerw, {"dateien": dateien, "regeln": regeln, "regel_dateien": regel_dateien, "bekannt": len(bekannt),
-                        "eigene": len(eigene), "geschuetzt": len(geschuetzt), "ordner": ordner}
+                        "eigene": len(eigene), "geschuetzt": len(geschuetzt), "ordner": ordner,
+                        "schutz_unlesbar": schutz_unlesbar}
 
 
 def synonyme():
@@ -415,15 +546,19 @@ def uebernimm_eigene_synonyme(ordner, eintraege, sicherung=None):
         shutil.copy2(pfad, sicherung)
     schluessel = {k.lower() for k in eintraege}
     zeilen, ersetzt = [], 0
-    with open(pfad, encoding="utf-8-sig") as f:
-        for zeile in f.read().splitlines():
-            z = zeile.strip()
-            k = re.split(r"\s*(?:=|->)\s*", z, maxsplit=1)[0].lower() if z and not z.startswith("#") else None
-            if k in schluessel:
-                zeilen.append(f"# {z}   {_vermerk('ersetzt', sprache)}")
-                ersetzt += 1
-            else:
-                zeilen.append(zeile)
+    try:                       # Schritt 259: andere Kodierung → Meldung wie bei einer gesperrten Datei (OSError)
+        with open(pfad, encoding="utf-8-sig") as f:
+            alt = f.read().splitlines()
+    except UnicodeDecodeError as e:
+        raise _unlesbar(pfad, e) from None
+    for zeile in alt:
+        z = zeile.strip()
+        k = re.split(r"\s*(?:=|->)\s*", z, maxsplit=1)[0].lower() if z and not z.startswith("#") else None
+        if k in schluessel:
+            zeilen.append(f"# {z}   {_vermerk('ersetzt', sprache)}")
+            ersetzt += 1
+        else:
+            zeilen.append(zeile)
     zeilen += [f"# {_vermerk('uebernommen', sprache, mit_zeit=True)}"]
     zeilen += [f"{k} = {v}" for k, v in eintraege.items()]
     _schreibe_atomar(pfad, "\n".join(zeilen) + "\n")
@@ -455,18 +590,46 @@ def geschuetzte_tags():
             if str(t).strip()}
 
 
+def trage_unerwuenscht_ein(ordner, tag):
+    """Schritt 267: Tag in die Bibliothek der unerwünschten Tags (Tag-Sprache) eintragen - wie setze_schutz, nur
+    hinzufügen. True, wenn sich die Datei geändert hat; ein schon wirksamer Eintrag bleibt (False). Ein abgeschalteter
+    („# Wort“) wird durch eine neue, wirksame Zeile wieder eingeschaltet."""
+    global BIBLIOTHEK_UNERWUENSCHT
+    tag = str(tag).strip()
+    if not tag or not ordner or ungeeigneter_eintrag(tag, "unerwuenscht"):     # Schritt 269
+        return False
+    schreibe_standard_bibliotheken(ordner)
+    pfad = bibliothek_datei(ordner, "unerwuenscht", ft_inhalt.sprache())
+    try:                       # andere Kodierung → Meldung wie bei einer gesperrten Datei (OSError), wie setze_schutz
+        eintraege, _, _ = _lies_bibliothek(pfad)
+        with open(pfad, encoding="utf-8-sig") as f:
+            zeilen = f.read().splitlines()
+    except UnicodeDecodeError as e:
+        raise _unlesbar(pfad, e) from None
+    if tag.lower() in eintraege:
+        return False
+    _schreibe_atomar(pfad, "\n".join(zeilen + [tag]) + "\n")
+    if BIBLIOTHEK_UNERWUENSCHT is not None:
+        BIBLIOTHEK_UNERWUENSCHT = set(BIBLIOTHEK_UNERWUENSCHT) | {tag.lower()}
+    return True
+
+
 def setze_schutz(ordner, tag, schuetzen=True):
     """Schritt 140: Tag in Geschuetzte_Tags.txt eintragen (schuetzen) bzw. dort abschalten (# davor). Gibt True zurück,
     wenn sich die Datei geändert hat. Lädt danach die Schutzliste neu."""
     global BIBLIOTHEK_GESCHUETZT
     tag = str(tag).strip()
-    if not tag or not ordner:
+    if not tag or not ordner or (schuetzen and ungeeigneter_eintrag(tag, "geschuetzt")):     # Schritt 269
         return False
     schreibe_standard_bibliotheken(ordner)
     sprache = ft_inhalt.sprache()
     pfad = bibliothek_datei(ordner, "geschuetzt", sprache)
-    eintraege, _, _ = _lies_bibliothek(pfad)
-    zeilen = open(pfad, encoding="utf-8-sig").read().splitlines()
+    try:                       # Schritt 259: andere Kodierung → Meldung wie bei einer gesperrten Datei (OSError)
+        eintraege, _, _ = _lies_bibliothek(pfad)
+        with open(pfad, encoding="utf-8-sig") as f:
+            zeilen = f.read().splitlines()
+    except UnicodeDecodeError as e:
+        raise _unlesbar(pfad, e) from None
     if schuetzen:
         if tag.lower() in eintraege:
             return False
@@ -483,7 +646,8 @@ def setze_schutz(ordner, tag, schuetzen=True):
             return False
         zeilen = neu
     _schreibe_atomar(pfad, "\n".join(zeilen) + "\n")
-    BIBLIOTHEK_GESCHUETZT = set(_lies_bibliothek(pfad)[0])
+    # Schritt 254: Einträge der anderen Tag-Sprachen bleiben in der Schutzliste
+    BIBLIOTHEK_GESCHUETZT = (set(BIBLIOTHEK_GESCHUETZT or ()) - {tag.lower()}) | set(_lies_bibliothek(pfad)[0])
     return True
 
 

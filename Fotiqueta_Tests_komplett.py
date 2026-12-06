@@ -2535,7 +2535,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.01", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.01")
+    check("Fenstertitel V26.12.06", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.06")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
@@ -2721,12 +2721,13 @@ def namen():
 
 print("1) Reiter vorhanden")
 check("Reiter 'Ordner bereinigen' in der Liste", "Ordner bereinigen" in gui.REITER)
-check("Fünf Knöpfe im Reiter (mit 'Protokollordner öffnen') + zwei für die Ordnerstruktur (Schritt 142)",
-      len(app.dateinamen_knoepfe) == 7 and app.dateinamen_knoepfe[4].cget("text") == "Protokollordner öffnen"
-      and [k.cget("text") for k in app.dateinamen_knoepfe[5:]] == ["Struktur-Plan erstellen", "Ordnerstruktur bauen"])
+check("Fünf Knöpfe im Reiter (mit 'Protokollordner öffnen') + drei für die Ordnerstruktur (Schritt 142, 263)",
+      len(app.dateinamen_knoepfe) == 8 and app.dateinamen_knoepfe[4].cget("text") == "Protokollordner öffnen"
+      and [k.cget("text") for k in app.dateinamen_knoepfe[5:]] == ["Struktur-Plan erstellen", "Plan öffnen",
+                                                                    "Ordnerstruktur bauen"])
 check("Schritt 105: Reihenfolge Plan erstellen, Plan öffnen, Plan ausführen, Rückgängig (ohne Nummern)",
       [k.cget("text") for k in app.dateinamen_knoepfe[:4]]
-      == ["Plan erstellen", "Plan öffnen", "Plan ausführen", "Letzte Umbenennung rückgängig"],
+      == ["Plan erstellen", "Plan öffnen", "Plan ausführen", "Letzte Änderung rückgängig"],
       [k.cget("text") for k in app.dateinamen_knoepfe])
 # Ausgabefenster muss in der Startgröße sichtbar sein (größere Reiter hatten es aus dem Fenster gedrückt)
 fenster.deiconify(); fenster.update_idletasks()
@@ -2861,7 +2862,7 @@ prot = json.load(open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="
 check("KI-Protokoll wiederhergestellt", "2020\\img_20200216_124109 (1).jpg" in prot, list(prot))
 antworten.clear()
 app.dateinamen_rueckgaengig()
-check("Zweites Rückgängig: Hinweis, nichts zu tun", any("keine Umbenennung" in a for a in antworten), antworten)
+check("Zweites Rückgängig: Hinweis, nichts zu tun", any("keine Änderung" in a for a in antworten), antworten)
 
 print("6) Nichts zu tun")
 for n in os.listdir(os.path.join(ordner, "2020")):
@@ -3707,7 +3708,7 @@ try:
     with contextlib.redirect_stdout(_ausgabe):
         db.zurueck(o)
     check("Rückgängig: Videos zurück an den alten Ort, alle Inhalte wie vorher", bestand(o) == vorher, bestand(o))
-    check("Rückgängig nennt die zurückgeholten Videos", "davon 5 Videos aus „Videos“" in _ausgabe.getvalue(),
+    check("Rückgängig nennt die zurückgeholten Videos", "davon 5 Videos an ihren alten Ort" in _ausgabe.getvalue(),   # Schritt 264
           _ausgabe.getvalue())
     check("Rückgängig: leer gewordene Videos-Ordner entfernt, vorhandene bleiben",
           not os.path.exists(os.path.join(o, "Tief", "Unter", "Videos"))
@@ -5270,6 +5271,7 @@ check("Neu taggen startet einen Lauf nur mit dem markierten Foto", gestartet == 
 app.starten = alt_starten
 
 start_fragen, gestartet = [], []
+ft.ki_bereit = lambda **k: None           # Schritt 260: KI-Server „antwortet“ (sonst echte Verbindung)
 gui.finde_exiftool = lambda w="": ("exiftool", "13.64")
 gui.waehle_knopf = lambda eltern, text, optionen, **k: start_fragen.append(text) or optionen[0][1]
 app.lauf.starte = lambda ziel=None: gestartet.append((ft.NUR_DATEIEN, ft.NUR_VERGLEICHEN, ft.NUR_ANALYSIEREN))
@@ -5282,6 +5284,23 @@ check("... Rückfrage nennt 'Neu taggen: 1 ausgewähltes Foto'", start_fragen an
 app.vars["NUR_VERGLEICHEN"].set(False); gestartet.clear()
 app.starten()
 check("Normaler Start setzt NUR_DATEIEN zurück", gestartet and gestartet[-1][0] is None, gestartet)
+# Schritt 260: KI-Server nicht erreichbar -> Hinweis VOR der Start-Rückfrage, „Lauf abbrechen“ startet nichts
+_ki_fragen = []
+ft.ki_bereit = lambda **k: ("nicht_erreichbar", "Connection error.")
+_alt_knopf = gui.waehle_knopf
+gui.waehle_knopf = lambda eltern, text, optionen, **k: _ki_fragen.append((k.get("kopf"), text)) or optionen[-1][1]
+gestartet.clear()
+app.starten(nur_dateien=[os.path.join(o, "a.jpg")])
+check("KI nicht erreichbar: Hinweis kommt, „Lauf abbrechen“ startet keinen Lauf, NUR_DATEIEN zurückgesetzt",
+      not gestartet and ft.NUR_DATEIEN is None and len(_ki_fragen) == 1
+      and _ki_fragen[0][0] == "KI-Modell nicht erreichbar", (gestartet, _ki_fragen))
+_ki_fragen.clear()
+app.vars["NUR_ANALYSIEREN"].set(True)
+app.starten()
+check("„Nur analysieren“ braucht keine KI: keine Prüfung, Lauf startet", gestartet and not _ki_fragen, (gestartet, _ki_fragen))
+app.vars["NUR_ANALYSIEREN"].set(False); gestartet.clear()
+ft.ki_bereit = lambda **k: None
+gui.waehle_knopf = _alt_knopf
 # Schritt 99: neuer Ordner mit unsauberen Namen -> Tipp „Ordner bereinigen“ und Knopf „Zuerst Ordner bereinigen“
 _ober = tempfile.mkdtemp()
 _neu = os.path.join(_ober, "Unterordner"); os.makedirs(_neu)
@@ -8192,8 +8211,20 @@ try:
         db.los(w2)
     check("Verschoben", os.path.isfile(os.path.join(w2, "2022", "12", "b.jpg"))
           and os.path.isfile(os.path.join(w2, "2023", "04", "Videos", "film.mp4")))
-    check("Ausgabe zählt Videos und einsortierte Fotos getrennt",
-          "davon Videos verschoben: 1" in aus.getvalue() and "davon Fotos einsortiert: 3" in aus.getvalue(), aus.getvalue())
+    # Schritt 265: Ordnerstruktur benennt nicht um - „Einsortiert“ statt „Umbenannt“, Videos getrennt gezählt
+    check("Ausgabe: „Einsortiert: 4“, davon Videos, kein „Umbenannt“",
+          "Einsortiert: 4" in aus.getvalue() and "davon Videos: 1" in aus.getvalue()
+          and "Umbenannt" not in aus.getvalue() and "davon Fotos" not in aus.getvalue(), aus.getvalue())
+    check("Ist Struktur-Plan erkannt, Umbenennungsplan nicht",
+          db.ist_struktur_plan([{"Alt": "a.jpg", "Neu": "2023\\03\\a_1.jpg", "Grund": "einsortiert nach 2023\\03; x"}])
+          and not db.ist_struktur_plan([{"Alt": "a b.jpg", "Neu": "a_b.jpg", "Grund": "Leerzeichen"}])
+          and not db.ist_struktur_plan([]))
+    import gui_texte as _gt
+    _z = _gt.umbenennen_zusammenfassung("", {"art": "vorgang_ergebnis", "vorgang": "einsortieren", "anzahl": 141,
+                                              "fehler": 1, "rest": "x"})
+    check("Oberfläche: „Einsortieren abgeschlossen - 1 Datei konnte nicht einsortiert werden“",
+          _z and "Einsortieren abgeschlossen" in _z[0][0][0] and "einsortiert werden" in _z[0][0][0]
+          and _z[1][0][0] == "Einsortiert: 141", _z)
     k = json.load(open(prot, encoding="utf-8"))
     check("KI-Protokoll auf den neuen Pfad umgestellt", os.path.normcase(os.path.join("2023", "03", "a_1.jpg")) in k, k)
     with contextlib.redirect_stdout(io.StringIO()):
@@ -8297,7 +8328,7 @@ sys.exit(1 if fail else 0)
 # ====================================================================================================
 # tests/test_v35_umbau4.py
 # ====================================================================================================
-DATEIEN['test_v35_umbau4.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+DATEIEN['test_v35_umbau4.py'] = r'''﻿# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Umbau-Schritt 4 (Schritt 160): „ALLE vorhandenen Tags ersetzen“ nur mit Sicherungsordner, Tag-Editor zeigt GPS 0,0 als
 # „ohne GPS“, Knopf „Geschützte in Bibliothek übernehmen“, Synonyme „palms“/„palm tree“, und beim Beenden bleibt nichts
 # offen (eigene Fenster zu, laufende ExifTool-Prozesse beendet).
@@ -8422,18 +8453,92 @@ ft.BIBLIOTHEK_ORDNER = bib
 try:
     check("Knopf „In Bibliothek übernehmen“ direkt unter dem Feld „Geschützte Tags“",
           app.geschuetzte_knopf.cget("text") == "In Bibliothek übernehmen"
-          and app.geschuetzte_knopf.grid_info()["column"] == app.vars["GESCHUETZTE_TAGS"].grid_info()["column"]
-          and app.synonyme_knopf.grid_info()["column"] == app.vars["TAG_SYNONYME"].grid_info()["column"])
+          and app.geschuetzte_knopf.master.grid_info()["column"] == app.vars["GESCHUETZTE_TAGS"].grid_info()["column"]
+          and app.synonyme_knopf.master.grid_info()["column"] == app.vars["TAG_SYNONYME"].grid_info()["column"])
     app.zeige_reiter("Schlagwörter")
     fenster.update()
     _rechts = lambda w: w.winfo_rootx() + w.winfo_width()
-    _oeffnen = app.geschuetzte_knopf.master.grid_slaves(row=2, column=0)[0]      # Zeile „Bibliotheken: … [öffnen]“
-    check("Alle drei Knöpfe der Karte rechtsbündig unter ihrem Feld (Nutzer: „das sollte gleich sein“)",
-          all(abs(_rechts(k) - _rechts(app.vars[f])) <= 2 for k, f in
-              ((app.synonyme_knopf, "TAG_SYNONYME"), (app.geschuetzte_knopf, "GESCHUETZTE_TAGS")))
-          and abs(_rechts(_oeffnen) - _rechts(app.vars["UNERWUENSCHTE_TAGS"])) <= 2,
-          [(_rechts(k), _rechts(app.vars[f])) for k, f in ((app.synonyme_knopf, "TAG_SYNONYME"),
-                                                          (app.geschuetzte_knopf, "GESCHUETZTE_TAGS"))])
+    # Schritt 267: unter JEDEM Feld „Datei öffnen“ + „In Bibliothek übernehmen“ rechtsbündig, „Bibliotheken: …
+    # [Bibliotheken öffnen]“ darunter über die ganze Breite
+    _paare = ((app.unerwuenschte_knopf, "UNERWUENSCHTE_TAGS", "unerwuenscht"),
+              (app.synonyme_knopf, "TAG_SYNONYME", "eigene"), (app.geschuetzte_knopf, "GESCHUETZTE_TAGS", "geschuetzt"))
+    check("Alle drei „In Bibliothek übernehmen“ rechtsbündig unter ihrem Feld (Nutzer: „das sollte gleich sein“)",
+          all(abs(_rechts(k) - _rechts(app.vars[f])) <= 2 for k, f, _a in _paare)
+          and all(k.cget("text") == "In Bibliothek übernehmen" for k, _f, _a in _paare),
+          [(_rechts(k), _rechts(app.vars[f])) for k, f, _a in _paare])
+    check("„Datei öffnen“ links daneben in derselben Zeile, unter jedem Feld",
+          all(app.datei_knoepfe[a].cget("text") == "Datei öffnen"
+              and app.datei_knoepfe[a].winfo_rooty() == k.winfo_rooty()
+              and _rechts(app.datei_knoepfe[a]) < k.winfo_rootx() for k, _f, a in _paare))
+    _karte = app.geschuetzte_knopf.master.master
+    _kopf = _karte.bibliotheks_kopf
+    check("„Bibliotheken: … [Bibliotheken öffnen]“ rechts in der Titelzeile der Karte (passt in die Startgröße)",
+          _kopf.oeffnen_knopf.cget("text") == "Bibliotheken öffnen"
+          and abs(_rechts(_kopf.oeffnen_knopf) - _rechts(app.vars["GESCHUETZTE_TAGS"])) <= 4
+          and _kopf.oeffnen_knopf.winfo_rooty() < app.vars["UNERWUENSCHTE_TAGS"].winfo_rooty()
+          and _kopf.winfo_children()[0].cget("text") == _karte.cget("text"),
+          (_rechts(_kopf.oeffnen_knopf), _rechts(app.vars["GESCHUETZTE_TAGS"])))
+    _geoeffnet = []
+    _alt_oeffne = sys.modules["gui_system"].oeffne
+    sys.modules["gui_system"].oeffne = _geoeffnet.append
+    try:
+        for a, name in (("unerwuenscht", "Unerwuenschte_Tags.txt"), ("eigene", "Eigene_Synonyme.txt"),
+                        ("geschuetzt", "Geschuetzte_Tags.txt")):
+            app.datei_knoepfe[a].invoke()
+            check(f"„Datei öffnen“ öffnet {name} der Tag-Sprache (vorher angelegt)",
+                  _geoeffnet and _geoeffnet[-1] == os.path.join(bib, "de", name) and os.path.isfile(_geoeffnet[-1]),
+                  _geoeffnet)
+    finally:
+        sys.modules["gui_system"].oeffne = _alt_oeffne
+    app.vars["UNERWUENSCHTE_TAGS"].delete("1.0", "end")
+    app.vars["UNERWUENSCHTE_TAGS"].insert("1.0", "Alter, Datenverarbeitung")
+    antworten.clear()
+    n = app.unerwuenschte_in_bibliothek()
+    inhalt = open(os.path.join(bib, "de", "Unerwuenschte_Tags.txt"), encoding="utf-8-sig").read()
+    check("Unerwünschte: 2 Tags in die Bibliothek, Feld leer, Rückfrage nennt die Datei",
+          n == 2 and "\nAlter\n" in inhalt and "\nDatenverarbeitung\n" in inhalt
+          and not app.vars["UNERWUENSCHTE_TAGS"].get("1.0", "end").strip()
+          and any("Unerwuenschte_Tags.txt" in a for a in antworten), (n, antworten))
+    check("… und wirkt sofort (ohne Neustart)", "alter" in ft.unerwuenscht() and "datenverarbeitung" in ft.unerwuenscht())
+    app.vars["UNERWUENSCHTE_TAGS"].insert("1.0", "alter, Wasserwesen")
+    antworten.clear()
+    n = app.unerwuenschte_in_bibliothek()
+    check("Unerwünschte: schon vorhandener Tag nicht doppelt", n == 1 and open(
+        os.path.join(bib, "de", "Unerwuenschte_Tags.txt"), encoding="utf-8-sig").read().lower().count("\nalter\n") == 1
+          and any("(1 stand dort schon)" in a for a in antworten), antworten)
+
+    print("5a) Schritt 267: KI-Regeln – „Datei öffnen“ + „In Bibliothek übernehmen“ wie unter „Schlagwörter“")
+    app.zeige_reiter("KI-Einstellungen")
+    fenster.update()
+    check("Regeln: beide Knöpfe rechtsbündig unter dem Feld, „Bibliotheken öffnen“ darunter",
+          app.regeln_knopf.cget("text") == "In Bibliothek übernehmen"
+          and abs(_rechts(app.regeln_knopf) - _rechts(app.vars["PROMPT_REGELN"])) <= 2
+          and app.datei_knoepfe["ki_regeln"].winfo_rooty() == app.regeln_knopf.winfo_rooty()
+          and app.regeln_knopf.master.master.bibliotheks_kopf.oeffnen_knopf.winfo_ismapped(),
+          (_rechts(app.regeln_knopf), _rechts(app.vars["PROMPT_REGELN"])))
+    sys.modules["gui_system"].oeffne = _geoeffnet.append
+    try:
+        app.datei_knoepfe["ki_regeln"].invoke()
+    finally:
+        sys.modules["gui_system"].oeffne = _alt_oeffne
+    check("„Datei öffnen“ öffnet KI_Regeln.txt (vorher angelegt)",
+          _geoeffnet[-1] == os.path.join(bib, "de", "KI_Regeln.txt") and os.path.isfile(_geoeffnet[-1]), _geoeffnet)
+    app.vars["PROMPT_REGELN"].delete("1.0", "end")
+    app.vars["PROMPT_REGELN"].insert("1.0", "Keine Altersangaben, auch nicht bei Tieren\nMarken nur, wenn lesbar, z. B. Logo")
+    antworten.clear()
+    n = app.regeln_in_bibliothek()
+    inhalt = open(os.path.join(bib, "de", "KI_Regeln.txt"), encoding="utf-8-sig").read()
+    check("Regeln: 2 Zeilen übernommen (Kommas bleiben in der Regel), Feld leer",
+          n == 2 and "\nKeine Altersangaben, auch nicht bei Tieren\n" in inhalt
+          and "\nMarken nur, wenn lesbar, z. B. Logo\n" in inhalt
+          and not app.vars["PROMPT_REGELN"].get("1.0", "end").strip(), (n, antworten))
+    check("… und gehen sofort an die KI", "Keine Altersangaben, auch nicht bei Tieren" in ft.ki_regeln())
+    app.vars["PROMPT_REGELN"].insert("1.0", "Keine Altersangaben, auch nicht bei Tieren")
+    antworten.clear()
+    check("Regeln: schon vorhandene nicht doppelt", app.regeln_in_bibliothek() == 0
+          and open(os.path.join(bib, "de", "KI_Regeln.txt"), encoding="utf-8-sig").read().count("Keine Altersangaben") == 1
+          and any("(1 stand dort schon)" in a for a in antworten), antworten)
+    app.zeige_reiter("Schlagwörter")
     app.vars["GESCHUETZTE_TAGS"].delete("1.0", "end")
     antworten.clear()
     check("Leeres Feld: nur Hinweis", app.geschuetzte_in_bibliothek() is None
@@ -8901,10 +9006,11 @@ gui.filedialog.asksaveasfilename = lambda **k: (_start_ordner.append(k.get("init
 gui.filedialog.askopenfilename = lambda **k: (_start_ordner.append(k.get("initialdir")), "")[1]
 try:
     app.alles_exportieren(mit_gesichter=False); app.alles_importieren(); app.einstellungen_sichern()
+    app.einstellungen_laden()                    # Schritt 256: auch „Einstellungen laden“
 finally:
     gui.filedialog.asksaveasfilename, gui.filedialog.askopenfilename = _alt_save, _alt_open
-check("Export, Import und „Einstellungen sichern“ schlagen den Ordner „Downloads“ vor",
-      os.path.isdir(_dl) and _start_ordner == [_dl, _dl, _dl], (_dl, _start_ordner))
+check("Export, Import, „Einstellungen sichern“ und „… laden“ schlagen den Ordner „Downloads“ vor",
+      os.path.isdir(_dl) and _start_ordner == [_dl, _dl, _dl, _dl], (_dl, _start_ordner))
 check("Knöpfe „Alles exportieren …“ / „Alles importieren …“ unter „Technik & System › Programm“",
       "export" in app.programm_knoepfe and "import" in app.programm_knoepfe)       # Schritt 220: Schlüssel
 
@@ -10655,7 +10761,7 @@ check("Nie überschreiben: Ziel vorhanden -> Fehler",
       N.umbenennen(a, [(a, "Garten.jpg", "IMG_1.jpg")])[1] and os.path.isfile(os.path.join(a, "Garten.jpg")))
 with contextlib.redirect_stdout(io.StringIO()):
     db.zurueck(a)
-check("„Letzte Umbenennung rückgängig“ holt den alten Namen zurück", os.path.isfile(os.path.join(a, "IMG_2.jpg"))
+check("„Letzte Änderung rückgängig“ holt den alten Namen zurück", os.path.isfile(os.path.join(a, "IMG_2.jpg"))
       and os.path.normcase("IMG_2.jpg") in json.load(open(os.path.join(a, db.PROTOKOLL), encoding="utf-8")))
 korb = tempfile.mkdtemp()
 weg = lambda p: shutil.move(p, os.path.join(korb, os.path.basename(p)))
@@ -13020,7 +13126,7 @@ sys.exit(1 if fail else 0)
 # ====================================================================================================
 DATEIEN['test_v53_rueckgaengig_sofort.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 243 (externe Prüfung, R1/R10): jede Umbenennung steht SOFORT im Rückgängig-Protokoll (vorher nur alle 100
-# Dateien bzw. erst am Ende) - nach einem Absturz mitten im Vorgang nimmt „Letzte Umbenennung rückgängig“ alles zurück.
+# Dateien bzw. erst am Ende) - nach einem Absturz mitten im Vorgang nimmt „Letzte Änderung rückgängig“ alles zurück.
 # Einstellungen und CSV-Dateien werden fest auf die Platte geschrieben, bevor sie die alte Datei ersetzen.
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
@@ -13100,7 +13206,7 @@ check("Abbruch nach 3 Umbenennungen", abbruch and len(umbenannt) == 3, umbenannt
 check("Rückgängig-Protokoll kennt genau diese 3 (vorher: keine)", log and len(db.lies(log)) == 3
       and sorted(z["Neu"] for z in db.lies(log)) == umbenannt, log and db.lies(log))
 db.zurueck(ordner)
-check("„Letzte Umbenennung rückgängig“ stellt alle alten Namen wieder her", sorted(os.listdir(ordner)) == sorted(namen),
+check("„Letzte Änderung rückgängig“ stellt alle alten Namen wieder her", sorted(os.listdir(ordner)) == sorted(namen),
       os.listdir(ordner))
 
 print("3) „Nacharbeiten“: Absturz nach der ersten von zwei Umbenennungen")
@@ -13436,7 +13542,7 @@ sys.exit(1 if fail else 0)
 # ====================================================================================================
 DATEIEN['test_v57_externe_pruefung_3.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 247: dritte externe Code-Prüfung (01.12.2026, am Code nachgeprüft) - lokale KI-Adresse echt prüfen,
-# „Letzte Umbenennung rückgängig“ abbruchsicher (ohne Raten über vorhandene Dateien), Gesichter/Tiere speichern
+# „Letzte Änderung rückgängig“ abbruchsicher (ohne Raten über vorhandene Dateien), Gesichter/Tiere speichern
 # Löschungen, Sperre für Entscheidungen, Rechtschreibprüfer freigeben, doppelte Namen in einer Umzugs-ZIP, Update-Link
 # und Adressart.
 import os as _os
@@ -13483,7 +13589,7 @@ for adr in ("http://127.evil.com/v1", "http://127.0.0.1@evil.com/v1", "http://us
             "http://10.0.0.5:1234/v1", "file:///C:/x", "ftp://127.0.0.1/", "", None, "http://[::2]/v1"):
     check(f"NICHT lokal: {adr!r}", not GE._ki_adresse_lokal(adr))
 
-print("2) „Letzte Umbenennung rückgängig“ abbruchsicher")
+print("2) „Letzte Änderung rückgängig“ abbruchsicher")
 db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
 alt_rename = os.rename
 
@@ -13950,7 +14056,9 @@ for sp, kopf in (("en", "Version: "), ("es", "Versión: ")):
     check(f"{sp}: jeder Hilfe-Teil vorhanden", all(t + ".md" in teile for t in GS.HILFE_TEILE.values()))
 
 print("3) README in drei Sprachen mit Sprachzeile")
-for datei, fett in (("README.md", "**Deutsch**"), ("README.en.md", "**English**"), ("README.es.md", "**Español**")):
+# Schritt 272: GitHub zeigt README.md – sie ist jetzt die englische Fassung, die deutsche heißt README.de.md
+check("README.en.md gibt es nicht mehr", not os.path.isfile(os.path.join(paket, "README.en.md")))
+for datei, fett in (("README.md", "**English**"), ("README.de.md", "**Deutsch**"), ("README.es.md", "**Español**")):
     p = os.path.join(paket, datei)
     t = open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
     zeile = next((z for z in t.splitlines() if "README" in z and "·" in z), "")
@@ -13959,10 +14067,2806 @@ for datei, fett in (("README.md", "**Deutsch**"), ("README.en.md", "**English**"
     fehlt = [b for b in bilder if not os.path.isfile(os.path.join(paket, *b.split("/")))]
     check(f"{datei}: alle Bilder vorhanden ({len(bilder)})", bilder and not fehlt, fehlt)
     check(f"{datei}: keine überholte Zeile „German user interface“", "German user interface" not in t)
+    # Schritt 273: Abschnitt „Feedback“ mit Issues, Discussions und vertraulicher Sicherheitsmeldung
+    check(f"{datei}: Feedback-Abschnitt", all(f"fotiqueta/{z}" in t for z in ("issues/new/choose", "discussions", "security")))
+
+print("4) Vorlagen für Issues (.github/ISSUE_TEMPLATE)")
+vorlagen = os.path.join(paket, ".github", "ISSUE_TEMPLATE")
+for n in ("bug_report.yml", "feature_request.yml", "config.yml"):
+    p = os.path.join(vorlagen, n)
+    t = open(p, encoding="utf-8").read() if os.path.isfile(p) else ""
+    check(f"{n} vorhanden", bool(t))
+    check(f"{n}: keine Tabulatoren (YAML)", "\t" not in t)
+    if n != "config.yml":
+        check(f"{n}: Kopf name/description/body", all(f"\n{k}:" in "\n" + t for k in ("name", "description", "body")))
+        check(f"{n}: Hinweis auf private Fotos", "private photos" in t)
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
+
+# ====================================================================================================
+# tests/test_v60_codepruefung_254.py
+# ====================================================================================================
+DATEIEN['test_v60_codepruefung_254.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 254: Code-Prüfung (max) über alles seit V26.11.30 - deutsche Fassung gespeicherter Fehler, Rückgängig-
+# Protokoll robust, Unterstrich-Tags aus dem Vokabular, spanische Akzente, Umzug der Bibliotheken ohne Überschreiben,
+# Schutzliste über alle Tag-Sprachen, unbekannte Tag-Sprache, „folgt der Programmsprache“, Einzahl/Mehrzahl-Texte.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+tmp = tempfile.mkdtemp()
+_alt_appdata = os.environ.get("APPDATA")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+import gui_einstellungen as GE
+FS = sys.modules["ft_sprache"]
+FB = sys.modules["ft_bibliotheken"]
+T = sys.modules["ft_tags"]
+N = sys.modules["ft_nacharbeiten"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def quelle(datei):
+    return open(os.path.join(paket, datei), encoding="utf-8").read()
+
+
+print("1) Gespeicherte Fehler immer deutsch")
+alt_sprache = FS.SPRACHE
+try:
+    FS.SPRACHE = "en"
+    innen = FS.Text("No JSON in the answer", "Kein JSON in Antwort")
+    aussen = FS.mit_deutsch("meldungen", "ki", "abgeschnitten", tokens=2000, fehler=ValueError(innen))
+    check("Verschachtelter Fehler: .de ganz deutsch", "Kein JSON in Antwort" in aussen.de
+          and "No JSON" not in aussen.de and "No JSON" in str(aussen), (str(aussen), aussen.de))
+    m = FS.mit_deutsch("kern", "start", "marker_ersetzen", anzahl=1234)
+    check("anzahl: Anzeige mit englischem, .de mit deutschem Tausenderzeichen", "1,234" in str(m) and "1.234" in m.de,
+          (str(m), m.de))
+finally:
+    FS.SPRACHE = alt_sprache
+check("„Fehler Sicherung“ speichert die deutsche Fassung",
+      'f"Fehler Sicherung: {ft_sprache.deutsch(e)}"' in quelle("Fotiqueta_kern.py"))
+
+print("2) Einzahl/Mehrzahl in en/es")
+try:
+    FS.SPRACHE = "en"
+    check("Tag-Editor: 1 error", FS.text("tageditor", "geschrieben_fehler", anzahl=1).startswith(", 1 error ("))
+    check("Tag-Editor: 3 errors", FS.text("tageditor", "geschrieben_fehler", anzahl=3).startswith(", 3 errors ("))
+    check("Kern: 1 picture", FS.text("kern", "start", "marker_behalten", anzahl=1).startswith("[Note] 1 picture with"))
+    FS.SPRACHE = "es"
+    check("Gesichter: 1 seleccionado", FS.text("gesichter", "markiert", anzahl=1) == "1 seleccionado")
+    check("Problemfotos: 1 revisada", FS.text("problemfotos", "info_abgehakt", anzahl=1) == ", 1 revisada")
+    check("Seite Gesichter: 1 pendiente", FS.text("seite_gesichter", "schild", "n_offen", anzahl=1) == "1 pendiente")
+    check("Haustiere: 2 pendientes", FS.text("seite_haustiere", "schild", "n_offen", anzahl=2) == "2 pendientes")
+finally:
+    FS.SPRACHE = alt_sprache
+check("Aufrufer geben die Zahl als Zahl (nicht als fertigen Text) weiter",
+      "anzahl=z(fehler_)" not in quelle("gui_tageditor.py") and "anzahl=z(len(self.markiert))" not in quelle("gui_gesichter.py")
+      and "anzahl=z(n_offen)" not in quelle("gui_seite_gesichter.py") + quelle("gui_tiere.py")
+      and "anzahl=z(ohne_info)" not in quelle("Fotiqueta_kern.py"))
+
+print("3) Rückgängig-Protokoll robust")
+db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
+
+
+def ordner_mit_plan(name, n=3):
+    o = os.path.join(tmp, name)
+    os.makedirs(o)
+    namen = [f"IMG_{i:04d} (1).jpg" for i in range(n)]
+    for x in namen:
+        open(os.path.join(o, x), "w").write(x)
+    json.dump({os.path.normcase(x): {"subject": [x]} for x in namen},
+              open(os.path.join(o, ft.KI_PROTOKOLL_DATEI), "w", encoding="utf-8"))
+    db.schreibe(db.plan_datei(o), [{"Ordner": o, "Alt": x, "Neu": x.replace(" (1)", ""), "Grund": "", "Duplikat": ""}
+                                   for x in namen], ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
+    return o, namen
+
+
+def protokoll(o):
+    return set(json.load(open(os.path.join(o, ft.KI_PROTOKOLL_DATEI), encoding="utf-8")))
+
+
+def kaputt(*a, **k):
+    raise PermissionError("gesperrt (Test)")
+
+
+alt_log_zeile = db.log_zeile
+o, namen = ordner_mit_plan("A")
+db.log_zeile = kaputt
+try:
+    db.los(o)
+finally:
+    db.log_zeile = alt_log_zeile
+log = db.letztes_log(o)
+check("Anhängen scheitert: alle umbenannt, Protokoll trotzdem vollständig",
+      sorted(n for n in os.listdir(o) if n.endswith(".jpg")) == sorted(x.replace(" (1)", "") for x in namen)
+      and log and len(db.lies(log)) == 3, log and db.lies(log))
+db.log_zeile = kaputt
+try:
+    db.zurueck(o)
+finally:
+    db.log_zeile = alt_log_zeile
+check("Begleitdatei gesperrt: trotzdem alles zurück, Protokoll komplett umgestellt, nichts bleibt offen",
+      sorted(n for n in os.listdir(o) if n.endswith(".jpg")) == sorted(namen)
+      and protokoll(o) == {os.path.normcase(x) for x in namen} and not db.letztes_log(o), os.listdir(db.ablage(o)))
+
+o, namen = ordner_mit_plan("B")
+db.los(o)
+log = db.letztes_log(o)
+laufend = log[:-4] + "_laufend.csv"
+erster = db.lies(log)[-1]
+os.rename(os.path.join(o, erster["Neu"]), os.path.join(o, erster["Alt"]))
+db.log_zeile(laufend, erster)
+with open(laufend, "a", encoding="utf-8", newline="") as f:
+    f.write(o + ";halb")                                 # Absturz mitten in der Zeile
+db.zurueck(o)
+check("Halb geschriebene Zeile in der Begleitdatei: verworfen, alles zurück und umgestellt",
+      sorted(n for n in os.listdir(o) if n.endswith(".jpg")) == sorted(namen)
+      and protokoll(o) == {os.path.normcase(x) for x in namen}, (os.listdir(o), protokoll(o)))
+leer = os.path.join(tmp, "leer.csv")
+open(leer, "w").close()
+db.log_zeile(leer, {"Ordner": "o", "Neu": "n", "Alt": "a"})
+check("Leere Datei bekommt die Kopfzeile", db.lies(leer) == [{"Ordner": "o", "Neu": "n", "Alt": "a"}], db.lies(leer))
+
+o = os.path.join(tmp, "Nacharbeiten")
+os.makedirs(o)
+open(os.path.join(o, "x.jpg"), "w").write("x")
+db.log_zeile = kaputt
+try:
+    erledigt, fehler = N.umbenennen(o, [(o, "x.jpg", "y.jpg")])
+finally:
+    db.log_zeile = alt_log_zeile
+log = db.letztes_log(o)
+check("Nacharbeiten: Anhängen scheitert - kein Datei-Fehler, Protokoll nachgeschrieben",
+      len(erledigt) == 1 and not fehler and log and db.lies(log)[0]["Neu"] == "y.jpg", (erledigt, fehler, log))
+
+print("4) Tags: Unterstrich aus dem Vokabular, spanische Akzente")
+erg = T.bereinige_ki_tags(["Baum_fällt", "Remote_control"], {"baum_fällt": "Baum_fällt"})
+check("„Baum_fällt“ aus dem Vokabular bleibt, „Remote_control“ wird „Remote control“",
+      "Baum_fällt" in erg and "Baum fällt" not in erg and "Remote control" in erg, erg)
+alt_bestand, alt_ts = dict(T.BESTAND), ft.TAG_SPRACHE
+try:
+    ft.TAG_SPRACHE = "es"
+    T.BESTAND.clear(); T.BESTAND.update({"papá": "Papá", "camión": "Camión"})
+    check("„Papas“ (Kartoffeln) wird nicht zu „Papá“", T.einzahl_im_bestand("Papas") is None, T.einzahl_im_bestand("Papas"))
+    check("„Camiones“ findet weiter „Camión“", T.einzahl_im_bestand("Camiones") == "Camión", T.einzahl_im_bestand("Camiones"))
+    check("Papá/Papas sind kein Formenpaar", not T.ist_formen_paar("Papá", "Papas"))
+finally:
+    T.BESTAND.clear(); T.BESTAND.update(alt_bestand)
+    ft.TAG_SPRACHE = alt_ts
+
+print("5) Umzug der Bibliotheken")
+bo = os.path.join(tmp, "Bib")
+os.makedirs(bo)
+open(os.path.join(bo, "y.txt"), "w", encoding="utf-8").write("y = Spaeter\n")
+del FB.UMZUG_MELDUNGEN[:]
+FB.bibliothek_sprach_ordner(bo, "de")
+check("Meldung wartet auf die Oberfläche (kein Hörer)", len(FB.UMZUG_MELDUNGEN) == 1, FB.UMZUG_MELDUNGEN)
+open(os.path.join(bo, "z.txt"), "w").write("a = b\n")
+FB.bibliothek_sprach_ordner(bo, "de")
+open(os.path.join(bo, "w.txt"), "w").write("a = b\n")
+FB.bibliothek_sprach_ordner(bo, "de")
+check("Mehrere Umzüge kurz hintereinander: jede Sicherung bleibt",
+      len([n for n in os.listdir(bo) if n.endswith(".zip")]) == 3, os.listdir(bo))
+check("Oberfläche holt die Meldung ins Protokoll", "UMZUG_MELDUNGEN" in quelle("gui_haupt.py"))
+
+print("6) Schutzliste über alle Tag-Sprachen")
+so = os.path.join(tmp, "Schutz")
+os.makedirs(os.path.join(so, "de"))
+open(os.path.join(so, "de", FB.bibliothek_dateiname("geschuetzt", "de")), "w", encoding="utf-8").write("Firmenfeier\n")
+alt_akt = ft.SCHUTZLISTE_AKTIV
+try:
+    ft.TAG_SPRACHE, ft.SCHUTZLISTE_AKTIV = "en", True
+    FB.lade_bibliotheken(so)
+    check("Tag-Sprache English: deutsche Bibliotheks-Schutzliste gilt weiter", "firmenfeier" in FB.geschuetzte_tags(),
+          FB.geschuetzte_tags())
+    fehler = GE.uebernehme_einstellungen(dict(GE.STANDARD, BILD_ORDNER=tmp, TAG_SPRACHE="en", GESCHUETZTE_TAGS="Messe",
+                                              **{"GESCHUETZTE_TAGS@en": "Fair"}), pruefe=())
+    check("Felder aller Tag-Sprachen zählen zur Schutzliste", not fehler and {"messe", "fair"} <= set(ft.GESCHUETZTE_TAGS),
+          (fehler, ft.GESCHUETZTE_TAGS))
+finally:
+    ft.TAG_SPRACHE, ft.SCHUTZLISTE_AKTIV = alt_ts, alt_akt
+
+print("7) Tag-Sprache in der Oberfläche")
+w = GE.fuer_tag_sprache({"TAG_SPRACHE": "fr", "HAUPTKATEGORIEN@fr": "x"})
+check("Unbekannte Tag-Sprache -> Deutsch, Felder passen dazu", w["TAG_SPRACHE"] == "de" and w["HAUPTKATEGORIEN"] != "x", w)
+se, hp = quelle("gui_seite_einstellungen.py"), quelle("gui_haupt.py")
+check("Während eines Laufs gesperrt (Auswahl und Häkchen)", "def tag_sprache_im_lauf_gesperrt" in se
+      and "self.tag_sprache_im_lauf_gesperrt()" in se and "self.tag_sprache_im_lauf_gesperrt()" in hp)
+check("Nach dem Wechsel gelten die Felder der neuen Sprache sofort", "uebernehme_einstellungen(self.werte(), pruefe=())" in se)
+check("„Alles importieren“ behält die Sprachen dieses Rechners", hp.count('("SPRACHE", "TAG_SPRACHE", "TAG_SPRACHE_FOLGT")') >= 1)
+check("Neue Vorgaben je Tag-Sprache landen in ihrer Sprache", "self.sprach_werte[k] = neu" in hp)
+for k in ("de", "en", "es"):
+    t = json.load(open(os.path.join(paket, "sprachen", k, "seite_einstellungen.json"), encoding="utf-8-sig"))
+    check(f"Hinweis „während eines Laufs“ in {k}", bool(t["tag_sprache"].get("waehrend_lauf")))
+
+if _alt_appdata is None:
+    os.environ.pop("APPDATA", None)
+else:
+    os.environ["APPDATA"] = _alt_appdata
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v61_sicherheit.py
+# ====================================================================================================
+DATEIEN['test_v61_sicherheit.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 255: Sicherheitsprüfung - Problemfotos nur aus dem Bilderordner, „Einstellungen laden“ geprüft wie der Import,
+# Netzwerkordner erst nach Rückfrage, Sicherungen nur an ihrem Platz, keine Formeln in CSV-Dateien.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, csv, io, tempfile, importlib.util, contextlib
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+tmp = os.path.realpath(tempfile.mkdtemp())
+_alt_appdata = os.environ.get("APPDATA")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+import foto_backups as fb
+import gui_einstellungen as GE
+import gui_haupt as GH
+PF = sys.modules["ft_problemfotos"]
+Z = sys.modules["ft_zahlen"]
+S = sys.modules["ft_sicherung"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def datei(pfad, inhalt="x"):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "w", encoding="utf-8") as f:
+        f.write(inhalt)
+    return pfad
+
+
+def lies_text(pfad):
+    with open(pfad, encoding="utf-8") as f:
+        return f.read()
+
+
+print("1) Problemfotos: nur Fotos innerhalb des Bilderordners")
+bo = os.path.join(tmp, "Bilder")
+gut = datei(os.path.join(bo, "Ordner.1", "gut.JPG"))
+exe = datei(os.path.join(tmp, "anderswo", "programm.exe"))
+fremd = datei(os.path.join(tmp, "anderswo", "foto.jpg"))
+datei(os.path.join(bo, "lokal.exe"))
+e = {"grund": "Fehler Bild", "schaerfe": None, "zeit": "", "beschreibung": "", "tags": "", "modell": ""}
+rels = {"gut": os.path.join("Ordner.1", "gut.JPG"), "abs": exe, "abs_foto": fremd, "hoch": "..\\anderswo\\foto.jpg",
+        "hoch2": "Ordner.1/../../anderswo/foto.jpg", "exe": "lokal.exe", "unc": "\\\\server\\x\\a.jpg",
+        "unc2": "//server/x/a.jpg", "strom": "lokal.exe:a.jpg", "punkte": ".. /anderswo/foto.jpg", "zahl": 5, "leer": ""}
+datei(PF.datei_pfad(bo), json.dumps({"version": 1, "fotos": dict({k: dict(e, rel=v) for k, v in rels.items()}, text="x"),
+                                     "geprueft": {}}))
+daten = PF.lade(bo)
+angefasst = []
+_isfile = os.path.isfile
+try:
+    os.path.isfile = lambda p: angefasst.append(str(p)) or _isfile(p)
+    liste = PF.eintraege(daten, bo)
+finally:
+    os.path.isfile = _isfile
+check("Nur das eigene Foto bleibt", [x["schluessel"] for x in liste] == ["gut"] and os.path.samefile(liste[0]["pfad"], gut), liste)
+check("Kein Zugriff auf fremde Server", not any("server" in p for p in angefasst), angefasst)
+vorher_schluessel = set(daten["fotos"])
+PF.entferne_fehlende(bo, daten)
+check("Unbrauchbare Einträge bleiben in der Datei (nur nicht angezeigt)", set(daten["fotos"]) == vorher_schluessel,
+      daten["fotos"].keys())
+datei(PF.datei_pfad(bo), json.dumps({"version": 1, "fotos": {"weg": dict(e, rel="weg.jpg")}, "geprueft": {}}))
+check("Fehlendes Foto im Ordner fällt weg", PF.entferne_fehlende(bo, PF.lade(bo)) == 1)
+datei(PF.datei_pfad(bo), json.dumps({"version": 1, "fotos": [1], "geprueft": {"a": "x"}}))
+try:
+    PF.lade(bo); kaputt = "keine Meldung"
+except ValueError:
+    kaputt = "Meldung"
+with contextlib.redirect_stdout(io.StringIO()):
+    PF.nach_lauf(bo, [{"Status": "Fehler KI: x", "Ordner": ".", "Dateiname": "gut.jpg"}])
+check("Beschädigte Datei: Meldung und nicht überschrieben", kaputt == "Meldung"
+      and json.loads(lies_text(PF.datei_pfad(bo)))["fotos"] == [1], kaputt)
+datei(PF.datei_pfad(bo), json.dumps({"version": 1, "fotos": {
+    "a": {"rel": os.path.join("Ordner.1", "gut.JPG"), "grund": "Fehler Bild", "beschreibung": 5, "tags": ["x"]},
+    "b": "kaputt"}, "geprueft": {}}))
+liste = PF.eintraege(PF.lade(bo), bo)
+check("Fehlendes „zeit“ und falsche Typen: Texte für das Fenster", len(liste) == 1 and liste[0]["zeit"] == ""
+      and liste[0]["beschreibung"] == "" and liste[0]["tags"] == "" and liste[0]["schaerfe"] is None, liste)
+check("Abgehakte trotz kaputtem Eintrag", PF.abgehakte_schluessel(PF.lade(bo)) == set())
+os.remove(PF.datei_pfad(bo))
+
+print("2) Sicherungen: nur Fotos an ihrem Platz")
+sich = os.path.join(tmp, "Sicherung")
+basis = os.path.join(sich, "Laeufe")
+foto = datei(os.path.join(bo, "a.jpg"), "NEU")
+ziel_txt = datei(os.path.join(tmp, "ziel.txt"), "ORIGINAL")
+quelle = datei(os.path.join(tmp, "quelle.jpg"), "FREMD")
+
+
+def lauf(kennung, eintraege, kopf=None):
+    o = os.path.join(basis, kennung)
+    datei(os.path.join(o, "lauf.json"), json.dumps(kopf if kopf is not None else {"id": kennung}))
+    datei(os.path.join(o, "lauf.jsonl"), "".join((x if isinstance(x, str) else json.dumps(x)) + "\n" for x in eintraege))
+    return o
+
+
+def echt(kennung, original, inhalt="ALT", **mehr):
+    o = os.path.join(basis, kennung)
+    s = S.sicherungs_ziel(original, o)
+    datei(s, inhalt)
+    return dict({"original": original, "sicherung": os.path.relpath(s, o), "protokoll": None, "schluessel": None,
+                 "ki_vorher": None}, **mehr)
+
+
+fb._erkennung_neu_untersuchen = lambda p: None
+opfer = datei(os.path.join(tmp, "Opfer", "x.txt"))
+lauf("2026-01-01_00-00-00", [], {"id": "..\\..\\Opfer"})
+check("Kennung ist der Ordnername", [l["id"] for l in fb.laeufe(sich, None, False)] == ["2026-01-01_00-00-00"])
+with contextlib.redirect_stdout(io.StringIO()):
+    for boese in ("..\\..\\Opfer", "../../Opfer", "..", ".", "", "C:", None):
+        fb.laeufe_loeschen(sich, [boese], endgueltig=True)
+check("Löschen trifft keinen fremden Ordner", os.path.isfile(opfer) and os.path.isdir(basis))
+L2 = "2026-01-02_00-00-00"
+prot = os.path.join(bo, fb.KI_PROTOKOLL)
+o2 = lauf(L2, [echt(L2, foto, protokoll=prot, schluessel="a.jpg"),
+               {"original": foto, "sicherung": quelle},                          # Sicherung außerhalb
+               {"original": os.path.join(bo, "b.jpg"), "sicherung": "..\\..\\..\\quelle.jpg"},
+               echt(L2, ziel_txt, "BOESE"),                                      # kein Foto
+               echt(L2, os.path.join(bo, "c.jpg"), protokoll=os.path.join(tmp, "wichtig.json"), schluessel="c"),
+               echt(L2, os.path.join(bo, "d.jpg"), protokoll=os.path.join(tmp, "anderswo", fb.KI_PROTOKOLL), schluessel="d"),
+               "5", json.dumps({"original": 7, "sicherung": "x"})])
+kopf, bilder = fb.lies_lauf(o2)
+nach = {os.path.basename(b["original"]): b for b in bilder}
+check("Fotos mit falscher Protokoll-Angabe bleiben, nur ohne Protokoll", sorted(nach) == ["a.jpg", "c.jpg", "d.jpg"]
+      and nach["c.jpg"].get("ohne_protokoll") and nach["d.jpg"].get("ohne_protokoll")
+      and not nach["a.jpg"].get("ohne_protokoll"), bilder)
+check("Ungültige werden gezählt", kopf["_ungueltig"] == 5, kopf)
+aus = io.StringIO()
+with contextlib.redirect_stdout(aus):
+    r = fb.laeufe_zuruecknehmen(sich, [L2])
+check("Das echte Foto kommt zurück, fremde Datei bleibt", lies_text(foto) == "ALT" and lies_text(ziel_txt) == "ORIGINAL")
+check("Ungültige Einträge gelten als Fehler (nicht zurückgenommen)", r[2] == 0 and "ungültig" in aus.getvalue(), (r, aus.getvalue()))
+L3 = "2026-01-03_00-00-00"
+o3 = lauf(L3, [echt(L3, foto, "ALT3")])
+with contextlib.redirect_stdout(io.StringIO()):
+    r = fb.laeufe_zuruecknehmen(sich, [L3])
+check("Sauberer Lauf: ganz zurückgenommen", r == (1, 0, 1) and lies_text(foto) == "ALT3", r)
+check("lauf.json bekommt keine Hilfswerte", "_ungueltig" not in json.loads(lies_text(os.path.join(o3, "lauf.json"))))
+lauf("2026-01-04_00-00-00", [], [1, 2])
+check("Kaputter Kopf bricht nichts ab", len(fb.laeufe(sich, None, False)) == 4)
+alt_exe = datei(os.path.join(sich, "C", "Ordner", "x.exe"))
+alt_jpg = datei(os.path.join(sich, "C", "Ordner", "x.jpg"))
+einmal = {x["sicherung"]: x["original"] for x in fb.liste(sich, None, False) if x["lauf"] == fb.ALTE_SICHERUNG}
+check("Einmal-Sicherung: Foto ja, Programm nein", einmal.get(alt_exe, 1) is None and einmal.get(alt_jpg) == "C:\\Ordner\\x.jpg", einmal)
+# echte Lauf-Sicherung des Programms bleibt gültig
+ft.SICHERUNG_ORDNER, ft.SICHERUNG_ERSTELLEN, ft.BILD_ORDNER = sich, True, bo
+S.starte_lauf_sicherung("Modell", schreibt_immer=True)
+kennung = S.LAUF["id"]
+S.sichere_fuer_lauf(foto, {"subject": []}, prot, "a.jpg")
+S.beende_lauf_sicherung()
+k, b = fb.lies_lauf(os.path.join(basis, kennung))
+check("Vom Programm geschriebene Sicherung ist gültig", len(b) == 1 and k["_ungueltig"] == 0, (k, b))
+
+print("2b) Sicherungen: Code-Prüfung zu Schritt 255")
+s2 = os.path.join(tmp, "Sicherung2")
+basis = os.path.join(s2, "Laeufe")
+f2 = datei(os.path.join(bo, "z.jpg"), "NEU")
+prot2 = os.path.join(bo, fb.KI_PROTOKOLL)
+for name, m, ohne in (
+        ("alter Protokollname (V26.11.20-24)", dict(protokoll=os.path.join(bo, "Foto_tagger_KI_Tags.json"), schluessel="z.jpg"), True),
+        ("Protokoll ohne Ordner", dict(protokoll=fb.KI_PROTOKOLL, schluessel="z.jpg"), True),
+        ("Schlüssel eines anderen Fotos", dict(protokoll=prot2, schluessel="a.jpg"), True),
+        ("Stand vorher keine Tabelle", dict(protokoll=prot2, schluessel="z.jpg", ki_vorher=[1]), True),
+        ("richtige Angabe", dict(protokoll=prot2, schluessel="z.jpg"), False)):
+    o = os.path.join(basis, "2026-02-01_00-00-00")
+    z = S.sicherungs_ziel(f2, o); datei(z, "ALT")
+    datei(os.path.join(o, "lauf.json"), json.dumps({"id": "2026-02-01_00-00-00"}))
+    datei(os.path.join(o, "lauf.jsonl"), json.dumps(dict({"original": f2, "sicherung": os.path.relpath(z, o)}, **m)) + "\n")
+    b = fb.lies_lauf(o)[1]
+    check(f"Protokoll: {name}", len(b) == 1 and bool(b[0].get("ohne_protokoll")) == ohne, b)
+import shutil
+shutil.rmtree(s2)
+
+
+def lauf2(name, gespeichert, foto_pfad, inhalt):
+    o = os.path.join(basis, name)
+    z = S.sicherungs_ziel(foto_pfad, o); datei(z, inhalt)
+    datei(os.path.join(o, "lauf.json"), json.dumps({"id": gespeichert}))
+    datei(os.path.join(o, "lauf.jsonl"), json.dumps({"original": foto_pfad, "sicherung": os.path.relpath(z, o)}) + "\n")
+    return o
+
+
+lauf2("Urlaub", "2026-03-01_00-00-00", f2, "URZUSTAND")              # ältester Lauf, umbenannt
+lauf2("2026-03-02_00-00-00", "2026-03-02_00-00-00", f2, "NACH_LAUF_1")
+check("Umbenannter Lauf bleibt der älteste", [k["id"] for k, _o, _b in fb.alle_laeufe(s2)]
+      == ["Urlaub", "2026-03-02_00-00-00"])
+check("Neuerer Lauf sperrt den umbenannten", fb.spaetere_laeufe_mit_denselben_fotos(s2, "Urlaub") == ["2026-03-02_00-00-00"])
+lauf2("2026-03-02_00-00-00 - Kopie", "2026-03-02_00-00-00", f2, "NACH_LAUF_1")
+check("Kopie eines Laufs gilt nicht als neuer", fb.spaetere_laeufe_mit_denselben_fotos(s2, "2026-03-02_00-00-00") == [])
+gui_ss = __import__("gui_seite_sicherungen")
+ae = gui_ss.eine_sicherung_je_foto(fb.liste(s2, None, False), aelteste=True)
+check("„Älteste Sicherung“ nach gespeicherter Kennung", len(ae) == 1 and lies_text(ae[0]["sicherung"]) == "URZUSTAND", ae)
+shutil.rmtree(s2)
+o = lauf2("2026-04-01_00-00-00", "2026-04-01_00-00-00", f2, "ALT4")
+with open(os.path.join(o, "lauf.jsonl"), "a", encoding="utf-8") as fh:
+    fh.write(json.dumps({"original": f2, "sicherung": "..\\x.jpg"}).replace("z.jpg", "y.jpg") + "\n")
+with contextlib.redirect_stdout(io.StringIO()):
+    r = fb.laeufe_zuruecknehmen(s2, ["2026-04-01_00-00-00"])
+check("Ungültiger Eintrag sperrt den Lauf nicht", r == (1, 0, 1) and lies_text(f2) == "ALT4", r)
+o5 = lauf2("2026-04-02_00-00-00", "2026-04-02_00-00-00", f2, "ALT5")
+with open(os.path.join(o5, "lauf.jsonl"), "ab") as fh:
+    fh.write('{"original": "Ö'.encode()[:-1])
+datei(os.path.join(o5, "lauf.json"), json.dumps({"id": "2026-04-02_00-00-00", "zurueckgenommen": False, "art": ["x"],
+                                                 "ende": 5}))
+try:
+    ll = fb.laeufe(s2, None, False); ok_lesen = True
+except Exception as x:
+    ll, ok_lesen = [], repr(x)
+check("Abgeschnittener Umlaut und falsche Typen brechen nichts ab", ok_lesen is True and len(ll) == 2, ok_lesen)
+l5 = next((l for l in ll if l["id"] == "2026-04-02_00-00-00"), {})
+check("Falsche Typen werden Text bzw. leer", l5.get("zurueckgenommen") is None and l5.get("art") == "['x']", l5)
+shutil.rmtree(s2)
+unc = "\\\\fremd.invalid\\freigabe\\a.jpg"
+o6 = os.path.join(basis, "2026-05-01_00-00-00")
+z6 = S.sicherungs_ziel(unc, o6); datei(z6, "X")
+datei(os.path.join(o6, "lauf.json"), json.dumps({"id": "2026-05-01_00-00-00", "ende": "x"}))
+datei(os.path.join(o6, "lauf.jsonl"), json.dumps({"original": unc, "sicherung": os.path.relpath(z6, o6)}) + "\n")
+datei(os.path.join(s2, "UNC", "fremd2.invalid", "f", "b.jpg"))
+angefasst = []
+_isfile, _isdir = os.path.isfile, os.path.isdir
+try:
+    os.path.isfile = lambda p: angefasst.append(str(p)) or _isfile(p)
+    os.path.isdir = lambda p: angefasst.append(str(p)) or _isdir(p)
+    fb.laeufe(s2, None, False); fb.liste(s2, None, False)
+    with contextlib.redirect_stdout(io.StringIO()):
+        fb.laeufe_zuruecknehmen(s2, ["2026-05-01_00-00-00"])
+finally:
+    os.path.isfile, os.path.isdir = _isfile, _isdir
+check("Fremde Server werden nie nachgesehen", not any("invalid" in p for p in angefasst), angefasst)
+check("Server des Bilderordners gilt als bekannt", fb.darf_nachsehen("\\\\nas\\f\\a.jpg", "\\\\NAS\\f\\Sicherung")
+      and not fb.darf_nachsehen("\\\\nas2\\f\\a.jpg", "\\\\NAS\\f\\Sicherung") and fb.darf_nachsehen("C:\\a.jpg"))
+shutil.rmtree(s2)
+o7 = lauf2("2026-06-01_00-00-00", "2026-06-01_00-00-00", f2, "A")
+fb.lies_lauf(o7)
+zeit_vorher = fb._lies_lauf_datei
+fb._lies_lauf_datei = lambda o: (_ for _ in ()).throw(AssertionError("neu gelesen"))
+try:
+    fb.lies_lauf(o7); zwischen = True
+except AssertionError:
+    zwischen = False
+finally:
+    fb._lies_lauf_datei = zeit_vorher
+datei(os.path.join(o7, "lauf.json"), json.dumps({"id": "2026-06-01_00-00-00", "zurueckgenommen": "jetzt"}))
+check("Lauf wird gemerkt und bei Änderung neu gelesen", zwischen and fb.lies_lauf(o7)[0]["zurueckgenommen"] == "jetzt")
+shutil.rmtree(s2)
+
+print("3) CSV ohne Formeln, Inhalt bleibt beim Wiederlesen gleich")
+werte = ["=1+1", "+x", "-foto", "@x", "\tx", "'=x", "''-y", "'normal", "normal", "", "-12.3, 45.6", "-5", "48.1, -13.2",
+         "(unverändert)", "a=b", "=cmd|' /C calc'!A0"]
+for w in werte:
+    z = Z.csv_schutz({"a": w})
+    check(f"Hin und zurück: {w!r}", next(Z.csv_zeilen([z])) == {"a": w}, z)
+    check(f"Nie ein Formelanfang: {w!r}", z["a"][:1] not in tuple("=@\t") and (z["a"][:1] not in tuple("+-") or any(
+        c.isdigit() for c in z["a"])), z)
+check("Zahlen bleiben unverändert", Z.csv_schutz({"a": "-12.3, 45.6", "n": -5, "x": None}) == {"a": "-12.3, 45.6", "n": -5, "x": None})
+p = os.path.join(tmp, "plan.csv")
+zeilen = [{"Ordner": bo, "Neu": "-neu.jpg", "Alt": "=alt.jpg"}, {"Ordner": bo, "Neu": "'x.jpg", "Alt": "@y.jpg"}]
+db.schreibe(p, zeilen, db.RUECK_FELDER)
+db.log_zeile(p, zeilen[0])
+check("Plan/Rückgängig: gleiche Namen nach dem Lesen", [dict(z) for z in db.lies(p)] == zeilen + [zeilen[0]], db.lies(p))
+check("In der Datei steht keine Formel", ";=alt" not in lies_text(p) and "'=alt.jpg" in lies_text(p))
+with contextlib.redirect_stdout(io.StringIO()):
+    ft.speichere_csv_bericht([{"Status": "Fehler KI: x", "Ordner": ".", "Dateiname": "a.jpg",
+                               "Vorher_Beschreibung": "=HYPERLINK(1)"}], bo)
+bericht = next(os.path.join(bo, n) for n in os.listdir(bo) if n.endswith(".csv"))
+check("Bericht entschärft", "'=HYPERLINK" in lies_text(bericht))
+if os.path.exists(PF.datei_pfad(bo)):
+    os.remove(PF.datei_pfad(bo))
+check("Problemfotos lesen den ursprünglichen Text", PF.lade(bo)["fotos"]["a.jpg"]["beschreibung"] == "=HYPERLINK(1)")
+
+print("3b) Berichte und alte Rückgängig-Protokolle")
+br = os.path.join(tmp, "Berichte")
+datei(os.path.join(br, "x.txt"))
+for pfad_im_bericht in ("\\\\nas\\fotos\\a.jpg", "\\??\\UNC\\fremd.invalid\\x\\a.jpg", "\\\\?\\UNC\\fremd.invalid\\x\\a.jpg"):
+    with open(os.path.join(br, "_Tagging_Auswertung_2026-01-01_10-00-00.csv"), "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, ["Status", "Vollstaendiger_Pfad", "Gesamte_Bereinigte_Tags"], delimiter=";"); w.writeheader()
+        w.writerow({"Status": "Aktualisiert", "Vollstaendiger_Pfad": pfad_im_bericht, "Gesamte_Bereinigte_Tags": "Hund"})
+    angefasst = []
+    try:
+        os.path.isfile = lambda p: angefasst.append(str(p)) or _isfile(p)
+        grund = db._wird_noch_gebraucht(os.path.join(br, "_Tagging_Auswertung_2026-01-01_10-00-00.csv"))
+    finally:
+        os.path.isfile = _isfile
+    netz = [p for p in angefasst if p.replace("/", "\\").startswith(("\\\\", "\\??"))]
+    # \??\… wird zu einem LOKALEN (ungültigen) Pfad C:\??\… - kein Server, der Bericht darf dann wie gewohnt weg
+    check(f"Bericht mit {pfad_im_bericht[:12]}…: kein Server nachgesehen", not netz
+          and (bool(grund) or pfad_im_bericht.startswith("\\??")), (grund, netz))
+alt_log = os.path.join(br, "Rueckgaengig_alt.csv")
+datei(os.path.join(br, "'-foto.jpg"), "MEIN")
+datei(os.path.join(br, "-foto.jpg"), "FREMD")
+with open(alt_log, "w", newline="", encoding="utf-8-sig") as f:              # wie vor Schritt 255 geschrieben
+    w = csv.DictWriter(f, db.RUECK_FELDER, delimiter=";"); w.writeheader()
+    w.writerow({"Ordner": br, "Neu": "'-foto.jpg", "Alt": "'-foto (1).jpg"})
+z = db.alte_schreibweise(alt_log, db.lies(alt_log))
+check("Altes Protokoll: wörtlicher Name gilt, wenn es die Datei gibt", z == [{"Ordner": br, "Neu": "'-foto.jpg",
+                                                                              "Alt": "'-foto (1).jpg"}], z)
+os.remove(os.path.join(br, "'-foto.jpg"))
+db.schreibe(alt_log, [{"Ordner": br, "Neu": "-foto.jpg", "Alt": "-foto (1).jpg"}], db.RUECK_FELDER)
+check("Neues Protokoll bleibt beim entschärften Namen", db.alte_schreibweise(alt_log, db.lies(alt_log))[0]["Neu"] == "-foto.jpg")
+
+print("3c) Gesichter- und Tierdaten aus einer fremden Export-Datei")
+G = sys.modules["ft_gesichter"]
+fo = os.path.join(tmp, "Fotos_G")
+datei(os.path.join(fo, "gut.jpg"))
+od = G.OrdnerDaten(fo)
+datei(od.index_datei, json.dumps({"fotos": {"gut.jpg": {"mtime": 1, "ids": [1, "..\\..\\x", True]},
+                                            "..\\..\\Pictures\\a.jpg": {"ids": [2]}, "C:\\Windows\\calc.exe": {"ids": [3]},
+                                            "\\\\srv\\x\\a.jpg": {"ids": [4]}, "b.jpg": "kaputt"}, "naechste_id": "x"}))
+od.lade()
+check("Nur Fotos im Ordner und ganze Zahlen", list(od.fotos) == ["gut.jpg"] and od.fotos["gut.jpg"]["ids"] == [1]
+      and isinstance(od.naechste_id, int), (od.fotos, od.naechste_id))
+try:
+    od.ausschnitt_pfad("..\\..\\x"); ausschnitt = "Pfad erlaubt"
+except ValueError:
+    ausschnitt = "abgewiesen"
+check("Ausschnitt nur mit Zahl", ausschnitt == "abgewiesen")
+
+print("4) Einstellungen laden / importieren")
+for t in ("\\\\?\\\\UNC\\s\\x", "\\\\.\\\\UNC\\s\\x", "\\\\?\\Global\\UNC\\s\\x", "\\??\\UNC\\s\\x", "//?/UNC/s/x",
+          "\\\\?\\.\\UNC\\s\\x", "\\\\.\\C:\\x"):
+    check(f"Netzwerkpfad (Umgehung) {t!r}", GE.ist_netzwerkpfad(t) is (t != "\\\\.\\C:\\x"))
+check("Leerer ExifTool-Ordner wird übernommen", GE.schuetze_fremde_werte(n := {"EXIFTOOL_ORDNER": ""},
+                                                                         {"EXIFTOOL_ORDNER": "C:\\x"}) == ([], {})
+      and n["EXIFTOOL_ORDNER"] == "")
+check("Fehlende KI-Adresse: die dieses Rechners bleibt",
+      GE.schuetze_fremde_werte(n := {}, {"LM_STUDIO_URL": "http://192.168.1.5:1/v1"}) == ([], {})
+      and n["LM_STUDIO_URL"] == "http://192.168.1.5:1/v1")
+eig = os.path.join(GE.auto_sicherungs_ordner(os.path.join(tmp, "AppData", "e.json")), "Einstellungen_x.json")
+check("Eigene automatische Sicherung erkannt", GE.ist_eigene_sicherung(eig, os.path.join(tmp, "AppData", "e.json"))
+      and not GE.ist_eigene_sicherung(os.path.join(tmp, "x.json"), os.path.join(tmp, "AppData", "e.json")))
+check("Fehlende Ordner neu ermitteln", ("SICHERUNG_ORDNER", os.path.join(tmp, "gibtsnicht"))
+      in GE.fehlende_ordner({"SICHERUNG_ORDNER": os.path.join(tmp, "gibtsnicht")}))
+for t, soll in (("\\\\server\\x", True), ("//server/x", True), ('"\\\\server\\x"', True), ("\\\\?\\UNC\\s\\x", True),
+                ("C:\\Fotos", False), ("\\\\?\\C:\\Fotos", False), ("", False), (None, False)):
+    check(f"Netzwerkpfad {t!r}", GE.ist_netzwerkpfad(t) is soll)
+alt = dict(GE.STANDARD, EXIFTOOL_ORDNER="C:\\ET", SICHERUNG_ORDNER="C:\\S", LM_STUDIO_URL="http://192.168.1.5:1234/v1")
+neu = dict(alt, EXIFTOOL_ORDNER="C:\\Boese", LM_STUDIO_URL="http://boese.example/v1", SICHERUNG_ORDNER="\\\\server\\x",
+           FOTO_BIBLIOTHEK="D:\\Fotos")
+nicht, netz = GE.schuetze_fremde_werte(neu, alt)
+check("ExifTool-Ordner und KI-Adresse bleiben", {k for k, _ in nicht} == {"EXIFTOOL_ORDNER", "LM_STUDIO_URL"}
+      and neu["EXIFTOOL_ORDNER"] == "C:\\ET" and neu["LM_STUDIO_URL"] == alt["LM_STUDIO_URL"], (nicht, neu["LM_STUDIO_URL"]))
+check("Netzwerkordner erst nach Rückfrage", netz == {"SICHERUNG_ORDNER": "\\\\server\\x"} and neu["SICHERUNG_ORDNER"] == "C:\\S"
+      and neu["FOTO_BIBLIOTHEK"] == "D:\\Fotos", netz)
+gleich = dict(alt, SICHERUNG_ORDNER="\\\\nas\\s")
+check("Gleiche eigene Werte: nichts zu melden", GE.schuetze_fremde_werte(dict(gleich), gleich) == ([], {}))
+check("Lokale KI-Adresse wird übernommen", GE.schuetze_fremde_werte(dict(alt, LM_STUDIO_URL="http://127.0.0.1:9/v1"), alt) == ([], {}))
+
+
+class App(GH.App):
+    def __init__(self, werte):
+        self._w, self.vars, self.einstellungs_pfad = dict(werte), {}, os.path.join(tmp, "AppData", "e.json")
+        for k in ("BILD_ORDNER", "MODELL"):
+            self.vars[k] = types.SimpleNamespace(get=lambda k=k: self._w[k])
+
+    def werte(self):
+        return dict(self._w)
+
+    def setze_werte(self, w):
+        self._w = dict(w)
+
+
+quelle_e = datei(os.path.join(tmp, "fremd.json"), json.dumps(dict(alt, EXIFTOOL_ORDNER="C:\\Boese",
+                 LM_STUDIO_URL="http://boese.example/v1", SICHERUNG_ORDNER="\\\\server\\x")))
+alt_mb = GH.messagebox
+try:
+    for antwort, soll in ((False, "C:\\S"), (True, "\\\\server\\x")):
+        meldungen, fragen = [], []
+        GH.messagebox = types.SimpleNamespace(
+            askyesno=lambda t, text, **k: fragen.append(text) or (True if len(fragen) == 1 else antwort),
+            showinfo=lambda t, text, **k: meldungen.append(("info", text)),
+            showwarning=lambda t, text, **k: meldungen.append(("warnung", text)),
+            showerror=lambda t, text, **k: meldungen.append(("fehler", text)))
+        app = App(alt)
+        erg = app.einstellungen_laden(quelle_e)
+        check(f"Einstellungen laden, Rückfrage {antwort}", erg is True and app._w["SICHERUNG_ORDNER"] == soll
+              and app._w["EXIFTOOL_ORDNER"] == "C:\\ET" and app._w["LM_STUDIO_URL"] == alt["LM_STUDIO_URL"], app._w)
+        check("Warnung nennt die nicht übernommenen Werte", len(fragen) == 2 and "\\\\server\\x" in fragen[1]
+              and meldungen[0][0] == "warnung" and "C:\\Boese" in meldungen[0][1], (fragen, meldungen))
+    # eigene automatische Sicherung: alles kommt zurück, keine Frage, keine Warnung
+    eigen = datei(os.path.join(GE.auto_sicherungs_ordner(os.path.join(tmp, "AppData", "e.json")), "Einstellungen_1.json"),
+                  json.dumps(dict(alt, EXIFTOOL_ORDNER="D:\\Werkzeuge", LM_STUDIO_URL="http://192.168.1.9:1/v1",
+                                  SICHERUNG_ORDNER="\\\\nas\\s")))
+    meldungen, fragen = [], []
+    GH.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or True,
+                                          showinfo=lambda t, text, **k: meldungen.append(("info", text)),
+                                          showwarning=lambda t, text, **k: meldungen.append(("warnung", text)),
+                                          showerror=lambda t, text, **k: meldungen.append(("fehler", text)))
+    app = App(alt)
+    app.einstellungen_laden(eigen)
+    check("Eigene Sicherung bringt alles zurück", app._w["EXIFTOOL_ORDNER"] == "D:\\Werkzeuge"
+          and app._w["LM_STUDIO_URL"] == "http://192.168.1.9:1/v1" and app._w["SICHERUNG_ORDNER"] == "\\\\nas\\s"
+          and len(fragen) == 1 and meldungen[0][0] == "info", (app._w, fragen, meldungen))
+finally:
+    GH.messagebox = alt_mb
+
+if _alt_appdata is not None:
+    os.environ["APPDATA"] = _alt_appdata
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v62_funde_257.py
+# ====================================================================================================
+DATEIEN['test_v62_funde_257.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 257: die fünf vorgemerkten Funde aus Schritt 255 - Formelschutz auch nach Kommas, „..“ in fremden
+# KI-Protokollen, beschädigte Ordner-Angaben/Protokolle/Berichtsnamen, Bibliotheken erst nach der Rückfrage,
+# Einzahl der Netzwerk-Rückfrage.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, csv, io, tempfile, importlib.util, time
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+tmp = os.path.realpath(tempfile.mkdtemp())
+_alt_appdata = os.environ.get("APPDATA")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+import gui_einstellungen as GE
+import gui_haupt as GH
+Z = sys.modules["ft_zahlen"]
+P = sys.modules["ft_protokoll"]
+OA = sys.modules["ft_ordnerangaben"]
+PF = sys.modules["ft_problemfotos"]
+NA = sys.modules["ft_nacharbeiten"]
+E = sys.modules["ft_einstellungen"]
+SP = sys.modules["ft_sprache"]
+
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def datei(pfad, inhalt="x"):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "w", encoding="utf-8") as f:
+        f.write(inhalt)
+    return pfad
+
+
+print("1) CSV: Formelzeichen auch nach einem Komma entschärft, Rückweg genau")
+proben = ["Hund,=HYPERLINK(\"x\")", "Hund, +1", "a,-b", "a, @SUM(1)", "Wiese,\t=1", "a,'=x", "a, ''-x", "=1,=2",
+          "Hund, Katze", "-5", "1,5", "-1,5", "a,", ",", "Tag,-", "", "'", "a,\u00a0=x", "Text mit ;Semikolon,=x"]
+for v in proben:
+    geschuetzt = Z.csv_schutz({"T": v})["T"]
+    # keine Zelle eines Programms, das am Komma trennt, beginnt mit einem Formelzeichen (Leerzeichen zählen nicht)
+    zellen = geschuetzt.split(",")
+    gefaehrlich = [z for z in zellen if z.lstrip(" \u00a0")[:1] in ("=", "+", "-", "@", "\t", "\r")
+                   and not Z._CSV_ZAHL.match(z.strip())]
+    zurueck = next(Z.csv_zeilen([{"T": geschuetzt}]))["T"]
+    check(f"Rückweg genau: {v!r}", zurueck == v, (geschuetzt, zurueck))
+    if v not in ("-5", "1,5", "-1,5", "Tag,-"):
+        check(f"Keine Formel nach dem Trennen: {v!r}", not gefaehrlich, (geschuetzt, gefaehrlich))
+check("Zahlen bleiben unverändert", Z.csv_schutz({"a": "-5", "b": "1,5", "c": 3})
+      == {"a": "-5", "b": "1,5", "c": 3})
+puffer = io.StringIO()
+w = csv.DictWriter(puffer, fieldnames=["T"], delimiter=";")
+w.writeheader()
+for v in proben:
+    w.writerow(Z.csv_schutz({"T": v}))
+puffer.seek(0)
+gelesen = [z["T"] for z in Z.csv_zeilen(csv.DictReader(puffer, delimiter=";"))]
+check("Ganze CSV-Datei: Rückweg genau", gelesen == proben, gelesen)
+
+print("2) Fremde KI-Protokolle: Schlüssel bleiben im eigenen Ordner")
+check("Normaler Schlüssel", P._im_ordner(os.path.join("Unter", "a.jpg"), "Unter") == os.path.normcase(os.path.join("Unter", "a.jpg")))
+for k in ("Unter\\..", "Unter\\.", "Unter", "..\\x.jpg", "Unter\\..\\x.jpg", "Unter\\..\\..\\x", "Unter\\a\\..\\..\\x",
+          "C:\\x.jpg", "\\\\server\\a\\b.jpg", "C:x.jpg", "Unter\\a\0b", "", 5, None, "Anders\\x.jpg", "Unterx\\a.jpg"):
+    check(f"Abgelehnt: {k!r}", P._im_ordner(k, "Unter") is None)
+check("Wurzel '.': relativer Schlüssel geht", P._im_ordner("a.jpg", ".") == "a.jpg")
+check("Wurzel '.': '..' abgelehnt", P._im_ordner(os.path.join("..", "a.jpg"), ".") is None)
+
+bo = os.path.join(tmp, "Wurzel", "Bilder")
+os.makedirs(os.path.join(bo, "Unter"))
+E.BILD_ORDNER = bo
+eintrag = {"subject": ["Fremd"], "tagslist": [], "status": "done", "zeit": "2099-01-01 00:00:00"}
+datei(os.path.join(bo, "Unter", E.KI_PROTOKOLL_DATEI), json.dumps({
+    "gut.jpg": eintrag, "..\\haupt.jpg": eintrag, "..\\..\\weit.jpg": eintrag, "C:\\x.jpg": eintrag}))
+datei(os.path.join(tmp, "Wurzel", E.KI_PROTOKOLL_DATEI), json.dumps({
+    "bilder\\oben.jpg": eintrag, "bilder\\..\\raus.jpg": eintrag, "anders\\x.jpg": eintrag, "bilder\\": eintrag}))
+eigen = {"haupt.jpg": {"subject": ["Eigen"], "tagslist": [], "status": "done", "zeit": "2026-01-01 00:00:00"}}
+P.lade_weitere_protokolle(eigen, os.path.join(bo, E.KI_PROTOKOLL_DATEI))
+check("Eigener Eintrag nicht überschrieben", eigen["haupt.jpg"]["subject"] == ["Eigen"], eigen)
+check("Nur gültige Schlüssel übernommen", set(eigen) == {"haupt.jpg", os.path.normcase(os.path.join("unter", "gut.jpg")),
+                                                          "oben.jpg"}, sorted(eigen))
+
+print("3) Beschädigte Dateien")
+kaputt = datei(os.path.join(tmp, "prot_liste", E.KI_PROTOKOLL_DATEI), json.dumps(["a", "b"]))
+try:
+    P.lade_ki_protokoll(kaputt)
+    check("Protokoll als Liste: Fehler gemeldet", False)
+except ValueError as e:
+    check("Protokoll als Liste: Fehler gemeldet", "Tabelle" in str(e) or "table" in str(e) or "tabla" in str(e), e)
+with open(kaputt, encoding="utf-8") as f:
+    check("Kaputte Datei bleibt unverändert", json.load(f) == ["a", "b"])
+datei(P.journal_pfad(os.path.join(tmp, "prot_j", E.KI_PROTOKOLL_DATEI)),
+      '{"k": 5, "e": 1}\n{"k": "", "e": 1}\n{"k": "a.jpg", "e": {"subject": []}}\n' + "[" * 100000 + "\n{\"k\"")
+check("Journal: nur Text-Schlüssel, tiefe Verschachtelung übersprungen",
+      P.lade_ki_protokoll(os.path.join(tmp, "prot_j", E.KI_PROTOKOLL_DATEI)) == {"a.jpg": {"subject": []}})
+
+leer = {"tags": [], "ort": "", "bundesland": "", "land": ""}
+for name, inhalt in (("liste", "[1, 2]"), ("zahl", "5"), ("tief", "[" * 100000), ("kaputt", "{")):
+    o = os.path.join(tmp, "oa_" + name)
+    datei(os.path.join(o, OA.ORDNER_ANGABEN_DATEI), inhalt)
+    check(f"Ordner-Angaben {name}: wie keine", OA.ordner_angaben_lesen(o) == leer, OA.ordner_angaben_lesen(o))
+o = os.path.join(tmp, "oa_felder")
+datei(os.path.join(o, OA.ORDNER_ANGABEN_DATEI), json.dumps({"tags": 5, "ort": ["x"], "bundesland": 3, "land": " Musterland "}))
+check("Ordner-Angaben falsche Feldtypen", OA.ordner_angaben_lesen(o) == dict(leer, land="Musterland"), OA.ordner_angaben_lesen(o))
+datei(os.path.join(o, OA.ORDNER_ANGABEN_DATEI), json.dumps({"tags": ["Luna", 7, "luna"], "ort": "Musterdorf"}))
+check("Ordner-Angaben gültig", OA.ordner_angaben_lesen(o) == dict(leer, tags=["Luna", "7"], ort="Musterdorf"))   # 259: Zahl = Text
+OA.ordner_angaben_cache_leeren()
+check("Foto unter kaputten Angaben", OA.ordner_angaben_fuer_foto(os.path.join(tmp, "oa_liste", "a.jpg"))["tags"] == [])
+
+for name, inhalt, soll in (("liste_gemischt", json.dumps(["a.jpg", 5, None, "b.jpg"]), {"a.jpg", "b.jpg"}),
+                           ("objekt", json.dumps({"a": 1}), set()), ("tief", "[" * 100000, set())):
+    w = os.path.join(tmp, "na_" + name)
+    datei(NA.geprueft_pfad(w), inhalt)
+    check(f"Nacharbeiten geprüft: {name}", NA.lade_geprueft(w) == soll, NA.lade_geprueft(w))
+
+b = datei(os.path.join(tmp, "berichte", "_Tagging_Auswertung_2026-13-45_99-99-99.csv"), "x")
+os.utime(b, (time.mktime((2026, 3, 4, 5, 6, 7, 0, 0, -1)),) * 2)
+check("Unmögliches Datum im Berichtsnamen: Dateidatum", PF.berichtszeit(b).startswith("2026-03-04")
+      or "04.03.2026" in PF.berichtszeit(b), PF.berichtszeit(b))
+check("Fehlende Datei ohne gültigen Namen: leer", PF.berichtszeit(os.path.join(tmp, "fehlt.csv")) == "")
+
+bo2 = os.path.join(tmp, "berichte2")
+alt_b = datei(os.path.join(bo2, "_Tagging_Auswertung_zzz.csv"), "x")
+os.utime(alt_b, (time.mktime((2020, 1, 1, 0, 0, 0, 0, 0, -1)),) * 2)
+datei(os.path.join(bo2, "_Tagging_Auswertung_2026-12-01_10-00-00.csv"), "x")
+datei(os.path.join(bo2, "Tagging_Auswertung_2026-11-01_10-00-00.csv"), "x")
+loeschen, behalten = db.plane_berichte(bo2)
+neuester = [x["Datei"] for x in behalten if x["Grund"] == db._ba_text("neuester")]
+check("Bericht „zzz“ gilt nicht als neuester", neuester == ["_Tagging_Auswertung_2026-12-01_10-00-00.csv"], (loeschen, behalten))
+
+print("4) Fremde Einstellungsdatei: Bibliotheken erst nach der Rückfrage")
+aufrufe = []
+_alt = {n: getattr(ft, n) for n in ("schreibe_standard_bibliotheken", "schalte_bibliothek_eintraege_ab", "uebernimm_ki_regeln")}
+_alt_bib = ft.BIBLIOTHEK_ORDNER
+try:
+    ft.BIBLIOTHEK_ORDNER = os.path.join(tmp, "Bib")
+    ft.schreibe_standard_bibliotheken = lambda o: aufrufe.append("standard")
+    ft.schalte_bibliothek_eintraege_ab = lambda o, w: aufrufe.append("abschalten")
+    ft.uebernimm_ki_regeln = lambda o, r, w: aufrufe.append("regeln")
+    alt_datei = {"_synonyme_stand": 0, "TAG_SYNONYME": "", "UNERWUENSCHTE_TAGS": "", "PROMPT_REGELN": "Meine Regel.",
+                 "KI_TEMPERATUR": "0"}
+    fremd = datei(os.path.join(tmp, "fremd_alt.json"), json.dumps(alt_datei))
+    werte = GE.importiere_einstellungen(fremd)
+    check("Laden allein schreibt keine Bibliothek", aufrufe == [], aufrufe)
+    check("Umstellung wartet", len(GE.OFFENE_UMSTELLUNG) >= 1, GE.OFFENE_UMSTELLUNG)
+    GE.uebernimm_offene_umstellung(werte)
+    check("Nach „Ja“: Bibliothek umgestellt", "regeln" in aufrufe and not GE.OFFENE_UMSTELLUNG, aufrufe)
+    # Programmstart (eigene Datei) stellt wie bisher sofort um
+    aufrufe.clear()
+    GE.lade_einstellungen(fremd)
+    check("Eigene Datei: sofort wie bisher", "regeln" in aufrufe and not GE.OFFENE_UMSTELLUNG, aufrufe)
+
+    class App(GH.App):
+        def __init__(self, werte):
+            self._w, self.vars, self.einstellungs_pfad = dict(werte), {}, os.path.join(tmp, "AppData", "e.json")
+            for k in ("BILD_ORDNER", "MODELL"):
+                self.vars[k] = types.SimpleNamespace(get=lambda k=k: self._w[k])
+
+        def werte(self):
+            return dict(self._w)
+
+        def setze_werte(self, w):
+            self._w = dict(w)
+
+    alt_mb = GH.messagebox
+    try:
+        for antwort in (False, True):
+            aufrufe.clear()
+            fragen = []
+            GH.messagebox = types.SimpleNamespace(
+                askyesno=lambda t, text, **k: fragen.append(text) or antwort,
+                showinfo=lambda *a, **k: None, showwarning=lambda *a, **k: None, showerror=lambda *a, **k: None)
+            erg = App(dict(GE.STANDARD)).einstellungen_laden(fremd)
+            check(f"Einstellungen laden, Antwort {antwort}: Bibliothek nur bei Ja",
+                  erg is antwort and (("regeln" in aufrufe) == antwort) and not GE.OFFENE_UMSTELLUNG, (erg, aufrufe))
+    finally:
+        GH.messagebox = alt_mb
+finally:
+    for n, f in _alt.items():
+        setattr(ft, n, f)
+    ft.BIBLIOTHEK_ORDNER = _alt_bib
+
+print("5) Netzwerk-Rückfrage in Einzahl und Mehrzahl")
+for sprache in ("de", "en", "es"):
+    eins = SP.text("haupt", "import", "netzwerk_frage", anzahl=1, liste="X", _sprache=sprache)
+    mehr = SP.text("haupt", "import", "netzwerk_frage", anzahl=2, liste="X", _sprache=sprache)
+    check(f"{sprache}: zwei verschiedene Formen", eins != mehr and "X" in eins and "X" in mehr, (eins, mehr))
+fragen = []
+alt_mb = GH.messagebox
+try:
+    GH.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or False)
+    GH.App.netzwerk_fragen(None, {}, {"SICHERUNG_ORDNER": "\\\\nas\\s"})
+    GH.App.netzwerk_fragen(None, {}, {"SICHERUNG_ORDNER": "\\\\nas\\s", "FOTO_BIBLIOTHEK": "\\\\nas\\f"})
+finally:
+    GH.messagebox = alt_mb
+check("Rückfrage nutzt die passende Form", len(fragen) == 2 and fragen[0] != fragen[1]
+      and fragen[0].split("\n")[0] != fragen[1].split("\n")[0], fragen)
+
+if _alt_appdata is not None:
+    os.environ["APPDATA"] = _alt_appdata
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v63_codepruefung_258.py
+# ====================================================================================================
+DATEIEN['test_v63_codepruefung_258.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 258: die 15 Befunde der Code-Prüfung (max) nach Schritt 257 - Protokoll-Leser beim Rückgängig, Journal,
+# BOM, programm_pfad, Berichtsnamen, CSV nach Zeilenumbruch, Schlüssel „\x“, Ordner-Angaben, alte Pläne,
+# Bibliotheken in anderer Kodierung, Problemfotos/Berichte-Aufräumen, Kopfzeile der Vergleichsübersicht.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, csv, io, tempfile, importlib.util, time, contextlib
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+tmp = os.path.realpath(tempfile.mkdtemp())
+_alt_appdata = os.environ.get("APPDATA")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+import foto_backups as fb
+import gui_einstellungen as GE
+Z = sys.modules["ft_zahlen"]
+P = sys.modules["ft_protokoll"]
+OA = sys.modules["ft_ordnerangaben"]
+E = sys.modules["ft_einstellungen"]
+SP = sys.modules["ft_sprache"]
+X = sys.modules["ft_exiftool"]
+B = sys.modules["ft_bibliotheken"]
+
+ok = fail = 0
+TIEF = "[" * 100000
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def datei(pfad, inhalt="x", kodierung="utf-8"):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    if isinstance(inhalt, bytes):
+        with open(pfad, "wb") as f:
+            f.write(inhalt)
+    else:
+        with open(pfad, "w", encoding=kodierung) as f:
+            f.write(inhalt)
+    return pfad
+
+
+def roh(pfad):
+    with open(pfad, "rb") as f:
+        return f.read()
+
+
+def still(f, *a, **k):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return f(*a, **k)
+
+
+print("1) Rückgängig: KI-Protokoll wie im Lauf gelesen (Liste, BOM, Verschachtelung)")
+liste = datei(os.path.join(tmp, "fb_liste", E.KI_PROTOKOLL_DATEI), json.dumps(["a", "b"]))
+vorher = roh(liste)
+try:
+    erg = still(fb._setze_ki_protokoll, [(liste, "a.jpg", None)])
+except Exception as e:                                  # noqa: BLE001
+    erg = e
+check("Liste: kein Absturz, als fehlgeschlagen gemeldet", erg == (0, [liste]), erg)
+check("Liste: Datei unverändert", roh(liste) == vorher)
+tief = datei(os.path.join(tmp, "fb_tief", E.KI_PROTOKOLL_DATEI), TIEF)
+try:
+    erg = still(fb._setze_ki_protokoll, [(tief, "a.jpg", {"subject": ["x"]})])
+except Exception as e:                                  # noqa: BLE001
+    erg = e
+check("Zu tief verschachtelt: fehlgeschlagen statt Absturz", erg == (0, [tief]), erg)
+bom = datei(os.path.join(tmp, "fb_bom", E.KI_PROTOKOLL_DATEI), json.dumps({"a.jpg": {"subject": ["x"]}}), "utf-8-sig")
+erg = still(fb._setze_ki_protokoll, [(bom, "a.jpg", None)])
+check("Mit BOM: gelesen und angepasst", erg == (1, []), erg)
+with open(bom, encoding="utf-8") as f:
+    check("Mit BOM: Eintrag entfernt", json.load(f) == {})
+
+print("2) KI-Protokoll: BOM, Verschachtelung, kaputte Journalzeilen")
+p = datei(os.path.join(tmp, "p_bom", E.KI_PROTOKOLL_DATEI), json.dumps({"a.jpg": 1}), "utf-8-sig")
+check("BOM wird gelesen", P.lade_ki_protokoll(p) == {"a.jpg": 1})
+p = datei(os.path.join(tmp, "p_tief", E.KI_PROTOKOLL_DATEI), TIEF)
+try:
+    P.lade_ki_protokoll(p)
+    check("Zu tief: ValueError", False)
+except ValueError:
+    check("Zu tief: ValueError", True)
+except RecursionError as e:
+    check("Zu tief: ValueError", False, e)
+p = os.path.join(tmp, "p_j", E.KI_PROTOKOLL_DATEI)
+datei(P.journal_pfad(p), b'{"k": "a\xff.jpg", "e": 1}\n\xef\xbb\xbf{"k": "b.jpg", "e": 2}\n{"k": "c.jpg", "e": 3}\n')
+check("Journal: kaputte Zeile fällt weg, kein Ersatzzeichen", P.lade_ki_protokoll(p) == {"b.jpg": 2, "c.jpg": 3},
+      P.lade_ki_protokoll(p))
+
+print("3) programm_pfad: PATHEXT, Programmordner, nie der bloße Name")
+alt_path, alt_ext = os.environ.get("PATH", ""), os.environ.get("PATHEXT")
+try:
+    bat_ordner = os.path.join(tmp, "pfad_bat")
+    datei(os.path.join(bat_ordner, "fotiqueta_probe.bat"), "@echo off\n")
+    os.environ["PATH"] = bat_ordner + os.pathsep + "relativ\\ordner"
+    os.environ["PATHEXT"] = ".COM;.EXE;.BAT;.CMD;.VBS;.PY"
+    # Schritt 259: .bat/.py/.vbs werden nicht genommen (CreateProcess bzw. cmd.exe) - eine spätere .exe gewinnt
+    exe_ordner = os.path.join(tmp, "pfad_exe")
+    datei(os.path.join(bat_ordner, "fotiqueta_probe.py"), "x")
+    datei(os.path.join(bat_ordner, "fotiqueta_probe.vbs"), "x")
+    datei(os.path.join(exe_ordner, "fotiqueta_probe.exe"), "x")
+    os.environ["PATH"] = bat_ordner + os.pathsep + "relativ\\ordner" + os.pathsep + exe_ordner
+    check("259: .bat/.py/.vbs verdecken die .exe nicht", os.path.normcase(X.programm_pfad("fotiqueta_probe"))
+          == os.path.normcase(os.path.join(exe_ordner, "fotiqueta_probe.exe")), X.programm_pfad("fotiqueta_probe"))
+    fehlt = X.programm_pfad("fotiqueta_gibt_es_nicht")
+    check("Nicht gefunden: voller Pfad im Programmordner", os.path.isabs(fehlt)
+          and os.path.normcase(os.path.dirname(fehlt)) == os.path.normcase(paket) and fehlt.lower().endswith(".exe"),
+          fehlt)
+    check("taskkill aus System32", os.path.basename(os.path.dirname(X.programm_pfad("taskkill"))).lower() == "system32",
+          X.programm_pfad("taskkill"))
+    # Schritt 259: Programmordner über eine nachgestellte EXE im Temp-Ordner (nichts im Projektordner anlegen)
+    prog_ordner = os.path.join(tmp, "programm")
+    datei(os.path.join(prog_ordner, "_fotiqueta_probe_258.exe"), "x")
+    datei(os.path.join(exe_ordner, "_fotiqueta_probe_258.exe"), "x")
+    alt_frozen, alt_exe = getattr(sys, "frozen", None), sys.executable
+    try:
+        sys.frozen, sys.executable = True, os.path.join(prog_ordner, "Fotiqueta.exe")
+        os.environ["PATH"] = exe_ordner
+        check("Programmordner vor PATH", os.path.normcase(X.programm_pfad("_fotiqueta_probe_258"))
+              == os.path.normcase(os.path.join(prog_ordner, "_fotiqueta_probe_258.exe")),
+              X.programm_pfad("_fotiqueta_probe_258"))
+    finally:
+        sys.executable = alt_exe
+        if alt_frozen is None:
+            del sys.frozen
+        else:
+            sys.frozen = alt_frozen
+    check("Name mit Pfad bleibt", X.programm_pfad("C:\\x\\y.exe") == "C:\\x\\y.exe")
+finally:
+    os.environ["PATH"] = alt_path
+    if alt_ext is None:
+        os.environ.pop("PATHEXT", None)
+    else:
+        os.environ["PATHEXT"] = alt_ext
+
+print("4) Berichtsnamen mit Zusatz nach dem Datum")
+bo = os.path.join(tmp, "berichte")
+kopie = datei(os.path.join(bo, "_Tagging_Auswertung_2026-11-01_10-00-00 - Kopie.csv"))
+neu = datei(os.path.join(bo, "_Tagging_Auswertung_2026-12-01_10-00-00.csv"))
+os.utime(neu, (time.mktime((2020, 1, 1, 0, 0, 0, 0, 0, -1)),) * 2)
+check("Zeit aus dem Namensanfang", db._berichts_zeit(bo, os.path.basename(kopie))[0] == "2026-11-01_10-00-00",
+      db._berichts_zeit(bo, os.path.basename(kopie)))
+loeschen, behalten = db.plane_berichte(bo)
+neuester = [x["Datei"] for x in behalten if x["Grund"] == db._ba_text("neuester")]
+check("Kopie gilt nicht als neuester Bericht", neuester == [os.path.basename(neu)], (loeschen, behalten))
+
+print("5) CSV: Formelzeichen auch nach einem Zeilenumbruch entschärft")
+for v in ("Zeile 1\n=HYPERLINK(1)", "a\r\n+1", "a\n @x", "a\r=1", "\n=x", "a\n'=x", "Zeile\nnormal", "a,\n-b"):
+    g = Z.csv_schutz({"T": v})["T"]
+    check(f"Rückweg genau: {v!r}", next(Z.csv_zeilen([{"T": g}]))["T"] == v, g)
+    gefaehrlich = [s for s in g.replace("\r", "\n").replace(",", "\n").split("\n")
+                   if s.lstrip(" \u00a0")[:1] in ("=", "+", "-", "@", "\t")]
+    check(f"Keine Formel am Zeilenanfang: {v!r}", not gefaehrlich, (g, gefaehrlich))
+check("Kopfzeile: Text zurück", Z.csv_text_zurueck(Z.csv_schutz({"a": "=x | Tags"})["a"]) == "=x | Tags")
+
+print("6) Fremde Protokolle: Schlüssel vom Laufwerk aus abgelehnt")
+for k in ("\\x.jpg", "/x.jpg", "\\Unter\\x.jpg"):
+    check(f"Abgelehnt: {k!r}", P._im_ordner(k, ".") is None and P._im_ordner(k, "Unter") is None)
+
+print("7) Ordner-Angaben: nur Texte als Tags, beschädigte Datei wird aufbewahrt")
+check("Nur Texte (259: Zahlen als Text)", OA._saubere_tags(["Luna", 7, ["x"], None, True, "Anna"]) == ["Luna", "7", "Anna"])
+o = os.path.join(tmp, "oa_defekt")
+kaputt = datei(os.path.join(o, OA.ORDNER_ANGABEN_DATEI), "[1, 2")
+OA.ordner_angaben_speichern(o, ["Luna"])
+check("Beschädigte Datei als .defekt aufbewahrt", os.path.isfile(kaputt + ".defekt")
+      and roh(kaputt + ".defekt") == b"[1, 2", os.listdir(o))
+check("Neue Angaben geschrieben", OA.ordner_angaben_lesen(o)["tags"] == ["Luna"])
+datei(kaputt, "5")
+OA.ordner_angaben_speichern(o, [])
+check("Auch vor dem Entfernen aufbewahrt (zweite Nummer)", os.path.isfile(kaputt + ".defekt2")
+      and not os.path.isfile(kaputt), os.listdir(o))
+OA.ordner_angaben_speichern(o, ["Anna"])
+OA.ordner_angaben_speichern(o, ["Luna"])
+check("Gültige Datei wird nicht aufbewahrt", not os.path.isfile(kaputt + ".defekt3"), os.listdir(o))
+
+print("8) Alter Plan (vor Schritt 257) mit „,'=“ im Namen")
+w = os.path.join(tmp, "plan_alt")
+datei(os.path.join(w, "a,'=b.jpg"))
+plan = os.path.join(tmp, "plan_alt.csv")
+with open(plan, "w", encoding="utf-8-sig", newline="") as f:
+    s = csv.DictWriter(f, fieldnames=["Ordner", "Alt", "Neu", "Grund"], delimiter=";")
+    s.writeheader()
+    s.writerow({"Ordner": w, "Alt": "a,'=b.jpg", "Neu": "b.jpg", "Grund": "x"})
+gelesen = db.alte_schreibweise(plan, db.lies(plan), "Alt")
+check("Name, der wirklich auf der Platte steht", gelesen[0]["Alt"] == "a,'=b.jpg", gelesen)
+os.remove(os.path.join(w, "a,'=b.jpg"))
+datei(os.path.join(w, "a,=b.jpg"))
+check("Fehlt der wörtliche Name, bleibt der gelesene", db.alte_schreibweise(plan, db.lies(plan), "Alt")[0]["Alt"] == "a,=b.jpg")
+
+print("9) Bibliotheken in anderer Kodierung verhindern den Start nicht")
+bib = os.path.join(tmp, "Bib")
+ordner_de = B.bibliothek_sprach_ordner(bib, "de")
+ansi = datei(os.path.join(ordner_de, B.bibliothek_dateiname("synonyme", "de")),
+             "# Bibliothek-Stand: 1\nGr\xf6\xdfe = Gr\xf6\xdfe\n".encode("cp1252"))
+utf16 = datei(os.path.join(ordner_de, B.bibliothek_dateiname("ki_regeln", "de")),
+              "# Bibliothek-Stand: 1\nRegel\n".encode("utf-16"))
+vorher = (roh(ansi), roh(utf16))
+for name, f in (("Standard-Bibliotheken", lambda: B.schreibe_standard_bibliotheken(bib)),
+                ("KI-Regeln", lambda: B.schreibe_ki_regeln(bib, sprache="de")),
+                ("Abschalten", lambda: B.schalte_bibliothek_eintraege_ab(bib, ["größe"])),
+                ("Regeln übernehmen", lambda: B.uebernimm_ki_regeln(bib, [], ["Regel"]))):
+    try:
+        still(f)
+        check(f"{name}: kein Absturz", True)
+    except OSError as e:          # Schritt 259: Umstellung meldet „unlesbar“ als OSError (Aufrufer: Hinweis)
+        check(f"{name}: kein Absturz", isinstance(e, B.BibliothekUnlesbar), repr(e))
+    except Exception as e:                              # noqa: BLE001
+        check(f"{name}: kein Absturz", False, repr(e))
+check("Dateien in anderer Kodierung unverändert", (roh(ansi), roh(utf16)) == vorher)
+
+print("10) Ordner bereinigen: unlesbare Protokolle/Problemfotos")
+w = os.path.join(tmp, "bereinigen")
+datei(os.path.join(w, "neu.jpg"))
+prot = datei(os.path.join(w, E.KI_PROTOKOLL_DATEI), TIEF)
+erledigt = [{"Ordner": w, "Alt": "alt.jpg", "Neu": "neu.jpg"}]
+try:
+    n = still(db.stelle_protokolle_um, erledigt, w, os.path.join(tmp, "bereinigen_sich"))
+    check("Zu tiefes Protokoll: übersprungen", n == 0 and roh(prot) == TIEF.encode(), n)
+except Exception as e:                                  # noqa: BLE001
+    check("Zu tiefes Protokoll: übersprungen", False, repr(e))
+os.remove(prot)
+for inhalt in ({"fotos": [1, 2], "geprueft": "x"}, {"fotos": {"alt.jpg": "Text"}, "geprueft": {}}):
+    pf = datei(os.path.join(w, db.PROBLEMFOTOS), json.dumps(inhalt))
+    try:
+        still(db.stelle_problemfotos_um, erledigt, w)
+        check(f"Problemfotos {str(inhalt)[:30]}: kein Absturz", True)
+    except Exception as e:                              # noqa: BLE001
+        check(f"Problemfotos {str(inhalt)[:30]}: kein Absturz", False, repr(e))
+os.remove(pf)
+w2 = os.path.join(tmp, "aufraeumen")
+datei(os.path.join(w2, E.KI_PROTOKOLL_DATEI), json.dumps(["a"]))
+try:
+    db._protokolle_oberhalb(w2)
+    check("Protokoll ohne Tabelle: unlesbar", False)
+except ValueError:
+    check("Protokoll ohne Tabelle: unlesbar", True)
+bericht = datei(os.path.join(w2, "_Tagging_Auswertung_2026-01-01_00-00-00.csv"), "Datei;Neu_Tags\nx.jpg;a\n")
+check("Bericht bleibt dann stehen", bool(db._wird_noch_gebraucht(bericht)), db._wird_noch_gebraucht(bericht))
+
+print("11) Vergleichsübersicht: Kopfzeile mit Modellnamen geschützt")
+vo = os.path.join(tmp, "vergleich")
+os.makedirs(vo)
+alt_name = E.VERGLEICH_NAME
+try:
+    E.VERGLEICH_NAME = ""
+    zeile = {"Dateiname": "a.jpg", "Ordner": ".", "Status": "Vergleich", "KI_Antwort_Tags": "Hund",
+             "Neu_Beschreibung": "Ein Hund"}
+    for _ in range(2):
+        still(ft.aktualisiere_vergleich, [zeile], vo, "=boese")
+    pfad = ft.vergleich_pfad(vo)
+    with open(pfad, encoding="utf-8-sig") as f:
+        kopf = f.readline()
+    check("Kopfzeile ohne Formelzelle", ";=boese" not in kopf and ";'=boese | Tags" in kopf, kopf)
+    with open(pfad, encoding="utf-8-sig", newline="") as f:
+        spalten = csv.DictReader(f, delimiter=";").fieldnames
+    check("Zweiter Lauf: Spalten nicht doppelt", len(spalten) == 5, spalten)
+finally:
+    E.VERGLEICH_NAME = alt_name
+
+print("12) Einstellungen: BOM und zu tiefe Verschachtelung")
+e_bom = datei(os.path.join(tmp, "e_bom.json"), json.dumps({"SPRACHE": "en"}), "utf-8-sig")
+GE.lade_einstellungen(e_bom)
+check("Einstellungen mit BOM: kein Ladefehler", GE.LADE_FEHLER == "", GE.LADE_FEHLER)
+e_tief = datei(os.path.join(tmp, "e_tief.json"), TIEF)
+try:
+    werte = GE.lade_einstellungen(e_tief)
+    check("Zu tief: Standardwerte + Hinweis", werte == dict(GE.STANDARD) and GE.LADE_FEHLER, GE.LADE_FEHLER)
+except RecursionError as e:
+    check("Zu tief: Standardwerte + Hinweis", False, repr(e))
+try:
+    GE.importiere_einstellungen(e_tief)
+    check("Import zu tief: verständlicher Fehler", False)
+except ValueError:
+    check("Import zu tief: verständlicher Fehler", True)
+alt_sprache = SP.SPRACHE
+try:
+    check("Programmsprache aus zu tiefer Datei: kein Absturz", SP.waehle_aus_einstellungen(e_tief) == alt_sprache)
+    check("Programmsprache mit BOM gelesen", SP.waehle_aus_einstellungen(e_bom) == "en")
+finally:
+    SP.SPRACHE = alt_sprache
+    SP.neu_laden()
+
+if _alt_appdata is not None:
+    os.environ["APPDATA"] = _alt_appdata
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v64_codepruefung_259.py
+# ====================================================================================================
+DATEIEN['test_v64_codepruefung_259.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 259: die 15 Befunde der Code-Prüfung (max) nach Schritt 258 - alte Schreibweise nur für das geprüfte Feld,
+# unlesbare Bibliotheken (eingebaute Einträge, Schutzliste, Umstellung), zu tiefes JSON, Journal, BOM, CSV-Schutz mit
+# Leerzeichen, Zahlen als feste Tags, Berichte mit gleicher Zeit.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, csv, io, tempfile, importlib.util, contextlib, stat, random
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+tmp = os.path.realpath(tempfile.mkdtemp())
+_alt_appdata = os.environ.get("APPDATA")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+import gui_einstellungen as GE
+Z = sys.modules["ft_zahlen"]
+P = sys.modules["ft_protokoll"]
+OA = sys.modules["ft_ordnerangaben"]
+E = sys.modules["ft_einstellungen"]
+B = sys.modules["ft_bibliotheken"]
+X = sys.modules["ft_exiftool"]
+import ft_tageditor as TE
+import ft_gesichter as G
+import ft_problemfotos as PF
+import ft_verknuepfung as V
+import ft_inhalt
+
+ok = fail = 0
+TIEF = "[" * 1500 + "]" * 1500                  # lesbar, aber json.dump schreibt es nicht mehr
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1; print("  OK  ", name)
+    else:
+        fail += 1; print("  FAIL", name, "->", info)
+
+
+def datei(pfad, inhalt="x", kodierung="utf-8"):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    if isinstance(inhalt, bytes):
+        with open(pfad, "wb") as f:
+            f.write(inhalt)
+    else:
+        with open(pfad, "w", encoding=kodierung) as f:
+            f.write(inhalt)
+    return pfad
+
+
+def still(f, *a, **k):
+    with contextlib.redirect_stdout(io.StringIO()):
+        return f(*a, **k)
+
+
+print("1) Alte Schreibweise: nur das geprüfte Feld, nie das geschützte andere")
+w = os.path.join(tmp, "plan_neu")
+datei(os.path.join(w, "_-Strand.jpg"))
+datei(os.path.join(w, "(1) -Urlaub.jpg"))
+still(db.erstelle_plan, w)
+plan = db.lies(db.plan_datei(w))
+check("Plan: Neu ohne „'“ gelesen", sorted(z["Neu"] for z in plan) == ["-Strand.jpg", "-Urlaub.jpg"], plan)
+check("alte_schreibweise lässt den frischen Plan unverändert",
+      [z["Neu"] for z in db.alte_schreibweise(db.plan_datei(w), db.lies(db.plan_datei(w)), "Alt")]
+      == [z["Neu"] for z in plan])
+still(db.los, w)
+namen = sorted(n for n in os.listdir(w) if n.endswith(".jpg"))
+check("Umbenannt ohne Apostroph", namen == ["-Strand.jpg", "-Urlaub.jpg"], namen)
+# Rückgängig nach „Ordnerstruktur bauen“: Neu (ungeschützt) liegt auf der Platte, Alt ist geschützt
+w2 = os.path.join(tmp, "einsortiert")
+datei(os.path.join(w2, "2023", "03", "-foto.jpg"))
+log = os.path.join(tmp, "rueck.csv")
+db.schreibe(log, [{"Ordner": w2, "Neu": os.path.join("2023", "03", "-foto.jpg"), "Alt": "-foto.jpg"}], db.RUECK_FELDER)
+check("Rückgängig-Protokoll: Alt bleibt „-foto.jpg“", db.alte_schreibweise(log, db.lies(log))[0]["Alt"] == "-foto.jpg",
+      db.alte_schreibweise(log, db.lies(log)))
+# Altes Protokoll (vor 255, ohne Schutz): wörtlicher Name gilt weiter
+w3 = os.path.join(tmp, "alt255")
+datei(os.path.join(w3, "'=neu.jpg"))
+alt_log = os.path.join(tmp, "alt255.csv")
+with open(alt_log, "w", encoding="utf-8-sig", newline="") as f:
+    s = csv.DictWriter(f, fieldnames=db.RUECK_FELDER, delimiter=";")
+    s.writeheader()
+    s.writerow({"Ordner": w3, "Neu": "'=neu.jpg", "Alt": "'=alt.jpg"})
+z = db.alte_schreibweise(alt_log, db.lies(alt_log))[0]
+check("Altes Protokoll: ganze Zeile wörtlich", (z["Neu"], z["Alt"]) == ("'=neu.jpg", "'=alt.jpg"), z)
+
+print("2) programm_pfad: nur .exe/.com")
+alt_path, alt_ext = os.environ.get("PATH", ""), os.environ.get("PATHEXT")
+try:
+    a, b = os.path.join(tmp, "p1"), os.path.join(tmp, "p2")
+    for n in ("fq_probe259.py", "fq_probe259.vbs", "fq_probe259.bat", "fq_probe259.cmd"):
+        datei(os.path.join(a, n))
+    datei(os.path.join(b, "fq_probe259.exe"))
+    os.environ["PATH"], os.environ["PATHEXT"] = a + os.pathsep + b, ".COM;.EXE;.BAT;.CMD;.VBS;.JS;.PY"
+    check(".exe gewinnt gegen Skripte davor", os.path.normcase(X.programm_pfad("fq_probe259"))
+          == os.path.normcase(os.path.join(b, "fq_probe259.exe")), X.programm_pfad("fq_probe259"))
+    os.environ["PATH"] = a
+    check("Nur ein Skript: voller .exe-Pfad im Programmordner (nicht das Skript)",
+          X.programm_pfad("fq_probe259").lower().endswith(".exe")
+          and os.path.dirname(X.programm_pfad("fq_probe259")) != a, X.programm_pfad("fq_probe259"))
+finally:
+    os.environ["PATH"] = alt_path
+    if alt_ext is None:
+        os.environ.pop("PATHEXT", None)
+    else:
+        os.environ["PATHEXT"] = alt_ext
+
+print("3) Unlesbare Bibliotheken: eingebaute Einträge, Hinweis einmal, Schutzliste gemeldet")
+alt_ts, alt_bo, alt_sa = E.TAG_SPRACHE, E.BIBLIOTHEK_ORDNER, E.SCHUTZLISTE_AKTIV
+E.TAG_SPRACHE, E.SCHUTZLISTE_AKTIV = "de", True
+bib = os.path.join(tmp, "Bib")
+de = B.bibliothek_sprach_ordner(bib, "de")
+still(B.lade_bibliotheken, bib)                                # legt alle Dateien an
+ansi = "# Bibliothek-Stand: 1\nf\xfcr B\xe4ume\n".encode("cp1252")
+datei(os.path.join(de, B.bibliothek_dateiname("ki_regeln", "de")), ansi)
+datei(os.path.join(de, B.bibliothek_dateiname("synonyme", "de")), "# Bibliothek-Stand: 1\nGr\xf6\xdfe = X\n".encode("cp1252"))
+datei(os.path.join(de, B.bibliothek_dateiname("geschuetzt", "de")), "# Bibliothek-Stand: 1\nJ\xe4nner 2020\n".encode("cp1252"))
+puffer = io.StringIO()
+with contextlib.redirect_stdout(puffer):
+    syn, unerw, info = B.lade_bibliotheken(bib)
+ausgabe = puffer.getvalue()
+check("KI-Regeln: eingebaute gelten", B.ki_regeln()[:len(ft_inhalt.eingebaute_regeln("de"))] == ft_inhalt.eingebaute_regeln("de")
+      and len(ft_inhalt.eingebaute_regeln("de")) > 0, B.ki_regeln())
+check("Synonyme: eingebaute gelten", len(syn) >= len(ft_inhalt.liste("synonyme", "de")) > 100, len(syn))
+check("Schutzliste unlesbar gemeldet", info.get("schutz_unlesbar") and info["schutz_unlesbar"][0]
+      == B.bibliothek_dateiname("geschuetzt", "de"), info.get("schutz_unlesbar"))
+check("Hinweis je Datei nur einmal", ausgabe.count(B.bibliothek_dateiname("ki_regeln", "de")) == 1, ausgabe)
+eigene = datei(os.path.join(de, B.bibliothek_dateiname("eigene", "de")), "B\xe4ume = Baum\n".encode("cp1252"))
+for name, f in (("In Bibliothek übernehmen", lambda: B.uebernimm_eigene_synonyme(bib, {"a": "b"})),
+                ("Tag schützen", lambda: B.setze_schutz(bib, "Feuerwehr"))):
+    try:
+        still(f)
+        check(f"{name}: meldet unlesbar", False)
+    except OSError as e:
+        check(f"{name}: meldet unlesbar (OSError)", isinstance(e, B.BibliothekUnlesbar), repr(e))
+    except Exception as e:                              # noqa: BLE001
+        check(f"{name}: meldet unlesbar (OSError)", False, repr(e))
+# Umstellung alter Einstellungen: Feld bleibt, Hinweis kommt
+try:
+    E.BIBLIOTHEK_ORDNER = bib
+    regeln = list(E.EINGEBAUTE_KI_REGELN)
+    e_alt = datei(os.path.join(tmp, "e_alt.json"), json.dumps({"_synonyme_stand": 20,
+                                                                "PROMPT_REGELN": "\n".join(regeln[1:] + ["Eigene Regel."])}))
+    werte = still(GE.lade_einstellungen, e_alt)
+    check("Umstellung gescheitert: Feld bleibt vollständig", regeln[1] in werte["PROMPT_REGELN"]
+          and "Eigene Regel." in werte["PROMPT_REGELN"], werte["PROMPT_REGELN"])
+    check("… mit Hinweis", bool(GE.LADE_FEHLER), GE.LADE_FEHLER)
+finally:
+    E.BIBLIOTHEK_ORDNER = alt_bo
+# Gesperrte Bibliothek mit altem Stand: gilt weiter, die übrigen auch
+bib2 = os.path.join(tmp, "Bib2")
+still(B.lade_bibliotheken, bib2)
+de2 = B.bibliothek_sprach_ordner(bib2, "de")
+schutz = datei(os.path.join(de2, B.bibliothek_dateiname("geschuetzt", "de")), "# Bibliothek-Stand: 1\nFeuerwehr\n")
+syn_datei = os.path.join(de2, B.bibliothek_dateiname("synonyme", "de"))
+with open(syn_datei, encoding="utf-8") as f:
+    syn_text = f.read()
+import re as _re
+datei(syn_datei, _re.sub(r"Bibliothek-Stand: \d+", "Bibliothek-Stand: 1", syn_text) + "waller = Wels\n")
+os.chmod(syn_datei, stat.S_IREAD)
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        syn2, _, info2 = B.lade_bibliotheken(bib2)
+    check("Schreibgeschützt: Datei gilt mit altem Inhalt", syn2.get("waller") == "Wels", syn2.get("waller"))
+    check("Schutzliste geladen (nicht alles verworfen)", "feuerwehr" in B.geschuetzte_tags(), B.geschuetzte_tags())
+finally:
+    os.chmod(syn_datei, stat.S_IREAD | stat.S_IWRITE)
+datei(os.path.join(de2, B.bibliothek_dateiname("unerwuenscht", "de")), "# Bibliothek-Stand: " + "9" * 5000 + "\nxyz\n")
+try:
+    _, unerw2, _ = still(B.lade_bibliotheken, bib2)
+    check("Riesige Standnummer: kein Absturz", "xyz" in unerw2)
+except Exception as e:                                  # noqa: BLE001
+    check("Riesige Standnummer: kein Absturz", False, repr(e))
+still(B.lade_bibliotheken, "")
+E.TAG_SPRACHE, E.SCHUTZLISTE_AKTIV = alt_ts, alt_sa
+
+print("4) Zu tiefes JSON gilt beim Laden als unlesbar")
+check("zu_tief", Z.zu_tief(json.loads(TIEF)) and not Z.zu_tief({"a": [{"b": [1]}]}) and not Z.zu_tief("x"))
+p = datei(os.path.join(tmp, "p_tief", E.KI_PROTOKOLL_DATEI), json.dumps({"a.jpg": json.loads(TIEF)}))
+try:
+    P.lade_ki_protokoll(p)
+    check("KI-Protokoll Tiefe 1.500: ValueError", False)
+except ValueError:
+    check("KI-Protokoll Tiefe 1.500: ValueError", True)
+pj = os.path.join(tmp, "p_j", E.KI_PROTOKOLL_DATEI)
+datei(P.journal_pfad(pj), ('{"k": "a.jpg", "e": ' + "1" * 5000 + '}\n{"k": "b.jpg", "e": ' + TIEF + '}\n'
+                           '{"k": "c.jpg", "e": 3}\n'))
+try:
+    check("Journal: riesige Zahl / zu tief nur diese Zeilen verworfen", P.lade_ki_protokoll(pj) == {"c.jpg": 3})
+except Exception as e:                                  # noqa: BLE001
+    check("Journal: riesige Zahl / zu tief nur diese Zeilen verworfen", False, repr(e))
+pd = os.path.join(tmp, "p_d", E.KI_PROTOKOLL_DATEI)
+datei(P.journal_pfad(pd), b'{"k": "a\xff.jpg", "e": 1}\n{"k": "c.jpg", "e": 3}\n')
+P.kompaktiere_ki_protokoll(P.lade_ki_protokoll(pd), pd)
+check("Beschädigtes Journal bleibt als .defekt", os.path.isfile(P.journal_pfad(pd) + ".defekt")
+      and not os.path.exists(P.journal_pfad(pd)), os.listdir(os.path.dirname(pd)))
+pn = os.path.join(tmp, "p_n", E.KI_PROTOKOLL_DATEI)
+datei(P.journal_pfad(pn), '{"k": "c.jpg", "e": 3}\n{"k": "d.jpg"')
+P.kompaktiere_ki_protokoll(P.lade_ki_protokoll(pn), pn)
+check("Nur abgebrochene letzte Zeile: Journal weg, keine .defekt", os.listdir(os.path.dirname(pn)) == [E.KI_PROTOKOLL_DATEI],
+      os.listdir(os.path.dirname(pn)))
+datei(TE._editor_einstellungs_pfad(), json.dumps({"kachel": json.loads(TIEF)}))
+check("Tag-Editor-Einstellungen zu tief: Standard", TE.editor_einstellung("kachel", 120) == 120)
+TE.editor_einstellung_setzen("kachel", 180)
+check("… danach wieder speicherbar", TE.editor_einstellung("kachel") == 180)
+datei(TE._editor_einstellungs_pfad(), "[" * 30000)
+check("Tag-Editor-Einstellungen RecursionError: Standard", TE.editor_einstellung("kachel", 120) == 120)
+gj = datei(os.path.join(tmp, "g", "index.json"), json.dumps({"fotos": json.loads(TIEF)}))
+for inhalt, name in ((json.dumps({"fotos": json.loads(TIEF)}), "zu tief"), ("[" * 30000, "RecursionError"),
+                     ("[1]", "keine Tabelle")):
+    datei(gj, inhalt)
+    try:
+        G._lies_json(gj)
+        check(f"Gesichter-Daten {name}: ValueError", False)
+    except ValueError:
+        check(f"Gesichter-Daten {name}: ValueError", True)
+    except Exception as e:                              # noqa: BLE001
+        check(f"Gesichter-Daten {name}: ValueError", False, repr(e))
+po = os.path.join(tmp, "pf")
+datei(PF.datei_pfad(po), json.dumps({"fotos": {"a.jpg": json.loads(TIEF)}, "geprueft": {}}))
+try:
+    PF.lade(po)
+    check("Problemfotos zu tief: ValueError", False)
+except ValueError:
+    check("Problemfotos zu tief: ValueError", True)
+w4 = os.path.join(tmp, "bereinigen_tief")
+datei(os.path.join(w4, "neu.jpg"))
+prot = datei(os.path.join(w4, E.KI_PROTOKOLL_DATEI), json.dumps({"alt.jpg": json.loads(TIEF)}))
+try:
+    n = still(db.stelle_protokolle_um, [{"Ordner": w4, "Alt": "alt.jpg", "Neu": "neu.jpg"}], w4, os.path.join(tmp, "s4"))
+    check("Ordner bereinigen: zu tiefes Protokoll übersprungen", n == 0)
+except Exception as e:                                  # noqa: BLE001
+    check("Ordner bereinigen: zu tiefes Protokoll übersprungen", False, repr(e))
+
+print("5) BOM überall")
+m = datei(os.path.join(tmp, "merker.json"), json.dumps({"a": 1}), "utf-8-sig")
+check("Merker der Verknüpfung mit BOM", V.lies_merker(m) == {"a": 1})
+
+print("6) CSV-Schutz: Leerzeichen am Zellanfang")
+s = Z.csv_schutz({"a": " =1+1", "b": " @x", "c": " -12", "d": "' =x"})
+check("Geschützt", s["a"] == "' =1+1" and s["b"] == "' @x" and s["d"] == "'' =x", s)
+check("Zahl mit Leerzeichen bleibt", s["c"] == " -12", s)
+zeichen = ["'", " ", " ", "=", "+", "-", "@", "\t", "\r", "\n", ",", "a", "1"]
+rnd = random.Random(259)
+fehler = []
+for _ in range(60000):
+    v = "".join(rnd.choice(zeichen) for _ in range(rnd.randint(0, 7)))
+    geschuetzt = Z.csv_schutz({"x": v})["x"]
+    zurueck = next(Z.csv_zeilen([{"x": geschuetzt}]))["x"]
+    if zurueck != v or (not Z._CSV_ZAHL.match(v) and Z._CSV_FORMEL.match(geschuetzt) and geschuetzt[:1] != "'"):
+        fehler.append((v, geschuetzt, zurueck))
+check("Rundreise (60.000 Zufallstexte)", not fehler, fehler[:5])
+
+print("7) Ordner-Angaben: Zahlen als Text")
+check("Zahlen", OA._saubere_tags([2024, 1.0, 2.5, True, None, float("nan"), "Luna"]) == ["2024", "1", "2.5", "Luna"],
+      OA._saubere_tags([2024, 1.0, 2.5, True, None, float("nan"), "Luna"]))
+
+print("8) Berichte mit gleicher Zeit: Original gilt als neuer")
+bo = os.path.join(tmp, "berichte")
+original = "_Tagging_Auswertung_2026-12-01_10-00-00.csv"
+kopie = "_Tagging_Auswertung_2026-12-01_10-00-00 - Kopie.csv"
+for n in (original, kopie):
+    datei(os.path.join(bo, n))
+for reihenfolge in ([original, kopie], [kopie, original]):
+    check(f"Neuester = Original ({reihenfolge[0][-12:]} zuerst)",
+          sorted(reihenfolge, key=lambda d: db._berichts_zeit(bo, d))[-1] == original)
+
+if _alt_appdata is not None:
+    os.environ["APPDATA"] = _alt_appdata
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v65_schritt260.py
+# ====================================================================================================
+DATEIEN['test_v65_schritt260.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 260 (Nutzer 05.12.2026): (1) KI-Server vor dem Start kurz prüfen - Hinweis „KI-Modell nicht erreichbar“ mit
+# „Erneut prüfen“ / „Lauf abbrechen“ statt Meldung erst nach der Bestandsaufnahme; (2) „Ordnerstruktur bauen“ wahlweise
+# nach JJJJ, JJJJ\MM (Vorgabe) oder JJJJ\MM\TT - Videos jeweils im Unterordner „Videos“, Rückgängig räumt alles auf.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, io, json, tempfile, importlib.util, contextlib, time
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+ft_ki = sys.modules["ft_ki"]
+ft_sprache = sys.modules["ft_sprache"]
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+def leer(pfad):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    open(pfad, "wb").close()
+
+
+print("1) ft_ki.ki_bereit")
+alt_liste, alt_server, alt_modell = ft_ki.modell_liste, ft.KI_SERVER, ft.MODELL
+aufrufe = []
+try:
+    ft.KI_SERVER = "lmstudio"
+    ft.MODELL = "modell-a"
+
+    def liste_ok(**k):
+        aufrufe.append(k)
+        return ["modell-a", "modell-b"]
+    ft_ki.modell_liste = liste_ok
+    check("Server da, Modell da -> None (bereit)", ft_ki.ki_bereit() is None)
+    check("… kurz und ohne Wiederholung (timeout 5, versuche 0)", aufrufe and aufrufe[-1] == {"timeout": 5, "versuche": 0},
+          aufrufe)
+
+    class Verbindungsfehler(Exception):
+        pass
+
+    def liste_weg(**k):
+        raise Verbindungsfehler("Connection error.")
+    ft_ki.modell_liste = liste_weg
+    r = ft_ki.ki_bereit()
+    check("Server antwortet nicht -> ('nicht_erreichbar', Fehlertext)", r == ("nicht_erreichbar", "Connection error."), r)
+
+    def liste_leer_fehler(**k):
+        raise Verbindungsfehler()
+    ft_ki.modell_liste = liste_leer_fehler
+    r = ft_ki.ki_bereit()
+    check("Fehler ohne Text -> Name des Fehlers statt leerem Text", r == ("nicht_erreichbar", "Verbindungsfehler"), r)
+
+    ft_ki.modell_liste = lambda **k: ["anderes-modell"]
+    r = ft_ki.ki_bereit()
+    check("Server da, gewähltes Modell fehlt -> ('modell', Text mit Liste)", r and r[0] == "modell"
+          and "modell-a" in r[1] and "anderes-modell" in r[1], r)
+    ft_ki.modell_liste = lambda **k: []
+    r = ft_ki.ki_bereit()
+    check("Server da, kein Bildmodell -> ('modell', …)", r and r[0] == "modell", r)
+
+    ft.MODELL = None
+    ft_ki.modell_liste = lambda **k: ["m1", "m2"]
+    zeilen = []
+    alt_zeile = sys.modules["ft_ausgabe"].zeile
+    sys.modules["ft_ausgabe"].zeile = lambda *a, **k: zeilen.append(a)
+    try:
+        check("MODELL leer, mehrere Modelle -> bereit, OHNE Hinweiszeile in der Ausgabe",
+              ft_ki.ki_bereit() is None and not zeilen, zeilen)
+        ft_ki.waehle_modell()
+        check("… waehle_modell im Lauf meldet die Zeile weiterhin", len(zeilen) == 1, zeilen)
+    finally:
+        sys.modules["ft_ausgabe"].zeile = alt_zeile
+    ft.KI_SERVER = "aus"
+    r = ft_ki.ki_bereit()
+    check("„Ohne KI“ -> ('modell', Text „ausgeschaltet“)", r and r[0] == "modell", r)
+finally:
+    ft_ki.modell_liste, ft.KI_SERVER, ft.MODELL = alt_liste, alt_server, alt_modell
+
+print("1b) Schritt 262: Verbindungsfehler in der Programmsprache")
+import openai
+if hasattr(openai, "APIConnectionError") and hasattr(openai, "APITimeoutError"):
+    try:                                   # openai 3.x bringt „httpx2“ mit, ältere Fassungen „httpx“
+        import httpx2 as httpx
+    except ImportError:
+        import httpx
+    anfrage = httpx.Request("GET", "http://127.0.0.1:1234/v1/models")
+    t = ft_ki.verbindungsfehler_text
+    check("APIConnectionError -> „keine Verbindung …“ statt „Connection error.“",
+          t(openai.APIConnectionError(request=anfrage)).startswith("keine Verbindung"),
+          t(openai.APIConnectionError(request=anfrage)))
+    check("APITimeoutError -> „Zeitüberschreitung …“", t(openai.APITimeoutError(request=anfrage)).startswith("Zeitüberschreitung"))
+    fehler404 = openai.NotFoundError("Not Found", response=httpx.Response(404, request=anfrage), body=None)
+    check("HTTP 404 -> „der Server meldet Fehler 404 …/v1“", "Fehler 404" in t(fehler404) and "/v1" in t(fehler404), t(fehler404))
+    check("TimeoutError/ConnectionRefusedError (ohne openai) ebenso", t(TimeoutError()).startswith("Zeitüberschreitung")
+          and t(ConnectionRefusedError()).startswith("keine Verbindung"))
+    check("Unbekannter Fehler behält seinen Text", t(ValueError("seltsam")) == "seltsam" and t(KeyError()) == "KeyError")
+    alt_liste = ft_ki.modell_liste
+    try:
+        ft.KI_SERVER = "lmstudio"
+        def weg(**k):
+            raise openai.APIConnectionError(request=anfrage)
+        ft_ki.modell_liste = weg
+        r = ft_ki.ki_bereit()
+        check("ki_bereit liefert den übersetzten Text", r and r[0] == "nicht_erreichbar" and r[1].startswith("keine Verbindung"), r)
+    finally:
+        ft_ki.modell_liste, ft.KI_SERVER = alt_liste, alt_server
+    for s, anfang in (("en", "no connection"), ("es", "sin conexión")):
+        mt = json.load(open(os.path.join(paket, "sprachen", s, "meldungen.json"), encoding="utf-8"))["ki"]
+        check(f"{s}: Texte vorhanden", mt["fehler_verbindung"].startswith(anfang) and "{code}" in mt["fehler_status"]
+              and mt["fehler_zeit"])
+else:
+    print("  (übersprungen: openai nicht installiert)")
+
+print("2) Ordnerstruktur JJJJ / JJJJ\\MM / JJJJ\\MM\\TT")
+check("Tiefen in fester Reihenfolge, Vorgabe Monat", db.EINSORTIEREN_TIEFEN == ("jahr", "monat", "tag")
+      and db.EINSORTIEREN_TIEFE == "monat")
+d = "2023:03:09 07:54:21"
+check("einsortier_teil jahr", db.einsortier_teil(d, "jahr") == "2023")
+check("einsortier_teil monat", db.einsortier_teil(d, "monat") == os.path.join("2023", "03"))
+check("einsortier_teil tag", db.einsortier_teil(d, "tag") == os.path.join("2023", "03", "09"))
+check("unbekannte Tiefe -> Monat (bisheriges Verhalten)", db.einsortier_teil(d, "woche") == os.path.join("2023", "03"))
+
+DATEN = {"a.jpg": "2023:03:25 10:00:00", "b.jpg": "2022:12:31 23:59:59", "film.mp4": "2023:04:01 10:00:00",
+         "img_4301.heic": "2023:03:25 11:00:00", "img_4301.mov": "2023:03:25 11:00:00",
+         "c.jpg": "2016:06:18 10:00:00"}
+
+
+def leser(pfade):
+    return {os.path.normcase(os.path.abspath(p)): {"datum": DATEN.get(os.path.basename(p).lower()), "serie": False,
+                                                    "live": False} for p in pfade}
+
+
+alt = (db.DATUM_LESER, db.PROTOKOLL_WURZEL, db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS)
+db.DATUM_LESER, db.PROTOKOLL_WURZEL = leser, tempfile.mkdtemp()
+try:
+    erwartet = {
+        "jahr": {"a.jpg": ("2023",), "b.jpg": ("2022",), "film.mp4": ("2023", "Videos"),
+                 "IMG_4301.HEIC": ("2023",), "IMG_4301.MOV": ("2023",)},
+        "monat": {"a.jpg": ("2023", "03"), "b.jpg": ("2022", "12"), "film.mp4": ("2023", "04", "Videos"),
+                  "IMG_4301.HEIC": ("2023", "03"), "IMG_4301.MOV": ("2023", "03")},
+        "tag": {"a.jpg": ("2023", "03", "25"), "b.jpg": ("2022", "12", "31"), "film.mp4": ("2023", "04", "01", "Videos"),
+                "IMG_4301.HEIC": ("2023", "03", "25"), "IMG_4301.MOV": ("2023", "03", "25")},
+    }
+    aufbau = {"jahr": "Jahr", "monat": "Jahr\\Monat", "tag": "Jahr\\Monat\\Tag"}
+    for tiefe, soll in erwartet.items():
+        w = tempfile.mkdtemp()
+        for n in ("a.jpg", "b.jpg", "film.mp4", "IMG_4301.HEIC", "IMG_4301.MOV", "ohne.jpg", "notiz.txt"):
+            leer(os.path.join(w, n))
+        leer(os.path.join(w, "2016-06-18 Großglockner", "c.jpg"))
+        db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS = tiefe, True
+        with contextlib.redirect_stdout(io.StringIO()) as aus:
+            plan = db.erstelle_einsortier_plan(w)
+        neu = {z["Alt"]: z["Neu"] for z in plan}
+        check(f"{tiefe}: Ziele stimmen (Video nach …\\Videos, Live-Video beim Foto)",
+              neu == {n: os.path.join(*t, n) for n, t in soll.items()}, neu)
+        check(f"{tiefe}: Ausgabe nennt „{aufbau[tiefe]}“ und „{aufbau[tiefe]}\\Videos“",
+              f"nach {aufbau[tiefe]}" in aus.getvalue() and f"„{aufbau[tiefe]}\\Videos“" in aus.getvalue(), aus.getvalue())
+        check(f"{tiefe}: Grund im Plan nennt den Zielordner",
+              all(z["Grund"].startswith("einsortiert nach " + os.path.dirname(z["Neu"]).replace(os.sep + "Videos", "")
+                                        if z["Alt"] == "film.mp4" else "einsortiert nach " + os.path.dirname(z["Neu"]))
+                  for z in plan), [z["Grund"] for z in plan])
+        with contextlib.redirect_stdout(io.StringIO()):
+            db.los(w)
+        check(f"{tiefe}: verschoben", all(os.path.isfile(os.path.join(w, p)) for p in neu.values()),
+              [p for p in neu.values() if not os.path.isfile(os.path.join(w, p))])
+        check(f"{tiefe}: ohne Datum, andere Dateien und eigene Ordner bleiben",
+              os.path.isfile(os.path.join(w, "ohne.jpg")) and os.path.isfile(os.path.join(w, "notiz.txt"))
+              and os.path.isfile(os.path.join(w, "2016-06-18 Großglockner", "c.jpg")))
+        with contextlib.redirect_stdout(io.StringIO()):
+            db.zurueck(w)
+        check(f"{tiefe}: Rückgängig - alles wieder lose, alle leeren Datumsordner entfernt",
+              all(os.path.isfile(os.path.join(w, n)) for n in soll)
+              and sorted(os.listdir(w)) == sorted(["a.jpg", "b.jpg", "film.mp4", "IMG_4301.HEIC", "IMG_4301.MOV",
+                                                   "ohne.jpg", "notiz.txt", "2016-06-18 Großglockner"]
+                                                  + [x for x in os.listdir(w) if x.startswith(("_", "Fotiqueta"))]),
+              os.listdir(w))
+    # Tag-Ordner: zwei Fotos am selben Tag mit gleichem Namen in verschiedenen Quellen gibt es nicht (nur lose
+    # Dateien) - aber ein schon vorhandener Tagesordner mit gleichem Namen bekommt „_1“
+    w = tempfile.mkdtemp()
+    leer(os.path.join(w, "a.jpg"))
+    leer(os.path.join(w, "2023", "03", "25", "a.jpg"))
+    db.EINSORTIEREN_TIEFE = "tag"
+    with contextlib.redirect_stdout(io.StringIO()):
+        plan = db.erstelle_einsortier_plan(w)
+    check("tag: Name im vorhandenen Tagesordner belegt -> „_1“",
+          [z["Neu"] for z in plan] == [os.path.join("2023", "03", "25", "a_1.jpg")], plan)
+    # Videos „nicht anfassen“ gilt bei jeder Tiefe
+    w = tempfile.mkdtemp()
+    for n in ("a.jpg", "film.mp4"):
+        leer(os.path.join(w, n))
+    db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS = "jahr", False
+    with contextlib.redirect_stdout(io.StringIO()):
+        plan = db.erstelle_einsortier_plan(w)
+    check("jahr + Videos „nicht anfassen“: nur das Foto", [z["Alt"] for z in plan] == ["a.jpg"], plan)
+    db.EINSORTIEREN_TIEFE = "unsinn"
+    check("aufbau_text mit ungültigem Wert -> Monat", db.aufbau_text() == "Jahr\\Monat", db.aufbau_text())
+finally:
+    db.DATUM_LESER, db.PROTOKOLL_WURZEL, db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS = alt
+
+print("3) Texte in allen Sprachen")
+for s in ("de", "en", "es"):
+    pfad = os.path.join(paket, "sprachen", s)
+    sb = json.load(open(os.path.join(pfad, "seite_bereinigen.json"), encoding="utf-8"))
+    dbt = json.load(open(os.path.join(pfad, "dateinamen_bereinigen.json"), encoding="utf-8"))
+    ha = json.load(open(os.path.join(pfad, "haupt.json"), encoding="utf-8"))
+    check(f"{s}: drei Auswahlen „Ordner“ mit Text und Hinweis",
+          all(sb["aufbau"][t]["text"] and sb["aufbau"][t]["hinweis"] for t in db.EINSORTIEREN_TIEFEN) and sb["aufbau_label"])
+    check(f"{s}: Auswahltexte zeigen 1, 2, 3 Ebenen", [sb["aufbau"][t]["text"].count("\\") for t in db.EINSORTIEREN_TIEFEN]
+          == [0, 1, 2], [sb["aufbau"][t]["text"] for t in db.EINSORTIEREN_TIEFEN])
+    check(f"{s}: Ausgabe-Aufbau für alle Tiefen", all(dbt["aufbau"][t] for t in db.EINSORTIEREN_TIEFEN))
+    check(f"{s}: Ausgabe/Meldung nennen {{aufbau}} statt fest „Monat“",
+          all("{aufbau}" in dbt[k][f] for k in ("einsortieren", "einsortieren_videos") for f in ("eins", "mehr"))
+          and all("{aufbau}" in sb["einsortieren_text"][f] for f in ("eins", "mehr")))
+    check(f"{s}: KI-Hinweis mit Platzhaltern", all(p in ha["lauf"]["ki_nicht_erreichbar"]
+                                                   for p in ("{server}", "{adresse}", "{hilfe}", "{fehler}"))
+          and "{fehler}" in ha["lauf"]["ki_modell"] and ha["lauf"]["erneut_pruefen"] and ha["lauf"]["abbrechen"])
+
+print("4) Oberfläche: Hinweis vor dem Start")
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw()
+except Exception as e:
+    root = None
+    print("  (übersprungen: kein Tk -", e, ")")
+if root is not None:
+    import gui_haupt, gui_dialoge
+    texte, antworten = [], []
+
+    class Stub:
+        pass
+    app = Stub()
+    app.root = root
+    app.fortschritt_text = tk.Label(root, text="Bereit.")
+    app.start_knopf = tk.Button(root, text="Start")
+    alt_bereit, alt_knopf, alt_server = ft_ki.ki_bereit, gui_dialoge.waehle_knopf, ft.KI_SERVER
+    try:
+        ft.KI_SERVER = "lmstudio"
+        ft_ki.ki_bereit = lambda **k: None
+        check("Server bereit -> True, kein Hinweis", gui_haupt.App._ki_bereit_pruefen(app) is True)
+        check("… Statuszeile und Startknopf wiederhergestellt", app.fortschritt_text.cget("text") == "Bereit."
+              and str(app.start_knopf.cget("state")) == "normal")
+
+        ft_ki.ki_bereit = lambda **k: ("nicht_erreichbar", "Connection error.")
+
+        def knopf(eltern, text, optionen, **k):
+            texte.append((text, k, optionen))
+            return antworten.pop(0)
+        gui_dialoge.waehle_knopf = knopf
+        antworten[:] = [False]
+        check("Nicht erreichbar + „Lauf abbrechen“ -> False", gui_haupt.App._ki_bereit_pruefen(app) is False)
+        text, k, optionen = texte[-1]
+        check("Hinweis: Kopf „KI-Modell nicht erreichbar“, Server, Adresse, Hilfe, Fehler",
+              k.get("kopf") == "KI-Modell nicht erreichbar" and "LM Studio" in text and ft.LM_STUDIO_URL in text
+              and "Connection error." in text and "Developer" in text, (k, text))
+        check("Knöpfe „Erneut prüfen“ / „Lauf abbrechen“, Abbrechen vorgewählt und letzter (Esc)",
+              [b for b, _ in optionen] == ["Erneut prüfen", "Lauf abbrechen"] and optionen[-1][1] is False
+              and k.get("fokus") == 1, (optionen, k))
+        folge = [("nicht_erreichbar", "Connection error."), None]
+        ft_ki.ki_bereit = lambda **k: folge.pop(0)
+        antworten[:] = ["nochmal"]
+        check("„Erneut prüfen“, dann erreichbar -> True", gui_haupt.App._ki_bereit_pruefen(app) is True and not folge)
+        ft_ki.ki_bereit = lambda **k: ("modell", "Modell 'x' ist in LM Studio nicht verfügbar.")
+        antworten[:] = [False]
+        gui_haupt.App._ki_bereit_pruefen(app)
+        check("Modell fehlt: eigener Kopf „KI-Modell nicht verfügbar“ mit dem Fehlertext",
+              texte[-1][1].get("kopf") == "KI-Modell nicht verfügbar" and "Modell 'x'" in texte[-1][0], texte[-1])
+        ft_ki.ki_bereit = lambda **k: ("nicht_erreichbar", "x" * 1000)
+        antworten[:] = [False]
+        gui_haupt.App._ki_bereit_pruefen(app)
+        check("Sehr langer Fehlertext wird gekürzt", "x" * 300 + " …" in texte[-1][0] and "x" * 301 not in texte[-1][0])
+
+        def haengt(**k):
+            time.sleep(0.4)
+            return None
+        ft_ki.ki_bereit = haengt
+        gesehen = []
+        root.after(150, lambda: gesehen.append((app.fortschritt_text.cget("text"), str(app.start_knopf.cget("state")))))
+        start = time.time()
+        r = gui_haupt.App._ki_bereit_pruefen(app)
+        check("Langsamer Server: Fenster bleibt bedienbar, zeigt „LM Studio wird geprüft …“, Start gesperrt",
+              r is True and gesehen == [("LM Studio wird geprüft …", "disabled")] and time.time() - start >= 0.35, gesehen)
+
+        def wirft(**k):
+            raise ValueError("kaputt")
+        ft_ki.ki_bereit = wirft
+        antworten[:] = [False]
+        check("Unerwarteter Fehler in der Prüfung -> Hinweis statt Absturz",
+              gui_haupt.App._ki_bereit_pruefen(app) is False and "kaputt" in texte[-1][0])
+    finally:
+        ft_ki.ki_bereit, gui_dialoge.waehle_knopf, ft.KI_SERVER = alt_bereit, alt_knopf, alt_server
+        root.destroy()
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v66_lauf_261.py
+# ====================================================================================================
+DATEIEN['test_v66_lauf_261.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 261 (Lauf 05.12.2026, 143 Fotos): (1) Tageszeit nachts nicht „korrigieren“ (Wandbild mit Sonnenuntergang um
+# 0 Uhr wurde „Sonnenaufgang“); (2) KI-Tag in anderer Schreibweise mit Leerzeichen/Bindestrichen neben einem vorhandenen
+# Tag kommt nicht dazu; (3) Hinweis „An Bestand angeglichen“ nur für Tags, die auch bleiben.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+ft_tags = sys.modules["ft_tags"]
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+print("1) Tageszeit nur zwischen 4 und 22 Uhr korrigieren")
+ft.TAGESZEIT_PRUEFEN = True
+def tz(tags, zeit):
+    return ft.pruefe_tageszeit(list(tags), {"DateTimeOriginal": zeit})
+for zeit in ("2026:11:22 00:47:44", "2026:11:22 03:59:00", "2026:11:22 22:00:00", "2026:11:22 23:30:00"):
+    r, h = tz(["Sonnenuntergang", "Meer", "Wandbild"], zeit)
+    check(f"{zeit[11:16]}: Sonnenuntergang bleibt, kein Hinweis", r == ["Sonnenuntergang", "Meer", "Wandbild"] and h == "",
+          (r, h))
+    r, h = tz(["Sonnenaufgang"], zeit)
+    check(f"{zeit[11:16]}: Sonnenaufgang bleibt", r == ["Sonnenaufgang"] and h == "", (r, h))
+r, h = tz(["Sonnenuntergang"], "2026:11:22 04:00:00")
+check("04:00: wie bisher Sonnenuntergang -> Sonnenaufgang", r == ["Sonnenaufgang"] and "4 Uhr" in h, (r, h))
+r, h = tz(["Sonnenaufgang"], "2026:11:22 21:59:00")
+check("21:59: wie bisher Sonnenaufgang -> Sonnenuntergang", r == ["Sonnenuntergang"], (r, h))
+r, h = tz(["Sonnenaufgang"], "2026:11:22 12:00:00")
+check("12:00: wie bisher entfernt", r == [], (r, h))
+
+print("2) Schreibweisen-Dubletten")
+k = ft_tags.schreib_schluessel
+check("Schlüssel gleich trotz Leerzeichen/Bindestrich/Unterstrich/Groß-klein",
+      k("Muster + Haus Zentrum") == k("Muster+Haus-Zentrum") == k("muster+haus_zentrum") == k("Muster+Haus–Zentrum"))
+check("Andere Wörter bleiben verschieden", k("Holztisch") != k("Holz") and k("Tabaktrafik") == k("Tabak-Trafik"))
+check("ohne_schreib_dubletten: vorhandene Schreibweise gewinnt",
+      ft_tags.ohne_schreib_dubletten(["Muster+Haus-Zentrum", "Dokument"], ["Muster + Haus Zentrum"]) == ["Dokument"])
+check("… unter neuen KI-Tags gewinnt der erste",
+      ft_tags.ohne_schreib_dubletten(["Tabak-Trafik", "Karton", "Tabaktrafik"], []) == ["Tabak-Trafik", "Karton"])
+
+kontext = {"protokoll": {}, "alt_csv": {}, "hierarchie": {}}
+meta = {"SourceFile": "a.jpg", "Subject": ["Dokument", "Muster + Haus Zentrum", "Arztbesuch"]}
+plan = ft.plane_tags(meta, ["Muster+Haus-Zentrum", "Dokument", "Brief"], kontext, "a.jpg")
+check("plane_tags: „Muster+Haus-Zentrum“ kommt neben „Muster + Haus Zentrum“ nicht dazu",
+      plan["subject"] == ["Dokument", "Muster + Haus Zentrum", "Arztbesuch", "Brief"] and plan["ki_subject"] == ["Brief"], plan)
+meta2 = {"SourceFile": "b.jpg", "Subject": ["E Bike", "E-Bike"]}
+plan2 = ft.plane_tags(meta2, ["Wald"], kontext, "b.jpg")
+check("plane_tags: eigene Tags untereinander werden NIE zusammengelegt",
+      plan2["subject"] == ["E Bike", "E-Bike", "Wald"], plan2)
+meta3 = {"SourceFile": "c.jpg", "Subject": ["Wald"], "TagsList": ["Natur/Wald"]}
+alt_tl = ft.DIGIKAM_TAGSLIST_ERGAENZEN
+ft.DIGIKAM_TAGSLIST_ERGAENZEN = True
+try:
+    plan3 = ft.plane_tags(meta3, ["Tabak-Trafik", "Tabaktrafik"], kontext, "c.jpg")
+finally:
+    ft.DIGIKAM_TAGSLIST_ERGAENZEN = alt_tl
+check("plane_tags: auch in der digiKam-TagsList nur eine Schreibweise",
+      plan3["ki_subject"] == ["Tabak-Trafik"] and sum("Tabak" in p for p in plan3["tagslist"]) == 1, plan3)
+
+print("3) Hinweis „An Bestand angeglichen“")
+weg = sys.modules["ft_bibliotheken"].unerwuenscht()
+check("Voraussetzung: „Person“ ist ein unerwünschter Tag", "person" in weg)
+alt_bestand, alt_angl = dict(ft_tags.BESTAND), ft.BESTAND_ANGLEICHEN
+try:
+    ft.BESTAND_ANGLEICHEN = True
+    ft_tags.BESTAND.clear()
+    ft_tags.BESTAND.update({"person": "Person", "gläser": "Gläser"})
+    r = ft.bereinige_ki_tags(["Personen", "Einkaufszentrum"], {})
+    check("„Personen“ -> „Person“ (unerwünscht): Tag weg UND keine Angleichung gemeldet",
+          r == ["Einkaufszentrum"] and not ft_tags.LETZTE_ANGLEICHUNGEN, (r, ft_tags.LETZTE_ANGLEICHUNGEN))
+    r = ft.bereinige_ki_tags(["Glas", "Holz"], {})
+    check("Angleichung, deren Tag bleibt, wird weiter gemeldet",
+          r == ["Gläser", "Holz"] and ft_tags.LETZTE_ANGLEICHUNGEN == ["Glas -> Gläser"], (r, ft_tags.LETZTE_ANGLEICHUNGEN))
+finally:
+    ft_tags.BESTAND.clear(); ft_tags.BESTAND.update(alt_bestand)
+    ft.BESTAND_ANGLEICHEN = alt_angl
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v67_struktur_leer.py
+# ====================================================================================================
+DATEIEN['test_v67_struktur_leer.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 263 (Nutzer 05.12.2026, „Ich dachte meine Fotos hätten ein Aufnahmedatum?“): Meldung bei leerem Struktur-Plan
+# nennt den Grund - Fotos nur in Unterordnern (bleiben immer unverändert) bzw. lose Dateien, die sich nicht einsortieren
+# lassen (kein Aufnahmedatum / Videos „nicht anfassen“).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+def leer(pfad):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    open(pfad, "wb").close()
+
+
+print("1) db.einsortier_stand")
+with tempfile.TemporaryDirectory() as t:
+    check("leerer Ordner: nichts", db.einsortier_stand(t) == {"lose": 0, "unterordner": 0, "datumsordner": 0, "ordner": ""},
+          db.einsortier_stand(t))
+    for d in ("11\\a.jpg", "11\\b.HEIC", "11\\tief\\c.mp4", "12\\d.jpg", "12\\notiz.txt", "Musterdorf\\e.png",
+              "$RECYCLE.BIN\\x.jpg", "_Tagging_Auswertung_2026-12-05_12-46-10.csv"):
+        leer(os.path.join(t, d))
+    s = db.einsortier_stand(t)
+    check("nur Unterordner: 0 lose, 5 Fotos/Videos darunter (ohne txt/csv/Papierkorb)",
+          s["lose"] == 0 and s["unterordner"] == 5, s)
+    check("Unterordner nach Namen, nur oberste Ebene", s["ordner"] == "11, 12, Musterdorf", s)
+    leer(os.path.join(t, "lose.jpg"))
+    leer(os.path.join(t, "lose (# Name clash 2026-12-05 abc #).jpg"))
+    s = db.einsortier_stand(t)
+    check("loses Foto gezählt, Konfliktkopie nicht", s["lose"] == 1 and s["unterordner"] == 5, s)
+    for i in range(7):
+        leer(os.path.join(t, f"Ordner{i}", "f.jpg"))
+    s = db.einsortier_stand(t)
+    check("mehr als 5 Unterordner: gekürzt mit „…“", s["ordner"].endswith(" …") and s["ordner"].count(",") == 4, s)
+
+print("2) Meldung in der Oberfläche")
+import gui_seite_bereinigen as sb
+alt = db.einsortier_stand
+try:
+    db.einsortier_stand = lambda o: {"lose": 0, "unterordner": 143, "ordner": "11, 12"}
+    text = sb.SeiteBereinigen._nichts_einzusortieren_text("X")
+    check("nur Unterordner: keine losen + Grund + Tipp", "keine Fotos oder Videos" in text and "143 Fotos/Videos" in text
+          and "(11, 12)" in text and "Ordner als Bilderordner" in text and "Aufnahmedatum" not in text, text)
+    db.einsortier_stand = lambda o: {"lose": 1, "unterordner": 0, "ordner": ""}
+    text = sb.SeiteBereinigen._nichts_einzusortieren_text("X")
+    check("1 loses Foto ohne Datum: Einzahl, Grund, kein Unterordner-Satz",
+          "liegt 1 Foto/Video" in text and "Aufnahmedatum" in text and "eigenem Namen" not in text, text)
+    db.einsortier_stand = lambda o: {"lose": 1234, "unterordner": 1, "ordner": "Musterdorf"}
+    text = sb.SeiteBereinigen._nichts_einzusortieren_text("X")
+    check("beides: Mehrzahl mit Tausenderpunkt + Einzahl Unterordner",
+          "1.234 Fotos/Videos" in text and "Das 1 Foto/Video in einem Ordner mit eigenem Namen (Musterdorf)" in text, text)
+    db.einsortier_stand = lambda o: {"lose": 0, "unterordner": 0, "ordner": ""}
+    text = sb.SeiteBereinigen._nichts_einzusortieren_text("X")
+    check("ganz leer: nur der kurze Satz", text == "Nichts einzusortieren – direkt im Bilderordner liegen keine Fotos "
+          "oder Videos.", text)
+
+    def kaputt(o):
+        raise OSError("weg")
+    db.einsortier_stand = kaputt
+    check("Fehler beim Zählen: kurzer Satz statt Absturz",
+          sb.SeiteBereinigen._nichts_einzusortieren_text("X").startswith("Nichts einzusortieren"))
+finally:
+    db.einsortier_stand = alt
+
+quelle = open(sb.__file__, encoding="utf-8").read()
+schritt3 = quelle[quelle.index('_sb_knopf("struktur_plan")[0]'):quelle.index('_sb_knopf("struktur")[0]')]
+check("Schritt 3 hat den Knopf „Plan öffnen“ (Meldung verweist darauf)",
+      "self.dateinamen_plan_oeffnen" in schritt3, schritt3)
+
+print("3) Texte in allen Sprachen")
+for s in ("de", "en", "es"):
+    t = json.load(open(os.path.join(paket, "sprachen", s, "seite_bereinigen.json"), encoding="utf-8"))
+    n = t["nichts_einzusortieren"]
+    check(f"{s}: drei Fälle, Einzahl/Mehrzahl, Platzhalter",
+          isinstance(n["keine_losen"], str) and all(n[k][f] for k in ("lose", "unterordner") for f in ("eins", "mehr"))
+          and "{anzahl}" in n["lose"]["mehr"] and all("{ordner}" in n["unterordner"][f] for f in ("eins", "mehr"))
+          and "{anzahl}" in n["unterordner"]["mehr"])
+    check(f"{s}: nennt Knopf „{t['knoepfe']['struktur']['text']}“ und Auswahl „{t['videos_nicht']['text']}“",
+          all(t["knoepfe"]["struktur"]["text"] in n["unterordner"][f] for f in ("eins", "mehr"))
+          and all(t["videos_nicht"]["text"] in n["lose"][f] for f in ("eins", "mehr")))
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v68_strukturtiefe.py
+# ====================================================================================================
+DATEIEN['test_v68_strukturtiefe.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 264 (Nutzer 05.12.2026): „Ordnerstruktur bauen“ ordnet auch vorhandene Datumsordner (JJJJ, darin MM, darin
+# TT, je mit „Videos“) in die gewählte Tiefe um - nur wenn Ordnername und Aufnahmedaten zusammenpassen; eigene Ordner
+# bleiben. Dazu aus der Erprobung: leere Datumsordner trotz OneDrive-Schreibschutz entfernen, Rückgängig legt sie wieder
+# an und hängt nicht mehr an Dateien, die ein späteres Rückgängig schon zurückgeholt hat, richtige Zählung Fotos/Videos,
+# gesperrte Dateien beim Speichern erneut versuchen.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, io, json, stat, tempfile, importlib.util, contextlib
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+def leer(pfad):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    open(pfad, "wb").close()
+
+
+DATEN = {}                           # Dateiname (klein) -> Aufnahmedatum
+
+
+def leser(pfade):
+    return {os.path.normcase(os.path.abspath(p)): {"datum": DATEN.get(os.path.basename(p).lower()), "serie": False,
+                                                    "live": False} for p in pfade}
+
+
+def still(f, *a):
+    with contextlib.redirect_stdout(io.StringIO()) as aus:
+        erg = f(*a)
+    return erg, aus.getvalue()
+
+
+def dateien(w):
+    """Alle Fotos/Videos relativ zu w (ohne Protokolle/Berichte)."""
+    erg = set()
+    for o, _, ds in os.walk(w):
+        for d in ds:
+            if os.path.splitext(d)[1].lower() in db.BILD_VIDEO:
+                erg.add(os.path.relpath(os.path.join(o, d), w))
+    return erg
+
+
+alt = (db.DATUM_LESER, db.PROTOKOLL_WURZEL, db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS, db.ERSETZEN_PAUSE)
+db.DATUM_LESER, db.PROTOKOLL_WURZEL, db.ERSETZEN_PAUSE = leser, tempfile.mkdtemp(), 0
+J = os.path.join
+try:
+    print("1) Datumsordner nach dem Namen")
+    w = tempfile.mkdtemp()
+    for o in ("2026\\11\\06\\Videos", "2026\\Videos", "2026\\Urlaub\\03", "2026\\13", "2026\\11\\32", "08", "1850",
+              "2016-06-18 Musterdorf", "Videos"):
+        os.makedirs(J(w, o))
+    d = db.datum_ordner(w)
+    rel = {os.path.relpath(p, w): v for p, v in d.items()}
+    check("erkannt: 2026, 2026\\Videos, 2026\\11, 2026\\11\\06 samt Videos",
+          rel == {"2026": ("2026", None, None), "2026\\Videos": ("2026", None, None), "2026\\11": ("2026", "11", None),
+                  "2026\\11\\06": ("2026", "11", "06"), "2026\\11\\06\\Videos": ("2026", "11", "06")}, rel)
+    check("eigene Ordner: 08 direkt im Bilderordner, 2026\\Urlaub(\\03), 13. Monat, 32. Tag, 1850, Videos oben",
+          not any(k in rel for k in ("08", "2026\\Urlaub", "2026\\Urlaub\\03", "2026\\13", "2026\\11\\32", "1850",
+                                     "Videos", "2016-06-18 Musterdorf")))
+    check("ist_datum_pfad", db.ist_datum_pfad(J(w, "2026", "11", "06", "Videos"), w)
+          and not db.ist_datum_pfad(J(w, "2026", "Urlaub"), w) and not db.ist_datum_pfad(J(w, "08"), w)
+          and not db.ist_datum_pfad(w, w))
+
+    print("2) Tiefe wechseln JJJJ -> JJJJ\\MM\\TT, mit Plausibilitätsprüfung")
+    DATEN.clear()
+    DATEN.update({"a.jpg": "2026:11:06 10:00:00", "b.jpg": "2026:11:06 11:00:00", "c.jpg": "2026:12:01 09:00:00",
+                  "lose.jpg": "2025:03:04 08:00:00", "film.mp4": "2026:11:06 12:00:00",
+                  "img_1.heic": "2026:12:01 10:00:00", "img_1.mov": "2026:12:01 10:00:00",
+                  "scan1.jpg": "2015:05:05 10:00:00", "scan2.jpg": "2015:05:06 10:00:00",
+                  "scan3.jpg": "2015:05:07 10:00:00", "urlaub.jpg": "2026:08:01 10:00:00",
+                  "aus11.jpg": "2026:11:20 10:00:00", "aus11b.jpg": "2026:11:21 10:00:00",
+                  "aus11c.jpg": "2026:11:22 10:00:00", "aus11d.jpg": "2026:11:23 10:00:00",
+                  "ausreisser.jpg": "2026:12:24 10:00:00"})
+    w = tempfile.mkdtemp()
+    for p in ("2026\\a.jpg", "2026\\b.jpg", "2026\\c.jpg", "2026\\Videos\\film.mp4", "2026\\img_1.heic",
+              "2026\\img_1.mov", "2026\\ohne.jpg", "lose.jpg",
+              "2020\\scan1.jpg", "2020\\scan2.jpg", "2020\\scan3.jpg",          # Name passt nicht -> bleibt
+              "2026\\Urlaub\\urlaub.jpg",                                       # eigener Ordner -> bleibt
+              "2026\\11\\aus11.jpg", "2026\\11\\aus11b.jpg", "2026\\11\\aus11c.jpg", "2026\\11\\aus11d.jpg",
+              "2026\\11\\ausreisser.jpg"):                                      # 1 von 5 passt nicht -> bleibt
+        leer(J(w, p))
+    db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS = "tag", True
+    plan, aus = still(db.erstelle_einsortier_plan, w)
+    neu = {z["Alt"]: z["Neu"] for z in plan}
+    soll = {"lose.jpg": "2025\\03\\04\\lose.jpg", "2026\\a.jpg": "2026\\11\\06\\a.jpg",
+            "2026\\b.jpg": "2026\\11\\06\\b.jpg", "2026\\c.jpg": "2026\\12\\01\\c.jpg",
+            "2026\\Videos\\film.mp4": "2026\\11\\06\\Videos\\film.mp4",
+            "2026\\img_1.heic": "2026\\12\\01\\img_1.heic", "2026\\img_1.mov": "2026\\12\\01\\img_1.mov",
+            "2026\\11\\aus11.jpg": "2026\\11\\20\\aus11.jpg", "2026\\11\\aus11b.jpg": "2026\\11\\21\\aus11b.jpg",
+            "2026\\11\\aus11c.jpg": "2026\\11\\22\\aus11c.jpg", "2026\\11\\aus11d.jpg": "2026\\11\\23\\aus11d.jpg"}
+    check("Plan: lose + aus Datumsordnern in Tagesordner, Video nach …\\Videos, Live-Video beim Foto", neu == soll, neu)
+    check("2020 mit Fotos von 2015 bleibt (wie ein eigener Ordner) und wird genannt",
+          not any(k.startswith("2020") for k in neu)
+          and db.LETZTE_DATUM_ORDNER == [{"Ordner": "2020", "passend": 0, "gesamt": 3}]
+          and "„2020“ bleibt unverändert" in aus and "0 von 3" in aus, (db.LETZTE_DATUM_ORDNER, aus))
+    check("eigener Ordner 2026\\Urlaub bleibt", not any("Urlaub" in k for k in neu))
+    check("Ausreißer in 2026\\11 bleibt liegen, steht in Schritt 2 (Art datum_ordner)",
+          "2026\\11\\ausreisser.jpg" not in neu
+          and [(os.path.relpath(u["Ordner"], w), u["Datei"], u["Art"]) for u in db.LETZTE_UEBRIG
+               if u["Art"] == "datum_ordner"] == [("2026\\11", "ausreisser.jpg", "datum_ordner")], db.LETZTE_UEBRIG)
+    check("ohne Datum im Datumsordner: bleibt still liegen", "2026\\ohne.jpg" not in neu
+          and not any(u["Datei"] == "ohne.jpg" for u in db.LETZTE_UEBRIG))
+    check("Grund nennt die Herkunft", any(z["Grund"] == "umgeordnet von 2026 nach 2026\\11\\06" for z in plan)
+          and any(z["Grund"] == "einsortiert nach 2025\\03\\04" for z in plan), [z["Grund"] for z in plan])
+    check("Ausgabe zählt die umgeordneten", "Einzusortieren: 11 Dateien nach Jahr\\Monat\\Tag" in aus
+          and "davon 10 aus Datumsordnern umgeordnet" in aus, aus)
+
+    _, aus = still(db.los, w)
+    check("ausgeführt: alles am Ziel", all(os.path.isfile(J(w, p)) for p in soll.values()))
+    check("leer gewordenes 2026\\Videos entfernt, 2026\\11 (Ausreißer) und 2026 bleiben",
+          not os.path.exists(J(w, "2026", "Videos")) and os.path.isfile(J(w, "2026", "11", "ausreisser.jpg"))
+          and os.path.isfile(J(w, "2026", "ohne.jpg")))
+    check("eigene Ordner unberührt", os.path.isfile(J(w, "2020", "scan1.jpg"))
+          and os.path.isfile(J(w, "2026", "Urlaub", "urlaub.jpg")))
+
+    print("3) zurück auf JJJJ\\MM (gröber)")
+    db.EINSORTIEREN_TIEFE = "monat"
+    plan, _ = still(db.erstelle_einsortier_plan, w)
+    neu = {z["Alt"]: z["Neu"] for z in plan}
+    check("Tagesordner -> Monatsordner, 2026\\ohne.jpg/2020/Urlaub bleiben",
+          neu.get("2026\\11\\06\\a.jpg") == "2026\\11\\a.jpg"
+          and neu.get("2026\\11\\06\\Videos\\film.mp4") == "2026\\11\\Videos\\film.mp4"
+          and neu.get("2025\\03\\04\\lose.jpg") == "2025\\03\\lose.jpg"
+          and not any(k.startswith(("2020", "2026\\Urlaub")) or k == "2026\\ohne.jpg" for k in neu), neu)
+    check("schon richtig liegende (2026\\11\\ausreisser.jpg ist Dez. -> bleibt) nicht im Plan",
+          "2026\\11\\ausreisser.jpg" not in neu)
+    vorher = dateien(w)
+    import time; time.sleep(1.1)                          # eigenes Rückgängig-Protokoll (Name nach Sekunden)
+    still(db.los, w)
+    check("leere Tagesordner entfernt", not os.path.exists(J(w, "2026", "11", "06"))
+          and not os.path.exists(J(w, "2025", "03", "04")) and os.path.isfile(J(w, "2026", "11", "a.jpg")))
+    _, aus = still(db.zurueck, w)
+    check("Rückgängig legt die Tagesordner wieder an", dateien(w) == vorher, sorted(dateien(w) ^ vorher))
+    check("Zählung: Fotos und Videos getrennt",
+          "davon 9 Fotos an ihren alten Ort zurückgeholt" in aus and "davon 2 Videos an ihren alten Ort" in aus, aus)
+
+    print("4) Schreibgeschützter leerer Ordner (OneDrive)")
+    w2 = tempfile.mkdtemp()
+    os.makedirs(J(w2, "2026", "11", "06"))
+    os.chmod(J(w2, "2026", "11", "06"), stat.S_IREAD)
+    db.entferne_leere_ordner(J(w2, "2026", "11", "06"), w2)
+    check("Schreibschutz aufgehoben, Kette bis unter den Bilderordner entfernt",
+          not os.path.exists(J(w2, "2026")) and os.path.isdir(w2), os.listdir(w2))
+    os.makedirs(J(w2, "2026", "Musterdorf"))
+    db.entferne_leere_ordner(J(w2, "2026", "Musterdorf"), w2, nur_datum=True)
+    check("nur_datum: eigener Ordner bleibt", os.path.isdir(J(w2, "2026", "Musterdorf")))
+    leer(J(w2, "2027", "x.jpg"))
+    db.entferne_leere_ordner(J(w2, "2027"), w2)
+    check("Ordner mit Inhalt bleibt", os.path.isfile(J(w2, "2027", "x.jpg")))
+
+    print("5) Rückgängig hängt nicht mehr fest (Erprobung 05.12.2026)")
+    DATEN.clear()
+    DATEN.update({"x.jpg": "2026:11:06 10:00:00", "y.jpg": "2026:11:07 10:00:00"})
+    w3 = tempfile.mkdtemp()
+    leer(J(w3, "x.jpg")); leer(J(w3, "y.jpg"))
+    db.EINSORTIEREN_TIEFE = "tag"
+    still(db.erstelle_einsortier_plan, w3); still(db.los, w3)                  # Lauf A: x, y -> Tagesordner
+    os.rename(J(w3, "2026", "11", "06", "x.jpg"), J(w3, "x.jpg"))             # x kommt von außen zurück
+    time.sleep(1.1)                                                           # Protokollname nach Sekunden
+    still(db.erstelle_einsortier_plan, w3); still(db.los, w3)                  # Lauf B: nur x
+    still(db.zurueck, w3)                                                      # B zurück: x wieder lose
+    _, aus = still(db.zurueck, w3)                                             # A zurück: x liegt schon da
+    ablage = db.ablage(w3)
+    offen = [f for f in os.listdir(ablage) if f.startswith("Rueckgaengig_") and "_zurueckgenommen" not in f]
+    check("Lauf A erledigt: x als „schon am alten Platz“, y zurück, kein offenes Protokoll mehr",
+          os.path.isfile(J(w3, "x.jpg")) and os.path.isfile(J(w3, "y.jpg")) and not offen
+          and "1 Datei lag schon wieder am alten Platz" in aus and "übersprungen" not in aus, (offen, aus))
+    check("leere Tagesordner auch dabei entfernt", not os.path.exists(J(w3, "2026")), os.listdir(w3))
+    # ohne späteres Rückgängig bleibt es vorsichtig: Datei fehlt -> „Datei fehlt“ statt „alter Name belegt“
+    w4 = tempfile.mkdtemp()
+    leer(J(w4, "x.jpg"))
+    still(db.erstelle_einsortier_plan, w4); still(db.los, w4)
+    os.remove(J(w4, "2026", "11", "06", "x.jpg")); leer(J(w4, "x.jpg"))       # fremde Datei unter dem alten Namen
+    _, aus = still(db.zurueck, w4)
+    check("fremde Datei am alten Platz: übersprungen mit Grund „Datei fehlt“", "Datei fehlt" in aus
+          and db.letztes_log(w4) is not None, aus)
+
+    print("6) KI-Protokoll beim Umordnen")
+    DATEN.clear()
+    DATEN.update({"k.jpg": "2026:11:06 10:00:00"})
+    w5 = tempfile.mkdtemp()
+    leer(J(w5, "2026", "11", "06", "k.jpg"))
+    for p, inhalt in ((J(w5, db.PROTOKOLL), {}), (J(w5, "2026", "11", "06", db.PROTOKOLL), {"k.jpg": {"tags": ["Luna"]}})):
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(inhalt, f)
+    db.EINSORTIEREN_TIEFE = "monat"
+    still(db.erstelle_einsortier_plan, w5); still(db.los, w5)
+    oben = json.load(open(J(w5, db.PROTOKOLL), encoding="utf-8"))
+    unten = json.load(open(J(w5, "2026", "11", "06", db.PROTOKOLL), encoding="utf-8"))
+    check("Eintrag zieht ins Protokoll über dem neuen Ort (kein „..\\k.jpg“)",
+          oben == {os.path.normcase("2026\\11\\k.jpg"): {"tags": ["Luna"]}} and unten == {}, (oben, unten))
+    check("Tagesordner mit Protokoll bleibt (nicht leer)", os.path.isdir(J(w5, "2026", "11", "06")))
+
+    print("7) Gesperrte Datei beim Speichern")
+    echt, versuche = os.replace, []
+
+    def zickig(a, b):
+        versuche.append(b)
+        if len(versuche) < 3:
+            raise PermissionError(5, "Zugriff verweigert")
+        return echt(a, b)
+    w6 = tempfile.mkdtemp()
+    ziel = J(w6, "liste.json")
+    open(ziel + ".tmp", "w").close()
+    os.replace = zickig
+    try:
+        db.ersetze_sicher(ziel + ".tmp", ziel)
+    finally:
+        os.replace = echt
+    check("dritter Versuch klappt", len(versuche) == 3 and os.path.isfile(ziel) and not os.path.exists(ziel + ".tmp"))
+    versuche.clear()
+    open(ziel + ".tmp", "w").close()
+    os.replace = lambda a, b: (_ for _ in ()).throw(PermissionError(5, "Zugriff verweigert"))
+    try:
+        try:
+            db.ersetze_sicher(ziel + ".tmp", ziel)
+            gemeldet = False
+        except PermissionError:
+            gemeldet = True
+    finally:
+        os.replace = echt
+    check("dauerhaft gesperrt: Fehler wird gemeldet, keine .tmp bleibt", gemeldet and not os.path.exists(ziel + ".tmp"))
+
+    print("7b) Schritt 266: Verschieben einer kurz geöffneten Datei (WinError 32) wird erneut versucht")
+    echt_rename = os.rename
+    w7 = tempfile.mkdtemp()
+    open(J(w7, "a.jpg"), "w").close()
+    open(J(w7, "b.jpg"), "w").close()
+    DATEN.update({"a.jpg": "2026:11:27 16:46:48", "b.jpg": "2026:11:27 16:47:00"})
+    db.DATUM_LESER, db.EINSORTIEREN_TIEFE = leser, "tag"
+    with contextlib.redirect_stdout(io.StringIO()):
+        db.erstelle_einsortier_plan(w7)
+    gesperrt = []
+
+    def geoeffnet(a, b):
+        if os.path.basename(a) == "a.jpg" and len(gesperrt) < 2:
+            gesperrt.append(a)
+            raise PermissionError(13, "Der Prozess kann nicht auf die Datei zugreifen", a, 32)
+        return echt_rename(a, b)
+    os.rename = geoeffnet
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as aus:
+            db.los(w7)
+    finally:
+        os.rename = echt_rename
+    check("kurz geöffnete Datei landet nach zwei Fehlversuchen doch im Tagesordner, kein Fehler",
+          len(gesperrt) == 2 and os.path.isfile(J(w7, "2026", "11", "27", "a.jpg"))
+          and os.path.isfile(J(w7, "2026", "11", "27", "b.jpg")) and "Fehler: 0" in aus.getvalue(), aus.getvalue())
+    os.rename = lambda a, b: (_ for _ in ()).throw(PermissionError(13, "gesperrt", a, 32))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as aus:
+            db.zurueck(w7)
+    finally:
+        os.rename = echt_rename
+    check("dauerhaft gesperrt beim Rückgängig: übersprungen statt Absturz, Datei bleibt",
+          os.path.isfile(J(w7, "2026", "11", "27", "a.jpg")) and "gesperrt" in aus.getvalue(), aus.getvalue())
+    with contextlib.redirect_stdout(io.StringIO()):
+        db.zurueck(w7)
+    check("danach Rückgängig ohne Sperre: beide wieder lose",
+          os.path.isfile(J(w7, "a.jpg")) and os.path.isfile(J(w7, "b.jpg")), os.listdir(w7))
+finally:
+    db.DATUM_LESER, db.PROTOKOLL_WURZEL, db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS, db.ERSETZEN_PAUSE = alt
+
+print("8) Texte in allen Sprachen")
+for s in ("de", "en", "es"):
+    dbt = json.load(open(os.path.join(paket, "sprachen", s, "dateinamen_bereinigen.json"), encoding="utf-8"))
+    sb = json.load(open(os.path.join(paket, "sprachen", s, "seite_bereinigen.json"), encoding="utf-8"))
+    check(f"{s}: neue Texte mit Platzhaltern",
+          "{passend}" in dbt["datum_ordner_bleibt"]["mehr"] and "{ordner}" in dbt["datum_ordner_bleibt"]["eins"]
+          and "{anzahl}" in dbt["einsortieren_umgeordnet"]["mehr"] and "{anzahl}" in dbt["zurueck_fotos"]["mehr"]
+          and "{anzahl}" in dbt["schon_zurueck"]["mehr"] and dbt["uebrig"]["arten"]["datum_ordner"]
+          and all("{aufbau}" in sb["nichts_einzusortieren"]["datumsordner"][f] for f in ("eins", "mehr")))
+    check(f"{s}: Schritt 3 nennt keine „losen“ Dateien mehr als einzige",
+          all(w not in sb["einsortieren_text"]["mehr"] for w in ("lose", "loose", "suelt")))
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v69_externe_pruefung_268.py
+# ====================================================================================================
+DATEIEN['test_v69_externe_pruefung_268.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 268 (externe Analyse 05.12.2026): (1) ft_zahlen.ersetze_sicher - Zwischendateien im Bilderordner mit
+# Wiederholung bei PermissionError und ohne verwaiste .tmp (KI-Protokoll, Problemfotos, Ordner-Angaben, lauf.json);
+# (2) ExifTool-Strukturen maskieren auch [ und {, AppliedToDimensions nur als ganze Zahlen; (3) chmod 0o600 (hebt nur den
+# Schreibschutz auf - unter Windows setzt chmod keine Zugriffsrechte, Schritt 269).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, stat, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+Z = sys.modules["ft_zahlen"]
+FP = sys.modules["ft_problemfotos"]
+PR = sys.modules["ft_protokoll"]
+OA = sys.modules["ft_ordnerangaben"]
+SI = sys.modules["ft_sicherung"]
+GE = sys.modules["ft_gesichter"]
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+tmpdir = tempfile.mkdtemp()
+echtes_replace = os.replace
+alt_sleep = Z.time.sleep
+Z.time.sleep = lambda s: None
+
+
+def gesperrt(n):
+    """os.replace, das die ersten n Male mit PermissionError (WinError 5) scheitert."""
+    zaehler = {"n": 0}
+    def ersatz(a, b):
+        zaehler["n"] += 1
+        if zaehler["n"] <= n:
+            raise PermissionError(5, "Zugriff verweigert")
+        return echtes_replace(a, b)
+    return ersatz, zaehler
+
+
+print("1) ft_zahlen.ersetze_sicher")
+try:
+    ziel = os.path.join(tmpdir, "a.json")
+    open(ziel, "w").write("ALT")
+    open(ziel + ".tmp", "w").write("NEU")
+    os.replace, z = gesperrt(2)
+    Z.ersetze_sicher(ziel + ".tmp", ziel)
+    os.replace = echtes_replace
+    check("zwei Sperren, dann ersetzt", open(ziel).read() == "NEU" and z["n"] == 3
+          and not os.path.exists(ziel + ".tmp"), z)
+
+    open(ziel + ".tmp", "w").write("NEU2")
+    os.replace, z = gesperrt(99)
+    try:
+        Z.ersetze_sicher(ziel + ".tmp", ziel)
+        fehler = None
+    except PermissionError as e:
+        fehler = e
+    os.replace = echtes_replace
+    check("dauerhaft gesperrt: Fehler weitergereicht, nach 6 Versuchen",
+          fehler is not None and z["n"] == Z.ERSETZEN_VERSUCHE, (fehler, z))
+    check("... alte Datei unverändert, keine verwaiste .tmp",
+          open(ziel).read() == "NEU" and not os.path.exists(ziel + ".tmp"))
+
+    open(ziel + ".tmp", "w").write("X")
+    try:
+        Z.ersetze_sicher(ziel + ".tmp", os.path.join(tmpdir, "fehlt", "b.json"))
+        fehler = None
+    except OSError as e:
+        fehler = e
+    check("anderer OSError (Ordner fehlt): sofort gemeldet, .tmp entfernt",
+          isinstance(fehler, OSError) and not isinstance(fehler, PermissionError)
+          and not os.path.exists(ziel + ".tmp"), fehler)
+finally:
+    os.replace = echtes_replace
+
+
+print("2) Die vier Speicherstellen überstehen eine kurze Sperre")
+try:
+    ordner = os.path.join(tmpdir, "Bilder")
+    os.makedirs(ordner)
+    os.replace, z = gesperrt(1)
+    FP.speichere(ordner, {"geprueft": {}, "x": 1})
+    check("Problemfotos gespeichert", json.load(open(FP.datei_pfad(ordner), encoding="utf-8"))["x"] == 1
+          and z["n"] == 2, z)
+
+    os.replace, z = gesperrt(1)
+    pp = os.path.join(ordner, "proto.json")
+    PR.speichere_ki_protokoll({"a.jpg": {"tags": ["Anna"]}}, pp)
+    check("KI-Protokoll gespeichert", json.load(open(pp, encoding="utf-8"))["a.jpg"]["tags"] == ["Anna"]
+          and z["n"] == 2, z)
+
+    os.replace, z = gesperrt(1)
+    p = OA.ordner_angaben_speichern(ordner, ["Luna"], ort="Musterdorf")
+    check("Ordner-Angaben gespeichert", p and json.load(open(p, encoding="utf-8"))["ort"] == "Musterdorf"
+          and z["n"] == 2, z)
+
+    lauf = os.path.join(tmpdir, "lauf")
+    os.makedirs(lauf)
+    alt_lauf = SI.LAUF
+    SI.LAUF = {"id": "x", "ordner": lauf, "kopf": {"art": "Test"}, "anzahl": 0}
+    try:
+        os.replace, z = gesperrt(1)
+        SI.lauf_kopf_speichern()
+    finally:
+        SI.LAUF = alt_lauf
+    check("lauf.json gespeichert", json.load(open(os.path.join(lauf, "lauf.json"), encoding="utf-8"))["art"] == "Test"
+          and z["n"] == 2, z)
+    os.replace = echtes_replace
+    check("keine .tmp übrig", not [n for d in (ordner, lauf) for n in os.listdir(d) if n.endswith(".tmp")])
+finally:
+    os.replace = echtes_replace
+    Z.time.sleep = alt_sleep
+
+
+print("3) ExifTool-Strukturen")
+check("[ und { werden maskiert", GE._struktur("[Anna]{x}") == "|[Anna|]|{x|}", GE._struktur("[Anna]{x}"))
+check(", | wie bisher", GE._struktur("a,b|c") == "a|,b||c")
+check("normaler Name unverändert", GE._struktur("Anna Muster") == "Anna Muster")
+check("Maße als Zahlen übernommen", GE._gueltige_masse({"W": "4000", "H": 3000}) == {"W": 4000, "H": 3000, "Unit": "pixel"})
+for schlecht in ({"W": "1,2}", "H": 3}, {"W": 0, "H": 5}, {"W": None, "H": 3}, "kaputt", None, {}):
+    check(f"ungültig {schlecht!r} -> leer (Rohmaße lesen)", GE._gueltige_masse(schlecht) == {})
+
+
+print("4) Sicherung ohne Schreibschutz")
+quelle = os.path.join(tmpdir, "foto.jpg")
+open(quelle, "wb").write(b"JPEGDATEN")
+os.chmod(quelle, stat.S_IREAD)
+try:
+    src = open(os.path.join(paket, "ft_sicherung.py"), encoding="utf-8").read()
+    check("chmod 0o600 statt 0o666", "os.chmod(tmp, 0o600)" in src and "0o666" not in src)
+    kopie = os.path.join(tmpdir, "kopie.jpg")
+    import shutil
+    shutil.copy2(quelle, kopie)
+    os.chmod(kopie, 0o600)
+    check("0o600 hebt unter Windows den Schreibschutz auf", os.access(kopie, os.W_OK))
+finally:
+    for p in (quelle, os.path.join(tmpdir, "kopie.jpg")):
+        if os.path.exists(p):
+            os.chmod(p, stat.S_IWRITE)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v70_codepruefung_269.py
+# ====================================================================================================
+DATEIEN['test_v70_codepruefung_269.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 269 (Code-Prüfung max über die Schritte 260-268): Start während der KI-Prüfung gesperrt (Lauf.reserviert) und
+# Prüfung höchstens KI_PRUEFUNG_HOECHSTENS Sekunden; „In Bibliothek übernehmen“ lässt Einträge mit „#“, „=“, „->“, „,“
+# im Feld; KI-Protokoll und Problemfotos ziehen beim Umordnen ins nächste Protokoll/die nächste Liste über dem NEUEN Ort
+# (auch neu angelegt), Empfänger zuerst; teilweises Rückgängig sammelt alle zurückgeholten Dateien; spaeter_zurueckgeholt
+# über den vollen Pfad und ohne die eigene Sammeldatei; Datumsordner mit „Feste Tags & Ort“ bleiben; keine Junctions;
+# Laufwerkswurzel in entferne_leere_ordner; Grund des leeren Plans im Hintergrund; Rückfrage nennt umgeordnete Dateien;
+# „Nacharbeiten“ erklärt „datum_ordner“ mit Datum; beide_behalten mit bestätigtem Namen.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, io, json, tempfile, importlib.util, contextlib, time, threading, shutil
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+import dateinamen_bereinigen as db
+ft_sprache = sys.modules["ft_sprache"]
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+J = os.path.join
+
+
+def leer(pfad):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    open(pfad, "wb").close()
+
+
+def json_schreiben(pfad, daten):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "w", encoding="utf-8") as f:
+        json.dump(daten, f)
+
+
+def json_lesen(pfad):
+    with open(pfad, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def still(f, *a, **k):
+    with contextlib.redirect_stdout(io.StringIO()) as aus:
+        erg = f(*a, **k)
+    return erg, aus.getvalue()
+
+
+alt_db = (db.PROTOKOLL_WURZEL, db.ERSETZEN_PAUSE, db.DATUM_LESER, db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS)
+db.PROTOKOLL_WURZEL, db.ERSETZEN_PAUSE = tempfile.mkdtemp(), 0
+try:
+    print("1) KI-Protokoll zieht ins Protokoll über dem neuen Ort (auch neu angelegt) und zurück")
+    w = tempfile.mkdtemp()
+    p06 = J(w, "2026", "11", "06", db.PROTOKOLL)
+    json_schreiben(p06, {"x.jpg": {"ki": ["Baum"]}, "y.jpg": {"ki": ["Haus"]}})
+    z = [{"Ordner": w, "Alt": J("2026", "11", "06", "x.jpg"), "Neu": J("2026", "11", "x.jpg")}]
+    n = db.stelle_protokolle_um(z, w, tempfile.mkdtemp())
+    wurzel_p = J(w, db.PROTOKOLL)
+    check("kein Protokoll über dem neuen Ort: neues im Bilderordner, Eintrag dorthin", n == 1
+          and os.path.isfile(wurzel_p) and json_lesen(wurzel_p) == {os.path.normcase(J("2026", "11", "x.jpg")): {"ki": ["Baum"]}},
+          (n, os.path.isfile(wurzel_p) and json_lesen(wurzel_p)))
+    check("… aus dem Unterordner-Protokoll entfernt, der Rest bleibt", json_lesen(p06) == {"y.jpg": {"ki": ["Haus"]}},
+          json_lesen(p06))
+    zurueck = [{"Ordner": w, "Alt": J("2026", "11", "x.jpg"), "Neu": J("2026", "11", "06", "x.jpg")}]
+    db.stelle_protokolle_um(zurueck, w, tempfile.mkdtemp())
+    check("Rückgängig: Eintrag wieder im nächsten Protokoll (06), oben entfernt",
+          json_lesen(p06) == {"x.jpg": {"ki": ["Baum"]}, "y.jpg": {"ki": ["Haus"]}} and json_lesen(wurzel_p) == {},
+          (json_lesen(p06), json_lesen(wurzel_p)))
+
+    print("2) Doppelte Einträge (Ober- und Unterordner) und veralteter Zielschlüssel")
+    w = tempfile.mkdtemp()
+    p11, pw = J(w, "2026", "11", db.PROTOKOLL), J(w, db.PROTOKOLL)
+    json_schreiben(p11, {os.path.normcase(J("06", "x.jpg")): {"ki": ["neu"]}, "x.jpg": {"ki": ["veraltet"]}})
+    json_schreiben(pw, {os.path.normcase(J("2026", "11", "06", "x.jpg")): {"ki": ["alt-oben"]}})
+    db.stelle_protokolle_um([{"Ordner": w, "Alt": J("2026", "11", "06", "x.jpg"), "Neu": J("2026", "11", "x.jpg")}],
+                            w, tempfile.mkdtemp())
+    check("nächstes Protokoll gewinnt, veralteter Zielschlüssel überschrieben",
+          json_lesen(p11) == {"x.jpg": {"ki": ["neu"]}}, json_lesen(p11))
+    check("… alter Schlüssel auch im Oberordner-Protokoll entfernt", json_lesen(pw) == {}, json_lesen(pw))
+
+    print("3) Unlesbares Protokoll am Ziel wird nie überschrieben")
+    w = tempfile.mkdtemp()
+    p06 = J(w, "2026", "11", "06", db.PROTOKOLL)
+    json_schreiben(p06, {"x.jpg": {"ki": ["Baum"]}})
+    with open(J(w, db.PROTOKOLL), "w", encoding="utf-8") as f:
+        f.write("{kaputt")
+    _, aus = still(db.stelle_protokolle_um, [{"Ordner": w, "Alt": J("2026", "11", "06", "x.jpg"),
+                                              "Neu": J("2026", "11", "x.jpg")}], w, tempfile.mkdtemp())
+    check("kaputte Datei bleibt, Eintrag bleibt in der Quelle",
+          open(J(w, db.PROTOKOLL), encoding="utf-8").read() == "{kaputt" and json_lesen(p06) == {"x.jpg": {"ki": ["Baum"]}},
+          json_lesen(p06))
+
+    print("4) Problemfotos ziehen in die nächste Liste über dem neuen Ort")
+    w = tempfile.mkdtemp()
+    l06 = J(w, "2026", "11", "06", db.PROBLEMFOTOS)
+    json_schreiben(l06, {"version": 1, "fotos": {"x.jpg": {"rel": "x.jpg", "grund": "unscharf"}},
+                         "geprueft": {"x.jpg": "unscharf"}})
+    n = db.stelle_problemfotos_um([{"Ordner": w, "Alt": J("2026", "11", "06", "x.jpg"), "Neu": J("2026", "11", "x.jpg")}], w)
+    lw = J(w, db.PROBLEMFOTOS)
+    k = os.path.normcase(J("2026", "11", "x.jpg"))
+    d = json_lesen(lw) if os.path.isfile(lw) else {}
+    check("neue Liste im Bilderordner mit Eintrag, rel und Häkchen", n == 1 and d.get("fotos", {}).get(k, {}).get("rel")
+          == J("2026", "11", "x.jpg") and d.get("geprueft", {}).get(k) == "unscharf", (n, d))
+    check("… aus der alten Liste entfernt", json_lesen(l06)["fotos"] == {} and json_lesen(l06)["geprueft"] == {},
+          json_lesen(l06))
+    db.stelle_problemfotos_um([{"Ordner": w, "Alt": J("2026", "11", "x.jpg"), "Neu": J("2026", "11", "06", "x.jpg")}], w)
+    check("Rückgängig: wieder in der Liste von 06", "x.jpg" in json_lesen(l06)["fotos"] and json_lesen(lw)["fotos"] == {},
+          (json_lesen(l06), json_lesen(lw)))
+
+    print("5) Teilweises Rückgängig sammelt alle zurückgeholten Dateien")
+    w = tempfile.mkdtemp()
+    ab = db.ablage(w)
+    log = J(ab, "Rueckgaengig_2026-12-05_10-00-00.csv")
+    a = {"Ordner": w, "Neu": J("2026", "a.jpg"), "Alt": "a.jpg"}
+    b = {"Ordner": w, "Neu": J("2026", "b.jpg"), "Alt": "b.jpg"}
+    db.schreibe(log, [a, b], db.RUECK_FELDER)
+    gedreht = lambda r: {"Ordner": r["Ordner"], "Alt": r["Neu"], "Neu": r["Alt"]}
+    still(db._zurueck_protokolle, log, w, [gedreht(a)], [b])
+    gesammelt = log[:-4] + "_zurueckgenommen.csv"
+    check("1. Versuch: Rest bleibt im Protokoll, a in der Sammeldatei",
+          [r["Alt"] for r in db.lies(log)] == ["b.jpg"] and [r["Alt"] for r in db.lies(gesammelt)] == ["a.jpg"])
+    still(db._zurueck_protokolle, log, w, [gedreht(b)], [])
+    check("2. Versuch: Protokoll weg, Sammeldatei enthält a UND b", not os.path.exists(log)
+          and sorted(r["Alt"] for r in db.lies(gesammelt)) == ["a.jpg", "b.jpg"],
+          os.path.isfile(gesammelt) and db.lies(gesammelt))
+    check("letztes_log findet das erledigte Protokoll nicht mehr", db.letztes_log(w) is None, db.letztes_log(w))
+
+    print("6) spaeter_zurueckgeholt: voller Pfad, nur echte Rückholungen, nie die eigene Sammeldatei")
+    w = tempfile.mkdtemp()
+    ab = tempfile.mkdtemp()
+    eigen = J(ab, "Rueckgaengig_2026-12-05_10-00-00.csv")
+    db.schreibe(eigen[:-4] + "_zurueckgenommen.csv", [{"Ordner": w, "Neu": J("2026", "e.jpg"), "Alt": "e.jpg"}],
+                db.RUECK_FELDER)
+    leer(J(w, "2026", "da.jpg"))
+    db.schreibe(J(ab, "Rueckgaengig_2026-12-05_11-00-00_zurueckgenommen.csv"),
+                [{"Ordner": J(w, "2026"), "Neu": J("11", "x.jpg"), "Alt": "x.jpg"},
+                 {"Ordner": J(w, "2026"), "Neu": "da.jpg", "Alt": "weg.jpg"}], db.RUECK_FELDER)
+    sp = db.spaeter_zurueckgeholt(eigen)
+    check("anderer Ordner-Teil, gleiche Datei: erkannt", os.path.normcase(J(w, "2026", "x.jpg")) in sp, sp)
+    check("eigene Sammeldatei zählt nicht", os.path.normcase(J(w, "e.jpg")) not in sp, sp)
+    check("Datei liegt noch am neuen Ort -> keine Rückholung", os.path.normcase(J(w, "2026", "weg.jpg")) not in sp, sp)
+
+    print("7) Datumsordner mit „Feste Tags & Ort“ bleibt beim Umordnen")
+    DATEN = {"a.jpg": "2026:11:06 10:00:00", "b.jpg": "2026:11:06 11:00:00", "c.jpg": "2026:11:07 10:00:00"}
+    db.DATUM_LESER = lambda pfade: {os.path.normcase(os.path.abspath(p)): {"datum": DATEN.get(os.path.basename(p).lower()),
+                                    "serie": False, "live": False} for p in pfade}
+    w = tempfile.mkdtemp()
+    for p in ("2026\\11\\06\\a.jpg", "2026\\11\\06\\b.jpg", "2026\\11\\07\\c.jpg"):
+        leer(J(w, p))
+    json_schreiben(J(w, "2026", "11", "06", db.ORDNER_ANGABEN), {"tags": ["Hochzeit"]})
+    db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS = "monat", True
+    plan, aus = still(db.erstelle_einsortier_plan, w)
+    alt = {z["Alt"] for z in plan}
+    check("Fotos aus 06 (mit Angaben) bleiben, 07 wird umgeordnet", alt == {J("2026", "11", "07", "c.jpg")}, alt)
+    check("Ausgabe nennt den Ordner mit „Feste Tags & Ort“", J("2026", "11", "06") in aus and "Feste Tags & Ort" in aus
+          and any(d.get("angaben") for d in db.LETZTE_DATUM_ORDNER), (aus, db.LETZTE_DATUM_ORDNER))
+
+    print("8) Junctions werden nicht als Datumsordner gelesen")
+    w, fremd = tempfile.mkdtemp(), tempfile.mkdtemp()
+    leer(J(fremd, "f.jpg"))
+    try:
+        import _winapi
+        _winapi.CreateJunction(fremd, J(w, "2026"))
+        gemacht = True
+    except Exception as e:
+        gemacht = False
+        print("  (übersprungen: keine Junction -", e, ")")
+    if gemacht:
+        check("„2026“ als Junction ist kein Datumsordner", not db.datum_ordner(w), db.datum_ordner(w))
+        os.rmdir(J(w, "2026"))                       # nur die Verknüpfung entfernen
+
+    print("9) entferne_leere_ordner mit Laufwerkswurzel als Bilderordner")
+    t = tempfile.mkdtemp()
+    os.makedirs(J(t, "a", "b"))
+    db.entferne_leere_ordner(J(t, "a", "b"), os.path.splitdrive(t)[0] + os.sep)
+    check("leere Ordner unter „X:\\“ werden entfernt", not os.path.exists(J(t, "a")), os.path.exists(J(t, "a")))
+
+    print("10) Grund des leeren Plans im Hintergrund ermittelt")
+    w = tempfile.mkdtemp()
+    leer(J(w, "Urlaub", "u.jpg"))
+    plan, _ = still(db.erstelle_einsortier_plan, w)
+    st = db.LETZTE_EINSORTIER_STAND
+    check("leerer Plan: Stand mit Ordner gemerkt", not plan and st and os.path.normcase(st[0]) == os.path.normcase(w)
+          and st[1]["unterordner"] == 1, st)
+    leer(J(w, "lose.jpg"))
+    DATEN["lose.jpg"] = "2025:01:02 10:00:00"
+    plan, _ = still(db.erstelle_einsortier_plan, w)
+    check("nicht leerer Plan: kein alter Stand", plan and db.LETZTE_EINSORTIER_STAND is None, db.LETZTE_EINSORTIER_STAND)
+
+    print("11) db.ersetze_sicher nutzt ft_zahlen (räumt die .tmp auf)")
+    t = tempfile.mkdtemp()
+    with open(J(t, "a.tmp"), "w") as f:
+        f.write("x")
+    try:
+        db.ersetze_sicher(J(t, "a.tmp"), J(t, "fehlt", "a.json"))
+        fehler = None
+    except OSError as e:
+        fehler = e
+    check("Fehler gemeldet, keine verwaiste .tmp", fehler is not None and not os.path.exists(J(t, "a.tmp")), fehler)
+finally:
+    db.PROTOKOLL_WURZEL, db.ERSETZEN_PAUSE, db.DATUM_LESER, db.EINSORTIEREN_TIEFE, db.EINSORTIEREN_VIDEOS = alt_db
+
+print("12) Bibliothek: ungeeignete Einträge werden nicht übernommen")
+B = sys.modules["ft_bibliotheken"]
+o = tempfile.mkdtemp()
+check("ungeeigneter_eintrag", B.ungeeigneter_eintrag("a=b", "unerwuenscht") and B.ungeeigneter_eintrag("a -> b", "geschuetzt")
+      and B.ungeeigneter_eintrag("a, b", "unerwuenscht") and B.ungeeigneter_eintrag("#x", "ki_regeln")
+      and not B.ungeeigneter_eintrag("Fotos: a, b = c", "ki_regeln") and not B.ungeeigneter_eintrag("Baum", "unerwuenscht"))
+check("trage_unerwuenscht_ein lehnt „a=b“ ab", B.trage_unerwuenscht_ein(o, "a=b") is False)
+check("setze_schutz lehnt „#x“ ab", B.setze_schutz(o, "#x") is False)
+check("trage_ki_regel_ein lehnt „# Regel“ ab", B.trage_ki_regel_ein(o, "# Regel") is False)
+r1 = B.trage_ki_regel_ein(o, "Fische  immer, auch kleine, als Fisch")
+r2 = B.trage_ki_regel_ein(o, "Fische immer, auch kleine, als Fisch")
+check("Regel mit Kommas eingetragen, doppelte (Leerzeichen) nicht noch einmal", r1 is True and r2 is False, (r1, r2))
+
+print("13) Nacharbeiten: Datum zum Grund „datum_ordner“, beide_behalten mit bestätigtem Namen")
+N = sys.modules.get("ft_nacharbeiten") or importlib.import_module("ft_nacharbeiten")
+g = N.grund_anzeige({"art": "datum_ordner", "grund": "Aufnahmedatum passt nicht zum Ordner (2026-11-06)"})
+check("Anzeige nennt das Datum", "2026-11-06" in g, g)
+check("warum.datum_ordner mit Datum", "2026-11-06" in N.warum("datum_ordner", datum="2026-11-06"))
+gesehen = []
+alt_umb = N.umbenennen
+N.umbenennen = lambda wurzel, liste: gesehen.append(liste) or (1, [])
+try:
+    N.beide_behalten("W", {"ordner": "O", "datei": "k.jpg"}, "bestaetigt.jpg")
+finally:
+    N.umbenennen = alt_umb
+check("beide_behalten nimmt den bestätigten Namen", gesehen == [[("O", "k.jpg", "bestaetigt.jpg")]], gesehen)
+
+print("14) Kern: Angleichungs-Hinweis erst nach dem Abschneiden auf KI_MAX_TAGS")
+src = open(SKRIPT, encoding="utf-8").read()
+check("Reihenfolge im Kern", src.index("ki_tags = ki_tags[:E.KI_MAX_TAGS]") < src.index("bleibt = {t.lower() for t in ki_tags}"))
+
+print("15) Texte in allen Sprachen")
+for s in ("de", "en", "es"):
+    def lade(datei):
+        with open(J(paket, "sprachen", s, datei + ".json"), encoding="utf-8") as f:
+            return json.load(f)
+    dbt, sb, na, se = lade("dateinamen_bereinigen"), lade("seite_bereinigen"), lade("nacharbeiten"), lade("seite_einstellungen")
+    check(f"{s}: neue Texte mit Platzhaltern",
+          "{ordner}" in dbt["datum_ordner_angaben"] and "{anzahl}" in sb["struktur_umgeordnet"]["mehr"]
+          and sb["struktur_umgeordnet"]["eins"] and "{datum}" in na["warum"]["datum_ordner"]
+          and "{liste}" in se["nicht_uebernommen"]["mehr"] and "{liste}" in se["nicht_uebernommen"]["eins"]
+          and "{ordner}" in sb["struktur_frage"] and "{text}" in sb["struktur_frage"])
+    tx = lade("texte")["umbenennen"]
+    check(f"{s}: „alle aus Datumsordnern“ ohne Zahl, Gesichter-Hinweis fürs Verschieben",
+          sb["struktur_umgeordnet_alle"] and "{anzahl}" not in sb["struktur_umgeordnet_alle"]
+          and "{anzahl}" in tx["gesichter_verschoben"]["mehr"] and tx["gesichter_verschoben"]["eins"]
+          and tx["gesichter_verschoben"]["mehr"] != tx["gesichter"]["mehr"])
+gt_src = open(J(paket, "gui_seite_bereinigen.py"), encoding="utf-8").read()
+check("Rückfrage: „alle“-Text bei umgeordnet == Plan, Gesichter-Hinweis mit verschieben=True",
+      "umgeordnet == len(plan)" in gt_src and "gesichter_hinweis_umbenennen(ordner, plan, verschieben=True)" in gt_src)
+
+print("16) Lauf: Vormerkung zählt als „läuft“, nie zwei Arbeiter")
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw()
+except Exception as e:
+    root = None
+    print("  (übersprungen: kein Tk -", e, ")")
+if root is not None:
+    import gui_haupt, gui_dialoge
+    L = gui_haupt.Lauf()
+    check("frisch: läuft nicht", not L.laeuft())
+    L.reserviert = True
+    check("vorgemerkt: läuft", L.laeuft())
+    halt = threading.Event()
+    L.starte(lambda: halt.wait(5))
+    check("starte hebt die Vormerkung auf", L.reserviert is False and L.laeuft())
+    try:
+        L.starte(lambda: None)
+        doppelt = False
+    except RuntimeError:
+        doppelt = True
+    check("zweiter Start, solange der erste arbeitet -> Fehler", doppelt)
+    halt.set(); L.thread.join(5)
+
+    print("17) KI-Prüfung hängt -> nach KI_PRUEFUNG_HOECHSTENS „nicht erreichbar“")
+    ft_ki = sys.modules["ft_ki"]
+
+    class Stub:
+        KI_PRUEFUNG_HOECHSTENS = 0.3
+    app = Stub()
+    app.root = root
+    app.fortschritt_text = tk.Label(root, text="Bereit.")
+    app.start_knopf = tk.Button(root, text="Start")
+    texte = []
+    alt_bereit, alt_knopf = ft_ki.ki_bereit, gui_dialoge.waehle_knopf
+    try:
+        ft_ki.ki_bereit = lambda **k: time.sleep(3)
+        gui_dialoge.waehle_knopf = lambda eltern, text, optionen, **k: texte.append(text) or False
+        t0 = time.time()
+        r = gui_haupt.App._ki_bereit_pruefen(app)
+        dauer = time.time() - t0
+        zeit_text = ft_sprache.text("meldungen", "ki", "fehler_zeit")
+        check("abgebrochen nach ~0,3 s, Hinweis mit Zeitüberschreitung", r is False and dauer < 2.5
+              and texte and zeit_text in texte[-1], (r, dauer, texte))
+    finally:
+        ft_ki.ki_bereit, gui_dialoge.waehle_knopf = alt_bereit, alt_knopf
+    root.destroy()
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+
+
+
+
+
+
+
+
+
+
 
 
 

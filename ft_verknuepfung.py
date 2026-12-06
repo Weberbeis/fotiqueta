@@ -137,10 +137,10 @@ def zustand(exe, lnk):
 # ---------- gemerkte Antwort (eigene kleine Datei neben den Einstellungen; „Zurücksetzen“ fragt nicht neu) ----------
 def lies_merker(datei):
     try:
-        with open(datei, encoding="utf-8") as f:
+        with open(datei, encoding="utf-8-sig") as f:              # Schritt 259: auch mit BOM
             daten = json.load(f)
         return daten if isinstance(daten, dict) else {}
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {}
 
 

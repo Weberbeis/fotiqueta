@@ -80,7 +80,9 @@ def im_explorer_zeigen(pfade):
     except Exception:
         # Schritt 200 (externe Prüfung, bewusst so gelassen): als EIN Text - als Argumentliste öffnete der Explorer beim
         # Nutzer nur den Ordner, ohne das Foto zu markieren (Schritt 69). „"“ kann in Windows-Dateinamen nicht vorkommen.
-        subprocess.Popen(f'explorer /select,"{os.path.normpath(pfade[0])}"')
+        # Schritt 257 (Sicherheit): voller Pfad - ein bloßes „explorer“ sucht Windows auch im aktuellen Ordner
+        explorer = os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "explorer.exe")
+        subprocess.Popen(f'"{explorer}" /select,"{os.path.normpath(pfade[0])}"')
 
 
 class ProblemFenster:
@@ -241,7 +243,7 @@ class ProblemFenster:
             if not n and self.filter.get() == g:
                 self.filter.set("alle")
         self.info.configure(text=_pf_text("info", anzahl=offen)                       # Einzahl/Mehrzahl
-                                 + (_pf_text("info_abgehakt", anzahl=z(abgehakt)) if abgehakt else ""))
+                                 + (_pf_text("info_abgehakt", anzahl=abgehakt) if abgehakt else ""))
         if self.fehler:
             self.quelle.configure(text=_pf_text("nicht_lesbar", datei=ft.PROBLEMFOTOS_DATEI, fehler=self.fehler),
                                   foreground=gui_system.WARN_ROT)

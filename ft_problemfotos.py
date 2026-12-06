@@ -19,6 +19,7 @@ from datetime import datetime
 
 import ft_einstellungen as E
 import ft_bildpruefung
+import ft_zahlen
 import ft_ausgabe            # Schritt 235: Hinweise mit Kennung (Farbe)
 import ft_sprache            # Schritt 213: Anzeigetexte aus sprachen\<kürzel>\problemfotos.json
 
@@ -110,8 +111,14 @@ def uebernehme_zeilen(daten, zeilen, zeit, vergleich=False):
 def berichtszeit(pfad):
     m = re.search(r"(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})", os.path.basename(pfad))
     if m:
-        return datetime.strptime(m.group(1), "%Y-%m-%d_%H-%M-%S").strftime(ZEIT_FORMAT)
-    return datetime.fromtimestamp(os.path.getmtime(pfad)).strftime(ZEIT_FORMAT)
+        try:
+            return datetime.strptime(m.group(1), "%Y-%m-%d_%H-%M-%S").strftime(ZEIT_FORMAT)
+        except ValueError:                    # Schritt 257: unmögliches Datum im Namen (verändert) - Dateidatum nehmen
+            pass
+    try:
+        return datetime.fromtimestamp(os.path.getmtime(pfad)).strftime(ZEIT_FORMAT)
+    except (OSError, ValueError, OverflowError):
+        return ""
 
 
 def aus_berichten(ordner):
@@ -125,7 +132,7 @@ def aus_berichten(ordner):
     for b in sorted(berichte, key=berichtszeit):
         try:
             with open(b, encoding="utf-8-sig", errors="replace", newline="") as f:
-                uebernehme_zeilen(daten, list(csv.DictReader(f, delimiter=";")), berichtszeit(b),
+                uebernehme_zeilen(daten, list(ft_zahlen.csv_zeilen(csv.DictReader(f, delimiter=";"))), berichtszeit(b),
                                   vergleich="Tagging_Vergleich_" in os.path.basename(b))
         except Exception as e:
             ft_ausgabe.zeile(ft_sprache.text("meldungen", "hinweise", "bericht", datei=os.path.basename(b), fehler=e),
@@ -138,12 +145,20 @@ def lade(ordner):
     pfad = datei_pfad(ordner)
     if not os.path.exists(pfad):
         return aus_berichten(ordner)
-    with open(pfad, encoding="utf-8") as f:
-        daten = json.load(f)
-    if not isinstance(daten, dict):
+    # Schritt 259 (Code-Prüfung): zu tief verschachtelt (beim Lesen oder erst beim Speichern) = beschädigt
+    try:
+        with open(pfad, encoding="utf-8-sig") as f:
+            daten = json.load(f)
+    except RecursionError:
+        daten = None
+    if not isinstance(daten, dict) or ft_zahlen.zu_tief(daten):
         raise ValueError(ft_sprache.text("problemfotos", "unerwarteter_inhalt"))      # erscheint im Fenster
     daten.setdefault("fotos", {})
     daten.setdefault("geprueft", {})
+    # Schritt 255 (Code-Prüfung): falsche Grundform = beschädigt -> nicht überschreiben (Meldung, Datei bleibt); einzelne
+    # unbrauchbare Einträge bleiben in der Datei und werden nur in der Anzeige übergangen (eintraege)
+    if not isinstance(daten["fotos"], dict) or not isinstance(daten["geprueft"], dict):
+        raise ValueError(ft_sprache.text("problemfotos", "unerwarteter_inhalt"))
     _repariere_beschreibungen(ordner, daten)
     return daten
 
@@ -151,7 +166,7 @@ def lade(ordner):
 def _repariere_beschreibungen(ordner, daten):
     """Ältere Dateien (vor Schritt 69, Nachtrag 4) speicherten „(unverändert)“ statt der vorhandenen Beschreibung -
     aus den Berichten nachtragen, sonst leer lassen. Gibt die Zahl der reparierten Einträge zurück."""
-    alt = [k for k, e in daten["fotos"].items() if e.get("beschreibung") == UNVERAENDERT]
+    alt = [k for k, e in daten["fotos"].items() if isinstance(e, dict) and e.get("beschreibung") == UNVERAENDERT]
     if not alt:
         return 0
     aus_bericht = aus_berichten(ordner)["fotos"]
@@ -161,12 +176,31 @@ def _repariere_beschreibungen(ordner, daten):
     return len(alt)
 
 
+def foto_im_ordner(ordner, rel):
+    """Schritt 255 (Sicherheit): voller Pfad eines Eintrags - None, wenn er kein Foto INNERHALB des Bilderordners nennt.
+    Die Datei liegt im Fotoordner und kann von Fremden stammen: ein Eintrag wie „\\\\server\\x.exe“ oder „..\\x.exe“ ließ
+    sich sonst per Doppelklick starten (und schon das Nachsehen hätte Kontakt zum fremden Server aufgenommen)."""
+    if not isinstance(rel, str) or not rel or ":" in rel or rel[0] in "\\/":
+        return None
+    teile = re.split(r"[\\/]+", rel)
+    if any(t.strip(" .") == "" and t != "." for t in teile) or not rel.lower().endswith(E.ENDUNGEN):
+        return None
+    return os.path.join(ordner, rel)
+
+
+def _foto_da(ordner, eintrag):
+    pfad = foto_im_ordner(ordner, eintrag.get("rel")) if isinstance(eintrag, dict) else None
+    return pfad if pfad and os.path.isfile(pfad) else None
+
+
 def entferne_fehlende(ordner, daten):
     """Einträge (samt Häkchen) für Fotos entfernen, die es im Ordner nicht mehr gibt. Gibt ihre Zahl zurück.
     Ist der Ordner selbst nicht erreichbar (z. B. Laufwerk getrennt), wird nichts entfernt."""
     if not os.path.isdir(ordner):
         return 0
-    weg = [k for k, e in daten["fotos"].items() if not os.path.exists(os.path.join(ordner, e["rel"]))]
+    # Schritt 255: nur Einträge, die ein Foto im Ordner nennen, das es nicht mehr gibt - unbrauchbare bleiben stehen
+    weg = [k for k, e in daten["fotos"].items() if isinstance(e, dict) and not _foto_da(ordner, e)
+           and foto_im_ordner(ordner, e.get("rel")) is not None]
     for k in weg:
         del daten["fotos"][k]
         daten["geprueft"].pop(k, None)
@@ -180,7 +214,7 @@ def speichere(ordner, daten):
     tmp = pfad + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(daten, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, pfad)
+    ft_zahlen.ersetze_sicher(tmp, pfad)       # Schritt 268: OneDrive hält kurz fest
 
 
 def nach_lauf(ordner, zeilen, zeit=None, vergleich=False):
@@ -209,7 +243,7 @@ def ist_abgehakt(daten, k, grund):
 
 
 def abgehakte_schluessel(daten):
-    return {k for k, e in daten["fotos"].items() if ist_abgehakt(daten, k, e["grund"])}
+    return {k for k, e in daten["fotos"].items() if isinstance(e, dict) and ist_abgehakt(daten, k, e.get("grund"))}
 
 
 def eintraege(daten, ordner):
@@ -217,10 +251,16 @@ def eintraege(daten, ordner):
     'abgehakt'."""
     liste = []
     for k, e in daten["fotos"].items():
-        pfad = os.path.join(ordner, e["rel"])
-        if not os.path.isfile(pfad):
+        if not isinstance(e, dict) or not isinstance(e.get("grund"), str):
+            continue                                       # Schritt 255: unbrauchbarer Eintrag
+        pfad = _foto_da(ordner, e)                         # Schritt 255: nur Fotos innerhalb des Ordners
+        if not pfad:
             continue
-        liste.append(dict(e, schluessel=k, pfad=pfad, gruppe=gruppe_von(e["grund"]),
+        # Schritt 255 (Code-Prüfung): das Fenster braucht Texte - fehlendes „zeit“ oder Zahlen brachen es sonst ab
+        texte = {s: e[s] if isinstance(e.get(s), str) else "" for s in ("zeit", "beschreibung", "tags", "modell")}
+        schaerfe = e.get("schaerfe") if isinstance(e.get("schaerfe"), int) and not isinstance(e.get("schaerfe"), bool) \
+            else None
+        liste.append(dict(e, **texte, schaerfe=schaerfe, schluessel=k, pfad=pfad, gruppe=gruppe_von(e["grund"]),
                           abgehakt=ist_abgehakt(daten, k, e["grund"])))
     return liste
 

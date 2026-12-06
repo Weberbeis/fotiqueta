@@ -49,7 +49,7 @@ def _sicherungs_alter(eintrag):
     lauf = eintrag.get("lauf") or ""
     if lauf in (fb.ALTE_SICHERUNG, fb.NEBEN_DEM_BILD):
         return (0, lauf)
-    return (1, lauf)
+    return (1, eintrag.get("ordnung") or lauf)       # Schritt 255: gespeicherte Kennung (umbenannte Lauf-Ordner)
 
 
 def mehrfach_gesicherte_fotos(eintraege):

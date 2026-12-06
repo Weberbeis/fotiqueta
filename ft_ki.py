@@ -172,6 +172,9 @@ def aufnahmezeit_stunde(meta):
     return int(zeit[3]) if zeit else None
 
 
+TAGESZEIT_VON, TAGESZEIT_BIS = 4, 22          # Schritt 261: nur in diesen Stunden korrigieren (sonst Nacht)
+
+
 def pruefe_tageszeit(ki_tags, meta):
     """
     Macht Sonnenauf-/-untergang-Tags mit der Aufnahmezeit stimmig - gilt überall auf der Welt:
@@ -179,7 +182,10 @@ def pruefe_tageszeit(ki_tags, meta):
     Gibt (neue_tags, hinweis) zurück.
     """
     stunde = aufnahmezeit_stunde(meta)
-    if not E.TAGESZEIT_PRUEFEN or stunde is None:
+    # Schritt 261 (Lauf 05.12.2026): nachts (vor 4, ab 22 Uhr) gibt es weder Sonnenauf- noch -untergang - der Tag kann
+    # dann nur ein Bild, einen Bildschirm o. Ä. beschreiben („Wandbilder mit Sonnenuntergang“ um 0 Uhr wurden zu
+    # „Sonnenaufgang“). Dann bleibt das Wort der KI unverändert.
+    if not E.TAGESZEIT_PRUEFEN or stunde is None or not TAGESZEIT_VON <= stunde < TAGESZEIT_BIS:
         return ki_tags, ""
     auf, unter = ft_inhalt.tageszeit()                     # Schritt 240: Tags in der Sprache der Tags
     neu, geaendert = [], []
@@ -501,25 +507,61 @@ def modell_liste(timeout=15, versuche=1, url=None, server=None):
     return namen
 
 
-def waehle_modell():
+def waehle_modell(timeout=15, versuche=1, melden=True):
     """
     Fragt den KI-Server nach den verfügbaren Modellen. MODELL gesetzt: Name muss darunter sein (Groß-/Kleinschreibung
-    egal), sonst Abbruch mit Liste. MODELL = None: erstes Modell. Wirft RuntimeError bei jedem Problem.
+    egal), sonst Abbruch mit Liste. MODELL = None: erstes Modell. Wirft RuntimeError bei jedem Problem mit dem Modell;
+    ist der Server nicht erreichbar, kommt der Fehler des Aufrufs (z. B. openai.APIConnectionError) durch.
+    timeout/versuche/melden (Schritt 260): kurze, stille Prüfung vor dem Start (ki_bereit).
     """
     name = ki_server_name()
     if E.KI_SERVER == "aus":
         raise RuntimeError(_mt_text("ki", "aus"))
     if E.MODELL and ist_embedding_modell(E.MODELL):
         raise RuntimeError(_mt_text("ki", "embedding", modell=E.MODELL, server=name))
-    modelle = modell_liste()
+    modelle = modell_liste(timeout=timeout, versuche=versuche)
     if not modelle:
         raise RuntimeError(_mt_text("ki", "kein_modell", server=name)
                            + (_mt_text("ki", "ollama_tipp") if E.KI_SERVER == "ollama" else ""))
     if not E.MODELL:
-        if len(modelle) > 1:
+        if len(modelle) > 1 and melden:
             ft_ausgabe.zeile(_mt_text("ki", "mehrere", modell=modelle[0], andere=", ".join(modelle[1:])), stufe="warnung")
         return modelle[0]
     for m in modelle:
         if m.lower() == E.MODELL.lower():
             return m
     raise RuntimeError(_mt_text("ki", "nicht_verfuegbar", modell=E.MODELL, server=name, liste=", ".join(modelle)))
+
+
+def ki_bereit(timeout=5):
+    """Schritt 260 (Nutzer 05.12.2026): kurze Prüfung VOR dem Start eines Laufs, der die KI braucht - sonst kam die
+    Meldung „nicht erreichbar“ erst nach der Bestandsaufnahme (bei großen Ordnern Minuten). Rückgabe None = bereit,
+    sonst (art, fehlertext) mit art "nicht_erreichbar" (Server antwortet nicht) oder "modell" (Server da, aber kein
+    passendes Modell). Ein Versuch, kurze Wartezeit, schreibt nichts in die Ausgabe."""
+    try:
+        waehle_modell(timeout=timeout, versuche=0, melden=False)
+    except RuntimeError as e:
+        return "modell", str(e)
+    except Exception as e:                        # Verbindungsfehler, Zeitüberschreitung, ungültige Adresse …
+        return "nicht_erreichbar", verbindungsfehler_text(e)
+    return None
+
+
+def verbindungsfehler_text(e):
+    """Schritt 262 (Nutzer 05.12.2026): Fehler der Verbindung zum KI-Server in der Programmsprache statt des
+    englischen Textes der Bibliothek („Connection error.“). Unbekannte Fehler behalten ihren Originaltext."""
+    import openai
+    zeit = getattr(openai, "APITimeoutError", None)
+    verbindung = getattr(openai, "APIConnectionError", None)
+    status = getattr(openai, "APIStatusError", None)
+    if isinstance(zeit, type) and isinstance(e, zeit):          # vor APIConnectionError prüfen (Unterklasse)
+        return _mt_text("ki", "fehler_zeit")
+    if isinstance(verbindung, type) and isinstance(e, verbindung):
+        return _mt_text("ki", "fehler_verbindung")
+    if isinstance(status, type) and isinstance(e, status):
+        return _mt_text("ki", "fehler_status", code=getattr(e, "status_code", "?"))
+    if isinstance(e, TimeoutError):
+        return _mt_text("ki", "fehler_zeit")
+    if isinstance(e, ConnectionError):
+        return _mt_text("ki", "fehler_verbindung")
+    return str(e) or type(e).__name__

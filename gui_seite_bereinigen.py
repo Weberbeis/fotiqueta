@@ -85,9 +85,18 @@ class SeiteBereinigen:
 
         # --- 3 Ordnerstruktur bauen (Schritt 142, bewusst getrennt vom Umbenennen)
         i = self.schritt_karte(seite, 2, 3, _sb_text("schritt3", "titel"), _sb_text("schritt3", "hilfe"), _sb_text("schritt3", "text"))
+        # Schritt 260 (Nutzer 05.12.2026): Aufbau der Struktur - JJJJ, JJJJ\MM (Vorgabe, wie bisher) oder JJJJ\MM\TT
+        az = ttk.Frame(i)
+        az.grid(row=0, column=0, sticky="w")
+        ttk.Label(az, text=_sb_text("aufbau_label")).pack(side="left", padx=(0, S.px(10)))
+        self.einsortier_tiefe = tk.StringVar(value="monat")
+        for wert in db.EINSORTIEREN_TIEFEN:
+            rb = ttk.Radiobutton(az, text=_sb_text("aufbau", wert, "text"), value=wert, variable=self.einsortier_tiefe)
+            rb.pack(side="left", padx=(0, S.px(14)))
+            gui_dialoge.Hinweis(rb, _sb_text("aufbau", wert, "hinweis"))
         # Umbau-Schritt 4 (Prototyp): Auswahl für die übrigen Videos
         vz = ttk.Frame(i)
-        vz.grid(row=0, column=0, sticky="w")
+        vz.grid(row=1, column=0, sticky="w", pady=(S.px(2), 0))
         ttk.Label(vz, text=_sb_text("videos_label")).pack(side="left", padx=(0, S.px(10)))
         self.videos_einsortieren = tk.BooleanVar(value=True)
         for text, wert, hilfe in ((_sb_text("videos_monat", "text"), True, _sb_text("videos_monat", "hinweis")),
@@ -97,7 +106,9 @@ class SeiteBereinigen:
             gui_dialoge.Hinweis(rb, hilfe)
         _, k3 = leiste(i, (
             (_sb_knopf("struktur_plan")[0], self.einsortieren_plan, _sb_knopf("struktur_plan")[1], "Primaer.TButton"),
-            (_sb_knopf("struktur")[0], self.einsortieren_ausfuehren, _sb_knopf("struktur")[1], "TButton")), 1)
+            # Schritt 263: gleicher Plan wie in Schritt 1 (Umbenennungsplan.csv) - die Meldung verweist auf „Plan öffnen“
+            (_sb_knopf("plan_oeffnen")[0], self.dateinamen_plan_oeffnen, _sb_knopf("plan_oeffnen")[1], "TButton"),
+            (_sb_knopf("struktur")[0], self.einsortieren_ausfuehren, _sb_knopf("struktur")[1], "TButton")), 2)
 
         # --- Rückgängig & Aufräumen (ohne Nummer)
         i = self.schritt_karte(seite, 3, None, _sb_text("aufraeumen_titel"))
@@ -205,6 +216,9 @@ class SeiteBereinigen:
             db.NACH_DATUM_UMBENENNEN = bool(self.nach_datum.get())              # Schritt 141
         if hasattr(self, "videos_einsortieren"):
             db.EINSORTIEREN_VIDEOS = bool(self.videos_einsortieren.get())       # Umbau-Schritt 4
+        if hasattr(self, "einsortier_tiefe"):
+            tiefe = self.einsortier_tiefe.get()                                # Schritt 260
+            db.EINSORTIEREN_TIEFE = tiefe if tiefe in db.EINSORTIEREN_TIEFEN else "monat"
         return ordner
 
     # ---------- Schritt 142: Ordnerstruktur bauen
@@ -226,17 +240,52 @@ class SeiteBereinigen:
         except Exception:
             plan = []
         if not plan:
-            messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("nichts_einzusortieren"))
+            messagebox.showinfo(gui_einstellungen.TITEL, self._nichts_einzusortieren_text(ordner))
             return
         z = ft_zahlen.zahl
         jahre = sorted({os.path.normpath(p["Neu"]).split(os.sep)[0] for p in plan})     # JJJJ\MM[\Videos]\Datei
-        text = _sb_text("einsortieren_text", anzahl=len(plan), jahre=", ".join(jahre[:8]) + (" …" if len(jahre) > 8 else ""))
+        text = _sb_text("einsortieren_text", anzahl=len(plan), jahre=", ".join(jahre[:8]) + (" …" if len(jahre) > 8 else ""),
+                        aufbau=db.aufbau_text())
+        # Schritt 269 (Code-Prüfung): ein Wechsel der Ordnertiefe ordnet vorhandene Datumsordner um - die Rückfrage
+        # sagt, wie viele Dateien das betrifft (vorher nur „N Dateien werden verschoben“)
+        umgeordnet = sum(1 for p in plan if os.sep in os.path.normpath(p["Alt"]))
+        if umgeordnet == len(plan):                     # Nutzer 05.12.2026: nicht „142 … Davon 142 …“
+            text += _sb_text("struktur_umgeordnet_alle")
+        elif umgeordnet:
+            text += _sb_text("struktur_umgeordnet", anzahl=umgeordnet)
         if not fragen:
             messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("struktur_erstellt", text=text))
             return
         if messagebox.askyesno(gui_einstellungen.TITEL, _sb_text("struktur_frage", ordner=ordner, text=text)
-                                      + gui_texte.gesichter_hinweis_umbenennen(ordner, plan), icon="warning"):
+                                      + gui_texte.gesichter_hinweis_umbenennen(ordner, plan, verschieben=True),
+                               icon="warning"):
             self._starte_aufgabe(lambda: db.los(ordner), _sb_text("aufgabe", "struktur"))
+
+    @staticmethod
+    def _nichts_einzusortieren_text(ordner):
+        """Schritt 263: leerer Struktur-Plan - Grund nennen (lose Dateien ohne Aufnahmedatum bzw. Fotos nur in
+        Unterordnern, die „Ordnerstruktur bauen“ nie anfasst)."""
+        try:
+            # Schritt 269 (Code-Prüfung): beim Erstellen des Plans im Hintergrund schon ermittelt - sonst lief der Gang
+            # durch alle Unterordner hier im Oberflächen-Thread (Fenster „Keine Rückmeldung“ bei großen Bibliotheken)
+            vorab = db.LETZTE_EINSORTIER_STAND
+            if vorab and os.path.normcase(vorab[0]) == os.path.normcase(os.path.abspath(ordner)):
+                stand = vorab[1]
+            else:
+                stand = db.einsortier_stand(ordner)
+        except Exception:
+            stand = {"lose": 0, "unterordner": 0, "datumsordner": 0, "ordner": ""}
+        if stand["lose"]:
+            text = _sb_text("nichts_einzusortieren", "lose", anzahl=stand["lose"])
+        else:
+            text = _sb_text("nichts_einzusortieren", "keine_losen")
+        if stand.get("datumsordner"):                                          # Schritt 264
+            text += "\n\n" + _sb_text("nichts_einzusortieren", "datumsordner", anzahl=stand["datumsordner"],
+                                      aufbau=db.aufbau_text())
+        if stand["unterordner"]:
+            text += "\n\n" + _sb_text("nichts_einzusortieren", "unterordner", anzahl=stand["unterordner"],
+                                      ordner=stand["ordner"])
+        return text
 
     def dateinamen_plan(self):
         ordner = self._dateinamen_ordner()

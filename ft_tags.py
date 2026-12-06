@@ -191,9 +191,17 @@ def _ohne_umlaut(wort):
 _AKZENTE = str.maketrans("áéíóúàèìòùâêîôû", "aeiouaeiouaeiou")
 
 
+_VOKALE = "aeiouáéíóúàèìòùâêîôû"
+
+
 def _gleich(wort, mz):
-    """Vergleichsform: mit „akzente_gleich“ ohne Akzente (ñ und ü bleiben)."""
-    return wort.translate(_AKZENTE) if mz.get("akzente_gleich") else wort
+    """Vergleichsform: mit „akzente_gleich“ ohne Akzente (ñ und ü bleiben).
+    Schritt 254 (Code-Prüfung): nur bei Wörtern, die auf einen Mitlaut enden - dort fällt der Akzent in der Mehrzahl
+    weg („camión“/„camiones“). Bei einem Selbstlaut am Ende trennt der Akzent die Bedeutung („papá“ ≠ „papa“, „mamá“
+    ≠ „mama“) und bleibt in der Mehrzahl („papás“) - dann kein Angleichen."""
+    if mz.get("akzente_gleich") and wort and wort[-1] not in _VOKALE:
+        return wort.translate(_AKZENTE)
+    return wort
 
 
 def _im_bestand(kandidat, mz):
@@ -323,7 +331,13 @@ def bereinige_ki_tags(tags, vokabular_map):
     for t in tags:
         # auch typografische Anführungszeichen am Rand entfernen - sonst verwirft FREMDE_SCHRIFT den ganzen Tag.
         # Schritt 244: Unterstrich = Leerzeichen („Remote_control“ -> „Remote control“; englische Läufe, ~jeder 8. Tag)
-        t = re.sub(r"\s+", " ", str(t).replace("_", " ")).strip(" .,;:#\"' -" + TYPO_ANFUEHRUNGSZEICHEN)
+        # Schritt 254 (Code-Prüfung): nicht bei einem vorhandenen Tag mit „_“ („Baum_fällt“ aus Vokabular/Kontext) -
+        # sonst passte er nicht mehr zum Vokabular und kam als zweiter Tag „Baum fällt“ dazu
+        roh = re.sub(r"\s+", " ", str(t)).strip(" .,;:#\"' -" + TYPO_ANFUEHRUNGSZEICHEN)
+        if "_" in roh and (roh.lower() in vokabular_map or roh.lower() in BESTAND):
+            t = roh
+        else:
+            t = re.sub(r"\s+", " ", str(t).replace("_", " ")).strip(" .,;:#\"' -" + TYPO_ANFUEHRUNGSZEICHEN)
         if len(t) < 2 or len(t) > 40 or t.lower() in weg:
             continue
         if FREMDE_SCHRIFT.search(t):          # z. B. chinesische Zeichen - als Tag unbrauchbar
@@ -331,11 +345,11 @@ def bereinige_ki_tags(tags, vokabular_map):
         t = normalisiere_schreibweise(t)
         if t.islower():
             t = t[0].upper() + t[1:]
+        vorher = len(LETZTE_ANGLEICHUNGEN)
         t = wende_vokabular_an(t, vokabular_map)
-        if t.lower() in weg:
-            continue
         # Schritt 61: unerwünschte Wörter auch in mehrteiligen Tags ('Kinder Firmung', wenn 'Kinder' unerwünscht ist)
-        if " " in t and any(w in weg for w in t.lower().split()):
+        if t.lower() in weg or (" " in t and any(w in weg for w in t.lower().split())):
+            del LETZTE_ANGLEICHUNGEN[vorher:]      # Schritt 261: weggelassener Tag - keine Angleichung melden
             continue
         ergebnis.append(t)
     return list(dict.fromkeys(ergebnis))
@@ -449,6 +463,29 @@ def vereinige_tags(vorhandene, neue):
     for t in list(vorhandene) + list(neue):
         gesamt.setdefault(t.lower(), t)
     return list(gesamt.values())
+
+
+_SCHREIB_TRENNER = re.compile(r"[\s\-‐-―_]+")
+
+
+def schreib_schluessel(tag):
+    """Schritt 261: Vergleichsform ohne Groß-/Kleinschreibung, Leerzeichen, Bindestriche und Unterstriche -
+    „Muster + Haus Zentrum“, „Muster+Haus-Zentrum“ und „muster+haus zentrum“ sind gleich."""
+    return _SCHREIB_TRENNER.sub("", str(tag).lower())
+
+
+def ohne_schreib_dubletten(neue, vorhandene):
+    """Schritt 261: neue Tags weglassen, die es (in den vorhandenen oder unter den schon behaltenen neuen) nur in
+    anderer Schreibweise mit Leerzeichen/Bindestrichen gibt. Der erste gewinnt, vorhandene immer."""
+    gesehen = {schreib_schluessel(t) for t in vorhandene}
+    erg = []
+    for t in neue:
+        k = schreib_schluessel(t)
+        if k and k in gesehen:
+            continue
+        gesehen.add(k)
+        erg.append(t)
+    return erg
 
 
 def als_hs_pfad(tagslist_pfad):
@@ -663,7 +700,11 @@ def plane_tags(meta, ki_tags, kontext, schluessel, feste=()):
                    and (p in alt_feste_tl or ("/" not in p and p.strip().lower() in alt_feste_low))])
 
     basis_low = {t.lower() for t in basis}
-    ki_neu = [t for t in vereinige_tags([], ki_tags) if t.lower() not in basis_low and t.lower() not in personen]
+    # Schritt 261 (Lauf 05.12.2026): ein KI-Tag, der sich von einem vorhandenen (oder einem früheren KI-Tag dieses
+    # Fotos) nur durch Leerzeichen/Bindestriche unterscheidet („A+B-C“ neben „A + B C“), kommt nicht dazu - die
+    # vorhandene Schreibweise bleibt; eigene Tags untereinander werden nie zusammengelegt
+    ki_neu = ohne_schreib_dubletten([t for t in vereinige_tags([], ki_tags) if t.lower() not in basis_low
+                                     and t.lower() not in personen], basis)
 
     # Lightroom-Hierarchie wird nur gepflegt, wenn sie vorhanden ist UND die TagsList ergänzt wird
     tagslist_neu, ki_tl, hs_neu = None, [], None

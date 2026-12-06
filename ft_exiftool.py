@@ -4,7 +4,8 @@ Teil des Kerns (Fotiqueta_kern.py) - seit Schritt 48 ein eigenes Modul. Einstell
 gelesen, Funktionen anderer Module als ft_modul.name aufgerufen, damit Änderungen von Oberfläche und Tests
 über den Kern (ft.NAME = ...) überall ankommen."""
 import os
-import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<kürzel>\
+import sys
+import ft_sprache                    # Schritt 227: Meldungen aus sprachen\<kürzel>\
 import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 import re
 import json
@@ -35,12 +36,51 @@ def _mt_text(*pfad, **werte):
     return ft_sprache.mit_deutsch("meldungen", *pfad, **werte)       # Schritt 235: deutsche Fassung für CSV/Grund
 
 
+def programm_pfad(name):
+    """Schritt 257 (Sicherheit): voller Pfad eines Programms, das nur mit Namen genannt ist („taskkill“, „exiftool“).
+    Windows sucht einen bloßen Namen sonst auch im AKTUELLEN Ordner - eine gleichnamige fremde Datei dort (z. B. in
+    einem Fotoordner) liefe dann statt des echten Programms. Gesucht wird in System32, dann nur in absoluten
+    PATH-Einträgen; nichts gefunden -> der Name bleibt (Fehlermeldung wie bisher).
+    Schritt 258 (Code-Prüfung): Endungen aus PATHEXT (wie Windows und shutil.which, also auch .bat/.cmd), der
+    Programmordner wird vor PATH durchsucht (wie Windows es für die EXE selbst tut), und wird nichts gefunden, kommt
+    der Pfad im Programmordner zurück statt des bloßen Namens - sonst suchte Windows doch wieder im aktuellen Ordner.
+    Schritt 259 (Code-Prüfung): doch nur .exe/.com - CreateProcess startet .py/.vbs/.js nicht (eine solche Datei in einem
+    früheren PATH-Ordner verdeckte die echte exiftool.exe), und .bat/.cmd liefen über cmd.exe, das „&“ und „^“ in den
+    Argumenten (z. B. im TEMP-Pfad) als Befehlszeichen liest."""
+    name = str(name or "")
+    if not name or os.path.dirname(name):
+        return name
+    if os.name != "nt" or os.path.splitext(name)[1]:
+        endungen = ("",)
+    else:
+        endungen = (".exe", ".com")
+    if getattr(sys, "frozen", False):
+        programm = os.path.dirname(os.path.abspath(sys.executable))
+    else:
+        programm = os.path.dirname(os.path.abspath(__file__))
+    ordner_liste = []
+    if os.name == "nt":
+        ordner_liste.append(os.path.join(os.environ.get("SystemRoot") or r"C:\Windows", "System32"))
+    ordner_liste.append(programm)
+    for ordner in os.environ.get("PATH", "").split(os.pathsep):
+        ordner = ordner.strip().strip('"')
+        if ordner and os.path.isabs(ordner):
+            ordner_liste.append(ordner)
+    for ordner in ordner_liste:
+        for e in endungen:
+            if os.path.isfile(os.path.join(ordner, name + e)):
+                return os.path.join(ordner, name + e)
+    if os.name != "nt":
+        return name                                        # dort sucht execvp nie im aktuellen Ordner
+    return os.path.join(programm, name if endungen == ("",) else name + ".exe")
+
+
 def _beende_prozessbaum(proc):
     """Beendet ExifTool samt Unterprozessen: exiftool.exe startet unter Windows ein eigenes perl.exe - ein
     einfaches kill() ließe das weiterlaufen und die Ausgabe-Pipes offen (dann hinge das Warten darauf)."""
     if os.name == "nt":
         try:
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True,
+            subprocess.run([programm_pfad("taskkill"), "/F", "/T", "/PID", str(proc.pid)], capture_output=True,
                            stdin=subprocess.DEVNULL, timeout=30,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.SubprocessError):
@@ -80,7 +120,7 @@ def run_exiftool(args, timeout=None, abbruch=None):
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".args", delete=False) as tmp:
         tmp.write("\n".join(args))
         tmp_pfad = tmp.name
-    befehl = [E.EXIFTOOL, "-charset", "utf8", "-charset", "filename=utf8", "-@", tmp_pfad]
+    befehl = [programm_pfad(E.EXIFTOOL), "-charset", "utf8", "-charset", "filename=utf8", "-@", tmp_pfad]
     proc = None
     try:
         proc = subprocess.Popen(

@@ -5,7 +5,7 @@ rem selben Ordner wie diese Datei. Dazu kommen ExifTool und die Gesichtserkennun
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Fotiqueta V26.12.01 - EXE erstellen
+title Fotiqueta V26.12.06 - EXE erstellen
 
 if not exist "Fotiqueta.py" (echo FEHLER: Fotiqueta.py fehlt in %CD% & goto ende)
 if not exist "Fotiqueta_kern.py" (echo FEHLER: Fotiqueta_kern.py fehlt in %CD% & goto ende)

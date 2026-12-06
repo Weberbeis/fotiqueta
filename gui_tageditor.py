@@ -1195,7 +1195,7 @@ class TagEditorFenster:
                 if self._ergebnis:
                     ok, fehler_ = self._ergebnis
                     messagebox.showinfo(gui_einstellungen.TITEL, _te_text("geschrieben", anzahl=ok)
-                                        + (_te_text("geschrieben_fehler", anzahl=z(fehler_)) if fehler_ else "")
+                                        + (_te_text("geschrieben_fehler", anzahl=fehler_) if fehler_ else "")
                                         + _te_text("geschrieben_digikam"), parent=self.fenster)
             except tk.TclError:
                 pass

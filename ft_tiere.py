@@ -429,8 +429,10 @@ class TierDaten(ft_gesichter.OrdnerDaten):
             # Schritt 191: ohne gemessene Schärfe - jedes Foto beim nächsten Suchen neu untersuchen (Entscheidungen
             # gehen dabei über die Rahmenposition auf die neuen Funde über). Schritt 199: schreibe_namen lässt
             # mtime None stehen - sonst galten die Fotos nach dem Schreiben als aktuell und behielten die alten Funde
-            for f in self.fotos.values():
-                f["mtime"] = None
+            for f in (self.fotos.values() if isinstance(self.fotos, dict) else []):
+                if isinstance(f, dict):
+                    f["mtime"] = None
+        self.bereinige_geladenes()                     # Schritt 255: wie bei den Gesichtern
         self.lade_entscheidungen()
 
     def speichere(self):

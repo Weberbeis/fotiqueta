@@ -11,6 +11,7 @@ import json
 import shutil
 from datetime import datetime
 import ft_einstellungen as E
+import ft_zahlen                      # Schritt 268: ersetze_sicher
 
 
 def _mt_text(*pfad, **werte):
@@ -159,7 +160,7 @@ def lauf_kopf_speichern():
     tmp = os.path.join(LAUF["ordner"], "lauf.json.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(LAUF["kopf"], f, ensure_ascii=False, indent=1)
-    os.replace(tmp, os.path.join(LAUF["ordner"], "lauf.json"))
+    ft_zahlen.ersetze_sicher(tmp, os.path.join(LAUF["ordner"], "lauf.json"))   # Schritt 268
 
 
 def starte_lauf_sicherung(modell, schreibt_immer=False, art=None):
@@ -216,7 +217,7 @@ def sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel):
     tmp = lz + ".fotiqueta_tmp"
     try:
         kopiere_geprueft(lang_pfad(pfad), tmp)     # Schritt 242: auch gegen Änderungen während des Kopierens
-        os.chmod(tmp, 0o666)                      # Schreibschutz des Bildes nicht in die Sicherung übernehmen
+        os.chmod(tmp, 0o600)                      # Schreibschutz des Bildes nicht übernehmen (unter Windows wirkt chmod nur auf diesen Schreibschutz - Rechte setzt es nicht)
         os.replace(tmp, lz)
     finally:
         if os.path.exists(tmp):

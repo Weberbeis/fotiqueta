@@ -1,6 +1,6 @@
 <img src="docs/bilder/logo.png" alt="Logotipo de Fotiqueta" width="96" align="right">
 
-[Deutsch](README.md) · [English](README.en.md) · **Español**
+[English](README.md) · [Deutsch](README.de.md) · **Español**
 
 # Fotiqueta – el etiquetador de fotos local
 
@@ -50,7 +50,7 @@ carpetas y deshacer para cada pasada.
   posiblemente desenfocadas, en la ventana «Fotos problemáticas» con vista previa, volver a etiquetar, marcar como
   revisada y papelera.
 - **Limpiar carpeta:** quitar «(1)» y espacios de los nombres de archivo, renombrar nombres de cámara por fecha de
-  captura, crear la estructura de carpetas `AAAA\MM`, todo con plan y deshacer. Lo que queda (copias en conflicto de
+  captura, crear la estructura de carpetas `AAAA`, `AAAA\MM` o `AAAA\MM\DD` (y reorganizarla más tarde), todo con plan y deshacer. Lo que queda (copias en conflicto de
   sincronización, ráfagas …) se resuelve en la ventana «Revisión posterior», con vista previa, comparación copia ↔
   original y recomendación.
 - **Traslado a un ordenador nuevo** con un único archivo de exportación.
@@ -59,7 +59,7 @@ carpetas y deshacer para cada pasada.
 
 ## Inicio rápido (Windows)
 
-1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.01_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
+1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.06_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
    carpetas `exiftool` y `modelle` deben quedarse juntas.
 2. Instale [LM Studio](https://lmstudio.ai), cargue un modelo de visión (icono del ojo), p. ej.
    *qwen3-vl-8b-nsfw-caption-v4.5*, e inicie el servidor local.
@@ -76,7 +76,7 @@ Primeros pasos: **[Inicio rápido](Anleitung/es/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/es/02_Schnelleinstieg.pdf)) ·
 En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersicht.md)**
 ([PDF](Anleitung/es/00_Uebersicht.pdf)) ·
-**[Notas de la versión (texto, en alemán)](Release_Notes_Fotiqueta_V26.12.01.txt)**
+**[Notas de la versión (texto, en alemán)](Release_Notes_Fotiqueta_V26.12.06.txt)**
 
 > El manual está disponible en español, alemán e inglés; el original es el manual alemán y las notas de la versión, por
 > ahora, solo están en alemán.
@@ -129,6 +129,18 @@ python tests\alle_tests.py
 | ![Palabras clave](docs/bilder/seite_schlagwoerter_es.png) | ![Metadatos](docs/bilder/seite_metadaten_es.png) |
 | ![Limpiar carpeta](docs/bilder/seite_ordner_bereinigen_es.png) | ![Copias de seguridad](docs/bilder/seite_sicherungen_es.png) |
 | ![Revisión posterior](docs/bilder/fenster_nacharbeiten_es.png) | ![Técnica y sistema](docs/bilder/seite_technik_es.png) |
+
+## Comentarios
+
+¿Ha encontrado un error, tiene una idea o una pregunta? Sus comentarios son bienvenidos; basta con una cuenta gratuita de
+GitHub:
+
+- **Error o sugerencia:** [abrir un issue](https://github.com/Weberbeis/fotiqueta/issues/new/choose); el formulario pregunta por la versión de Fotiqueta,
+  el idioma del programa y el servidor de IA. También puede escribir en español.
+- **Preguntas, consejos, ideas:** [Discussions](https://github.com/Weberbeis/fotiqueta/discussions).
+- **Problema de seguridad:** comuníquelo de forma confidencial en [Security → Report a vulnerability](https://github.com/Weberbeis/fotiqueta/security).
+
+Los issues y las discusiones son públicos: no adjunte fotos privadas, nombres ni rutas de carpetas personales.
 
 ## Licencia y fuentes
 

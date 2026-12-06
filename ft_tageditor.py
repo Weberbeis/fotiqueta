@@ -549,23 +549,24 @@ def _editor_einstellungs_pfad():
     return os.path.join(basis, "Fotiqueta", EDITOR_EINSTELLUNGS_DATEI)
 
 
-def editor_einstellung(schluessel, standard=None):
+def _lies_editor_einstellungen():
+    """Schritt 259 (Code-Prüfung): zu tief verschachtelt (RecursionError beim Lesen bzw. später beim Speichern) gilt wie
+    eine unlesbare Datei - sonst öffnete der Tag-Editor nach einem Import nie mehr."""
     try:
-        with open(_editor_einstellungs_pfad(), encoding="utf-8") as f:
-            return json.load(f).get(schluessel, standard)
-    except (OSError, ValueError, AttributeError):
-        return standard
+        with open(_editor_einstellungs_pfad(), encoding="utf-8-sig") as f:
+            d = json.load(f)
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return d if isinstance(d, dict) and not ft_zahlen.zu_tief(d) else {}
+
+
+def editor_einstellung(schluessel, standard=None):
+    return _lies_editor_einstellungen().get(schluessel, standard)
 
 
 def editor_einstellung_setzen(schluessel, wert):
     p = _editor_einstellungs_pfad()
-    try:
-        with open(p, encoding="utf-8") as f:
-            d = json.load(f)
-        if not isinstance(d, dict):
-            d = {}
-    except (OSError, ValueError):
-        d = {}
+    d = _lies_editor_einstellungen()
     d[schluessel] = wert
     try:
         os.makedirs(os.path.dirname(p), exist_ok=True)

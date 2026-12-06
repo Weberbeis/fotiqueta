@@ -39,9 +39,9 @@ def waehle_aus_einstellungen(pfad=None):
     Neustart. Fehlt die Einstellung oder die Sprache, bleibt die bisherige (Deutsch). Gibt das Kürzel zurück."""
     global SPRACHE
     try:
-        with open(pfad or einstellungs_datei(), encoding="utf-8") as f:
+        with open(pfad or einstellungs_datei(), encoding="utf-8-sig") as f:
             wert = json.load(f).get(EINSTELLUNG)
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, RecursionError):     # Schritt 258: auch zu tief verschachtelt
         wert = None
     if isinstance(wert, str) and wert in verfuegbar() and wert != SPRACHE:
         SPRACHE = wert
@@ -177,8 +177,12 @@ class Text(str):
 
 
 def mit_deutsch(*pfad, **werte):
-    """Wie text(), aber als Text mit der deutschen Fassung in .de."""
-    return Text(text(*pfad, **werte), text(*pfad, _sprache=RUECKFALL, **werte))
+    """Wie text(), aber als Text mit der deutschen Fassung in .de.
+    Schritt 254 (Code-Prüfung): eingesetzte Werte, die selbst eine deutsche Fassung tragen (Text oder Ausnahme mit
+    Text, z. B. „abgeschnitten (… kein JSON …)“), kommen in .de ebenfalls deutsch hinein - vorher stand dort die
+    Programmsprache, und der gespeicherte Grund hing doch wieder von der Sprache ab."""
+    deutsche_werte = {k: (deutsch(v) if isinstance(v, (Text, BaseException)) else v) for k, v in werte.items()}
+    return Text(text(*pfad, **werte), text(*pfad, _sprache=RUECKFALL, **deutsche_werte))
 
 
 def deutsch(fehler):
@@ -198,7 +202,7 @@ def text(*pfad, ersatz=None, _sprache=None, **werte):
     # Schritt 235 (Code-Prüfung): eine ganze Zahl als anzahl immer mit Tausenderzeichen (Regel 3) - auch in Texten
     # ohne Einzahl/Mehrzahl („Problemfotos ansehen (1.234)“)
     if isinstance(anzahl, int) and not isinstance(anzahl, bool):
-        werte["anzahl"] = zahl(anzahl)
+        werte["anzahl"] = zahl(anzahl, sprache=_sprache)   # Schritt 254: deutsche Fassung mit deutschem Zeichen
     if not isinstance(wert, str):
         wert = ersatz if ersatz is not None else (pfad[-1] if pfad else "")
     for name, quelle in PLATZHALTER.items():          # Schritt 236: z. B. {bib_geschuetzt} = Dateiname der Bibliothek
@@ -237,16 +241,17 @@ def dezimal(wert, stellen=2):
     return f"{wert:.{stellen}f}".replace(".", zeichen if isinstance(zeichen, str) else ",")
 
 
-def tausender():
+def tausender(sprache=None):
     """Tausenderzeichen der gewählten Sprache (allgemein.json „zahl_tausender“; Deutsch: Punkt)."""
-    zeichen = eintrag("allgemein", "zahl_tausender")
+    zeichen = eintrag("allgemein", "zahl_tausender", sprache=sprache)
     return zeichen if isinstance(zeichen, str) else "."
 
 
-def zahl(n):
-    """Ganze Zahl mit dem Tausenderzeichen der Sprache: 1352 -> '1.352' (de) bzw. '1,352' (en). Anderes unverändert."""
+def zahl(n, sprache=None):
+    """Ganze Zahl mit dem Tausenderzeichen der Sprache: 1352 -> '1.352' (de) bzw. '1,352' (en). Anderes unverändert.
+    sprache: Kürzel (Schritt 254, für die deutsche Fassung von mit_deutsch) - sonst die Programmsprache."""
     if isinstance(n, float) and n.is_integer():
         n = int(n)
     if isinstance(n, bool) or not isinstance(n, int):
         return str(n)
-    return f"{n:,}".replace(",", tausender())
+    return f"{n:,}".replace(",", tausender(sprache))

@@ -556,8 +556,16 @@ def _lies_json(pfad):
     """JSON-Datei lesen (Datei sofort wieder schließen); fehlt sie: {}."""
     if not os.path.exists(pfad):
         return {}
-    with open(pfad, encoding="utf-8") as f:
-        return json.load(f)
+    # Schritt 259 (Code-Prüfung): zu tief verschachtelt (RecursionError, bzw. erst beim Speichern) oder keine Tabelle
+    # = beschädigt, wie unlesbares JSON (ValueError) - die Aufrufer fangen genau das
+    try:
+        with open(pfad, encoding="utf-8-sig") as f:
+            daten = json.load(f)
+    except RecursionError:
+        raise ValueError(pfad) from None
+    if not isinstance(daten, dict) or ft_zahlen.zu_tief(daten):
+        raise ValueError(pfad)
+    return daten
 
 
 def ordner_kennung(ordner):
@@ -686,7 +694,23 @@ class OrdnerDaten:
                                   "breite": float(info[k][0]), "schaerfe": float(info[k][1]),
                                   "lang": float(info[k][2]), "name": str(name[k]),
                                   "groesse": (int(groesse[k][0]), int(groesse[k][1]))}
+        self.bereinige_geladenes()
         self.lade_entscheidungen()
+
+    def bereinige_geladenes(self):
+        """Schritt 255 (Code-Prüfung): Daten können aus einer fremden Export-Datei stammen („Alles importieren“). Nur
+        Fotos INNERHALB des Ordners und ganze Zahlen als Kennungen - vorher ließ ein Eintrag „..\\..\\Bilder\\x“ das
+        Suchen fremde JPG-Dateien löschen und „Foto öffnen“ ein beliebiges Programm starten."""
+        import ft_problemfotos
+        rel_ok = lambda r: isinstance(r, str) and ft_problemfotos.foto_im_ordner(self.ordner, r) is not None
+        zahl_ok = lambda i: isinstance(i, int) and not isinstance(i, bool)
+        fotos = self.fotos if isinstance(self.fotos, dict) else {}
+        self.fotos = {r: dict(f, ids=[i for i in (f.get("ids") or []) if zahl_ok(i)])
+                      for r, f in fotos.items() if rel_ok(r) and isinstance(f, dict)
+                      and isinstance(f.get("ids") or [], list)}
+        self.g = {i: g for i, g in self.g.items() if rel_ok(g.get("rel"))}
+        if not zahl_ok(self.naechste_id):
+            self.naechste_id = max(self.g, default=-1) + 1
 
     @staticmethod
     def _entsch_aus(d):
@@ -756,7 +780,7 @@ class OrdnerDaten:
         return os.path.join(self.ordner, rel)
 
     def ausschnitt_pfad(self, i):
-        return os.path.join(self.bilder, f"{i}.jpg")
+        return os.path.join(self.bilder, f"{int(i)}.jpg")       # Schritt 255: nur Zahlen (nie ein Pfad)
 
     # ---- suchen
     def braucht_suche(self, pfad):
@@ -1147,8 +1171,21 @@ class Vorschlaege:
 
 # ------------------------------------------------------------------ Schreiben
 def _struktur(text):
-    """Wert für ExifTool-Strukturen maskieren: , ] } und | brauchen ein vorangestelltes | (ExifTool-Doku)."""
-    return re.sub(r"([,\]}|])", r"|\1", str(text))
+    """Wert für ExifTool-Strukturen maskieren: , ] } und | brauchen ein vorangestelltes | (ExifTool-Doku).
+    Schritt 268: auch [ und { (am Anfang eines Werts als Struktur gelesen; maskiert schadet es nirgends)."""
+    return re.sub(r"([,\[\]{}|])", r"|\1", str(text))
+
+
+def _gueltige_masse(dim):
+    """Schritt 268: AppliedToDimensions aus dem Foto (evtl. fremd/kaputt) nur übernehmen, wenn W und H ganze positive
+    Zahlen sind - sonst {} (dann werden die Rohmaße des Bildes gelesen). Nie Fremdtext in die Struktur einbauen."""
+    if not isinstance(dim, dict):
+        return {}
+    try:
+        w, h = int(str(dim.get("W")).strip()), int(str(dim.get("H")).strip())
+    except (TypeError, ValueError):
+        return {}
+    return {"W": w, "H": h, "Unit": "pixel"} if w > 0 and h > 0 else {}
 
 
 def _protokoll_fuer(pfad):
@@ -1242,7 +1279,7 @@ def _schreibe_foto(pfad, neu, stand=None):
     ri = meta.get("RegionInfo") or {}
     liste = ri.get("RegionList") or []
     liste = [dict(r) for r in (liste if isinstance(liste, list) else [liste])]
-    dim = ri.get("AppliedToDimensions") or {}
+    dim = _gueltige_masse(ri.get("AppliedToDimensions"))   # Schritt 268: fremde Werte nur als ganze Zahlen
     alte_namen = collections.Counter(r.get("Name") for r in liste if r.get("Name"))
     for g, name in neu:
         W, H = g["groesse"]

@@ -3,7 +3,7 @@
 Liest, was „Ordner bereinigen“ übrig ließ (Konfliktkopien.csv, Nicht_umbenannt.csv im Protokollordner des
 Bilderordners), vergleicht Konfliktkopie und Original und führt die Aktionen aus: Kopie löschen, Kopie statt Original
 behalten, beide behalten, Serienbilder trotzdem nach Datum umbenennen, von Hand umbenennen, Papierkorb, abhaken.
-Umbenennungen landen in einem Rückgängig-Protokoll von „Ordner bereinigen“ (dieselbe Form) - „Letzte Umbenennung
+Umbenennungen landen in einem Rückgängig-Protokoll von „Ordner bereinigen“ (dieselbe Form) - „Letzte Änderung
 rückgängig“ nimmt sie zurück; KI-Protokoll und Problemfotos werden wie beim Umbenennen umgestellt. Gelöscht wird nur
 in den Windows-Papierkorb.
 
@@ -21,6 +21,7 @@ from datetime import datetime
 import dateinamen_bereinigen as db
 import ft_exiftool
 import ft_sprache
+import ft_zahlen                      # Schritt 268: ersetze_sicher
 try:
     from PIL import Image
 except ImportError:                    # pragma: no cover
@@ -93,8 +94,17 @@ def grund_anzeige(eintrag):
     if m:
         return ft_sprache.text("dateinamen_bereinigen", "uebrig", "kopie_original", original=m.group(1), ersatz=grund)
     if art:
-        return ft_sprache.text("dateinamen_bereinigen", "uebrig", "arten", art, ersatz=grund)
+        text = ft_sprache.text("dateinamen_bereinigen", "uebrig", "arten", art, ersatz=grund)
+        datum = datum_aus_grund(grund)
+        # Schritt 269 (Code-Prüfung): das Aufnahmedatum steht nur im (deutschen) Grund - in der Anzeige mitnennen
+        return f"{text} ({datum})" if art == "datum_ordner" and datum and datum not in text else text
     return grund
+
+
+def datum_aus_grund(grund):
+    """Schritt 269: „… (2026-11-06)“ aus dem gespeicherten Grund (Art „datum_ordner“) - sonst leer."""
+    m = re.search(r"\((\d{4}-\d\d-\d\d)\)", grund or "")
+    return m.group(1) if m else ""
 
 
 def konflikt_warum(datei):
@@ -143,9 +153,10 @@ def geprueft_pfad(wurzel):
 
 def lade_geprueft(wurzel):
     try:
-        with open(geprueft_pfad(wurzel), encoding="utf-8") as f:
-            return set(json.load(f))
-    except (OSError, ValueError, TypeError):
+        with open(geprueft_pfad(wurzel), encoding="utf-8-sig") as f:
+            daten = json.load(f)
+        return {x for x in daten if isinstance(x, str)} if isinstance(daten, list) else set()   # Schritt 257
+    except (OSError, ValueError, TypeError, RecursionError):
         return set()
 
 
@@ -154,7 +165,7 @@ def speichere_geprueft(wurzel, menge):
     tmp = pfad + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(sorted(menge), f, ensure_ascii=False, indent=1)
-    os.replace(tmp, pfad)
+    ft_zahlen.ersetze_sicher(tmp, pfad)       # Schritt 268: einheitlich (Virenscanner kann kurz festhalten)
 
 
 def schluessel(pfad):
@@ -330,11 +341,12 @@ def name_pruefen(name):
 
 def umbenennen(wurzel, liste):
     """Benennt [(ordner, alt, neu)] um - nie überschreibend - und schreibt ein Rückgängig-Protokoll von „Ordner
-    bereinigen“ (Rueckgaengig_<Zeit>.csv, „Letzte Umbenennung rückgängig“). KI-Protokoll und Problemfotos werden
+    bereinigen“ (Rueckgaengig_<Zeit>.csv, „Letzte Änderung rückgängig“). KI-Protokoll und Problemfotos werden
     umgestellt. Rückgabe (erledigt, fehler)."""
     erledigt, fehler = [], []
     zeit = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     log = None
+    log_nachholen = False
     for ordner, alt, neu in liste:
         a, n = os.path.join(ordner, alt), os.path.join(ordner, neu)
         try:
@@ -348,13 +360,23 @@ def umbenennen(wurzel, liste):
                 while os.path.exists(log):                 # zwei Aktionen in derselben Sekunde
                     log = os.path.join(db.ablage(wurzel), f"Rueckgaengig_{zeit}_{nr}.csv")
                     nr += 1
-            os.rename(a, n)                                 # os.rename überschreibt unter Windows nie
+            db.benenne_sicher(a, n)                         # überschreibt nie; gesperrt: erneut (Schritt 266)
             eintrag = {"Ordner": ordner, "Neu": neu, "Alt": alt}
             erledigt.append(eintrag)
-            # Schritt 243 (externe Prüfung): sofort ins Rückgängig-Protokoll (vorher erst nach allen Umbenennungen)
-            db.log_zeile(log, eintrag)
+            # Schritt 243 (externe Prüfung): sofort ins Rückgängig-Protokoll (vorher erst nach allen Umbenennungen).
+            # Schritt 254 (Code-Prüfung): scheitert nur das Anhängen, ist die Datei trotzdem umbenannt - kein Fehler
+            # der Datei, das ganze Protokoll wird unten aus „erledigt“ neu geschrieben
+            try:
+                db.log_zeile(log, eintrag)
+            except OSError:
+                log_nachholen = True
         except OSError as e:
             fehler.append(f"{alt}: {e.strerror or e}")
+    if erledigt and log_nachholen:
+        try:
+            db.schreibe(log, erledigt, db.RUECK_FELDER)
+        except OSError as e:
+            fehler.append(f"{os.path.basename(log)}: {e.strerror or e}")
     if erledigt:
         try:
             db.stelle_protokolle_um(erledigt, wurzel,
@@ -408,8 +430,10 @@ def beide_name(eintrag):
     return f"{basis}_{n}{ext}"
 
 
-def beide_behalten(wurzel, eintrag):
-    return umbenennen(wurzel, [(eintrag["ordner"], eintrag["datei"], beide_name(eintrag))])
+def beide_behalten(wurzel, eintrag, neu=None):
+    """Schritt 269 (Code-Prüfung): neu = der in der Rückfrage bestätigte Name (sonst neu berechnet - hätte sich
+    zwischen Rückfrage und Klick ein Name belegt, bekäme die Kopie einen anderen als den bestätigten)."""
+    return umbenennen(wurzel, [(eintrag["ordner"], eintrag["datei"], neu or beide_name(eintrag))])
 
 
 def serie_umbenennen(wurzel, eintrag):

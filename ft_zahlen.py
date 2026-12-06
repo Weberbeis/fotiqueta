@@ -6,8 +6,40 @@ oder Datum. Das Modul importiert nichts von Fotiqueta und darf daher auch von `f
 `dateinamen_bereinigen.py` benutzt werden.
 Schritt 210 (Mehrsprachigkeit): das Tausenderzeichen kommt aus der Sprachdatei (ft_sprache; de/es Punkt, en Komma).
 """
+import os
 import re
+import time
 import ft_sprache                      # nur Standardbibliothek, importiert nichts von Fotiqueta
+
+# Schritt 268 (externe Analyse 05.12.2026): Zwischendateien in Bilder-/Sicherungsordnern (KI-Protokoll, Problemfotos,
+# Ordner-Angaben, lauf.json) an ihren Platz schieben, auch wenn OneDrive/Virenscanner das Ziel kurz festhält.
+ERSETZEN_VERSUCHE, ERSETZEN_PAUSE = 6, 0.5
+
+
+def _entferne_still(pfad):
+    try:
+        os.remove(pfad)
+    except OSError:
+        pass
+
+
+def ersetze_sicher(tmp, ziel, versuche=None, pause=None):
+    """Zwischendatei atomar an ihren Platz schieben; wiederholt kurz bei PermissionError (OneDrive/Virenscanner)
+    und räumt die Zwischendatei im Fehlerfall auf (keine verwaiste .tmp im Fotoordner). Der Fehler wird weitergereicht."""
+    versuche = ERSETZEN_VERSUCHE if versuche is None else versuche
+    pause = ERSETZEN_PAUSE if pause is None else pause
+    for i in range(versuche):
+        try:
+            os.replace(tmp, ziel)
+            return
+        except PermissionError:
+            if i >= versuche - 1:
+                _entferne_still(tmp)
+                raise
+            time.sleep(pause)
+        except OSError:
+            _entferne_still(tmp)
+            raise
 
 
 def zahl(n):
@@ -19,6 +51,74 @@ def zahl(n):
 def lies_zahl(text):
     """Gegenstück für Ausgabezeilen (nur ganze Zahlen): '1.352', '1,352' oder '1352' -> 1352."""
     return int(re.sub(r"[.,\s  ]", "", str(text)))
+
+
+# Schritt 255 (Sicherheit): Text, den eine Tabellenkalkulation als Formel ausführen würde (ein Tag „=…“ aus einem
+# fremden Foto). In CSV-Dateien steht davor ein „'“; beim Lesen fällt es wieder weg (Pläne und Berichte liest das
+# Programm selbst). Reine Zahlen („-12.3, 45.6“) bleiben, wie sie sind.
+# Schritt 259 (Code-Prüfung): auch mit Leerzeichen davor („ =1+1“) - manche Programme kürzen sie vor dem Auswerten
+_CSV_FORMEL = re.compile(r"'*[  ]*[=+\-@\t\r]")
+_CSV_ZAHL = re.compile(r"[-+]?[\d.,\s]+(?:[-+][\d.,\s]+)?\Z")
+# Schritt 257: auch nach einem Komma - die Dateien trennen mit „;“, ein Text mit Komma steht darum ohne Anführungszeichen
+# in der Datei; eine Tabellenkalkulation, die an Kommas trennt, machte aus „Hund,=HYPERLINK(…)“ eine Formelzelle.
+# Umkehrbar wie am Anfang: vor jede Folge von „'“ + Formelzeichen nach einem Komma kommt genau ein „'“ dazu.
+# Schritt 258 (Code-Prüfung): ebenso nach einem Zeilenumbruch - eine Zelle mit Umbruch beginnt in manchen Programmen
+# beim Einlesen eine neue Zeile, deren erstes Feld dann eine Formel wäre. Vorausschau statt Gruppe, damit ein Zeichen
+# zugleich Trenner und Formelzeichen sein kann („\r“) und trotzdem jede Stelle genau ein „'“ bekommt.
+_CSV_NACH_KOMMA = re.compile(r"([,\r\n][ \u00a0]*)(?='*[=+\-@\t\r])")
+_CSV_NACH_KOMMA_ZURUECK = re.compile(r"([,\r\n][ \u00a0]*)'(?='*[=+\-@\t\r])")
+
+
+def _schuetze_text(v):
+    if _CSV_ZAHL.match(v):                       # reine Zahlen („-12.3, -45.6“) bleiben, wie sie sind
+        return v
+    v = _CSV_NACH_KOMMA.sub(r"\1'", v)
+    return "'" + v if _CSV_FORMEL.match(v) else v
+
+
+def _entschuetze_text(v):
+    if v[:1] == "'" and _CSV_FORMEL.match(v):
+        v = v[1:]
+    return _CSV_NACH_KOMMA_ZURUECK.sub(r"\1", v)
+
+
+def csv_text_zurueck(v):
+    """Schritt 258: ein einzelner Text ohne den Schutz (z. B. ein Spaltenname der Kopfzeile)."""
+    return _entschuetze_text(v)
+
+
+def csv_schutz(zeile):
+    """Zeile (dict) für csv.DictWriter: Texte, die mit einem Formelzeichen beginnen oder nach einem Komma eines
+    enthalten, entschärft."""
+    return {k: _schuetze_text(v) if isinstance(v, str) else v for k, v in zeile.items()}
+
+
+def csv_zeilen(leser):
+    """Zeilen eines csv.DictReader ohne den Schutz von csv_schutz - genau der ursprüngliche Text."""
+    for zeile in leser:
+        yield {k: _entschuetze_text(v) if isinstance(v, str) else v for k, v in zeile.items()}
+
+
+JSON_TIEFE = 64
+
+
+def zu_tief(wert, grenze=JSON_TIEFE):
+    """Schritt 259 (Code-Prüfung): True, wenn gelesenes JSON tiefer als grenze verschachtelt ist. json.load liest bis
+    etwa Tiefe 20.000, json.dump schreibt aber nur bis etwa 1.000 (RecursionError) - so eine Datei ließ sich laden
+    und brach erst beim Speichern ab (z. B. nach dem Zurückkopieren der Fotos). Ohne Rekursion geprüft."""
+    stapel = [(wert, 1)]
+    while stapel:
+        w, tiefe = stapel.pop()
+        if isinstance(w, dict):
+            kinder = w.values()
+        elif isinstance(w, list):
+            kinder = w
+        else:
+            continue
+        if tiefe > grenze:
+            return True
+        stapel.extend((k, tiefe + 1) for k in kinder if isinstance(k, (dict, list)))
+    return False
 
 
 class Restzeit:

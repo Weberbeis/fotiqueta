@@ -1,146 +1,155 @@
-<img src="docs/bilder/logo.png" alt="Fotiqueta Logo" width="96" align="right">
+<img src="docs/bilder/logo.png" alt="Fotiqueta logo" width="96" align="right">
 
-**Deutsch** · [English](README.en.md) · [Español](README.es.md)
+**English** · [Deutsch](README.de.md) · [Español](README.es.md)
 
-# Fotiqueta – der lokale Foto-Tagger
+# Fotiqueta – the local photo tagger
 
-**Lokale KI-Verschlagwortung für Fotos – mit Gesichtern, Haustieren und Tag-Editor in einem Programm.**
+**Local AI tagging for photos – with faces, pets and a tag editor in one app.**
 
-Ein KI-Modell, das Bilder versteht, sieht sich jedes Foto an und schlägt Stichwörter (Tags) und eine kurze
-Beschreibung vor. Fotiqueta bereinigt die Vorschläge, ergänzt auf Wunsch den Aufnahmeort aus den GPS-Daten
-und schreibt alles mit ExifTool in die Standardfelder **XMP und IPTC** der Bilddatei – sichtbar in jeder
-Fotoverwaltung (z. B. digiKam oder Lightroom), der Windows-Suche und vielen Bildprogrammen. Rund um das Taggen: Gesichtserkennung, Wiedererkennung der eigenen
-Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jeden Lauf.
+An AI model that understands pictures looks at every photo and suggests keywords (tags) and a short description.
+Fotiqueta cleans up the suggestions, adds the place of capture from the GPS data if you wish and writes everything with
+ExifTool into the standard **XMP and IPTC** fields of the picture file – visible in every photo manager (e.g. digiKam or
+Lightroom), in Windows search and in many picture programs. Around tagging: face recognition, recognition of your own
+pets, tag editor, problem photos, folder clean-up and undo for every run.
 
-> **Alles läuft lokal.** Die Fotos verlassen den Rechner nicht – keine Cloud, kein Konto, keine Gebühren.
-> Einzige Ausnahme: Die (abschaltbare) Ortsauflösung schickt GPS-Koordinaten an OpenStreetMap.
+> **Everything runs locally.** The photos never leave the computer – no cloud, no account, no fees.
+> Only exception: place lookup (can be switched off) sends GPS coordinates to OpenStreetMap.
 
-![Hauptfenster](docs/bilder/seite_fotos_taggen.png)
+![Main window](docs/bilder/seite_fotos_taggen_en.png)
 
-## Funktionen
+## Features
 
-- **Deutsch, Englisch und Spanisch:** Oberfläche, Meldungen und Anleitung in drei Sprachen – der erste Start fragt
-  nach der Sprache. Getrennt davon wählen Sie die **Sprache der Tags** (Tags, Beschreibungen, Ortsnamen,
-  Rechtschreibung und Bibliotheken); auf Wunsch folgt sie der Programmsprache (Häkchen „Sprache der Tags folgt der
-  Programmsprache“).
-- **KI-Tags und Beschreibung** mit einem lokalen Bildmodell in [LM Studio](https://lmstudio.ai) oder
-  [Ollama](https://ollama.com) (empfohlen: *qwen3-vl-8b-nsfw-caption-v4.5*, rund 4 Sekunden je Foto auf einer
-  Grafikkarte mit 8 GB). Ohne KI-Server laufen Gesichter, Haustiere, Tag-Editor und Werkzeuge trotzdem.
-- **Eigene Tags bleiben unangetastet:** Nur frühere KI-Tags werden bei einem neuen Lauf ersetzt; Personen, eigene
-  Tags und eigene Beschreibungen bleiben. Auf ausdrücklichen Wunsch lassen sich auch **alle** Tags ersetzen – eine
-  **Schutzliste** hält dabei Anlass-Tags fest, die die KI nicht sehen kann.
-- **Tag-Editor:** Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten – Ordnerbaum, Kacheln mit
-  Mehrfachauswahl, Ersetzen in allen markierten Fotos, feste Tags & Ort je Ordner.
-- **Gesichtserkennung (lokal):** lernt aus schon benannten Gesichtern (z. B. aus digiKam), schlägt dieselben Personen
-  in neuen Fotos vor und schreibt bestätigte Namen im üblichen Standard – mit dem ganzen Foto im Blick, ohne
-  Grafikkarte.
-- **Haustiere wiedererkennen (lokal):** findet Hunde und Katzen, lernt Ihre eigenen Tiere beim ersten Benennen und
-  schlägt sie in den übrigen Fotos vor; bestätigte Namen kommen als Tag „Haustiere/Name“ in die Fotos. Fremde Tiere
-  lassen sich mit einem Tastendruck ignorieren.
-- **Gute Vorgaben statt Raten:** feste Tags und Aufnahmeort je Ordner, Ordnername und vorhandene Tags als Hinweis an
-  die KI („Waller“ statt „Karpfen“).
-- **Einheitliches Vokabular:** Bibliotheken für Synonyme, Marken, unerwünschte Wörter, bekannte Wörter, geschützte
-  Tags und Regeln für die KI – als bearbeitbare Textdateien. Rechtschreibprüfung neuer Tags mit dem
-  Windows-Wörterbuch; Einzahl/Mehrzahl und Schreibweise werden an die eigenen Tags angeglichen.
-- **Immer gesichert:** jeder Lauf – auch Tag-Editor, Gesichter und Haustiere – lässt sich im Programm rückgängig machen.
-- **Probelauf und Vergleichsmodus:** Modelle und Einstellungen testen, ohne Fotos zu verändern; CSV-Bericht zu jedem
-  Lauf.
-- **Problemfotos:** fast schwarze, weiße oder völlig unscharfe Aufnahmen ohne KI überspringen, möglicherweise
-  unscharfe melden – im Fenster „Problemfotos“ mit Vorschau, Neu taggen, Abhaken und Papierkorb.
-- **Ordner bereinigen:** „(1)“ und Leerzeichen aus Dateinamen entfernen, Kameranamen nach Aufnahmedatum benennen,
-  Ordnerstruktur `JJJJ\MM` bauen – alles mit Plan und Rückgängig. Was übrig bleibt (Sync-Konfliktkopien,
-  Serienbilder …), erledigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung.
-- **Umzug auf einen neuen Rechner** mit einer einzigen Export-Datei.
-- **Hilfe im Programm:** „Hilfe zu dieser Seite“ und F1 öffnen den passenden Teil der Anleitung; „Nach Updates
-  suchen“ (nur auf Klick).
+- **English, German and Spanish:** interface, messages and manual in three languages – the first start asks for the
+  language. Separately you choose the **tag language** (tags, descriptions, place names, spell check and libraries); if
+  you like, it follows the app language (tick box “Tag language follows the app language”).
+- **AI tags and description** with a local vision model in [LM Studio](https://lmstudio.ai) or
+  [Ollama](https://ollama.com) (recommended: *qwen3-vl-8b-nsfw-caption-v4.5*, about 4 seconds per photo on a graphics
+  card with 8 GB). Without an AI server, faces, pets, tag editor and tools still work.
+- **Your own tags stay untouched:** only earlier AI tags are replaced in a new run; people, your own tags and your own
+  descriptions stay. If you explicitly want it, **all** tags can be replaced – a **protection list** keeps occasion tags
+  the AI cannot see.
+- **Tag editor:** edit tags, description and place of many photos at once – folder tree, tiles with multiple selection,
+  replace in all selected photos, fixed tags & place per folder.
+- **Face recognition (local):** learns from faces that are already named (e.g. in digiKam), suggests the same people in
+  new photos and writes confirmed names in the usual standard – with the whole photo in view, no graphics card needed.
+- **Recognising pets (local):** finds dogs and cats, learns your own animals the first time you name them and suggests
+  them in the other photos; confirmed names go into the photos as the tag “Haustiere/Name”. Other people's animals can
+  be ignored with one key press.
+- **Good hints instead of guessing:** fixed tags and place of capture per folder, folder name and existing tags as a hint
+  to the AI (“wels catfish” instead of “carp”).
+- **Consistent vocabulary:** libraries per tag language for synonyms, brands (about 600 per language), unwanted words,
+  known words, protected tags and rules for the AI – as editable text files. Spell check of new tags with the Windows
+  dictionary; singular/plural and spelling are matched to your own tags.
+- **Always backed up:** every run – also tag editor, faces and pets – can be undone in the app.
+- **Trial run and comparison mode:** test models and settings without changing photos; a CSV report for every run.
+- **Problem photos:** skip almost black, white or completely blurred shots without AI, report possibly blurred ones – in
+  the window “Problem photos” with preview, tag again, tick off and recycle bin.
+- **Clean up folder:** remove “(1)” and spaces from file names, rename camera names by capture date, build a folder
+  structure `YYYY`, `YYYY\MM` or `YYYY\MM\DD` (and rearrange it later) – all with a plan and undo. Whatever is left (sync conflict copies, burst photos …) is handled in
+  the window “Follow-up” with preview, comparison copy ↔ original and a recommendation.
+- **Moving to a new computer** with a single export file.
+- **Help in the app:** “Help for this page” and F1 open the matching part of the manual in the app language; “Check for
+  updates” (only on click).
 
-## Schnellstart (Windows)
+## Quick start (Windows)
 
-1. Unter **Releases** die Datei `Fotiqueta_V26.12.01_Windows.zip` herunterladen und entpacken.
-   `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
-2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
-   *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
-3. `Fotiqueta.exe` starten (der erste Start fragt nach der Sprache), Bilderordner und Modell wählen, **Ordner bereinigen**, dann erst einen **Probelauf im
-   Vergleichsmodus** machen.
+1. Under **Releases** download the file `Fotiqueta_V26.12.06_Windows.zip` and unpack it. `Fotiqueta.exe` and the
+   folders `exiftool` and `modelle` must stay next to each other.
+2. Install [LM Studio](https://lmstudio.ai), load a vision model (eye icon), e.g. *qwen3-vl-8b-nsfw-caption-v4.5*, and
+   start the local server.
+3. Start `Fotiqueta.exe` (the first start asks for the language – choose **English**), choose picture folder and
+   model, **Clean up folder**, then first do a **trial run in comparison mode**.
 
-Empfohlener Ablauf: Ordner bereinigen → feste Tags & Ort für Ordner, deren Anlass oder Ort Sie kennen → Vergleichslauf
-an einem kleinen Ordner → normaler Durchlauf → Problemfotos und Tag-Editor → Gesichter und Tiere zuordnen → in der
-Fotoverwaltung (falls genutzt) die Metadaten neu einlesen.
+Recommended procedure: clean up folder → fixed tags & place for folders whose occasion or place you know → comparison
+run on a small folder → normal run → problem photos and tag editor → assign faces and animals → re-read the metadata
+in your photo manager (if you use one).
 
-Was Fotiqueta ist und kann: **[Einleitung](Anleitung/de/00_Einleitung.md)**
-([PDF](Anleitung/de/00_Einleitung.pdf)) ·
-Erste Schritte: **[Schnelleinstieg](Anleitung/de/02_Schnelleinstieg.md)**
-([PDF](Anleitung/de/02_Schnelleinstieg.pdf)) ·
-Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/de/00_Uebersicht.md)**
-([PDF](Anleitung/de/00_Uebersicht.pdf)) ·
-**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.12.01.txt)** ·
-Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anleitung/es/00_Uebersicht.md)
+What Fotiqueta is and can do: **[Introduction](Anleitung/en/00_Einleitung.md)**
+([PDF](Anleitung/en/00_Einleitung.pdf)) ·
+First steps: **[Quick start](Anleitung/en/02_Schnelleinstieg.md)**
+([PDF](Anleitung/en/02_Schnelleinstieg.pdf)) ·
+In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
+([PDF](Anleitung/en/00_Uebersicht.pdf)) ·
+**[Release notes (text, German)](Release_Notes_Fotiqueta_V26.12.06.txt)**
 
-> Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
-> signiert ist: *Weitere Informationen → Trotzdem ausführen*.
+> The manual is available in English, German and Spanish; the German manual is the original, the release notes are
+> currently only in German.
 
-## Aus dem Quellcode starten oder selbst bauen
+> Windows warns on the first start (“Windows protected your PC”) because the app is not signed:
+> *More info → Run anyway*.
 
-Voraussetzung: Python 3.14 (von python.org, mit tkinter).
+## Running from source or building it yourself
+
+Requirement: Python 3.14 (from python.org, with tkinter).
 
 ```
 pip install -r requirements-build.txt
 python Fotiqueta.py
 ```
 
-Die EXE baut `EXE_erstellen.bat` (mit PyInstaller) in den Ordner `dist`; ist ExifTool installiert
-(`winget install OliverBetz.ExifTool`), wird es automatisch daneben gelegt. Am Ende: **S** = starten,
-**O** = Ordner öffnen, **N** = beenden.
+The EXE is built by `EXE_erstellen.bat` (with PyInstaller) into the folder `dist`; if ExifTool is installed
+(`winget install OliverBetz.ExifTool`), it is put next to it automatically. At the end: **S** = start, **O** = open
+folder, **N** = quit. (The messages of the build script and the source code comments are in German.)
 
-Die Modelle der Gesichts- und Tiererkennung sind wegen ihrer Größe nicht im Quellcode enthalten. Dafür den Ordner
-`modelle` aus dem Windows-ZIP (Releases) neben die Quelldateien legen – oder die Dateien selbst in einen Ordner
-`modelle` legen: `face_detection_yunet_2023mar.onnx` (MIT), `face_recognition_sface_2021dec.onnx` (Apache 2.0) und
-`object_detection_nanodet_2022nov.onnx` (Apache 2.0) aus dem [OpenCV-Modellzoo](https://github.com/opencv/opencv_zoo)
-sowie eine int8-ONNX-Fassung von DINOv2 small (Apache 2.0) als `dinov2_small_int8.onnx`. Ohne sie läuft alles außer
-der Gesichts- bzw. Tiererkennung.
+The models of face and animal recognition are not included in the source code because of their size. Put the folder
+`modelle` from the Windows ZIP (Releases) next to the source files – or put the files into a folder `modelle`
+yourself: `face_detection_yunet_2023mar.onnx` (MIT), `face_recognition_sface_2021dec.onnx` (Apache 2.0) and
+`object_detection_nanodet_2022nov.onnx` (Apache 2.0) from the [OpenCV model zoo](https://github.com/opencv/opencv_zoo)
+as well as an int8 ONNX version of DINOv2 small (Apache 2.0) as `dinov2_small_int8.onnx`. Without them, everything
+except face and animal recognition works.
 
-Tests (ohne KI-Server, verändern keine echten Fotos):
+Tests (without AI server, do not change real photos):
 
 ```
 python tests\alle_tests.py
 ```
 
-## Wichtig vor dem ersten Lauf
+## Important before the first run
 
-- **Probelauf** machen – Fotiqueta schreibt in die Bilddateien (immer mit Sicherung).
-- **Fotoverwaltung (z. B. digiKam) und Fotiqueta nicht gleichzeitig** laufen lassen (beide nutzen die Grafikkarte und
-  die Dateien).
-- Die „Gedächtnis“-Dateien (`Fotiqueta_KI_Tags.json` im Bilderordner, CSV-Berichte, Sicherungen,
-  `%APPDATA%\Fotiqueta`) nicht löschen – Details in der Anleitung.
+- Do a **trial run** – Fotiqueta writes into the picture files (always with a backup).
+- **Do not run your photo manager (e.g. digiKam) and Fotiqueta at the same time** (both use the graphics card and the
+  files).
+- Do not delete the “memory” files (`Fotiqueta_KI_Tags.json` in the picture folder, CSV reports, backups,
+  `%APPDATA%\Fotiqueta`) – details in the manual.
 
-## Weitere Screenshots
+## More screenshots
 
 | | |
 |---|---|
-| ![Gesichter zuordnen](docs/bilder/fenster_gesichter.png) | ![Tiere zuordnen](docs/bilder/fenster_tiere.png) |
-| ![Gesichter](docs/bilder/seite_gesichter.png) | ![Haustiere](docs/bilder/seite_haustiere.png) |
-| ![Tag-Editor](docs/bilder/fenster_tageditor.png) | ![Tag-Editor-Seite](docs/bilder/seite_tageditor.png) |
-| ![Problemfotos](docs/bilder/fenster_problemfotos.png) | ![KI & Kontext](docs/bilder/seite_ki_kontext.png) |
-| ![Schlagwörter](docs/bilder/seite_schlagwoerter.png) | ![Metadaten](docs/bilder/seite_metadaten.png) |
-| ![Ordner bereinigen](docs/bilder/seite_ordner_bereinigen.png) | ![Sicherungen](docs/bilder/seite_sicherungen.png) |
-| ![Nacharbeiten](docs/bilder/fenster_nacharbeiten.png) | ![Technik & System](docs/bilder/seite_technik.png) |
+| ![Assign faces](docs/bilder/fenster_gesichter_en.png) | ![Assign animals](docs/bilder/fenster_tiere_en.png) |
+| ![Faces](docs/bilder/seite_gesichter_en.png) | ![Pets](docs/bilder/seite_haustiere_en.png) |
+| ![Tag editor](docs/bilder/fenster_tageditor_en.png) | ![Tag editor page](docs/bilder/seite_tageditor_en.png) |
+| ![Problem photos](docs/bilder/fenster_problemfotos_en.png) | ![AI & context](docs/bilder/seite_ki_kontext_en.png) |
+| ![Keywords](docs/bilder/seite_schlagwoerter_en.png) | ![Metadata](docs/bilder/seite_metadaten_en.png) |
+| ![Clean up folder](docs/bilder/seite_ordner_bereinigen_en.png) | ![Backups](docs/bilder/seite_sicherungen_en.png) |
+| ![Follow-up](docs/bilder/fenster_nacharbeiten_en.png) | ![Technology & system](docs/bilder/seite_technik_en.png) |
 
-## Lizenz und Quellen
+## Feedback
 
-- Fotiqueta: **MIT-Lizenz** – siehe [LICENSE](LICENSE). Ohne Gewährleistung.
-- Mitgelieferte Fremdbausteine (Python, Tcl/Tk, openai, Pillow, geopy, numpy, onnxruntime, PyInstaller-Bootloader,
-  ExifTool u. a.) stehen unter ihren eigenen Lizenzen – siehe [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
-- Gesichter-Modelle aus dem OpenCV-Modellzoo: YuNet (MIT) und SFace (Apache 2.0); Tier-Modelle: NanoDet-Plus
-  (Apache 2.0, OpenCV-Modellzoo) und DINOv2 small (Meta, Apache 2.0) – Lizenztexte im Ordner `modelle`.
-- [ExifTool](https://exiftool.org) von Phil Harvey liest und schreibt die Metadaten.
-- Ortsdaten © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) (Nominatim, höchstens eine
-  Anfrage pro Sekunde).
-- LM Studio, Ollama und die KI-Modelle sind nicht enthalten und werden von jedem selbst heruntergeladen; es gelten
-  deren Lizenzen.
+Found a bug, have an idea or a question? Feedback is welcome – a free GitHub account is all you need:
 
-## Entstehung
+- **Bug or feature request:** [open an issue](https://github.com/Weberbeis/fotiqueta/issues/new/choose) – the form asks for the Fotiqueta version,
+  program language and AI server.
+- **Questions, tips, ideas:** [Discussions](https://github.com/Weberbeis/fotiqueta/discussions).
+- **Security issue:** please report it privately via [Security → Report a vulnerability](https://github.com/Weberbeis/fotiqueta/security).
 
-- Fotiqueta (bis zur Umbenennung „Foto-Tagger“) wurde mit KI-Unterstützung entwickelt (Programmierung, Tests,
-  Fehlersuche und Code-Prüfung durch mehrere KI-Assistenten). Planung, Erprobung an echten Fotos und alle
-  Entscheidungen liegen beim Herausgeber.
-- Fotiqueta ist ein unabhängiges Open-Source-Projekt und nicht mit anderen Programmen ähnlichen Namens verbunden.
+Issues and discussions are public: please do not attach private photos, names or personal folder paths.
+
+## Licence and sources
+
+- Fotiqueta: **MIT licence** – see [LICENSE](LICENSE). No warranty.
+- Bundled third-party components (Python, Tcl/Tk, openai, Pillow, geopy, numpy, onnxruntime, PyInstaller bootloader,
+  ExifTool and others) are under their own licences – see [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+- Face models from the OpenCV model zoo: YuNet (MIT) and SFace (Apache 2.0); animal models: NanoDet-Plus (Apache 2.0,
+  OpenCV model zoo) and DINOv2 small (Meta, Apache 2.0) – licence texts in the folder `modelle`.
+- [ExifTool](https://exiftool.org) by Phil Harvey reads and writes the metadata.
+- Location data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (Nominatim, at most one request
+  per second).
+- LM Studio, Ollama and the AI models are not included and are downloaded by everyone themselves; their licences apply.
+
+## Background
+
+- Fotiqueta (called “Foto-Tagger” until it was renamed) was developed with AI assistance (programming, tests,
+  debugging and code review by several AI assistants). Planning, testing on real photos and all decisions lie with the
+  publisher.
+- Fotiqueta is an independent open-source project and not connected with other programs of similar names.

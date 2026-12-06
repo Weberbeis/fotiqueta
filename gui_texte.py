@@ -38,10 +38,10 @@ def bereinigen_vorschlag(ordner):
         if o not in geladen:
             p = os.path.join(o, db.PROTOKOLL)
             try:
-                with open(p, encoding="utf-8") as f:
+                with open(p, encoding="utf-8-sig") as f:              # Schritt 259: auch mit BOM
                     daten = json.load(f)
                 geladen[o] = {os.path.normcase(k) for k in (daten if isinstance(daten, dict) else {})}
-            except (OSError, ValueError):
+            except (OSError, ValueError, RecursionError):
                 geladen[o] = set()
         return geladen[o]
 
@@ -306,9 +306,10 @@ def plan_umfang(plan):
     return ", ".join(teile) + "."
 
 
-def gesichter_hinweis_umbenennen(ordner, plan):
+def gesichter_hinweis_umbenennen(ordner, plan, verschieben=False):
     """Schritt 93: Zusatz für die Rückfrage vor dem Umbenennen, wenn umzubenennende Fotos schon Gesichter-Daten
-    haben (die hängen am Dateinamen und werden NICHT umgestellt - bewusst, Bereinigen gehört an den Anfang)."""
+    haben (die hängen am Dateinamen und werden NICHT umgestellt - bewusst, Bereinigen gehört an den Anfang).
+    Schritt 269 (Nutzer 05.12.2026): verschieben = „Ordnerstruktur bauen“ - dann „Nach dem Verschieben“."""
     fotos = [os.path.join(z["Ordner"], z["Alt"]) for z in plan
              if z.get("Alt") and not (z.get("Grund") or "").startswith("Bericht")]
     try:
@@ -329,14 +330,14 @@ def gesichter_hinweis_umbenennen(ordner, plan):
         tiere += _tx_text(U, "tiere_ende")
     if not mit_daten:
         return tiere
-    text = _tx_text(U, "gesichter", anzahl=mit_daten)
+    text = _tx_text(U, "gesichter_verschoben" if verschieben else "gesichter", anzahl=mit_daten)
     if mit_entsch:
         text += _tx_text(U, "gesichter_entsch", anzahl=mit_entsch)
     return text + _tx_text(U, "gesichter_ende") + tiere
 
 
 # Schritt 221: Schlüssel der Vorgänge; Wort, Vorgang und Verb stehen in texte.json („vorgaenge“)
-_VORGAENGE = ("umbenennen", "wiederherstellen", "loeschen")
+_VORGAENGE = ("umbenennen", "einsortieren", "wiederherstellen", "loeschen")     # einsortieren: Schritt 265
 
 
 def _vorgang(vorgang, teil):

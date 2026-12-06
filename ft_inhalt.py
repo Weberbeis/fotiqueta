@@ -122,14 +122,14 @@ def waehle_aus_einstellungen(pfad=None):
     „TAG_SPRACHE_FOLGT“ gilt die Programmsprache."""
     import ft_sprache
     try:
-        with open(pfad or ft_sprache.einstellungs_datei(), encoding="utf-8") as f:
+        with open(pfad or ft_sprache.einstellungs_datei(), encoding="utf-8-sig") as f:
             daten = json.load(f)
         wert = daten.get("TAG_SPRACHE")
         # Schritt 250: folgt der Programmsprache (die beim Laden des Kerns schon gewählt ist); gibt es zu ihr keine
         # Tag-Sprache, bleibt die gespeicherte
         if daten.get("TAG_SPRACHE_FOLGT") is True and ft_sprache.SPRACHE in verfuegbar():
             wert = ft_sprache.SPRACHE
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, RecursionError):     # Schritt 258: auch zu tief verschachtelt
         wert = None
     if isinstance(wert, str) and wert in verfuegbar():
         E.TAG_SPRACHE = wert

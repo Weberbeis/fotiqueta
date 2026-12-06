@@ -439,7 +439,7 @@ class SeiteHaustiere:
             if s1[0] != "ok":
                 s2 = ("warten", _sh_text("schild", "erst_schritt1"))
             elif n_offen:
-                s2 = ("arbeit", _sh_text("schild", "n_offen", anzahl=z(n_offen)))
+                s2 = ("arbeit", _sh_text("schild", "n_offen", anzahl=n_offen))
             else:
                 s2 = ("ok", _sh_text("schild", "nichts_offen"))
             zustaende = {"suchen": s1, "zuordnen": s2}

@@ -5,6 +5,7 @@ als gui_modul.NAME angesprochen (jeder Name steht in genau einem Modul), damit �
 Startdatei (gui.NAME = ...) überall ankommen.
 """
 import os
+import re
 import time
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
@@ -342,21 +343,21 @@ class SeiteEinstellungen:
         for sp in (0, 1):                                    # Abstand zwischen den drei Feldern
             for w in g.grid_slaves(column=sp):
                 w.grid_configure(padx=(0, gui_stil.px(10)))
-        self.baue_bibliotheks_zeile(g, 2, "vokabular", spalten=1)
-        g.grid_slaves(row=2, column=0)[0].grid_configure(padx=(0, gui_stil.px(10)))
-        # „In Bibliothek übernehmen“ je Feld direkt darunter (Umbau-Schritt 4: auch für die geschützten Tags) - in
-        # derselben Zeile wie „Bibliotheken: …“, damit die Karte nicht höher wird
-        for sp, befehl, hilfe in (
-                (1, self.synonyme_in_bibliothek, _se_text("uebernehmen", "synonyme")),       # Schritt 80
-                (2, self.geschuetzte_in_bibliothek, _se_text("uebernehmen", "geschuetzte"))):
-            k = ttk.Button(g, text=_se_text("uebernehmen", "text"), command=befehl)
-            # rechtsbündig unter dem Feld wie „Bibliotheken öffnen“ links (Nutzer 28.11.2026: „das sollte gleich sein“)
-            k.grid(row=2, column=sp, sticky="e", pady=(6, 0), padx=(0, gui_stil.px(10)) if sp < 2 else 0)
-            gui_dialoge.Hinweis(k, hilfe)
-            if sp == 1:
-                self.synonyme_knopf = k
-            else:
-                self.geschuetzte_knopf = k
+        # Schritt 267 (Nutzer 05.12.2026): unter JEDEM der drei Felder „Datei öffnen“ (die passende Bibliotheksdatei im
+        # Texteditor) und „In Bibliothek übernehmen“ (Schritt 80: Synonyme, Umbau-Schritt 4: geschützte, jetzt auch die
+        # unerwünschten Tags) - alle drei Felder gleich, rechtsbündig (Nutzer 28.11.2026: „das sollte gleich sein“).
+        # „Bibliotheken: … [Bibliotheken öffnen]“ (Ordner, für Marken, Synonyme, Bekannte Wörter …) darunter über
+        # die ganze Breite.
+        for sp, art, befehl, hilfe, name in (
+                (0, "unerwuenscht", self.unerwuenschte_in_bibliothek, _se_text("uebernehmen", "unerwuenschte"),
+                 "unerwuenschte_knopf"),
+                (1, "eigene", self.synonyme_in_bibliothek, _se_text("uebernehmen", "synonyme"), "synonyme_knopf"),
+                (2, "geschuetzt", self.geschuetzte_in_bibliothek, _se_text("uebernehmen", "geschuetzte"),
+                 "geschuetzte_knopf")):
+            self.baue_datei_knoepfe(g, 2, sp, art, befehl, hilfe, rechts_abstand=sp < 2)
+            setattr(self, name, self._letzter_uebernehmen)
+        # eine eigene Zeile darunter passt in der Startgröße nicht (Test „ohne Rollbalken“) - deshalb rechts im Kartentitel
+        self.baue_bibliotheks_titel(g, "vokabular")
         # digiKam steht seit 27.11.2026 im Unterreiter „Metadaten“ (bestimmt, wie geschrieben wird)
 
     def baue_reiter_ki(self, seite, werte):
@@ -399,7 +400,11 @@ class SeiteEinstellungen:
         g.columnconfigure(0, weight=1)
         g.columnconfigure(1, weight=0)
         self.feld_oben(g, "PROMPT_REGELN", 0, werte, beschriftung=_se_text("beschriftung", "eigene_regeln"))
-        self.baue_bibliotheks_zeile(g, 2, "regeln", spalten=1)
+        # Schritt 267 (Nutzer: „Ich erwarte es so“): wie unter „Schlagwörter“ - „Datei öffnen“ + „In Bibliothek
+        # übernehmen“ rechtsbündig unter dem Feld, „Bibliotheken: … [Bibliotheken öffnen]“ darunter
+        self.baue_datei_knoepfe(g, 2, 0, "ki_regeln", self.regeln_in_bibliothek, _se_text("uebernehmen", "regeln"))
+        self.regeln_knopf = self._letzter_uebernehmen
+        self.baue_bibliotheks_titel(g, "regeln")
         g = self.gruppe(seite, _se_text("gruppen", "hauptkategorien"), 1, 1)
         g.columnconfigure(0, weight=1)
         g.columnconfigure(1, weight=0)
@@ -445,6 +450,9 @@ class SeiteEinstellungen:
             code = next((k for k, n in namen if n == anzeige.get()), None)
             if not code or code == self.vars["TAG_SPRACHE"].get():
                 return
+            if self.tag_sprache_im_lauf_gesperrt():
+                zeigen()                          # Anzeige wieder auf die geltende Sprache
+                return
             self.werte()                          # Schritt 239: Felder der bisherigen Sprache merken
             self.vars["TAG_SPRACHE"].set(code)
             self._zeige_sprachfelder(code)        # … und die der neuen Sprache zeigen
@@ -455,6 +463,15 @@ class SeiteEinstellungen:
         self.tag_sprache_gewaehlt = gewaehlt                   # für Tests
         zeigen()
         return z
+
+    def tag_sprache_im_lauf_gesperrt(self):
+        """Schritt 254 (Code-Prüfung): während eines Laufs keine andere Tag-Sprache - die restlichen Fotos bekämen sonst
+        Anfrage, Bibliotheken und Wörterbuch der neuen Sprache, aber die Felder der alten. True = gesperrt (Hinweis)."""
+        lauf = getattr(self, "lauf", None)
+        if lauf is not None and lauf.laeuft():
+            messagebox.showinfo(gui_einstellungen.TITEL, _se_text("tag_sprache", "waehrend_lauf"))
+            return True
+        return False
 
     def tag_sprache_folgt(self):
         """Schritt 250: True, wenn die Sprache der Tags der Programmsprache folgt (Häkchen gesetzt)."""
@@ -500,6 +517,12 @@ class SeiteEinstellungen:
             except OSError:
                 pass
         self.bibliothek_aktualisieren()
+        # Schritt 254 (Code-Prüfung): auch die Felder je Tag-Sprache (Schutzliste, Synonyme, Hauptkategorien …) gleich
+        # in der neuen Sprache übernehmen - Tag-Editor und Vorschläge lasen sonst bis zum nächsten Lauf die alten
+        try:
+            gui_einstellungen.uebernehme_einstellungen(self.werte(), pruefe=())
+        except Exception:
+            pass
         if fragen:
             messagebox.showinfo(gui_einstellungen.TITEL, _se_text("tag_sprache", "gewechselt", sprache=name,
                                                                  ordner=ordner or "-"))
@@ -569,6 +592,56 @@ class SeiteEinstellungen:
             self.vars[k].set(os.path.normpath(gewaehlt))
 
     # ---------- Bibliotheken (Reiter "Schlagwörter" und "KI-Einstellungen") ----------
+    def baue_datei_knoepfe(self, g, zeile, spalte, art, befehl, hilfe, rechts_abstand=False):
+        """Schritt 267: unter einem Bibliotheks-Feld rechtsbündig „Datei öffnen“ (die Bibliotheksdatei `art` der
+        Tag-Sprache im Texteditor) und „In Bibliothek übernehmen“ (befehl). Merkt die Knöpfe in self.datei_knoepfe[art]
+        bzw. self._letzter_uebernehmen."""
+        if not hasattr(self, "datei_knoepfe"):
+            self.datei_knoepfe = {}
+        rahmen = ttk.Frame(g)
+        rahmen.grid(row=zeile, column=spalte, sticky="e", pady=(6, 0), padx=(0, gui_stil.px(10)) if rechts_abstand else 0)
+        k = ttk.Button(rahmen, text=_se_text("uebernehmen", "text"), command=befehl)
+        k.pack(side="right")
+        gui_dialoge.Hinweis(k, hilfe)
+        d = ttk.Button(rahmen, text=_se_text("datei_oeffnen", "text"), command=lambda: self.bibliothek_datei_oeffnen(art))
+        d.pack(side="right", padx=(0, 8))
+
+        def hinweis_text():          # Dateiname beim Darüberfahren neu - die Tag-Sprache wechselt ohne Neustart
+            return _se_text("datei_oeffnen", "hinweis", datei=ft.bibliothek_dateiname(art))
+        d.bind("<Enter>", lambda _e: setattr(d.hinweis, "text", hinweis_text()), add="+")
+        d.hinweis = gui_dialoge.Hinweis(d, hinweis_text())           # nach dem Binden: erst Text neu, dann zeigen
+        self.datei_knoepfe[art] = d
+        self._letzter_uebernehmen = k
+        return d, k
+
+    def baue_bibliotheks_titel(self, g, art):
+        """Schritt 267: „Bibliotheken: 6 Dateien ⓘ [Bibliotheken öffnen]“ rechts in der Titelzeile der Karte g (eigenes
+        Titel-Element des Rahmens: Titel links, Bibliotheken rechts). Spart die eigene Zeile unter den Feldern - mit den
+        Knöpfen „Datei öffnen“/„In Bibliothek übernehmen“ passte die Seite sonst nicht mehr in die Startgröße."""
+        kopf = ttk.Frame(g)
+        ttk.Label(kopf, text=g.cget("text"), style="Gruppe.TLabelframe.Label").pack(side="left")
+        k = ttk.Button(kopf, text=_se_text("bibliotheken_oeffnen", "text"), command=self.bibliotheken_oeffnen)
+        k.pack(side="right")
+        gui_dialoge.Hinweis(k, _se_text("bibliotheken_oeffnen", "hinweis"))
+        info = ttk.Label(kopf, text="", foreground="#1A3358", cursor="question_arrow")
+        info.pack(side="right", padx=(6, gui_stil.px(10)))
+        info.hinweis = gui_dialoge.Hinweis(info, "")
+        ttk.Label(kopf, text=_se_text("beschriftung", "bibliotheken")).pack(side="right")
+        kopf.pack_propagate(False)
+        g.configure(labelwidget=kopf)
+        g.bibliotheks_kopf, kopf.oeffnen_knopf = kopf, k
+
+        def breite(_e=None):
+            # das Titel-Element bekommt nur seine angeforderte Größe - Breite der Karte abzüglich der Ränder setzen
+            rand = 2 * gui_stil.px(14)
+            hoehe = max(w.winfo_reqheight() for w in kopf.winfo_children())
+            kopf.configure(width=max(1, g.winfo_width() - rand), height=hoehe)
+        g.bind("<Configure>", breite, add="+")
+        breite()
+        self.bibliothek_infos.append((info, art))
+        self.bibliothek_aktualisieren()
+        return kopf
+
     def baue_bibliotheks_zeile(self, seite, zeile, art="vokabular", spalten=3, extra=None):
         """art 'vokabular' = Synonyme, Marken, unerwünschte Tags; 'regeln' = Regeln für die KI.
         Kompakt in EINER Zeile (Nutzer 27.11.2026: „ohne scrollen“): „Bibliotheken: 6 Dateien ⓘ [Bibliotheken öffnen]“,
@@ -667,37 +740,82 @@ class SeiteEinstellungen:
     def geschuetzte_in_bibliothek(self):
         """Umbau-Schritt 4: geschützte Tags aus dem (kleinen) Feld in die Bibliothek „Geschuetzte_Tags.txt“ übertragen -
         wie die eigenen Synonyme (Schritt 80). Vorher werden Einstellungen und Bibliothek gesichert."""
-        text = self.vars["GESCHUETZTE_TAGS"].get("1.0", "end").strip()
-        if not text:
-            messagebox.showinfo(gui_einstellungen.TITEL, _se_text("geschuetzte", "leer"))
-            return None
-        tags, gesehen = [], set()                      # Schreibweise wie eingetippt (das Feld selbst merkt sie klein)
-        for t in (s.strip() for s in text.replace("\n", ",").split(",")):
-            if t and t.lower() not in gesehen:
-                gesehen.add(t.lower())
-                tags.append(t)
+        return self._tags_in_bibliothek("GESCHUETZTE_TAGS", "geschuetzt", "geschuetzte",
+                                        lambda t: ft.setze_schutz(ft.BIBLIOTHEK_ORDNER, t, True))
+
+    def unerwuenschte_in_bibliothek(self):
+        """Schritt 267 (Nutzer 05.12.2026): unerwünschte Tags aus dem Feld in die Bibliothek der unerwünschten Tags
+        übertragen - genau wie die geschützten Tags."""
+        return self._tags_in_bibliothek("UNERWUENSCHTE_TAGS", "unerwuenscht", "unerwuenschte",
+                                        lambda t: ft.trage_unerwuenscht_ein(ft.BIBLIOTHEK_ORDNER, t))
+
+    def regeln_in_bibliothek(self):
+        """Schritt 267: eigene Regeln (eine je Zeile) aus dem Feld in die Regel-Bibliothek der Tag-Sprache übertragen -
+        wie die anderen Listen. Kommas gehören zur Regel (nicht trennen)."""
+        return self._tags_in_bibliothek("PROMPT_REGELN", "ki_regeln", "regeln",
+                                        lambda r: ft.trage_ki_regel_ein(ft.BIBLIOTHEK_ORDNER, r), zeilenweise=True)
+
+    def bibliothek_datei_oeffnen(self, art):
+        """Schritt 267: die Bibliotheksdatei zu einem Feld (unerwuenscht, eigene, geschuetzt) der Tag-Sprache im
+        Texteditor öffnen; fehlt sie, wird sie vorher mit Kopfzeilen angelegt. Gibt den Pfad zurück (Tests)."""
         if not ft.BIBLIOTHEK_ORDNER:
             messagebox.showwarning(gui_einstellungen.TITEL, _se_text("synonyme", "kein_ordner"))
             return None
-        if not messagebox.askyesno(gui_einstellungen.TITEL, _se_text("geschuetzte", "frage", anzahl=len(tags))):
+        try:
+            ft.schreibe_standard_bibliotheken(ft.BIBLIOTHEK_ORDNER)
+            if art == "ki_regeln":                     # Schritt 269: Regel-Datei legt nur schreibe_ki_regeln an
+                ft.schreibe_ki_regeln(ft.BIBLIOTHEK_ORDNER)
+            pfad = ft.bibliothek_datei(ft.BIBLIOTHEK_ORDNER, art)
+            gui_system.oeffne(pfad)
+        except OSError as e:
+            messagebox.showerror(gui_einstellungen.TITEL, _se_text("datei_oeffnen", "fehler", fehler=e))
+            return None
+        return pfad
+
+    def _tags_in_bibliothek(self, feld, art, texte, eintragen, zeilenweise=False):
+        """Tags aus einem Mengen-Feld (Komma/Zeilen) in die Bibliothek `art` der Tag-Sprache übertragen: Rückfrage,
+        Einstellungen und Bibliothek sichern, `eintragen(tag)` je Tag (True = neu), Feld leeren, speichern."""
+        text = self.vars[feld].get("1.0", "end").strip()
+        if not text:
+            messagebox.showinfo(gui_einstellungen.TITEL, _se_text(texte, "leer"))
+            return None
+        tags, gesehen, ungeeignet = [], set(), []      # Schreibweise wie eingetippt (das Feld selbst merkt sie klein)
+        # Regeln: eine je Zeile; Tag-Listen wie das Feld selbst (gui_einstellungen.einlesen): Komma, Strichpunkt,
+        # Zeilenumbruch (Schritt 269 - vorher wurde „Hund; Katze“ ein unwirksamer Eintrag)
+        teile = text.splitlines() if zeilenweise else re.split(r"[,;\n]", text)
+        for t in (s.strip() for s in teile):
+            if t and t.lower() not in gesehen:
+                gesehen.add(t.lower())
+                (ungeeignet if ft.ungeeigneter_eintrag(t, art) else tags).append(t)
+        hinweis = (_se_text("nicht_uebernommen", anzahl=len(ungeeignet), liste=", ".join(ungeeignet))
+                   if ungeeignet else "")
+        if not tags:                                   # Schritt 269: nur „#…“, „a=b“ … - nichts schreiben
+            messagebox.showwarning(gui_einstellungen.TITEL, hinweis.strip())
+            return None
+        if not ft.BIBLIOTHEK_ORDNER:
+            messagebox.showwarning(gui_einstellungen.TITEL, _se_text("synonyme", "kein_ordner"))
+            return None
+        if not messagebox.askyesno(gui_einstellungen.TITEL, _se_text(texte, "frage", anzahl=len(tags)) + hinweis):
             return None
         try:
             gui_einstellungen.auto_sicherung(self.werte(), self.einstellungs_pfad)
             ft.schreibe_standard_bibliotheken(ft.BIBLIOTHEK_ORDNER)
-            quelle = ft.bibliothek_datei(ft.BIBLIOTHEK_ORDNER, "geschuetzt")         # Schritt 236: Tag-Sprache
+            quelle = ft.bibliothek_datei(ft.BIBLIOTHEK_ORDNER, art)                  # Schritt 236: Tag-Sprache
             if os.path.isfile(quelle):
                 import shutil
                 shutil.copy2(quelle, os.path.join(gui_einstellungen.auto_sicherungs_ordner(self.einstellungs_pfad),
                                                   time.strftime(os.path.splitext(os.path.basename(quelle))[0]
                                                                 + "_%Y-%m-%d_%H-%M-%S.txt")))
-            neu = sum(1 for t in tags if ft.setze_schutz(ft.BIBLIOTHEK_ORDNER, t, True))
+            neu = sum(1 for t in tags if eintragen(t))
         except OSError as e:
             messagebox.showerror(gui_einstellungen.TITEL, _se_text("synonyme", "fehler", fehler=e))
             return None
-        self.vars["GESCHUETZTE_TAGS"].delete("1.0", "end")
+        self.vars[feld].delete("1.0", "end")
+        if ungeeignet:                                 # Schritt 269: nicht Übernommenes bleibt im Feld (wirkt dort weiter)
+            self.vars[feld].insert("1.0", ("\n" if zeilenweise else ", ").join(ungeeignet))
         gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
         self.bibliothek_aktualisieren()
         schon = len(tags) - neu
-        messagebox.showinfo(gui_einstellungen.TITEL, _se_text("geschuetzte", "fertig", anzahl=neu)
-                            + (_se_text("geschuetzte", "schon", anzahl=schon) if schon else "") + ".")
+        messagebox.showinfo(gui_einstellungen.TITEL, _se_text(texte, "fertig", anzahl=neu)
+                            + (_se_text(texte, "schon", anzahl=schon) if schon else "") + "." + hinweis)
         return neu

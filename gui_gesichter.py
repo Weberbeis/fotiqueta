@@ -607,7 +607,7 @@ class GesichterFenster:
         self.b_pbild.state(["!disabled"] if name else ["disabled"])
         self.t_pbild.text = (_gf_text("pbild_tip_name", einer=self.T["einer"], name=name)
                              if name else _gf_text("pbild_tip_ohne", einer=self.T["einer"]))
-        self.l_info.configure(text=_gf_text("markiert", anzahl=z(len(self.markiert))) if self.markiert else "")
+        self.l_info.configure(text=_gf_text("markiert", anzahl=len(self.markiert)) if self.markiert else "")
         self.l_hinweis.configure(text={
             "v": _gf_text("hinweise", "v"),
             "u": self.T["hinweis_u"],

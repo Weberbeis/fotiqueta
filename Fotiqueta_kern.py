@@ -1,10 +1,10 @@
 """
-Fotiqueta V26.12.01 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
+Fotiqueta V26.12.06 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.12.01, freigegeben am 01.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253).
-Release-Notes: Release_Notes_Fotiqueta_V26.12.01.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
+Version V26.12.06, freigegeben am 06.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271).
+Release-Notes: Release_Notes_Fotiqueta_V26.12.06.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
@@ -22,7 +22,7 @@ from datetime import datetime
 import gc
 import types
 
-VERSION = "26.12.01"
+VERSION = "26.12.06"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -270,14 +270,18 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
     if zu_viele:
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
                                      f"Hauptkategorien begrenzt (weggelassen: {', '.join(zu_viele)})") if h)
-    if angeglichen:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "An Bestand angeglichen: " + ", ".join(angeglichen)) if h)
-
     # Zu wenige brauchbare Tags = unbrauchbare Antwort: NICHTS schreiben (sonst würden frühere KI-Tags gelöscht)
     if E.KI_MAX_TAGS and len(ki_tags) > E.KI_MAX_TAGS:
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
                                      f"{len(ki_tags) - E.KI_MAX_TAGS} weitere KI-Tags abgeschnitten (KI_MAX_TAGS)") if h)
         ki_tags = ki_tags[:E.KI_MAX_TAGS]
+    # Schritt 261 (Lauf 05.12.2026): nur Angleichungen nennen, deren Tag auch bleibt - „Personen -> Person“ stand im
+    # Hinweis, obwohl „Person“ als unerwünschter Tag gar nicht ins Foto kam. Schritt 269 (Code-Prüfung): erst NACH dem
+    # Abschneiden auf KI_MAX_TAGS (sonst nannte der Hinweis auch abgeschnittene Tags)
+    bleibt = {t.lower() for t in ki_tags}
+    angeglichen = [a for a in angeglichen if a.rsplit(" -> ", 1)[-1].lower() in bleibt]
+    if angeglichen:
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "An Bestand angeglichen: " + ", ".join(angeglichen)) if h)
     zeile["KI_Antwort_Tags"] = ", ".join(ki_tags)
     if not ki_tags:
         # Gar nichts Brauchbares: das Modell arbeitet nicht richtig -> zählt für den Abbruch nach KI_MAX_FEHLER_FOLGE
@@ -429,7 +433,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
             ft_sicherung.sichere_fuer_lauf(pfad, kontext["protokoll"].get(schluessel), kontext["protokoll_pfad"], schluessel)
         except Exception as e:
             bild_zeile(_kt_text("bild", "fehler_sicherung", pfad=rel_pfad, fehler=e), stufe="fehler")
-            return fertig(f"Fehler Sicherung: {e}", ortsdaten)
+            return fertig(f"Fehler Sicherung: {ft_sprache.deutsch(e)}", ortsdaten)   # Schritt 254: deutsch speichern
 
     pending = {
         "subject": ft_tags.vereinige_liste(vorher_subject, plan["alt_ki_subject"], plan["ki_subject"]),
@@ -500,7 +504,7 @@ def speichere_csv_bericht(zeilen, ordner):
     with open(pfad, mode="w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=E.SPALTEN, delimiter=";")
         writer.writeheader()
-        writer.writerows(zeilen)
+        writer.writerows(ft_zahlen.csv_schutz(z) for z in zeilen)     # Schritt 255: keine Formeln
     print("-" * 70)
     ft_ausgabe.zeile(_kt_text("csv", pfad=pfad), art="csv", pfad=pfad)
 
@@ -528,8 +532,13 @@ def aktualisiere_vergleich(zeilen, ordner, modell):
         try:
             with open(pfad, encoding="utf-8-sig", newline="") as f:
                 leser = csv.DictReader(f, delimiter=";")
+                # Schritt 258 (Code-Prüfung): die Kopfzeile trägt Modellnamen und ist darum geschützt wie die Zeilen
+                # (siehe unten) - hier wieder ohne den Schutz, damit die Spalten zu den Namen passen
+                if leser.fieldnames:
+                    leser.fieldnames = [ft_zahlen.csv_text_zurueck(s) if isinstance(s, str) else s
+                                        for s in leser.fieldnames]
                 spalten = list(leser.fieldnames or feste)
-                for z in leser:
+                for z in ft_zahlen.csv_zeilen(leser):
                     if z.get("Datei"):
                         zeilen_alt[z["Datei"]] = z
         except Exception as e:
@@ -563,9 +572,10 @@ def aktualisiere_vergleich(zeilen, ordner, modell):
     tmp = pfad + ".tmp"
     with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
         schreiber = csv.DictWriter(f, fieldnames=spalten, delimiter=";", extrasaction="ignore")
-        schreiber.writeheader()
+        # Schritt 258 (Code-Prüfung): Kopfzeile geschützt - ein Modellname wie „=…“ wäre sonst eine Formelzelle
+        schreiber.writerow(ft_zahlen.csv_schutz({s: s for s in spalten}))
         for datei in sorted(zeilen_alt):
-            schreiber.writerow(zeilen_alt[datei])
+            schreiber.writerow(ft_zahlen.csv_schutz(zeilen_alt[datei]))
     try:
         os.replace(tmp, pfad)
         print(_kt_text("vergleich_ok", pfad=pfad))
@@ -800,6 +810,13 @@ def _lauf():
 
     try:
         b_syn, b_unerw, b_info = ft_bibliotheken.lade_bibliotheken()
+        # Schritt 259 (Code-Prüfung): eine unlesbare Schutzliste (z. B. als ANSI gespeichert) - ohne sie fielen beim
+        # Ersetzen genau die geschützten Tags weg. Ein schreibender Lauf startet dann nicht.
+        if b_info.get("schutz_unlesbar") and E.SCHUTZLISTE_AKTIV and E.schreibt_dateien():
+            name, fehler = b_info["schutz_unlesbar"]
+            ft_ausgabe.zeile(_kt_text("start", "schutzliste_unlesbar", name=name, fehler=fehler), art="abbruch",
+                             stufe="fehler")
+            return
         if b_info["dateien"]:
             # Schritt 85: verständlich statt „(+ eigene: 0 / 8)“; eigene Synonyme = Feld + Eigene_Synonyme.txt
             z = ft_zahlen.zahl
@@ -864,9 +881,9 @@ def _lauf():
         # in einem Ordner ohne Vorgeschichte mit MARKER_OHNE_PROTOKOLL_ALS_KI werden die alten Tags ersetzt
         if ohne_info and not alle_ersetzen:
             if E.MARKER_OHNE_PROTOKOLL_ALS_KI and kontext["ohne_vorgeschichte"]:
-                ft_ausgabe.zeile(_kt_text("start", "marker_ersetzen", anzahl=z(ohne_info)), stufe="warnung")
+                ft_ausgabe.zeile(_kt_text("start", "marker_ersetzen", anzahl=ohne_info), stufe="warnung")
             else:
-                ft_ausgabe.zeile(_kt_text("start", "marker_behalten", anzahl=z(ohne_info)), stufe="warnung")
+                ft_ausgabe.zeile(_kt_text("start", "marker_behalten", anzahl=ohne_info), stufe="warnung")
     if alle_ersetzen:
         print(_kt_text("start", "alle_ersetzen") + (_kt_text("start", "nur_csv") if E.NUR_VERGLEICHEN else ""))
     if E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN:

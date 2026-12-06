@@ -15,6 +15,7 @@ from collections import defaultdict
 from datetime import datetime
 import ft_einstellungen as E
 import ft_exiftool
+import ft_zahlen
 import ft_tags
 
 
@@ -34,22 +35,47 @@ def journal_pfad(pfad):
     return pfad + ".journal"
 
 
+_VERWORFEN = {}       # Schritt 259: Protokolle, deren Journal beschädigte (nicht nur abgebrochene) Zeilen hatte
+
+
 def lade_ki_protokoll(pfad):
     """Lädt das Protokoll und spielt das Journal (Änderungen seit der letzten Zusammenführung) darüber ab."""
     daten = {}
+    _VERWORFEN.pop(os.path.normcase(os.path.abspath(pfad)), None)
     if os.path.exists(pfad):
-        with open(pfad, encoding="utf-8") as f:
-            daten = json.load(f)
+        # Schritt 258: „utf-8-sig“ liest auch eine Datei, die ein Editor mit BOM gespeichert hat; eine zu tief
+        # verschachtelte Datei (RecursionError) gilt wie jede andere unlesbare Datei als ValueError - alle Aufrufer
+        # (Lauf, Rückgängig, Tag-Editor, Gesichter, Ordner bereinigen) fangen genau das ab.
+        try:
+            with open(pfad, encoding="utf-8-sig") as f:
+                daten = json.load(f)
+        except RecursionError:
+            raise ValueError(_mt_text("protokoll", "keine_tabelle")) from None
+        # Schritt 257: eine Datei mit anderem Inhalt (Liste, Zahl …) nicht still als leer nehmen - das nächste
+        # Zusammenführen würde sie sonst überschreiben. Der Lauf bricht mit dieser Meldung ab (Kern „protokoll_kaputt“).
+        # Schritt 259 (Code-Prüfung): auch „lesbar, aber zu tief“ - json.dump bräche sonst erst beim Speichern ab
+        if not isinstance(daten, dict) or ft_zahlen.zu_tief(daten):
+            raise ValueError(_mt_text("protokoll", "keine_tabelle"))
     if os.path.exists(journal_pfad(pfad)):
-        with open(journal_pfad(pfad), encoding="utf-8") as f:
-            for zeile in f:
-                zeile = zeile.strip()
+        # Schritt 258: binär lesen und jede Zeile streng dekodieren - eine kaputte Zeile fällt ganz weg, statt mit
+        # Ersatzzeichen (U+FFFD) im Schlüssel einen falschen Eintrag anzulegen.
+        with open(journal_pfad(pfad), "rb") as f:
+            for roh in f:
+                try:
+                    zeile = roh.decode("utf-8-sig").strip()
+                except UnicodeDecodeError:
+                    _VERWORFEN[os.path.normcase(os.path.abspath(pfad))] = True
+                    continue
                 if not zeile:
                     continue
                 try:
                     eintrag = json.loads(zeile)
-                    daten[eintrag["k"]] = eintrag["e"]
-                except (json.JSONDecodeError, KeyError, TypeError):
+                    # Schritt 257: nur Text-Schlüssel; Schritt 259: nicht zu tief verschachtelt
+                    if isinstance(eintrag["k"], str) and eintrag["k"] and not ft_zahlen.zu_tief(eintrag["e"]):
+                        daten[eintrag["k"]] = eintrag["e"]
+                # Schritt 259: ValueError statt nur JSONDecodeError - eine Zahl mit über 4.300 Ziffern (int-Grenze)
+                # machte sonst das ganze Protokoll unlesbar statt nur diese Zeile
+                except (ValueError, KeyError, TypeError, RecursionError):
                     continue  # unvollständige letzte Zeile nach einem Abbruch: ExifTool lief dafür nie
     return daten
 
@@ -59,14 +85,19 @@ def speichere_ki_protokoll(daten, pfad):
     tmp = pfad + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(daten, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, pfad)
+    ft_zahlen.ersetze_sicher(tmp, pfad)       # Schritt 268: OneDrive hält kurz fest
 
 
 def kompaktiere_ki_protokoll(daten, pfad):
     """Schreibt das komplette Protokoll und räumt das Journal weg (nochmaliges Abspielen wäre harmlos)."""
     speichere_ki_protokoll(daten, pfad)
     try:
-        os.remove(journal_pfad(pfad))
+        # Schritt 259 (Code-Prüfung): hatte das Journal beschädigte Zeilen (kaputtes UTF-8), bleibt es als
+        # „….journal.defekt“ liegen, statt mit diesen Einträgen still zu verschwinden
+        if _VERWORFEN.pop(os.path.normcase(os.path.abspath(pfad)), None):
+            os.replace(journal_pfad(pfad), journal_pfad(pfad) + ".defekt")
+        else:
+            os.remove(journal_pfad(pfad))
     except FileNotFoundError:
         pass
 
@@ -164,7 +195,7 @@ def rekonstruiere_alte_feste(ordner):
                 kopf = f.readline()
                 f.seek(0)
                 trenner = ";" if kopf.count(";") >= kopf.count(",") else ","
-                for z in csv.DictReader(f, delimiter=trenner):
+                for z in ft_zahlen.csv_zeilen(csv.DictReader(f, delimiter=trenner)):
                     hinweis = z.get("Hinweis") or ""
                     if FESTE_HINWEIS not in hinweis or (z.get("Status") or "").strip() not in ("Aktualisiert",
                                                                                               "Unverändert"):
@@ -226,6 +257,24 @@ def neuerer_eintrag(a, b):
     return b if str(zb) > str(za) else a
 
 
+def _im_ordner(schluessel, ordner):
+    """Schritt 257 (Sicherheit): Schlüssel aus einem fremden Protokoll nur, wenn er innerhalb des Ordners dieses
+    Protokolls bleibt (relativ zum Bilderordner). Ein Schlüssel wie „..\\anderes.jpg“ in einem Unterordner hätte sonst
+    Einträge anderer Fotos überschrieben. Rückgabe: bereinigter Schlüssel oder None."""
+    if not isinstance(schluessel, str) or not schluessel or "\0" in schluessel:
+        return None
+    # Schritt 258 (Code-Prüfung): „\\x.jpg“ (vom Laufwerk aus) gilt seit Python 3.13 nicht mehr als absolut
+    if os.path.isabs(schluessel) or os.path.splitdrive(schluessel)[0] or schluessel[0] in "\\/":
+        return None
+    k = os.path.normcase(os.path.normpath(schluessel))
+    o = os.path.normcase(os.path.normpath(ordner))
+    if k == os.curdir or k == os.pardir or k.startswith(os.pardir + os.sep):
+        return None
+    if o != os.curdir and not k.startswith(o + os.sep):
+        return None
+    return k
+
+
 def lade_weitere_protokolle(protokoll, protokoll_pfad):
     """
     Liest KI-Protokolle aus Unterordnern und übergeordneten Ordnern (frühere Läufe mit anderem BILD_ORDNER)
@@ -242,13 +291,14 @@ def lade_weitere_protokolle(protokoll, protokoll_pfad):
             if os.path.normcase(os.path.abspath(pfad)) == eigenes:
                 continue
             praefix = os.path.relpath(wurzel, basis)
-            gefunden.append((pfad, lambda k, p=praefix: os.path.normcase(os.path.normpath(os.path.join(p, k)))))
+            gefunden.append((pfad, lambda k, p=praefix: _im_ordner(os.path.join(p, k), p)))
 
     for eltern in uebergeordnete_ordner(basis):
         pfad = os.path.join(eltern, E.KI_PROTOKOLL_DATEI)
         if os.path.exists(pfad) or os.path.exists(journal_pfad(pfad)):
             praefix = os.path.normcase(os.path.relpath(basis, eltern)) + os.sep
-            gefunden.append((pfad, lambda k, p=praefix: k[len(p):] if os.path.normcase(k).startswith(p) else None))
+            gefunden.append((pfad, lambda k, p=praefix: _im_ordner(os.path.normcase(k)[len(p):], ".")
+                             if os.path.normcase(k).startswith(p) else None))
 
     uebernommen = 0
     for pfad, umrechnen in gefunden:
@@ -300,7 +350,7 @@ def rekonstruiere_alte_ki_tags(ordner):
                 kopf = f.readline()
                 f.seek(0)
                 trenner = ";" if kopf.count(";") >= kopf.count(",") else ","
-                for z in csv.DictReader(f, delimiter=trenner):
+                for z in ft_zahlen.csv_zeilen(csv.DictReader(f, delimiter=trenner)):
                     if (z.get("Status") or "").strip() != "Aktualisiert":
                         continue
                     gesamt = z.get("Gesamte_Bereinigte_Tags")
@@ -341,7 +391,7 @@ def rekonstruiere_alte_ki_beschreibungen(ordner):
                 kopf = f.readline()
                 f.seek(0)
                 trenner = ";" if kopf.count(";") >= kopf.count(",") else ","
-                for z in csv.DictReader(f, delimiter=trenner):
+                for z in ft_zahlen.csv_zeilen(csv.DictReader(f, delimiter=trenner)):
                     b = (z.get("Neu_Beschreibung") or "").strip()
                     if (z.get("Status") or "").strip() != "Aktualisiert" or not b or b == "(unverändert)":
                         continue

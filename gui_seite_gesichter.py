@@ -349,7 +349,7 @@ class SeiteGesichter:
             if s2[0] != "ok":
                 s3 = ("warten", _sg_text("schild", "erst_schritt2"))
             elif n_offen:
-                s3 = ("arbeit", _sg_text("schild", "n_offen", anzahl=z(n_offen)))
+                s3 = ("arbeit", _sg_text("schild", "n_offen", anzahl=n_offen))
             else:
                 s3 = ("ok", _sg_text("schild", "nichts_offen"))
             zustaende = {"lernen": s1, "suchen": s2, "zuordnen": s3}

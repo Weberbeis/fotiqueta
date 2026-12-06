@@ -11,6 +11,7 @@ gilt nur für Fotos ohne GPS. Beides geht zusätzlich als Hinweis an die KI.
 Teil des Kerns - Einstellungen als E.NAME, keine Importe des Kerns. Namen sind bewusst eindeutig (Kern-Fassade)."""
 import json
 import os
+import ft_zahlen                      # Schritt 268: ersetze_sicher
 
 ORDNER_ANGABEN_DATEI = "_Fotiqueta_Ordner.json"
 ORDNER_ANGABEN_FELDER = ("ort", "bundesland", "land")
@@ -25,9 +26,19 @@ def ordner_angaben_cache_leeren():
 def _saubere_tags(tags):
     if isinstance(tags, str):
         tags = tags.split(",")
+    if not isinstance(tags, (list, tuple)):            # Schritt 257: Zahl/Objekt aus einer beschädigten Datei
+        tags = []
     erg = []
     for t in tags or []:
-        t = " ".join(str(t).split())
+        # Schritt 258: nur Texte (keine Listen/None als „Tag“). Schritt 259 (Code-Prüfung): eine Zahl (von Hand
+        # eingetragen, z. B. 2024 ohne Anführungszeichen) gilt als Text, statt still wegzufallen
+        if isinstance(t, int) and not isinstance(t, bool) and abs(t) < 10 ** 15:
+            t = str(t)
+        elif isinstance(t, float) and t == t and abs(t) < 1e15:
+            t = str(int(t)) if t.is_integer() else str(t)
+        elif not isinstance(t, str):
+            continue
+        t = " ".join(t.split())
         if t and t.lower() not in {x.lower() for x in erg}:
             erg.append(t)
     return erg
@@ -42,12 +53,40 @@ def ordner_angaben_lesen(ordner):
     try:
         with open(pfad, encoding="utf-8-sig") as f:
             d = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
+        return leer
+    if not isinstance(d, dict):                        # Schritt 257: beschädigt/fremd - wie keine Angaben
         return leer
     erg = {"tags": _saubere_tags(d.get("tags"))}
     for k in ORDNER_ANGABEN_FELDER:
-        erg[k] = " ".join(str(d.get(k) or "").split())
+        v = d.get(k)
+        erg[k] = " ".join(v.split()) if isinstance(v, str) else ""
     return erg
+
+
+def _sichere_defekte_datei(pfad):
+    """Schritt 258 (Code-Prüfung): eine vorhandene, aber unlesbare Datei (beschädigt, fremd, von Hand verändert) wird vor
+    dem Überschreiben/Entfernen umbenannt („….json.defekt“, bei Bedarf mit Nummer) - der Dialog zeigte sie als leer an,
+    das Speichern hätte ihren Inhalt sonst ohne Spur ersetzt. Gibt den neuen Namen oder None zurück."""
+    if not os.path.isfile(pfad):
+        return None
+    try:
+        with open(pfad, encoding="utf-8-sig") as f:
+            if isinstance(json.load(f), dict):
+                return None
+    except OSError:                                    # gesperrt o. Ä.: kein Befund über den Inhalt
+        return None
+    except (ValueError, RecursionError):
+        pass
+    ziel, nr = pfad + ".defekt", 1
+    while os.path.exists(ziel):
+        nr += 1
+        ziel = f"{pfad}.defekt{nr}"
+    try:
+        os.replace(pfad, ziel)
+        return ziel
+    except OSError:
+        return None
 
 
 def ordner_angaben_speichern(ordner, tags, ort="", bundesland="", land=""):
@@ -56,6 +95,7 @@ def ordner_angaben_speichern(ordner, tags, ort="", bundesland="", land=""):
     daten = {"version": 1, "tags": _saubere_tags(tags), "ort": " ".join(str(ort).split()),
              "bundesland": " ".join(str(bundesland).split()), "land": " ".join(str(land).split())}
     ordner_angaben_cache_leeren()
+    _sichere_defekte_datei(pfad)
     if not daten["tags"] and not any(daten[k] for k in ORDNER_ANGABEN_FELDER):
         if os.path.isfile(pfad):
             os.remove(pfad)
@@ -63,7 +103,7 @@ def ordner_angaben_speichern(ordner, tags, ort="", bundesland="", land=""):
     tmp = pfad + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(daten, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, pfad)
+    ft_zahlen.ersetze_sicher(tmp, pfad)       # Schritt 268: OneDrive hält kurz fest
     return pfad
 
 

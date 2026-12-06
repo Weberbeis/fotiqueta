@@ -9,7 +9,6 @@ import re
 import sys
 import glob
 import json
-import shutil
 import subprocess
 import Fotiqueta_kern as ft
 import ft_sprache                      # Schritt 212: Anzeigetexte aus sprachen\<kürzel>\system.json
@@ -144,7 +143,12 @@ def finde_exiftool(wunsch_ordner=""):
     for ordner in (wunsch_ordner, programm_ordner(), os.path.join(programm_ordner(), "exiftool")):
         if ordner:
             kandidaten += [os.path.join(ordner, n) for n in namen]
-    gefunden = next((k for k in kandidaten if os.path.isfile(k)), None) or shutil.which("exiftool")
+    gefunden = next((k for k in kandidaten if os.path.isfile(k)), None)
+    if not gefunden:
+        # Schritt 257: nicht im aktuellen Ordner suchen (wie shutil.which); Schritt 258: PATH nur, wenn keiner der
+        # eigenen Ordner passt (vorher wurde PATH immer zuerst durchsucht)
+        im_path = ft.programm_pfad("exiftool")
+        gefunden = im_path if os.path.isfile(im_path) else None
     if not gefunden:
         return None, _system_text("exiftool", "nicht_gefunden")
     try:
@@ -314,7 +318,7 @@ OHNE_KONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 def herunterfahren_planen(sekunden=HERUNTERFAHREN_SEKUNDEN):
     """Windows-Herunterfahren mit Vorwarnung planen ('shutdown /s /t'). Gibt eine Fehlermeldung zurück oder None."""
     try:
-        r = subprocess.run(["shutdown", "/s", "/t", str(int(sekunden)), "/c",
+        r = subprocess.run([ft.programm_pfad("shutdown"), "/s", "/t", str(int(sekunden)), "/c",
                             _system_text("herunterfahren")],
                            capture_output=True, text=True, creationflags=OHNE_KONSOLE)
         return None if r.returncode == 0 else (r.stderr or r.stdout or _system_text("rueckgabewert", wert=r.returncode)).strip()
@@ -325,7 +329,7 @@ def herunterfahren_planen(sekunden=HERUNTERFAHREN_SEKUNDEN):
 def herunterfahren_abbrechen():
     """Geplantes Herunterfahren abbrechen ('shutdown /a'). Gibt eine Fehlermeldung zurück oder None."""
     try:
-        r = subprocess.run(["shutdown", "/a"], capture_output=True, text=True, creationflags=OHNE_KONSOLE)
+        r = subprocess.run([ft.programm_pfad("shutdown"), "/a"], capture_output=True, text=True, creationflags=OHNE_KONSOLE)
         return None if r.returncode == 0 else (r.stderr or r.stdout or _system_text("rueckgabewert", wert=r.returncode)).strip()
     except OSError as e:
         return str(e)

@@ -18,7 +18,7 @@ Arten (art) und Werte:
     aufgabe          was ("gesichter_suchen", "gesichter_lernen", "tiere_suchen", "tiere_lernen"), teil (z. B.
                      "namen_einlesen" oder None), nr, gesamt - Fortschritt; Zeilen gleicher was+teil ersetzen sich
     ergebnis         fehler (Anzahl), zaehler (nur Tagging-Lauf: {CSV-Status: Anzahl}), aktualisiert
-    vorgang_ergebnis vorgang ("umbenennen", "wiederherstellen", "loeschen"), anzahl, fehler, rest (Anzeigetext)
+    vorgang_ergebnis vorgang ("umbenennen", "einsortieren", "wiederherstellen", "loeschen"), anzahl, fehler, rest (Anzeigetext)
     csv              pfad
     ortsdaten, rechtschreibung   (nur Text für die Zusammenfassung)
     abbruch          (Text)

@@ -228,7 +228,7 @@ class NacharbeitenFenster:
         sichtbar = [e for e in self.eintraege if self.wieder.get() or not self.ist_geprueft(e)]
         offen = sum(1 for e in self.eintraege if not self.ist_geprueft(e))
         abgehakt = len(self.eintraege) - offen
-        self.info.configure(text=_fw("info", anzahl=offen) + (_fw("abgehakt", anzahl=z(abgehakt)) if abgehakt else ""))
+        self.info.configure(text=_fw("info", anzahl=offen) + (_fw("abgehakt", anzahl=abgehakt) if abgehakt else ""))
         self.filter_knoepfe["alle"].configure(text=_fw("alle", anzahl=z(len(sichtbar))))
         for g in N.GRUPPEN:
             n = sum(1 for e in sichtbar if e["gruppe"] == g)
@@ -349,12 +349,14 @@ class NacharbeitenFenster:
             self.setze_seite(1, "", None)
             d.insert("end", N.grund_anzeige(e) + "\n", ("gross", "warn"))      # Schritt 235: übersetzt
             d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
-            d.insert("end", N.warum(e["art"] if e["gruppe"] == "anderes" else e["gruppe"]) + "\n", "grau")
+            d.insert("end", (N.warum(e["art"] if e["gruppe"] == "anderes" else e["gruppe"],
+                                     datum=N.datum_aus_grund(e.get("grund", "")))   # Schritt 269
+                             or N.warum("anderes")) + "\n", "grau")
             liste = ([(_fw("umbenennen", "text"), self.umbenennen, "primaer", _fw("umbenennen", "hinweis"))]
                      if e["gruppe"] == "ohne_datum" else [])
             self.knoepfe(liste + [(_fw("papierkorb"), self.papierkorb, "gefahr", _fw("papierkorb_dateien"))])
         if len(m) > 1:
-            d.insert("end", _fw("markiert", anzahl=ft_zahlen.zahl(len(m))), "warn")
+            d.insert("end", _fw("markiert", anzahl=len(m)), "warn")
         d.configure(state="disabled")
 
     def zeige_uebersicht(self, d, gruppe, ordner, eintraege):
@@ -561,7 +563,7 @@ class NacharbeitenFenster:
             return
         neu = N.beide_name(e)
         if self._fragen(_fw("beide_frage", kopie=e["datei"], neu=neu)):
-            self._fertig(*N.umbenennen(self.ordner, [(e["ordner"], e["datei"], neu)]))
+            self._fertig(*N.beide_behalten(self.ordner, e, neu))   # Schritt 268/269: bestätigter Name
 
     def serie_umbenennen(self):
         e = next(iter(self.markierte()), None)

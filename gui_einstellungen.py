@@ -217,6 +217,10 @@ def fuer_tag_sprache(werte, sprache=None):
     """Werte (Form der Datei) -> Kopie, in der die Felder aus JE_TAG_SPRACHE den Inhalt der Tag-Sprache haben."""
     w = dict(werte)
     s = sprache or w.get("TAG_SPRACHE") or ft_inhalt.sprache()
+    if s not in (ft_inhalt.verfuegbar() or [ft_inhalt.RUECKFALL]):
+        # Schritt 254 (Code-Prüfung): unbekannte Tag-Sprache (Handänderung, Export einer späteren Version) - Felder
+        # und Sprache passen sonst nicht zusammen (Inhalt „@fr“, angewendet als Deutsch)
+        s = w["TAG_SPRACHE"] = ft_inhalt.RUECKFALL
     for k in JE_TAG_SPRACHE:
         sk = sprach_schluessel(k, s)
         w[k] = w[sk] if sk in w else STANDARD.get(sk, w.get(k, ""))
@@ -318,6 +322,7 @@ def uebernehme_einstellungen(werte, pruefe=None):
     still übergangen (alter Wert bleibt). Für den Tag-Editor, der z. B. keinen gültigen Bilderordner braucht."""
     def zaehlt(k):
         return pruefe is None or k in pruefe
+    datei_werte = dict(werte)
     werte = fuer_tag_sprache(gleiche_tag_sprache_an(dict(werte)))   # Schritt 239/250: Felder der geltenden Tag-Sprache
     fehler, neu = [], {}
     for k, typ, *_ in FELDER:
@@ -337,6 +342,17 @@ def uebernehme_einstellungen(werte, pruefe=None):
             neu.pop("BILD_ORDNER", None)
     if "TAG_SPRACHE" in neu and neu["TAG_SPRACHE"] not in ft_inhalt.verfuegbar():   # Schritt 236: nie eine fehlende
         neu["TAG_SPRACHE"] = ft_inhalt.RUECKFALL
+    if isinstance(neu.get("GESCHUETZTE_TAGS"), set):
+        # Schritt 254 (Code-Prüfung): geschützt werden VORHANDENE Tags - und die stehen in der Sprache, in der sie einmal
+        # geschrieben wurden. Deshalb gelten die Felder ALLER Tag-Sprachen (nach einem Wechsel auf English fielen sonst
+        # die deutschen geschützten Tags bei „ALLE vorhandenen Tags ersetzen“ weg)
+        for s in ft_inhalt.verfuegbar():
+            sk = sprach_schluessel("GESCHUETZTE_TAGS", s)
+            if sk in datei_werte:
+                try:
+                    neu["GESCHUETZTE_TAGS"] |= einlesen("GESCHUETZTE_TAGS", "menge", datei_werte[sk])
+                except (ValueError, TypeError):
+                    pass
     if neu.get("KI_SERVER") not in ft.KI_SERVER_ARTEN:                # Schritt 176
         neu["KI_SERVER"] = STANDARD.get("KI_SERVER", "lmstudio")
     if neu.get("KI_SERVER") != "aus" and not str(neu.get("LM_STUDIO_URL", "")).startswith(("http://", "https://")):
@@ -563,24 +579,40 @@ def gleiche_vorgaben_ab(werte, gespeichert):
             NEUE_VORGABEN.append((k, werte[k], neu))
 
 
-def lade_einstellungen(pfad=None, start=False):
+OFFENE_UMSTELLUNG = []      # Schritt 257: Bibliotheks-Umstellung einer geladenen, noch nicht bestätigten Datei
+
+
+def uebernimm_offene_umstellung(werte):
+    """Schritt 257: nach „Ja“ auf die Rückfrage - die zurückgehaltene Bibliotheks-Umstellung jetzt ausführen."""
+    schritte, OFFENE_UMSTELLUNG[:] = list(OFFENE_UMSTELLUNG), []
+    for schritt in schritte:
+        try:
+            schritt(werte)
+        except Exception:                              # wie beim Laden: gelesene Werte bleiben gültig
+            pass
+    return werte
+
+
+def lade_einstellungen(pfad=None, start=False, bibliotheken=True):
     """Gespeicherte Einstellungen (sonst Standardwerte). Schritt 72: Eine beschädigte Datei wird nicht mehr still
     übergangen - sie wird als „…defekt_DATUM.json“ aufbewahrt (sonst überschriebe das nächste Speichern sie) und
     LADE_FEHLER nennt den Grund; die Oberfläche zeigt ihn beim Start an. start=True (Programmstart): vor dem
-    Übernehmen neuer Vorgaben automatisch sichern (Schritt 206)."""
+    Übernehmen neuer Vorgaben automatisch sichern (Schritt 206). bibliotheken=False (Schritt 257): Bibliotheksdateien
+    nicht anfassen, die nötige Umstellung bleibt in OFFENE_UMSTELLUNG (uebernimm_offene_umstellung)."""
     global LADE_FEHLER
     LADE_FEHLER = ""
-    del VORGABEN_UEBERNOMMEN[:], NEUE_VORGABEN[:]
+    del VORGABEN_UEBERNOMMEN[:], NEUE_VORGABEN[:], OFFENE_UMSTELLUNG[:]
+    umstellung = []
     werte = dict(STANDARD)
     datei = pfad or einstellungs_datei()
     try:
-        with open(datei, encoding="utf-8") as f:
+        with open(datei, encoding="utf-8-sig") as f:
             gespeichert = json.load(f)
         if not isinstance(gespeichert, dict):
             raise ValueError("kein gültiger Inhalt")
     except FileNotFoundError:
         return werte                                        # erster Start
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:      # Schritt 258: auch zu tief verschachtelt (Start brach ab)
         kopie = os.path.splitext(datei)[0] + time.strftime("_defekt_%Y-%m-%d_%H-%M-%S.json")
         try:
             shutil.copy2(datei, kopie)
@@ -612,11 +644,14 @@ def lade_einstellungen(pfad=None, start=False):
             werte["UNERWUENSCHTE_TAGS"], weg = trenne_eigene_menge(werte["UNERWUENSCHTE_TAGS"], stand)
             abgeschaltet |= weg
         if abgeschaltet and ft.BIBLIOTHEK_ORDNER:
-            try:
-                ft.schreibe_standard_bibliotheken(ft.BIBLIOTHEK_ORDNER)
-                ft.schalte_bibliothek_eintraege_ab(ft.BIBLIOTHEK_ORDNER, abgeschaltet)
-            except OSError:
-                pass
+            def _abschalten(w, abgeschaltet=abgeschaltet):
+                global LADE_FEHLER
+                try:
+                    ft.schreibe_standard_bibliotheken(ft.BIBLIOTHEK_ORDNER)
+                    ft.schalte_bibliothek_eintraege_ab(ft.BIBLIOTHEK_ORDNER, abgeschaltet)
+                except OSError as e:                   # Schritt 259: sagen, dass die Umstellung nicht ganz ging
+                    LADE_FEHLER = _ei_text("laden", "umstellung", fehler=e)
+            umstellung.append(_abschalten)
         if stand < 20 and "PROMPT_REGELN" in gespeichert:
             werte["PROMPT_REGELN"] = ergaenze_regeln(werte["PROMPT_REGELN"], stand)
         if "PROMPT_REGELN" in gespeichert:
@@ -626,11 +661,21 @@ def lade_einstellungen(pfad=None, start=False):
         if stand < 24 and "PROMPT_REGELN" in gespeichert:
             eigene, reihenfolge, weg = trenne_eigene_regeln(werte["PROMPT_REGELN"], stand)
             if ft.BIBLIOTHEK_ORDNER:
-                try:
-                    ft.uebernimm_ki_regeln(ft.BIBLIOTHEK_ORDNER, reihenfolge, weg)
-                    werte["PROMPT_REGELN"] = eigene
-                except OSError:
-                    pass                               # Bibliothek nicht schreibbar: Feld bleibt, wie es war
+                def _regeln(w, eigene=eigene, reihenfolge=reihenfolge, weg=weg):
+                    global LADE_FEHLER
+                    try:
+                        ft.uebernimm_ki_regeln(ft.BIBLIOTHEK_ORDNER, reihenfolge, weg)
+                        w["PROMPT_REGELN"] = eigene
+                    except OSError as e:               # auch unlesbar (Schritt 259): Feld bleibt, wie es war
+                        LADE_FEHLER = _ei_text("laden", "umstellung", fehler=e)
+                umstellung.append(_regeln)
+        # Schritt 257 (Sicherheit): Bibliotheken ändert erst, wer die Datei wirklich übernimmt - beim Laden einer
+        # fremden Datei (bibliotheken=False) wartet die Umstellung in OFFENE_UMSTELLUNG auf die Rückfrage
+        if bibliotheken:
+            for schritt in umstellung:
+                schritt(werte)
+        else:
+            OFFENE_UMSTELLUNG[:] = umstellung
         vorher = dict(werte)
         gleiche_vorgaben_ab(werte, gespeichert)        # Schritt 206
         if VORGABEN_UEBERNOMMEN and start:
@@ -711,13 +756,14 @@ def auto_sicherung(werte, einstellungs_pfad=None):
 def importiere_einstellungen(pfad):
     """Liest eine gesicherte Einstellungsdatei. Wirft ValueError mit verständlicher Meldung, wenn es keine ist."""
     try:
-        with open(pfad, encoding="utf-8") as f:
+        with open(pfad, encoding="utf-8-sig") as f:
             gespeichert = json.load(f)
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:      # Schritt 258: auch zu tief verschachtelt
         raise ValueError(_ei_text("laden", "datei_nicht_lesbar", fehler=e))
     if not isinstance(gespeichert, dict) or not any(k in STANDARD for k in gespeichert):
         raise ValueError(_ei_text("laden", "keine_einstellungen"))
-    return lade_einstellungen(pfad)          # gleiche Prüfung und Ergänzung wie beim Programmstart
+    # gleiche Prüfung und Ergänzung wie beim Programmstart; Schritt 257: Bibliotheken erst nach der Rückfrage
+    return lade_einstellungen(pfad, bibliotheken=False)
 
 
 # ---------- Umzug auf einen neuen Rechner (Schritt 173) ----------
@@ -737,6 +783,8 @@ UMZUG_ENDUNGEN = {"Bibliotheken": (".txt",), "Gesichter": (".npz", ".json", ".jp
 # Nicht übernommen (gelten für DIESEN Rechner): ExifTool-Ordner (ein mitgebrachter Pfad könnte auf ein fremdes
 # Programm zeigen); die KI-Adresse nur, wenn sie lokal ist (sonst gingen die Fotos an einen fremden Server)
 UMZUG_NICHT_UEBERNEHMEN = ("EXIFTOOL_ORDNER",)
+# Schritt 255 (Sicherheit): Ordner auf einem Netzwerkpfad (\\\\server\\…) erst nach einer Rückfrage übernehmen
+UMZUG_NETZWERK = ("BILD_ORDNER", "SICHERUNG_ORDNER", "FOTO_BIBLIOTHEK")
 UMZUG_MAX_VOR_IMPORT = 3              # automatische Sicherungen vor einem Import, die aufgehoben werden
 UMZUG_MAX_BYTES = 4 * 2 ** 30         # Schritt 200: höchstens 4 GB entpackt (große Gesichter-Daten passen gut hinein)
 UMZUG_STAGING = "_Import_Zwischenstand"
@@ -808,7 +856,7 @@ def lies_umzug(pfad):
             info = z.getinfo(UMZUG_KENNUNG)
             if info.file_size > 100_000:
                 raise ValueError("Kennung zu groß")
-            kopf = json.loads(z.read(UMZUG_KENNUNG).decode("utf-8"))
+            kopf = json.loads(z.read(UMZUG_KENNUNG).decode("utf-8-sig"))      # Schritt 258: auch mit BOM
             if UMZUG_EINSTELLUNGEN not in z.namelist() or not isinstance(kopf, dict):
                 raise KeyError(UMZUG_EINSTELLUNGEN)
             # Schritt 199 (Code-Prüfung): ob Tier-Daten drin sind, steht im Inhalt (auch bei Exporten ohne Kennung) -
@@ -863,6 +911,67 @@ def _ki_adresse_lokal(adresse):
         return False
 
 
+def _netzwerk_schreibweise(t):
+    """Schritt 255 (Code-Prüfung): alles, was mit zwei Schrägstrichen beginnt, gilt als Netzwerk - außer den lokalen
+    Laufwerken „\\\\?\\C:\\“ und „\\\\.\\C:\\“; „\\??\\…“ (NT-Schreibweise) immer."""
+    t = t.replace("/", "\\")
+    if t.startswith("\\??\\"):
+        return True
+    return t.startswith("\\\\") and not re.match(r"\\\\[?.]\\[A-Za-z]:(\\|$)", t)
+
+
+def ist_netzwerkpfad(wert):
+    """Schritt 255: „\\\\server\\freigabe“ (auch mit „/“ oder in Anführungszeichen) - nicht auf diesem Rechner. Geprüft
+    werden der Text und der Pfad, den `einlesen` daraus macht (vorher bereinigte erst einlesen „\\\\?\\\\UNC\\…“)."""
+    t = str(wert or "").strip().strip('"').strip()
+    if not t:
+        return False
+    try:
+        voll = os.path.abspath(os.path.expanduser(t))
+    except (ValueError, TypeError):
+        return True
+    return _netzwerk_schreibweise(t) or _netzwerk_schreibweise(voll)
+
+
+def ist_eigene_sicherung(pfad, einstellungs_pfad=None):
+    """Schritt 255 (Code-Prüfung): eine automatische Sicherung dieses Rechners (Ordner „Einstellungs_Sicherungen“) -
+    sie bringt beim Laden alles zurück, auch ExifTool-Ordner, KI-Adresse und Netzwerkordner."""
+    try:
+        return os.path.normcase(os.path.dirname(os.path.abspath(pfad))) == os.path.normcase(
+            os.path.abspath(auto_sicherungs_ordner(einstellungs_pfad)))
+    except (ValueError, TypeError):
+        return False
+
+
+def schuetze_fremde_werte(neu, alt):
+    """Schritt 255 (Sicherheit): gilt für „Alles importieren“ UND „Einstellungen laden“ - eine fremde Datei darf weder ein
+    Programm unterschieben (ExifTool-Ordner) noch Fotos an einen fremden Rechner lenken (KI-Adresse, Netzwerkordner).
+    Ändert neu; gibt (nicht_uebernommen [(Schlüssel, Wert)], netzwerk {Schlüssel: Wert, erst nach Rückfrage}) zurück."""
+    nicht, netzwerk = [], {}
+
+    def anders(k):
+        return k in neu and str(neu[k]).strip() != str(alt.get(k, STANDARD.get(k, ""))).strip()
+
+    def bisher(k):
+        neu[k] = alt.get(k, STANDARD.get(k, ""))
+    for k in UMZUG_NICHT_UEBERNEHMEN:
+        if k in neu and not str(neu[k]).strip():
+            continue                     # Schritt 255: leer = mitgeliefertes ExifTool, harmlos - wird übernommen
+        if anders(k):
+            nicht.append((k, neu[k]))
+        bisher(k)
+    if "LM_STUDIO_URL" not in neu:
+        bisher("LM_STUDIO_URL")          # Schritt 255: fehlt die Adresse, bleibt die dieses Rechners
+    elif anders("LM_STUDIO_URL") and not _ki_adresse_lokal(neu["LM_STUDIO_URL"]):
+        nicht.append(("LM_STUDIO_URL", neu["LM_STUDIO_URL"]))
+        bisher("LM_STUDIO_URL")
+    for k in UMZUG_NETZWERK:
+        if anders(k) and ist_netzwerkpfad(neu[k]):
+            netzwerk[k] = str(neu[k])
+            bisher(k)
+    return nicht, netzwerk
+
+
 def _vor_import_aufraeumen(ordner, behalten=UMZUG_MAX_VOR_IMPORT):
     alte = sorted(glob.glob(os.path.join(ordner, "Vor_Import_*.zip")))
     for p in alte[:-behalten] if behalten else alte:
@@ -898,7 +1007,7 @@ def importiere_alles(pfad, einstellungs_pfad=None):
     basis = os.path.dirname(einstellungs_pfad)
     staging = os.path.join(basis, UMZUG_STAGING)
     shutil.rmtree(staging, ignore_errors=True)
-    zaehler, plan, nicht_uebernommen = {"bibliotheken": 0, "gesichter": 0, "tiere": 0}, [], []
+    zaehler, plan = {"bibliotheken": 0, "gesichter": 0, "tiere": 0}, []
     try:
         # 1) prüfen und entpacken - noch nichts ersetzt
         try:
@@ -934,20 +1043,16 @@ def importiere_alles(pfad, einstellungs_pfad=None):
             raise ValueError(_ei_text("umzug", "beschaedigt", fehler=e))
         einst = next((zw for n, zw, _ in plan if n == UMZUG_EINSTELLUNGEN), None)
         try:
-            with open(einst, encoding="utf-8") as f:
+            with open(einst, encoding="utf-8-sig") as f:
                 neu = json.load(f)
             if not isinstance(neu, dict):
                 raise ValueError("kein gültiger Inhalt")
-        except (OSError, ValueError, TypeError) as e:
+        except (OSError, ValueError, TypeError, RecursionError) as e:      # Schritt 258: auch zu tief verschachtelt
             raise ValueError(_ei_text("umzug", "einstellungen_nicht_lesbar", fehler=e))
         alt = lade_einstellungen(einstellungs_pfad)
-        for k in UMZUG_NICHT_UEBERNEHMEN:
-            if k in neu and str(neu.get(k, "")).strip() != str(alt.get(k, "")).strip():
-                nicht_uebernommen.append((k, neu.get(k)))
-            neu[k] = alt.get(k, STANDARD.get(k, ""))
-        if not _ki_adresse_lokal(neu.get("LM_STUDIO_URL", "")):
-            nicht_uebernommen.append(("LM_STUDIO_URL", neu.get("LM_STUDIO_URL")))
-            neu["LM_STUDIO_URL"] = alt.get("LM_STUDIO_URL", STANDARD.get("LM_STUDIO_URL", ""))
+        # Schritt 255: gemeinsame Prüfung - nicht für die eigenen automatischen Sicherungen (Vor_Import_…zip)
+        nicht_uebernommen, netzwerk = ([], {}) if ist_eigene_sicherung(pfad, einstellungs_pfad) \
+            else schuetze_fremde_werte(neu, alt)
         with open(einst, "w", encoding="utf-8") as f:
             json.dump(neu, f, ensure_ascii=False, indent=1)
         # 2) Sicherung des bisherigen Stands - Gesichter-Daten nur, wenn sie ersetzt werden
@@ -1040,6 +1145,13 @@ def importiere_alles(pfad, einstellungs_pfad=None):
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     werte = lade_einstellungen(einstellungs_pfad)          # gleiche Prüfung und Umstellung wie beim Programmstart
+    return werte, dict(zaehler, sicherung=vorher, fehlend=fehlende_ordner(werte), version=kopf.get("fotiqueta", "?"),
+                       nicht_uebernommen=nicht_uebernommen, netzwerk=netzwerk)
+
+
+def fehlende_ordner(werte):
+    """[(Schlüssel, Pfad)] der Ordner, die es auf diesem Rechner nicht gibt. Schritt 255: eigene Funktion - die
+    Oberfläche ruft sie nach der Netzwerk-Rückfrage erneut auf (vorher galt die Liste vor der Antwort)."""
     fehlend = []
     for k in UMZUG_PFADE:
         try:
@@ -1048,5 +1160,4 @@ def importiere_alles(pfad, einstellungs_pfad=None):
             p = str(werte.get(k, ""))
         if p and not os.path.isdir(p):
             fehlend.append((k, p))
-    return werte, dict(zaehler, sicherung=vorher, fehlend=fehlend, version=kopf.get("fotiqueta", "?"),
-                       nicht_uebernommen=nicht_uebernommen)
+    return fehlend
