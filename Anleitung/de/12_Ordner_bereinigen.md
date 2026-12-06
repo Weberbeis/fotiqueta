@@ -1,6 +1,6 @@
 # Fotiqueta – Ordner bereinigen
 
-*Teil 12 der Anleitung · Stand: Version V26.12.01 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 12 der Anleitung · Stand: Version V26.12.06 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Ordner bereinigen“
 
@@ -109,7 +109,11 @@ Für alle Arten gibt es **Öffnen** (auch Doppelklick auf ein Bild), **Im Explor
 auf der Seite; „Abgehakte wieder einblenden“ zeigt sie grau. Ein Klick auf einen **Ordner** zeigt eine Übersicht mit
 „Ordner im Explorer öffnen“.
 
-**Rückgängig:** Gelöschtes holen Sie aus dem **Windows-Papierkorb** zurück. Umbenennungen nimmt **Letzte Umbenennung
+Liegt ein Foto in einem **Datumsordner**, passt sein Aufnahmedatum aber nicht dazu (Art „Aufnahmedatum passt nicht zum
+Ordner“, Schritt 3), nennt das Fenster das Datum – legen Sie das Foto von Hand in den passenden Ordner oder haken Sie es
+ab, wenn es so richtig ist.
+
+**Rückgängig:** Gelöschtes holen Sie aus dem **Windows-Papierkorb** zurück. Umbenennungen nimmt **Letzte Änderung
 rückgängig** (unten auf der Seite) zurück – jede Aktion einzeln, die neueste zuerst; KI-Protokoll und Problemfotos
 werden dabei wie beim Umbenennen umgestellt. Bei „Kopie statt Original behalten“ sind es zwei Schritte: Umbenennung
 zurücknehmen und das Original aus dem Papierkorb wiederherstellen. Während ein Vorgang läuft, ändert das Fenster
@@ -117,26 +121,61 @@ nichts.
 
 ### Schritt 3 – Ordnerstruktur bauen
 
-Sortiert **lose** Fotos und Videos direkt im Bilderordner nach `JJJJ\MM` – in den Monat ihrer Aufnahme. Ordner mit
-eigenem Namen (z. B. „2016-06-18 Ausflug“) und ihr Inhalt bleiben unverändert. Ohne Aufnahmedatum bleibt die Datei
-liegen (das Dateidatum wird bewusst nicht genommen) und steht in der Liste von Schritt 2. Schon richtig einsortierte
-Fotos werden nicht angefasst.
+Sortiert **lose** Fotos und Videos direkt im Bilderordner nach ihrem Aufnahmedatum in Datumsordner. Die Auswahl
+**Ordner:** legt die Tiefe fest:
+
+| Ordner | Beispiel |
+|---|---|
+| **JJJJ** | ein Ordner je Jahr: `2024` |
+| **JJJJ\MM** (Vorgabe) | Jahr, darin ein Ordner je Monat: `2024\07` |
+| **JJJJ\MM\TT** | Jahr und Monat, darin ein Ordner je Tag: `2024\07\15` |
+
+Die Auswahl wird nicht gespeichert – nach einem Neustart steht sie wieder auf JJJJ\MM. Ordner mit eigenem Namen
+(z. B. „2016-06-18 Ausflug“) und ihr Inhalt bleiben unverändert. Ohne Aufnahmedatum bleibt die Datei liegen (das
+Dateidatum wird bewusst nicht genommen) und steht in der Liste von Schritt 2. Schon richtig einsortierte Fotos werden
+nicht angefasst.
 
 | Videos | Wirkung |
 |---|---|
-| **beim Monat (JJJJ\MM\Videos)** (Vorgabe) | Das Video kommt zu den Fotos seines Monats, in deren Unterordner „Videos“. |
+| **bei den Fotos (…\Videos)** (Vorgabe) | Das Video kommt in den Unterordner „Videos“ seines Datumsordners, neben die Fotos. |
 | **nicht anfassen** | Videos bleiben liegen. |
 
 Das Video eines **Live-Fotos** bleibt in beiden Fällen immer beim Foto (gleicher Ordner, gleicher Name).
 
-Knöpfe: **Struktur-Plan erstellen** (verändert nichts), **Ordnerstruktur bauen** (mit Rückfrage).
+**Tiefe später wechseln:** Eine schon gebaute Struktur lässt sich umbauen, z. B. von `JJJJ\MM` nach `JJJJ\MM\TT`
+oder zurück. Dazu ordnet Schritt 3 auch vorhandene **Datumsordner** um (`JJJJ` direkt im Bilderordner, darin `MM`,
+darin `TT`, jeweils mit „Videos“) – aber nur, wenn ihr Name zu den Fotos darin passt: Mindestens 80 % der Fotos und
+Videos mit Aufnahmedatum müssen zum Ordnernamen gehören. Ein Ordner „2020“ voller eingescannter Fotos von 2015 bleibt
+deshalb stehen, ebenso ein „08“ direkt im Bilderordner; die Ausgabe nennt solche Ordner. Einzelne Fotos mit anderem
+Datum in einem passenden Ordner bleiben liegen und erscheinen in Schritt 2. Ein Datumsordner, für den es
+**[feste Tags & Ort](04_Fotos_taggen.md)** gibt, bleibt immer stehen – diese Angaben gelten nur für ihn.
+
+Die Rückfrage nennt, wie viele Dateien aus vorhandenen Datumsordnern umgeordnet werden. Leer gewordene Datumsordner
+werden entfernt (auch wenn OneDrive sie schreibgeschützt markiert hat); Rückgängig legt sie wieder an. Das KI-Protokoll
+und die Liste der Problemfotos ziehen mit: Ein Eintrag landet immer dort, wo Fotiqueta ihn beim nächsten Lauf sucht
+– bei Bedarf in einem neuen KI-Protokoll im Bilderordner. Das Ergebnis lautet „Einsortiert: 142“, beim Zurücknehmen
+„Zurückgeholt: 142“.
+
+Gibt es nichts einzusortieren, nennt die Meldung den Grund – z. B. dass die Fotos nur in Unterordnern mit eigenem
+Namen liegen oder lose Fotos kein Aufnahmedatum haben.
+
+Knöpfe: **Struktur-Plan erstellen** (verändert nichts), **Plan öffnen**, **Ordnerstruktur bauen** (mit Rückfrage).
 
 ### Rückgängig & Aufräumen
 
-**Letzte Umbenennung rückgängig** nimmt die letzte Ausführung von Schritt 1 oder Schritt 3 zurück, samt verschobener
-Videos; leer gewordene Ordner werden entfernt. Ist ein alter Name inzwischen von einer anderen Datei belegt, bleibt
-das Foto beim neuen Namen – samt seinem Eintrag im KI-Protokoll, damit die Tags nie einer fremden Datei zugeordnet
-werden. Nach dem Freimachen des Namens einfach erneut drücken.
+**Letzte Änderung rückgängig** nimmt die letzte Ausführung von Schritt 1 oder Schritt 3 zurück, samt verschobener
+Videos; leer gewordene Ordner werden entfernt, beim Umordnen entfernte Datumsordner wieder angelegt. Ist ein alter Name
+inzwischen von einer anderen Datei belegt, bleibt das Foto beim neuen Namen – samt seinem Eintrag im KI-Protokoll, damit
+die Tags nie einer fremden Datei zugeordnet werden. Nach dem Freimachen des Namens einfach erneut drücken; Fotiqueta
+merkt sich über alle Anläufe, was schon zurückgeholt ist.
+
+Hält gerade ein anderes Programm eine Datei fest (Vorschau im Explorer, OneDrive beim Synchronisieren), versuchen
+Umbenennen, Verschieben und Zurücknehmen es einige Sekunden lang erneut.
+
+> **Tipp für OneDrive-Ordner:** Nach dem Einsortieren oder Zurücknehmen erst warten, bis OneDrive fertig
+> synchronisiert hat, bevor Sie den nächsten Durchgang starten. Bei schnell aufeinanderfolgenden Verschiebungen hat
+> OneDrive in einer Erprobung einzelne Dateien an den alten Platz zurückgelegt. Alternativ die Synchronisierung kurz
+> anhalten.
 
 **Protokollordner öffnen** zeigt im Explorer den Ordner dieses Bilderordners mit Plan, `Konfliktkopien.csv`,
 `Nicht_umbenannt.csv`, der Liste der abgehakten Dateien und allen Rückgängig-Protokollen, auch älterer Umbenennungen

@@ -1,6 +1,6 @@
 # Fotiqueta – Ergebnisse prüfen und Fehlerbehebung
 
-*Teil 14 der Anleitung · Stand: Version V26.12.01 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 14 der Anleitung · Stand: Version V26.12.06 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Ergebnisse prüfen
 
@@ -41,7 +41,7 @@ verloren:
 | `gui_einstellungen.json`, `Einstellungs_Sicherungen\` | `%APPDATA%\Fotiqueta` | Alle Einstellungen, eigenen Synonyme, Regeln und unerwünschten Tags. Ohne sie startet Fotiqueta mit Standardwerten – eigene Einträge sind weg (außer in einer gesicherten Einstellungsdatei). |
 | `tag_editor.json` | `%APPDATA%\Fotiqueta` | Kachelgröße und „mit Unterordnern“ des Tag-Editors; fehlt sie, gelten die Vorgaben. |
 | `Bibliotheken\de\`, `en\`, `es\` | `%APPDATA%\Fotiqueta` | Je Sprache der Tags ein Ordner. Fehlt er, legt der nächste Start ihn mit den eingebauten Einträgen neu an – eigene Änderungen und zusätzliche Dateien sind weg. `Sicherung_vor_Sprachordnern_….zip` ist die Sicherung vom Umzug in die Sprachordner und darf nach einer Prüfung gelöscht werden. |
-| `Dateinamen_Protokolle\` | `%APPDATA%\Fotiqueta` | Pläne und Rückgängig-Protokolle von „Ordner bereinigen“. Ohne sie ist „Letzte Umbenennung rückgängig“ nicht mehr möglich. |
+| `Dateinamen_Protokolle\` | `%APPDATA%\Fotiqueta` | Pläne und Rückgängig-Protokolle von „Ordner bereinigen“. Ohne sie ist „Letzte Änderung rückgängig“ nicht mehr möglich. |
 
 > **Tipp:** Diese Dateien in die normale Datensicherung aufnehmen. Fotos nur mit „Ordner bereinigen“
 > umbenennen – sonst verliert das KI-Protokoll die Zuordnung.
@@ -55,6 +55,7 @@ verloren:
 | Problem | Ursache | Lösung |
 |---|---|---|
 | Rotes Schild „LM Studio nicht erreichbar“ (bzw. „Ollama …“) | Server aus oder falsche Adresse | Den Server einschalten (LM Studio: „API für lokale Modelle“; Ollama läuft nach der Installation im Hintergrund), dann **Prüfen**. Adresse unter „Technik & System“ prüfen. |
+| Nach „Start“ Hinweis „KI-Modell nicht erreichbar“ bzw. „KI-Modell nicht verfügbar“ | Fotiqueta prüft vor jedem Lauf mit KI kurz den Server (höchstens etwa 12 Sekunden). Der Grund steht dabei: „keine Verbindung“ (Server aus, Adresse falsch), „Zeitüberschreitung“, „Fehler 404 …“ (Adresse endet meist auf „/v1“) oder das gewählte Modell fehlt | Server einschalten bzw. Modell laden, dann **Erneut prüfen** – oder **Lauf abbrechen**. Solange die Prüfung läuft, startet keine andere Aufgabe. |
 | Grau „KI aus“, Normaler Durchlauf ausgegraut | Unter „Technik & System“ ist „Ohne KI“ gewählt | LM Studio oder Ollama wählen. |
 | „Fehler KI: Error code 400“ | Modell ohne Bildverständnis oder Kontext zu klein | Modell mit Augen-Symbol, Context Length mindestens 8192 (bei Ollama in dessen Einstellungen). |
 | Lauf bricht ab: „… ist ein Embedding-Modell“ | Falsches Modell gewählt | Ein Bild-Modell wählen, z. B. qwen3-vl-8b-nsfw-caption-v4.5. |
@@ -69,6 +70,7 @@ verloren:
 | „[Abbruch] Doppelstart-Schutz konnte nicht eingerichtet werden“ | Temp-Ordner voll, gesperrt oder ohne Schreibrecht | Ohne Schutz gegen einen zweiten gleichzeitigen Lauf wird nichts geschrieben. Temp-Ordner bzw. Berechtigungen prüfen; Analysieren und Vergleichsmodus funktionieren weiter. |
 | Zweiter Start öffnet kein zweites Fenster | Gewollt: nur ein Fotiqueta-Fenster je Rechner | Das offene Fenster kommt nach vorne. Hängt es, im Task-Manager „Fotiqueta“ beenden und neu starten. |
 | „Die Fotos sind wiederhergestellt, aber das KI-Protokoll nicht“ | OneDrive oder ein Virenscanner sperrt das Protokoll gerade | Wiederherstellen bzw. Zurücknehmen einfach wiederholen – das ist gefahrlos. |
+| Nach „Ordnerstruktur bauen“ liegen einzelne Fotos wieder am alten Platz | OneDrive hat beim schnellen Hin- und Zurückverschieben noch synchronisiert | Warten, bis OneDrive fertig ist (oder die Synchronisierung kurz anhalten), dann den Struktur-Plan neu erstellen ([Ordner bereinigen](12_Ordner_bereinigen.md)). |
 | „ALLE vorhandenen Tags ersetzen“ ausgegraut / Lauf startet nicht | Kein Sicherungsordner | Unter „Technik & System“ oder „Sicherungen“ einen Sicherungsordner wählen (**Standard**). |
 | Neue Tags oder Namen fehlen in der Fotoverwaltung | Sie hat die Dateien nicht neu eingelesen | Metadaten aus den Dateien neu einlesen ([digiKam & andere Fotoprogramme](13_digiKam.md)). |
 | Tags wechseln bei jedem Lauf | gleiches Foto, gleiches Modell erneut getaggt | „Schon mit diesem KI-Modell getaggte Bilder überspringen“ einschalten, Temperatur 0. |

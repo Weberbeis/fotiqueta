@@ -1,6 +1,6 @@
 # Fotiqueta – Schlagwörter und Bibliotheken
 
-*Teil 09 der Anleitung · Stand: Version V26.12.01 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 09 der Anleitung · Stand: Version V26.12.06 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Unterreiter „Schlagwörter“
 
@@ -19,10 +19,17 @@ Vorlage, Hauptkategorien), steht unter [KI & Kontext](10_KI.md).
 | | Verwandtschaft (Mutter, Bruder, Oma …) als Tag erlauben | Standard: aus. Die KI kann Verwandtschaft nicht sehen, sie rät nur („Mutter und Bruder“ neben einem Jugendlichen). Echte Namen liefert die Gesichtserkennung. |
 | | Unerwünschte Wörter auch aus vorhandenen Tags entfernen | Standard: aus. Sonst gelten unerwünschte Wörter nur für neue KI-Tags; an = auch vorhandene Tags wie „Mutter“ verschwinden (nie Personen- oder Tiernamen, nie geschützte Tags). Mit Sicherung. |
 | | Eigene Synonyme auch auf vorhandene Tags anwenden | Standard: aus. An = Ihre **eigenen** Synonyme (Feld und `Eigene_Synonyme.txt`, nicht die eingebaute Bibliothek) ändern auch Tags, die schon im Foto stehen – z. B. macht `waller = Waller` aus einem alten „waller“ ein „Waller“, auch in der Tag-Hierarchie. Nie bei Personen- oder Tiernamen. Das Protokoll zeigt „(angepasst: waller → Waller)“. Mit Sicherung. |
-| Eigene Listen & Bibliotheken | Unerwünschte Tags (mit Komma getrennt) | Zusätzlich zur Bibliothek – diese Wörter werden nie geschrieben, auch nicht als Teil eines mehrteiligen KI-Tags („Kinder Firmung“ fällt weg, wenn „Kinder“ unerwünscht ist; „Kinderzimmer“ bleibt). Vornamen aus Ordnernamen am besten hier eintragen. |
+| Eigene Listen & Bibliotheken | Unerwünschte Tags (mit Komma getrennt) | Zusätzlich zur Bibliothek – diese Wörter werden nie geschrieben, auch nicht als Teil eines mehrteiligen KI-Tags („Kinder Firmung“ fällt weg, wenn „Kinder“ unerwünscht ist; „Kinderzimmer“ bleibt). Vornamen aus Ordnernamen am besten hier eintragen. **In Bibliothek übernehmen** schreibt sie nach `Unerwuenschte_Tags.txt` und leert das Feld. |
 | | Eigene Synonyme (eine Zeile je Eintrag: alt = neu) | Haben Vorrang vor den Bibliotheken und gelten genau so geschrieben, z. B. `homag = HOMAG`. **In Bibliothek übernehmen** schreibt sie nach `Eigene_Synonyme.txt` und leert das Feld – dort wirken sie genauso. |
 | | Geschützte Tags (Schutzliste aktiv) | Siehe „Schutzliste“ unten. **In Bibliothek übernehmen** schreibt die Einträge nach `Geschuetzte_Tags.txt`. |
-| | Bibliotheken: N Dateien / Bibliotheken öffnen | Anzahl der Dateien (das „i“ zeigt die Einträge je Art) und der Ordner der Bibliotheken. |
+| (Kopfzeile der Karte) | Bibliotheken: N Dateien / Bibliotheken öffnen | Rechts in der Überschrift „Eigene Listen & Bibliotheken“: Anzahl der Dateien (das „i“ zeigt die Einträge je Art) und der Ordner der Bibliotheken. |
+
+> **Datei öffnen und In Bibliothek übernehmen:** Unter den drei Feldern „Unerwünschte Tags“, „Eigene Synonyme“ und
+> „Geschützte Tags“ stehen je zwei Knöpfe. **Datei öffnen** öffnet genau die passende Bibliotheksdatei der gewählten
+> Sprache der Tags im Texteditor (eine Zeile je Eintrag, „#“ davor schaltet eine Zeile ab). **In Bibliothek
+> übernehmen** schreibt die Einträge des Feldes in diese Datei und leert das Feld – vorher werden Einstellungen und
+> Bibliothek automatisch gesichert. Einträge, die die Bibliothek anders lesen würde (z. B. „#“ am Anfang oder ein
+> Komma), bleiben im Feld; die Meldung nennt sie. Beides wirkt ab dem nächsten Lauf.
 
 > **Je Sprache der Tags:** Die Felder **Unerwünschte Tags**, **Eigene Synonyme** und **Geschützte Tags** (hier) sowie
 > **Eigene Regeln** und **Hauptkategorien** (unter „KI & Kontext“) gibt es für jede Sprache der Tags einmal. Wechseln Sie
