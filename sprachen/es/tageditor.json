@@ -151,7 +151,10 @@
     "eins": "1 foto escrita",
     "mehr": "{anzahl} fotos escritas"
   },
-  "geschrieben_fehler": ", {anzahl} errores (vea la salida en la ventana principal)",
+  "geschrieben_fehler": {
+    "eins": ", 1 error (vea la salida en la ventana principal)",
+    "mehr": ", {anzahl} errores (vea la salida en la ventana principal)"
+  },
   "geschrieben_digikam": ".\n\ndigiKam: «Releer metadatos de los archivos»; si no, sigue mostrando el estado anterior.",
   "aufgabe": "Editor de etiquetas: escribir en las fotos",
   "wer_fenster": "el editor de etiquetas",

@@ -208,7 +208,10 @@
   },
   "pbild_tip_name": "The active {einer} becomes the picture for “{name}” (group list, name selection).",
   "pbild_tip_ohne": "The active {einer} has no name yet.",
-  "markiert": "{anzahl} selected",
+  "markiert": {
+    "eins": "1 selected",
+    "mehr": "{anzahl} selected"
+  },
   "gruppe_kopf": "{titel} ({anzahl})",
   "gruppe_kopf_vorschlag": "Suggestion: {titel} ({anzahl})",
   "hinweise": {

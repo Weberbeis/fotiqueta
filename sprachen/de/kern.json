@@ -108,13 +108,20 @@
     },
     "schutzliste_aus": "Schutzliste: abgeschaltet (Fotos taggen › Schlagwörter)",
     "bibliotheken_fehler": "[Hinweis] Bibliotheken nicht lesbar ({fehler}) - es gelten die eingebauten Listen.",
+    "schutzliste_unlesbar": "Die Schutzliste {name} ist nicht lesbar ({fehler}). Ohne sie könnten geschützte Tags wegfallen - der Lauf startet nicht. Bitte die Datei als UTF-8 speichern (Editor: „Speichern unter“ › Codierung UTF-8) oder unter Fotos taggen › Schlagwörter die Schutzliste abschalten.",
     "ort_an": "Ortsauflösung an - {quelle}",
     "bestand": "Bestandsaufnahme: {gesamt} Bilder | Bereits getaggt (inkl. digiKam): {getaggt} | Fotiqueta-Marker: {marker} | Offen: {offen}",
     "tag_sprache": "Sprache der Tags: {sprache}",
     "vokabular": "Vokabular-Vorlage aus digiKam-Bestand: {anzahl} Begriffe übernommen.",
     "gemerkt": "Gemerkte KI-Tags: {protokoll} Bilder (Protokoll) + {csv} (aus alten CSVs rekonstruiert).",
-    "marker_ersetzen": "[Hinweis] {anzahl} Bilder mit Marker ohne bekannte KI-Tags – Ordner ohne Vorgeschichte (z. B. Kopie): ihre vorhandenen Sach-Tags gelten als frühere KI-Tags und werden ersetzt.",
-    "marker_behalten": "[Hinweis] {anzahl} Bilder mit Marker ohne bekannte KI-Tags – dort werden alte KI-Tags behalten und neue nur ergänzt.",
+    "marker_ersetzen": {
+      "eins": "[Hinweis] 1 Bild mit Marker ohne bekannte KI-Tags – Ordner ohne Vorgeschichte (z. B. Kopie): seine vorhandenen Sach-Tags gelten als frühere KI-Tags und werden ersetzt.",
+      "mehr": "[Hinweis] {anzahl} Bilder mit Marker ohne bekannte KI-Tags – Ordner ohne Vorgeschichte (z. B. Kopie): ihre vorhandenen Sach-Tags gelten als frühere KI-Tags und werden ersetzt."
+    },
+    "marker_behalten": {
+      "eins": "[Hinweis] 1 Bild mit Marker ohne bekannte KI-Tags – dort werden alte KI-Tags behalten und neue nur ergänzt.",
+      "mehr": "[Hinweis] {anzahl} Bilder mit Marker ohne bekannte KI-Tags – dort werden alte KI-Tags behalten und neue nur ergänzt."
+    },
     "alle_ersetzen": "Alle vorhandenen Tags ersetzen: an – vorhandene Sach-Tags werden durch die neuen KI-Tags ersetzt; Personen, Ortstags und feste Tags aus Ordner-Angaben bleiben.",
     "nur_csv": " Im Vergleichsmodus nur in der CSV.",
     "vergleichsmodus": "VERGLEICHSMODUS: Die KI analysiert, Ergebnisse nur in CSV und Vergleichsübersicht - Bilder bleiben unverändert.",

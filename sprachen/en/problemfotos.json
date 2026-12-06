@@ -71,7 +71,10 @@
     "eins": "{anzahl} photo to look at",
     "mehr": "{anzahl} photos to look at"
   },
-  "info_abgehakt": ", {anzahl} checked",
+  "info_abgehakt": {
+    "eins": ", 1 checked",
+    "mehr": ", {anzahl} checked"
+  },
   "nicht_lesbar": "{datei} cannot be read ({fehler}).",
   "quelle": "Stored findings of all runs in this folder, the latest per photo – last finding {zeit}",
   "keine": "No problem photos in this folder.",

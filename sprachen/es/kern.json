@@ -108,13 +108,20 @@
     },
     "schutzliste_aus": "Lista de protección: desactivada (Etiquetar fotos › Palabras clave)",
     "bibliotheken_fehler": "[Aviso] Bibliotecas ilegibles ({fehler}) - se usan las listas integradas.",
+    "schutzliste_unlesbar": "La lista de protección {name} no se puede leer ({fehler}). Sin ella podrían desaparecer etiquetas protegidas: el proceso no se inicia. Guarde el archivo como UTF-8 (Bloc de notas: «Guardar como» › Codificación UTF-8) o desactive la lista de protección en Etiquetar fotos › Palabras clave.",
     "ort_an": "Búsqueda de lugar activada - {quelle}",
     "bestand": "Inventario: {gesamt} imágenes | Ya etiquetadas (incl. digiKam): {getaggt} | Marca de Fotiqueta: {marker} | Pendientes: {offen}",
     "tag_sprache": "Idioma de las etiquetas: {sprache}",
     "vokabular": "Plantilla de vocabulario de las etiquetas de digiKam: {anzahl} términos incorporados.",
     "gemerkt": "Etiquetas de IA recordadas: {protokoll} imágenes (registro) + {csv} (reconstruidas de CSV antiguos).",
-    "marker_ersetzen": "[Aviso] {anzahl} imágenes con marca sin etiquetas de IA conocidas – carpeta sin historial (p. ej. copia): sus etiquetas de contenido existentes cuentan como etiquetas de IA anteriores y se reemplazan.",
-    "marker_behalten": "[Aviso] {anzahl} imágenes con marca sin etiquetas de IA conocidas – allí se mantienen las etiquetas de IA antiguas y solo se añaden nuevas.",
+    "marker_ersetzen": {
+      "eins": "[Aviso] 1 imagen con marca sin etiquetas de IA conocidas – carpeta sin historial (p. ej. copia): sus etiquetas de contenido existentes cuentan como etiquetas de IA anteriores y se reemplazan.",
+      "mehr": "[Aviso] {anzahl} imágenes con marca sin etiquetas de IA conocidas – carpeta sin historial (p. ej. copia): sus etiquetas de contenido existentes cuentan como etiquetas de IA anteriores y se reemplazan."
+    },
+    "marker_behalten": {
+      "eins": "[Aviso] 1 imagen con marca sin etiquetas de IA conocidas – allí se mantienen las etiquetas de IA antiguas y solo se añaden nuevas.",
+      "mehr": "[Aviso] {anzahl} imágenes con marca sin etiquetas de IA conocidas – allí se mantienen las etiquetas de IA antiguas y solo se añaden nuevas."
+    },
     "alle_ersetzen": "Reemplazar todas las etiquetas existentes: activado – las etiquetas de contenido existentes se reemplazan por las nuevas de IA; se mantienen las personas, las etiquetas de lugar y las etiquetas fijas de los datos de carpeta.",
     "nur_csv": " En modo comparación solo en el CSV.",
     "vergleichsmodus": "MODO COMPARACIÓN: la IA analiza, resultados solo en el CSV y el resumen de comparación - las imágenes no cambian.",

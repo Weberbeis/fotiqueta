@@ -11,7 +11,7 @@
   },
   "videos_verschieben": {
     "text": "Mover los vídeos a una subcarpeta «{videos}» junto a sus fotos",
-    "hinweis": "Cada vídeo (mp4, mov, avi, mpg …) va a una subcarpeta «{videos}» de su carpeta: «Vacaciones\\Película 1.mp4» pasa a «Vacaciones\\{videos}\\Película_1.mp4». Los vídeos que ya están en una carpeta «{videos}» y el vídeo de una foto Live (IMG_4201.HEIC + IMG_4201.MOV) se quedan. Aparece antes en el plan; se recupera con «Deshacer el último cambio de nombres». Las fotos se quedan donde están."
+    "hinweis": "Cada vídeo (mp4, mov, avi, mpg …) va a una subcarpeta «{videos}» de su carpeta: «Vacaciones\\Película 1.mp4» pasa a «Vacaciones\\{videos}\\Película_1.mp4». Los vídeos que ya están en una carpeta «{videos}» y el vídeo de una foto Live (IMG_4201.HEIC + IMG_4201.MOV) se quedan. Aparece antes en el plan; se recupera con «Deshacer el último cambio». Las fotos se quedan donde están."
   },
   "knoepfe": {
     "plan": {
@@ -36,14 +36,14 @@
     },
     "struktur_plan": {
       "text": "Crear plan de estructura",
-      "hinweis": "Muestra qué fotos/vídeos sueltos directamente en la carpeta de imágenes irían a «AAAA\\MM» (vídeos a «AAAA\\MM\\Videos») - aún no cambia nada."
+      "hinweis": "Muestra qué fotos/vídeos (sueltos en la carpeta de imágenes y de carpetas de fecha que coinciden) irían a qué carpetas de fecha (estructura según «Carpetas», vídeos a la subcarpeta «Videos») - aún no cambia nada."
     },
     "struktur": {
       "text": "Crear estructura de carpetas",
       "hinweis": "Vuelve a crear el plan de estructura, pregunta y después mueve."
     },
     "rueckgaengig": {
-      "text": "Deshacer el último cambio de nombres",
+      "text": "Deshacer el último cambio",
       "hinweis": "Restaura los nombres de la última pasada en esta carpeta (con registro de IA, vídeos y estructura de carpetas)."
     },
     "protokolle": {
@@ -62,13 +62,28 @@
   },
   "schritt3": {
     "titel": "Crear estructura de carpetas",
-    "hilfe": "Solo fotos/vídeos sueltos directamente en la carpeta de imágenes. Las carpetas con nombre propio no cambian, las fotos sin fecha de captura se quedan (paso 2). Se deshace con «Deshacer el último cambio de nombres» – las carpetas de año/mes vacías se vuelven a quitar.",
-    "text": "Fotos sueltas a AAAA\\MM – según el mes de la toma. El vídeo de una foto Live siempre se queda con la foto."
+    "hilfe": "Fotos/vídeos sueltos directamente en la carpeta de imágenes y los que están en carpetas de fecha existentes (AAAA, dentro MM, dentro DD). Una carpeta de fecha solo se reordena si su nombre coincide con las fechas de captura de sus fotos; si no, se queda sin cambios como una carpeta con nombre propio. Las fotos sueltas con otra fecha, las fotos sin fecha de captura y las carpetas con nombre propio se quedan (paso 2). Se deshace con «Deshacer el último cambio» – las carpetas de fecha vacías se quitan o se vuelven a crear. El vídeo de una foto Live se queda con la foto.",
+    "text": "Fotos por fecha de captura a carpetas de año, mes o día – la profundidad se puede cambiar después."
+  },
+  "aufbau_label": "Carpetas:",
+  "aufbau": {
+    "jahr": {
+      "text": "AAAA",
+      "hinweis": "Una carpeta por año, p. ej. «2024»."
+    },
+    "monat": {
+      "text": "AAAA\\MM",
+      "hinweis": "Año y dentro una carpeta por mes, p. ej. «2024\\07» (predeterminado)."
+    },
+    "tag": {
+      "text": "AAAA\\MM\\DD",
+      "hinweis": "Año y mes, y dentro una carpeta por día, p. ej. «2024\\07\\15»."
+    }
   },
   "videos_label": "Vídeos:",
   "videos_monat": {
-    "text": "por mes (AAAA\\MM\\{videos})",
-    "hinweis": "Los vídeos sueltos van a la subcarpeta «Videos» del mes en que se grabaron – junto a las fotos de ese mes."
+    "text": "con las fotos (…\\{videos})",
+    "hinweis": "Los vídeos sueltos van a la subcarpeta «Videos» de su carpeta de fecha – junto a las fotos del mismo año, mes o día."
   },
   "videos_nicht": {
     "text": "no tocar",
@@ -100,31 +115,50 @@
     "struktur": "Estructura de carpetas: moviendo",
     "plan": "Nombres de archivo: creando plan",
     "umbenennen": "Nombres de archivo: renombrando",
-    "rueckgaengig": "Nombres de archivo: deshacer",
+    "rueckgaengig": "Limpiar carpeta: deshacer",
     "berichte_plan": "Informes antiguos: creando plan",
     "berichte": "Informes antiguos: papelera"
   },
-  "nichts_einzusortieren": "Nada que ordenar - directamente en la carpeta de imágenes no hay fotos/vídeos con fecha de captura.",
+  "nichts_einzusortieren": {
+    "keine_losen": "Nada que ordenar: directamente en la carpeta de imágenes no hay fotos ni vídeos.",
+    "lose": {
+      "eins": "Nada que ordenar: directamente en la carpeta de imágenes hay 1 foto/vídeo que no se puede ordenar (sin fecha de captura o vídeos en «no tocar»). Se queda donde está; la lista aparece en la salida.",
+      "mehr": "Nada que ordenar: directamente en la carpeta de imágenes hay {anzahl} fotos/vídeos que no se pueden ordenar (sin fecha de captura o vídeos en «no tocar»). Se quedan donde están; la lista aparece en la salida."
+    },
+    "unterordner": {
+      "eins": "La 1 foto/vídeo de una carpeta con nombre propio ({ordner}) no se modifica: «Crear estructura de carpetas» solo ordena los archivos sueltos de la carpeta de imágenes y las carpetas de fecha (AAAA, AAAA\\MM, AAAA\\MM\\DD). Elija esa carpeta como carpeta de imágenes si quiere ordenar sus fotos.",
+      "mehr": "Las {anzahl} fotos/vídeos de carpetas con nombre propio ({ordner}) no se modifican: «Crear estructura de carpetas» solo ordena los archivos sueltos de la carpeta de imágenes y las carpetas de fecha (AAAA, AAAA\\MM, AAAA\\MM\\DD). Elija una de esas carpetas como carpeta de imágenes si quiere ordenar sus fotos."
+    },
+    "datumsordner": {
+      "eins": "La 1 foto/vídeo de las carpetas de fecha ya está de acuerdo con «{aufbau}», o el nombre de la carpeta y la fecha de captura no coinciden (ver la salida).",
+      "mehr": "Las {anzahl} fotos/vídeos de las carpetas de fecha ya están de acuerdo con «{aufbau}», o el nombre de la carpeta y la fecha de captura no coinciden (ver la salida)."
+    }
+  },
   "einsortieren_text": {
-    "eins": "1 archivo suelto se mueve a carpetas de año/mes ({jahre}).",
-    "mehr": "{anzahl} archivos sueltos se mueven a carpetas de año/mes ({jahre})."
+    "eins": "1 archivo se mueve a carpetas por «{aufbau}» ({jahre}).",
+    "mehr": "{anzahl} archivos se mueven a carpetas por «{aufbau}» ({jahre})."
   },
   "struktur_erstellt": "Plan de estructura creado: {text}\n\nDetalles en la ventana de salida de abajo o con «Abrir plan». Aún no se ha cambiado nada.",
-  "struktur_frage": "En\n{ordner}\n{text}\n\n¿Ejecutar ahora?\n\nNo se sobrescribe ni se borra nada. Se deshace con «Deshacer el último cambio de nombres».",
+  "struktur_frage": "En\n{ordner}\n{text}\n\n¿Ejecutar ahora?\n\nNo se sobrescribe nada. Las carpetas de fecha que queden vacías se eliminan. Se deshace con «Deshacer el último cambio» (las vuelve a crear).",
+  "struktur_umgeordnet_alle": "\n\nTodos vienen de carpetas de fecha existentes (otra profundidad de carpetas): estas carpetas se reorganizan.",
+  "struktur_umgeordnet": {
+    "eins": "\n\nDe ellos, 1 archivo viene de una carpeta de fecha existente (otra profundidad de carpetas).",
+    "mehr": "\n\nDe ellos, {anzahl} archivos vienen de carpetas de fecha existentes (otra profundidad de carpetas): estas carpetas se reorganizan."
+  },
   "plan_erstellt": "Plan creado: {umfang}\n\nLos detalles están en la ventana de salida de abajo o con «Abrir plan».\nAún no se ha cambiado nada - eso ocurre con «Ejecutar plan».",
   "nichts_umzubenennen": "Nada que renombrar - todos los nombres de imágenes y vídeos ya están limpios.",
   "umbenennen_frage": "En\n{ordner}\n{umfang}\n\n¿Ejecutar ahora?\n\nNo se sobrescribe ni se borra nada. Se puede deshacer en cualquier momento.",
   "videos_wo_einer": "a la subcarpeta «{videos}»:\n{ziel}",
   "videos_wo_viele": "a {anzahl} subcarpetas «{videos}» – cada una junto a sus fotos.",
   "videos_meldung": {
-    "eins": "Se movió 1 vídeo {wo}\n\nRecuperar: «Deshacer el último cambio de nombres».",
-    "mehr": "Se movieron {anzahl} vídeos {wo}\n\nRecuperar: «Deshacer el último cambio de nombres»."
+    "eins": "Se movió 1 vídeo {wo}\n\nRecuperar: «Deshacer el último cambio».",
+    "mehr": "Se movieron {anzahl} vídeos {wo}\n\nRecuperar: «Deshacer el último cambio»."
   },
   "videos_ordner_oeffnen": "Abrir la carpeta «{videos}»",
   "bilderordner_oeffnen": "Abrir la carpeta de imágenes",
   "videos_kopf": "VÍDEOS MOVIDOS",
-  "kein_rueckgaengig": "Para esta carpeta no hay ningún cambio de nombres que se pueda deshacer.",
-  "rueckgaengig_frage": "¿Deshacer el último cambio de nombres en\n{ordner}?",
+  "kein_rueckgaengig": "Para esta carpeta no hay ningún cambio que se pueda deshacer.",
+  "rueckgaengig_frage": "¿Deshacer el último cambio en\n{ordner}?",
   "kein_plan": "Para esta carpeta aún no hay plan. Pulse primero «Crear plan».",
   "keine_berichte": "No hay informes antiguos que limpiar – cada carpeta solo tiene el más reciente o informes aún necesarios.",
   "berichte_frage": {

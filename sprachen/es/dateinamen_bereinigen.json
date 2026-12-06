@@ -28,10 +28,11 @@
   "quelle_fehlt": "Falta el origen",
   "ziel_existiert": "El destino ya existe",
   "datei_fehler": "{pfad}: {fehler}",
-  "protokoll_fehler": "ERROR ({fehler}) - los archivos están renombrados, el registro de IA sin cambios",
+  "protokoll_fehler": "ERROR ({fehler}) - los archivos están renombrados o movidos, el registro de IA sin cambios",
   "problemfotos_neu": "  AVISO: fotos problemáticas no pasadas a los nombres nuevos ({fehler})",
   "videos_teil": "de ellos vídeos movidos: {anzahl} | ",
   "fotos_teil": "de ellos fotos ordenadas: {anzahl} | ",
+  "videos_einsortiert_teil": "de ellos vídeos: {anzahl} | ",
   "eintraege_umgestellt": "Entradas del registro de IA actualizadas: {anzahl}",
   "videos_fertig": {
     "eins": "1 vídeo movido a una subcarpeta «{ordner}» junto a sus fotos.",
@@ -43,10 +44,10 @@
   "uebersprungen": "  omitido: {pfad} ({grund})",
   "alter_name_belegt": "el nombre antiguo ya está ocupado",
   "datei_fehlt": "falta el archivo",
-  "zurueckbenannt": "Nombres recuperados: {anzahl} de {gesamt}",
+  "zurueckbenannt": "Recuperados: {anzahl} de {gesamt}",
   "zurueck_videos": {
-    "eins": " (de ellos 1 vídeo devuelto de «{ordner}» a su sitio anterior)",
-    "mehr": " (de ellos {anzahl} vídeos devueltos de «{ordner}» a su sitio anterior)"
+    "eins": " (de ellos 1 vídeo devuelto a su sitio anterior)",
+    "mehr": " (de ellos {anzahl} vídeos devueltos a su sitio anterior)"
   },
   "zurueckgestellt": "Entradas del registro de IA restablecidas: {anzahl}",
   "zurueck_fehler": "  ERROR: registro de IA no ajustado ({fehler}) - los archivos vuelven a tener los nombres antiguos.",
@@ -85,7 +86,8 @@
       "serie": "ráfaga",
       "live": "foto Live",
       "kopie": "copia",
-      "konflikt_daneben": "copia en conflicto al lado"
+      "konflikt_daneben": "copia en conflicto al lado",
+      "datum_ordner": "la fecha de captura no coincide con la carpeta"
     },
     "kopie_original": "Copia (el original {original} no se renombra)"
   },
@@ -94,18 +96,40 @@
     "mehr": "Se renombran por fecha de captura: {anzahl} fotos con nombre de cámara"
   },
   "einsortieren": {
-    "eins": "Por ordenar: 1 archivo suelto por año\\mes",
-    "mehr": "Por ordenar: {anzahl} archivos sueltos por año\\mes"
+    "eins": "Por ordenar: 1 archivo por {aufbau}",
+    "mehr": "Por ordenar: {anzahl} archivos por {aufbau}"
   },
   "einsortieren_videos": {
-    "eins": " (de ellos 1 vídeo a «año\\mes\\{ordner}»)",
-    "mehr": " (de ellos {anzahl} vídeos a «año\\mes\\{ordner}»)"
+    "eins": " (de ellos 1 vídeo a «{aufbau}\\{ordner}»)",
+    "mehr": " (de ellos {anzahl} vídeos a «{aufbau}\\{ordner}»)"
   },
-  "eigene_ordner": "Las carpetas con nombre propio y su contenido no cambian.",
+  "aufbau": {
+    "jahr": "año",
+    "monat": "año\\mes",
+    "tag": "año\\mes\\día"
+  },
+  "eigene_ordner": "Las carpetas con nombre propio y su contenido no cambian; las carpetas de fecha solo si su nombre coincide con las fechas de captura.",
   "kommandozeile": {
     "ordner_fehlt": "Falta la carpeta o no se encontró. Arrastre una carpeta a Dateinamen_bereinigen.bat o:",
     "frage": "\n¿Renombrar ahora? (s = sí, cualquier otra cosa = cancelar): ",
     "ja": "s, si, sí",
     "abgebrochen": "Cancelado - no se ha cambiado nada."
+  },
+  "einsortieren_umgeordnet": {
+    "eins": " (de ellos 1 reordenado desde una carpeta de fecha)",
+    "mehr": " (de ellos {anzahl} reordenados desde carpetas de fecha)"
+  },
+  "datum_ordner_bleibt": {
+    "eins": "  «{ordner}» no cambia: el nombre de la carpeta no coincide con la fecha de captura de la foto/vídeo que contiene.",
+    "mehr": "  «{ordner}» no cambia: el nombre de la carpeta no coincide con las fechas de captura ({passend} de {anzahl} fotos/vídeos coinciden)."
+  },
+  "datum_ordner_angaben": "  «{ordner}» no cambia: esta carpeta tiene «Etiquetas fijas y lugar» (solo valen allí).",
+  "zurueck_fotos": {
+    "eins": " (de ellas 1 foto devuelta a su sitio anterior)",
+    "mehr": " (de ellas {anzahl} fotos devueltas a su sitio anterior)"
+  },
+  "schon_zurueck": {
+    "eins": "1 archivo ya estaba otra vez en su sitio anterior (por un deshacer posterior): hecho.",
+    "mehr": "{anzahl} archivos ya estaban otra vez en su sitio anterior (por un deshacer posterior): hecho."
   }
 }

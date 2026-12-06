@@ -6,6 +6,7 @@
     "live": "A short video belongs to this photo (Live Photo). Photo and video are deliberately left unchanged so they stay together – usually nothing to do: tick it off.",
     "kopie": "This is a copy of a camera photo. It follows its original – as long as the original is not renamed, the copy stays as well.",
     "konflikt_daneben": "A conflict copy lies next to this photo. It will only be renamed once the copy is resolved – otherwise nobody would know where the copy belongs.",
+    "datum_ordner": "The photo is in a date folder, but its capture date ({datum}) belongs in another one. “Build folder structure” therefore does not move it – please put it into the matching folder by hand (or tick it off if it is right as it is).",
     "anderes": "Stays unchanged until the reason given is resolved."
   },
   "gruppen": {
@@ -90,7 +91,7 @@
     "vorschau": "Preview & findings",
     "schliessen": "Close",
     "neu_einlesen": "Reload",
-    "tasten": "Double-click a picture to open it · Space: tick off · Del: to the recycle bin · Ctrl/Shift: select several · Renamings: “Undo last renaming”",
+    "tasten": "Double-click a picture to open it · Space: tick off · Del: to the recycle bin · Ctrl/Shift: select several · Renamings: “Undo last change”",
     "quelle": "From the last plan of “Clean up folder” ({zeit}) · files already dealt with are left out",
     "keine_listen": "No lists yet – first create a plan under “Clean up folder”.",
     "bilderordner": "(picture folder)",
@@ -98,7 +99,10 @@
       "eins": "1 file to follow up",
       "mehr": "{anzahl} files to follow up"
     },
-    "abgehakt": ", {anzahl} ticked off",
+    "abgehakt": {
+      "eins": ", 1 ticked off",
+      "mehr": ", {anzahl} ticked off"
+    },
     "alle": "All ({anzahl})",
     "geprueft": "   ✓ checked",
     "keine_vorschau": "no preview possible",
@@ -106,12 +110,15 @@
     "foto": "Photo",
     "umbenennen": {
       "text": "Rename …",
-      "hinweis": "Enter a new name (suggestion: cleaned-up name). Undo with “Undo last renaming”."
+      "hinweis": "Enter a new name (suggestion: cleaned-up name). Undo with “Undo last change”."
     },
     "papierkorb": "To the recycle bin",
     "papierkorb_dateien": "Selected files to the Windows recycle bin (can be restored there).",
     "papierkorb_fotos": "Selected photos to the Windows recycle bin (can be restored there).",
-    "markiert": "\n\n{anzahl} files selected – tick off, Explorer and recycle bin apply to all of them.",
+    "markiert": {
+      "eins": "\n\n1 file selected – tick off, Explorer and recycle bin apply to it.",
+      "mehr": "\n\n{anzahl} files selected – tick off, Explorer and recycle bin apply to all of them."
+    },
     "dateien": {
       "eins": "1 file",
       "mehr": "{anzahl} files"
@@ -159,7 +166,7 @@
     "reihenfolge": "Order by fraction of a second, otherwise by file name.\n",
     "serie_umbenennen": {
       "text": "Rename by date anyway",
-      "hinweis": "All photos of this second get the date name with “_1”, “_2” … (list above). Undo with “Undo last renaming”."
+      "hinweis": "All photos of this second get the date name with “_1”, “_2” … (list above). Undo with “Undo last change”."
     },
     "oeffnen": {
       "text": "Open",
@@ -182,9 +189,9 @@
     },
     "kopie_schritte": "1. The original “{original}” goes to the recycle bin.\n2. “{kopie}” gets the name “{original}”.",
     "kopie_umbenennen": "“{kopie}” gets the name “{original}”.",
-    "kopie_frage": "Keep copy?\n\n{text}\n\nThe original can be restored from the recycle bin, the renaming taken back with “Undo last renaming”.",
-    "beide_frage": "Keep both?\n\n“{kopie}”\ngets the name\n“{neu}”.\n\nThe original stays unchanged. Undo with “Undo last renaming”.",
-    "serie_frage": "Rename by date of capture?\n\n{zeilen}\n\nUndo with “Undo last renaming”.",
+    "kopie_frage": "Keep copy?\n\n{text}\n\nThe original can be restored from the recycle bin, the renaming taken back with “Undo last change”.",
+    "beide_frage": "Keep both?\n\n“{kopie}”\ngets the name\n“{neu}”.\n\nThe original stays unchanged. Undo with “Undo last change”.",
+    "serie_frage": "Rename by date of capture?\n\n{zeilen}\n\nUndo with “Undo last change”.",
     "neuer_name": "New name for “{datei}” (without “{endung}”):",
     "papierkorb_frage": {
       "eins": "Move 1 file to the recycle bin?\n\n{namen}\n\nIt can be restored from the recycle bin.",

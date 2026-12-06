@@ -151,7 +151,10 @@
     "eins": "1 photo written",
     "mehr": "{anzahl} photos written"
   },
-  "geschrieben_fehler": ", {anzahl} errors (see output in the main window)",
+  "geschrieben_fehler": {
+    "eins": ", 1 error (see output in the main window)",
+    "mehr": ", {anzahl} errors (see output in the main window)"
+  },
   "geschrieben_digikam": ".\n\ndigiKam: “Reread metadata from files”, otherwise it still shows the old state.",
   "aufgabe": "Tag editor: write to photos",
   "wer_fenster": "the tag editor",

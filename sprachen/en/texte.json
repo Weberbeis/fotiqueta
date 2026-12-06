@@ -132,6 +132,10 @@
       "eins": "\n\nATTENTION – faces cannot be taken into account: 1 of these photos has already been searched for faces. After renaming it counts as a new photo and is searched again.",
       "mehr": "\n\nATTENTION – faces cannot be taken into account: {anzahl} of these photos have already been searched for faces. After renaming they count as new photos and are searched again."
     },
+    "gesichter_verschoben": {
+      "eins": "\n\nATTENTION – faces cannot be taken into account: 1 of these photos has already been searched for faces. After moving it counts as a new photo and is searched again.",
+      "mehr": "\n\nATTENTION – faces cannot be taken into account: {anzahl} of these photos have already been searched for faces. After moving they count as new photos and are searched again."
+    },
     "gesichter_entsch": {
       "eins": " For 1 photo, decisions not yet written into the photos are lost (confirmed names, ignore, no face, later) – first “Write to photos” in the window “Faces”.",
       "mehr": " For {anzahl} photos, decisions not yet written into the photos are lost (confirmed names, ignore, no face, later) – first “Write to photos” in the window “Faces”."
@@ -153,6 +157,11 @@
       "wort": "Deleted",
       "vorgang": "Deleting",
       "verb": "deleted"
+    },
+    "einsortieren": {
+      "wort": "Sorted",
+      "vorgang": "Sorting",
+      "verb": "sorted"
     }
   },
   "vorgang": {

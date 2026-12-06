@@ -117,6 +117,13 @@
     "ki_aus": "Die KI ist ausgeschaltet (Technik & System › KI-Server: „Ohne KI“). Ohne KI geht nur „Nur analysieren“ – zum Taggen dort LM Studio oder Ollama wählen.",
     "korrigieren": "Bitte korrigieren:",
     "exiftool": "ExifTool {info}.\n\nBitte ExifTool installieren (siehe Anleitung) oder unter „Technik & System“ den ExifTool-Ordner angeben.",
+    "ki_pruefen": "{server} wird geprüft …",
+    "ki_nicht_erreichbar_kopf": "KI-Modell nicht erreichbar",
+    "ki_nicht_erreichbar": "{server} antwortet nicht ({adresse}).\n\n{hilfe}\nDanach „Erneut prüfen“ – oder den Lauf gleich abbrechen.\n\nFehler: {fehler}",
+    "ki_modell_kopf": "KI-Modell nicht verfügbar",
+    "ki_modell": "{fehler}\n\nDanach „Erneut prüfen“ – oder den Lauf gleich abbrechen.",
+    "erneut_pruefen": "Erneut prüfen",
+    "abbrechen": "Lauf abbrechen",
     "alle_tags": "„ALLE vorhandenen Tags ersetzen“ ist eingeschaltet („Fotos taggen › Metadaten“). Das entfernt auch Ihre eigenen Tags und geht deshalb nur mit Sicherungsordner – dann lässt sich der ganze Lauf unter „Sicherungen“ zurücknehmen.\n\nJetzt zu „Sicherungen“ wechseln und einen Sicherungsordner angeben?",
     "neu_taggen": {
       "eins": "Neu taggen: 1 ausgewähltes Foto – auch wenn es schon getaggt ist.",
@@ -239,6 +246,10 @@
     "fehlend": "Diese Ordner gibt es auf diesem Rechner nicht – bitte anpassen:",
     "fehlend_hilfe": "(Bilderordner oben, Foto-Bibliothek unter „Gesichter“, Sicherungs- und ExifTool-Ordner unter „Technik & System“ – dort hilft auch „Standard“.)",
     "nicht_uebernommen": "Aus Sicherheitsgründen nicht übernommen (gilt für diesen Rechner):",
+    "netzwerk_frage": {
+      "eins": "Dieser Ordner liegt auf einem anderen Rechner im Netzwerk:\n\n{liste}\n\nFotiqueta würde dort Fotos lesen oder Sicherungen Ihrer Fotos ablegen. Nur übernehmen, wenn Sie den Rechner kennen.\n\nÜbernehmen?",
+      "mehr": "Diese Ordner liegen auf einem anderen Rechner im Netzwerk:\n\n{liste}\n\nFotiqueta würde dort Fotos lesen oder Sicherungen Ihrer Fotos ablegen. Nur übernehmen, wenn Sie den Rechner kennen.\n\nÜbernehmen?"
+    },
     "vorher": "Der vorherige Stand ist gesichert in:\n{pfad}"
   },
   "updates_fehler": "GitHub ist gerade nicht erreichbar ({fehler}).\n\nRelease-Seite im Browser öffnen?",

@@ -61,7 +61,8 @@
   "tag_sprache": {
     "gewechselt": "Sprache der Tags: {sprache}.\n\nIhre Bibliotheken (Synonyme, unerwünschte Tags, Regeln für die KI …) liegen für diese Sprache im Ordner:\n{ordner}\n\nDie Felder „Hauptkategorien“, „Eigene Synonyme“, „Unerwünschte Tags“, „Geschützte Tags“ und „Eigene Regeln“ zeigen jetzt die Einträge dieser Sprache. Die Tags, die schon in den Fotos stehen, bleiben, wie sie sind.",
     "folgt": "folgt der Programmsprache",
-    "folgt_hinweis": "Die Sprache der Tags folgt der Programmsprache. Ändern unter „Technik & System › Programm“ (Klick)."
+    "folgt_hinweis": "Die Sprache der Tags folgt der Programmsprache. Ändern unter „Technik & System › Programm“ (Klick).",
+    "waehrend_lauf": "Die Sprache der Tags lässt sich während eines Laufs nicht ändern – sonst bekämen die restlichen Fotos Tags in einer anderen Sprache.\n\nBitte nach dem Lauf noch einmal wählen."
   },
   "ki_erklaerung": "Alles, was zusätzlich zum Bild an die KI geht. Mehr Hinweise = passendere Tags, aber auch mehr Wiederholung vorhandener Tags.",
   "ki_hinweis": {
@@ -90,8 +91,10 @@
   },
   "uebernehmen": {
     "text": "In Bibliothek übernehmen",
-    "synonyme": "Schreibt die eigenen Synonyme aus dem Feld darüber in die Bibliothek „{bib_eigene}“ und leert das Feld. Sie gelten dort genauso: genau so geschrieben und mit Vorrang. Bearbeiten über „Bibliotheken öffnen“.",
-    "geschuetzte": "Schreibt die geschützten Tags aus dem Feld darüber in die Bibliothek „{bib_geschuetzt}“ und leert das Feld. Sie gelten dort genauso. Bearbeiten über „Bibliotheken öffnen“ oder im Tag-Editor per Rechtsklick „Tag schützen“."
+    "synonyme": "Schreibt die eigenen Synonyme aus dem Feld darüber in die Bibliothek „{bib_eigene}“ und leert das Feld. Sie gelten dort genauso: genau so geschrieben und mit Vorrang. Bearbeiten über „Datei öffnen“.",
+    "geschuetzte": "Schreibt die geschützten Tags aus dem Feld darüber in die Bibliothek „{bib_geschuetzt}“ und leert das Feld. Sie gelten dort genauso. Bearbeiten über „Datei öffnen“ oder im Tag-Editor per Rechtsklick „Tag schützen“.",
+    "unerwuenschte": "Schreibt die unerwünschten Tags aus dem Feld darüber in die Bibliothek „{bib_unerwuenscht}“ und leert das Feld. Sie gelten dort genauso. Bearbeiten über „Datei öffnen“.",
+    "regeln": "Schreibt die eigenen Regeln aus dem Feld darüber (eine je Zeile) in die Bibliothek „{bib_ki_regeln}“ und leert das Feld. Sie gelten dort genauso. Bearbeiten über „Datei öffnen“."
   },
   "bibliotheken_oeffnen": {
     "text": "Bibliotheken öffnen",
@@ -137,7 +140,7 @@
     "schliessen": "Schließen"
   },
   "synonyme": {
-    "leer": "Im Feld „Eigene Synonyme“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_eigene}“ bearbeiten: „Bibliotheken öffnen“.",
+    "leer": "Im Feld „Eigene Synonyme“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_eigene}“ bearbeiten: „Datei öffnen“.",
     "kein_ordner": "Es ist kein Bibliotheks-Ordner eingestellt.",
     "frage": {
       "eins": "1 eigenes Synonym in die Bibliothek „{bib_eigene}“ übernehmen?\n\nEs gilt dort genauso (genau so geschrieben, mit Vorrang). Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert.",
@@ -154,7 +157,7 @@
     }
   },
   "geschuetzte": {
-    "leer": "Im Feld „Geschützte Tags“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_geschuetzt}“ bearbeiten: „Bibliotheken öffnen“.",
+    "leer": "Im Feld „Geschützte Tags“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_geschuetzt}“ bearbeiten: „Datei öffnen“.",
     "frage": {
       "eins": "1 geschützten Tag in die Bibliothek „{bib_geschuetzt}“ übernehmen?\n\nEr gilt dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert.",
       "mehr": "{anzahl} geschützte Tags in die Bibliothek „{bib_geschuetzt}“ übernehmen?\n\nSie gelten dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert."
@@ -167,5 +170,44 @@
       "eins": " (1 stand dort schon)",
       "mehr": " ({anzahl} standen dort schon)"
     }
+  },
+  "unerwuenschte": {
+    "leer": "Im Feld „Unerwünschte Tags“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_unerwuenscht}“ bearbeiten: „Datei öffnen“.",
+    "frage": {
+      "eins": "1 unerwünschten Tag in die Bibliothek „{bib_unerwuenscht}“ übernehmen?\n\nEr gilt dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert.",
+      "mehr": "{anzahl} unerwünschte Tags in die Bibliothek „{bib_unerwuenscht}“ übernehmen?\n\nSie gelten dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert."
+    },
+    "fertig": {
+      "eins": "1 Tag in „{bib_unerwuenscht}“ übernommen",
+      "mehr": "{anzahl} Tags in „{bib_unerwuenscht}“ übernommen"
+    },
+    "schon": {
+      "eins": " (1 stand dort schon)",
+      "mehr": " ({anzahl} standen dort schon)"
+    }
+  },
+  "regeln": {
+    "leer": "Im Feld „Eigene Regeln“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_ki_regeln}“ bearbeiten: „Datei öffnen“.",
+    "frage": {
+      "eins": "1 eigene Regel in die Bibliothek „{bib_ki_regeln}“ übernehmen?\n\nSie gilt dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert.",
+      "mehr": "{anzahl} eigene Regeln in die Bibliothek „{bib_ki_regeln}“ übernehmen?\n\nSie gelten dort genauso. Das Feld wird danach geleert. Vorher werden die Einstellungen und die Bibliothek automatisch gesichert."
+    },
+    "fertig": {
+      "eins": "1 Regel in „{bib_ki_regeln}“ übernommen",
+      "mehr": "{anzahl} Regeln in „{bib_ki_regeln}“ übernommen"
+    },
+    "schon": {
+      "eins": " (1 stand dort schon)",
+      "mehr": " ({anzahl} standen dort schon)"
+    }
+  },
+  "datei_oeffnen": {
+    "text": "Datei öffnen",
+    "hinweis": "Öffnet die Bibliothek „{datei}“ (Sprache der Tags) im Texteditor. Eine Zeile je Eintrag; Zeilen mit „#“ davor sind abgeschaltet. Wirkt ab dem nächsten Lauf.",
+    "fehler": "Datei kann nicht geöffnet werden:\n{fehler}"
+  },
+  "nicht_uebernommen": {
+    "eins": "\n\n1 Eintrag bleibt im Feld, weil die Bibliothek ihn anders lesen würde („#“ am Anfang, „=“, „->“ oder „,“): {liste}",
+    "mehr": "\n\n{anzahl} Einträge bleiben im Feld, weil die Bibliothek sie anders lesen würde („#“ am Anfang, „=“, „->“ oder „,“): {liste}"
   }
 }

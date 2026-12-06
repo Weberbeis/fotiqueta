@@ -132,6 +132,10 @@
       "eins": "\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: 1 dieser Fotos wurde schon nach Gesichtern durchsucht. Nach dem Umbenennen gilt es als neues Foto und wird neu durchsucht.",
       "mehr": "\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: {anzahl} dieser Fotos wurden schon nach Gesichtern durchsucht. Nach dem Umbenennen gelten sie als neue Fotos und werden neu durchsucht."
     },
+    "gesichter_verschoben": {
+      "eins": "\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: 1 dieser Fotos wurde schon nach Gesichtern durchsucht. Nach dem Verschieben gilt es als neues Foto und wird neu durchsucht.",
+      "mehr": "\n\nACHTUNG – Gesichter können dabei nicht berücksichtigt werden: {anzahl} dieser Fotos wurden schon nach Gesichtern durchsucht. Nach dem Verschieben gelten sie als neue Fotos und werden neu durchsucht."
+    },
     "gesichter_entsch": {
       "eins": " Bei 1 Foto gehen Entscheidungen verloren, die noch nicht in die Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Gesicht, Später) – vorher im Fenster „Gesichter“ „In Fotos schreiben“.",
       "mehr": " Bei {anzahl} Fotos gehen Entscheidungen verloren, die noch nicht in die Fotos geschrieben sind (bestätigte Namen, Ignorieren, Kein Gesicht, Später) – vorher im Fenster „Gesichter“ „In Fotos schreiben“."
@@ -153,6 +157,11 @@
       "wort": "Gelöscht",
       "vorgang": "Löschen",
       "verb": "gelöscht"
+    },
+    "einsortieren": {
+      "wort": "Einsortiert",
+      "vorgang": "Einsortieren",
+      "verb": "einsortiert"
     }
   },
   "vorgang": {

@@ -10,7 +10,10 @@
     "kein_modell": "En {server} no hay ningún modelo con comprensión de imágenes.",
     "ollama_tipp": " (Ollama: p. ej. «ollama pull qwen3-vl:8b-instruct».)",
     "mehrere": "[Aviso] Hay varios modelos, se usa el primero: {modell} (otros: {andere})",
-    "nicht_verfuegbar": "El modelo '{modell}' no está disponible en {server}. Disponibles: {liste} -> elija uno arriba en «Modelo de IA»."
+    "nicht_verfuegbar": "El modelo '{modell}' no está disponible en {server}. Disponibles: {liste} -> elija uno arriba en «Modelo de IA».",
+    "fehler_verbindung": "sin conexión (el servidor no está en marcha o la dirección no es correcta)",
+    "fehler_zeit": "tiempo de espera agotado (el servidor no responde a tiempo)",
+    "fehler_status": "el servidor indica el error {code} (¿es correcta la dirección? Suele terminar en «/v1»)"
   },
   "exiftool": {
     "zeit": "ExifTool no respondió tras {sekunden} s y se cerró",
@@ -32,7 +35,8 @@
   },
   "protokoll": {
     "alte_auswertung": "   [Aviso] Evaluación antigua ilegible ({datei}): {fehler}",
-    "nicht_lesbar": "   [Aviso] Registro {pfad} ilegible ({fehler}) - se ignora."
+    "nicht_lesbar": "   [Aviso] Registro {pfad} ilegible ({fehler}) - se ignora.",
+    "keine_tabelle": "El archivo no contiene una tabla válida de entradas (fue modificado o está dañado)."
   },
   "verknuepfung": "Fotiqueta – etiquetado local de fotos con IA",
   "server": {
@@ -49,6 +53,8 @@
   "explorer_ordner": "Carpeta no encontrada",
   "hinweise": {
     "bibliothek": "[Aviso] No se puede leer la biblioteca {name} ({fehler}) - se omite.",
+    "bibliothek_eingebaut": "[Aviso] No se puede leer la biblioteca {name} ({fehler}) - para esta lista se usan las entradas integradas.",
+    "bibliothek_nicht_ergaenzt": "[Aviso] No se pudo completar la biblioteca {name} ({fehler}) - se usa con su contenido actual.",
     "bibliotheken_umgezogen": {
       "eins": "[Aviso] 1 biblioteca está ahora en la carpeta de las etiquetas en alemán: {ordner} (una carpeta por idioma de las etiquetas). Copia de seguridad previa: {sicherung}",
       "mehr": "[Aviso] {anzahl} bibliotecas están ahora en la carpeta de las etiquetas en alemán: {ordner} (una carpeta por idioma de las etiquetas). Copia de seguridad previa: {sicherung}"

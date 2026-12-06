@@ -28,10 +28,11 @@
   "quelle_fehlt": "Source missing",
   "ziel_existiert": "Target exists by now",
   "datei_fehler": "{pfad}: {fehler}",
-  "protokoll_fehler": "ERROR ({fehler}) - files are renamed, AI log unchanged",
+  "protokoll_fehler": "ERROR ({fehler}) - files are renamed or moved, AI log unchanged",
   "problemfotos_neu": "  NOTE: problem photos not switched to the new names ({fehler})",
   "videos_teil": "of which videos moved: {anzahl} | ",
   "fotos_teil": "of which photos sorted in: {anzahl} | ",
+  "videos_einsortiert_teil": "of which videos: {anzahl} | ",
   "eintraege_umgestellt": "AI log entries updated: {anzahl}",
   "videos_fertig": {
     "eins": "1 video moved into a subfolder “{ordner}” next to its photos.",
@@ -43,10 +44,10 @@
   "uebersprungen": "  skipped: {pfad} ({grund})",
   "alter_name_belegt": "old name taken by now",
   "datei_fehlt": "file missing",
-  "zurueckbenannt": "Renamed back: {anzahl} of {gesamt}",
+  "zurueckbenannt": "Brought back: {anzahl} of {gesamt}",
   "zurueck_videos": {
-    "eins": " (of which 1 video brought back from “{ordner}” to its old place)",
-    "mehr": " (of which {anzahl} videos brought back from “{ordner}” to their old place)"
+    "eins": " (of which 1 video brought back to its old place)",
+    "mehr": " (of which {anzahl} videos brought back to their old place)"
   },
   "zurueckgestellt": "AI log entries reset: {anzahl}",
   "zurueck_fehler": "  ERROR: AI log not adjusted ({fehler}) - the files carry their old names again.",
@@ -85,7 +86,8 @@
       "serie": "burst photo",
       "live": "live photo",
       "kopie": "copy",
-      "konflikt_daneben": "conflict copy next to it"
+      "konflikt_daneben": "conflict copy next to it",
+      "datum_ordner": "capture date does not match the folder"
     },
     "kopie_original": "Copy (original {original} is not renamed)"
   },
@@ -94,18 +96,40 @@
     "mehr": "To be renamed by date of capture: {anzahl} photos with a plain camera name"
   },
   "einsortieren": {
-    "eins": "To sort in: 1 loose file by year\\month",
-    "mehr": "To sort in: {anzahl} loose files by year\\month"
+    "eins": "To sort in: 1 file by {aufbau}",
+    "mehr": "To sort in: {anzahl} files by {aufbau}"
   },
   "einsortieren_videos": {
-    "eins": " (of which 1 video to “year\\month\\{ordner}”)",
-    "mehr": " (of which {anzahl} videos to “year\\month\\{ordner}”)"
+    "eins": " (of which 1 video to “{aufbau}\\{ordner}”)",
+    "mehr": " (of which {anzahl} videos to “{aufbau}\\{ordner}”)"
   },
-  "eigene_ordner": "Folders with their own name and their content stay unchanged.",
+  "aufbau": {
+    "jahr": "year",
+    "monat": "year\\month",
+    "tag": "year\\month\\day"
+  },
+  "eigene_ordner": "Folders with their own name and their content stay unchanged; date folders only if their name matches the capture dates.",
   "kommandozeile": {
     "ordner_fehlt": "Folder missing or not found. Drag a folder onto Dateinamen_bereinigen.bat or:",
     "frage": "\nRename now? (y = yes, anything else = cancel): ",
     "ja": "y, yes",
     "abgebrochen": "Cancelled - nothing was changed."
+  },
+  "einsortieren_umgeordnet": {
+    "eins": " (of which 1 rearranged from a date folder)",
+    "mehr": " (of which {anzahl} rearranged from date folders)"
+  },
+  "datum_ordner_bleibt": {
+    "eins": "  “{ordner}” stays unchanged – the folder name does not match the capture date of the photo/video in it.",
+    "mehr": "  “{ordner}” stays unchanged – the folder name does not match the capture dates ({passend} of {anzahl} photos/videos match)."
+  },
+  "datum_ordner_angaben": "  “{ordner}” stays unchanged – this folder has “Fixed tags & place” (they only apply there).",
+  "zurueck_fotos": {
+    "eins": " (of which 1 photo brought back to its old place)",
+    "mehr": " (of which {anzahl} photos brought back to their old place)"
+  },
+  "schon_zurueck": {
+    "eins": "1 file was already back in its old place (by a later undo) – done.",
+    "mehr": "{anzahl} files were already back in their old place (by a later undo) – done."
   }
 }

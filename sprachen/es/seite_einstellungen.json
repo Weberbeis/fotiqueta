@@ -61,7 +61,8 @@
   "tag_sprache": {
     "gewechselt": "Idioma de las etiquetas: {sprache}.\n\nSus bibliotecas (sinónimos, etiquetas no deseadas, reglas para la IA …) para este idioma están en la carpeta:\n{ordner}\n\nLos campos «Categorías principales», «Sinónimos propios», «Etiquetas no deseadas», «Etiquetas protegidas» y «Reglas propias» muestran ahora las entradas de este idioma. Las etiquetas que ya tienen las fotos se quedan como están.",
     "folgt": "sigue al idioma del programa",
-    "folgt_hinweis": "El idioma de las etiquetas sigue al del programa. Puede cambiarlo en «Técnica y sistema › Programa» (clic)."
+    "folgt_hinweis": "El idioma de las etiquetas sigue al del programa. Puede cambiarlo en «Técnica y sistema › Programa» (clic).",
+    "waehrend_lauf": "El idioma de las etiquetas no se puede cambiar durante una pasada; si no, las fotos restantes recibirían etiquetas en otro idioma.\n\nVuelva a elegirlo cuando termine la pasada."
   },
   "ki_erklaerung": "Todo lo que va a la IA además de la imagen. Más pistas = etiquetas más acertadas, pero también más repetición de etiquetas existentes.",
   "ki_hinweis": {
@@ -90,8 +91,10 @@
   },
   "uebernehmen": {
     "text": "Pasar a la biblioteca",
-    "synonyme": "Escribe los sinónimos propios del campo de arriba en la biblioteca «{bib_eigene}» y vacía el campo. Allí valen igual: escritos exactamente así y con prioridad. Se editan con «Abrir bibliotecas».",
-    "geschuetzte": "Escribe las etiquetas protegidas del campo de arriba en la biblioteca «{bib_geschuetzt}» y vacía el campo. Allí valen igual. Se editan con «Abrir bibliotecas» o en el editor de etiquetas con clic derecho «Proteger etiqueta»."
+    "synonyme": "Escribe los sinónimos propios del campo de arriba en la biblioteca «{bib_eigene}» y vacía el campo. Allí valen igual: escritos exactamente así y con prioridad. Se editan con «Abrir archivo».",
+    "geschuetzte": "Escribe las etiquetas protegidas del campo de arriba en la biblioteca «{bib_geschuetzt}» y vacía el campo. Allí valen igual. Se editan con «Abrir archivo» o en el editor de etiquetas con clic derecho «Proteger etiqueta».",
+    "unerwuenschte": "Escribe las etiquetas no deseadas del campo de arriba en la biblioteca «{bib_unerwuenscht}» y vacía el campo. Allí valen igual. Se editan con «Abrir archivo».",
+    "regeln": "Escribe las reglas propias del campo de arriba (una por línea) en la biblioteca «{bib_ki_regeln}» y vacía el campo. Allí valen igual. Se editan con «Abrir archivo»."
   },
   "bibliotheken_oeffnen": {
     "text": "Abrir bibliotecas",
@@ -137,7 +140,7 @@
     "schliessen": "Cerrar"
   },
   "synonyme": {
-    "leer": "En el campo «Sinónimos propios» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_eigene}»: «Abrir bibliotecas».",
+    "leer": "En el campo «Sinónimos propios» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_eigene}»: «Abrir archivo».",
     "kein_ordner": "No hay carpeta de bibliotecas configurada.",
     "frage": {
       "eins": "¿Pasar 1 sinónimo propio a la biblioteca «{bib_eigene}»?\n\nAllí vale igual (escrito exactamente así, con prioridad). Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca.",
@@ -154,7 +157,7 @@
     }
   },
   "geschuetzte": {
-    "leer": "En el campo «Etiquetas protegidas» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_geschuetzt}»: «Abrir bibliotecas».",
+    "leer": "En el campo «Etiquetas protegidas» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_geschuetzt}»: «Abrir archivo».",
     "frage": {
       "eins": "¿Pasar 1 etiqueta protegida a la biblioteca «{bib_geschuetzt}»?\n\nAllí vale igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca.",
       "mehr": "¿Pasar {anzahl} etiquetas protegidas a la biblioteca «{bib_geschuetzt}»?\n\nAllí valen igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca."
@@ -167,5 +170,44 @@
       "eins": " (1 ya estaba allí)",
       "mehr": " ({anzahl} ya estaban allí)"
     }
+  },
+  "unerwuenschte": {
+    "leer": "En el campo «Etiquetas no deseadas» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_unerwuenscht}»: «Abrir archivo».",
+    "frage": {
+      "eins": "¿Pasar 1 etiqueta no deseada a la biblioteca «{bib_unerwuenscht}»?\n\nAllí vale igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca.",
+      "mehr": "¿Pasar {anzahl} etiquetas no deseadas a la biblioteca «{bib_unerwuenscht}»?\n\nAllí valen igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca."
+    },
+    "fertig": {
+      "eins": "1 etiqueta pasada a «{bib_unerwuenscht}»",
+      "mehr": "{anzahl} etiquetas pasadas a «{bib_unerwuenscht}»"
+    },
+    "schon": {
+      "eins": " (1 ya estaba allí)",
+      "mehr": " ({anzahl} ya estaban allí)"
+    }
+  },
+  "regeln": {
+    "leer": "En el campo «Reglas propias» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_ki_regeln}»: «Abrir archivo».",
+    "frage": {
+      "eins": "¿Pasar 1 regla propia a la biblioteca «{bib_ki_regeln}»?\n\nAllí vale igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca.",
+      "mehr": "¿Pasar {anzahl} reglas propias a la biblioteca «{bib_ki_regeln}»?\n\nAllí valen igual. Después se vacía el campo. Antes se guardan automáticamente los ajustes y la biblioteca."
+    },
+    "fertig": {
+      "eins": "1 regla pasada a «{bib_ki_regeln}»",
+      "mehr": "{anzahl} reglas pasadas a «{bib_ki_regeln}»"
+    },
+    "schon": {
+      "eins": " (1 ya estaba allí)",
+      "mehr": " ({anzahl} ya estaban allí)"
+    }
+  },
+  "datei_oeffnen": {
+    "text": "Abrir archivo",
+    "hinweis": "Abre la biblioteca «{datei}» (idioma de las etiquetas) en el editor de texto. Una línea por entrada; las líneas con «#» delante están desactivadas. Surte efecto desde la próxima pasada.",
+    "fehler": "No se puede abrir el archivo:\n{fehler}"
+  },
+  "nicht_uebernommen": {
+    "eins": "\n\n1 entrada se queda en el campo porque la biblioteca la leería de otra forma («#» al principio, «=», «->» o «,»): {liste}",
+    "mehr": "\n\n{anzahl} entradas se quedan en el campo porque la biblioteca las leería de otra forma («#» al principio, «=», «->» o «,»): {liste}"
   }
 }

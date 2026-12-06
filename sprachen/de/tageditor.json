@@ -151,7 +151,10 @@
     "eins": "1 Foto geschrieben",
     "mehr": "{anzahl} Fotos geschrieben"
   },
-  "geschrieben_fehler": ", {anzahl} Fehler (siehe Ausgabe im Hauptfenster)",
+  "geschrieben_fehler": {
+    "eins": ", 1 Fehler (siehe Ausgabe im Hauptfenster)",
+    "mehr": ", {anzahl} Fehler (siehe Ausgabe im Hauptfenster)"
+  },
   "geschrieben_digikam": ".\n\ndigiKam: „Metadaten aus Dateien neu einlesen“, sonst zeigt es noch den alten Stand.",
   "aufgabe": "Tag-Editor: in Fotos schreiben",
   "wer_fenster": "den Tag-Editor",

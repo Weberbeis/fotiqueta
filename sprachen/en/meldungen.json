@@ -10,7 +10,10 @@
     "kein_modell": "No model with image understanding is available in {server}.",
     "ollama_tipp": " (Ollama: e.g. “ollama pull qwen3-vl:8b-instruct”.)",
     "mehrere": "[Note] Several models available, using the first one: {modell} (others: {andere})",
-    "nicht_verfuegbar": "Model '{modell}' is not available in {server}. Available: {liste} -> choose one of them at the top under “AI model”."
+    "nicht_verfuegbar": "Model '{modell}' is not available in {server}. Available: {liste} -> choose one of them at the top under “AI model”.",
+    "fehler_verbindung": "no connection (the server is not running or the address is wrong)",
+    "fehler_zeit": "timeout (the server does not answer in time)",
+    "fehler_status": "the server reports error {code} (is the address right? It usually ends in “/v1”)"
   },
   "exiftool": {
     "zeit": "ExifTool did not answer after {sekunden} s and was ended",
@@ -32,7 +35,8 @@
   },
   "protokoll": {
     "alte_auswertung": "   [Note] Old evaluation not readable ({datei}): {fehler}",
-    "nicht_lesbar": "   [Note] Log {pfad} not readable ({fehler}) - ignored."
+    "nicht_lesbar": "   [Note] Log {pfad} not readable ({fehler}) - ignored.",
+    "keine_tabelle": "The file does not contain a valid table of entries (it was changed or is damaged)."
   },
   "verknuepfung": "Fotiqueta – local AI tagging for photos",
   "server": {
@@ -49,6 +53,8 @@
   "explorer_ordner": "Folder not found",
   "hinweise": {
     "bibliothek": "[Note] Library {name} not readable ({fehler}) - skipped.",
+    "bibliothek_eingebaut": "[Note] Library {name} not readable ({fehler}) - the built-in entries apply for this list.",
+    "bibliothek_nicht_ergaenzt": "[Note] Library {name} could not be updated ({fehler}) - its current content applies.",
     "bibliotheken_umgezogen": {
       "eins": "[Note] 1 library is now in the folder for German tags: {ordner} (one folder per tag language). Backup made first: {sicherung}",
       "mehr": "[Note] {anzahl} libraries are now in the folder for German tags: {ordner} (one folder per tag language). Backup made first: {sicherung}"

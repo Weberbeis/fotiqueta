@@ -47,6 +47,10 @@
     "eins": "Undoing run {zeit} (1 photo) ...",
     "mehr": "Undoing run {zeit} ({anzahl} photos) ..."
   },
+  "ungueltig": {
+    "eins": "   [Warning] 1 entry of this backup is invalid and is skipped (foreign path or not a photo).",
+    "mehr": "   [Warning] {anzahl} entries of this backup are invalid and are skipped (foreign path or not a photo)."
+  },
   "nicht_am_ort": "   [Skipped] {pfad}: photo no longer at this place",
   "zurueckgesetzt": {
     "eins": "   1 photo reset",

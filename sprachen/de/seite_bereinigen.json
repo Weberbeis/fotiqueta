@@ -11,7 +11,7 @@
   },
   "videos_verschieben": {
     "text": "Videos in einen Unterordner „{videos}“ neben ihren Fotos verschieben",
-    "hinweis": "Jedes Video (mp4, mov, avi, mpg …) kommt in einen Unterordner „{videos}“ in seinem Ordner: „Urlaub\\Film 1.mp4“ wird zu „Urlaub\\{videos}\\Film_1.mp4“. Videos, die schon in einem Ordner „{videos}“ liegen, und das Video eines Live-Fotos (IMG_4201.HEIC + IMG_4201.MOV) bleiben stehen. Steht vorher im Plan, zurückholen mit „Letzte Umbenennung rückgängig“. Fotos bleiben, wo sie sind."
+    "hinweis": "Jedes Video (mp4, mov, avi, mpg …) kommt in einen Unterordner „{videos}“ in seinem Ordner: „Urlaub\\Film 1.mp4“ wird zu „Urlaub\\{videos}\\Film_1.mp4“. Videos, die schon in einem Ordner „{videos}“ liegen, und das Video eines Live-Fotos (IMG_4201.HEIC + IMG_4201.MOV) bleiben stehen. Steht vorher im Plan, zurückholen mit „Letzte Änderung rückgängig“. Fotos bleiben, wo sie sind."
   },
   "knoepfe": {
     "plan": {
@@ -36,14 +36,14 @@
     },
     "struktur_plan": {
       "text": "Struktur-Plan erstellen",
-      "hinweis": "Zeigt, welche losen Fotos/Videos direkt im Bilderordner in „JJJJ\\MM“ (Videos in „JJJJ\\MM\\Videos“) kämen - ändert noch nichts."
+      "hinweis": "Zeigt, welche Fotos/Videos (lose im Bilderordner und aus passenden Datumsordnern) in welche Datumsordner kämen (Aufbau nach der Auswahl „Ordner“, Videos in den Unterordner „Videos“) - ändert noch nichts."
     },
     "struktur": {
       "text": "Ordnerstruktur bauen",
       "hinweis": "Erstellt den Struktur-Plan neu, fragt nach und verschiebt dann."
     },
     "rueckgaengig": {
-      "text": "Letzte Umbenennung rückgängig",
+      "text": "Letzte Änderung rückgängig",
       "hinweis": "Stellt die Namen des letzten Laufs in diesem Ordner wieder her (inkl. KI-Protokoll, Videos und Ordnerstruktur)."
     },
     "protokolle": {
@@ -62,13 +62,28 @@
   },
   "schritt3": {
     "titel": "Ordnerstruktur bauen",
-    "hilfe": "Nur lose Fotos/Videos direkt im Bilderordner. Ordner mit eigenem Namen bleiben unverändert, Fotos ohne Aufnahmedatum bleiben liegen (Schritt 2). Rückgängig mit „Letzte Umbenennung rückgängig“ – leere Jahr-/Monatsordner werden dabei wieder entfernt.",
-    "text": "Lose Fotos nach JJJJ\\MM – beim Monat ihrer Aufnahme. Das Video eines Live-Fotos bleibt immer beim Foto."
+    "hilfe": "Lose Fotos/Videos direkt im Bilderordner und solche in vorhandenen Datumsordnern (JJJJ, darin MM, darin TT). Ein Datumsordner wird nur umgeordnet, wenn sein Name zu den Aufnahmedaten der Fotos darin passt – sonst bleibt er wie ein Ordner mit eigenem Namen unverändert. Einzelne Fotos mit anderem Datum, Fotos ohne Aufnahmedatum und Ordner mit eigenem Namen bleiben liegen (Schritt 2). Rückgängig mit „Letzte Änderung rückgängig“ – leere Datumsordner werden dabei entfernt bzw. wieder angelegt. Das Video eines Live-Fotos bleibt beim Foto.",
+    "text": "Fotos nach Aufnahmedatum in Jahres-, Monats- oder Tagesordner – die Tiefe lässt sich später wechseln."
+  },
+  "aufbau_label": "Ordner:",
+  "aufbau": {
+    "jahr": {
+      "text": "JJJJ",
+      "hinweis": "Ein Ordner je Jahr, z. B. „2024“."
+    },
+    "monat": {
+      "text": "JJJJ\\MM",
+      "hinweis": "Jahr, darin ein Ordner je Monat, z. B. „2024\\07“ (Vorgabe)."
+    },
+    "tag": {
+      "text": "JJJJ\\MM\\TT",
+      "hinweis": "Jahr und Monat, darin ein Ordner je Tag, z. B. „2024\\07\\15“."
+    }
   },
   "videos_label": "Videos:",
   "videos_monat": {
-    "text": "beim Monat (JJJJ\\MM\\{videos})",
-    "hinweis": "Lose Videos kommen in den Unterordner „Videos“ des Monats ihrer Aufnahme – neben die Fotos dieses Monats."
+    "text": "bei den Fotos (…\\{videos})",
+    "hinweis": "Lose Videos kommen in den Unterordner „Videos“ ihres Datumsordners – neben die Fotos desselben Jahres, Monats bzw. Tages."
   },
   "videos_nicht": {
     "text": "nicht anfassen",
@@ -100,31 +115,50 @@
     "struktur": "Ordnerstruktur: Verschieben",
     "plan": "Dateinamen: Plan wird erstellt",
     "umbenennen": "Dateinamen: Umbenennen",
-    "rueckgaengig": "Dateinamen: Rückgängig",
+    "rueckgaengig": "Ordner bereinigen: Rückgängig",
     "berichte_plan": "Alte Berichte: Plan wird erstellt",
     "berichte": "Alte Berichte: Papierkorb"
   },
-  "nichts_einzusortieren": "Nichts einzusortieren - direkt im Bilderordner liegen keine Fotos/Videos mit Aufnahmedatum.",
+  "nichts_einzusortieren": {
+    "keine_losen": "Nichts einzusortieren – direkt im Bilderordner liegen keine Fotos oder Videos.",
+    "lose": {
+      "eins": "Nichts einzusortieren – direkt im Bilderordner liegt 1 Foto/Video, das sich nicht einsortieren lässt (kein Aufnahmedatum oder Videos auf „nicht anfassen“). Es bleibt liegen; die Liste steht in der Ausgabe.",
+      "mehr": "Nichts einzusortieren – direkt im Bilderordner liegen {anzahl} Fotos/Videos, die sich nicht einsortieren lassen (kein Aufnahmedatum oder Videos auf „nicht anfassen“). Sie bleiben liegen; die Liste steht in der Ausgabe."
+    },
+    "unterordner": {
+      "eins": "Das 1 Foto/Video in einem Ordner mit eigenem Namen ({ordner}) bleibt unverändert: „Ordnerstruktur bauen“ sortiert nur lose Dateien im Bilderordner und Datumsordner (JJJJ, JJJJ\\MM, JJJJ\\MM\\TT). Wählen Sie den Ordner als Bilderordner, wenn seine Fotos einsortiert werden sollen.",
+      "mehr": "Die {anzahl} Fotos/Videos in Ordnern mit eigenem Namen ({ordner}) bleiben unverändert: „Ordnerstruktur bauen“ sortiert nur lose Dateien im Bilderordner und Datumsordner (JJJJ, JJJJ\\MM, JJJJ\\MM\\TT). Wählen Sie einen dieser Ordner als Bilderordner, wenn seine Fotos einsortiert werden sollen."
+    },
+    "datumsordner": {
+      "eins": "Das 1 Foto/Video in den Datumsordnern liegt schon passend zu „{aufbau}“ – oder Ordnername und Aufnahmedatum passen nicht zusammen (siehe Ausgabe).",
+      "mehr": "Die {anzahl} Fotos/Videos in den Datumsordnern liegen schon passend zu „{aufbau}“ – oder Ordnername und Aufnahmedatum passen nicht zusammen (siehe Ausgabe)."
+    }
+  },
   "einsortieren_text": {
-    "eins": "1 lose Datei wird in Jahr-/Monatsordner verschoben ({jahre}).",
-    "mehr": "{anzahl} lose Dateien werden in Jahr-/Monatsordner verschoben ({jahre})."
+    "eins": "1 Datei wird in Ordner nach „{aufbau}“ verschoben ({jahre}).",
+    "mehr": "{anzahl} Dateien werden in Ordner nach „{aufbau}“ verschoben ({jahre})."
   },
   "struktur_erstellt": "Struktur-Plan erstellt: {text}\n\nEinzelheiten im Ausgabefenster unten oder über „Plan öffnen“. Es wurde noch nichts geändert.",
-  "struktur_frage": "In\n{ordner}\n{text}\n\nJetzt ausführen?\n\nEs wird nichts überschrieben oder gelöscht. Rückgängig mit „Letzte Umbenennung rückgängig“.",
+  "struktur_frage": "In\n{ordner}\n{text}\n\nJetzt ausführen?\n\nEs wird nichts überschrieben. Leer gewordene Datumsordner werden entfernt. Rückgängig mit „Letzte Änderung rückgängig“ (legt sie wieder an).",
+  "struktur_umgeordnet_alle": "\n\nAlle stammen aus vorhandenen Datumsordnern (andere Ordnertiefe) – diese Ordner werden neu aufgeteilt.",
+  "struktur_umgeordnet": {
+    "eins": "\n\nDavon 1 Datei aus einem vorhandenen Datumsordner (andere Ordnertiefe).",
+    "mehr": "\n\nDavon {anzahl} Dateien aus vorhandenen Datumsordnern (andere Ordnertiefe) – diese Ordner werden neu aufgeteilt."
+  },
   "plan_erstellt": "Plan erstellt: {umfang}\n\nEinzelheiten stehen im Ausgabefenster unten oder über „Plan öffnen“.\nEs wurde noch nichts geändert - das geschieht erst mit „Plan ausführen“.",
   "nichts_umzubenennen": "Nichts umzubenennen - alle Bild- und Videonamen sind schon sauber.",
   "umbenennen_frage": "In\n{ordner}\n{umfang}\n\nJetzt ausführen?\n\nEs wird nichts überschrieben oder gelöscht. Rückgängig ist jederzeit möglich.",
   "videos_wo_einer": "in den Unterordner „{videos}“:\n{ziel}",
   "videos_wo_viele": "in {anzahl} Unterordner „{videos}“ – jeweils neben ihren Fotos.",
   "videos_meldung": {
-    "eins": "1 Video wurde verschoben {wo}\n\nZurückholen: „Letzte Umbenennung rückgängig“.",
-    "mehr": "{anzahl} Videos wurden verschoben {wo}\n\nZurückholen: „Letzte Umbenennung rückgängig“."
+    "eins": "1 Video wurde verschoben {wo}\n\nZurückholen: „Letzte Änderung rückgängig“.",
+    "mehr": "{anzahl} Videos wurden verschoben {wo}\n\nZurückholen: „Letzte Änderung rückgängig“."
   },
   "videos_ordner_oeffnen": "Ordner „{videos}“ öffnen",
   "bilderordner_oeffnen": "Bilderordner öffnen",
   "videos_kopf": "VIDEOS VERSCHOBEN",
-  "kein_rueckgaengig": "Für diesen Ordner gibt es keine Umbenennung, die rückgängig gemacht werden kann.",
-  "rueckgaengig_frage": "Letzte Umbenennung in\n{ordner}\nrückgängig machen?",
+  "kein_rueckgaengig": "Für diesen Ordner gibt es keine Änderung, die rückgängig gemacht werden kann.",
+  "rueckgaengig_frage": "Letzte Änderung in\n{ordner}\nrückgängig machen?",
   "kein_plan": "Für diesen Ordner gibt es noch keinen Plan. Erst „Plan erstellen“ klicken.",
   "keine_berichte": "Keine alten Berichte zum Aufräumen – je Ordner gibt es nur den neuesten oder noch benötigte Berichte.",
   "berichte_frage": {

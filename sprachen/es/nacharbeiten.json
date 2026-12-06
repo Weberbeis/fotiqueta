@@ -6,6 +6,7 @@
     "live": "A esta foto pertenece un vídeo corto (Live Photo). Foto y vídeo se dejan sin cambios a propósito para que sigan juntos; normalmente no hay nada que hacer: marcar como revisada.",
     "kopie": "Es una copia de una foto de cámara. Sigue a su original: mientras el original no se renombre, la copia tampoco.",
     "konflikt_daneben": "Junto a esta foto hay una copia en conflicto. Solo se renombrará cuando se resuelva la copia; si no, nadie sabría a qué pertenece.",
+    "datum_ordner": "La foto está en una carpeta de fecha, pero su fecha de captura ({datum}) corresponde a otra. Por eso «Crear estructura de carpetas» no la mueve: póngala a mano en la carpeta adecuada (o márquela como revisada si así está bien).",
     "anderes": "Se mantiene sin cambios hasta que se resuelva el motivo indicado."
   },
   "gruppen": {
@@ -90,7 +91,7 @@
     "vorschau": "Vista previa y resultado",
     "schliessen": "Cerrar",
     "neu_einlesen": "Volver a leer",
-    "tasten": "Doble clic en una imagen la abre · Espacio: marcar como revisada · Supr: a la papelera · Ctrl/Mayús: seleccionar varias · Renombrados: «Deshacer el último renombrado»",
+    "tasten": "Doble clic en una imagen la abre · Espacio: marcar como revisada · Supr: a la papelera · Ctrl/Mayús: seleccionar varias · Renombrados: «Deshacer el último cambio»",
     "quelle": "Del último plan de «Limpiar carpeta» ({zeit}) · los archivos ya resueltos no aparecen",
     "keine_listen": "Aún no hay listas – primero cree un plan en «Limpiar carpeta».",
     "bilderordner": "(carpeta de imágenes)",
@@ -98,7 +99,10 @@
       "eins": "1 archivo por revisar",
       "mehr": "{anzahl} archivos por revisar"
     },
-    "abgehakt": ", {anzahl} revisados",
+    "abgehakt": {
+      "eins": ", 1 revisado",
+      "mehr": ", {anzahl} revisados"
+    },
     "alle": "Todos ({anzahl})",
     "geprueft": "   ✓ revisado",
     "keine_vorschau": "sin vista previa",
@@ -106,12 +110,15 @@
     "foto": "Foto",
     "umbenennen": {
       "text": "Renombrar …",
-      "hinweis": "Escribir un nombre nuevo (propuesta: nombre limpio). Deshacer con «Deshacer el último renombrado»."
+      "hinweis": "Escribir un nombre nuevo (propuesta: nombre limpio). Deshacer con «Deshacer el último cambio»."
     },
     "papierkorb": "A la papelera",
     "papierkorb_dateien": "Los archivos seleccionados a la papelera de Windows (allí se pueden restaurar).",
     "papierkorb_fotos": "Las fotos seleccionadas a la papelera de Windows (allí se pueden restaurar).",
-    "markiert": "\n\n{anzahl} archivos seleccionados – marcar como revisado, Explorador y papelera valen para todos.",
+    "markiert": {
+      "eins": "\n\n1 archivo seleccionado – marcar como revisado, Explorador y papelera valen para él.",
+      "mehr": "\n\n{anzahl} archivos seleccionados – marcar como revisado, Explorador y papelera valen para todos."
+    },
     "dateien": {
       "eins": "1 archivo",
       "mehr": "{anzahl} archivos"
@@ -159,7 +166,7 @@
     "reihenfolge": "Orden por fracción de segundo, si no por nombre de archivo.\n",
     "serie_umbenennen": {
       "text": "Renombrar por fecha de todos modos",
-      "hinweis": "Todas las fotos de este segundo reciben el nombre de fecha con «_1», «_2» … (lista de arriba). Deshacer con «Deshacer el último renombrado»."
+      "hinweis": "Todas las fotos de este segundo reciben el nombre de fecha con «_1», «_2» … (lista de arriba). Deshacer con «Deshacer el último cambio»."
     },
     "oeffnen": {
       "text": "Abrir",
@@ -182,9 +189,9 @@
     },
     "kopie_schritte": "1. El original «{original}» va a la papelera.\n2. «{kopie}» recibe el nombre «{original}».",
     "kopie_umbenennen": "«{kopie}» recibe el nombre «{original}».",
-    "kopie_frage": "¿Conservar la copia?\n\n{text}\n\nEl original se puede restaurar desde la papelera y el renombrado se deshace con «Deshacer el último renombrado».",
-    "beide_frage": "¿Conservar las dos?\n\n«{kopie}»\nrecibe el nombre\n«{neu}».\n\nEl original no cambia. Deshacer con «Deshacer el último renombrado».",
-    "serie_frage": "¿Renombrar por fecha de captura?\n\n{zeilen}\n\nDeshacer con «Deshacer el último renombrado».",
+    "kopie_frage": "¿Conservar la copia?\n\n{text}\n\nEl original se puede restaurar desde la papelera y el renombrado se deshace con «Deshacer el último cambio».",
+    "beide_frage": "¿Conservar las dos?\n\n«{kopie}»\nrecibe el nombre\n«{neu}».\n\nEl original no cambia. Deshacer con «Deshacer el último cambio».",
+    "serie_frage": "¿Renombrar por fecha de captura?\n\n{zeilen}\n\nDeshacer con «Deshacer el último cambio».",
     "neuer_name": "Nombre nuevo para «{datei}» (sin «{endung}»):",
     "papierkorb_frage": {
       "eins": "¿Mover 1 archivo a la papelera?\n\n{namen}\n\nSe puede restaurar desde la papelera.",

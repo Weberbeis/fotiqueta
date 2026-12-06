@@ -132,6 +132,10 @@
       "eins": "\n\nATENCIÓN – no se pueden tener en cuenta las caras: en 1 de estas fotos ya se buscaron caras. Tras renombrarla cuenta como foto nueva y se vuelve a buscar.",
       "mehr": "\n\nATENCIÓN – no se pueden tener en cuenta las caras: en {anzahl} de estas fotos ya se buscaron caras. Tras renombrarlas cuentan como fotos nuevas y se vuelve a buscar."
     },
+    "gesichter_verschoben": {
+      "eins": "\n\nATENCIÓN – no se pueden tener en cuenta las caras: en 1 de estas fotos ya se buscaron caras. Tras moverla cuenta como foto nueva y se vuelve a buscar.",
+      "mehr": "\n\nATENCIÓN – no se pueden tener en cuenta las caras: en {anzahl} de estas fotos ya se buscaron caras. Tras moverlas cuentan como fotos nuevas y se vuelve a buscar."
+    },
     "gesichter_entsch": {
       "eins": " En 1 foto se pierden decisiones aún no escritas en las fotos (nombres confirmados, ignorar, no es una cara, más tarde) – antes, en la ventana «Caras», «Escribir en las fotos».",
       "mehr": " En {anzahl} fotos se pierden decisiones aún no escritas en las fotos (nombres confirmados, ignorar, no es una cara, más tarde) – antes, en la ventana «Caras», «Escribir en las fotos»."
@@ -153,6 +157,11 @@
       "wort": "Borrados",
       "vorgang": "Borrar",
       "verb": "borrar"
+    },
+    "einsortieren": {
+      "wort": "Ordenados",
+      "vorgang": "Ordenar",
+      "verb": "ordenar"
     }
   },
   "vorgang": {

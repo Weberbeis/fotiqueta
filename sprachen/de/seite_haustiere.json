@@ -46,7 +46,10 @@
     "keine_fotos": "keine Fotos im Ordner",
     "offen_fotos": "offen · {anzahl} von {fotos}",
     "erledigt": "✓ erledigt",
-    "n_offen": "{anzahl} offen",
+    "n_offen": {
+      "eins": "1 offen",
+      "mehr": "{anzahl} offen"
+    },
     "nichts_offen": "✓ nichts offen",
     "erledigt_gefunden": "✓ erledigt · {tiere}"
   },

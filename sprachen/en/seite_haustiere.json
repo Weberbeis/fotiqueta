@@ -46,7 +46,10 @@
     "keine_fotos": "no photos in the folder",
     "offen_fotos": "open · {anzahl} of {fotos}",
     "erledigt": "✓ done",
-    "n_offen": "{anzahl} open",
+    "n_offen": {
+      "eins": "1 open",
+      "mehr": "{anzahl} open"
+    },
     "nichts_offen": "✓ nothing open",
     "erledigt_gefunden": "✓ done · {tiere}"
   },

@@ -47,6 +47,10 @@
     "eins": "Lauf {zeit} (1 Foto) wird zurückgenommen ...",
     "mehr": "Lauf {zeit} ({anzahl} Fotos) wird zurückgenommen ..."
   },
+  "ungueltig": {
+    "eins": "   [Warnung] 1 Eintrag dieser Sicherung ist ungültig und wird übergangen (fremder Pfad oder kein Foto).",
+    "mehr": "   [Warnung] {anzahl} Einträge dieser Sicherung sind ungültig und werden übergangen (fremder Pfad oder kein Foto)."
+  },
   "nicht_am_ort": "   [Übersprungen] {pfad}: Foto nicht mehr an diesem Ort",
   "zurueckgesetzt": {
     "eins": "   1 Foto zurückgesetzt",

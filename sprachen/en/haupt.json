@@ -117,6 +117,13 @@
     "ki_aus": "The AI is switched off (Technology & system › AI server: “Without AI”). Without AI only “Analyse only” works – to tag, choose LM Studio or Ollama there.",
     "korrigieren": "Please correct:",
     "exiftool": "ExifTool {info}.\n\nPlease install ExifTool (see manual) or enter the ExifTool folder under “Technology & system”.",
+    "ki_pruefen": "Checking {server} …",
+    "ki_nicht_erreichbar_kopf": "AI model not reachable",
+    "ki_nicht_erreichbar": "{server} is not responding ({adresse}).\n\n{hilfe}\nThen “Check again” – or cancel the run right away.\n\nError: {fehler}",
+    "ki_modell_kopf": "AI model not available",
+    "ki_modell": "{fehler}\n\nThen “Check again” – or cancel the run right away.",
+    "erneut_pruefen": "Check again",
+    "abbrechen": "Cancel run",
     "alle_tags": "“Replace ALL existing tags” is switched on (“Tag photos › Metadata”). It also removes your own tags and therefore only works with a backup folder – then the whole run can be undone under “Backups”.\n\nSwitch to “Backups” now and enter a backup folder?",
     "neu_taggen": {
       "eins": "Re-tag: 1 selected photo – even if it is already tagged.",
@@ -239,6 +246,10 @@
     "fehlend": "These folders do not exist on this computer – please adjust:",
     "fehlend_hilfe": "(Picture folder at the top, photo library under “Faces”, backup and ExifTool folder under “Technology & system” – “Default” also helps there.)",
     "nicht_uebernommen": "Not taken over for security reasons (applies to this computer):",
+    "netzwerk_frage": {
+      "eins": "This folder is on another computer in the network:\n\n{liste}\n\nFotiqueta would read photos there or store backups of your photos there. Only take it over if you know this computer.\n\nTake it over?",
+      "mehr": "These folders are on another computer in the network:\n\n{liste}\n\nFotiqueta would read photos there or store backups of your photos there. Only take them over if you know this computer.\n\nTake them over?"
+    },
     "vorher": "The previous state is backed up in:\n{pfad}"
   },
   "updates_fehler": "GitHub cannot be reached right now ({fehler}).\n\nOpen the release page in the browser?",

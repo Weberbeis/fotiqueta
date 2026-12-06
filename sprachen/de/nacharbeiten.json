@@ -6,6 +6,7 @@
     "live": "Zu diesem Foto gehört ein kurzes Video (Live-Foto). Foto und Video bleiben bewusst unverändert, damit sie zusammenpassen – meist ist nichts zu tun: abhaken.",
     "kopie": "Das ist eine Kopie eines Kamerafotos. Sie folgt ihrem Original – solange das Original nicht umbenannt wird, bleibt auch die Kopie.",
     "konflikt_daneben": "Neben diesem Foto liegt eine Konfliktkopie. Es wird erst umbenannt, wenn die Kopie geklärt ist – sonst wüsste man nicht mehr, wozu sie gehört.",
+    "datum_ordner": "Das Foto liegt in einem Datumsordner, sein Aufnahmedatum ({datum}) gehört aber in einen anderen. „Ordnerstruktur bauen“ verschiebt es deshalb nicht – bitte von Hand in den passenden Ordner legen (oder abhaken, wenn es so richtig ist).",
     "anderes": "Bleibt unverändert, bis der genannte Grund erledigt ist."
   },
   "gruppen": {
@@ -90,7 +91,7 @@
     "vorschau": "Vorschau & Befund",
     "schliessen": "Schließen",
     "neu_einlesen": "Neu einlesen",
-    "tasten": "Doppelklick auf ein Bild öffnet es · Leertaste: abhaken · Entf: in den Papierkorb · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Umbenennung rückgängig“",
+    "tasten": "Doppelklick auf ein Bild öffnet es · Leertaste: abhaken · Entf: in den Papierkorb · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Änderung rückgängig“",
     "quelle": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) · bereits erledigte Dateien fallen weg",
     "keine_listen": "Noch keine Listen – zuerst unter „Ordner bereinigen“ einen Plan erstellen.",
     "bilderordner": "(Bilderordner)",
@@ -98,7 +99,10 @@
       "eins": "1 Datei zum Nacharbeiten",
       "mehr": "{anzahl} Dateien zum Nacharbeiten"
     },
-    "abgehakt": ", {anzahl} abgehakt",
+    "abgehakt": {
+      "eins": ", 1 abgehakt",
+      "mehr": ", {anzahl} abgehakt"
+    },
     "alle": "Alle ({anzahl})",
     "geprueft": "   ✓ geprüft",
     "keine_vorschau": "keine Vorschau möglich",
@@ -106,12 +110,15 @@
     "foto": "Foto",
     "umbenennen": {
       "text": "Umbenennen …",
-      "hinweis": "Neuen Namen eingeben (Vorschlag: bereinigter Name). Rückgängig mit „Letzte Umbenennung rückgängig“."
+      "hinweis": "Neuen Namen eingeben (Vorschlag: bereinigter Name). Rückgängig mit „Letzte Änderung rückgängig“."
     },
     "papierkorb": "In den Papierkorb",
     "papierkorb_dateien": "Markierte Dateien in den Windows-Papierkorb (dort wiederherstellbar).",
     "papierkorb_fotos": "Markierte Fotos in den Windows-Papierkorb (dort wiederherstellbar).",
-    "markiert": "\n\n{anzahl} Dateien markiert – Abhaken, Explorer und Papierkorb gelten für alle.",
+    "markiert": {
+      "eins": "\n\n1 Datei markiert – Abhaken, Explorer und Papierkorb gelten für sie.",
+      "mehr": "\n\n{anzahl} Dateien markiert – Abhaken, Explorer und Papierkorb gelten für alle."
+    },
     "dateien": {
       "eins": "1 Datei",
       "mehr": "{anzahl} Dateien"
@@ -159,7 +166,7 @@
     "reihenfolge": "Reihenfolge nach Sekundenbruchteil, sonst nach Dateiname.\n",
     "serie_umbenennen": {
       "text": "Trotzdem nach Datum umbenennen",
-      "hinweis": "Alle Fotos dieser Sekunde bekommen den Datumsnamen mit „_1“, „_2“ … (Liste oben). Rückgängig mit „Letzte Umbenennung rückgängig“."
+      "hinweis": "Alle Fotos dieser Sekunde bekommen den Datumsnamen mit „_1“, „_2“ … (Liste oben). Rückgängig mit „Letzte Änderung rückgängig“."
     },
     "oeffnen": {
       "text": "Öffnen",
@@ -182,9 +189,9 @@
     },
     "kopie_schritte": "1. Das Original „{original}“ kommt in den Papierkorb.\n2. „{kopie}“ bekommt den Namen „{original}“.",
     "kopie_umbenennen": "„{kopie}“ bekommt den Namen „{original}“.",
-    "kopie_frage": "Kopie behalten?\n\n{text}\n\nDas Original lässt sich aus dem Papierkorb wiederherstellen, die Umbenennung mit „Letzte Umbenennung rückgängig“ zurücknehmen.",
-    "beide_frage": "Beide behalten?\n\n„{kopie}“\nbekommt den Namen\n„{neu}“.\n\nDas Original bleibt unverändert. Rückgängig mit „Letzte Umbenennung rückgängig“.",
-    "serie_frage": "Nach Aufnahmedatum umbenennen?\n\n{zeilen}\n\nRückgängig mit „Letzte Umbenennung rückgängig“.",
+    "kopie_frage": "Kopie behalten?\n\n{text}\n\nDas Original lässt sich aus dem Papierkorb wiederherstellen, die Umbenennung mit „Letzte Änderung rückgängig“ zurücknehmen.",
+    "beide_frage": "Beide behalten?\n\n„{kopie}“\nbekommt den Namen\n„{neu}“.\n\nDas Original bleibt unverändert. Rückgängig mit „Letzte Änderung rückgängig“.",
+    "serie_frage": "Nach Aufnahmedatum umbenennen?\n\n{zeilen}\n\nRückgängig mit „Letzte Änderung rückgängig“.",
     "neuer_name": "Neuer Name für „{datei}“ (ohne „{endung}“):",
     "papierkorb_frage": {
       "eins": "1 Datei in den Papierkorb verschieben?\n\n{namen}\n\nAus dem Papierkorb lässt sie sich wiederherstellen.",

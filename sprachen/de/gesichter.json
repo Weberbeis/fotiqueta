@@ -208,7 +208,10 @@
   },
   "pbild_tip_name": "Das aktive {einer} wird das Bild für „{name}“ (Gruppenliste, Namensauswahl).",
   "pbild_tip_ohne": "Das aktive {einer} hat noch keinen Namen.",
-  "markiert": "{anzahl} markiert",
+  "markiert": {
+    "eins": "1 markiert",
+    "mehr": "{anzahl} markiert"
+  },
   "gruppe_kopf": "{titel} ({anzahl})",
   "gruppe_kopf_vorschlag": "Vorschlag: {titel} ({anzahl})",
   "hinweise": {

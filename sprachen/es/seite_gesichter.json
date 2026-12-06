@@ -46,7 +46,10 @@
     "keine_fotos": "no hay fotos en la carpeta",
     "offen_fotos": "pendiente · {anzahl} de {fotos}",
     "erledigt": "✓ hecho",
-    "n_offen": "{anzahl} pendientes",
+    "n_offen": {
+      "eins": "1 pendiente",
+      "mehr": "{anzahl} pendientes"
+    },
     "nichts_offen": "✓ nada pendiente",
     "erledigt_gelernt": "✓ hecho · {gesichter}",
     "erst_bibliothek": "primero la biblioteca de fotos",

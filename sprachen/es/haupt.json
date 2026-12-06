@@ -117,6 +117,13 @@
     "ki_aus": "La IA está desactivada (Técnica y sistema › Servidor de IA: «Sin IA»). Sin IA solo funciona «Solo analizar» – para etiquetar, elija allí LM Studio u Ollama.",
     "korrigieren": "Corrija por favor:",
     "exiftool": "ExifTool {info}.\n\nInstale ExifTool (ver manual) o indique la carpeta de ExifTool en «Técnica y sistema».",
+    "ki_pruefen": "Comprobando {server} …",
+    "ki_nicht_erreichbar_kopf": "Modelo de IA no accesible",
+    "ki_nicht_erreichbar": "{server} no responde ({adresse}).\n\n{hilfe}\nDespués «Comprobar de nuevo» – o cancele la ejecución ahora mismo.\n\nError: {fehler}",
+    "ki_modell_kopf": "Modelo de IA no disponible",
+    "ki_modell": "{fehler}\n\nDespués «Comprobar de nuevo» – o cancele la ejecución ahora mismo.",
+    "erneut_pruefen": "Comprobar de nuevo",
+    "abbrechen": "Cancelar ejecución",
     "alle_tags": "«Reemplazar TODAS las etiquetas existentes» está activado («Etiquetar fotos › Metadatos»). Quita también sus propias etiquetas y por eso solo funciona con carpeta de copias – así toda la pasada se puede deshacer en «Copias de seguridad».\n\n¿Ir ahora a «Copias de seguridad» e indicar una carpeta de copias?",
     "neu_taggen": {
       "eins": "Volver a etiquetar: 1 foto seleccionada – aunque ya esté etiquetada.",
@@ -239,6 +246,10 @@
     "fehlend": "Estas carpetas no existen en este ordenador – ajústelas por favor:",
     "fehlend_hilfe": "(Carpeta de imágenes arriba, fototeca en «Caras», carpeta de copias y de ExifTool en «Técnica y sistema» – allí también ayuda «Por defecto».)",
     "nicht_uebernommen": "No aplicado por motivos de seguridad (vale para este ordenador):",
+    "netzwerk_frage": {
+      "eins": "Esta carpeta está en otro ordenador de la red:\n\n{liste}\n\nFotiqueta leería fotos allí o guardaría allí copias de sus fotos. Aplíquela solo si conoce ese ordenador.\n\n¿Aplicarla?",
+      "mehr": "Estas carpetas están en otro ordenador de la red:\n\n{liste}\n\nFotiqueta leería fotos allí o guardaría allí copias de sus fotos. Aplíquelas solo si conoce ese ordenador.\n\n¿Aplicarlas?"
+    },
     "vorher": "El estado anterior está guardado en:\n{pfad}"
   },
   "updates_fehler": "GitHub no está disponible ahora ({fehler}).\n\n¿Abrir la página de versiones en el navegador?",

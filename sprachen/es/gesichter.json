@@ -208,7 +208,10 @@
   },
   "pbild_tip_name": "El elemento activo ({einer}) pasa a ser la imagen de «{name}» (lista de grupos, selección de nombres).",
   "pbild_tip_ohne": "El elemento activo ({einer}) aún no tiene nombre.",
-  "markiert": "{anzahl} seleccionados",
+  "markiert": {
+    "eins": "1 seleccionado",
+    "mehr": "{anzahl} seleccionados"
+  },
   "gruppe_kopf": "{titel} ({anzahl})",
   "gruppe_kopf_vorschlag": "Sugerencia: {titel} ({anzahl})",
   "hinweise": {

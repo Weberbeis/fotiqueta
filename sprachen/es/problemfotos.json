@@ -71,7 +71,10 @@
     "eins": "{anzahl} foto para revisar",
     "mehr": "{anzahl} fotos para revisar"
   },
-  "info_abgehakt": ", {anzahl} revisadas",
+  "info_abgehakt": {
+    "eins": ", 1 revisada",
+    "mehr": ", {anzahl} revisadas"
+  },
   "nicht_lesbar": "No se puede leer {datei} ({fehler}).",
   "quelle": "Resultados guardados de todas las pasadas en esta carpeta, el más reciente por foto – último resultado {zeit}",
   "keine": "No hay fotos problemáticas en esta carpeta.",

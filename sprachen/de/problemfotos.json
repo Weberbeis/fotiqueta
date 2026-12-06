@@ -71,7 +71,10 @@
     "eins": "{anzahl} Foto zum Ansehen",
     "mehr": "{anzahl} Fotos zum Ansehen"
   },
-  "info_abgehakt": ", {anzahl} abgehakt",
+  "info_abgehakt": {
+    "eins": ", 1 abgehakt",
+    "mehr": ", {anzahl} abgehakt"
+  },
   "nicht_lesbar": "{datei} ist nicht lesbar ({fehler}).",
   "quelle": "Gemerkte Befunde aller Läufe in diesem Ordner, je Foto der neueste – letzter Befund {zeit}",
   "keine": "Keine Problemfotos in diesem Ordner.",

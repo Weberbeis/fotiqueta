@@ -10,7 +10,10 @@
     "kein_modell": "In {server} ist kein Modell mit Bildverständnis verfügbar.",
     "ollama_tipp": " (Ollama: z. B. „ollama pull qwen3-vl:8b-instruct“.)",
     "mehrere": "[Hinweis] Mehrere Modelle verfügbar, verwende das erste: {modell} (andere: {andere})",
-    "nicht_verfuegbar": "Modell '{modell}' ist in {server} nicht verfügbar. Verfügbar: {liste} -> oben unter „KI-Modell“ eines davon wählen."
+    "nicht_verfuegbar": "Modell '{modell}' ist in {server} nicht verfügbar. Verfügbar: {liste} -> oben unter „KI-Modell“ eines davon wählen.",
+    "fehler_verbindung": "keine Verbindung (der Server läuft nicht oder die Adresse stimmt nicht)",
+    "fehler_zeit": "Zeitüberschreitung (der Server antwortet nicht rechtzeitig)",
+    "fehler_status": "der Server meldet Fehler {code} (stimmt die Adresse? Sie endet meist auf „/v1“)"
   },
   "exiftool": {
     "zeit": "ExifTool hat nach {sekunden} s nicht geantwortet und wurde beendet",
@@ -32,7 +35,8 @@
   },
   "protokoll": {
     "alte_auswertung": "   [Hinweis] Alte Auswertung nicht lesbar ({datei}): {fehler}",
-    "nicht_lesbar": "   [Hinweis] Protokoll {pfad} nicht lesbar ({fehler}) - wird ignoriert."
+    "nicht_lesbar": "   [Hinweis] Protokoll {pfad} nicht lesbar ({fehler}) - wird ignoriert.",
+    "keine_tabelle": "Die Datei enthält keine gültige Tabelle von Einträgen (sie wurde verändert oder ist beschädigt)."
   },
   "verknuepfung": "Fotiqueta – lokale KI-Verschlagwortung für Fotos",
   "server": {
@@ -49,6 +53,8 @@
   "explorer_ordner": "Ordner nicht gefunden",
   "hinweise": {
     "bibliothek": "[Hinweis] Bibliothek {name} nicht lesbar ({fehler}) - wird übersprungen.",
+    "bibliothek_eingebaut": "[Hinweis] Bibliothek {name} nicht lesbar ({fehler}) - für diese Liste gelten die eingebauten Einträge.",
+    "bibliothek_nicht_ergaenzt": "[Hinweis] Bibliothek {name} konnte nicht ergänzt werden ({fehler}) - sie gilt mit ihrem bisherigen Inhalt.",
     "bibliotheken_umgezogen": {
       "eins": "[Hinweis] 1 Bibliothek liegt jetzt im Ordner der deutschen Tags: {ordner} (je Sprache der Tags ein eigener Ordner). Sicherung vorher: {sicherung}",
       "mehr": "[Hinweis] {anzahl} Bibliotheken liegen jetzt im Ordner der deutschen Tags: {ordner} (je Sprache der Tags ein eigener Ordner). Sicherung vorher: {sicherung}"

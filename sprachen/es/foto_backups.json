@@ -47,6 +47,10 @@
     "eins": "Deshaciendo la pasada {zeit} (1 foto) ...",
     "mehr": "Deshaciendo la pasada {zeit} ({anzahl} fotos) ..."
   },
+  "ungueltig": {
+    "eins": "   [Advertencia] 1 entrada de esta copia no es válida y se omite (ruta ajena o no es una foto).",
+    "mehr": "   [Advertencia] {anzahl} entradas de esta copia no son válidas y se omiten (ruta ajena o no son fotos)."
+  },
   "nicht_am_ort": "   [Omitida] {pfad}: la foto ya no está en este lugar",
   "zurueckgesetzt": {
     "eins": "   1 foto restablecida",

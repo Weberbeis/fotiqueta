@@ -11,7 +11,7 @@
   },
   "videos_verschieben": {
     "text": "Move videos into a subfolder “{videos}” next to their photos",
-    "hinweis": "Every video (mp4, mov, avi, mpg …) goes into a subfolder “{videos}” in its folder: “Holiday\\Film 1.mp4” becomes “Holiday\\{videos}\\Film_1.mp4”. Videos already in a folder “{videos}” and the video of a live photo (IMG_4201.HEIC + IMG_4201.MOV) stay. Shown in the plan first; bring back with “Undo last renaming”. Photos stay where they are."
+    "hinweis": "Every video (mp4, mov, avi, mpg …) goes into a subfolder “{videos}” in its folder: “Holiday\\Film 1.mp4” becomes “Holiday\\{videos}\\Film_1.mp4”. Videos already in a folder “{videos}” and the video of a live photo (IMG_4201.HEIC + IMG_4201.MOV) stay. Shown in the plan first; bring back with “Undo last change”. Photos stay where they are."
   },
   "knoepfe": {
     "plan": {
@@ -36,14 +36,14 @@
     },
     "struktur_plan": {
       "text": "Create structure plan",
-      "hinweis": "Shows which loose photos/videos directly in the picture folder would go into “YYYY\\MM” (videos into “YYYY\\MM\\Videos”) - changes nothing yet."
+      "hinweis": "Shows which photos/videos (loose in the picture folder and from matching date folders) would go into which date folders (layout as chosen under “Folders”, videos into the subfolder “Videos”) - changes nothing yet."
     },
     "struktur": {
       "text": "Build folder structure",
       "hinweis": "Creates the structure plan again, asks and then moves."
     },
     "rueckgaengig": {
-      "text": "Undo last renaming",
+      "text": "Undo last change",
       "hinweis": "Restores the names of the last run in this folder (including AI log, videos and folder structure)."
     },
     "protokolle": {
@@ -62,13 +62,28 @@
   },
   "schritt3": {
     "titel": "Build folder structure",
-    "hilfe": "Only loose photos/videos directly in the picture folder. Folders with their own names stay unchanged, photos without a capture date stay where they are (step 2). Undo with “Undo last renaming” – empty year/month folders are removed again.",
-    "text": "Loose photos into YYYY\\MM – by the month they were taken. The video of a live photo always stays with the photo."
+    "hilfe": "Loose photos/videos directly in the picture folder and those in existing date folders (YYYY, in it MM, in it DD). A date folder is only rearranged if its name matches the capture dates of the photos in it – otherwise it stays unchanged like a folder with its own name. Single photos with a different date, photos without a capture date and folders with their own names stay where they are (step 2). Undo with “Undo last change” – empty date folders are removed or created again. The video of a live photo stays with the photo.",
+    "text": "Photos by capture date into year, month or day folders – the depth can be changed later."
+  },
+  "aufbau_label": "Folders:",
+  "aufbau": {
+    "jahr": {
+      "text": "YYYY",
+      "hinweis": "One folder per year, e.g. “2024”."
+    },
+    "monat": {
+      "text": "YYYY\\MM",
+      "hinweis": "Year, with one folder per month inside, e.g. “2024\\07” (default)."
+    },
+    "tag": {
+      "text": "YYYY\\MM\\DD",
+      "hinweis": "Year and month, with one folder per day inside, e.g. “2024\\07\\15”."
+    }
   },
   "videos_label": "Videos:",
   "videos_monat": {
-    "text": "by month (YYYY\\MM\\{videos})",
-    "hinweis": "Loose videos go into the subfolder “Videos” of the month they were recorded – next to that month's photos."
+    "text": "with the photos (…\\{videos})",
+    "hinweis": "Loose videos go into the subfolder “Videos” of their date folder – next to the photos of the same year, month or day."
   },
   "videos_nicht": {
     "text": "leave alone",
@@ -100,31 +115,50 @@
     "struktur": "Folder structure: moving",
     "plan": "File names: creating plan",
     "umbenennen": "File names: renaming",
-    "rueckgaengig": "File names: undo",
+    "rueckgaengig": "Clean up folder: undo",
     "berichte_plan": "Old reports: creating plan",
     "berichte": "Old reports: recycle bin"
   },
-  "nichts_einzusortieren": "Nothing to sort - there are no photos/videos with a capture date directly in the picture folder.",
+  "nichts_einzusortieren": {
+    "keine_losen": "Nothing to sort – there are no photos or videos directly in the picture folder.",
+    "lose": {
+      "eins": "Nothing to sort – directly in the picture folder there is 1 photo/video that cannot be sorted (no capture date, or videos set to “leave alone”). It stays where it is; the list is in the output.",
+      "mehr": "Nothing to sort – directly in the picture folder there are {anzahl} photos/videos that cannot be sorted (no capture date, or videos set to “leave alone”). They stay where they are; the list is in the output."
+    },
+    "unterordner": {
+      "eins": "The 1 photo/video in a folder with its own name ({ordner}) stays unchanged: “Build folder structure” only sorts loose files in the picture folder and date folders (YYYY, YYYY\\MM, YYYY\\MM\\DD). Choose the folder as picture folder if its photos should be sorted.",
+      "mehr": "The {anzahl} photos/videos in folders with their own names ({ordner}) stay unchanged: “Build folder structure” only sorts loose files in the picture folder and date folders (YYYY, YYYY\\MM, YYYY\\MM\\DD). Choose one of these folders as picture folder if its photos should be sorted."
+    },
+    "datumsordner": {
+      "eins": "The 1 photo/video in the date folders already fits “{aufbau}” – or folder name and capture date do not match (see output).",
+      "mehr": "The {anzahl} photos/videos in the date folders already fit “{aufbau}” – or folder name and capture date do not match (see output)."
+    }
+  },
   "einsortieren_text": {
-    "eins": "1 loose file is moved into year/month folders ({jahre}).",
-    "mehr": "{anzahl} loose files are moved into year/month folders ({jahre})."
+    "eins": "1 file is moved into folders by “{aufbau}” ({jahre}).",
+    "mehr": "{anzahl} files are moved into folders by “{aufbau}” ({jahre})."
   },
   "struktur_erstellt": "Structure plan created: {text}\n\nDetails in the output window below or via “Open plan”. Nothing has been changed yet.",
-  "struktur_frage": "In\n{ordner}\n{text}\n\nRun now?\n\nNothing is overwritten or deleted. Undo with “Undo last renaming”.",
+  "struktur_frage": "In\n{ordner}\n{text}\n\nRun now?\n\nNothing is overwritten. Date folders that become empty are removed. Undo with “Undo last change” (creates them again).",
+  "struktur_umgeordnet_alle": "\n\nAll of them come from existing date folders (different folder depth) – these folders are rearranged.",
+  "struktur_umgeordnet": {
+    "eins": "\n\nOf these, 1 file comes from an existing date folder (different folder depth).",
+    "mehr": "\n\nOf these, {anzahl} files come from existing date folders (different folder depth) – these folders are rearranged."
+  },
   "plan_erstellt": "Plan created: {umfang}\n\nDetails are in the output window below or via “Open plan”.\nNothing has been changed yet - that only happens with “Run plan”.",
   "nichts_umzubenennen": "Nothing to rename - all picture and video names are already clean.",
   "umbenennen_frage": "In\n{ordner}\n{umfang}\n\nRun now?\n\nNothing is overwritten or deleted. Undo is possible at any time.",
   "videos_wo_einer": "into the subfolder “{videos}”:\n{ziel}",
   "videos_wo_viele": "into {anzahl} subfolders “{videos}” – each next to their photos.",
   "videos_meldung": {
-    "eins": "1 video was moved {wo}\n\nBring back: “Undo last renaming”.",
-    "mehr": "{anzahl} videos were moved {wo}\n\nBring back: “Undo last renaming”."
+    "eins": "1 video was moved {wo}\n\nBring back: “Undo last change”.",
+    "mehr": "{anzahl} videos were moved {wo}\n\nBring back: “Undo last change”."
   },
   "videos_ordner_oeffnen": "Open folder “{videos}”",
   "bilderordner_oeffnen": "Open picture folder",
   "videos_kopf": "VIDEOS MOVED",
-  "kein_rueckgaengig": "There is no renaming for this folder that can be undone.",
-  "rueckgaengig_frage": "Undo the last renaming in\n{ordner}?",
+  "kein_rueckgaengig": "There is no change for this folder that can be undone.",
+  "rueckgaengig_frage": "Undo the last change in\n{ordner}?",
   "kein_plan": "There is no plan for this folder yet. Click “Create plan” first.",
   "keine_berichte": "No old reports to clean up – each folder only has the newest or still needed reports.",
   "berichte_frage": {

@@ -28,10 +28,11 @@
   "quelle_fehlt": "Quelle fehlt",
   "ziel_existiert": "Ziel existiert inzwischen",
   "datei_fehler": "{pfad}: {fehler}",
-  "protokoll_fehler": "FEHLER ({fehler}) - Dateien sind umbenannt, KI-Protokoll unverändert",
+  "protokoll_fehler": "FEHLER ({fehler}) - Dateien sind umbenannt bzw. verschoben, KI-Protokoll unverändert",
   "problemfotos_neu": "  HINWEIS: Problemfotos nicht auf die neuen Namen umgestellt ({fehler})",
   "videos_teil": "davon Videos verschoben: {anzahl} | ",
   "fotos_teil": "davon Fotos einsortiert: {anzahl} | ",
+  "videos_einsortiert_teil": "davon Videos: {anzahl} | ",
   "eintraege_umgestellt": "KI-Protokoll-Einträge umgestellt: {anzahl}",
   "videos_fertig": {
     "eins": "1 Video in einen Unterordner „{ordner}“ neben seinen Fotos verschoben.",
@@ -43,10 +44,10 @@
   "uebersprungen": "  übersprungen: {pfad} ({grund})",
   "alter_name_belegt": "alter Name inzwischen belegt",
   "datei_fehlt": "Datei fehlt",
-  "zurueckbenannt": "Zurückbenannt: {anzahl} von {gesamt}",
+  "zurueckbenannt": "Zurückgeholt: {anzahl} von {gesamt}",
   "zurueck_videos": {
-    "eins": " (davon 1 Video aus „{ordner}“ an den alten Ort zurückgeholt)",
-    "mehr": " (davon {anzahl} Videos aus „{ordner}“ an den alten Ort zurückgeholt)"
+    "eins": " (davon 1 Video an seinen alten Ort zurückgeholt)",
+    "mehr": " (davon {anzahl} Videos an ihren alten Ort zurückgeholt)"
   },
   "zurueckgestellt": "KI-Protokoll-Einträge zurückgestellt: {anzahl}",
   "zurueck_fehler": "  FEHLER: KI-Protokoll nicht angepasst ({fehler}) - die Dateien tragen wieder die alten Namen.",
@@ -85,7 +86,8 @@
       "serie": "Serienbild",
       "live": "Live-Foto",
       "kopie": "Kopie",
-      "konflikt_daneben": "Konfliktkopie daneben"
+      "konflikt_daneben": "Konfliktkopie daneben",
+      "datum_ordner": "Aufnahmedatum passt nicht zum Ordner"
     },
     "kopie_original": "Kopie (Original {original} wird nicht umbenannt)"
   },
@@ -94,18 +96,40 @@
     "mehr": "Nach Aufnahmedatum umbenannt werden: {anzahl} Fotos mit reinem Kameranamen"
   },
   "einsortieren": {
-    "eins": "Einzusortieren: 1 lose Datei nach Jahr\\Monat",
-    "mehr": "Einzusortieren: {anzahl} lose Dateien nach Jahr\\Monat"
+    "eins": "Einzusortieren: 1 Datei nach {aufbau}",
+    "mehr": "Einzusortieren: {anzahl} Dateien nach {aufbau}"
   },
   "einsortieren_videos": {
-    "eins": " (davon 1 Video nach „Jahr\\Monat\\{ordner}“)",
-    "mehr": " (davon {anzahl} Videos nach „Jahr\\Monat\\{ordner}“)"
+    "eins": " (davon 1 Video nach „{aufbau}\\{ordner}“)",
+    "mehr": " (davon {anzahl} Videos nach „{aufbau}\\{ordner}“)"
   },
-  "eigene_ordner": "Ordner mit eigenem Namen und ihr Inhalt bleiben unverändert.",
+  "aufbau": {
+    "jahr": "Jahr",
+    "monat": "Jahr\\Monat",
+    "tag": "Jahr\\Monat\\Tag"
+  },
+  "eigene_ordner": "Ordner mit eigenem Namen und ihr Inhalt bleiben unverändert; Datumsordner nur, wenn ihr Name zu den Aufnahmedaten passt.",
   "kommandozeile": {
     "ordner_fehlt": "Ordner fehlt oder nicht gefunden. Ordner auf Dateinamen_bereinigen.bat ziehen oder:",
     "frage": "\nJetzt umbenennen? (j = ja, alles andere = abbrechen): ",
     "ja": "j, ja",
     "abgebrochen": "Abgebrochen - nichts wurde verändert."
+  },
+  "einsortieren_umgeordnet": {
+    "eins": " (davon 1 aus einem Datumsordner umgeordnet)",
+    "mehr": " (davon {anzahl} aus Datumsordnern umgeordnet)"
+  },
+  "datum_ordner_bleibt": {
+    "eins": "  „{ordner}“ bleibt unverändert – der Ordnername passt nicht zum Aufnahmedatum des Fotos/Videos darin.",
+    "mehr": "  „{ordner}“ bleibt unverändert – der Ordnername passt nicht zu den Aufnahmedaten ({passend} von {anzahl} Fotos/Videos passen)."
+  },
+  "datum_ordner_angaben": "  „{ordner}“ bleibt unverändert – für diesen Ordner gibt es „Feste Tags & Ort“ (sie gelten nur dort).",
+  "zurueck_fotos": {
+    "eins": " (davon 1 Foto an seinen alten Ort zurückgeholt)",
+    "mehr": " (davon {anzahl} Fotos an ihren alten Ort zurückgeholt)"
+  },
+  "schon_zurueck": {
+    "eins": "1 Datei lag schon wieder am alten Platz (durch ein späteres Rückgängig) – erledigt.",
+    "mehr": "{anzahl} Dateien lagen schon wieder am alten Platz (durch ein späteres Rückgängig) – erledigt."
   }
 }

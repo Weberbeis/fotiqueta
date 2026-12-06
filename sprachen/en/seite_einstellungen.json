@@ -61,7 +61,8 @@
   "tag_sprache": {
     "gewechselt": "Tag language: {sprache}.\n\nYour libraries (synonyms, unwanted tags, rules for the AI …) for this language are in the folder:\n{ordner}\n\nThe fields “Main categories”, “Own synonyms”, “Unwanted tags”, “Protected tags” and “Own rules” now show the entries for this language. The tags already in the photos stay as they are.",
     "folgt": "follows the app language",
-    "folgt_hinweis": "The tag language follows the app language. Change it under “Technology & system › Program” (click)."
+    "folgt_hinweis": "The tag language follows the app language. Change it under “Technology & system › Program” (click).",
+    "waehrend_lauf": "The tag language cannot be changed during a run – otherwise the remaining photos would get tags in a different language.\n\nPlease choose it again after the run."
   },
   "ki_erklaerung": "Everything that goes to the AI in addition to the picture. More hints = more fitting tags, but also more repetition of existing tags.",
   "ki_hinweis": {
@@ -90,8 +91,10 @@
   },
   "uebernehmen": {
     "text": "Move to library",
-    "synonyme": "Writes the own synonyms from the field above into the library “{bib_eigene}” and empties the field. They apply there the same way: written exactly like this and with priority. Edit via “Open libraries”.",
-    "geschuetzte": "Writes the protected tags from the field above into the library “{bib_geschuetzt}” and empties the field. They apply there the same way. Edit via “Open libraries” or in the tag editor with right-click “Protect tag”."
+    "synonyme": "Writes the own synonyms from the field above into the library “{bib_eigene}” and empties the field. They apply there the same way: written exactly like this and with priority. Edit via “Open file”.",
+    "geschuetzte": "Writes the protected tags from the field above into the library “{bib_geschuetzt}” and empties the field. They apply there the same way. Edit via “Open file” or in the tag editor with right-click “Protect tag”.",
+    "unerwuenschte": "Writes the unwanted tags from the field above into the library “{bib_unerwuenscht}” and empties the field. They apply there the same way. Edit via “Open file”.",
+    "regeln": "Writes the own rules from the field above (one per line) into the library “{bib_ki_regeln}” and empties the field. They apply there the same way. Edit via “Open file”."
   },
   "bibliotheken_oeffnen": {
     "text": "Open libraries",
@@ -137,7 +140,7 @@
     "schliessen": "Close"
   },
   "synonyme": {
-    "leer": "There is nothing to move in the field “Own synonyms”.\n\nEdit entries in the library “{bib_eigene}”: “Open libraries”.",
+    "leer": "There is nothing to move in the field “Own synonyms”.\n\nEdit entries in the library “{bib_eigene}”: “Open file”.",
     "kein_ordner": "No library folder is set.",
     "frage": {
       "eins": "Move 1 own synonym into the library “{bib_eigene}”?\n\nIt applies there the same way (written exactly like this, with priority). The field is emptied afterwards. Settings and library are backed up automatically beforehand.",
@@ -154,7 +157,7 @@
     }
   },
   "geschuetzte": {
-    "leer": "There is nothing to move in the field “Protected tags”.\n\nEdit entries in the library “{bib_geschuetzt}”: “Open libraries”.",
+    "leer": "There is nothing to move in the field “Protected tags”.\n\nEdit entries in the library “{bib_geschuetzt}”: “Open file”.",
     "frage": {
       "eins": "Move 1 protected tag into the library “{bib_geschuetzt}”?\n\nIt applies there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand.",
       "mehr": "Move {anzahl} protected tags into the library “{bib_geschuetzt}”?\n\nThey apply there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand."
@@ -167,5 +170,44 @@
       "eins": " (1 was already there)",
       "mehr": " ({anzahl} were already there)"
     }
+  },
+  "unerwuenschte": {
+    "leer": "There is nothing to move in the field “Unwanted tags”.\n\nEdit entries in the library “{bib_unerwuenscht}”: “Open file”.",
+    "frage": {
+      "eins": "Move 1 unwanted tag into the library “{bib_unerwuenscht}”?\n\nIt applies there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand.",
+      "mehr": "Move {anzahl} unwanted tags into the library “{bib_unerwuenscht}”?\n\nThey apply there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand."
+    },
+    "fertig": {
+      "eins": "1 tag moved into “{bib_unerwuenscht}”",
+      "mehr": "{anzahl} tags moved into “{bib_unerwuenscht}”"
+    },
+    "schon": {
+      "eins": " (1 was already there)",
+      "mehr": " ({anzahl} were already there)"
+    }
+  },
+  "regeln": {
+    "leer": "There is nothing to move in the field “Own rules”.\n\nEdit entries in the library “{bib_ki_regeln}”: “Open file”.",
+    "frage": {
+      "eins": "Move 1 own rule into the library “{bib_ki_regeln}”?\n\nIt applies there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand.",
+      "mehr": "Move {anzahl} own rules into the library “{bib_ki_regeln}”?\n\nThey apply there the same way. The field is emptied afterwards. Settings and library are backed up automatically beforehand."
+    },
+    "fertig": {
+      "eins": "1 rule moved into “{bib_ki_regeln}”",
+      "mehr": "{anzahl} rules moved into “{bib_ki_regeln}”"
+    },
+    "schon": {
+      "eins": " (1 was already there)",
+      "mehr": " ({anzahl} were already there)"
+    }
+  },
+  "datei_oeffnen": {
+    "text": "Open file",
+    "hinweis": "Opens the library “{datei}” (language of the tags) in the text editor. One line per entry; lines starting with “#” are switched off. Takes effect from the next run.",
+    "fehler": "The file cannot be opened:\n{fehler}"
+  },
+  "nicht_uebernommen": {
+    "eins": "\n\n1 entry stays in the field because the library would read it differently (“#” at the start, “=”, “->” or “,”): {liste}",
+    "mehr": "\n\n{anzahl} entries stay in the field because the library would read them differently (“#” at the start, “=”, “->” or “,”): {liste}"
   }
 }

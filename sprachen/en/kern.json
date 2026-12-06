@@ -108,13 +108,20 @@
     },
     "schutzliste_aus": "Protection list: switched off (Tag photos › Keywords)",
     "bibliotheken_fehler": "[Note] Libraries not readable ({fehler}) - the built-in lists apply.",
+    "schutzliste_unlesbar": "The protection list {name} is not readable ({fehler}). Without it, protected tags could be removed - the run does not start. Please save the file as UTF-8 (Notepad: “Save as” › Encoding UTF-8) or switch off the protection list under Tag photos › Keywords.",
     "ort_an": "Place lookup on - {quelle}",
     "bestand": "Inventory: {gesamt} pictures | Already tagged (incl. digiKam): {getaggt} | Fotiqueta marker: {marker} | Open: {offen}",
     "tag_sprache": "Tag language: {sprache}",
     "vokabular": "Vocabulary template from the digiKam tags: {anzahl} terms taken over.",
     "gemerkt": "Remembered AI tags: {protokoll} pictures (log) + {csv} (rebuilt from old CSVs).",
-    "marker_ersetzen": "[Note] {anzahl} pictures with marker without known AI tags – folder without history (e.g. copy): their existing subject tags count as earlier AI tags and are replaced.",
-    "marker_behalten": "[Note] {anzahl} pictures with marker without known AI tags – old AI tags are kept there and new ones only added.",
+    "marker_ersetzen": {
+      "eins": "[Note] 1 picture with marker without known AI tags – folder without history (e.g. copy): its existing subject tags count as earlier AI tags and are replaced.",
+      "mehr": "[Note] {anzahl} pictures with marker without known AI tags – folder without history (e.g. copy): their existing subject tags count as earlier AI tags and are replaced."
+    },
+    "marker_behalten": {
+      "eins": "[Note] 1 picture with marker without known AI tags – old AI tags are kept there and new ones only added.",
+      "mehr": "[Note] {anzahl} pictures with marker without known AI tags – old AI tags are kept there and new ones only added."
+    },
     "alle_ersetzen": "Replace all existing tags: on – existing subject tags are replaced by the new AI tags; persons, place tags and fixed tags from folder details stay.",
     "nur_csv": " In comparison mode only in the CSV.",
     "vergleichsmodus": "COMPARISON MODE: the AI analyses, results only in CSV and comparison overview - pictures stay unchanged.",
