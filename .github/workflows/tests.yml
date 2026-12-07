@@ -1,10 +1,16 @@
-# Automatische Tests für Fotiqueta (Schritt 275)
+# Automatische Tests für Fotiqueta (Schritt 275, Nachtrag 1)
 #
 # Läuft bei jedem Hochladen auf GitHub (jeder Commit, auch über den Browser) und auf Knopfdruck
 # (Reiter "Actions" > "Tests" > "Run workflow"). Startet dieselben Tests wie auf dem eigenen PC:
 #     py -3.14 tests\alle_tests.py
 # auf einem frischen Windows-Rechner von GitHub. LM Studio und echte Fotos braucht es nicht; ExifTool fehlt dort,
-# deshalb wird test_integration_exiftool.py übersprungen (steht dann als "übersprungen" in der Ausgabe).
+# deshalb werden die ExifTool-Tests übersprungen (stehen dann als "übersprungen" in der Ausgabe).
+#
+# Damit der GitHub-Rechner wie ein normaler PC aussieht (erster Lauf: 15 Fehlschläge nur wegen der Umgebung):
+#  - Bildschirm 1920x1080 statt 1024x768 (Tests "Startgröße ohne Rollbalken")
+#  - Temp-Ordner mit langem Namen (sonst C:\Users\RUNNER~1\... - Tests der Desktop-Verknüpfung)
+#  - Gesichter-/Tiermodelle von den Originalquellen geladen und per SHA256 geprüft (der Ordner modelle liegt
+#    bewusst nicht im Repository: SFace ist größer als die 25-MB-Grenze beim Browser-Upload)
 #
 # Ergebnis: grüner Haken bzw. rotes Kreuz neben dem Commit und im Reiter "Actions"; bei Fehlern schickt GitHub
 # eine E-Mail an den Kontoinhaber. Die Ausgabe von alle_tests.py steht im Schritt "Tests ausführen".
@@ -30,6 +36,15 @@ jobs:
       - name: Code holen
         uses: actions/checkout@v4
 
+      - name: Bildschirm auf 1920x1080 stellen
+        shell: powershell
+        continue-on-error: true
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "Bildschirm jetzt: $($b.Width) x $($b.Height)"
+
       - name: Python 3.14 einrichten
         uses: actions/setup-python@v5
         with:
@@ -46,6 +61,53 @@ jobs:
             Set-Content requirements-tests.txt
           python -m pip install -r requirements-tests.txt
 
+      - name: Modelle aus dem Zwischenspeicher
+        id: modelle_cache
+        uses: actions/cache@v4
+        with:
+          path: modelle
+          key: modelle-yunet2023mar-sface2021dec-nanodet2022nov-dinov2int8-v1
+
+      - name: Modelle laden und prüfen (Gesichter, Haustiere)
+        if: steps.modelle_cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $zoo = "https://github.com/opencv/opencv_zoo/raw/main/models"
+          $hf  = "https://huggingface.co/onnx-community/dinov2-small/resolve/main/onnx"
+          $modelle = @(
+            @{ Datei = "face_detection_yunet_2023mar.onnx"
+               Quellen = @("$zoo/face_detection_yunet/face_detection_yunet_2023mar.onnx")
+               Sha = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4" },
+            @{ Datei = "face_recognition_sface_2021dec.onnx"
+               Quellen = @("$zoo/face_recognition_sface/face_recognition_sface_2021dec.onnx")
+               Sha = "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79" },
+            @{ Datei = "object_detection_nanodet_2022nov.onnx"
+               Quellen = @("$zoo/object_detection_nanodet/object_detection_nanodet_2022nov.onnx")
+               Sha = "4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186" },
+            @{ Datei = "dinov2_small_int8.onnx"
+               Quellen = @("$hf/model_int8.onnx", "$hf/model_quantized.onnx", "$hf/model_uint8.onnx")
+               Sha = "dfce54a839b491f395c516350ebb4a78f947e9170a6beac0f2bc5638e0f09d61" }
+          )
+          New-Item -ItemType Directory -Force modelle | Out-Null
+          $fehlt = @()
+          foreach ($m in $modelle) {
+            $ziel = Join-Path modelle $m.Datei
+            $ok = $false
+            foreach ($url in $m.Quellen) {
+              try {
+                Invoke-WebRequest -Uri $url -OutFile $ziel -UseBasicParsing
+                $sha = (Get-FileHash $ziel -Algorithm SHA256).Hash.ToLower()
+                if ($sha -eq $m.Sha) { Write-Host "ok  $($m.Datei)  <- $url"; $ok = $true; break }
+                Write-Host "SHA256 passt nicht: $url ($sha)"
+              } catch { Write-Host "Laden fehlgeschlagen: $url - $($_.Exception.Message)" }
+            }
+            if (-not $ok) { Remove-Item $ziel -ErrorAction SilentlyContinue; $fehlt += $m.Datei }
+          }
+          if ($fehlt) { Write-Host "::warning::Modelle nicht geladen (Tests dazu schlagen fehl): $($fehlt -join ', ')" }
+
       - name: Tests ausführen
         shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: python tests\alle_tests.py
