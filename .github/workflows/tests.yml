@@ -3,14 +3,14 @@
 # Läuft bei jedem Hochladen auf GitHub (jeder Commit, auch über den Browser) und auf Knopfdruck
 # (Reiter "Actions" > "Tests" > "Run workflow"). Startet dieselben Tests wie auf dem eigenen PC:
 #     py -3.14 tests\alle_tests.py
-# auf einem frischen Windows-Rechner von GitHub. LM Studio und echte Fotos braucht es nicht; ExifTool fehlt dort,
-# deshalb werden die ExifTool-Tests übersprungen (stehen dann als "übersprungen" in der Ausgabe).
+# auf einem frischen Windows-Rechner von GitHub. LM Studio und echte Fotos braucht es nicht.
 #
 # Damit der GitHub-Rechner wie ein normaler PC aussieht (erster Lauf: 15 Fehlschläge nur wegen der Umgebung):
 #  - Bildschirm 1920x1080 statt 1024x768 (Tests "Startgröße ohne Rollbalken")
 #  - Temp-Ordner mit langem Namen (sonst C:\Users\RUNNER~1\... - Tests der Desktop-Verknüpfung)
 #  - Gesichter-/Tiermodelle von den Originalquellen geladen und per SHA256 geprüft (der Ordner modelle liegt
 #    bewusst nicht im Repository: SFace ist größer als die 25-MB-Grenze beim Browser-Upload)
+#  - ExifTool installiert (Chocolatey) - die Tiersuche liest Tags damit, die ExifTool-Tests laufen dann mit
 #
 # Ergebnis: grüner Haken bzw. rotes Kreuz neben dem Commit und im Reiter "Actions"; bei Fehlern schickt GitHub
 # eine E-Mail an den Kontoinhaber. Die Ausgabe von alle_tests.py steht im Schritt "Tests ausführen".
@@ -44,6 +44,12 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "Bildschirm jetzt: $($b.Width) x $($b.Height)"
+
+      - name: ExifTool installieren
+        shell: pwsh
+        run: |
+          choco install exiftool -y --no-progress
+          exiftool -ver
 
       - name: Python 3.14 einrichten
         uses: actions/setup-python@v5
