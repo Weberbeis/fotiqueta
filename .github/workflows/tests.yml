@@ -1,0 +1,51 @@
+# Automatische Tests für Fotiqueta (Schritt 275)
+#
+# Läuft bei jedem Hochladen auf GitHub (jeder Commit, auch über den Browser) und auf Knopfdruck
+# (Reiter "Actions" > "Tests" > "Run workflow"). Startet dieselben Tests wie auf dem eigenen PC:
+#     py -3.14 tests\alle_tests.py
+# auf einem frischen Windows-Rechner von GitHub. LM Studio und echte Fotos braucht es nicht; ExifTool fehlt dort,
+# deshalb wird test_integration_exiftool.py übersprungen (steht dann als "übersprungen" in der Ausgabe).
+#
+# Ergebnis: grüner Haken bzw. rotes Kreuz neben dem Commit und im Reiter "Actions"; bei Fehlern schickt GitHub
+# eine E-Mail an den Kontoinhaber. Die Ausgabe von alle_tests.py steht im Schritt "Tests ausführen".
+
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Python 3.14 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+
+      - name: Pakete installieren (wie requirements-build.txt, ohne PyInstaller)
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          Get-Content requirements-build.txt |
+            Where-Object { $_ -match '^\s*[A-Za-z]' -and $_ -notmatch '^\s*pyinstaller' } |
+            Set-Content requirements-tests.txt
+          python -m pip install -r requirements-tests.txt
+
+      - name: Tests ausführen
+        shell: pwsh
+        run: python tests\alle_tests.py
