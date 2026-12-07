@@ -7,7 +7,9 @@
 #
 # Damit der GitHub-Rechner wie ein normaler PC aussieht (erster Lauf: 15 Fehlschläge nur wegen der Umgebung):
 #  - Bildschirm 1920x1080 statt 1024x768 (Tests "Startgröße ohne Rollbalken")
-#  - Temp-Ordner mit langem Namen (sonst C:\Users\RUNNER~1\... - Tests der Desktop-Verknüpfung)
+#  - Temp-Ordner ohne 8.3-Kurznamen (sonst C:\Users\RUNNER~1\... - Tests der Desktop-Verknüpfung) und mit einem
+#    langen Namen wie C:\Users\<name>\AppData\Local\Temp (der Langpfad-Test braucht Pfade über 260 Zeichen);
+#    lange Pfade in Windows eingeschaltet
 #  - Gesichter-/Tiermodelle von den Originalquellen geladen und per SHA256 geprüft (der Ordner modelle liegt
 #    bewusst nicht im Repository: SFace ist größer als die 25-MB-Grenze beim Browser-Upload)
 #  - ExifTool installiert (Chocolatey) - die Tiersuche liest Tags damit, die ExifTool-Tests laufen dann mit
@@ -111,9 +113,17 @@ jobs:
           }
           if ($fehlt) { Write-Host "::warning::Modelle nicht geladen (Tests dazu schlagen fehl): $($fehlt -join ', ')" }
 
+      - name: Lange Pfade einschalten
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem -Name LongPathsEnabled `
+            -Value 1 -PropertyType DWORD -Force | Out-Null
+
       - name: Tests ausführen
         shell: pwsh
         env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        run: python tests\alle_tests.py
+          TEMP: ${{ runner.temp }}\Temp_fuer_die_Fotiqueta_Tests
+          TMP: ${{ runner.temp }}\Temp_fuer_die_Fotiqueta_Tests
+        run: |
+          New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+          python tests\alle_tests.py
