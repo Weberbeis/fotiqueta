@@ -2,9 +2,9 @@
 
 **Deutsch** · [English](../en/00_Uebersicht.md) · [Español](../es/00_Uebersicht.md)
 
-**Installations- und Bedienungsanleitung – Schritt für Schritt**
+**Bedienungsanleitung – Schritt für Schritt**
 
-*Stand: Version V26.12.01*
+*Stand: Version V26.12.08*
 
 > **Alles läuft lokal auf Ihrem Rechner.** Das ist der Hauptgrund, warum es Fotiqueta gibt: Kein Foto, keine
 > Beschreibung und kein Tag verlässt den PC – es gibt keine Cloud, kein Konto und keine Gebühren.
@@ -21,7 +21,7 @@
 | Teil | Inhalt |
 |---|---|
 | [00 Einleitung](00_Einleitung.md) | Was Fotiqueta ist, was es kann – auch ohne KI –, was es genau macht und was dabei geschützt bleibt. |
-| [01 Installation](01_Installation.md) | Was benötigt wird, Installation des fertigen Pakets, Programm selbst bauen. |
+| [01 Einrichten](01_Installation.md) | Was benötigt wird, herunterladen, entpacken und starten, Bildschirm und Skalierung, KI-Server, neue Version, Umzug. |
 | [02 Schnelleinstieg](02_Schnelleinstieg.md) | Der erste Start in zehn Schritten. |
 | [03 Oberfläche](03_Oberflaeche.md) | Kopfbereich, Seitenleiste, Seiten und Unterreiter, Statuswerte, Fortschritt und Protokoll. |
 | [04 Fotos taggen](04_Fotos_taggen.md) | Seite „Fotos taggen“, Unterreiter „Durchlauf“: Modus, Überspringen, Ortsdaten, Aktionsleiste, empfohlener Arbeitsablauf. |
@@ -33,6 +33,7 @@
 | [10 KI & Kontext, Modelle, Technik](10_KI.md) | Unterreiter „KI & Kontext“, Sprache der Tags, Seite „Technik & System“, Modellwahl und getestete Modelle. |
 | [11 Sicherungen und Rückgängig](11_Sicherungen.md) | Immer gesichert: Läufe und einzelne Fotos wiederherstellen. |
 | [12 Ordner bereinigen](12_Ordner_bereinigen.md) | Dateinamen bereinigen, nach Aufnahmedatum umbenennen, Videos, Ordnerstruktur `JJJJ\MM`, alte Berichte. |
-| [13 digiKam & andere Fotoprogramme](13_digiKam.md) | Zusammenspiel mit Fotoverwaltungen wie digiKam oder Lightroom, Metadaten neu einlesen. |
+| [13 Ihre Fotoverwaltung](13_digiKam.md) | Zusammenspiel mit jeder Fotoverwaltung, Metadaten neu einlesen, Besonderheiten z. B. von digiKam und Lightroom. |
 | [14 Ergebnisse prüfen und Fehlerbehebung](14_Hilfe.md) | CSV-Berichte, das „Gedächtnis“ (Dateien, die bleiben müssen), Fehlerbehebung. |
 | [15 Lizenz und Quellen](15_Lizenz.md) | Lizenz, Haftung, Fremdbausteine, Ortsdaten. |
+| [16 Für Experten](16_Fuer_Experten.md) | Programm aus dem Quellcode starten oder selbst bauen, automatische Tests, Rückmeldungen und Mitarbeit. |

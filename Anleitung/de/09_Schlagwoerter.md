@@ -1,6 +1,6 @@
 # Fotiqueta – Schlagwörter und Bibliotheken
 
-*Teil 09 der Anleitung · Stand: Version V26.12.06 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 09 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Unterreiter „Schlagwörter“
 
@@ -11,7 +11,7 @@ Vorlage, Hauptkategorien), steht unter [KI & Kontext](10_KI.md).
 | Rahmen | Einstellung | Wirkung / Empfehlung |
 |---|---|---|
 | Tag-Anzahl & Angleichen | Mindestens / Gewünscht / Höchstens | Weniger als die Mindestzahl brauchbarer Tags = Foto bleibt unverändert („Übersprungen (zu wenige KI-Tags)“, bei den Problemfotos). Gewünscht z. B. „4-6“ – weniger = weniger Vermutungen. Mehr als die Höchstzahl wird abgeschnitten. |
-| | Einzahl/Mehrzahl an vorhandene Tags angleichen | „Lagerregale“ wird zu Ihrem „Lagerregal“ – nur auf Begriffe, die Sie schon verwenden, und nur zur Grundform. Hat ein Foto schon „Felsen“, kommt „Fels“ nicht zusätzlich dazu (die vorhandene Schreibweise gewinnt; Hinweis im Bericht). Gebeugte Formen („Priestern“) und Verben („fischen“ ist nicht die Mehrzahl von „Fisch“) zählen nicht. Die Regeln gelten je Sprache der Tags (auch Englisch „boxes“ → „box“, Spanisch „árboles“ → „árbol“). |
+| | Einzahl/Mehrzahl an vorhandene Tags angleichen | „Lagerregale“ wird zu Ihrem „Lagerregal“ – nur auf Begriffe, die Sie schon verwenden, und nur zur Grundform. Hat ein Foto schon „Felsen“, kommt „Fels“ nicht zusätzlich dazu (die vorhandene Schreibweise gewinnt; Hinweis im Bericht). Gebeugte Formen („Priestern“) und Verben („fischen“ ist nicht die Mehrzahl von „Fisch“) zählen nicht. Die Regeln gelten je Sprache der Tags (auch Englisch „boxes“ → „box“, Spanisch „árboles“ → „árbol“). Auch innerhalb eines Laufs: Schreibt die KI erst „Marktstände“ und bei einem späteren Foto „Marktstand“, bekommt auch das spätere Foto „Marktstände“ – die zuerst vergebene Form gewinnt. |
 | | Allgemeine Begriffe weglassen, wenn ein genauerer da ist | Kein „Fahrzeug“ neben „LKW“, kein „Rohr“ neben „Kanalrohr“. Eigene Tags und Ortstags werden nie entfernt. |
 | | Anlass aus dem Ordnernamen für jedes Foto als Tag | Standard: an. Steht ein Anlass im Ordnernamen („Firmung“, „Hochzeit“, „Geburtstag“ …), bekommt **jedes** Foto des Ordners diesen Tag – die KI nennt ihn sonst nur bei einem Teil der Fotos und greift zu „Ausflug“ oder „Fest“. Zählt nicht für die Mindestzahl. |
 | Prüfung | Rechtschreibung neuer Tags prüfen (Windows-Wörterbuch) | Standard: an. Siehe „Rechtschreibung“ unten. |
@@ -63,7 +63,7 @@ ersetzen“ und bei „Unerwünschte Wörter auch aus vorhandenen Tags entfernen
 
 Neue KI-Tags werden mit dem Windows-Wörterbuch **in der Sprache der Tags** geprüft (Deutsch, Englisch oder Spanisch).
 Für Englisch und Spanisch muss die Sprache in Windows installiert sein – sonst meldet Fotiqueta das einmal je Lauf und
-taggt ohne Prüfung weiter ([Installation](01_Installation.md)). Begriffe, die Fotiqueta schon kennt (Ihre eigenen
+taggt ohne Prüfung weiter ([Einrichten](01_Installation.md)). Begriffe, die Fotiqueta schon kennt (Ihre eigenen
 Tags, Synonyme, Marken, Hauptkategorien, `Bekannte_Woerter.txt`), werden nicht geprüft.
 
 1. **Eindeutige Fehler werden still korrigiert** – z. B. „Getränkbecher“ → „Getränkebecher“, wenn die Beschreibung der
@@ -119,6 +119,6 @@ möchte, schaltet den Eintrag ab oder trägt ein eigenes Synonym ein.
 - **Nur neue KI-Tags:** Synonyme und unerwünschte Wörter wirken auf neue KI-Tags. Für vorhandene Tags gibt es unter
   „Prüfung“ eigene Häkchen.
 - **Umzug:** „Alles exportieren“ unter „Technik & System“ nimmt alle Bibliotheken aller Sprachen mit
-  ([Installation](01_Installation.md)).
+  ([Einrichten](01_Installation.md)).
 
 ---

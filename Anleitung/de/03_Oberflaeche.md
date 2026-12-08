@@ -1,6 +1,6 @@
 # Fotiqueta – Oberfläche
 
-*Teil 03 der Anleitung · Stand: Version V26.12.01 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 03 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Die Oberfläche – Überblick
 
@@ -33,7 +33,9 @@ Unterreiter. Fehlt die Anleitung neben dem Programm, öffnet sich die Fassung au
   **Leertaste** löst aus.
 - In der Startgröße passt jede Seite ohne Rollen ins Fenster. Wird das Fenster kleiner gezogen, bekommt die Seite einen
   Rollbalken – nur dann, wenn wirklich etwas nicht mehr hineinpasst. Ganz schmal lässt sich das Fenster nicht ziehen,
-  damit Knöpfe und Links sichtbar bleiben (auch bei 125 % oder 150 % Windows-Anzeige).
+  damit Knöpfe, Links und Texte sichtbar bleiben (auch bei 125 % oder 150 % Windows-Anzeige); lange Erklärungen brechen
+  dabei um. Welche Bildschirmgröße nötig ist, steht unter [Einrichten](01_Installation.md), „Bildschirm und
+  Windows-Skalierung“.
 - Das Fenster merkt sich Größe, Lage und die zuletzt gewählte Seite.
 - **Programmsprache:** Deutsch, Englisch oder Spanisch – beim ersten Start gefragt, später unter **Technik & System ›
   Programm › Sprache** zu ändern (gilt nach einem Neustart).
@@ -49,7 +51,7 @@ Unterreiter. Fehlt die Anleitung neben dem Programm, öffnet sich die Fassung au
 | Prüfen | Fragt KI-Server und ExifTool neu ab und aktualisiert die Modellliste. |
 | Schild KI-Server | Grün **„LM Studio · 3 Modelle“** (bzw. „Ollama · …“), rot, wenn der Server nicht erreichbar ist, grau **„KI aus“**, wenn unter „Technik & System“ „Ohne KI“ gewählt ist. |
 | Schild ExifTool | Grün mit der Versionsnummer, rot, wenn ExifTool fehlt. |
-| Anleitung / Neuigkeiten | Öffnet diese Anleitung bzw. die Release-Notes neben dem Programm; fehlt die Datei, die Fassung auf GitHub. |
+| Anleitung / Neuigkeiten | Stehen rechts in der Zeile des ExifTool-Schilds. Öffnen diese Anleitung bzw. die Release-Notes neben dem Programm; fehlt die Datei, die Fassung auf GitHub. |
 | Nach Updates suchen | Fragt nur auf Klick bei GitHub nach einer neueren Version und bietet an, die Release-Seite zu öffnen. Übertragen wird nur die Programmkennung, keine Fotos und keine Einstellungen. |
 
 ## Seite „Fotos taggen“ im Überblick
@@ -85,14 +87,15 @@ Unter der Aktionsleiste stehen die **Statuswerte** – aus der Bestandsaufnahme 
 |---|---|
 | Bilder gesamt | Alle Fotos im Bilderordner samt Unterordnern (Dateiendungen laut Einstellungen). |
 | Offen | Fotos ohne Sach-Tags und ohne Beschreibung – also noch ohne Verschlagwortung. |
-| Getaggt (inkl. digiKam) | Fotos mit mindestens einem Sach-Tag oder einer Beschreibung – egal ob von Fotiqueta oder aus einem anderen Programm (z. B. digiKam). Reine Personennamen zählen nicht. Offen + Getaggt = Bilder gesamt. |
+| Getaggt (alle Programme) | Fotos mit mindestens einem Sach-Tag oder einer Beschreibung – egal ob von Fotiqueta oder aus einem anderen Programm (z. B. einer Fotoverwaltung). Reine Personennamen zählen nicht. Offen + Getaggt = Bilder gesamt. |
 | Restzeit / je Bild | Während des Laufs: geschätzte Restzeit und Durchschnitt je Foto. |
 
 Am Ende eines Laufs, der Fotos verändert, werden die Werte auf den neuen Stand gesetzt (Zeile „Bestand nach dem Lauf:
-…“ im Protokoll); im Vergleichsmodus und bei „Nur analysieren“ bleiben sie, wie sie waren.
+…“ im Protokoll); im Vergleichsmodus und bei „Nur analysieren“ bleiben sie, wie sie waren. Wählen Sie danach einen anderen Bilderordner, zeigen die Werte
+„–“, und die Ausgabe des letzten Laufs wird geleert – sie gehörten zum alten Ordner.
 
-Darunter erscheint beim ersten Lauf ein schmaler **Fortschrittsbalken** mit der Zeile „Bild x von y – ca. … je Bild –
-ca. … verbleibend“. Die Dauer je Bild ist der Durchschnitt seit dem ersten Bild; übersprungene Bilder gehen schnell und
+Darunter erscheint während eines Laufs ein schmaler **Fortschrittsbalken** mit der Zeile „Bild x von y – ca. … je Bild –
+ca. … verbleibend“; nach der Meldung am Laufende verschwindet er wieder, und die Zeile zeigt „Bereit.“. Die Dauer je Bild ist der Durchschnitt seit dem ersten Bild; übersprungene Bilder gehen schnell und
 zählen nicht mit. Beim Schreiben von Namen („In Fotos schreiben“) heißt die Zeile „Foto x von y“. Bei langen Aufgaben (Gesichter
 lernen und suchen, Tiere suchen) ist die Restzeit am Anfang bewusst etwas großzügig
 geschätzt und sinkt dann; kurz vor dem Ende steht „gleich fertig“. Ab 60 Minuten steht die Zeit in Stunden

@@ -1,6 +1,6 @@
 # Fotiqueta – Ergebnisse prüfen und Fehlerbehebung
 
-*Teil 14 der Anleitung · Stand: Version V26.12.06 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 14 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Ergebnisse prüfen
 
@@ -29,7 +29,7 @@ verloren:
 
 | Datei / Ordner | Wo | Was passiert, wenn sie fehlt |
 |---|---|---|
-| `Fotiqueta_KI_Tags.json` (KI-Protokoll) | im Bilderordner | Fotiqueta weiß nicht mehr, welche Tags von der KI stammen: Frühere KI-Tags gelten als eigene und werden nicht mehr ersetzt (Ausnahme: Einträge unter „KI-Tags/…“ in der Tag-Hierarchie TagsList). „Gleiches Modell überspringen“ greift nicht mehr, und alte KI-Beschreibungen werden nicht mehr erkannt. |
+| `Fotiqueta_KI_Tags.json` (KI-Protokoll) | im Bilderordner | Fotiqueta weiß nicht mehr, welche Tags von der KI stammen: Frühere KI-Tags gelten als eigene und werden nicht mehr ersetzt (Ausnahme: Einträge unter „KI-Tags/…“ in der Tag-Hierarchie TagsList). „Schon mit diesem KI-Modell getaggte Bilder überspringen“ greift nicht mehr, und alte KI-Beschreibungen werden nicht mehr erkannt. |
 | `Fotiqueta_KI_Tags.json.journal` | im Bilderordner, nur während eines Laufs | Absturzsicherung. Nach einem Abbruch wird es beim nächsten Lauf eingearbeitet. Fehlt es nach einem Absturz, können KI-Tags des abgebrochenen Laufs als eigene gelten. |
 | `_Tagging_Auswertung_*.csv`, `_Tagging_Vergleich_*.csv` (ältere ohne `_`) | im Bilderordner | Berichte. Daraus werden KI-Tags und -Beschreibungen sehr alter Läufe rekonstruiert. Ohne sie: keine Nachvollziehbarkeit, keine Rekonstruktion. |
 | `_Modellvergleich_Uebersicht.csv` | im Bilderordner | Vergleich aller Vergleichsläufe (je Foto und Modell der neueste Lauf; ein Fehler wie „Fehler KI“ überschreibt dabei kein früheres gutes Ergebnis). Fehlt sie, beginnt die Übersicht neu. |
@@ -48,7 +48,7 @@ verloren:
 
 > **Neuer Rechner:** Die Dateien aus `%APPDATA%\Fotiqueta` (Einstellungen, Bibliotheken, Tag-Editor, Tiere,
 > auf Wunsch Gesichter) nimmt **Technik & System › Alles exportieren (für neuen Rechner) …** in einer ZIP-Datei mit; auf dem
-> neuen Rechner **Alles importieren …** – Einzelheiten unter [Installation](01_Installation.md).
+> neuen Rechner **Alles importieren …** – Einzelheiten unter [Einrichten](01_Installation.md).
 
 ## Fehlerbehebung
 
@@ -71,8 +71,9 @@ verloren:
 | Zweiter Start öffnet kein zweites Fenster | Gewollt: nur ein Fotiqueta-Fenster je Rechner | Das offene Fenster kommt nach vorne. Hängt es, im Task-Manager „Fotiqueta“ beenden und neu starten. |
 | „Die Fotos sind wiederhergestellt, aber das KI-Protokoll nicht“ | OneDrive oder ein Virenscanner sperrt das Protokoll gerade | Wiederherstellen bzw. Zurücknehmen einfach wiederholen – das ist gefahrlos. |
 | Nach „Ordnerstruktur bauen“ liegen einzelne Fotos wieder am alten Platz | OneDrive hat beim schnellen Hin- und Zurückverschieben noch synchronisiert | Warten, bis OneDrive fertig ist (oder die Synchronisierung kurz anhalten), dann den Struktur-Plan neu erstellen ([Ordner bereinigen](12_Ordner_bereinigen.md)). |
+| Fenster lässt sich nicht schmaler ziehen, ragt über den Bildschirm hinaus oder Texte wirken gedrängt | Bildschirm zu schmal für die gewählte Windows-Skalierung (z. B. Full HD mit 150 %) | Skalierung eine Stufe kleiner stellen (**Windows-Einstellungen › System › Bildschirm › Skalierung**, z. B. 125 %) – siehe [Einrichten](01_Installation.md), „Bildschirm und Windows-Skalierung“. |
 | „ALLE vorhandenen Tags ersetzen“ ausgegraut / Lauf startet nicht | Kein Sicherungsordner | Unter „Technik & System“ oder „Sicherungen“ einen Sicherungsordner wählen (**Standard**). |
-| Neue Tags oder Namen fehlen in der Fotoverwaltung | Sie hat die Dateien nicht neu eingelesen | Metadaten aus den Dateien neu einlesen ([digiKam & andere Fotoprogramme](13_digiKam.md)). |
+| Neue Tags oder Namen fehlen in der Fotoverwaltung | Sie hat die Dateien nicht neu eingelesen | Metadaten aus den Dateien neu einlesen ([Ihre Fotoverwaltung](13_digiKam.md)). |
 | Tags wechseln bei jedem Lauf | gleiches Foto, gleiches Modell erneut getaggt | „Schon mit diesem KI-Modell getaggte Bilder überspringen“ einschalten, Temperatur 0. |
 | Zwei Schreibweisen (z. B. HOMAG/Homag) | uneinheitliche eigene Tags | Eigenes Synonym `homag = HOMAG` eintragen und „Eigene Synonyme auch auf vorhandene Tags anwenden“ einschalten – oder im Tag-Editor „Ersetzen …“. |
 | „Fels“ neben „Felsen“, „Palm“ neben „Palme“ | Einzahl/Mehrzahl oder Englisch | Kommt seit dieser Version nicht mehr neu dazu; Altbestand im Tag-Editor mit „Ersetzen …“ bereinigen. |

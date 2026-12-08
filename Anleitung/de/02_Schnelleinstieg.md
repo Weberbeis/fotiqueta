@@ -1,6 +1,6 @@
 # Fotiqueta – Schnelleinstieg
 
-*Teil 02 der Anleitung · Stand: Version V26.12.01 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 02 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 **Der erste Start in zehn Schritten – ohne alle Einzelheiten. Mehr dazu jeweils in den verlinkten Teilen.**
 
@@ -13,7 +13,7 @@
 *qwen3-vl-8b-nsfw-caption-v4.5*, für Fotos mit viel Text *vision-deepresearch-8b*). Bei LM Studio unter „API für
 lokale Modelle“ den **Server einschalten**; Ollama läuft nach der Installation von selbst (in Fotiqueta unter „Technik
 & System“ auswählen). Ein 8B-Modell genügt – größere sind viel langsamer und nicht besser.
-*Mehr dazu: [Installation](01_Installation.md), [KI & Kontext, Modelle, Technik](10_KI.md).*
+*Mehr dazu: [Einrichten](01_Installation.md), [KI & Kontext, Modelle, Technik](10_KI.md).*
 
 ## 2. Fotiqueta starten
 
@@ -22,7 +22,7 @@ Beschreibungen kommen dann ebenfalls in dieser Sprache; ändern lässt sich das 
 Reiterzeile („Sprache der Tags“). Auf Wunsch legt der erste Start eine Desktop-Verknüpfung an. Oben den **Bilderordner** und
 das **KI-Modell** wählen, dann **Prüfen** – rechts daneben muss das Schild des KI-Servers („LM Studio“ bzw.
 „Ollama“) grün sein.
-*Mehr dazu: [Installation](01_Installation.md), [Oberfläche](03_Oberflaeche.md).*
+*Mehr dazu: [Einrichten](01_Installation.md), [Oberfläche](03_Oberflaeche.md).*
 
 ## 3. Sicherung prüfen
 
@@ -49,7 +49,7 @@ von 27 auf 7 Fotos).
 ## 6. Erst ausprobieren
 
 Einen kleinen Ordner (oder eine Kopie) wählen und auf der Seite **„Fotos taggen“** den **Vergleichsmodus** nutzen –
-er verändert nichts, das Ergebnis steht im Bericht (**Bericht öffnen**). Beim ersten Start ist außerdem der
+er verändert nichts, das Ergebnis steht im Bericht (**Bericht öffnen** bzw. **Vergleich öffnen**). Beim ersten Start ist außerdem der
 **Probelauf** an: Fotiqueta stoppt nach 3 verarbeiteten Fotos (im Vergleichsmodus: 3 analysierten).
 *Mehr dazu: [Fotos taggen](04_Fotos_taggen.md).*
 
@@ -63,7 +63,7 @@ geschrieben wird.
 
 Am Ende erscheint eine Zusammenfassung. Über **Problemfotos** sehen Sie verwackelte oder sonst auffällige Fotos, im
 **Tag-Editor** korrigieren Sie einzelne Tags. Nutzen Sie eine Fotoverwaltung, lesen Sie dort danach die Metadaten neu
-ein. *Mehr dazu: [Problemfotos](07_Problemfotos.md), [digiKam & andere Fotoprogramme](13_digiKam.md),
+ein. *Mehr dazu: [Problemfotos](07_Problemfotos.md), [Ihre Fotoverwaltung](13_digiKam.md),
 [Ergebnisse prüfen und Fehlerbehebung](14_Hilfe.md).*
 
 ## 9. Gesichter und Haustiere (optional)

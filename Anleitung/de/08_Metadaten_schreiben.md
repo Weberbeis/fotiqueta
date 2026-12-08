@@ -1,6 +1,6 @@
 # Fotiqueta – Metadaten schreiben
 
-*Teil 08 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 08 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Unterreiter „Metadaten“
 
@@ -13,17 +13,18 @@ was schon drinsteht.
 | | Von Fotiqueta geschriebene Beschreibungen ersetzen | Für den Wechsel auf ein besseres Modell ([KI & Kontext, Modelle, Technik](10_KI.md)). Eigene oder in einem anderen Programm geänderte Beschreibungen bleiben immer. |
 | | Alte KI-Tags aus früheren CSV-Berichten erkennen | Für Fotos, die vor dem KI-Protokoll getaggt wurden. |
 | | Kopierte Ordner: frühere Fotiqueta-Inhalte als KI-Inhalte behandeln | Standard: an. Trägt ein Foto den Fotiqueta-Marker, aber im Ordner gibt es kein KI-Protokoll (z. B. eine Kopie), gelten die vorhandenen Sach-Tags und eine früher geschriebene Beschreibung als frühere KI-Inhalte und werden ersetzt. Eigene Tags, die nach dem früheren Lauf dazukamen, würden dabei mit ersetzt – die Sicherung greift. Personen bleiben immer. |
-| Datei, Norm & Bericht | Unveränderte Bilder nicht neu schreiben | Schont OneDrive – kein erneuter Upload. |
-| | Änderungsdatum der Dateien erhalten | Sortierung nach Datum bleibt. |
-| | IPTC-Werte normgerecht kürzen (XMP behält den vollen Text) | IPTC erlaubt nur begrenzte Längen. |
+| Datei, Norm & Bericht | IPTC-Werte normgerecht kürzen (XMP behält den vollen Text) | IPTC erlaubt nur begrenzte Längen. |
 | | CSV-Bericht im Bilderordner speichern | `_Tagging_Auswertung_DATUM.csv`, im Vergleichsmodus `_Tagging_Vergleich_DATUM.csv` ([Ergebnisse prüfen und Fehlerbehebung](14_Hilfe.md)). |
-| Alle vorhandenen Tags ersetzen | **ALLE vorhandenen Tags ersetzen (auch eigene und aus digiKam)** | Standard: aus. **Vorsicht:** Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die Tag-Hierarchie (TagsList, Lightroom). Es bleiben nur **Personen**, **Tiernamen** („Haustiere/…“), **Ortstags** (Ort, Bundesland, Land, Zweig „Orte/…“) und **geschützte Tags** (Schutzliste); feste Tags je Ordner kommen wieder hinein. Nur mit Sicherungsordner – siehe unten. |
-| Tag-Hierarchie | KI-Tags auch in die digiKam-TagsList eintragen | Die TagsList ist die Tag-Hierarchie, die digiKam zuerst liest. Nur bei Fotos, die schon eine haben. |
+| Alle vorhandenen Tags ersetzen | **ALLE vorhandenen Tags ersetzen (auch eigene)** | Standard: aus. **Vorsicht:** Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die Tag-Hierarchie (TagsList, Lightroom). Es bleiben nur **Personen**, **Tiernamen** („Haustiere/…“), **Ortstags** (Ort, Bundesland, Land, Zweig „Orte/…“) und **geschützte Tags** (Schutzliste); feste Tags je Ordner kommen wieder hinein. Nur mit Sicherungsordner – siehe unten. |
+| Tag-Hierarchie | KI-Tags auch in die Tag-Hierarchie eintragen | Die Hierarchie-Felder TagsList (liest z. B. digiKam) und HierarchicalSubject (liest z. B. Lightroom). Nur bei Fotos, die schon eine Tag-Hierarchie haben. |
 | | Eltern-Tag | KI-Tags erscheinen in der Hierarchie darunter, z. B. „KI-Tags/Hund“ – leicht zu finden und gesammelt zu löschen. |
-| | Vorhandene digiKam-Hierarchie nutzen | Statt „KI-Tags/Hund“ ein vorhandener Pfad wie „Tiere/Hund“. |
+| | Vorhandene Tag-Hierarchie nutzen | Statt „KI-Tags/Hund“ ein vorhandener Pfad wie „Tiere/Hund“. |
+
+Aufnahmedatum und Änderungsdatum der Dateien bleiben **immer** unverändert, und Fotos, an denen sich nichts ändert,
+werden nie neu geschrieben (schont OneDrive) – dafür gibt es keine Einstellung.
 
 Personen bearbeiten Sie unter „Gesichter“; nach dem Schreiben in Ihrer Fotoverwaltung die Metadaten neu einlesen
-([digiKam & andere Fotoprogramme](13_digiKam.md)).
+([Ihre Fotoverwaltung](13_digiKam.md)).
 
 ### Was geschrieben wird
 

@@ -1,6 +1,6 @@
 # Fotiqueta – Gesichter & Haustiere
 
-*Teil 05 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 05 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 Dieser Teil beschreibt zwei Werkzeuge mit derselben Bedienung: die **Gesichtserkennung** (Personen, Seite
 „Gesichter“) und die **Wiedererkennung Ihrer Haustiere** (Hunde und Katzen, Seite „Haustiere“, weiter unten).
@@ -15,7 +15,7 @@ bildet einen „Fingerabdruck“ je Gesicht.
 ### In drei Schritten
 
 Oben steht die **Foto-Bibliothek**: der **oberste Ordner aller Fotos**, in denen Gesichter schon benannt sind – z. B.
-in digiKam oder mit Fotiqueta (meist Ihr ganzer Bilder-Ordner). Sie ist nicht zu verwechseln mit dem **Bilderordner** im Kopf, der gerade
+in Ihrer Fotoverwaltung oder mit Fotiqueta (meist Ihr ganzer Bilder-Ordner). Sie ist nicht zu verwechseln mit dem **Bilderordner** im Kopf, der gerade
 bearbeitet wird. Darunter die drei Schritte, jeweils mit ihrem Stand:
 
 | Schritt | Knopf | Wirkung |
@@ -61,13 +61,14 @@ Fenster führt hierher.
 Die Fingerabdrücke und Gesichtsbilder sind **biometrische Daten**. Sie bleiben auf diesem Rechner in
 `%APPDATA%\Fotiqueta\Gesichter`; **Lernsammlung und Gesichter-Daten löschen …** entfernt sie vollständig (auch aus den
 automatischen Sicherungen vor einem Import). Beim Umzug auf einen neuen Rechner kommen sie nur mit, wenn Sie es
-ausdrücklich wählen ([Installation](01_Installation.md)). *Zweig für Personennamen* (Standard „Personen“, wie in
-digiKam üblich) ist der Zweig, unter dem die Personen-Tags stehen.
+ausdrücklich wählen ([Einrichten](01_Installation.md)). *Zweig für Personennamen* (Standard „Personen“, wie in
+Fotoverwaltungen üblich) ist der Zweig, unter dem die Personen-Tags stehen.
 
 ## Fenster „Gesichter zuordnen“
 
 Zu öffnen über Schritt 3, über **Gesichter zuordnen** in der Aktionsleiste von „Fotos taggen“ oder aus der Zeile
-„Jetzt zuordnen →“. Sind Fotos noch nicht durchsucht, fragt Fotiqueta vorher, ob erst gesucht werden soll.
+„Jetzt zuordnen →“. Sind Fotos noch nicht durchsucht, fragt Fotiqueta vorher: **Jetzt suchen** (danach öffnet sich
+das Fenster), **Sofort öffnen** (diese Fotos fehlen dann im Fenster) oder **Abbrechen**.
 
 | Bereich | Inhalt |
 |---|---|
@@ -106,7 +107,7 @@ korrigieren. Hat ein Foto noch keine Tagliste, legt Fotiqueta sie mit den vorhan
 - Schließen mit bestätigten, noch nicht geschriebenen Namen: Rückfrage **Jetzt schreiben / Später (bleibt
   gespeichert) / Abbrechen**. **Esc** schließt ebenfalls (mit derselben Rückfrage).
 - **In der Fotoverwaltung danach die Metadaten neu einlesen** (digiKam: „Metadaten aus Dateien neu einlesen“, siehe
-  [digiKam & andere Fotoprogramme](13_digiKam.md)) – sonst behält sie die alten Namen. Vor dem ersten Schreiben am
+  [Ihre Fotoverwaltung](13_digiKam.md)) – sonst behält sie die alten Namen. Vor dem ersten Schreiben am
   besten an einer Kopie einiger Fotos ausprobieren.
 
 > **Grenzen:** Babys und Kleinkinder werden leicht verwechselt; sehr kleine, unscharfe oder stark gedrehte Gesichter
@@ -153,7 +154,7 @@ läuft, erscheint der rote Knopf **Stoppen** – der bisherige Stand bleibt gesp
 Die Tier-Daten (Fingerabdrücke, Ausschnitte, Ihre Entscheidungen je Ordner) bleiben auf diesem Rechner in
 `%APPDATA%\Fotiqueta\Tiere`; **Tier-Daten löschen …** entfernt sie (die Namen in den Fotos bleiben). Es sind keine
 biometrischen Daten von Personen – beim Umzug auf einen neuen Rechner kommen sie deshalb immer mit
-([Installation](01_Installation.md)).
+([Einrichten](01_Installation.md)).
 
 **Aus der Foto-Bibliothek lernen** ist nur nötig, wenn Tiernamen schon als Tag „Haustiere/Name“ in Fotos der
 Foto-Bibliothek stehen (Seite „Gesichter“) – etwa auf einem zweiten Rechner oder nach „Tier-Daten löschen“. Gelernt

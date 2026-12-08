@@ -1,6 +1,6 @@
 # Fotiqueta – Fotos taggen
 
-*Teil 04 der Anleitung · Stand: Version V26.12.01 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 04 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Fotos taggen“ – Unterreiter „Durchlauf“
 
@@ -15,7 +15,7 @@ Unterreiter: [KI & Kontext](10_KI.md), [Schlagwörter](09_Schlagwoerter.md), [Me
 |---|---|
 | **Normaler Durchlauf** | Die KI analysiert, Tags und Beschreibung werden geschrieben – **immer mit Sicherung**, jeder Lauf lässt sich unter „Sicherungen“ zurücknehmen. Schild rechts: grün „Sicherung aktiv · rückgängig möglich“. |
 | **Vergleichsmodus** | Die KI analysiert, die Ergebnisse landen nur im Bericht und in `_Modellvergleich_Uebersicht.csv`. **Die Fotos bleiben unverändert.** Je Modell einen Lauf machen. Unter „Ablauf“ optional eine **Bezeichnung**, z. B. „ohne Vorlage“ – um Einstellungen mit demselben Modell zu vergleichen. |
-| **Nur analysieren** | Zählt nur, welche Fotos schon Tags haben, und schreibt einen Bericht. **Nichts wird verändert**, ein KI-Server wird nicht gebraucht. Ist unter „Technik & System“ **„Ohne KI“** gewählt, ist das der einzige mögliche Modus – die beiden anderen sind dann ausgegraut. |
+| **Nur analysieren** | Zählt nur, welche Fotos schon Tags haben, und schreibt einen Bericht. **Nichts wird verändert**, ein KI-Server wird nicht gebraucht. Ist unter „Technik & System“ **„Ohne KI“** gewählt, ist das der einzige mögliche Modus – die beiden anderen sind dann ausgegraut. Die Optionen zum Überspringen und die Ortsdaten sind dabei ausgegraut – sie wirken nur, wenn die KI die Fotos ansieht. |
 
 Was im gewählten Modus nicht wirken kann, ist ausgegraut – z. B. die Bezeichnung außerhalb des Vergleichsmodus.
 
@@ -32,8 +32,8 @@ Was im gewählten Modus nicht wirken kann, ist ausgegraut – z. B. die Bezeichn
 
 | Einstellung | Wirkung / Empfehlung |
 |---|---|
-| **Schon mit diesem KI-Modell getaggte Bilder überspringen** | Standard: an. Ein erneuter Lauf mit demselben Modell liefert nur andere, nicht bessere Tags. Mit einem neuen Modell werden die Fotos automatisch neu getaggt ([KI & Kontext, Modelle, Technik](10_KI.md)). Ausschalten, wenn geänderte Synonyme oder Regeln auf schon getaggte Fotos wirken sollen. |
-| Alle bereits getaggten Bilder überspringen (inkl. digiKam) | Fotos mit Tags oder Beschreibung (auch aus anderen Programmen) werden ausgelassen – Personen allein zählen nicht (steht im Hinweis am Häkchen). Für Nachträge neuer Fotos. |
+| **Schon mit diesem KI-Modell getaggte Bilder überspringen** | Standard: an. Ein erneuter Lauf mit demselben Modell liefert nur andere, nicht bessere Tags. Mit einem neuen Modell werden die Fotos automatisch neu getaggt ([KI & Kontext, Modelle, Technik](10_KI.md)). Ausschalten, wenn geänderte Synonyme oder Regeln auf schon getaggte Fotos wirken sollen. Im Vergleichsmodus ausgegraut: Ein Vergleich prüft absichtlich auch Fotos, die mit diesem Modell schon getaggt sind. |
+| Alle bereits getaggten Bilder überspringen | Fotos mit Tags oder Beschreibung (auch aus anderen Programmen) werden ausgelassen – Personen allein zählen nicht (steht im Hinweis am Häkchen). Für Nachträge neuer Fotos. |
 | Alle von Fotiqueta bearbeiteten Bilder überspringen | Zum Fortsetzen nach einem Abbruch. |
 | **Fast schwarze, weiße, einfarbige oder völlig unscharfe Bilder ohne KI überspringen** | Standard: an. Vor der KI wird jedes Foto kurz technisch geprüft. Versehentliche Aufnahmen (z. B. in der Tasche ausgelöst, Finger vor der Linse) bleiben unverändert, landen bei den Problemfotos und zählen nicht als KI-Fehler. |
 | **Möglicherweise unscharfe Bilder melden** + **Grenze** | Standard: an, Grenze 180. Unscharfe Fotos werden trotzdem getaggt, aber im Bericht und bei den Problemfotos genannt – mit ihrem Schärfewert. Gewollte Unschärfe (Nebel, Nacht, Hintergrund) kann ebenfalls gemeldet werden. Höhere Grenze = mehr Meldungen. |
@@ -83,19 +83,31 @@ Anlass sie entstanden sind oder wo, wenn die Kamera kein GPS hatte. Dafür gibt 
 ## Start, Rückfrage und Zusammenfassung
 
 **Vor einem schreibenden Lauf** fragt Fotiqueta nach – **nur** beim normalen Durchlauf; im Vergleichsmodus und bei
-„Nur analysieren“ wird nichts geschrieben, daher kommt dort keine Rückfrage. Oben steht grün **„SICHERUNG IST AN“** und
-wohin gesichert wird, darunter Ordner, Modell, **Sprache der Tags**, Umfang (Probelauf oder alle), Ortsauflösung, ob die **Gesichter** und
-die **Tiere** nach dem Taggen mitgesucht werden, welche **festen Tags & Orte** gelten und ob **„ALLE vorhandenen Tags ersetzen“** an ist.
-Hat ein neuer Ordner noch unsaubere Dateinamen („(1)“, Leerzeichen), steht dort ein **Tipp** mit dem Knopf **„Zuerst
-Ordner bereinigen“**. Knöpfe: **Starten** (vorausgewählt), ggf. **Zuerst Ordner bereinigen**, **Abbrechen**.
+„Nur analysieren“ wird nichts geschrieben, daher kommt dort keine Rückfrage. Sie ist bewusst kurz: oben grün
+**„SICHERUNG IST AN“**, darunter der **Ordner** (gekürzt, der volle Pfad erscheint beim Darüberfahren) und eine Liste
+mit Haken – **✓** an, **–** aus: Probelauf (wenn an), Ortsnamen aus GPS, Gesichter und Tiere mitsuchen, **alles, was
+vorhandene Inhalte ändert** (frühere KI-Tags und Beschreibungen ersetzen, Unerwünschte und Synonyme auch auf vorhandene
+Tags, Alle Tags ersetzen), feste Tags & Ort je Ordner (wenn welche gelten),
+Herunterfahren (wenn an); Überspring-Optionen nur, wenn sie vom Standard abweichen. Dann die **Sprache der Tags**. Ist **„ALLE vorhandenen Tags ersetzen“** an, steht zusätzlich ein roter Kasten darunter. Hat ein neuer Ordner
+noch unsaubere Dateinamen („(1)“, Leerzeichen), steht dort ein gelber **Tipp** mit dem Knopf **„Zuerst Ordner
+bereinigen“**. Knöpfe: **Starten** (vorausgewählt), ggf. **Zuerst Ordner bereinigen**, **Abbrechen**.
 
 Ohne Sicherung startet Fotiqueta nie. „ALLE vorhandenen Tags ersetzen“ startet nur mit Sicherungsordner, weil es auch
 Ihre eigenen Tags entfernt ([Metadaten schreiben](08_Metadaten_schreiben.md)).
 
 **Am Ende jedes Laufs** erscheint die Zusammenfassung: Dauer, Ergebnis (z. B. „Aktualisiert: 12, Übersprungen: 3“),
-wie viele Fotos man sich ansehen sollte, wie sich der Lauf rückgängig machen lässt, Ort, Rechtschreibung und der Name
-des Berichts. Gibt es Problemfotos, ist **„Problemfotos ansehen (N)“** der hervorgehobene Knopf; daneben **Bericht
-öffnen** und **OK**. Bei Fehlern oder einem Abbruch ist die Überschrift rot.
+wie sich der Lauf rückgängig machen lässt, Ort und der Name des Berichts. Was zu tun ist, zeigen farbige Kästen und
+Schilder in Ampelfarben:
+
+| Farbe | Bedeutung |
+|---|---|
+| 🔴 rot | **Fotos mit Fehler** (KI-, Bild- oder Schreibfehler) bzw. ein **Abbruch** – die Liste mit Grund steht am Ende der Ausgabe. |
+| 🟡 gelb | **Bitte ansehen** (z. B. zu wenige Tags, möglicherweise unscharf – ohne die Fehler, die stehen schon rot darüber) und Hinweise der **Rechtschreibprüfung**. |
+| 🟢 grün | **Ohne Fehler abgeschlossen** – nur, wenn es weder Fehler noch etwas zum Ansehen gab und der Lauf nicht gestoppt wurde. |
+| 🔵 blau | Information, z. B. „Vergleichsmodus – es wurden keine Fotos verändert“ oder „Lauf gestoppt nach …“ – ein Stopp ist keine Warnung; gelb oder rot wird es nur, wenn es etwas anzusehen gibt oder Fehler auftraten. Nach dem Schließen der Meldung steht unten wieder „Bereit.“; wählen Sie einen anderen Bilderordner, werden auch die Zahlen und die Ausgabe des letzten Laufs geleert. |
+
+Gibt es Problemfotos, ist **„Problemfotos ansehen (N)“** der hervorgehobene Knopf; daneben **Bericht öffnen** und
+**OK**. Nach einem Vergleichslauf öffnet **Vergleich öffnen** die Vergleichstabelle. Bei Fehlern oder einem Abbruch ist die Überschrift rot.
 
 ## Empfohlener Arbeitsablauf
 
@@ -111,7 +123,7 @@ des Berichts. Gibt es Problemfotos, ist **„Problemfotos ansehen (N)“** der h
 7. Stichproben ansehen. Passt alles: Probelauf aus, den ganzen Ordner taggen.
 8. **Problemfotos** ansehen, im **Tag-Editor** nachbessern, unter **Gesichter zuordnen** bzw. **Tiere zuordnen**
    die Vorschläge bestätigen und **In Fotos schreiben**.
-9. In Ihrer Fotoverwaltung die **Metadaten aus den Dateien neu einlesen** ([digiKam & andere Fotoprogramme](13_digiKam.md)).
+9. In Ihrer Fotoverwaltung die **Metadaten aus den Dateien neu einlesen** ([Ihre Fotoverwaltung](13_digiKam.md)).
 
 > **Neue Fotos später nachtaggen:** einfach erneut laufen lassen – „Schon mit diesem KI-Modell getaggte Bilder
 > überspringen“ lässt bereits getaggte Fotos aus. Wer nur ganz leere Fotos will: „Alle bereits getaggten Bilder

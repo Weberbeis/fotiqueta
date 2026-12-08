@@ -1,6 +1,6 @@
 # Fotiqueta – Sicherungen und Rückgängig
 
-*Teil 11 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 11 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Sicherungen“
 
@@ -16,7 +16,7 @@ des Bilderordners. Die Sicherungen sind so groß wie die geänderten Fotos.
 
 | Ansicht | Knöpfe | Wirkung |
 |---|---|---|
-| **Läufe** | **Markierte Läufe rückgängig machen** | Setzt die Fotos auf den Stand **vor** dem Lauf zurück – **samt KI-Protokoll**. Mehrere Läufe werden automatisch in der richtigen Reihenfolge zurückgenommen (neuester zuerst), schon zurückgenommene übersprungen. Gesperrt, wenn ein späterer, nicht markierter Lauf dieselben Fotos geändert hat. Die Rückfrage nennt die Zahl der betroffenen Fotos, z. B. „6 Foto(s) (9 Sicherungen)“, wenn mehrere Läufe dieselben Fotos geändert haben. |
+| **Läufe** | **Markierte Läufe rückgängig machen** | Setzt die Fotos auf den Stand **vor** dem Lauf zurück – **samt KI-Protokoll**. Mehrere Läufe werden automatisch in der richtigen Reihenfolge zurückgenommen (neuester zuerst), schon zurückgenommene übersprungen. Gesperrt, wenn ein späterer, nicht markierter Lauf dieselben Fotos geändert hat. Die Rückfrage nennt die Zahl der betroffenen Fotos, z. B. „6 Fotos (9 Sicherungen)“, wenn mehrere Läufe dieselben Fotos geändert haben. |
 | | Markierte Läufe löschen | Sicherungen in den Papierkorb (mit Anzahl Fotos und Größe). |
 | **Einzelne Fotos** | **Markierte wiederherstellen** | Kopiert die Sicherung über das Foto; die Sicherung bleibt. Sind für ein Foto mehrere Sicherungen markiert, fragt Fotiqueta: **Älteste Sicherung** (Stand vor dem ersten Lauf – meist das Original), **Neueste Sicherung** (Stand vor dem letzten Lauf) oder **Abbrechen**. Kurz gesperrte Fotos (z. B. von OneDrive) werden bis zu sechsmal neu versucht. |
 | | Markierte löschen | Einzelne Sicherungen in den Papierkorb. |
@@ -24,7 +24,7 @@ des Bilderordners. Die Sicherungen sind so groß wie die geänderten Fotos.
 | | Liste aktualisieren, Sicherungsordner öffnen | |
 
 Die Liste der Läufe zeigt **Lauf vom**, **Art**, **Bilderordner**, **Fotos**, **Größe** und **Status** („rückgängig
-möglich“, „zurückgenommen am …“, grau; „unvollständig“ bei einem abgebrochenen Lauf; „N Foto(s) fehlen“, wenn Fotos
+möglich“, „zurückgenommen am …“, grau; „unvollständig“ bei einem abgebrochenen Lauf; „N Fotos fehlen“, wenn Fotos
 inzwischen gelöscht oder verschoben wurden). Die **Art** sagt, woher der Lauf stammt:
 
 | Art | Entstanden durch |
@@ -58,7 +58,7 @@ oder umbenannt. Das „?“ daneben erklärt die Ansichten.
   *Alle markieren*, dann die Fotos anklicken, die bleiben sollen, wie sie sind.
 - **Nur die KI-Tags in der Fotoverwaltung:** In digiKam z. B. den Eltern-Tag „KI-Tags“ löschen und die Metadaten
   schreiben lassen.
-- **Danach in der Fotoverwaltung:** die Metadaten neu einlesen ([digiKam & andere Fotoprogramme](13_digiKam.md)).
+- **Danach in der Fotoverwaltung:** die Metadaten neu einlesen ([Ihre Fotoverwaltung](13_digiKam.md)).
 - Nach „Lauf rückgängig“ werden die zurückgesetzten Fotos unter „Gesichter“ und „Haustiere“ beim nächsten Suchen neu
   untersucht – so passen die gespeicherten Namen wieder zur Datei.
 - **Platz freigeben:** Wenn alles passt, alte Läufe mit **Markierte Läufe löschen** in den Papierkorb verschieben.

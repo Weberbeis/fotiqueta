@@ -1,6 +1,6 @@
 # Fotiqueta – Ordner bereinigen
 
-*Teil 12 der Anleitung · Stand: Version V26.12.06 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 12 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Ordner bereinigen“
 
@@ -64,13 +64,15 @@ einem Klick, ohne Liste und Explorer. **Liste öffnen** zeigt die übrig geblieb
 
 ### Fenster „Nacharbeiten“
 
-Links stehen die Dateien nach **Art** und **Ordner** gruppiert, oben lassen sie sich nach Art filtern. Konfliktkopien
+Links stehen die Dateien nach **Art** gruppiert, darunter die **Ordner als Baum** (Ebenen mit nur einem Unterordner
+werden zusammengefasst, z. B. `2026\12`); oben lassen sie sich nach Art filtern. Konfliktkopien
 erscheinen kurz als „Originalname · Namenskonflikt am 13.01.2026“. Ein Klick auf eine Datei zeigt rechts die
 **Vorschau** – bei Konfliktkopien Kopie und Original nebeneinander – und darunter den **Befund**:
 
 - **Warum steht das hier?** – in Klartext, z. B. dass beim Synchronisieren ein Foto gleichen Namens dazukam und das
-  Sync-Programm die zweite Fassung mit dem Zusatz daneben gelegt hat. Der Zusatz steht orange unter dem Bild.
-- **Ergebnis des Vergleichs** mit einer **Empfehlung** (blau hinterlegt):
+  Sync-Programm die zweite Fassung mit dem Zusatz daneben gelegt hat. Der Zusatz steht unter dem Bild.
+- **Ergebnis des Vergleichs** als Schild in Ampelfarben – 🟢 gleich, 🟡 nur teilweise gleich, 🔴 verschieden bzw.
+  Original fehlt – mit einer **Empfehlung** (blau hinterlegt):
 
 | Befund | Bedeutung | Empfehlung |
 |---|---|---|
@@ -99,7 +101,7 @@ normalen Namen zu unterscheiden und werden deshalb nicht erkannt.
 ### Serienbilder und übrige Fotos
 
 Bei **Serienbildern** stehen die Fotos derselben Sekunde nebeneinander. Fotiqueta vergleicht sie: Sind sie inhaltlich
-gleich, steht dort „Doppelt“ – dann eines in den Papierkorb. Sonst schlägt **Trotzdem nach Datum umbenennen** die
+gleich, steht dort rot „Doppelt“ – dann eines in den Papierkorb; sonst gelb „Serienbild – verschiedene Aufnahmen“. Sonst schlägt **Trotzdem nach Datum umbenennen** die
 neuen Namen vor (`IMG_20250614_152016.JPG`, `IMG_20250614_152016_1.JPG`; Reihenfolge nach Sekundenbruchteil, sonst
 nach Dateiname). Fotos **ohne Aufnahmedatum** lassen sich mit **Umbenennen …** von Hand umbenennen. **Live-Fotos**
 bleiben bewusst, wie sie sind – meist genügt Abhaken.
@@ -107,7 +109,8 @@ bleiben bewusst, wie sie sind – meist genügt Abhaken.
 Für alle Arten gibt es **Öffnen** (auch Doppelklick auf ein Bild), **Im Explorer zeigen**, **In den Papierkorb**
 (Taste Entf) und **Als geprüft abhaken** (Leertaste) – abgehakte Dateien verschwinden aus der Liste und aus der Zahl
 auf der Seite; „Abgehakte wieder einblenden“ zeigt sie grau. Ein Klick auf einen **Ordner** zeigt eine Übersicht mit
-„Ordner im Explorer öffnen“.
+„Ordner im Explorer öffnen“. Wird das Fenster kleiner gezogen, schrumpfen Liste und Vorschauen
+gemeinsam; schmaler als die Knopfleiste lässt es sich nicht ziehen.
 
 Liegt ein Foto in einem **Datumsordner**, passt sein Aufnahmedatum aber nicht dazu (Art „Aufnahmedatum passt nicht zum
 Ordner“, Schritt 3), nennt das Fenster das Datum – legen Sie das Foto von Hand in den passenden Ordner oder haken Sie es

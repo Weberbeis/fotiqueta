@@ -1,6 +1,6 @@
 # Fotiqueta – Tag-Editor
 
-*Teil 06 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 06 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Seite „Tag-Editor“ und Fenster „Tag-Editor“
 
@@ -59,7 +59,8 @@ Zeilenumbrüche werden beim Schreiben zu Leerzeichen – die Beschreibung steht 
 **Ort der Auswahl:** Ort, Bundesland und Land als Auswahllisten mit Anzahl („Musterdorf (76)“); haben die
 markierten Fotos verschiedene Werte, nennt eine Zeile darunter alle. Der letzte Eintrag **„✎ eintragen …“** nimmt
 einen neuen Namen auf. **Ort übernehmen (auch Ortstags tauschen)** setzt den Ort für die markierten Fotos und tauscht
-die Ortstags mit (alter Ortsname heraus, neuer hinein). „(verschieden)“ lässt den Wert jedes Fotos, wie er ist. Die
+die Ortstags mit (alter Ortsname heraus, neuer hinein). Solange ein geänderter Ort noch nicht übernommen ist, ist der
+Knopf blau; **In ausgewählte Fotos schreiben** übernimmt ihn sonst selbst. „(verschieden)“ lässt den Wert jedes Fotos, wie er ist. Die
 **GPS-Koordinaten bleiben unverändert** – ein späterer Lauf mit Ortsauflösung kann einen hier korrigierten Ort daher
 wieder aus dem GPS ermitteln.
 
@@ -101,7 +102,7 @@ etwas offen ist) überträgt sie in die markierten Fotos; eine Rückfrage zeigt,
 - **Verwerfen** vergisst alle ungeschriebenen Änderungen. Beim Wechsel des Ordners oder beim Schließen mit offenen
   Änderungen fragt das Fenster nach.
 - **In der Fotoverwaltung danach die Metadaten neu einlesen** – sonst zeigt sie noch den alten Stand
-  ([digiKam & andere Fotoprogramme](13_digiKam.md)).
+  ([Ihre Fotoverwaltung](13_digiKam.md)).
 - Der Tag-Editor öffnet auch, wenn auf anderen Seiten noch ungültige KI-Einstellungen stehen – er braucht keine KI.
 
 > **Tipp:** Vor dem KI-Lauf wenige gute Tags vorgeben – ordnerweit über feste Tags, einzelne Fotos im Tag-Editor. Mit
