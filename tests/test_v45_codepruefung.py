@@ -128,7 +128,7 @@ try:
         check("volle Einstellungen bleiben erhalten", json.load(f).get("BILD_ORDNER") == "X:\\Fotos")
 
     print("9) Oberfläche: Tag-Editor, Sprache beim Zurücksetzen, Fenstersuche")
-    q = quelle("gui_haupt.py")
+    q = quelle("gui_haupt.py") + quelle("gui_datenpflege.py")     # Schritt 275: Einstellungen laden/Import ausgelagert
     check("offener Tag-Editor übernimmt Ordner/Auswahl", "f.zeige_ordner(ordner, auswahl)" in q)
     check("Zurücksetzen und Laden behalten die gewählte Sprache",
           q.count('["SPRACHE"] = self.vars["SPRACHE"].get()') == 2)

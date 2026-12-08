@@ -37,7 +37,7 @@ def lauf(tmp, bilder, ki, vergleich=False, name="", **einst):
     ft.BILD_ORDNER = tmp; ft.NUR_ANALYSIEREN = False; ft.NUR_VERGLEICHEN = vergleich; ft.VERGLEICH_NAME = name
     ft.SICHERUNG_ERSTELLEN = False; ft.GPS_ZU_ORT_AUFLOESEN = False; ft.PROBELAUF_ANZAHL = 0
     ft.BEREITS_GETAGGTE_UEBERSPRINGEN = einst.get("skip", False); ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
-    ft.KI_MIN_TAGS = 3; ft.KI_MAX_TAGS = 10; ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+    ft.KI_MIN_TAGS = 3; ft.KI_MAX_TAGS = 10
     ft.lese_alle_metadaten = lambda o: bilder
     ft.waehle_modell = lambda: einst.get("modell", "modell-a")
     ft.analysiere_bild = ki

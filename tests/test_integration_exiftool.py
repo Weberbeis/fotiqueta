@@ -122,7 +122,6 @@ try:
     ft.GPS_ZU_ORT_AUFLOESEN = False; ft.BEREITS_GETAGGTE_UEBERSPRINGEN = False; ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
     ft.NUR_ANALYSIEREN = False; ft.NUR_VERGLEICHEN = False; ft.PROBELAUF_ANZAHL = 0
     ft.KI_TAGS_ERSETZEN = True; ft.DIGIKAM_TAGSLIST_ERGAENZEN = True; ft.DIGIKAM_KI_ELTERNTAG = "KI-Tags"
-    ft.DATEIDATUM_ERHALTEN = True; ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
     ft.SPERR_DATEI = os.path.join(basis, "test.lock")
     ft.waehle_modell = lambda: "test-modell"
 

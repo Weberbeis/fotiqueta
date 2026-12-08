@@ -25,6 +25,7 @@ import dateinamen_bereinigen as db
 import foto_backups as fb
 import gui_einstellungen as GE
 import gui_haupt as GH
+import gui_datenpflege as GD           # Schritt 275: Einstellungen laden/Netzwerk-Rückfrage dort
 PF = sys.modules["ft_problemfotos"]
 Z = sys.modules["ft_zahlen"]
 S = sys.modules["ft_sicherung"]
@@ -380,11 +381,11 @@ class App(GH.App):
 
 quelle_e = datei(os.path.join(tmp, "fremd.json"), json.dumps(dict(alt, EXIFTOOL_ORDNER="C:\\Boese",
                  LM_STUDIO_URL="http://boese.example/v1", SICHERUNG_ORDNER="\\\\server\\x")))
-alt_mb = GH.messagebox
+alt_mb = GD.messagebox
 try:
     for antwort, soll in ((False, "C:\\S"), (True, "\\\\server\\x")):
         meldungen, fragen = [], []
-        GH.messagebox = types.SimpleNamespace(
+        GD.messagebox = types.SimpleNamespace(
             askyesno=lambda t, text, **k: fragen.append(text) or (True if len(fragen) == 1 else antwort),
             showinfo=lambda t, text, **k: meldungen.append(("info", text)),
             showwarning=lambda t, text, **k: meldungen.append(("warnung", text)),
@@ -400,7 +401,7 @@ try:
                   json.dumps(dict(alt, EXIFTOOL_ORDNER="D:\\Werkzeuge", LM_STUDIO_URL="http://192.168.1.9:1/v1",
                                   SICHERUNG_ORDNER="\\\\nas\\s")))
     meldungen, fragen = [], []
-    GH.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or True,
+    GD.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or True,
                                           showinfo=lambda t, text, **k: meldungen.append(("info", text)),
                                           showwarning=lambda t, text, **k: meldungen.append(("warnung", text)),
                                           showerror=lambda t, text, **k: meldungen.append(("fehler", text)))
@@ -410,7 +411,7 @@ try:
           and app._w["LM_STUDIO_URL"] == "http://192.168.1.9:1/v1" and app._w["SICHERUNG_ORDNER"] == "\\\\nas\\s"
           and len(fragen) == 1 and meldungen[0][0] == "info", (app._w, fragen, meldungen))
 finally:
-    GH.messagebox = alt_mb
+    GD.messagebox = alt_mb
 
 if _alt_appdata is not None:
     os.environ["APPDATA"] = _alt_appdata

@@ -428,7 +428,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.06", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.06")
+    check("Fenstertitel V26.12.08", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.08")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
@@ -507,7 +507,8 @@ else:
                                              "aktualisiert": 1234, "gesichert": 1234, "ansehen": 1500},
                                             "normal", True)
     check("Zusammenfassung: Fehler aus der Kennung -> Warnung, Zahlen mit Punkt",
-          warnen and "Sicherung: 1.234 Fotos" in text and "Bitte ansehen: 1.500 Fotos" in text, text)
+          warnen and "Sicherung: 1.234 Fotos" in text and "1.001 Fotos mit Fehler" in text
+          and "Bitte ansehen: 499 Fotos" in text, text)       # Schritt 279: Fehler eigener roter Kasten, „ansehen“ = Rest
     check("Statuszeile übernimmt Punkte",
           gui.umbenennen_zusammenfassung("Umbenannt: 1.234 | Fehler: 0", {"art": "vorgang_ergebnis",
                                          "vorgang": "umbenennen", "anzahl": 1234, "fehler": 0})[1][0][0]

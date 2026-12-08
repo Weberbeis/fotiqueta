@@ -41,7 +41,7 @@ def lauf(tmp, bilder, ki, modus=None, protokoll=None, **einst):
     ft.NUR_ANALYSIEREN = modus == "analyse"; ft.NUR_VERGLEICHEN = modus == "vergleich"
     ft.SICHERUNG_ERSTELLEN = einst.pop("sicherung", False); ft.SICHERUNG_ORDNER = einst.pop("sicherung_ordner", os.path.join(tempfile.mkdtemp(), "S"))
     ft.GPS_ZU_ORT_AUFLOESEN = False; ft.BEREITS_GETAGGTE_UEBERSPRINGEN = False; ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
-    ft.PROBELAUF_ANZAHL = einst.pop("probelauf", 0); ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+    ft.PROBELAUF_ANZAHL = einst.pop("probelauf", 0)
     ft.KI_MIN_TAGS = einst.pop("min_tags", 3); ft.KI_MAX_TAGS = einst.pop("max_tags", 10)
     if protokoll is not None:
         json.dump(protokoll, open(os.path.join(tmp, ft.KI_PROTOKOLL_DATEI), "w", encoding="utf-8"))

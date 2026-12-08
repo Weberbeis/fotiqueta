@@ -20,9 +20,9 @@ spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
 ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
 import ft_ausgabe as A
 try:
-    import gui_haupt, gui_texte
+    import gui_haupt, gui_texte, gui_lauf     # Schritt 275: Lauf/QueueSchreiber in gui_lauf
 except Exception as e:                       # ohne tkinter/Pillow: nur der Teil ohne Oberfläche
-    gui_haupt = gui_texte = None
+    gui_haupt = gui_texte = gui_lauf = None
     print("Hinweis: Oberflächen-Module nicht geladen:", e)
 
 ok = fail = 0
@@ -60,7 +60,7 @@ A.HOERER = None
 if gui_haupt:
     print("2) Oberfläche: Zeilen mit Kennung landen in derselben Queue, in der richtigen Reihenfolge")
     q = queue.Queue()
-    s = gui_haupt.QueueSchreiber(q)
+    s = gui_lauf.QueueSchreiber(q)
     s.write("erste ")
     s.mit_kennung("\nUmbenannt: 1 | Fehler: 0\n  Folgezeile", {"art": "vorgang_ergebnis", "stufe": "ok"})
     s.write("danach\n")
@@ -104,8 +104,9 @@ if gui_haupt:
                    "csv": "D:\\x\\T.csv", "abbruch": "[Abort] AI not reachable"}, info)
 
 print("4) Kein Auswerten deutscher Ausgabetexte mehr in der Oberfläche")
-code = open(os.path.join(paket, "gui_haupt.py"), encoding="utf-8").read() + \
-    open(os.path.join(paket, "gui_texte.py"), encoding="utf-8").read()
+code = "".join(open(os.path.join(paket, d), encoding="utf-8").read()         # Schritt 275: Hauptfenster in Teilen
+               for d in ("gui_haupt.py", "gui_lauf.py", "gui_seite_taggen.py", "gui_seite_system.py",
+                         "gui_datenpflege.py", "gui_texte.py"))
 alt = [m for m in ("Bestandsaufnahme:", "Bestand nach dem Lauf:", "CSV-Auswertung gespeichert unter:",
                    "Bitte ansehen \\(", "Lauf-Sicherung: (", "(Fertig|Vergleich)", "Gesichter suchen\", \"Gesichter lernen",
                    "startswith(\"Ergebnis:\")", "startswith(\"Modell:\")", "Umbenannt|Wiederhergestellt|Gelöscht")
@@ -251,8 +252,7 @@ if gui_haupt:
         tx = datei(k, "texte")
         teile, _w = _GT.zusammenfassung_teile({"ansehen": 1, "gesichert": 2500}, "normal", True, "3 min", True)
         check(f"{k}: Zusammenfassung am Laufende aus der Datei",
-              teile[0][1] == tx["zusammenfassung"]["kopf"].format(nach=tx["zusammenfassung"]["nach"].format(dauer="3 min"),
-                                                                    gestoppt=tx["zusammenfassung"]["gestoppt"])
+              teile[0][1] == tx["zusammenfassung"]["gestoppt_kopf"].format(nach=tx["zusammenfassung"]["nach"].format(dauer="3 min"))
               and dict(teile)["ansehen"] == tx["zusammenfassung"]["ansehen_normal"]["eins"]
               and dict(teile)["sicherung"] == tx["zusammenfassung"]["gesichert"]["mehr"].format(anzahl=SP.zahl(2500)))
         zeilen = _GT.umbenennen_zusammenfassung("", {"art": "vorgang_ergebnis", "vorgang": "loeschen", "anzahl": 3,

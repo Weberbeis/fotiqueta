@@ -1,7 +1,7 @@
 # Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 229 (Mehrsprachigkeit Phase 3): Feld „Sprache“ unter „Technik & System“, Sprache beim Start aus den
 # Einstellungen, und JEDE Sprache passt ohne Rollbalken in die Startgröße (Regel 8: Layouts müssen ~30 % längere
-# Texte vertragen).
+# Texte vertragen). Schritt 278: dazu nichts abgeschnitten, Kopf-Felder mit Mindestbreite, Links in der ExifTool-Zeile.
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
@@ -74,6 +74,7 @@ def lade_gui():
 
 
 print("2) Startgröße ohne Rollbalken - in jeder Sprache")
+mindestbreiten = {}
 for k in ("de", "en", "es"):
     SP.SPRACHE = k; SP.neu_laden()
     gui = lade_gui()
@@ -85,6 +86,33 @@ for k in ("de", "en", "es"):
     app.root.geometry("1324x1400+-4000+0"); app.root.deiconify(); app.root.update()
     for s in ("gesichter", "haustiere", "system", "taggen"):
         app.zeige_seite(s); app.root.update()
+    app.root.geometry("2600x1400+-4000+0"); app.root.update()
+    mb_breit = app.mindestbreite()
+    app.root.geometry("1000x1400+-4000+0"); app.root.update()
+    mb_schmal = app.mindestbreite()
+    # EXE-Test 07.12.2026: maximiertes Fenster → Mindestbreite = Bildschirmbreite (Bibliotheks-Titelzeile maß die
+    # aktuelle Kartenbreite mit). Die Mindestbreite darf nicht von der aktuellen Fenstergröße abhängen und passt in die
+    # Ziel MINDESTBREITE_ZIEL (1280 bei 100 %; lange Erklärungen brechen um, umbruch_folgt)
+    check(f"{k}: Mindestbreite unabhängig von der aktuellen Fensterbreite", abs(mb_breit - mb_schmal) <= 4,
+          (mb_breit, mb_schmal))
+    def _breiteste_texte(w, aus=None):
+        """Diagnose: die breitesten Texte (Beschriftung, Häkchen, Knopf) einer Seite."""
+        aus = [] if aus is None else aus
+        try:
+            t = str(w.cget("text")).strip()
+            if t:
+                aus.append((w.winfo_reqwidth(), t[:50]))
+        except tk.TclError:
+            pass
+        for c in w.winfo_children():
+            _breiteste_texte(c, aus)
+        return aus
+    _seiten = sorted(((rb.inhalt.winfo_reqwidth(), n) for n, rb in app.roll_seiten.items()), reverse=True)
+    _ziel = gui.gui_stil.px(gui.gui_haupt.MINDESTBREITE_ZIEL)
+    mindestbreiten[k] = round(mb_schmal * 1000 / gui.gui_stil.px(1000))     # umgerechnet auf 100 %
+    check(f"{k}: Mindestbreite höchstens {gui.gui_haupt.MINDESTBREITE_ZIEL} (bei 100 %)", mb_schmal <= _ziel,
+          (mb_schmal, _ziel, _seiten[:4], [(n, sorted(_breiteste_texte(app.roll_seiten[n].inhalt),
+                                                                       reverse=True)[:5]) for _, n in _seiten[:2]]))
     app.root.withdraw(); app.root.update()
     app.passe_fenstergroesse(app.root)
     g0 = gui.lies_geometrie(app.root.geometry())
@@ -92,9 +120,32 @@ for k in ("de", "en", "es"):
     for _ in range(3):                    # Höhe der Unterreiter-Fläche passt sich nach dem ersten Zeichnen an
         app._optionen_hoehe_anpassen(); app.root.update()
     rollt = []
+    # Schritt 278: lange Statusanzeige (KI-Server nicht erreichbar) wie im echten Betrieb - darf den Kopf nicht stören
+    app._schild(app.lm_status, SP.text("haupt", "schild", "nicht_erreichbar", server="LM Studio"), "fehler")
+    app.root.update()
+    abgeschnitten = []
+
+    def _abgeschnitten(ziel):
+        """Schritt 278: sichtbare Beschriftungen, Häkchen und Knöpfe, die schmaler sind als ihr Text (ohne Umbruch)."""
+        def _alle_w(w):
+            yield w
+            for c in w.winfo_children():
+                yield from _alle_w(c)
+        for w in _alle_w(app.root):
+            if w.winfo_class() not in ("Label", "TLabel", "Checkbutton", "TCheckbutton", "Radiobutton",
+                                       "TRadiobutton", "Button", "TButton") or not w.winfo_ismapped():
+                continue
+            try:
+                text = str(w.cget("text")).strip()
+                umbruch = str(w.cget("wraplength")) not in ("", "0")
+            except tk.TclError:
+                continue
+            if text and not umbruch and w.winfo_width() + 2 < w.winfo_reqwidth():
+                abgeschnitten.append((ziel, text[:60], w.winfo_width(), w.winfo_reqwidth()))
     for ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
             (s, None) for s in ("gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system")]:
         app.zeige_seite(*ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
+        _abgeschnitten(ziel)
         for n, rb in app.roll_seiten.items():
             if rb.winfo_ismapped() and rb.rollbar():
                 rollt.append((ziel, n, rb.inhalt.winfo_reqheight(), rb.cv.winfo_height()))
@@ -104,6 +155,17 @@ for k in ("de", "en", "es"):
             breite_ok = app.sprache_box.winfo_ismapped() and app.sprache_box.winfo_rootx() + app.sprache_box.winfo_width() \
                 <= app.root.winfo_rootx() + app.root.winfo_width()
     check(f"{k}: Startgröße – keine Seite braucht einen Rollbalken", not rollt, (g0, rollt))
+    # Schritt 278: in jeder Sprache ist in der Startgröße kein Text abgeschnitten (spanisch „diccionario de W…“,
+    # Kopf-Felder „C:\Us“), und die Felder Bilderordner/KI-Modell behalten ihre Mindestbreite
+    check(f"{k}: Startgröße – keine Beschriftung, kein Häkchen, kein Knopf abgeschnitten", not abgeschnitten,
+          (g0, abgeschnitten[:8]))
+    _min = gui.gui_stil.px(gui.gui_haupt.KOPF_FELD_MINDESTBREITE) - 12
+    check(f"{k}: Kopf-Felder Bilderordner und KI-Modell nicht zusammengedrückt (auch bei langer Statusanzeige)",
+          app.modell_box.winfo_width() >= _min, (app.modell_box.winfo_width(), _min))
+    check(f"{k}: Links (Anleitung, Neuigkeiten, Updates) in der Zeile der ExifTool-Anzeige",
+          abs(app.kopf_links.winfo_rooty() - app.et_status.winfo_rooty()) < gui.gui_stil.px(16)
+          and app.kopf_links.winfo_rooty() > app.lm_status.winfo_rooty(),
+          (app.kopf_links.winfo_rooty(), app.et_status.winfo_rooty(), app.lm_status.winfo_rooty()))
     check(f"{k}: Feld „Sprache“ zeigt die gewählte Sprache", app.sprache_box.get() == dict(SP.namen())[k]
           and app.vars["SPRACHE"].get() == k and breite_ok, app.sprache_box.get())
     check(f"{k}: Seitentitel aus der Sprachdatei", any(
@@ -145,6 +207,29 @@ for k in ("de", "en", "es"):
         check(f"{k}: kein sichtbarer Text ist noch ein deutscher Text aus den Sprachdateien",
               not (_texte & _de_texte), sorted(_texte & _de_texte)[:20])
     app.root.withdraw(); fenster.destroy()
+
+# Schritt 278 (Nutzer 07.12.2026: „immer bei den Tests mit ausgeben, ob sich was verändert hat“): gemessene
+# Mindestbreite je Sprache als INFO (alle_tests.py zeigt sie immer) - mit dem Wert des letzten Laufs zum Vergleich
+_mb_datei = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_mindestbreite_letzter_lauf.json")
+try:
+    with open(_mb_datei, encoding="utf-8") as _f:
+        _vorher = json.load(_f)
+except (OSError, ValueError):
+    _vorher = {}
+for _k, _w in mindestbreiten.items():
+    _alt = _vorher.get(_k)
+    if not isinstance(_alt, int):
+        _vergleich = "erster Messwert"
+    elif _alt == _w:
+        _vergleich = "unverändert"
+    else:
+        _vergleich = f"VERÄNDERT, vorher {_alt} ({_w - _alt:+d})"
+    print(f"  INFO Mindestbreite {_k}: {_w} px bei 100 % (Ziel höchstens {gui.gui_haupt.MINDESTBREITE_ZIEL}) – {_vergleich}")
+try:
+    with open(_mb_datei, "w", encoding="utf-8", newline="") as _f:
+        json.dump(mindestbreiten, _f)
+except OSError:
+    pass
 
 print("3) Sprache wählen: gespeichert, Hinweis in der NEUEN Sprache, gilt erst nach dem Neustart")
 SP.SPRACHE = "de"; SP.neu_laden()

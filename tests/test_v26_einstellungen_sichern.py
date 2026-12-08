@@ -354,21 +354,32 @@ gui.ft.SICHERUNG_ERSTELLEN = False
 _fe = gui.uebernehme_einstellungen(app.werte(), pruefe=gui.TAGEDITOR_PRUEFT)   # Bilderordner D:\Fotos gibt es nicht
 check("Übernehmen der Einstellungen schaltet die Sicherung immer ein", not _fe and gui.ft.SICHERUNG_ERSTELLEN is True, _fe)
 app.vars["NUR_ANALYSIEREN"].set(False); app.vars["NUR_VERGLEICHEN"].set(False)
+_ohne = sorted({k for ks in gui.MODUS_AUS.values() for k in ks} - set(app.feld_widgets))
+check("Schritt 281: jede Einstellung in MODUS_AUS hat Elemente zum Ausgrauen (sonst wirkt der Eintrag still nicht)",
+      not _ohne, _ohne)
 # Schritt 152: Ausgrauen je Modus (vorsichtig: nur, was sicher nicht wirkt)
 def grau(k):
+    if k not in app.feld_widgets:
+        return False
     w = app.feld_widgets[k][1][-1]
     return (w.cget("fg") == gui.HELLGRAU) if isinstance(w, gui.tk.Text) else w.instate(["disabled"])
 app.setze_modus("vergleich"); app.root.update()
 check("Vergleichsmodus: „Datei & Norm“ ausgegraut (schreibt nichts in die Fotos)",
-      all(grau(k) for k in ("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN", "IPTC_NORMGERECHT")))
+      grau("IPTC_NORMGERECHT"))
+check("Schritt 281: Vergleichsmodus – „Schon mit diesem KI-Modell getaggte überspringen“ ausgegraut (wirkt dort nicht)",
+      grau("GLEICHES_MODELL_UEBERSPRINGEN") and not grau("BEREITS_GETAGGTE_UEBERSPRINGEN")
+      and not grau("EXIFTOOL_MARKER_UEBERSPRINGEN") and not grau("PROBLEMBILDER_UEBERSPRINGEN"))
 check("… KI-Optionen und „Frühere KI-Tags ersetzen“ bleiben bedienbar (wirken auf den Vergleich)",
       not any(grau(k) for k in ("AUFNAHMEZEIT_AN_KI", "KI_TAGS_ERSETZEN", "ALLE_TAGS_ERSETZEN", "BESTAND_ANGLEICHEN")))
 app.setze_modus("analyse"); app.root.update()
 check("Nur analysieren: KI & Kontext, Schlagwörter, Metadaten und Probelauf ausgegraut",
       all(grau(k) for k in ("AUFNAHMEZEIT_AN_KI", "PROMPT_REGELN", "HAUPTKATEGORIEN", "KI_MIN_TAGS",
                             "UNERWUENSCHTE_TAGS", "KI_TAGS_ERSETZEN", "PROBELAUF_AKTIV", "PROBELAUF_ANZAHL")))
-check("… CSV-Bericht, Überspringen und Ortsdaten bleiben bedienbar",
-      not any(grau(k) for k in ("CSV_EXPORTIEREN", "GLEICHES_MODELL_UEBERSPRINGEN", "GPS_ZU_ORT_AUFLOESEN")))
+check("… CSV-Bericht bleibt bedienbar", not grau("CSV_EXPORTIEREN"))
+check("Schritt 281: … Überspringen, Schärfe-Grenze und Ortsdaten ausgegraut (Nur analysieren liest nur Metadaten)",
+      all(grau(k) for k in ("GLEICHES_MODELL_UEBERSPRINGEN", "BEREITS_GETAGGTE_UEBERSPRINGEN", "EXIFTOOL_MARKER_UEBERSPRINGEN",
+                            "PROBLEMBILDER_UEBERSPRINGEN", "UNSCHAERFE_HINWEIS", "UNSCHAERFE_GRENZE",
+                            "GPS_ZU_ORT_AUFLOESEN", "GEO_MAX_FEHLER", "ORTSNAMEN_VORSILBEN_ENTFERNEN")))
 check("… Hinweis „ausgegraute Optionen wirken in diesem Modus nicht“", "ausgegraut" in app.modus_info.cget("text"))
 _st = gui.ttk.Style()
 check("Ausgegraute Beschriftung behält den weißen Hintergrund (Nutzer 27.11.2026)",
@@ -496,8 +507,51 @@ text, ohne = gui.sicherungs_hinweis_start(False, r"D:\Sicherung")
 check("Ohne Sicherung: deutliche Warnung, Wiederherstellen NICHT möglich", ohne and "SICHERUNG IST AUS" in text
       and "NICHT möglich" in text, text)
 text, ohne = gui.sicherungs_hinweis_start(True, r"D:\Sicherung")
-check("Mit Sicherungsordner: Ort und 'rückgängig' genannt", not ohne and r"D:\Sicherung\Laeufe" in text
-      and "rückgängig machen" in text, text)
+check("Mit Sicherungsordner: 'rückgängig' genannt, ohne Pfad (Schritt 284: steht unter „Sicherungen“)", not ohne
+      and "rückgängig machen" in text and "D:\\Sicherung" not in text, text)
+# Schritt 284 (Nutzer 07.12.2026): Start-Rückfrage kurz - Ordner gekürzt, Liste mit Haken, Warnungen als Kasten
+_T = sys.modules["gui_texte"]
+check("Pfad gekürzt auf die letzten drei Ordner", _T.kurzer_pfad(r"C:\Users\x\OneDrive\Desktop\Foto-Test\2026\12\01")
+      == "…\\2026\\12\\01" and _T.kurzer_pfad(r"D:\Fotos\2026") == r"D:\Fotos\2026")
+_alt284 = (gui.ft.GPS_ZU_ORT_AUFLOESEN, gui.ft.ALLE_TAGS_ERSETZEN, gui.ft.GESICHTER_IM_LAUF, gui.ft.TIERE_IM_LAUF)
+gui.ft.GPS_ZU_ORT_AUFLOESEN, gui.ft.ALLE_TAGS_ERSETZEN, gui.ft.GESICHTER_IM_LAUF, gui.ft.TIERE_IM_LAUF = True, True, False, False
+_ab = _T.start_abschnitte("Jeder Lauf …", r"C:\a\b\c\d\e", "Deutsch", probelauf="Probelauf: höchstens 3 Bilder",
+                          herunterfahren=True, tipp="TIPP")
+_arten = [a for a, _ in _ab]
+_pk = dict((t, an) for an, t in dict(_ab)["punkte"])
+check("Abschnitte: Sicherung, Ordner (kurz + voll), Liste, Sprache, roter Kasten, gelber Tipp",
+      _arten == ["info", "ordner", "punkte", "sprache", "fehler", "tipp"]
+      and dict(_ab)["ordner"] == ("Ordner: …\\c\\d\\e", r"C:\a\b\c\d\e"), _ab)
+check("Liste: ✓ Ort, ✓ Alle Tags, – Gesichter, – Tiere, ✓ Probelauf und Herunterfahren",
+      _pk.get("Ortsnamen aus GPS") is True and _pk.get("Alle Tags ersetzen") is True
+      and _pk.get("Gesichter mitsuchen") is False and _pk.get("Tiere mitsuchen") is False
+      and _pk.get("Probelauf: höchstens 3 Bilder") is True and _pk.get("Am Ende den Rechner herunterfahren") is True, _pk)
+# Schritt 285, Nachtrag 3: Ersetzen-Optionen und Änderungsdatum immer, Überspringen nur wenn vom Standard abweichend
+_alt285 = {k: getattr(gui.ft, k) for k in _T.START_IMMER + _T.START_WENN_ABWEICHEND}
+for _k in _T.START_WENN_ABWEICHEND:
+    setattr(gui.ft, _k, gui.gui_einstellungen.STANDARD.get(_k))
+gui.ft.KI_BESCHREIBUNG_ERSETZEN = False
+gui.ft.BEREITS_GETAGGTE_UEBERSPRINGEN = not gui.gui_einstellungen.STANDARD.get("BEREITS_GETAGGTE_UEBERSPRINGEN")
+_pk2 = dict((t, an) for an, t in dict(_T.start_abschnitte("x", r"C:\a", "Deutsch"))["punkte"])
+_ft = lambda k: sys.modules["ft_sprache"].text("einstellungen", "felder", k, "text")
+check("Nachtrag 3: Ersetzen-Optionen immer in der Liste (aus = –)",
+      all(_ft(k) in _pk2 for k in _T.START_IMMER) and _pk2[_ft("KI_BESCHREIBUNG_ERSETZEN")] is False, _pk2)
+# Schritt 286 (Nutzer 07.12.2026: „Wir sollten das ursprüngliche Datum NIEMALS ändern“): keine Option mehr, immer -P
+_quellen = {m: open(os.path.join(os.path.dirname(gui.__file__), m + ".py"), encoding="utf-8").read()
+            for m in ("ft_exiftool", "ft_gesichter", "ft_tiere", "ft_tageditor", "ft_einstellungen")}
+check("Schritt 286: Dateidatum immer erhalten - keine Einstellung, jeder Schreibweg mit -P",
+      all(f[0] not in ("DATEIDATUM_ERHALTEN", "UNVERAENDERTE_NICHT_SCHREIBEN") for f in gui.FELDER)
+      and "DATEIDATUM_ERHALTEN" not in gui.gui_einstellungen.STANDARD
+      and all("DATEIDATUM_ERHALTEN" not in q.replace("# Schritt 286: DATEIDATUM_ERHALTEN entfällt", "") for q in _quellen.values())
+      and all('args.insert(0, "-P")' in _quellen[m] for m in ("ft_exiftool", "ft_gesichter", "ft_tiere", "ft_tageditor")))
+check("… Überspringen nur bei Abweichung vom Standard, IPTC nie",
+      _ft("BEREITS_GETAGGTE_UEBERSPRINGEN") in _pk2 and _ft("GLEICHES_MODELL_UEBERSPRINGEN") not in _pk2
+      and _ft("IPTC_NORMGERECHT") not in _pk2, _pk2)
+for _k, _v in _alt285.items():
+    setattr(gui.ft, _k, _v)
+check("Kein Modell, keine Klammer-Erklärung zu OpenStreetMap mehr", "OpenStreetMap" not in _T.start_text(_ab)
+      and "Modell" not in _T.start_text(_ab))
+gui.ft.GPS_ZU_ORT_AUFLOESEN, gui.ft.ALLE_TAGS_ERSETZEN, gui.ft.GESICHTER_IM_LAUF, gui.ft.TIERE_IM_LAUF = _alt284
 text, ohne = gui.sicherungs_hinweis_start(True, "")
 check("Sicherung ohne Ordner: *_original, einzelne Fotos", not ohne and "*_original" in text
       and "Einzelne Fotos" in text, text)
@@ -506,7 +560,7 @@ info = {"ergebnis": "Aktualisiert: 12, Übersprungen: 3, Fehler KI: 1", "fehler"
         "csv": r"D:\Fotos\Tagging_Auswertung_2026.csv"}
 text, warnen = gui.zusammenfassung_lauf(info, "normal", True, "3 min")
 check("Zusammenfassung: Dauer, Ergebnis, Bitte ansehen, Sicherung, CSV", all(s in text for s in (
-    "Lauf beendet nach 3 min", "Aktualisiert: 12", "Bitte ansehen: 4 Fotos", "12 Fotos gesichert",
+    "Lauf beendet nach 3 min", "Aktualisiert: 12", "1 Foto mit Fehler", "Bitte ansehen: 3 Fotos", "12 Fotos gesichert",
     "rückgängig machen", "Tagging_Auswertung_2026.csv")), text)
 check("Fehler im Ergebnis -> Warnsymbol", warnen)
 text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 5", "aktualisiert": 5}, "normal", False)
@@ -515,7 +569,7 @@ check("Ohne Sicherung: 'NICHT rückgängig' und Warnsymbol", warnen and "NICHT r
 text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Vergleich: 19, Übersprungen: 2"}, "vergleich", False)
 check("Vergleichsmodus: keine Fotos verändert, keine Warnung", not warnen and "keine Fotos verändert" in text, text)
 text, _ = gui.zusammenfassung_lauf({"ergebnis": "Übersprungen: 7"}, "normal", True, gestoppt=True)
-check("Nichts geändert, gestoppt", "kein Foto verändert" in text and "(gestoppt)" in text, text)
+check("Nichts geändert, gestoppt", "kein Foto verändert" in text and text.startswith("Lauf gestoppt"), text)
 text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Fehler KI: 5", "fehler": 5,
                                           "abbruch": "[Abbruch] 5 KI-Fehler in Folge - LM Studio/Modell prüfen"},
                                          "normal", True)
@@ -529,10 +583,43 @@ check("Gegliederter und einfacher Text sind gleich", "\n\n".join(t for _a, t in 
       == gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 2", "aktualisiert": 2, "ansehen": 3, "gesichert": 2,
                                    "rechtschreibung": "Rechtschreibung: 1 unbekanntes Wort", "csv": r"D:\x\T.csv"},
                                   "normal", True, "1 min")[0])
+# Schritt 281, Nachtrag 3 (Nutzer 07.12.2026): Symbol und Überschrift folgen der Ampel
+check("Ampel: Fehler/Abbruch rot, ansehen/Rechtschreibung gelb, gestoppt blau, sonst grün",
+      sys.modules["gui_texte"].ampel_stufe([("fehler", "")]) == "rot" and sys.modules["gui_texte"].ampel_stufe([("abbruch", ""), ("ansehen", "")]) == "rot"
+      and sys.modules["gui_texte"].ampel_stufe(_teile) == "gelb" and sys.modules["gui_texte"].ampel_stufe([("rechtschreibung", "")]) == "gelb"
+      and sys.modules["gui_texte"].ampel_stufe([("ergebnis", "")], gestoppt=True) == "info"
+      and sys.modules["gui_texte"].ampel_stufe([("ansehen", "")], gestoppt=True) == "gelb" and sys.modules["gui_texte"].ampel_stufe([("ok", ""), ("csv", "")]) == "gruen")
+# Schritt 288 (Nutzer 07.12.2026): gestoppt, bevor ein Foto bearbeitet wurde -> kurze blaue Info
+_leer, _ = gui.zusammenfassung_teile({}, "vergleich", True, "6 s", gestoppt=True)
+check("Gestoppt ohne bearbeitetes Foto: Kopf „Lauf gestoppt nach …“ + eine Info, Ampel blau",
+      [a for a, _t in _leer] == ["kopf", "info"] and "6 s" in _leer[0][1]
+      and sys.modules["gui_texte"].ampel_stufe(_leer, gestoppt=True) == "info", _leer)
+_vgl, _ = gui.zusammenfassung_teile({"ergebnis": "Verglichen: 3"}, "vergleich", True, "1 min")
+check("Vergleichsmodus: Info ohne Verweis auf „Bericht öffnen“ (eigener Knopf „Vergleich öffnen“)",
+      not any("Bericht öffnen" in t for _a, t in _vgl), _vgl)
+_sym = [sys.modules["gui_dialoge"]._ampel_symbol(app.root, st) for st in ("rot", "gelb", "gruen")]
+check("Ampel-Symbol: Kreis in der Ampelfarbe, „!“ bzw. Häkchen",
+      [c.itemcget(c.find_all()[0], "fill") for c in _sym] == [sys.modules["gui_stil"].ROT, sys.modules["gui_stil"].GELB, sys.modules["gui_stil"].GRUEN]
+      and [c.itemcget(c.find_all()[1], "text") for c in _sym] == ["!", "!", "✓"])
+_gd = sys.modules["gui_dialoge"]
+check("Nachtrag 4: Rückfrage mit grüner Überschrift -> grünes Häkchen, Warnung rot, Frage blau, Hinweis blau",
+      _gd.symbol_stufe("question", _gd.gui_system.OK_GRUEN) == "gruen" and _gd.symbol_stufe("warning") == "rot"
+      and _gd.symbol_stufe("question") == "frage" and _gd.symbol_stufe("information") == "info"
+      and _gd.symbol_stufe("ampel_gelb", _gd.gui_system.OK_GRUEN) == "gelb")
+# Schritt 285: Rückfragen im Stil der Start-Rückfrage
+check("Schritt 285: Sicherungs-Satz grün mit Ordner, blau ohne Ordner, rot ohne Sicherung",
+      _gd.sicherung_teil(True, r"D:\S")[1] == _gd.gui_system.OK_GRUEN and _gd.sicherung_teil(True, "")[1] == _gd.REITER_FARBE
+      and _gd.sicherung_teil(False, "")[1] == _gd.gui_system.WARN_ROT and "Sicherungen" in _gd.sicherung_teil(True, "x")[0])
+check("Schritt 285: Text der Rückfrage für Attrappen enthält Überschrift, Ordner, Änderungen und Haken",
+      _gd.abschnitte_text("Kopf?", [("ordner", ("Ordner: …\\a", "C:\\a")), ("aenderungen", [("a.jpg", "+ Wels")]),
+                                    ("punkte", [(True, "X")]), ("klein", "k")])
+      == "Kopf?\n\nOrdner: …\\a\n\na.jpg: + Wels\n\n✓ X\n\nk")
+for _c in _sym:
+    _c.destroy()
 meldungen, geoeffnet = [], []
 def dialog_attrappe(eltern, text, optionen, **k):
     meldungen.append(("WARNUNG" if k.get("symbol") == "warning" else "INFO", k.get("kopf", "") + "\n\n" + text,
-                      [o[0] for o in optionen], k.get("fokus")))
+                      [o[0] for o in optionen], k.get("fokus"), k.get("symbol")))
     wahl = [o[1] for o in optionen if o[0] == "Bericht öffnen"]   # Knopf "Bericht öffnen" (Schritt 69: nicht mehr
     return wahl[0] if wahl else optionen[0][1]                    #   der erste - davor "Problemfotos ansehen")
 gui.waehle_knopf = dialog_attrappe
@@ -556,6 +643,7 @@ for _ in range(20):
 check("Nach dem Lauf erscheint die Zusammenfassung (mit OK zu bestätigen)", len(meldungen) == 1
       and meldungen[0][0] == "INFO" and "2 Fotos gesichert" in meldungen[0][1]
       and "Bitte ansehen: 1 Foto " in meldungen[0][1], meldungen)
+check("… mit „Bitte ansehen“ gelbes Ampel-Symbol (Schritt 281)", meldungen and meldungen[0][4] == "ampel_gelb", meldungen)
 check("Knöpfe 'Problemfotos ansehen (1)', 'Bericht öffnen' und 'OK' (Problemfotos vorausgewählt, 27.11.2026)",
       meldungen and meldungen[0][2] == ["Problemfotos ansehen (1)", "Bericht öffnen", "OK"] and meldungen[0][3] == 0,
       meldungen)
@@ -594,9 +682,25 @@ check("Abbrechen: 'shutdown /a', dann die Zusammenfassung", befehle == [("planen
       and len(meldungen) == 1, (befehle, meldungen))
 lauf_ende(True, gestoppt=True)
 check("Selbst gestoppt: NICHT herunterfahren, Zusammenfassung", not befehle and len(meldungen) == 1, (befehle, meldungen))
+# Schritt 288, Nachtrag (Nutzer 07.12.2026): nach der Meldung unten wieder „Bereit.“, Balken weg
+check("... danach Status geleert: „Bereit.“, kein Balken", app.fortschritt_text.cget("text") == "Bereit."
+      and not app.balken.winfo_manager(), (app.fortschritt_text.cget("text"), app.balken.winfo_manager()))
 lauf_ende(False)
 check("Ohne Häkchen: nicht herunterfahren", not befehle and len(meldungen) == 1, (befehle, meldungen))
 app.lauf.stopp_gewuenscht = False
+# Schritt 288, Nachtrag 2 (Nutzer 07.12.2026): anderer Bilderordner -> Zahlen „–“, Ausgabe des Laufs leer
+_alt_ordner = app.vars["BILD_ORDNER"].get()
+app.status_ordner = _alt_ordner
+app.status_werte["gesamt"].configure(text="145")
+_lw = app.ausgaben["lauf"]; _lw.configure(state="normal"); _lw.insert("end", "Scanne Ordner ...\n"); _lw.configure(state="disabled")
+app.vars["BILD_ORDNER"].set(_alt_ordner.upper()); app.root.update()
+check("Gleicher Ordner (nur anders geschrieben): Zahlen und Ausgabe bleiben",
+      app.status_werte["gesamt"].cget("text") == "145" and "Scanne" in _lw.get("1.0", "end"))
+app.vars["BILD_ORDNER"].set(r"E:\Ganz\Anders"); app.root.update()
+check("Anderer Bilderordner: Zahlen „–“, Ausgabe leer, „Bereit.“",
+      all(l.cget("text") == "–" for l in app.status_werte.values()) and not _lw.get("1.0", "end").strip()
+      and app.fortschritt_text.cget("text") == "Bereit.", [l.cget("text") for l in app.status_werte.values()])
+app.vars["BILD_ORDNER"].set(_alt_ordner); app.root.update()
 
 print("9) Schritt 151: Optionen einklappen (statt Trenner, Schritt 58), Einklappen beim Lauf")
 def warte_kurz(n=15):

@@ -336,9 +336,9 @@ _alt_v = T.verfuegbar
 try:
     T.verfuegbar = lambda: (True, "")
     ft.TIERE_IM_LAUF = True
-    check("Start-Rückfrage nennt die Tiersuche", "unter „Haustiere“" in gui_texte.tiere_hinweis_start())
+    check("Start-Rückfrage nennt die Tiersuche", gui_texte.tiere_hinweis_start() == (True, "Tiere mitsuchen"))
     ft.TIERE_IM_LAUF = False
-    check("… und wenn sie aus ist", gui_texte.tiere_hinweis_start() == "Tiere: werden nicht mitgesucht")
+    check("… und wenn sie aus ist", gui_texte.tiere_hinweis_start() == (False, "Tiere mitsuchen"))
 finally:
     T.verfuegbar = _alt_v
     ft.TIERE_IM_LAUF = True

@@ -142,7 +142,7 @@ print("4) Rechtschreibprüfer freigeben")
 RS._ort.pruefer = {"xx": 0}; RS._ort.com = 0
 RS.rechtschreibung_freigeben()
 check("Prüfer dieses Threads freigegeben", RS._ort.pruefer == {} and RS._ort.com == 0)
-check("Am Ende jedes Laufs (Lauf-Thread)", "ft.rechtschreibung_freigeben()" in open(os.path.join(paket, "gui_haupt.py"),
+check("Am Ende jedes Laufs (Lauf-Thread)", "ft.rechtschreibung_freigeben()" in open(os.path.join(paket, "gui_lauf.py"),
                                                                                     encoding="utf-8").read())
 
 print("5) Umzugs-ZIP mit doppelten Namen (nur Groß-/Kleinschreibung)")

@@ -139,8 +139,10 @@ try:
         mds = sorted(f for f in os.listdir(teile) if f.endswith(".md"))
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
         # Doku-Runde 201: dazu die Einleitung als eigenes Dokument 00_Einleitung (neben 00_Uebersicht)
-        check("Teile 00-15 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor",
-              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(16)] and len(mds) == 17
+        # Schritt 280: neuer Teil 16 „Für Experten“ (EXE selbst bauen, Modelle, Tests)
+        check("Teile 00-16 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten",
+              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(17)] and len(mds) == 18
+              and "16_Fuer_Experten.md" in mds
               and "06_Tag_Editor.md" in mds and "00_Einleitung.md" in mds, mds)
         import re as _re
         kaputt = [(m, z) for m in mds for z in _re.findall(r"\]\(([\w.-]+\.md)\)",
@@ -184,12 +186,15 @@ print("10) Schritt 128: Knopf „Gesichter“ fragt vor der Suche")
 try:
     _f = gui.gesichter_suche_frage(1234, 3000)
     check("Frage nennt Anzahl mit Tausenderpunkt und Dauer", "1.234 von 3.000 Fotos" in _f and "ca. 6 min" in _f, _f)
-    check("Frage erklärt Ja/Nein/Abbrechen", "Ja = " in _f and "Nein = " in _f and "Abbrechen = " in _f)
+    _k, _t, _ja, _nein = gui.gui_texte.suche_frage_teile("gesichter", _f)          # Schritt 285: beschriftete Knöpfe
+    check("Frage mit beschrifteten Knöpfen statt Ja/Nein/Abbrechen", _ja == "Jetzt suchen" and _nein == "Sofort öffnen"
+          and "Ja = " not in _f and _k.endswith("?"), (_k, _ja, _nein))
     check("Einzahl und kurze Dauer", "1 von 1 Foto im Bilderordner ist" in gui.gesichter_suche_frage(1, 1)
           and "unter 1 min" in gui.gesichter_suche_frage(1, 1), gui.gesichter_suche_frage(1, 1))
     import re as _re      # Schritt 149: Namen anderer Module stehen jetzt als gui_modul.NAME
     check("Knopf fragt statt still zu suchen",
-          _re.search(r"askyesnocancel\((gui_\w+\.)?TITEL, (gui_\w+\.)?gesichter_suche_frage\(", quelle) is not None)
+          _re.search(r"suche_frage_teile\(\"gesichter\", (gui_\w+\.)?gesichter_suche_frage\(", quelle) is not None
+          and "dreifach_frage(" in quelle)
 except NameError:
     print("  (GUI nicht geladen)")
 

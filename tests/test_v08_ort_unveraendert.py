@@ -34,7 +34,6 @@ def szenario():
     ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
     ft.SICHERUNG_ERSTELLEN = False
     ft.KI_TAGS_ERSETZEN = True
-    ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
     ft.merke_ki_eintrag = ORIG_MERKE
     ft.ermittle_ortsdaten = ORIG_ORT
     ft.time.sleep = ORIG_SLEEP
@@ -219,11 +218,9 @@ tmp, pp = szenario(); meta = basis_meta(Description="")
 with stumm(): z, _, auf = lauf(tmp, pp, meta, ["Hund", "Wiese"], protokoll=prot(), beschreibung="Ein Hund")
 check("Neue Beschreibung nötig: wird geschrieben", z["Status"] == "Aktualisiert")
 
-tmp, pp = szenario(); meta = basis_meta()
-ft.UNVERAENDERTE_NICHT_SCHREIBEN = False
-with stumm(): z, _, auf = lauf(tmp, pp, meta, ["Hund", "Wiese"], protokoll=prot())
-check("Schalter aus: wird immer geschrieben", z["Status"] == "Aktualisiert")
-ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+# Schritt 287: „Unveränderte Bilder nicht neu schreiben“ ist eine feste Regel - kein Schalter mehr
+check("Keine Einstellung „Unveränderte nicht neu schreiben“ mehr", not hasattr(sys.modules["ft_einstellungen"],
+      "UNVERAENDERTE_NICHT_SCHREIBEN"))
 
 tmp, pp = szenario()
 meta = basis_meta(TagsList=["Reisen/Italien", "KI-Tags/Hund", "KI-Tags/Wiese"])
@@ -276,7 +273,7 @@ check("Alle 12 Bilder in der CSV, 2 mit Fehlerstatus", len(zeilen) == 12 and sum
 check("CSV hat die Spalte 'Hinweis'", "Hinweis" in zeilen[0])
 check("Zusammenfassung wird ausgegeben", "Ergebnis: Aktualisiert: 10" in puffer.getvalue(), puffer.getvalue()[-200:])
 check("Bestand nach dem Lauf: 1 vorher + 9 neu getaggt, 2 offen (Schritt 54)",
-      "Bestand nach dem Lauf: 12 Bilder | Bereits getaggt (inkl. digiKam): 10 | Offen: 2" in puffer.getvalue(),
+      "Bestand nach dem Lauf: 12 Bilder | Bereits getaggt (alle Programme): 10 | Offen: 2" in puffer.getvalue(),
       [z for z in puffer.getvalue().splitlines() if z.startswith("Bestand")])
 
 tmp, pp = szenario()

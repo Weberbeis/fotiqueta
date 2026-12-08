@@ -25,6 +25,7 @@ ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; 
 import dateinamen_bereinigen as db
 import gui_einstellungen as GE
 import gui_haupt as GH
+import gui_datenpflege as GD           # Schritt 275: Einstellungen laden/Netzwerk-Rückfrage dort
 Z = sys.modules["ft_zahlen"]
 P = sys.modules["ft_protokoll"]
 OA = sys.modules["ft_ordnerangaben"]
@@ -179,19 +180,19 @@ try:
         def setze_werte(self, w):
             self._w = dict(w)
 
-    alt_mb = GH.messagebox
+    alt_mb = GD.messagebox
     try:
         for antwort in (False, True):
             aufrufe.clear()
             fragen = []
-            GH.messagebox = types.SimpleNamespace(
+            GD.messagebox = types.SimpleNamespace(
                 askyesno=lambda t, text, **k: fragen.append(text) or antwort,
                 showinfo=lambda *a, **k: None, showwarning=lambda *a, **k: None, showerror=lambda *a, **k: None)
             erg = App(dict(GE.STANDARD)).einstellungen_laden(fremd)
             check(f"Einstellungen laden, Antwort {antwort}: Bibliothek nur bei Ja",
                   erg is antwort and (("regeln" in aufrufe) == antwort) and not GE.OFFENE_UMSTELLUNG, (erg, aufrufe))
     finally:
-        GH.messagebox = alt_mb
+        GD.messagebox = alt_mb
 finally:
     for n, f in _alt.items():
         setattr(ft, n, f)
@@ -203,13 +204,13 @@ for sprache in ("de", "en", "es"):
     mehr = SP.text("haupt", "import", "netzwerk_frage", anzahl=2, liste="X", _sprache=sprache)
     check(f"{sprache}: zwei verschiedene Formen", eins != mehr and "X" in eins and "X" in mehr, (eins, mehr))
 fragen = []
-alt_mb = GH.messagebox
+alt_mb = GD.messagebox
 try:
-    GH.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or False)
+    GD.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or False)
     GH.App.netzwerk_fragen(None, {}, {"SICHERUNG_ORDNER": "\\\\nas\\s"})
     GH.App.netzwerk_fragen(None, {}, {"SICHERUNG_ORDNER": "\\\\nas\\s", "FOTO_BIBLIOTHEK": "\\\\nas\\f"})
 finally:
-    GH.messagebox = alt_mb
+    GD.messagebox = alt_mb
 check("Rückfrage nutzt die passende Form", len(fragen) == 2 and fragen[0] != fragen[1]
       and fragen[0].split("\n")[0] != fragen[1].split("\n")[0], fragen)
 

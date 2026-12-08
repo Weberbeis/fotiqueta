@@ -89,5 +89,33 @@ ft.BESTAND = {"priestern": "Priestern"}
 check("Kein Dativ „Priestern“", ft.mehrzahl_im_bestand("Priester") is None)
 ft.BESTAND = {}
 
+print("5) Schritt 289: Formen aus demselben Lauf (Nutzer 07.12.2026: „Marktstand“ 1× neben „Marktstände“ 3×)")
+ft.LAUF_FORMEN = {}
+ft.merke_lauf_formen(["Einkaufszentrum", "Marktstände", "Ried im Innkreis"])
+check("Spätere „Marktstand“ -> „Marktstände“ (zuerst vergebene Form)", ft.mehrzahl_im_bestand("Marktstand") == "Marktstände",
+      ft.mehrzahl_im_bestand("Marktstand"))
+check("Tags mit Leerzeichen werden nicht gemerkt", "ried im innkreis" not in ft.LAUF_FORMEN, ft.LAUF_FORMEN)
+ft.LAUF_FORMEN = {}
+ft.merke_lauf_formen(["Marktstand"])
+check("Umgekehrt: „Marktstände“ -> „Marktstand“", ft.einzahl_im_bestand("Marktstände") == "Marktstand",
+      ft.einzahl_im_bestand("Marktstände"))
+ft.merke_lauf_formen(["MARKTSTAND"])
+check("Zuerst gemerkte Schreibweise bleibt", ft.LAUF_FORMEN.get("marktstand") == "Marktstand", ft.LAUF_FORMEN)
+ft.LAUF_FORMEN = {"marktstände": "MARKTSTÄNDE"}
+ft.BESTAND = {"marktstände": "Marktstände"}
+check("Vorhandene Tags haben Vorrang vor Formen des Laufs", ft.mehrzahl_im_bestand("Marktstand") == "Marktstände",
+      ft.mehrzahl_im_bestand("Marktstand"))
+ft.BESTAND = {}
+ft.BESTAND_ANGLEICHEN = False
+ft.LAUF_FORMEN = {}
+ft.merke_lauf_formen(["Marktstände"])
+check("Häkchen „angleichen“ aus: nichts gemerkt", not ft.LAUF_FORMEN, ft.LAUF_FORMEN)
+ft.BESTAND_ANGLEICHEN = True
+ft.LAUF_FORMEN = {}
+check("Kern setzt die Formen je Lauf zurück und merkt sie nach der Planung",
+      "ft_tags.LAUF_FORMEN = {}" in open(SKRIPT, encoding="utf-8").read()
+      and "ft_tags.merke_lauf_formen([t for t in plan[\"ki_subject\"] if t.lower() in sach_ki])" in open(SKRIPT, encoding="utf-8").read()
+      and open(SKRIPT, encoding="utf-8").read().index("sach_ki = {") < open(SKRIPT, encoding="utf-8").read().index("ki_tags += ft_tags.ort_tags("))
+
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

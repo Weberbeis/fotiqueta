@@ -265,12 +265,18 @@ check("Fenster zeigt 2 Dateien, Konfliktkopie zuerst gewählt", nf.info.cget("te
 inhalt = nf.details.get("1.0", "end")
 check("Befund identisch + Empfehlung + „Warum steht das hier?“", "identisch" in inhalt and "Empfehlung" in inhalt
       and "Warum steht das hier?" in inhalt, inhalt[:300])
-check("Schilder: Konfliktkopie orange, Original grün",
-      nf.titel[0].cget("text") == "Konfliktkopie" and nf.titel[0].cget("fg") == gui.WARN
+check("Schilder: Konfliktkopie gelb (dunkle Schrift, Schritt 279), Original grün",
+      nf.titel[0].cget("text") == "Konfliktkopie" and nf.titel[0].cget("bg") == gui.gui_stil.GELB_HELL
       and nf.titel[1].cget("text") == "Original" and nf.titel[1].cget("fg") == gui.GRUEN)
 check("Zusatz unter dem linken Bild", nf.zusatz[0].cget("text") == "Zusatz: (# Name clash 2026-01-13 q #)",
       nf.zusatz[0].cget("text"))
+_r = nf.details.tag_ranges("schild_gruen")
+check("Schritt 279: Befund „identisch“ als grünes Schild, ohne ✓/✗ neben dem Punkt",
+      _r and "identisch" in nf.details.get(_r[0], _r[1]) and not nf.details.get(_r[0], _r[1]).startswith(("✓", "✗")),
+      [nf.details.get(_r[i], _r[i + 1]) for i in range(0, len(_r), 2)])
 knoepfe = [k.cget("text") for k in nf.aktionen.winfo_children()]
+check("Schritt 279: Mindestgröße gemessen - die ganze Knopfleiste passt hinein",
+      nf.fenster.minsize()[0] >= nf._unten.winfo_reqwidth(), (nf.fenster.minsize(), nf._unten.winfo_reqwidth()))
 check("Aktionen der Konfliktkopie", knoepfe[:3] == ["Kopie löschen", "Kopie statt Original behalten", "Beide behalten"],
       knoepfe)
 _erste = nf.baum.selection()

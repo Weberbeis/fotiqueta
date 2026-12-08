@@ -117,10 +117,10 @@ check("Ort aus Ordner-Angaben gekennzeichnet",
 alt_gps, alt_ana = E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN
 E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN = False, False
 zl = [{"Status": "Aktualisiert", "GPS_Koordinaten": "", "Ortsdaten_Status": "kein GPS im Foto"}]
-t = ft_ort.zusammenfassung(zl)
+t = ft_ort.ort_zusammenfassung(zl)
 check("Laufende: ohne GPS UND Option aus -> beides genannt", "ohne GPS in den Fotos" in t and "abgeschaltet" in t, t)
 E.GPS_ZU_ORT_AUFLOESEN = True
-check("Laufende: Option an -> „abgeschaltet“ nicht erwähnt", "abgeschaltet" not in ft_ort.zusammenfassung(zl))
+check("Laufende: Option an -> „abgeschaltet“ nicht erwähnt", "abgeschaltet" not in ft_ort.ort_zusammenfassung(zl))
 E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN = alt_gps, alt_ana
 
 print("3) Schritt 113: eigene Synonyme auch auf vorhandene Tags")
@@ -212,7 +212,7 @@ check("Ausgabezeile: „| Ort: Grünau, Österreich (Ordner-Angaben)“",
       "| Ort: Grünau, Österreich (Ordner-Angaben)" in aus.getvalue(), aus.getvalue())
 if gui:
     t = gui.ordner_angaben_hinweis_start(wurzel)
-    check("Start-Rückfrage nennt feste Tags & Ort je Ordner", t.startswith("\nFeste Tags & Ort je Ordner:") and "Wels" in t, t)
+    check("Start-Rückfrage nennt feste Tags & Ort je Ordner", t.startswith("Feste Tags & Ort je Ordner:") and "Wels" in t, t)
     check("Start-Rückfrage ohne Angaben: nichts", gui.ordner_angaben_hinweis_start(tempfile.mkdtemp()) == "")
 
 print("4b) Schritt 117: geänderte feste Tags werden nachgezogen")

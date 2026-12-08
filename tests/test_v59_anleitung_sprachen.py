@@ -77,7 +77,7 @@ finally:
 print("2) Übersetzte Anleitung vollständig")
 anl = os.path.join(paket, "Anleitung")
 de = sorted(f for f in os.listdir(os.path.join(anl, "de")) if re.match(r"\d\d_[\w]+\.md$", f))
-check("deutsche Teile in „Anleitung\\de“ (17)", len(de) == 17, len(de))
+check("deutsche Teile in „Anleitung\\de“ (18, seit Schritt 279 mit 16_Fuer_Experten)", len(de) == 18, len(de))
 oben = sorted(f for f in os.listdir(anl) if os.path.isfile(os.path.join(anl, f)))
 check("direkt in „Anleitung“ nur die Verweis-Übersicht (für alte Links)", oben == ["00_Uebersicht.md"], oben)
 verweis = open(os.path.join(anl, "00_Uebersicht.md"), encoding="utf-8").read()

@@ -90,7 +90,7 @@ for k in ("de", "en", "es"):
     check(f"{k}: alle neuen Texte vorhanden", all(isinstance(x, str) and x for x in (
         SP.eintrag("einstellungen", "felder", "TAG_SPRACHE_FOLGT", "hinweis", sprache=k),
         SP.eintrag("haupt", "sprache", "neustart_tags", sprache=k),
-        SP.eintrag("haupt", "lauf", "tag_sprache", sprache=k),
+        SP.eintrag("texte", "start", "sprache", sprache=k),           # Schritt 284
         SP.eintrag("kern", "start", "tag_sprache", sprache=k),
         SP.eintrag("seite_einstellungen", "tag_sprache", "folgt", sprache=k),
         SP.eintrag("seite_einstellungen", "tag_sprache", "folgt_hinweis", sprache=k))))
@@ -100,8 +100,8 @@ for k in ("de", "en", "es"):
           and "alemán (idioma" not in SP.eintrag("einstellungen", "felder", "SPRACHE", "hinweis", sprache=k))
 kern_src = open(os.path.join(paket, "Fotiqueta_kern.py"), encoding="utf-8").read()
 check("Lauf-Kopf nennt die Sprache der Tags (jeder Modus)", '_kt_text("start", "tag_sprache"' in kern_src)
-haupt_src = open(os.path.join(paket, "gui_haupt.py"), encoding="utf-8").read()
-check("Start-Rückfrage nennt die Sprache der Tags", "_hp_text('lauf', 'tag_sprache'" in haupt_src)
+haupt_src = open(os.path.join(paket, "gui_texte.py"), encoding="utf-8").read()     # Schritt 284: Start-Rückfrage aus gui_texte
+check("Start-Rückfrage nennt die Sprache der Tags", '_tx_text("start", "sprache"' in haupt_src)
 
 try:
     import tkinter as tk

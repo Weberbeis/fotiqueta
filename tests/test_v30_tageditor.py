@@ -343,7 +343,12 @@ if root:
         check("Schreiben-Knopf dunkelgrün, sobald etwas zu schreiben ist", f.b_schreiben.cget("bg") == gui.GRUEN,
               f.b_schreiben.cget("bg"))
         check("Vorschläge aus Ordner und Vokabular", "Fisch" in f.vokabular and len(f.vokabular) > 3)
-        f.ort_vars["ort"].set("Musterdorf"); f.ort_setzen()
+        f.ort_vars["ort"].set("Musterdorf")
+        check("Schritt 285, Nachtrag: geänderter Ort noch nicht übernommen - erkannt, Knopf blau",
+              f.ort_offen() and str(f.ort_knopf.cget("style")) == "Primaer.TButton", f.ort_knopf.cget("style"))
+        f.ort_setzen()
+        check("… nach „Ort übernehmen“ nichts mehr offen, Knopf wieder normal",
+              not f.ort_offen() and str(f.ort_knopf.cget("style")) == "TButton", f.ort_knopf.cget("style"))
         check("Ort für alle vorgemerkt (Ortstag-Tausch)", len(f.aenderung) == 4
               and all(ft.editor_ort(f.fotos[p], f.aenderung[p])["ort"] == "Musterdorf" for p in f.reihenfolge))
         # Nachtrag 3: Fenster nicht hinter der Taskleiste
@@ -382,7 +387,8 @@ if root:
               m1)
         check("Lauf-Sicherung im eingestellten Sicherungsordner",
               os.path.isdir(os.path.join(wurzel, "Sicherung_GUI", ft.LAEUFE_ORDNER)))
-        check("Rückfrage nannte Sicherung und digiKam", any("Sicherung" in str(x) and "digiKam" in str(x) for x in _fragen))
+        check("Rückfrage nannte Sicherung und das Neueinlesen in der Fotoverwaltung (Schritt 282)",
+              any("Sicherung" in str(x) and "Fotoverwaltung" in str(x) for x in _fragen))
         # Schließen mit ungeschriebener Änderung: Rückfrage mit Knöpfen
         f.auswahl = {f.reihenfolge[0]}; f.tag_hinzufuegen(["Angeln"])
         _wk = []

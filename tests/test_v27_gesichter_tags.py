@@ -416,13 +416,14 @@ if root:
     _alt_gl, _alt_vf = ft.GESICHTER_IM_LAUF, G.verfuegbar
     try:
         ft.GESICHTER_IM_LAUF = False
-        check("Start-Rückfrage: Gesichter aus", gui.gesichter_hinweis_start() == "Gesichter: werden nicht mitgesucht")
+        check("Start-Rückfrage: Gesichter aus", gui.gesichter_hinweis_start() == (False, "Gesichter mitsuchen"))
         ft.GESICHTER_IM_LAUF = True
         G.verfuegbar = lambda: (True, "")
-        check("Start-Rückfrage: Gesichter werden mitgesucht, Namen erst nach Bestätigen",
-              "mitgesucht" in gui.gesichter_hinweis_start() and "bestätigen" in gui.gesichter_hinweis_start())
+        check("Start-Rückfrage: Gesichter werden mitgesucht (Schritt 284: Haken in der Liste)",
+              gui.gesichter_hinweis_start() == (True, "Gesichter mitsuchen"))
         G.verfuegbar = lambda: (False, "Modell fehlt")
-        check("Start-Rückfrage: nicht verfügbar mit Grund", "nicht verfügbar (Modell fehlt)" in gui.gesichter_hinweis_start())
+        check("Start-Rückfrage: nicht verfügbar mit Grund", "nicht verfügbar (Modell fehlt)" in gui.gesichter_hinweis_start()[1]
+              and gui.gesichter_hinweis_start()[0] is False)
     finally:
         ft.GESICHTER_IM_LAUF, G.verfuegbar = _alt_gl, _alt_vf
 
@@ -586,15 +587,15 @@ if ft.ist_richtig("Kirche") is not None:
     _t, _h = ft.pruefe_tags(["Firibekleidung", "Kirche"], "", ft_bibliotheken.bekannte_woerter())
     check("Wort aus der Bibliothek wird nicht mehr gemeldet", _t == ["Firibekleidung", "Kirche"] and not _h, (_t, _h))
 ft_bibliotheken.lade_bibliotheken("")                 # zurück auf die eingebauten Listen
-_z = ft_rechtschreibung.zusammenfassung(["Rechtschreibung: Getränkbecher -> Getränkebecher",
+_z = ft_rechtschreibung.rechtschreib_zusammenfassung(["Rechtschreibung: Getränkbecher -> Getränkebecher",
                                          "Unbekanntes Wort: Firibekleidung; Rechtschreibung: Getränkbecher -> Getränkebecher",
                                          "zu dunkel", "", None, "Unbekanntes Wort: Firibekleidung, Huracan"])
 check("Zusammenfassung zählt Korrekturen und unbekannte Wörter",
       _z.startswith("Rechtschreibung: 2 Tags korrigiert (Getränkbecher -> Getränkebecher (2x))")
       and "2 unbekannte Wörter: Firibekleidung (2x), Huracan" in _z
       and "Bekannte_Woerter.txt" in _z, _z)
-check("Ohne Befunde keine Zeile", ft_rechtschreibung.zusammenfassung(["zu dunkel", ""]) == "")
-_viele = ft_rechtschreibung.zusammenfassung([f"Unbekanntes Wort: Wort{i}" for i in range(15)])
+check("Ohne Befunde keine Zeile", ft_rechtschreibung.rechtschreib_zusammenfassung(["zu dunkel", ""]) == "")
+_viele = ft_rechtschreibung.rechtschreib_zusammenfassung([f"Unbekanntes Wort: Wort{i}" for i in range(15)])
 check("Lange Liste wird gekürzt", "und 3 weitere" in _viele, _viele)
 _text, _ = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 5", "rechtschreibung": _z}, "normal", True)
 check("Zusammenfassung am Laufende zeigt die Rechtschreibung", _z in _text, _text)
@@ -650,16 +651,16 @@ _z = [{"Status": "Aktualisiert", "GPS_Koordinaten": "48.3, 13.4", "Ermittelter_O
       {"Status": "Aktualisiert", "GPS_Koordinaten": "48.3, 13.4", "Ermittelter_Ort": "", "Ermitteltes_Land": ""},
       {"Status": "Unverändert", "GPS_Koordinaten": ""},
       {"Status": "Übersprungen (völlig unscharf)", "GPS_Koordinaten": "48.3, 13.4"}]
-check("Zählt nur bearbeitete Fotos", ft_ort.zusammenfassung(_z) ==
-      "Ortsdaten: 2 von 3 bearbeiteten Fotos mit GPS-Koordinaten, davon 1 mit ermitteltem Ort.", ft_ort.zusammenfassung(_z))
+check("Zählt nur bearbeitete Fotos", ft_ort.ort_zusammenfassung(_z) ==
+      "Ortsdaten: 2 von 3 bearbeiteten Fotos mit GPS-Koordinaten, davon 1 mit ermitteltem Ort.", ft_ort.ort_zusammenfassung(_z))
 _ohne = [{"Status": "Aktualisiert", "GPS_Koordinaten": ""}] * 51
-check("Ohne GPS: erklärt, warum kein Ort kommt", "0 von 51" in ft_ort.zusammenfassung(_ohne)
-      and "ohne GPS in den Fotos" in ft_ort.zusammenfassung(_ohne))
+check("Ohne GPS: erklärt, warum kein Ort kommt", "0 von 51" in ft_ort.ort_zusammenfassung(_ohne)
+      and "ohne GPS in den Fotos" in ft_ort.ort_zusammenfassung(_ohne))
 ft_ort.geo_abgeschaltet = True
-check("Nach Fehlern abgeschaltet: wird gesagt", "nach Fehlern" in ft_ort.zusammenfassung(_z))
+check("Nach Fehlern abgeschaltet: wird gesagt", "nach Fehlern" in ft_ort.ort_zusammenfassung(_z))
 ft_ort.geo_abgeschaltet = False; E.GPS_ZU_ORT_AUFLOESEN = False
-check("Ortsauflösung aus: wird gesagt", "abgeschaltet (Fotos taggen" in ft_ort.zusammenfassung(_z))
-check("Nichts bearbeitet: keine Zeile", ft_ort.zusammenfassung(_z[3:]) == "")
+check("Ortsauflösung aus: wird gesagt", "abgeschaltet (Fotos taggen" in ft_ort.ort_zusammenfassung(_z))
+check("Nichts bearbeitet: keine Zeile", ft_ort.ort_zusammenfassung(_z[3:]) == "")
 E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN, ft_ort.geo_abgeschaltet = _alt
 _text, _ = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 2", "ortsdaten": "Ortsdaten: 2 von 3 …"}, "normal", True)
 check("Zusammenfassung am Laufende zeigt die Ortsdaten", "Ortsdaten: 2 von 3" in _text)

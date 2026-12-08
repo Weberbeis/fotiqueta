@@ -267,9 +267,12 @@ ft.speichere(o, d)
 app.vars["BILD_ORDNER"].set(o)
 pfz = app.problemfotos_oeffnen()
 pfz.fenster.withdraw(); pfz.fenster.update()
-def texte():
-    return [pfz.baum.item(i, "text") for i in pfz.baum.get_children()] + \
-           [pfz.baum.item(k, "text") for i in pfz.baum.get_children() for k in pfz.baum.get_children(i)]
+def texte(eltern=""):
+    # Schritt 279: Baum Grund → Ordner → Datei - alle Zeilen in Reihenfolge
+    aus = []
+    for i in pfz.baum.get_children(eltern):
+        aus += [pfz.baum.item(i, "text")] + texte(i)
+    return aus
 check("Fenster zeigt 3 offene Fotos, 1 abgehakt", pfz.info.cget("text") == "3 Fotos zum Ansehen, 1 abgehakt",
       pfz.info.cget("text"))
 check("Gruppen mit Anzahl, abgehaktes Foto ausgeblendet", "Möglicherweise unscharf (2)" in texte()
@@ -278,15 +281,63 @@ check("Filterknöpfe mit Anzahl, leere Gruppen gesperrt", pfz.filter_knoepfe["al
       and pfz.filter_knoepfe["fehler"].cget("text") == "Fehler (0)"
       and str(pfz.filter_knoepfe["fehler"].cget("state")) == "disabled")
 werte = [pfz.baum.item(i, "values") for i in pfz.nach_id]
-check("Schärfe mit Tausenderpunkt, Datum deutsch", ("1.234", "23.11.2026 05:49") in [tuple(w) for w in werte], werte)
+check("Schritt 279: nur noch Spalte „Lauf vom“ (Datum deutsch), keine Spalte „Schärfe“",
+      ("23.11.2026 05:49",) in [tuple(w) for w in werte] and tuple(pfz.baum["columns"]) == ("lauf",), werte)
+check("Schritt 279: Ordner als eigene Zeile, darunter nur der Dateiname", "Feier" in texte() and "d.jpg" in texte()
+      and not any("\\" in t for t in texte()), texte())
+_s = pfz._schrift
+check("Schritt 279: „Lauf vom“ so breit wie ihr Inhalt, Spalte „Foto“ nie schmaler als die längste Zeile",
+      int(pfz.baum.column("lauf", "width")) >= _s.measure("23.11.2026 05:49")
+      and int(pfz.baum.column("#0", "width")) >= max(_s.measure(t) for t in texte()), (
+          pfz.baum.column("lauf", "width"), pfz.baum.column("#0", "width")))
+_e = next(i for i, e in pfz.nach_id.items() if e.get("schaerfe") == 1234)
+pfz.baum.selection_set(_e); pfz.fenster.update()
+def _getaggt(tag):
+    r = pfz.details.tag_ranges(tag)
+    return "".join(pfz.details.get(r[i], r[i + 1]) for i in range(0, len(r), 2))
+_E = pfz.nach_id[_e]
+_vorher_gruppe = _E["gruppe"]; _E["gruppe"] = "wenig"; pfz.zeige()           # Schärfe als ZUSÄTZLICHE Angabe
+check("Schritt 279 (Ampel): Grund rot, Schärfe grün mit Tausenderpunkt, wenn sie passt",
+      str(pfz.grund_schild.cget("bg")) == gui.gui_stil.ROT_HELL and pfz.schaerfe.winfo_manager() == "pack"
+      and pfz.schaerfe.text.cget("text") == "Schärfe: 1.234 (Grenze 180) – scharf genug"
+      and str(pfz.schaerfe.cget("bg")) == gui.gui_stil.GRUEN_HELL, pfz.schaerfe.text.cget("text"))
+_E["schaerfe"] = 90; pfz.zeige()
+check("Schritt 279 (Ampel): zusätzliche Schwäche gelb (gelber Punkt, dunkle Schrift)",
+      pfz.schaerfe.text.cget("text") == "Schärfe: 90 (Grenze 180) – möglicherweise unscharf"
+      and str(pfz.schaerfe.cget("bg")) == gui.gui_stil.GELB_HELL and str(pfz.schaerfe.punkt.cget("fg")) == gui.gui_stil.GELB
+      and str(pfz.schaerfe.text.cget("fg")) == gui.gui_stil.TEXT, pfz.schaerfe.text.cget("text"))
+_vorher_vgl = _E.get("vergleich"); _E["vergleich"] = True; pfz.zeige()
+check("Vergleichslauf: blaues Info-Schild unter der Vorschau, Spalte „Lauf vom“ nur mit Datum",
+      pfz.vergleich_schild.winfo_manager() == "pack"
+      and pfz.vergleich_schild.text.cget("text") == "Vergleichsmodus – das Foto wurde nicht verändert"
+      and str(pfz.vergleich_schild.cget("bg")) == gui.gui_stil.AKZENT_HELL
+      and "Vergleich" not in pfz._lauf_text(_E), pfz.vergleich_schild.text.cget("text"))
+_E["vergleich"] = _vorher_vgl
+_E["schaerfe"] = 1234; _E["gruppe"] = _vorher_gruppe
 a_id = next(i for i, e in pfz.nach_id.items() if e["rel"] == "a.jpg")
 pfz.baum.selection_set(a_id); pfz.fenster.update()
 inhalt = pfz.details.get("1.0", "end")
-check("Vorschau: Grund, Beschreibung, Tags, Modell", all(s in inhalt for s in ("a.jpg", "möglicherweise unscharf (Schärfe 90)",
+check("Vorschau: Name, Beschreibung, Tags, Modell (Grund im Schild)", all(s in inhalt for s in ("a.jpg",
       "Beschreibung: Ein Haus.", "Tags: Haus, Baum", "Modell: m1")), inhalt)
-check("Vorschaubild geladen", pfz.bilder.get(os.path.join(o, "a.jpg")) is not None)
+check("Schritt 279 (Ampel): Schärfe ist selbst der Grund - EIN rotes Schild mit Grund und Messwert, kein zweites",
+      pfz.grund_schild.text.cget("text") == "möglicherweise unscharf – Schärfe: 90 (Grenze 180)"
+      and str(pfz.grund_schild.cget("bg")) == gui.gui_stil.ROT_HELL and not pfz.schaerfe.winfo_manager(),
+      pfz.grund_schild.text.cget("text"))
+check("Doppelklick auf das Vorschaubild öffnet das Foto (wie in der Liste)",
+      any("Double" in b for b in pfz.vorschau.bind()) and str(pfz.vorschau.cget("cursor")) == "hand2",
+      pfz.vorschau.bind())
+check("Vorschaubild geladen", any(k[0] == os.path.join(o, "a.jpg") and v is not None for k, v in pfz.bilder.items()))
+# Schritt 279 (Nutzer: Fenster kleiner gezogen - Knöpfe abgeschnitten, Liste nur ein Streifen)
+_kn = pfz.knoepfe["oeffnen"].master
+check("Schritt 279: Mindestgröße gemessen - die ganze Knopfleiste passt hinein",
+      pfz.fenster.minsize()[0] >= _kn.winfo_reqwidth(), (pfz.fenster.minsize(), _kn.winfo_reqwidth()))
+pfz._rechts.winfo_width = lambda: 300
+check("Schritt 279: Vorschau wird bei wenig Platz kleiner (Seitenverhältnis bleibt)",
+      pfz._mass()[0] < pfz.VORSCHAU[0] and abs(pfz._mass()[1] / pfz._mass()[0] - pfz.VORSCHAU[1] / pfz.VORSCHAU[0]) < 0.02,
+      pfz._mass())
+del pfz._rechts.winfo_width
 pfz.filter.set("haupt"); pfz.fuelle()
-check("Filter: nur eine Gruppe", texte() == ["KI nennt fast nur Hauptkategorien (1)", r"Feier\d.jpg"], texte())
+check("Filter: nur eine Gruppe", texte() == ["KI nennt fast nur Hauptkategorien (1)", "Feier", "d.jpg"], texte())
 pfz.filter.set("alle"); pfz.wieder_einblenden.set(True); pfz.fuelle()
 check("Abgehakte wieder einblenden: grau mit '✓ geprüft'", any(t == "c.jpg   ✓ geprüft" for t in texte())
       and pfz.filter_knoepfe["alle"].cget("text") == "Alle (4)", texte())
@@ -371,7 +422,7 @@ gui.waehle_knopf = lambda eltern, text, opt, **k: (start_fragen.append(text), _k
 start_fragen.clear(); gestartet.clear(); app.zeige_reiter("Fotos taggen")
 app.starten()
 check("Neuer Ordner (trotz KI-Protokoll im Oberordner): Tipp mit Anzahl in der Start-Rückfrage", start_fragen
-      and "TIPP – VOR DEM ERSTEN TAGGEN: 2 noch nicht getaggte" in start_fragen[-1], start_fragen)
+      and "2 noch nicht getaggte Dateien haben" in start_fragen[-1], start_fragen)
 check("... Knöpfe Starten / Zuerst Ordner bereinigen / Abbrechen (erster je nach Sicherung)",
       _knoepfe and _knoepfe[-1][0] in ("Starten", gui.START_OHNE_SICHERUNG)
       and _knoepfe[-1][1:] == ["Zuerst Ordner bereinigen", "Abbrechen"], _knoepfe)

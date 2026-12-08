@@ -61,6 +61,9 @@ S.kopiere_geprueft(quelle, ziel)
 check("Normale Kopie: vollständig", lies(ziel) == "A" * 5000)
 alt_copy = S.shutil.copy2
 aufrufe = []
+# Schritt 275: Änderungszeit fortlaufend steigend - Windows stempelt Schreibzeiten nur alle ~16 ms; auf einem schnellen
+# Rechner (GitHub) fielen zwei Schreibvorgänge in denselben Takt, „Schreibzeit + 1 s“ war dann zweimal gleich
+zeit = [os.stat(quelle).st_mtime_ns]
 
 
 def kopie_aendert(immer):
@@ -70,7 +73,8 @@ def kopie_aendert(immer):
         if immer or len(aufrufe) == 1:                 # „anderes Programm“ ändert das Foto bei gleicher Größe
             schreibe(q, ("B" if len(aufrufe) % 2 else "C") * 5000)
             st = os.stat(q)
-            os.utime(q, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9 * len(aufrufe)))
+            zeit[0] = max(zeit[0], st.st_mtime_ns) + 10 ** 9
+            os.utime(q, ns=(st.st_atime_ns, zeit[0]))
     return kopie
 
 

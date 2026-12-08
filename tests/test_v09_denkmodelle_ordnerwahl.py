@@ -178,7 +178,7 @@ with stumm(): r = ft.rekonstruiere_alte_ki_tags(unter)
 check("CSV aus Elternordner", r.get(ft.protokoll_schluessel(bild)) == ["Fuchs"], r)
 
 # f) Integration: Lauf auf Elternordner ersetzt alte KI-Tags statt sie anzuhäufen
-ft.BILD_ORDNER = basis; ft.SICHERUNG_ERSTELLEN = False; ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+ft.BILD_ORDNER = basis; ft.SICHERUNG_ERSTELLEN = False
 ft.GPS_ZU_ORT_AUFLOESEN = False; ft.PROBELAUF_ANZAHL = 0
 ft.ANLASS_AUS_ORDNER = False          # Schritt 70 würde "Urlaub" aus dem Ordnernamen ergänzen - hier geht es ums Ersetzen
 ft.lese_alle_metadaten = lambda o: {os.path.normpath(bild): {"SourceFile": bild, "Subject": ["Urlaub2020", "Hund"], "Keywords": ["Urlaub2020", "Hund"],

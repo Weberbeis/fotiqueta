@@ -181,7 +181,7 @@ open(os.path.join(bo, "w.txt"), "w").write("a = b\n")
 FB.bibliothek_sprach_ordner(bo, "de")
 check("Mehrere Umzüge kurz hintereinander: jede Sicherung bleibt",
       len([n for n in os.listdir(bo) if n.endswith(".zip")]) == 3, os.listdir(bo))
-check("Oberfläche holt die Meldung ins Protokoll", "UMZUG_MELDUNGEN" in quelle("gui_haupt.py"))
+check("Oberfläche holt die Meldung ins Protokoll", "UMZUG_MELDUNGEN" in quelle("gui_lauf.py"))     # Schritt 275
 
 print("6) Schutzliste über alle Tag-Sprachen")
 so = os.path.join(tmp, "Schutz")
@@ -203,7 +203,7 @@ finally:
 print("7) Tag-Sprache in der Oberfläche")
 w = GE.fuer_tag_sprache({"TAG_SPRACHE": "fr", "HAUPTKATEGORIEN@fr": "x"})
 check("Unbekannte Tag-Sprache -> Deutsch, Felder passen dazu", w["TAG_SPRACHE"] == "de" and w["HAUPTKATEGORIEN"] != "x", w)
-se, hp = quelle("gui_seite_einstellungen.py"), quelle("gui_haupt.py")
+se, hp = quelle("gui_seite_einstellungen.py"), quelle("gui_seite_system.py") + quelle("gui_datenpflege.py")   # Schritt 275
 check("Während eines Laufs gesperrt (Auswahl und Häkchen)", "def tag_sprache_im_lauf_gesperrt" in se
       and "self.tag_sprache_im_lauf_gesperrt()" in se and "self.tag_sprache_im_lauf_gesperrt()" in hp)
 check("Nach dem Wechsel gelten die Felder der neuen Sprache sofort", "uebernehme_einstellungen(self.werte(), pruefe=())" in se)

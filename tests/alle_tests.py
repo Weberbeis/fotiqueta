@@ -35,6 +35,7 @@ umgebung = dict(os.environ, FOTIQUETA_SKRIPT=skript, PYTHONIOENCODING="utf-8", P
                 PYTHONUSERBASE=os.environ.get("PYTHONUSERBASE") or site.getuserbase())
 summe_ok = summe_fehler = 0
 probleme = []
+infos = []          # Zeilen „  INFO …“ der Tests (Schritt 278: z. B. Mindestbreite je Sprache) - immer zeigen
 print(f"Teste: {skript}\n")
 for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
     name = os.path.basename(datei)
@@ -43,6 +44,7 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
         text = res.stdout.decode("utf-8", "replace") + res.stderr.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         text = "Zeitüberschreitung"
+    infos += [(name, z.strip()[5:].strip()) for z in text.splitlines() if z.startswith("  INFO")]
     m = re.search(r"(\d+) bestanden, (\d+) fehlgeschlagen", text)
     grund = re.search(r"ÜBERSPRUNGEN: (.*)", text)
     if grund:
@@ -61,6 +63,10 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
         probleme.append((name, text.strip().splitlines()[-15:]))
 
 print(f"\nGesamt: {summe_ok} bestanden, {summe_fehler} fehlgeschlagen")
+if infos:
+    print("\nZur Info:")
+    for name, zeile in infos:
+        print(f"  {zeile}   ({name})")
 for name, zeilen in probleme:
     print(f"\n--- {name} ---")
     print("\n".join(zeilen))

@@ -253,7 +253,7 @@ for s in ("de", "en", "es"):
           "{ordner}" in dbt["datum_ordner_angaben"] and "{anzahl}" in sb["struktur_umgeordnet"]["mehr"]
           and sb["struktur_umgeordnet"]["eins"] and "{datum}" in na["warum"]["datum_ordner"]
           and "{liste}" in se["nicht_uebernommen"]["mehr"] and "{liste}" in se["nicht_uebernommen"]["eins"]
-          and "{ordner}" in sb["struktur_frage"] and "{text}" in sb["struktur_frage"])
+          and "{ordner}" in sb["fragen"]["ordner"] and sb["fragen"]["struktur"]["kopf"])     # Schritt 285
     tx = lade("texte")["umbenennen"]
     check(f"{s}: „alle aus Datumsordnern“ ohne Zahl, Gesichter-Hinweis fürs Verschieben",
           sb["struktur_umgeordnet_alle"] and "{anzahl}" not in sb["struktur_umgeordnet_alle"]
@@ -271,8 +271,8 @@ except Exception as e:
     root = None
     print("  (übersprungen: kein Tk -", e, ")")
 if root is not None:
-    import gui_haupt, gui_dialoge
-    L = gui_haupt.Lauf()
+    import gui_haupt, gui_dialoge, gui_lauf      # Schritt 275: Lauf in gui_lauf
+    L = gui_lauf.Lauf()
     check("frisch: läuft nicht", not L.laeuft())
     L.reserviert = True
     check("vorgemerkt: läuft", L.laeuft())
