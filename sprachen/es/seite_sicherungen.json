@@ -123,7 +123,7 @@
     "eins": "{anzahl} foto",
     "mehr": "{anzahl} fotos"
   },
-  "rueckgaengig_frage": "¿Deshacer {laeufe}?\n\n{liste}\n\n{fotos} recuperan el estado ANTERIOR a la pasada, igual que el registro de IA. Los cambios hechos desde entonces en estas fotos (p. ej. en digiKam) se pierden. Las copias se conservan.",
+  "rueckgaengig_frage": "¿Deshacer {laeufe}?\n\n{liste}\n\n{fotos} recuperan el estado ANTERIOR a la pasada, igual que el registro de IA. Los cambios hechos desde entonces en estas fotos (p. ej. en su gestor de fotos) se pierden. Las copias se conservan.",
   "aufgabe_rueckgaengig": "Copias de seguridad: deshacer pasadas",
   "laeufe_markieren_kurz": "Seleccione primero una o varias pasadas.",
   "originale_warnung": {
@@ -147,8 +147,8 @@
   "aelteste": "Copia más antigua",
   "neueste": "Copia más reciente",
   "wiederherstellen_frage": {
-    "eins": "¿Restaurar 1 foto desde la copia?\n\nLa foto recupera el estado de la copia seleccionada (columna «Guardada en»: estado antes de esa pasada). Todas las etiquetas y descripciones escritas después (también desde digiKam) se pierden en este archivo. La copia se conserva.{zusatz}",
-    "mehr": "¿Restaurar {anzahl} fotos desde la copia?\n\nLas fotos recuperan el estado de la copia seleccionada (columna «Guardada en»: estado antes de esa pasada). Todas las etiquetas y descripciones escritas después (también desde digiKam) se pierden en estos archivos. Las copias se conservan.{zusatz}"
+    "eins": "¿Restaurar 1 foto desde la copia?\n\nLa foto recupera el estado de la copia seleccionada (columna «Guardada en»: estado antes de esa pasada). Todas las etiquetas y descripciones escritas después (también desde otros programas) se pierden en este archivo. La copia se conserva.{zusatz}",
+    "mehr": "¿Restaurar {anzahl} fotos desde la copia?\n\nLas fotos recuperan el estado de la copia seleccionada (columna «Guardada en»: estado antes de esa pasada). Todas las etiquetas y descripciones escritas después (también desde otros programas) se pierden en estos archivos. Las copias se conservan.{zusatz}"
   },
   "aufgabe_wiederherstellen": "Copias de seguridad: restaurar",
   "loeschen_frage": {
@@ -184,7 +184,7 @@
       "mehr": "{anzahl} fotos no se pudieron restablecer (p. ej. ya no están en su sitio o están bloqueadas). Los motivos están en el registro de abajo."
     },
     "bleibt": "Las pasadas que no se deshicieron por completo siguen como «se puede deshacer» y se pueden volver a deshacer más tarde.",
-    "tipp": "En digiKam, «Volver a leer metadatos de los archivos» para que vea el estado anterior. Las copias de seguridad se mantienen.",
+    "tipp": "En su gestor de fotos, volver a leer los metadatos de los archivos para que vea el estado anterior. Las copias de seguridad se mantienen.",
     "geloescht_laeufe": {
       "eins": "Borrado: 1 pasada (a la papelera)",
       "mehr": "Borradas: {anzahl} pasadas (a la papelera)"
@@ -206,5 +206,10 @@
       "eins": "1 pasada no se deshizo porque una pasada más reciente cambió las mismas fotos – deshaga primero la más reciente.",
       "mehr": "{anzahl} pasadas no se deshicieron porque pasadas más recientes cambiaron las mismas fotos – deshaga primero las más recientes."
     }
+  },
+  "frage_knopf": {
+    "rueckgaengig": "Deshacer",
+    "loeschen": "Borrar",
+    "wiederherstellen": "Restaurar"
   }
 }

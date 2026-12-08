@@ -1,4 +1,11 @@
 {
   "_info": "Rückfragen und Dialoge (gui_dialoge)",
-  "start_ohne_sicherung": "Auf eigene Gefahr ohne Sicherung starten"
+  "start_ohne_sicherung": "Auf eigene Gefahr ohne Sicherung starten",
+  "sicherung": {
+    "ordner": "Mit Sicherung – rückgängig unter „Sicherungen“.",
+    "original": "Mit Sicherung als „…_original“-Datei neben jedem Foto (kein Sicherungsordner eingestellt).",
+    "aus": "OHNE Sicherung – unter „Sicherungen“ einschaltbar."
+  },
+  "neu_einlesen": "Fotoverwaltung: danach die Metadaten aus den Dateien neu einlesen.",
+  "schreiben": "Schreiben"
 }

@@ -242,12 +242,6 @@
   "neuer_name": "Neuer Name",
   "ign_zusatz": "\n\nSie werden nicht mehr vorgelegt. Mit „Rückgängig“ oder in der Gruppe „Ignoriert“ mit O lassen sie sich zurückholen.",
   "keine_bestaetigten": "Es gibt noch keine bestätigten Namen.",
-  "sicherung": {
-    "ordner": "mit Sicherung (rückgängig unter „Sicherungen“)",
-    "original": "mit Sicherung als „…_original“-Datei neben jedem Foto (kein Sicherungsordner eingestellt)",
-    "aus": "OHNE Sicherung (unter „Sicherungen“ einschaltbar)"
-  },
-  "schreiben_frage": "{namen} Namen in {fotos} schreiben – {sicherung}?\n\n{geschrieben_wird} digiKam: danach „Metadaten aus Dateien neu einlesen“.",
   "lauf_laeuft": "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.",
   "ergebnis_was": "Namen",
   "aufgabe": "Namen in Fotos schreiben",
@@ -259,5 +253,6 @@
   "offen_rest": "\n\n„Jetzt schreiben“ schreibt sie (mit Sicherung, wenn eingeschaltet) und schließt danach {wer}. „Später“ schließt sofort – die Entscheidungen bleiben gespeichert, beim nächsten Öffnen des {fenster_des} für diesen Ordner zeigt „In Fotos schreiben“ sie wieder an.",
   "jetzt_schreiben": "Jetzt schreiben",
   "spaeter_gespeichert": "Später (bleibt gespeichert)",
-  "offen_kopf": "Namen noch nicht in die Fotos geschrieben"
+  "offen_kopf": "Namen noch nicht in die Fotos geschrieben",
+  "schreiben_kopf": "{namen} Namen in {fotos} schreiben?"
 }

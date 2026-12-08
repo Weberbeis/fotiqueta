@@ -26,7 +26,7 @@
     "mehrere": "\nFixed tags & place per folder: {anzahl} folders with fixed tags/place (button “Fixed tags & place …”)"
   },
   "feste_tags_hinweis": "For a folder – and all its subfolders – define what goes into EVERY photo: fixed tags (e.g. “catfish”, “Anna's wedding”) and the place of capture for photos without GPS (place, state, country). Both apply to every later run and also go to the AI as a hint – it then recognises e.g. the catfish instead of “carp”. NO other folder is chosen: this means the picture folder above or one of its subfolders. Saved as a small file “_Fotiqueta_Ordner.json” in the folder concerned.",
-  "alle_tags_start": "\n\nATTENTION – ALL existing tags are replaced: also your own and those from digiKam/Lightroom. Only persons and place tags stay. Afterwards in digiKam “Reread metadata from files”.",
+  "alle_tags_start": "\n\nATTENTION – ALL existing tags are replaced: also your own and those from other programs. Only persons and place tags stay. Afterwards reread the metadata from the files in your photo manager.",
   "suche_frage": {
     "fotos": {
       "eins": "1 photo",
@@ -42,24 +42,40 @@
     },
     "kurz": "under 1 min",
     "dauer": "approx. {zeit}",
-    "antworten": "Yes = search now and open the window afterwards\nNo = open right away (these photos are then missing in the window)\nCancel = do nothing"
+    "kopf": {
+      "gesichter": "Search for faces first?",
+      "tiere": "Search for pets first?"
+    },
+    "suchen": "Search now",
+    "oeffnen": "Open right away",
+    "ohne": "“Open right away”: these photos are then missing in the window."
   },
   "gesichter_start": {
-    "aus": "Faces: not searched",
-    "nicht_verfuegbar": "Faces: not searched – face recognition not available ({grund})",
-    "an": "Faces: searched after tagging (names only go into the photos when you confirm and write them in the window “Faces”)"
+    "text": "Search faces too",
+    "nicht_verfuegbar": "Search faces too – not available ({grund})"
   },
   "tiere_start": {
-    "aus": "Pets: not searched",
-    "nicht_verfuegbar": "Pets: not searched – pet recognition not available ({grund})",
-    "an": "Pets: searched after tagging (names only go into the photos when you confirm and write them under “Pets”)"
+    "text": "Search pets too",
+    "nicht_verfuegbar": "Search pets too – not available ({grund})"
+  },
+  "start": {
+    "ordner": "Folder: {ordner}",
+    "ort": "Place names from GPS",
+    "alle_tags": "Replace all tags",
+    "herunterfahren": "Shut down the computer at the end",
+    "sprache": "Language of the tags: {sprache}"
   },
   "sicherung_start": {
     "aus": "ATTENTION – BACKUP IS OFF!\nThe photos are changed directly. Restoring is NOT possible afterwards – neither single photos nor the whole run.\nTo switch on: “Backups” → “Back up originals before changing”.",
     "neben": "BACKUP IS ON (as a copy next to each photo)\nBacked up as “*_original” next to each photo. Single photos can be reset under “Backups” (view “Single photos”); a whole run cannot be undone this way. Recommendation: enter a backup folder.",
-    "an": "BACKUP IS ON\nThe state of each photo before the change is backed up in:\n{pfad}\nThe whole run can then be undone under “Backups” (photos and AI log)."
+    "an": "BACKUP IS ON\nEvery run can be undone under “Backups” (photos and AI log)."
   },
   "zusammenfassung": {
+    "fehler": {
+      "eins": "1 photo with an error – the list with reasons is at the end of the output.",
+      "mehr": "{anzahl} photos with errors – the list with reasons is at the end of the output."
+    },
+    "ohne_fehler": "Completed without errors",
     "kopf": "Run finished{nach}{gestoppt}.",
     "nach": " after {dauer}",
     "gestoppt": " (stopped)",
@@ -74,7 +90,7 @@
       "mehr": "Please check: {anzahl} photos – the list with reasons is at the end of the output."
     },
     "analyse": "Analysed only – no photos were changed.",
-    "vergleich": "Comparison mode – no photos were changed. Results: “Open report” and “Open comparison”.",
+    "vergleich": "Comparison mode – no photos were changed.",
     "nichts": "No photo was changed.",
     "gesichert": {
       "eins": "Backup: 1 photo backed up. The run can be undone under “Backups”.",
@@ -85,7 +101,9 @@
       "mehr": "Backup was OFF – the changes to {anzahl} photos can NOT be undone."
     },
     "neben": "Backup: as “*_original” next to the photos – single photos can be reset under “Backups” (view “Single photos”).",
-    "csv": "CSV report: {datei}"
+    "csv": "CSV report: {datei}",
+    "gestoppt_kopf": "Run stopped{nach}.",
+    "gestoppt_leer": "No photo was processed – nothing changed."
   },
   "laeufe": {
     "eins": "1 run",

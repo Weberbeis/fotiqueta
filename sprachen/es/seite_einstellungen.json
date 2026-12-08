@@ -22,7 +22,7 @@
     "vergleich_name": "Modo comparación: nombre (opcional)",
     "probelauf": "Pasada de prueba: parar tras",
     "probelauf_rest": "imágenes procesadas",
-    "bereits_getaggte": "Omitir todas las imágenes ya etiquetadas (incl. digiKam)",
+    "bereits_getaggte": "Omitir todas las imágenes ya etiquetadas",
     "marker": "Omitir todas las imágenes editadas por Fotiqueta",
     "unschaerfe_grenze": "Límite para «posiblemente desenfocada»:",
     "gps": "Convertir coordenadas GPS en nombres de lugar",
@@ -90,7 +90,7 @@
     "sicherung": "Poner el valor por defecto: {wert}\n(fuera de OneDrive - las copias no se suben). Las copias existentes se quedan donde están."
   },
   "uebernehmen": {
-    "text": "Pasar a la biblioteca",
+    "text": "A la biblioteca",
     "synonyme": "Escribe los sinónimos propios del campo de arriba en la biblioteca «{bib_eigene}» y vacía el campo. Allí valen igual: escritos exactamente así y con prioridad. Se editan con «Abrir archivo».",
     "geschuetzte": "Escribe las etiquetas protegidas del campo de arriba en la biblioteca «{bib_geschuetzt}» y vacía el campo. Allí valen igual. Se editan con «Abrir archivo» o en el editor de etiquetas con clic derecho «Proteger etiqueta».",
     "unerwuenschte": "Escribe las etiquetas no deseadas del campo de arriba en la biblioteca «{bib_unerwuenscht}» y vacía el campo. Allí valen igual. Se editan con «Abrir archivo».",

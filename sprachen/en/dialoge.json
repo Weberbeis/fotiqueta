@@ -1,4 +1,11 @@
 {
   "_info": "Prompts and dialogs (gui_dialoge)",
-  "start_ohne_sicherung": "Start without backup at your own risk"
+  "start_ohne_sicherung": "Start without backup at your own risk",
+  "sicherung": {
+    "ordner": "With backup – undo under “Backups”.",
+    "original": "With backup as a “…_original” file next to each photo (no backup folder set).",
+    "aus": "WITHOUT backup – can be switched on under “Backups”."
+  },
+  "neu_einlesen": "Photo manager: afterwards reread the metadata from the files.",
+  "schreiben": "Write"
 }

@@ -31,7 +31,7 @@
     },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Skip already tagged pictures",
-      "hinweis": "Pictures with subject tags or a description (also from digiKam) are left out. Faces/persons alone do not count as tagged. Switch on to add only new photos."
+      "hinweis": "Pictures with subject tags or a description (also from other programs) are left out. Faces/persons alone do not count as tagged. Switch on to add only new photos."
     },
     "EXIFTOOL_MARKER_UEBERSPRINGEN": {
       "text": "Skip pictures edited by Fotiqueta",
@@ -51,7 +51,7 @@
     },
     "UNSCHAERFE_GRENZE": {
       "text": "Limit for 'possibly blurred'",
-      "hinweis": "Sharpness value of the sharpest image areas; below it a report is made. Higher = more reports, lower = only clearly shaken pictures. The value of each reported picture is in the CSV note and in the window “Problem photos” (column “Sharpness” and for the single photo). Default 180."
+      "hinweis": "Sharpness value of the sharpest image areas; below it a report is made. Higher = more reports, lower = only clearly shaken pictures. The value of each reported picture is in the CSV note and in the window “Problem photos” (below the photo's preview). Default 180."
     },
     "GPS_ZU_ORT_AUFLOESEN": {
       "text": "Convert GPS into place names (OpenStreetMap)",
@@ -71,27 +71,19 @@
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Replace earlier AI tags instead of piling them up",
-      "hinweis": "Own tags, persons and digiKam/Lightroom tags always stay."
+      "hinweis": "Own tags, persons and tags from other programs always stay."
     },
     "ALLE_TAGS_ERSETZEN": {
-      "text": "Replace ALL existing tags (also own ones and from digiKam)",
-      "hinweis": "Caution: all subject tags of a photo are replaced by the new AI tags – also self-assigned ones and the digiKam/Lightroom hierarchy. Only persons (also “Personen/…”) and place tags (place, state, country, branch “Orte/…”) stay; fixed tags (Fixed tags & place per folder) are put back in. Existing tags are then not given to the AI as context. Starts only with a backup. Tip: first look in comparison mode at what would be dropped, and switch off “Skip already tagged pictures”. Descriptions: own tick below. digiKam afterwards: “Reread metadata from files”. Default off."
+      "text": "Replace ALL existing tags (also own ones)",
+      "hinweis": "Caution: all subject tags of a photo are replaced by the new AI tags – also self-assigned ones and the tag hierarchy. Only persons (also “Personen/…”) and place tags (place, state, country, branch “Orte/…”) stay; fixed tags (Fixed tags & place per folder) are put back in. Existing tags are then not given to the AI as context. Starts only with a backup. Tip: first look in comparison mode at what would be dropped, and switch off “Skip already tagged pictures”. Descriptions: own tick below. Photo manager: afterwards reread the metadata from the files. Default off."
     },
     "KI_BESCHREIBUNG_ERSETZEN": {
       "text": "Replace descriptions written by Fotiqueta",
-      "hinweis": "For switching to a better model: a description that Fotiqueta wrote itself and that nobody has changed since is replaced by the new one. Own descriptions or ones changed in digiKam always stay. Off = existing descriptions are never overwritten."
+      "hinweis": "For switching to a better model: a description that Fotiqueta wrote itself and that nobody has changed since is replaced by the new one. Own descriptions or ones changed in another program always stay. Off = existing descriptions are never overwritten."
     },
     "ALTE_CSV_AUSWERTEN": {
       "text": "Recognise old AI tags from earlier CSV reports",
       "hinweis": "For pictures tagged with older versions (v5 and earlier)."
-    },
-    "UNVERAENDERTE_NICHT_SCHREIBEN": {
-      "text": "Do not rewrite unchanged pictures",
-      "hinweis": "Spares OneDrive: no new upload if nothing changes."
-    },
-    "DATEIDATUM_ERHALTEN": {
-      "text": "Keep the modification date of the files",
-      "hinweis": "Important for sorting by date in Explorer."
     },
     "CSV_EXPORTIEREN": {
       "text": "Save CSV report in the picture folder",
@@ -102,15 +94,15 @@
       "hinweis": "IPTC only allows limited lengths (keyword 64 bytes). XMP always keeps the full text."
     },
     "DIGIKAM_TAGSLIST_ERGAENZEN": {
-      "text": "Also enter AI tags into the digiKam TagsList",
-      "hinweis": "Only for pictures that already have a digiKam TagsList; otherwise digiKam does not show the new tags."
+      "text": "Also enter AI tags into the tag hierarchy",
+      "hinweis": "Only for pictures that already have a tag hierarchy (TagsList, e.g. from digiKam; plus HierarchicalSubject, e.g. from Lightroom) – otherwise such programs do not show the new tags there."
     },
     "DIGIKAM_KI_ELTERNTAG": {
-      "text": "Parent tag in digiKam",
-      "hinweis": "AI tags appear below it in digiKam, e.g. 'KI-Tags/Hund'. Empty = without parent tag."
+      "text": "Parent tag in the hierarchy",
+      "hinweis": "AI tags appear below it in the tag hierarchy, e.g. 'KI-Tags/Hund'. Empty = without parent tag."
     },
     "DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN": {
-      "text": "Use existing digiKam hierarchy",
+      "text": "Use existing tag hierarchy",
       "hinweis": "Use an existing path like 'Tiere/Hund' instead of 'KI-Tags/Hund'."
     },
     "VORHANDENE_TAGS_ALS_VORLAGE": {
@@ -135,7 +127,7 @@
     },
     "GESCHUETZTE_TAGS": {
       "text": "Protected tags (comma-separated)",
-      "hinweis": "Protection list: these tags are never dropped – neither with “Replace ALL existing tags” nor with “Replace earlier AI tags” or “Unwanted also from existing tags”. For occasion tags the AI cannot see (company party, trade fair, business trip …). In addition to the library “{bib_geschuetzt}” (there also whole digiKam branches as “Vereine/*”); in the tag editor with right-click “Protect tag”."
+      "hinweis": "Protection list: these tags are never dropped – neither with “Replace ALL existing tags” nor with “Replace earlier AI tags” or “Unwanted also from existing tags”. For occasion tags the AI cannot see (company party, trade fair, business trip …). In addition to the library “{bib_geschuetzt}” (there also whole branches of the tag hierarchy as “Vereine/*”); in the tag editor with right-click “Protect tag”."
     },
     "SCHUTZLISTE_AKTIV": {
       "text": "Protection list active",
@@ -239,7 +231,7 @@
     },
     "SYNONYME_AUF_VORHANDENE": {
       "text": "Apply own synonyms to existing tags too",
-      "hinweis": "Otherwise synonyms only apply to new AI tags. On = your own synonyms (field “Own synonyms” and “{bib_eigene}”) also change tags already in the photo – e.g. “waller = Waller” turns an old “waller” into “Waller” (also in the digiKam hierarchy). Never names of persons, not the built-in library. With a backup like every change."
+      "hinweis": "Otherwise synonyms only apply to new AI tags. On = your own synonyms (field “Own synonyms” and “{bib_eigene}”) also change tags already in the photo – e.g. “waller = Waller” turns an old “waller” into “Waller” (also in the tag hierarchy). Never names of persons, not the built-in library. With a backup like every change."
     },
     "MARKER_OHNE_PROTOKOLL_ALS_KI": {
       "text": "Copied folders: treat earlier Fotiqueta content as AI content",
@@ -255,7 +247,7 @@
     },
     "FOTO_BIBLIOTHEK": {
       "text": "Photo library (for learning the names)",
-      "hinweis": "Top photo folder with named faces – e.g. in digiKam or already named with Fotiqueta (usually your whole pictures folder). From it the recognition learns once what your persons look like; after that only new or changed photos."
+      "hinweis": "Top photo folder with named faces – e.g. in your photo manager or already named with Fotiqueta (usually your whole pictures folder). From it the recognition learns once what your persons look like; after that only new or changed photos."
     },
     "GESICHT_MIN_PX": {
       "text": "Minimum width of a face (pixels)",
@@ -275,7 +267,7 @@
     },
     "PERSONEN_ELTERNTAG": {
       "text": "Branch for names of persons",
-      "hinweis": "As usual in digiKam: “Personen/Name”. Only change if your persons branch has a different name (e.g. People)."
+      "hinweis": "As usual in photo managers: “Personen/Name”. Only change if your persons branch has a different name (e.g. People)."
     },
     "TIERE_IM_LAUF": {
       "text": "Search for pets right away while tagging",
@@ -303,7 +295,7 @@
     },
     "TIERE_ELTERNTAG": {
       "text": "Branch for pet names",
-      "hinweis": "“Haustiere/Name” – deliberately not “Tiere”: in digiKam that often holds animal species (“Tiere/Hund”), which would otherwise count as names. Everything below this branch counts as a pet name – so do not put animal species there (not “Haustiere/Hund”). Nesting is possible too (“Tiere/Haustiere”). Only change if your branch for pet names has a different name."
+      "hinweis": "“Haustiere/Name” – deliberately not “Tiere”: in many collections that holds animal species (“Tiere/Hund”), which would otherwise count as names. Everything below this branch counts as a pet name – so do not put animal species there (not “Haustiere/Hund”). Nesting is possible too (“Tiere/Haustiere”). Only change if your branch for pet names has a different name."
     },
     "SPRACHE": {
       "text": "Language",

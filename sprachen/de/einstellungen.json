@@ -31,7 +31,7 @@
     },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Bereits getaggte Bilder überspringen",
-      "hinweis": "Bilder mit Sach-Tags oder Beschreibung (auch aus digiKam) werden ausgelassen. Nur Gesichter/Personen zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten."
+      "hinweis": "Bilder mit Sach-Tags oder Beschreibung (auch aus anderen Programmen) werden ausgelassen. Nur Gesichter/Personen zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten."
     },
     "EXIFTOOL_MARKER_UEBERSPRINGEN": {
       "text": "Von Fotiqueta bearbeitete Bilder überspringen",
@@ -51,7 +51,7 @@
     },
     "UNSCHAERFE_GRENZE": {
       "text": "Grenze für 'möglicherweise unscharf'",
-      "hinweis": "Schärfewert der schärfsten Bildbereiche; darunter wird gemeldet. Höher = mehr Meldungen, niedriger = nur deutlich verwackelte Bilder. Der Wert jedes gemeldeten Bildes steht im CSV-Hinweis und im Fenster „Problemfotos“ (Spalte „Schärfe“ und beim einzelnen Foto). Standard 180."
+      "hinweis": "Schärfewert der schärfsten Bildbereiche; darunter wird gemeldet. Höher = mehr Meldungen, niedriger = nur deutlich verwackelte Bilder. Der Wert jedes gemeldeten Bildes steht im CSV-Hinweis und im Fenster „Problemfotos“ (unter der Vorschau des Fotos). Standard 180."
     },
     "GPS_ZU_ORT_AUFLOESEN": {
       "text": "GPS in Ortsnamen umwandeln (OpenStreetMap)",
@@ -71,27 +71,19 @@
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Frühere KI-Tags ersetzen statt anhäufen",
-      "hinweis": "Eigene Tags, Personen und digiKam-/Lightroom-Tags bleiben immer erhalten."
+      "hinweis": "Eigene Tags, Personen und Tags aus anderen Programmen bleiben immer erhalten."
     },
     "ALLE_TAGS_ERSETZEN": {
-      "text": "ALLE vorhandenen Tags ersetzen (auch eigene und aus digiKam)",
-      "hinweis": "Vorsicht: Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die digiKam-/Lightroom-Hierarchie. Es bleiben nur Personen (auch „Personen/…“) und Ortstags (Ort, Bundesland, Land, Zweig „Orte/…“); feste Tags (Feste Tags & Ort je Ordner) kommen wieder hinein. Vorhandene Tags gehen dann nicht als Kontext an die KI. Startet nur mit Sicherung. Tipp: erst im Vergleichsmodus ansehen, was wegfiele, und „Bereits getaggte Bilder überspringen“ ausschalten. Beschreibungen: eigenes Häkchen darunter. digiKam danach: „Metadaten aus Dateien neu einlesen“. Standard aus."
+      "text": "ALLE vorhandenen Tags ersetzen (auch eigene)",
+      "hinweis": "Vorsicht: Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die Tag-Hierarchie. Es bleiben nur Personen (auch „Personen/…“) und Ortstags (Ort, Bundesland, Land, Zweig „Orte/…“); feste Tags (Feste Tags & Ort je Ordner) kommen wieder hinein. Vorhandene Tags gehen dann nicht als Kontext an die KI. Startet nur mit Sicherung. Tipp: erst im Vergleichsmodus ansehen, was wegfiele, und „Bereits getaggte Bilder überspringen“ ausschalten. Beschreibungen: eigenes Häkchen darunter. Fotoverwaltung: danach die Metadaten aus den Dateien neu einlesen. Standard aus."
     },
     "KI_BESCHREIBUNG_ERSETZEN": {
       "text": "Von Fotiqueta geschriebene Beschreibungen ersetzen",
-      "hinweis": "Für den Wechsel zu einem besseren Modell: Eine Beschreibung, die Fotiqueta selbst geschrieben hat und die seitdem niemand geändert hat, wird durch die neue ersetzt. Eigene oder in digiKam geänderte Beschreibungen bleiben immer. Aus = vorhandene Beschreibungen werden nie überschrieben."
+      "hinweis": "Für den Wechsel zu einem besseren Modell: Eine Beschreibung, die Fotiqueta selbst geschrieben hat und die seitdem niemand geändert hat, wird durch die neue ersetzt. Eigene oder in einem anderen Programm geänderte Beschreibungen bleiben immer. Aus = vorhandene Beschreibungen werden nie überschrieben."
     },
     "ALTE_CSV_AUSWERTEN": {
       "text": "Alte KI-Tags aus früheren CSV-Berichten erkennen",
       "hinweis": "Für Bilder, die mit älteren Versionen (v5 und früher) getaggt wurden."
-    },
-    "UNVERAENDERTE_NICHT_SCHREIBEN": {
-      "text": "Unveränderte Bilder nicht neu schreiben",
-      "hinweis": "Schont OneDrive: kein erneuter Upload, wenn sich nichts ändert."
-    },
-    "DATEIDATUM_ERHALTEN": {
-      "text": "Änderungsdatum der Dateien erhalten",
-      "hinweis": "Wichtig für die Sortierung nach Datum im Explorer."
     },
     "CSV_EXPORTIEREN": {
       "text": "CSV-Bericht im Bilderordner speichern",
@@ -102,15 +94,15 @@
       "hinweis": "IPTC erlaubt nur begrenzte Längen (Schlagwort 64 Bytes). XMP behält immer den vollen Text."
     },
     "DIGIKAM_TAGSLIST_ERGAENZEN": {
-      "text": "KI-Tags auch in die digiKam-TagsList eintragen",
-      "hinweis": "Nur bei Bildern, die schon eine digiKam-TagsList haben; sonst zeigt digiKam die neuen Tags nicht."
+      "text": "KI-Tags auch in die Tag-Hierarchie eintragen",
+      "hinweis": "Nur bei Bildern, die schon eine Tag-Hierarchie haben (TagsList, z. B. von digiKam; dazu HierarchicalSubject, z. B. von Lightroom) – sonst zeigen solche Programme die neuen Tags dort nicht."
     },
     "DIGIKAM_KI_ELTERNTAG": {
-      "text": "Eltern-Tag in digiKam",
-      "hinweis": "KI-Tags erscheinen in digiKam darunter, z. B. 'KI-Tags/Hund'. Leer = ohne Eltern-Tag."
+      "text": "Eltern-Tag in der Hierarchie",
+      "hinweis": "KI-Tags erscheinen in der Tag-Hierarchie darunter, z. B. 'KI-Tags/Hund'. Leer = ohne Eltern-Tag."
     },
     "DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN": {
-      "text": "Vorhandene digiKam-Hierarchie nutzen",
+      "text": "Vorhandene Tag-Hierarchie nutzen",
       "hinweis": "Statt 'KI-Tags/Hund' einen vorhandenen Pfad wie 'Tiere/Hund' verwenden."
     },
     "VORHANDENE_TAGS_ALS_VORLAGE": {
@@ -135,7 +127,7 @@
     },
     "GESCHUETZTE_TAGS": {
       "text": "Geschützte Tags (mit Komma getrennt)",
-      "hinweis": "Schutzliste (Schritt 140): diese Tags fallen nie weg – weder bei „ALLE vorhandenen Tags ersetzen“ noch bei „Frühere KI-Tags ersetzen“ oder „Unerwünschte auch aus vorhandenen Tags“. Für Anlass-Tags, die die KI nicht sehen kann (Firmenfeier, Messe, Dienstreise …). Zusätzlich zur Bibliothek „{bib_geschuetzt}“ (dort auch ganze digiKam-Zweige als „Vereine/*“); im Tag-Editor per Rechtsklick „Tag schützen“."
+      "hinweis": "Schutzliste: diese Tags fallen nie weg – weder bei „ALLE vorhandenen Tags ersetzen“ noch bei „Frühere KI-Tags ersetzen“ oder „Unerwünschte auch aus vorhandenen Tags“. Für Anlass-Tags, die die KI nicht sehen kann (Firmenfeier, Messe, Dienstreise …). Zusätzlich zur Bibliothek „{bib_geschuetzt}“ (dort auch ganze Zweige der Tag-Hierarchie als „Vereine/*“); im Tag-Editor per Rechtsklick „Tag schützen“."
     },
     "SCHUTZLISTE_AKTIV": {
       "text": "Schutzliste aktiv",
@@ -239,7 +231,7 @@
     },
     "SYNONYME_AUF_VORHANDENE": {
       "text": "Eigene Synonyme auch auf vorhandene Tags anwenden",
-      "hinweis": "Sonst gelten Synonyme nur für neue KI-Tags. An = Ihre eigenen Synonyme (Feld „Eigene Synonyme“ und „{bib_eigene}“) ändern auch Tags, die schon im Foto stehen – z. B. „waller = Waller“ macht aus einem alten „waller“ ein „Waller“ (auch in der digiKam-Hierarchie). Nie Personennamen, nicht die eingebaute Bibliothek. Mit Sicherung wie jede Änderung."
+      "hinweis": "Sonst gelten Synonyme nur für neue KI-Tags. An = Ihre eigenen Synonyme (Feld „Eigene Synonyme“ und „{bib_eigene}“) ändern auch Tags, die schon im Foto stehen – z. B. „waller = Waller“ macht aus einem alten „waller“ ein „Waller“ (auch in der Tag-Hierarchie). Nie Personennamen, nicht die eingebaute Bibliothek. Mit Sicherung wie jede Änderung."
     },
     "MARKER_OHNE_PROTOKOLL_ALS_KI": {
       "text": "Kopierte Ordner: frühere Fotiqueta-Inhalte als KI-Inhalte behandeln",
@@ -255,7 +247,7 @@
     },
     "FOTO_BIBLIOTHEK": {
       "text": "Foto-Bibliothek (zum Lernen der Namen)",
-      "hinweis": "Oberster Fotoordner mit benannten Gesichtern – z. B. in digiKam oder schon mit Fotiqueta benannt (meist Ihr ganzer Bilder-Ordner). Daraus lernt die Erkennung einmalig, wie Ihre Personen aussehen; danach nur noch neue oder geänderte Fotos."
+      "hinweis": "Oberster Fotoordner mit benannten Gesichtern – z. B. in Ihrer Fotoverwaltung oder schon mit Fotiqueta benannt (meist Ihr ganzer Bilder-Ordner). Daraus lernt die Erkennung einmalig, wie Ihre Personen aussehen; danach nur noch neue oder geänderte Fotos."
     },
     "GESICHT_MIN_PX": {
       "text": "Mindestbreite eines Gesichts (Pixel)",
@@ -275,7 +267,7 @@
     },
     "PERSONEN_ELTERNTAG": {
       "text": "Zweig für Personennamen",
-      "hinweis": "Wie in digiKam üblich: „Personen/Name“. Nur ändern, wenn Ihr Personen-Zweig anders heißt (z. B. People)."
+      "hinweis": "Wie in Fotoverwaltungen üblich: „Personen/Name“. Nur ändern, wenn Ihr Personen-Zweig anders heißt (z. B. People)."
     },
     "TIERE_IM_LAUF": {
       "text": "Beim Taggen die Tiere gleich mitsuchen",
@@ -303,7 +295,7 @@
     },
     "TIERE_ELTERNTAG": {
       "text": "Zweig für Tiernamen",
-      "hinweis": "„Haustiere/Name“ – bewusst nicht „Tiere“: dort stehen in digiKam oft Tierarten („Tiere/Hund“), die sonst als Namen gelten würden. Alles unter diesem Zweig gilt als Tiername – deshalb dort keine Tierarten ablegen (nicht „Haustiere/Hund“). Auch verschachtelt möglich („Tiere/Haustiere“). Nur ändern, wenn Ihr Zweig für Tiernamen anders heißt."
+      "hinweis": "„Haustiere/Name“ – bewusst nicht „Tiere“: dort stehen in vielen Sammlungen Tierarten („Tiere/Hund“), die sonst als Namen gelten würden. Alles unter diesem Zweig gilt als Tiername – deshalb dort keine Tierarten ablegen (nicht „Haustiere/Hund“). Auch verschachtelt möglich („Tiere/Haustiere“). Nur ändern, wenn Ihr Zweig für Tiernamen anders heißt."
     },
     "SPRACHE": {
       "text": "Sprache",

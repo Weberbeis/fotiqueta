@@ -123,7 +123,7 @@
     "eins": "{anzahl} Foto",
     "mehr": "{anzahl} Fotos"
   },
-  "rueckgaengig_frage": "{laeufe} rückgängig machen?\n\n{liste}\n\n{fotos} erhalten den Stand VOR dem Lauf zurück, das KI-Protokoll ebenso. Änderungen, die seitdem an diesen Fotos gemacht wurden (z. B. in digiKam), gehen dabei verloren. Die Sicherungen bleiben erhalten.",
+  "rueckgaengig_frage": "{laeufe} rückgängig machen?\n\n{liste}\n\n{fotos} erhalten den Stand VOR dem Lauf zurück, das KI-Protokoll ebenso. Änderungen, die seitdem an diesen Fotos gemacht wurden (z. B. in Ihrer Fotoverwaltung), gehen dabei verloren. Die Sicherungen bleiben erhalten.",
   "aufgabe_rueckgaengig": "Sicherungen: Läufe rückgängig machen",
   "laeufe_markieren_kurz": "Bitte zuerst einen oder mehrere Läufe markieren.",
   "originale_warnung": {
@@ -147,8 +147,8 @@
   "aelteste": "Älteste Sicherung",
   "neueste": "Neueste Sicherung",
   "wiederherstellen_frage": {
-    "eins": "1 Foto aus der Sicherung wiederherstellen?\n\nDas Foto erhält den Stand aus der markierten Sicherung zurück (Spalte „Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und Beschreibungen (auch aus digiKam) gehen in dieser Datei verloren. Die Sicherung selbst bleibt erhalten.{zusatz}",
-    "mehr": "{anzahl} Fotos aus der Sicherung wiederherstellen?\n\nDie Fotos erhalten den Stand aus der markierten Sicherung zurück (Spalte „Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und Beschreibungen (auch aus digiKam) gehen in diesen Dateien verloren. Die Sicherungen selbst bleiben erhalten.{zusatz}"
+    "eins": "1 Foto aus der Sicherung wiederherstellen?\n\nDas Foto erhält den Stand aus der markierten Sicherung zurück (Spalte „Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und Beschreibungen (auch aus anderen Programmen) gehen in dieser Datei verloren. Die Sicherung selbst bleibt erhalten.{zusatz}",
+    "mehr": "{anzahl} Fotos aus der Sicherung wiederherstellen?\n\nDie Fotos erhalten den Stand aus der markierten Sicherung zurück (Spalte „Gesichert in“: Stand vor diesem Lauf). Alle danach geschriebenen Tags und Beschreibungen (auch aus anderen Programmen) gehen in diesen Dateien verloren. Die Sicherungen selbst bleiben erhalten.{zusatz}"
   },
   "aufgabe_wiederherstellen": "Sicherungen: Wiederherstellen",
   "loeschen_frage": {
@@ -184,7 +184,7 @@
       "mehr": "{anzahl} Fotos konnten nicht zurückgesetzt werden (z. B. nicht mehr an ihrem Ort oder gerade gesperrt). Die Gründe stehen im Protokoll unten."
     },
     "bleibt": "Nicht vollständig zurückgenommene Läufe bleiben „rückgängig möglich“ und lassen sich später erneut zurücknehmen.",
-    "tipp": "In digiKam „Metadaten aus Dateien neu einlesen“, damit es den alten Stand sieht. Die Sicherungen bleiben erhalten.",
+    "tipp": "In Ihrer Fotoverwaltung die Metadaten aus den Dateien neu einlesen, damit sie den alten Stand sieht. Die Sicherungen bleiben erhalten.",
     "geloescht_laeufe": {
       "eins": "Gelöscht: 1 Lauf (in den Papierkorb)",
       "mehr": "Gelöscht: {anzahl} Läufe (in den Papierkorb)"
@@ -206,5 +206,10 @@
       "eins": "1 Lauf wurde nicht zurückgenommen, weil ein neuerer Lauf dieselben Fotos geändert hat – zuerst den neueren zurücknehmen.",
       "mehr": "{anzahl} Läufe wurden nicht zurückgenommen, weil neuere Läufe dieselben Fotos geändert haben – zuerst die neueren zurücknehmen."
     }
+  },
+  "frage_knopf": {
+    "rueckgaengig": "Rückgängig machen",
+    "loeschen": "Löschen",
+    "wiederherstellen": "Wiederherstellen"
   }
 }

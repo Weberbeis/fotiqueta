@@ -123,7 +123,7 @@
     "eins": "{anzahl} photo",
     "mehr": "{anzahl} photos"
   },
-  "rueckgaengig_frage": "Undo {laeufe}?\n\n{liste}\n\n{fotos} get back the state BEFORE the run, and so does the AI log. Changes made to these photos since then (e.g. in digiKam) are lost. The backups are kept.",
+  "rueckgaengig_frage": "Undo {laeufe}?\n\n{liste}\n\n{fotos} get back the state BEFORE the run, and so does the AI log. Changes made to these photos since then (e.g. in your photo manager) are lost. The backups are kept.",
   "aufgabe_rueckgaengig": "Backups: undo runs",
   "laeufe_markieren_kurz": "Please select one or more runs first.",
   "originale_warnung": {
@@ -147,8 +147,8 @@
   "aelteste": "Oldest backup",
   "neueste": "Newest backup",
   "wiederherstellen_frage": {
-    "eins": "Restore 1 photo from the backup?\n\nThe photo gets back the state of the selected backup (column “Backed up in”: state before this run). All tags and descriptions written afterwards (also from digiKam) are lost in this file. The backup itself is kept.{zusatz}",
-    "mehr": "Restore {anzahl} photos from the backup?\n\nThe photos get back the state of the selected backup (column “Backed up in”: state before this run). All tags and descriptions written afterwards (also from digiKam) are lost in these files. The backups themselves are kept.{zusatz}"
+    "eins": "Restore 1 photo from the backup?\n\nThe photo gets back the state of the selected backup (column “Backed up in”: state before this run). All tags and descriptions written afterwards (also from other programs) are lost in this file. The backup itself is kept.{zusatz}",
+    "mehr": "Restore {anzahl} photos from the backup?\n\nThe photos get back the state of the selected backup (column “Backed up in”: state before this run). All tags and descriptions written afterwards (also from other programs) are lost in these files. The backups themselves are kept.{zusatz}"
   },
   "aufgabe_wiederherstellen": "Backups: restore",
   "loeschen_frage": {
@@ -184,7 +184,7 @@
       "mehr": "{anzahl} photos could not be reset (e.g. no longer at their place or locked right now). The reasons are in the log below."
     },
     "bleibt": "Runs that were not undone completely stay “can be undone” and can be undone again later.",
-    "tipp": "In digiKam, “Reread metadata from files” so that it sees the old state. The backups are kept.",
+    "tipp": "In your photo manager, reread the metadata from the files so that it sees the old state. The backups are kept.",
     "geloescht_laeufe": {
       "eins": "Deleted: 1 run (to the recycle bin)",
       "mehr": "Deleted: {anzahl} runs (to the recycle bin)"
@@ -206,5 +206,10 @@
       "eins": "1 run was not undone because a newer run changed the same photos – undo the newer one first.",
       "mehr": "{anzahl} runs were not undone because newer runs changed the same photos – undo the newer ones first."
     }
+  },
+  "frage_knopf": {
+    "rueckgaengig": "Undo",
+    "loeschen": "Delete",
+    "wiederherstellen": "Restore"
   }
 }

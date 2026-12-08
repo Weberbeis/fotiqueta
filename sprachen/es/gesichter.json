@@ -242,12 +242,6 @@
   "neuer_name": "Nombre nuevo",
   "ign_zusatz": "\n\nYa no se mostrarán. Con «Deshacer» o con O en el grupo «Ignorados» se pueden recuperar.",
   "keine_bestaetigten": "Aún no hay nombres confirmados.",
-  "sicherung": {
-    "ordner": "con copia de seguridad (se puede deshacer en «Copias de seguridad»)",
-    "original": "con copia de seguridad como archivo «…_original» junto a cada foto (sin carpeta de copias)",
-    "aus": "SIN copia de seguridad (se activa en «Copias de seguridad»)"
-  },
-  "schreiben_frage": "¿Escribir {namen} nombres en {fotos} – {sicherung}?\n\n{geschrieben_wird} digiKam: después «Releer metadatos de los archivos».",
   "lauf_laeuft": "Hay una pasada en curso. Espere a que termine, por favor.",
   "ergebnis_was": "Nombres",
   "aufgabe": "Escribir nombres en las fotos",
@@ -259,5 +253,6 @@
   "offen_rest": "\n\n«Escribir ahora» los escribe (con copia de seguridad, si está activada) y luego cierra {wer}. «Más tarde» cierra enseguida – las decisiones quedan guardadas; la próxima vez que se abra la {fenster_des} para esta carpeta, «Escribir en las fotos» las vuelve a mostrar.",
   "jetzt_schreiben": "Escribir ahora",
   "spaeter_gespeichert": "Más tarde (queda guardado)",
-  "offen_kopf": "Nombres aún no escritos en las fotos"
+  "offen_kopf": "Nombres aún no escritos en las fotos",
+  "schreiben_kopf": "¿Escribir {namen} nombres en {fotos}?"
 }

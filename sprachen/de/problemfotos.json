@@ -28,7 +28,6 @@
   "wieder_einblenden_hinweis": "Abgehakte Fotos erscheinen grau mit „✓ geprüft“. Ein Häkchen nimmt man zurück, indem man das Foto markiert und noch einmal „Als geprüft abhaken“ drückt.",
   "liste": "Fotos zum Ansehen",
   "spalte_foto": "Foto (relativ zum Bilderordner)",
-  "spalte_schaerfe": "Schärfe",
   "spalte_lauf": "Lauf vom",
   "vorschau": "Vorschau",
   "knoepfe": {
@@ -80,9 +79,15 @@
   "keine": "Keine Problemfotos in diesem Ordner.",
   "gruppe_kopf": "{titel} ({anzahl})",
   "geprueft": "   ✓ geprüft",
-  "vergleich": " (Vergleich)",
   "keine_vorschau": "keine Vorschau möglich",
-  "schaerfe_zusatz": " (Schärfe {wert})",
+  "vergleich_schild": "Vergleichsmodus – das Foto wurde nicht verändert",
+  "schaerfe": {
+    "titel": "Schärfe",
+    "wert": "{wert} (Grenze {grenze})",
+    "unscharf": "möglicherweise unscharf",
+    "voellig": "völlig unscharf",
+    "ok": "scharf genug"
+  },
   "details": {
     "beschreibung": "Beschreibung",
     "tags": "Tags",

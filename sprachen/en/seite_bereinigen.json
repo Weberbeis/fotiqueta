@@ -139,7 +139,6 @@
     "mehr": "{anzahl} files are moved into folders by “{aufbau}” ({jahre})."
   },
   "struktur_erstellt": "Structure plan created: {text}\n\nDetails in the output window below or via “Open plan”. Nothing has been changed yet.",
-  "struktur_frage": "In\n{ordner}\n{text}\n\nRun now?\n\nNothing is overwritten. Date folders that become empty are removed. Undo with “Undo last change” (creates them again).",
   "struktur_umgeordnet_alle": "\n\nAll of them come from existing date folders (different folder depth) – these folders are rearranged.",
   "struktur_umgeordnet": {
     "eins": "\n\nOf these, 1 file comes from an existing date folder (different folder depth).",
@@ -147,7 +146,6 @@
   },
   "plan_erstellt": "Plan created: {umfang}\n\nDetails are in the output window below or via “Open plan”.\nNothing has been changed yet - that only happens with “Run plan”.",
   "nichts_umzubenennen": "Nothing to rename - all picture and video names are already clean.",
-  "umbenennen_frage": "In\n{ordner}\n{umfang}\n\nRun now?\n\nNothing is overwritten or deleted. Undo is possible at any time.",
   "videos_wo_einer": "into the subfolder “{videos}”:\n{ziel}",
   "videos_wo_viele": "into {anzahl} subfolders “{videos}” – each next to their photos.",
   "videos_meldung": {
@@ -158,13 +156,34 @@
   "bilderordner_oeffnen": "Open picture folder",
   "videos_kopf": "VIDEOS MOVED",
   "kein_rueckgaengig": "There is no change for this folder that can be undone.",
-  "rueckgaengig_frage": "Undo the last change in\n{ordner}?",
   "kein_plan": "There is no plan for this folder yet. Click “Create plan” first.",
   "keine_berichte": "No old reports to clean up – each folder only has the newest or still needed reports.",
-  "berichte_frage": {
-    "eins": "Move 1 old report in\n{ordner}\nto the recycle bin?\n\nThe list with reasons is in the output window. It can be restored from the recycle bin.",
-    "mehr": "Move {anzahl} old reports in\n{ordner}\nto the recycle bin?\n\nThe list with reasons is in the output window. They can be restored from the recycle bin."
-  },
   "keine_protokolle_ordner": "There are no logs for this picture folder yet. The folder with the logs of all picture folders is opened:\n{ordner}",
-  "keine_protokolle": "There are no logs yet. They are created with “Create plan”."
+  "keine_protokolle": "There are no logs yet. They are created with “Create plan”.",
+  "fragen": {
+    "ordner": "Folder: {ordner}",
+    "umbenennen": {
+      "kopf": "Rename the files now?",
+      "knopf": "Rename",
+      "sicher": "Nothing is overwritten or deleted – undo is possible at any time."
+    },
+    "struktur": {
+      "kopf": "Build the folder structure now?",
+      "knopf": "Sort in",
+      "sicher": "Nothing is overwritten. Date folders that become empty are removed – “Undo last change” creates them again."
+    },
+    "rueckgaengig": {
+      "kopf": "Undo the last change?",
+      "knopf": "Undo"
+    },
+    "berichte": {
+      "kopf": "Clean up old reports?",
+      "knopf": "Move to recycle bin",
+      "text": {
+        "eins": "1 old report goes to the recycle bin. The list with reasons is in the output window.",
+        "mehr": "{anzahl} old reports go to the recycle bin. The list with reasons is in the output window."
+      },
+      "sicher": "Everything can be restored from the recycle bin."
+    }
+  }
 }

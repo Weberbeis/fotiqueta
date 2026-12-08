@@ -26,7 +26,7 @@
     "mehrere": "\nFeste Tags & Ort je Ordner: {anzahl} Ordner mit festen Tags/Ort (Knopf „Feste Tags & Ort …“)"
   },
   "feste_tags_hinweis": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Wels“, „Hochzeit Anna“) und den Aufnahmeort für Fotos ohne GPS (Ort, Bundesland, Land). Beides gilt bei jedem späteren Lauf und geht auch als Hinweis an die KI – sie erkennt dann z. B. den Wels statt „Karpfen“. Es wird KEIN anderer Ordner gewählt: Gemeint ist der Bilderordner oben oder einer seiner Unterordner. Gespeichert als kleine Datei „_Fotiqueta_Ordner.json“ im jeweiligen Ordner.",
-  "alle_tags_start": "\n\nACHTUNG – ALLE vorhandenen Tags werden ersetzt: auch Ihre eigenen und die aus digiKam/Lightroom. Es bleiben nur Personen und Ortstags. Danach in digiKam „Metadaten aus Dateien neu einlesen“.",
+  "alle_tags_start": "\n\nACHTUNG – ALLE vorhandenen Tags werden ersetzt: auch Ihre eigenen und die aus anderen Programmen. Es bleiben nur Personen und Ortstags. Danach in der Fotoverwaltung die Metadaten aus den Dateien neu einlesen.",
   "suche_frage": {
     "fotos": {
       "eins": "1 Foto",
@@ -42,24 +42,40 @@
     },
     "kurz": "unter 1 min",
     "dauer": "ca. {zeit}",
-    "antworten": "Ja = jetzt suchen und das Fenster danach öffnen\nNein = sofort öffnen (diese Fotos fehlen dann im Fenster)\nAbbrechen = nichts tun"
+    "kopf": {
+      "gesichter": "Zuerst nach Gesichtern suchen?",
+      "tiere": "Zuerst nach Tieren suchen?"
+    },
+    "suchen": "Jetzt suchen",
+    "oeffnen": "Sofort öffnen",
+    "ohne": "„Sofort öffnen“: Diese Fotos fehlen dann im Fenster."
   },
   "gesichter_start": {
-    "aus": "Gesichter: werden nicht mitgesucht",
-    "nicht_verfuegbar": "Gesichter: werden nicht gesucht – Gesichtserkennung nicht verfügbar ({grund})",
-    "an": "Gesichter: werden nach dem Taggen mitgesucht (Namen kommen erst in die Fotos, wenn Sie sie im Fenster „Gesichter“ bestätigen und schreiben)"
+    "text": "Gesichter mitsuchen",
+    "nicht_verfuegbar": "Gesichter mitsuchen – nicht verfügbar ({grund})"
   },
   "tiere_start": {
-    "aus": "Tiere: werden nicht mitgesucht",
-    "nicht_verfuegbar": "Tiere: werden nicht gesucht – Tiererkennung nicht verfügbar ({grund})",
-    "an": "Tiere: werden nach dem Taggen mitgesucht (Namen kommen erst in die Fotos, wenn Sie sie unter „Haustiere“ bestätigen und schreiben)"
+    "text": "Tiere mitsuchen",
+    "nicht_verfuegbar": "Tiere mitsuchen – nicht verfügbar ({grund})"
+  },
+  "start": {
+    "ordner": "Ordner: {ordner}",
+    "ort": "Ortsnamen aus GPS",
+    "alle_tags": "Alle Tags ersetzen",
+    "herunterfahren": "Am Ende den Rechner herunterfahren",
+    "sprache": "Sprache der Tags: {sprache}"
   },
   "sicherung_start": {
     "aus": "ACHTUNG – SICHERUNG IST AUS!\nDie Fotos werden direkt verändert. Ein Wiederherstellen ist danach NICHT möglich – weder einzelne Fotos noch der ganze Lauf.\nZum Einschalten: „Sicherungen“ → „Originale vor dem Ändern sichern“.",
     "neben": "SICHERUNG IST AN (als Kopie neben jedem Foto)\nGesichert wird als „*_original“ neben jedem Foto. Einzelne Fotos lassen sich unter „Sicherungen“ (Ansicht „Einzelne Fotos“) zurücksetzen; ein ganzer Lauf lässt sich so nicht zurücknehmen. Empfehlung: einen Sicherungsordner angeben.",
-    "an": "SICHERUNG IST AN\nDer Stand jedes Fotos vor der Änderung wird gesichert in:\n{pfad}\nDer ganze Lauf lässt sich danach unter „Sicherungen“ rückgängig machen (Fotos und KI-Protokoll)."
+    "an": "SICHERUNG IST AN\nJeder Lauf lässt sich unter „Sicherungen“ rückgängig machen (Fotos und KI-Protokoll)."
   },
   "zusammenfassung": {
+    "fehler": {
+      "eins": "1 Foto mit Fehler – die Liste mit Grund steht am Ende der Ausgabe.",
+      "mehr": "{anzahl} Fotos mit Fehler – die Liste mit Grund steht am Ende der Ausgabe."
+    },
+    "ohne_fehler": "Ohne Fehler abgeschlossen",
     "kopf": "Lauf beendet{nach}{gestoppt}.",
     "nach": " nach {dauer}",
     "gestoppt": " (gestoppt)",
@@ -74,7 +90,7 @@
       "mehr": "Bitte ansehen: {anzahl} Fotos – die Liste mit Grund steht am Ende der Ausgabe."
     },
     "analyse": "Nur analysiert – es wurden keine Fotos verändert.",
-    "vergleich": "Vergleichsmodus – es wurden keine Fotos verändert. Ergebnisse: „Bericht öffnen“ und „Vergleich öffnen“.",
+    "vergleich": "Vergleichsmodus – es wurden keine Fotos verändert.",
     "nichts": "Es wurde kein Foto verändert.",
     "gesichert": {
       "eins": "Sicherung: 1 Foto gesichert. Der Lauf lässt sich unter „Sicherungen“ rückgängig machen.",
@@ -85,7 +101,9 @@
       "mehr": "Sicherung war AUS – die Änderungen an {anzahl} Fotos lassen sich NICHT rückgängig machen."
     },
     "neben": "Sicherung: als „*_original“ neben den Fotos – einzelne Fotos lassen sich unter „Sicherungen“ (Ansicht „Einzelne Fotos“) zurücksetzen.",
-    "csv": "CSV-Bericht: {datei}"
+    "csv": "CSV-Bericht: {datei}",
+    "gestoppt_kopf": "Lauf gestoppt{nach}.",
+    "gestoppt_leer": "Es wurde kein Foto bearbeitet – nichts verändert."
   },
   "laeufe": {
     "eins": "1 Lauf",

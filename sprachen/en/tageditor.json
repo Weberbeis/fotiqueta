@@ -41,7 +41,7 @@
   "tasten_mitte": "Ctrl/Shift+click or drag a frame: several · Double-click: large · Esc: clear selection and filter",
   "schreiben": {
     "text": "Write to selected photos ({anzahl})",
-    "hinweis": "Writes the changes of the selected photos – with backup, undo under “Backups”. In digiKam afterwards: “Reread metadata from files”."
+    "hinweis": "Writes the changes of the selected photos – with backup, undo under “Backups”. Photo manager: afterwards reread the metadata from the files."
   },
   "verwerfen": {
     "text": "Discard",
@@ -135,18 +135,9 @@
   },
   "lauf_laeuft": "A run is in progress. Please wait until it has finished.",
   "korrigieren": "Please correct:\n\n- {liste}",
-  "sicherung": {
-    "ordner": "with backup (undo under “Backups”)",
-    "original": "with backup as a “…_original” file next to each photo (no backup folder set)",
-    "aus": "WITHOUT backup (can be switched on under “Backups”)"
-  },
   "und_weitere": "… and {anzahl} more",
-  "schreiben_frage": {
-    "eins": "Write 1 photo – {sicherung}?\n\n{zeilen}\n\nThe tags of these photos then count as your own (a later run does not replace them). digiKam: afterwards “Reread metadata from files”.",
-    "mehr": "Write {anzahl} photos – {sicherung}?\n\n{zeilen}\n\nThe tags of these photos then count as your own (a later run does not replace them). digiKam: afterwards “Reread metadata from files”."
-  },
   "ergebnis_was": "Changes",
-  "digikam_ausgabe": "digiKam: please reread the metadata of these photos from the files. Undo under “Backups” (run “Tag editor”).",
+  "digikam_ausgabe": "Photo manager: please reread the metadata of these photos from the files. Undo under “Backups” (run “Tag editor”).",
   "geschrieben": {
     "eins": "1 photo written",
     "mehr": "{anzahl} photos written"
@@ -155,7 +146,7 @@
     "eins": ", 1 error (see output in the main window)",
     "mehr": ", {anzahl} errors (see output in the main window)"
   },
-  "geschrieben_digikam": ".\n\ndigiKam: “Reread metadata from files”, otherwise it still shows the old state.",
+  "geschrieben_digikam": ".\n\nPhoto manager: reread the metadata from the files, otherwise it still shows the old state.",
   "aufgabe": "Tag editor: write to photos",
   "wer_fenster": "the tag editor",
   "wer_programm": "Fotiqueta",
@@ -184,5 +175,10 @@
     "geschrieben": "[{nr}/{gesamt}] [Written] {pfad}",
     "geschrieben_mit": "[{nr}/{gesamt}] [Written] {pfad}: {text}",
     "fehler": "[{nr}/{gesamt}] [Error while writing] {pfad}: {fehler}"
-  }
+  },
+  "frage_kopf": {
+    "eins": "Write 1 photo?",
+    "mehr": "Write {anzahl} photos?"
+  },
+  "eigene": "The tags of these photos then count as your own (a later run does not replace them)."
 }

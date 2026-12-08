@@ -84,7 +84,7 @@
     "schritt2": "Rechts bearbeiten: Tags entfernen, hinzufügen oder in allen markierten Fotos ersetzen (z. B. „Baum fällen“ → „Linde fällen“); den Ort korrigieren; bei einem Foto auch die Beschreibung.",
     "schritt3": "„In ausgewählte Fotos schreiben“ – erst dann ändert sich etwas, immer mit Sicherung (rückgängig unter „Sicherungen“).",
     "oeffnen": "Tag-Editor öffnen",
-    "personen": "Personen bearbeiten Sie unter „Gesichter“. Danach in digiKam „Metadaten aus Dateien neu einlesen“, damit es die Änderungen sieht.",
+    "personen": "Personen bearbeiten Sie unter „Gesichter“. Danach in Ihrer Fotoverwaltung die Metadaten aus den Dateien neu einlesen, damit sie die Änderungen sieht.",
     "feste_titel": "Feste Tags & Ort je Ordner",
     "feste_untertitel": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Wels“) und den Aufnahmeort für Fotos ohne GPS. Gilt bei jedem späteren Lauf und hilft der KI (Wels statt „Karpfen“). Gemeint ist der Bilderordner oben oder einer seiner Unterordner – es wird kein anderer Ordner gewählt. Das geht auch im Tag-Editor (links unten).",
     "feste_knopf": "Feste Tags & Ort …"
@@ -130,17 +130,9 @@
       "mehr": "Neu taggen: {anzahl} ausgewählte Fotos – auch wenn sie schon getaggt sind."
     },
     "probelauf": "Probelauf: höchstens {anzahl} Bilder werden geändert.",
-    "alle": "Alle passenden Bilder werden geändert.",
-    "ort_an": "Ortsauflösung: an (Koordinaten gehen an OpenStreetMap)",
-    "ort_aus": "Ortsauflösung: aus",
-    "ordner": "Ordner: {ordner}",
-    "modell": "Modell: {modell}",
-    "tag_sprache": "Sprache der Tags: {sprache}",
-    "erstes_modell": "(erstes verfügbares)",
-    "herunterfahren": "Am Ende wird der Rechner heruntergefahren ({minuten} Minuten Vorwarnung, abbrechbar).",
     "tipp": {
-      "eins": "TIPP – VOR DEM ERSTEN TAGGEN: 1 noch nicht getaggte Bild-/Videodatei hat „(1)“, „(2)“ … oder Leerzeichen im Namen. Sie sollten den Ordner vorher unter „Ordner bereinigen“ bereinigen – dann passen Berichte, KI-Protokoll und Gesichter von Anfang an.",
-      "mehr": "TIPP – VOR DEM ERSTEN TAGGEN: {anzahl} noch nicht getaggte Bild-/Videodateien haben „(1)“, „(2)“ … oder Leerzeichen im Namen. Sie sollten den Ordner vorher unter „Ordner bereinigen“ bereinigen – dann passen Berichte, KI-Protokoll und Gesichter von Anfang an."
+      "eins": "1 noch nicht getaggte Datei hat „(1)“, „(2)“ … oder Leerzeichen im Namen. Besser vorher „Ordner bereinigen“ – dann passen Berichte, KI-Protokoll und Gesichter von Anfang an.",
+      "mehr": "{anzahl} noch nicht getaggte Dateien haben „(1)“, „(2)“ … oder Leerzeichen im Namen. Besser vorher „Ordner bereinigen“ – dann passen Berichte, KI-Protokoll und Gesichter von Anfang an."
     },
     "starten": "Starten",
     "zuerst_bereinigen": "Zuerst Ordner bereinigen",
@@ -158,7 +150,8 @@
   "abschluss": {
     "problemfotos": "Problemfotos ansehen ({anzahl})",
     "bericht": "Bericht öffnen",
-    "bericht_fehlt": "Bericht nicht gefunden:\n{pfad}"
+    "bericht_fehlt": "Bericht nicht gefunden:\n{pfad}",
+    "vergleich": "Vergleich öffnen"
   },
   "herunterfahren": {
     "fehler_zeile": "[Hinweis] Herunterfahren nicht möglich: {fehler}",

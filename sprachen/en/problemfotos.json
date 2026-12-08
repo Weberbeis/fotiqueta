@@ -28,7 +28,6 @@
   "wieder_einblenden_hinweis": "Checked photos appear grey with “✓ checked”. To remove a check mark, select the photo and press “Mark as checked” again.",
   "liste": "Photos to look at",
   "spalte_foto": "Photo (path in folder)",
-  "spalte_schaerfe": "Sharpness",
   "spalte_lauf": "Run of",
   "vorschau": "Preview",
   "knoepfe": {
@@ -80,9 +79,15 @@
   "keine": "No problem photos in this folder.",
   "gruppe_kopf": "{titel} ({anzahl})",
   "geprueft": "   ✓ checked",
-  "vergleich": " (comparison)",
   "keine_vorschau": "no preview possible",
-  "schaerfe_zusatz": " (sharpness {wert})",
+  "vergleich_schild": "Comparison mode – the photo was not changed",
+  "schaerfe": {
+    "titel": "Sharpness",
+    "wert": "{wert} (limit {grenze})",
+    "unscharf": "possibly blurred",
+    "voellig": "completely blurred",
+    "ok": "sharp enough"
+  },
   "details": {
     "beschreibung": "Description",
     "tags": "Tags",

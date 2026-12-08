@@ -7,7 +7,7 @@
     "lernen": {
       "titel": "Namen lernen",
       "text": "Einmalig ~20 min, danach nur Neues",
-      "hilfe": "Liest alle schon benannten Gesichter der Foto-Bibliothek (z. B. aus digiKam oder von Fotiqueta geschrieben) und merkt sich, wie Ihre Personen aussehen. Beim ersten Mal dauert das (etwa 0,3 s je Foto mit Gesicht), danach nur neue/geänderte."
+      "hilfe": "Liest alle schon benannten Gesichter der Foto-Bibliothek (z. B. aus Ihrer Fotoverwaltung oder von Fotiqueta geschrieben) und merkt sich, wie Ihre Personen aussehen. Beim ersten Mal dauert das (etwa 0,3 s je Foto mit Gesicht), danach nur neue/geänderte."
     },
     "suchen": {
       "titel": "Gesichter suchen",
@@ -71,7 +71,7 @@
     "gelernt": "✓  Gelernt: {gesichter} von {personen}",
     "offen_zusatz": " · offen im Bilderordner: {gesichter} in {fotos}"
   },
-  "bibliothek_noetig": "Bitte zuerst die Foto-Bibliothek angeben (der oberste Fotoordner, in dem Gesichter benannt sind – z. B. in digiKam).",
+  "bibliothek_noetig": "Bitte zuerst die Foto-Bibliothek angeben (der oberste Fotoordner, in dem Gesichter benannt sind – z. B. in Ihrer Fotoverwaltung).",
   "aufgabe_lernen": "Gesichter lernen",
   "aufgabe_suchen": "Gesichter suchen",
   "ergebnis_suchen": "Ergebnis: {fotos} untersucht, {gesichter} im Ordner.",

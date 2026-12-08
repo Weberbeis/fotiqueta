@@ -20,7 +20,7 @@
     "analyse_vorhanden": "[Con datos (análisis) | ExifTool: {marker}] {pfad}",
     "analyse_leer": "[Vacía (análisis) | ExifTool: {marker}] {pfad}",
     "marker": "[Omitida (marca)] {pfad}",
-    "getaggt": "[Omitida (ya etiquetada / digiKam)] {pfad}",
+    "getaggt": "[Omitida (ya etiquetada)] {pfad}",
     "modell": "[Omitida (mismo modelo)] {pfad}",
     "problem": "[Omitida ({grund})] {pfad} - sin IA, la imagen no cambia",
     "bild_fehler": "[Imagen ilegible] {pfad}: {fehler}",
@@ -110,9 +110,9 @@
     "bibliotheken_fehler": "[Aviso] Bibliotecas ilegibles ({fehler}) - se usan las listas integradas.",
     "schutzliste_unlesbar": "La lista de protección {name} no se puede leer ({fehler}). Sin ella podrían desaparecer etiquetas protegidas: el proceso no se inicia. Guarde el archivo como UTF-8 (Bloc de notas: «Guardar como» › Codificación UTF-8) o desactive la lista de protección en Etiquetar fotos › Palabras clave.",
     "ort_an": "Búsqueda de lugar activada - {quelle}",
-    "bestand": "Inventario: {gesamt} imágenes | Ya etiquetadas (incl. digiKam): {getaggt} | Marca de Fotiqueta: {marker} | Pendientes: {offen}",
+    "bestand": "Inventario: {gesamt} imágenes | Ya etiquetadas (cualquier programa): {getaggt} | Marca de Fotiqueta: {marker} | Pendientes: {offen}",
     "tag_sprache": "Idioma de las etiquetas: {sprache}",
-    "vokabular": "Plantilla de vocabulario de las etiquetas de digiKam: {anzahl} términos incorporados.",
+    "vokabular": "Plantilla de vocabulario de las etiquetas existentes: {anzahl} términos incorporados.",
     "gemerkt": "Etiquetas de IA recordadas: {protokoll} imágenes (registro) + {csv} (reconstruidas de CSV antiguos).",
     "marker_ersetzen": {
       "eins": "[Aviso] 1 imagen con marca sin etiquetas de IA conocidas – carpeta sin historial (p. ej. copia): sus etiquetas de contenido existentes cuentan como etiquetas de IA anteriores y se reemplazan.",
@@ -155,7 +155,7 @@
       "mehr": "Copia de la pasada: {anzahl} imágenes en {ordner}"
     },
     "kompaktieren": "[Aviso] No se pudo unir el registro ({fehler}). El diario se conserva y se incorpora en el próximo inicio.",
-    "bestand_nach": "Inventario tras la pasada: {gesamt} imágenes | Ya etiquetadas (incl. digiKam): {getaggt} | Pendientes: {offen}",
+    "bestand_nach": "Inventario tras la pasada: {gesamt} imágenes | Ya etiquetadas (cualquier programa): {getaggt} | Pendientes: {offen}",
     "ansehen": "Revisar ({anzahl}):",
     "abgehakt": {
       "eins": "(1 foto ya marcada como revisada no aparece - ventana «Fotos problemáticas»)",

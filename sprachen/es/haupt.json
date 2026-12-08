@@ -84,7 +84,7 @@
     "schritt2": "Editar a la derecha: quitar etiquetas, añadirlas o reemplazarlas en todas las fotos seleccionadas (p. ej. «talar árbol» → «talar tilo»); corregir el lugar; con una foto también la descripción.",
     "schritt3": "«Escribir en las fotos seleccionadas» – solo entonces cambia algo, siempre con copia de seguridad (deshacer en «Copias de seguridad»).",
     "oeffnen": "Abrir el editor de etiquetas",
-    "personen": "Las personas se editan en «Caras». Después, en digiKam «Volver a leer metadatos de los archivos» para que vea los cambios.",
+    "personen": "Las personas se editan en «Caras». Después, en su gestor de fotos, volver a leer los metadatos de los archivos para que vea los cambios.",
     "feste_titel": "Etiquetas fijas y lugar por carpeta",
     "feste_untertitel": "Para una carpeta – y todas sus subcarpetas – fijar lo que va en CADA foto: etiquetas fijas (p. ej. «siluro») y el lugar de captura para fotos sin GPS. Vale en cada pasada posterior y ayuda a la IA (siluro en vez de «carpa»). Se trata de la carpeta de imágenes de arriba o de una de sus subcarpetas – no se elige otra carpeta. También se puede en el editor de etiquetas (abajo a la izquierda).",
     "feste_knopf": "Etiquetas fijas y lugar …"
@@ -130,17 +130,9 @@
       "mehr": "Volver a etiquetar: {anzahl} fotos seleccionadas – aunque ya estén etiquetadas."
     },
     "probelauf": "Pasada de prueba: se cambian como máximo {anzahl} imágenes.",
-    "alle": "Se cambian todas las imágenes que corresponden.",
-    "ort_an": "Búsqueda de lugar: activada (las coordenadas van a OpenStreetMap)",
-    "ort_aus": "Búsqueda de lugar: desactivada",
-    "ordner": "Carpeta: {ordner}",
-    "modell": "Modelo: {modell}",
-    "tag_sprache": "Idioma de las etiquetas: {sprache}",
-    "erstes_modell": "(el primero disponible)",
-    "herunterfahren": "Al final se apaga el ordenador ({minuten} minutos de aviso, se puede cancelar).",
     "tipp": {
-      "eins": "CONSEJO – ANTES DEL PRIMER ETIQUETADO: 1 archivo de imagen/vídeo aún sin etiquetar tiene «(1)», «(2)» … o espacios en el nombre. Conviene limpiar antes la carpeta en «Limpiar carpeta» – así los informes, el registro de IA y las caras encajan desde el principio.",
-      "mehr": "CONSEJO – ANTES DEL PRIMER ETIQUETADO: {anzahl} archivos de imagen/vídeo aún sin etiquetar tienen «(1)», «(2)» … o espacios en el nombre. Conviene limpiar antes la carpeta en «Limpiar carpeta» – así los informes, el registro de IA y las caras encajan desde el principio."
+      "eins": "1 archivo aún sin etiquetar tiene «(1)», «(2)» … o espacios en el nombre. Mejor usar antes «Limpiar carpeta»: así los informes, el registro de IA y las caras encajan desde el principio.",
+      "mehr": "{anzahl} archivos aún sin etiquetar tienen «(1)», «(2)» … o espacios en el nombre. Mejor usar antes «Limpiar carpeta»: así los informes, el registro de IA y las caras encajan desde el principio."
     },
     "starten": "Iniciar",
     "zuerst_bereinigen": "Primero limpiar carpeta",
@@ -158,7 +150,8 @@
   "abschluss": {
     "problemfotos": "Ver fotos problemáticas ({anzahl})",
     "bericht": "Abrir informe",
-    "bericht_fehlt": "No se encontró el informe:\n{pfad}"
+    "bericht_fehlt": "No se encontró el informe:\n{pfad}",
+    "vergleich": "Abrir comparación"
   },
   "herunterfahren": {
     "fehler_zeile": "[Aviso] No es posible apagar: {fehler}",

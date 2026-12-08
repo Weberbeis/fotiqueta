@@ -41,7 +41,7 @@
   "tasten_mitte": "Ctrl/Mayús+clic o arrastrar un marco: varias · Doble clic: grande · Esc: quitar selección y filtro",
   "schreiben": {
     "text": "Escribir en las fotos seleccionadas ({anzahl})",
-    "hinweis": "Escribe los cambios de las fotos seleccionadas – con copia de seguridad, se puede deshacer en «Copias de seguridad». En digiKam después: «Releer metadatos de los archivos»."
+    "hinweis": "Escribe los cambios de las fotos seleccionadas – con copia de seguridad, se puede deshacer en «Copias de seguridad». Gestor de fotos: después volver a leer los metadatos de los archivos."
   },
   "verwerfen": {
     "text": "Descartar",
@@ -135,18 +135,9 @@
   },
   "lauf_laeuft": "Hay una pasada en curso. Espere a que termine, por favor.",
   "korrigieren": "Corrija, por favor:\n\n- {liste}",
-  "sicherung": {
-    "ordner": "con copia de seguridad (se puede deshacer en «Copias de seguridad»)",
-    "original": "con copia de seguridad como archivo «…_original» junto a cada foto (sin carpeta de copias)",
-    "aus": "SIN copia de seguridad (se activa en «Copias de seguridad»)"
-  },
   "und_weitere": "… y {anzahl} más",
-  "schreiben_frage": {
-    "eins": "¿Escribir 1 foto – {sicherung}?\n\n{zeilen}\n\nLas etiquetas de estas fotos pasan a ser suyas (una pasada posterior no las reemplaza). digiKam: después «Releer metadatos de los archivos».",
-    "mehr": "¿Escribir {anzahl} fotos – {sicherung}?\n\n{zeilen}\n\nLas etiquetas de estas fotos pasan a ser suyas (una pasada posterior no las reemplaza). digiKam: después «Releer metadatos de los archivos»."
-  },
   "ergebnis_was": "Cambios",
-  "digikam_ausgabe": "digiKam: vuelva a leer los metadatos de estas fotos desde los archivos. Se puede deshacer en «Copias de seguridad» (pasada «Editor de etiquetas»).",
+  "digikam_ausgabe": "Gestor de fotos: vuelva a leer los metadatos de estas fotos desde los archivos. Se puede deshacer en «Copias de seguridad» (pasada «Editor de etiquetas»).",
   "geschrieben": {
     "eins": "1 foto escrita",
     "mehr": "{anzahl} fotos escritas"
@@ -155,7 +146,7 @@
     "eins": ", 1 error (vea la salida en la ventana principal)",
     "mehr": ", {anzahl} errores (vea la salida en la ventana principal)"
   },
-  "geschrieben_digikam": ".\n\ndigiKam: «Releer metadatos de los archivos»; si no, sigue mostrando el estado anterior.",
+  "geschrieben_digikam": ".\n\nGestor de fotos: volver a leer los metadatos de los archivos; si no, sigue mostrando el estado anterior.",
   "aufgabe": "Editor de etiquetas: escribir en las fotos",
   "wer_fenster": "el editor de etiquetas",
   "wer_programm": "Fotiqueta",
@@ -184,5 +175,10 @@
     "geschrieben": "[{nr}/{gesamt}] [Escrita] {pfad}",
     "geschrieben_mit": "[{nr}/{gesamt}] [Escrita] {pfad}: {text}",
     "fehler": "[{nr}/{gesamt}] [Error al escribir] {pfad}: {fehler}"
-  }
+  },
+  "frage_kopf": {
+    "eins": "¿Escribir 1 foto?",
+    "mehr": "¿Escribir {anzahl} fotos?"
+  },
+  "eigene": "Las etiquetas de estas fotos pasan a ser suyas (una pasada posterior no las reemplaza)."
 }

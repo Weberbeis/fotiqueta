@@ -28,7 +28,6 @@
   "wieder_einblenden_hinweis": "Las fotos revisadas aparecen en gris con «✓ revisada». Para quitar la marca, seleccione la foto y pulse otra vez «Marcar como revisada».",
   "liste": "Fotos para revisar",
   "spalte_foto": "Foto (ruta en la carpeta)",
-  "spalte_schaerfe": "Nitidez",
   "spalte_lauf": "Pasada del",
   "vorschau": "Vista previa",
   "knoepfe": {
@@ -80,9 +79,15 @@
   "keine": "No hay fotos problemáticas en esta carpeta.",
   "gruppe_kopf": "{titel} ({anzahl})",
   "geprueft": "   ✓ revisada",
-  "vergleich": " (comparación)",
   "keine_vorschau": "vista previa no disponible",
-  "schaerfe_zusatz": " (nitidez {wert})",
+  "vergleich_schild": "Modo comparación – la foto no se ha modificado",
+  "schaerfe": {
+    "titel": "Nitidez",
+    "wert": "{wert} (límite {grenze})",
+    "unscharf": "posiblemente desenfocada",
+    "voellig": "totalmente desenfocada",
+    "ok": "suficientemente nítida"
+  },
   "details": {
     "beschreibung": "Descripción",
     "tags": "Etiquetas",

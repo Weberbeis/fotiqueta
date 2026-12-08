@@ -20,7 +20,7 @@
     "analyse_vorhanden": "[Vorhanden (Analyse) | ExifTool: {marker}] {pfad}",
     "analyse_leer": "[Leer (Analyse) | ExifTool: {marker}] {pfad}",
     "marker": "[Übersprungen (Marker)] {pfad}",
-    "getaggt": "[Übersprungen (bereits getaggt / digiKam)] {pfad}",
+    "getaggt": "[Übersprungen (bereits getaggt)] {pfad}",
     "modell": "[Übersprungen (gleiches Modell)] {pfad}",
     "problem": "[Übersprungen ({grund})] {pfad} - ohne KI, Bild bleibt unverändert",
     "bild_fehler": "[Bild nicht lesbar] {pfad}: {fehler}",
@@ -110,9 +110,9 @@
     "bibliotheken_fehler": "[Hinweis] Bibliotheken nicht lesbar ({fehler}) - es gelten die eingebauten Listen.",
     "schutzliste_unlesbar": "Die Schutzliste {name} ist nicht lesbar ({fehler}). Ohne sie könnten geschützte Tags wegfallen - der Lauf startet nicht. Bitte die Datei als UTF-8 speichern (Editor: „Speichern unter“ › Codierung UTF-8) oder unter Fotos taggen › Schlagwörter die Schutzliste abschalten.",
     "ort_an": "Ortsauflösung an - {quelle}",
-    "bestand": "Bestandsaufnahme: {gesamt} Bilder | Bereits getaggt (inkl. digiKam): {getaggt} | Fotiqueta-Marker: {marker} | Offen: {offen}",
+    "bestand": "Bestandsaufnahme: {gesamt} Bilder | Bereits getaggt (alle Programme): {getaggt} | Fotiqueta-Marker: {marker} | Offen: {offen}",
     "tag_sprache": "Sprache der Tags: {sprache}",
-    "vokabular": "Vokabular-Vorlage aus digiKam-Bestand: {anzahl} Begriffe übernommen.",
+    "vokabular": "Vokabular-Vorlage aus den vorhandenen Tags: {anzahl} Begriffe übernommen.",
     "gemerkt": "Gemerkte KI-Tags: {protokoll} Bilder (Protokoll) + {csv} (aus alten CSVs rekonstruiert).",
     "marker_ersetzen": {
       "eins": "[Hinweis] 1 Bild mit Marker ohne bekannte KI-Tags – Ordner ohne Vorgeschichte (z. B. Kopie): seine vorhandenen Sach-Tags gelten als frühere KI-Tags und werden ersetzt.",
@@ -155,7 +155,7 @@
       "mehr": "Lauf-Sicherung: {anzahl} Bilder in {ordner}"
     },
     "kompaktieren": "[Hinweis] Protokoll konnte nicht zusammengeführt werden ({fehler}). Das Journal bleibt erhalten und wird beim nächsten Start übernommen.",
-    "bestand_nach": "Bestand nach dem Lauf: {gesamt} Bilder | Bereits getaggt (inkl. digiKam): {getaggt} | Offen: {offen}",
+    "bestand_nach": "Bestand nach dem Lauf: {gesamt} Bilder | Bereits getaggt (alle Programme): {getaggt} | Offen: {offen}",
     "ansehen": "Bitte ansehen ({anzahl}):",
     "abgehakt": {
       "eins": "(1 bereits abgehaktes Foto nicht aufgeführt - Fenster „Problemfotos“)",

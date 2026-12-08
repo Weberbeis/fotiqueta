@@ -39,8 +39,8 @@
   },
   "protokoll_nicht": "[Error] The photos are restored, but the AI log is not - please repeat the restore (e.g. if OneDrive is syncing the file right now).",
   "eintraege_angepasst": "AI log entries adjusted: {anzahl}",
-  "tipp": "Tip: in digiKam, reread the metadata of these pictures. The backups are kept.",
-  "tipp_laeufe": "Tip: in digiKam, reread the metadata of these pictures. The run backups are kept.",
+  "tipp": "Tip: in your photo manager, reread the metadata of these pictures. The backups are kept.",
+  "tipp_laeufe": "Tip: in your photo manager, reread the metadata of these pictures. The run backups are kept.",
   "schon_zurueck": "Run {zeit}: already undone - skipped.",
   "neuere": "[Error] Run {zeit}: newer runs changed the same photos - please undo these first: {liste}",
   "lauf_start": {

@@ -139,7 +139,6 @@
     "mehr": "{anzahl} archivos se mueven a carpetas por «{aufbau}» ({jahre})."
   },
   "struktur_erstellt": "Plan de estructura creado: {text}\n\nDetalles en la ventana de salida de abajo o con «Abrir plan». Aún no se ha cambiado nada.",
-  "struktur_frage": "En\n{ordner}\n{text}\n\n¿Ejecutar ahora?\n\nNo se sobrescribe nada. Las carpetas de fecha que queden vacías se eliminan. Se deshace con «Deshacer el último cambio» (las vuelve a crear).",
   "struktur_umgeordnet_alle": "\n\nTodos vienen de carpetas de fecha existentes (otra profundidad de carpetas): estas carpetas se reorganizan.",
   "struktur_umgeordnet": {
     "eins": "\n\nDe ellos, 1 archivo viene de una carpeta de fecha existente (otra profundidad de carpetas).",
@@ -147,7 +146,6 @@
   },
   "plan_erstellt": "Plan creado: {umfang}\n\nLos detalles están en la ventana de salida de abajo o con «Abrir plan».\nAún no se ha cambiado nada - eso ocurre con «Ejecutar plan».",
   "nichts_umzubenennen": "Nada que renombrar - todos los nombres de imágenes y vídeos ya están limpios.",
-  "umbenennen_frage": "En\n{ordner}\n{umfang}\n\n¿Ejecutar ahora?\n\nNo se sobrescribe ni se borra nada. Se puede deshacer en cualquier momento.",
   "videos_wo_einer": "a la subcarpeta «{videos}»:\n{ziel}",
   "videos_wo_viele": "a {anzahl} subcarpetas «{videos}» – cada una junto a sus fotos.",
   "videos_meldung": {
@@ -158,13 +156,34 @@
   "bilderordner_oeffnen": "Abrir la carpeta de imágenes",
   "videos_kopf": "VÍDEOS MOVIDOS",
   "kein_rueckgaengig": "Para esta carpeta no hay ningún cambio que se pueda deshacer.",
-  "rueckgaengig_frage": "¿Deshacer el último cambio en\n{ordner}?",
   "kein_plan": "Para esta carpeta aún no hay plan. Pulse primero «Crear plan».",
   "keine_berichte": "No hay informes antiguos que limpiar – cada carpeta solo tiene el más reciente o informes aún necesarios.",
-  "berichte_frage": {
-    "eins": "¿Mover 1 informe antiguo de\n{ordner}\na la papelera?\n\nLa lista con los motivos está en la ventana de salida. Se puede restaurar desde la papelera.",
-    "mehr": "¿Mover {anzahl} informes antiguos de\n{ordner}\na la papelera?\n\nLa lista con los motivos está en la ventana de salida. Se pueden restaurar desde la papelera."
-  },
   "keine_protokolle_ordner": "Para esta carpeta de imágenes aún no hay registros. Se abre la carpeta con los registros de todas las carpetas de imágenes:\n{ordner}",
-  "keine_protokolle": "Aún no hay registros. Se crean con «Crear plan»."
+  "keine_protokolle": "Aún no hay registros. Se crean con «Crear plan».",
+  "fragen": {
+    "ordner": "Carpeta: {ordner}",
+    "umbenennen": {
+      "kopf": "¿Renombrar los archivos ahora?",
+      "knopf": "Renombrar",
+      "sicher": "No se sobrescribe ni se borra nada; se puede deshacer en cualquier momento."
+    },
+    "struktur": {
+      "kopf": "¿Crear la estructura de carpetas ahora?",
+      "knopf": "Ordenar",
+      "sicher": "No se sobrescribe nada. Las carpetas de fecha que queden vacías se eliminan; «Deshacer el último cambio» las vuelve a crear."
+    },
+    "rueckgaengig": {
+      "kopf": "¿Deshacer el último cambio?",
+      "knopf": "Deshacer"
+    },
+    "berichte": {
+      "kopf": "¿Limpiar informes antiguos?",
+      "knopf": "Mover a la papelera",
+      "text": {
+        "eins": "1 informe antiguo va a la papelera. La lista con los motivos está en la ventana de salida.",
+        "mehr": "{anzahl} informes antiguos van a la papelera. La lista con los motivos está en la ventana de salida."
+      },
+      "sicher": "Todo se puede restaurar desde la papelera."
+    }
+  }
 }

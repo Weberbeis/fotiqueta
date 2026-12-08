@@ -22,7 +22,7 @@
     "vergleich_name": "Comparison mode: label (optional)",
     "probelauf": "Trial run: stop after",
     "probelauf_rest": "processed pictures",
-    "bereits_getaggte": "Skip all already tagged pictures (incl. digiKam)",
+    "bereits_getaggte": "Skip all already tagged pictures",
     "marker": "Skip all pictures edited by Fotiqueta",
     "unschaerfe_grenze": "Limit for “possibly blurred”:",
     "gps": "Convert GPS coordinates into place names",

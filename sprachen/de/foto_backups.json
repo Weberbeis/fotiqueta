@@ -39,8 +39,8 @@
   },
   "protokoll_nicht": "[Fehler] Die Fotos sind wiederhergestellt, aber das KI-Protokoll nicht - bitte Wiederherstellen wiederholen (z. B. wenn OneDrive die Datei gerade synchronisiert).",
   "eintraege_angepasst": "KI-Protokoll-Einträge angepasst: {anzahl}",
-  "tipp": "Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Sicherungen bleiben erhalten.",
-  "tipp_laeufe": "Tipp: In digiKam die Metadaten dieser Bilder neu einlesen. Die Lauf-Sicherungen bleiben erhalten.",
+  "tipp": "Tipp: In Ihrer Fotoverwaltung die Metadaten dieser Bilder neu einlesen. Die Sicherungen bleiben erhalten.",
+  "tipp_laeufe": "Tipp: In Ihrer Fotoverwaltung die Metadaten dieser Bilder neu einlesen. Die Lauf-Sicherungen bleiben erhalten.",
   "schon_zurueck": "Lauf {zeit}: wurde schon zurückgenommen - übersprungen.",
   "neuere": "[Fehler] Lauf {zeit}: Neuere Läufe haben dieselben Fotos geändert - bitte zuerst diese zurücknehmen: {liste}",
   "lauf_start": {

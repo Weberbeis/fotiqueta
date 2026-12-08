@@ -20,7 +20,7 @@
     "analyse_vorhanden": "[Present (analysis) | ExifTool: {marker}] {pfad}",
     "analyse_leer": "[Empty (analysis) | ExifTool: {marker}] {pfad}",
     "marker": "[Skipped (marker)] {pfad}",
-    "getaggt": "[Skipped (already tagged / digiKam)] {pfad}",
+    "getaggt": "[Skipped (already tagged)] {pfad}",
     "modell": "[Skipped (same model)] {pfad}",
     "problem": "[Skipped ({grund})] {pfad} - without AI, picture stays unchanged",
     "bild_fehler": "[Picture not readable] {pfad}: {fehler}",
@@ -110,9 +110,9 @@
     "bibliotheken_fehler": "[Note] Libraries not readable ({fehler}) - the built-in lists apply.",
     "schutzliste_unlesbar": "The protection list {name} is not readable ({fehler}). Without it, protected tags could be removed - the run does not start. Please save the file as UTF-8 (Notepad: “Save as” › Encoding UTF-8) or switch off the protection list under Tag photos › Keywords.",
     "ort_an": "Place lookup on - {quelle}",
-    "bestand": "Inventory: {gesamt} pictures | Already tagged (incl. digiKam): {getaggt} | Fotiqueta marker: {marker} | Open: {offen}",
+    "bestand": "Inventory: {gesamt} pictures | Already tagged (any program): {getaggt} | Fotiqueta marker: {marker} | Open: {offen}",
     "tag_sprache": "Tag language: {sprache}",
-    "vokabular": "Vocabulary template from the digiKam tags: {anzahl} terms taken over.",
+    "vokabular": "Vocabulary template from the existing tags: {anzahl} terms taken over.",
     "gemerkt": "Remembered AI tags: {protokoll} pictures (log) + {csv} (rebuilt from old CSVs).",
     "marker_ersetzen": {
       "eins": "[Note] 1 picture with marker without known AI tags – folder without history (e.g. copy): its existing subject tags count as earlier AI tags and are replaced.",
@@ -155,7 +155,7 @@
       "mehr": "Run backup: {anzahl} pictures in {ordner}"
     },
     "kompaktieren": "[Note] Log could not be merged ({fehler}). The journal is kept and taken over at the next start.",
-    "bestand_nach": "Inventory after the run: {gesamt} pictures | Already tagged (incl. digiKam): {getaggt} | Open: {offen}",
+    "bestand_nach": "Inventory after the run: {gesamt} pictures | Already tagged (any program): {getaggt} | Open: {offen}",
     "ansehen": "Please check ({anzahl}):",
     "abgehakt": {
       "eins": "(1 photo already ticked off not listed - window “Problem photos”)",

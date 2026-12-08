@@ -41,7 +41,7 @@
   "tasten_mitte": "Strg/Umschalt+Klick oder Rahmen aufziehen: mehrere · Doppelklick: groß · Esc: Auswahl und Filter aufheben",
   "schreiben": {
     "text": "In ausgewählte Fotos schreiben ({anzahl})",
-    "hinweis": "Schreibt die Änderungen der markierten Fotos – mit Sicherung, rückgängig unter „Sicherungen“. digiKam danach: „Metadaten aus Dateien neu einlesen“."
+    "hinweis": "Schreibt die Änderungen der markierten Fotos – mit Sicherung, rückgängig unter „Sicherungen“. Fotoverwaltung: danach die Metadaten aus den Dateien neu einlesen."
   },
   "verwerfen": {
     "text": "Verwerfen",
@@ -135,18 +135,9 @@
   },
   "lauf_laeuft": "Es läuft gerade ein Lauf. Bitte warten Sie, bis er fertig ist.",
   "korrigieren": "Bitte korrigieren:\n\n- {liste}",
-  "sicherung": {
-    "ordner": "mit Sicherung (rückgängig unter „Sicherungen“)",
-    "original": "mit Sicherung als „…_original“-Datei neben jedem Foto (kein Sicherungsordner eingestellt)",
-    "aus": "OHNE Sicherung (unter „Sicherungen“ einschaltbar)"
-  },
   "und_weitere": "… und {anzahl} weitere",
-  "schreiben_frage": {
-    "eins": "1 Foto schreiben – {sicherung}?\n\n{zeilen}\n\nDie Tags dieser Fotos gelten danach als Ihre eigenen (ein späterer Lauf ersetzt sie nicht). digiKam: danach „Metadaten aus Dateien neu einlesen“.",
-    "mehr": "{anzahl} Fotos schreiben – {sicherung}?\n\n{zeilen}\n\nDie Tags dieser Fotos gelten danach als Ihre eigenen (ein späterer Lauf ersetzt sie nicht). digiKam: danach „Metadaten aus Dateien neu einlesen“."
-  },
   "ergebnis_was": "Änderungen",
-  "digikam_ausgabe": "digiKam: bitte die Metadaten dieser Fotos aus den Dateien neu einlesen. Rückgängig unter „Sicherungen“ (Lauf „Tag-Editor“).",
+  "digikam_ausgabe": "Fotoverwaltung: bitte die Metadaten dieser Fotos aus den Dateien neu einlesen. Rückgängig unter „Sicherungen“ (Lauf „Tag-Editor“).",
   "geschrieben": {
     "eins": "1 Foto geschrieben",
     "mehr": "{anzahl} Fotos geschrieben"
@@ -155,7 +146,7 @@
     "eins": ", 1 Fehler (siehe Ausgabe im Hauptfenster)",
     "mehr": ", {anzahl} Fehler (siehe Ausgabe im Hauptfenster)"
   },
-  "geschrieben_digikam": ".\n\ndigiKam: „Metadaten aus Dateien neu einlesen“, sonst zeigt es noch den alten Stand.",
+  "geschrieben_digikam": ".\n\nFotoverwaltung: die Metadaten aus den Dateien neu einlesen, sonst zeigt sie noch den alten Stand.",
   "aufgabe": "Tag-Editor: in Fotos schreiben",
   "wer_fenster": "den Tag-Editor",
   "wer_programm": "Fotiqueta",
@@ -184,5 +175,10 @@
     "geschrieben": "[{nr}/{gesamt}] [Geschrieben] {pfad}",
     "geschrieben_mit": "[{nr}/{gesamt}] [Geschrieben] {pfad}: {text}",
     "fehler": "[{nr}/{gesamt}] [Fehler Schreiben] {pfad}: {fehler}"
-  }
+  },
+  "frage_kopf": {
+    "eins": "1 Foto schreiben?",
+    "mehr": "{anzahl} Fotos schreiben?"
+  },
+  "eigene": "Die Tags dieser Fotos gelten danach als Ihre eigenen (ein späterer Lauf ersetzt sie nicht)."
 }

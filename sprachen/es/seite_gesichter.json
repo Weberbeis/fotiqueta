@@ -7,7 +7,7 @@
     "lernen": {
       "titel": "Aprender nombres",
       "text": "Una vez ~20 min, después solo lo nuevo",
-      "hilfe": "Lee todas las caras ya nombradas de la biblioteca de fotos (p. ej. de digiKam o escritas por Fotiqueta) y recuerda cómo son sus personas. La primera vez tarda (unos 0,3 s por foto con cara), después solo las nuevas o cambiadas."
+      "hilfe": "Lee todas las caras ya nombradas de la biblioteca de fotos (p. ej. de su gestor de fotos o escritas por Fotiqueta) y recuerda cómo son sus personas. La primera vez tarda (unos 0,3 s por foto con cara), después solo las nuevas o cambiadas."
     },
     "suchen": {
       "titel": "Buscar caras",
@@ -71,7 +71,7 @@
     "gelernt": "✓  Aprendido: {gesichter} de {personen}",
     "offen_zusatz": " · pendiente en la carpeta de imágenes: {gesichter} en {fotos}"
   },
-  "bibliothek_noetig": "Indique primero la biblioteca de fotos (la carpeta superior de fotos en la que hay caras nombradas – p. ej. en digiKam).",
+  "bibliothek_noetig": "Indique primero la biblioteca de fotos (la carpeta superior de fotos en la que hay caras nombradas – p. ej. en su gestor de fotos).",
   "aufgabe_lernen": "Aprender caras",
   "aufgabe_suchen": "Buscar caras",
   "ergebnis_suchen": "Resultado: {fotos} examinadas, {gesichter} en la carpeta.",

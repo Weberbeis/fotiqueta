@@ -39,8 +39,8 @@
   },
   "protokoll_nicht": "[Error] Las fotos están restauradas, pero el registro de IA no - repita la restauración (p. ej. si OneDrive está sincronizando el archivo).",
   "eintraege_angepasst": "Entradas del registro de IA ajustadas: {anzahl}",
-  "tipp": "Consejo: en digiKam, volver a leer los metadatos de estas imágenes. Las copias de seguridad se mantienen.",
-  "tipp_laeufe": "Consejo: en digiKam, volver a leer los metadatos de estas imágenes. Las copias de las pasadas se mantienen.",
+  "tipp": "Consejo: en su gestor de fotos, volver a leer los metadatos de estas imágenes. Las copias de seguridad se mantienen.",
+  "tipp_laeufe": "Consejo: en su gestor de fotos, volver a leer los metadatos de estas imágenes. Las copias de las pasadas se mantienen.",
   "schon_zurueck": "Pasada {zeit}: ya estaba deshecha - omitida.",
   "neuere": "[Error] Pasada {zeit}: pasadas más recientes cambiaron las mismas fotos - deshaga primero estas: {liste}",
   "lauf_start": {

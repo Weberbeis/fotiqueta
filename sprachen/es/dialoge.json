@@ -1,4 +1,11 @@
 {
   "_info": "Preguntas y diálogos (gui_dialoge)",
-  "start_ohne_sicherung": "Iniciar sin copia de seguridad bajo su propia responsabilidad"
+  "start_ohne_sicherung": "Iniciar sin copia de seguridad bajo su propia responsabilidad",
+  "sicherung": {
+    "ordner": "Con copia de seguridad – se puede deshacer en «Copias de seguridad».",
+    "original": "Con copia de seguridad como archivo «…_original» junto a cada foto (sin carpeta de copias).",
+    "aus": "SIN copia de seguridad – se activa en «Copias de seguridad»."
+  },
+  "neu_einlesen": "Gestor de fotos: después volver a leer los metadatos de los archivos.",
+  "schreiben": "Escribir"
 }

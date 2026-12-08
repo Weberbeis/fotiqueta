@@ -139,7 +139,6 @@
     "mehr": "{anzahl} Dateien werden in Ordner nach „{aufbau}“ verschoben ({jahre})."
   },
   "struktur_erstellt": "Struktur-Plan erstellt: {text}\n\nEinzelheiten im Ausgabefenster unten oder über „Plan öffnen“. Es wurde noch nichts geändert.",
-  "struktur_frage": "In\n{ordner}\n{text}\n\nJetzt ausführen?\n\nEs wird nichts überschrieben. Leer gewordene Datumsordner werden entfernt. Rückgängig mit „Letzte Änderung rückgängig“ (legt sie wieder an).",
   "struktur_umgeordnet_alle": "\n\nAlle stammen aus vorhandenen Datumsordnern (andere Ordnertiefe) – diese Ordner werden neu aufgeteilt.",
   "struktur_umgeordnet": {
     "eins": "\n\nDavon 1 Datei aus einem vorhandenen Datumsordner (andere Ordnertiefe).",
@@ -147,7 +146,6 @@
   },
   "plan_erstellt": "Plan erstellt: {umfang}\n\nEinzelheiten stehen im Ausgabefenster unten oder über „Plan öffnen“.\nEs wurde noch nichts geändert - das geschieht erst mit „Plan ausführen“.",
   "nichts_umzubenennen": "Nichts umzubenennen - alle Bild- und Videonamen sind schon sauber.",
-  "umbenennen_frage": "In\n{ordner}\n{umfang}\n\nJetzt ausführen?\n\nEs wird nichts überschrieben oder gelöscht. Rückgängig ist jederzeit möglich.",
   "videos_wo_einer": "in den Unterordner „{videos}“:\n{ziel}",
   "videos_wo_viele": "in {anzahl} Unterordner „{videos}“ – jeweils neben ihren Fotos.",
   "videos_meldung": {
@@ -158,13 +156,34 @@
   "bilderordner_oeffnen": "Bilderordner öffnen",
   "videos_kopf": "VIDEOS VERSCHOBEN",
   "kein_rueckgaengig": "Für diesen Ordner gibt es keine Änderung, die rückgängig gemacht werden kann.",
-  "rueckgaengig_frage": "Letzte Änderung in\n{ordner}\nrückgängig machen?",
   "kein_plan": "Für diesen Ordner gibt es noch keinen Plan. Erst „Plan erstellen“ klicken.",
   "keine_berichte": "Keine alten Berichte zum Aufräumen – je Ordner gibt es nur den neuesten oder noch benötigte Berichte.",
-  "berichte_frage": {
-    "eins": "1 alten Bericht in\n{ordner}\nin den Papierkorb verschieben?\n\nDie Liste mit Grund steht im Ausgabefenster. Aus dem Papierkorb lässt er sich wiederherstellen.",
-    "mehr": "{anzahl} alte Berichte in\n{ordner}\nin den Papierkorb verschieben?\n\nDie Liste mit Grund steht im Ausgabefenster. Aus dem Papierkorb lassen sie sich wiederherstellen."
-  },
   "keine_protokolle_ordner": "Für diesen Bilderordner gibt es noch keine Protokolle. Es wird der Ordner mit den Protokollen aller Bilderordner geöffnet:\n{ordner}",
-  "keine_protokolle": "Es gibt noch keine Protokolle. Sie entstehen mit „Plan erstellen“."
+  "keine_protokolle": "Es gibt noch keine Protokolle. Sie entstehen mit „Plan erstellen“.",
+  "fragen": {
+    "ordner": "Ordner: {ordner}",
+    "umbenennen": {
+      "kopf": "Dateien jetzt umbenennen?",
+      "knopf": "Umbenennen",
+      "sicher": "Nichts wird überschrieben oder gelöscht – rückgängig jederzeit möglich."
+    },
+    "struktur": {
+      "kopf": "Ordnerstruktur jetzt bauen?",
+      "knopf": "Einsortieren",
+      "sicher": "Nichts wird überschrieben. Leer gewordene Datumsordner werden entfernt – „Letzte Änderung rückgängig“ legt sie wieder an."
+    },
+    "rueckgaengig": {
+      "kopf": "Letzte Änderung rückgängig machen?",
+      "knopf": "Rückgängig machen"
+    },
+    "berichte": {
+      "kopf": "Alte Berichte aufräumen?",
+      "knopf": "In den Papierkorb",
+      "text": {
+        "eins": "1 alter Bericht kommt in den Papierkorb. Die Liste mit Grund steht im Ausgabefenster.",
+        "mehr": "{anzahl} alte Berichte kommen in den Papierkorb. Die Liste mit Grund steht im Ausgabefenster."
+      },
+      "sicher": "Aus dem Papierkorb lässt sich alles wiederherstellen."
+    }
+  }
 }

@@ -7,7 +7,7 @@
     "lernen": {
       "titel": "Learn names",
       "text": "Once ~20 min, afterwards only new ones",
-      "hilfe": "Reads all faces already named in the photo library (e.g. from digiKam or written by Fotiqueta) and remembers what your people look like. The first time this takes a while (about 0.3 s per photo with a face), afterwards only new/changed ones."
+      "hilfe": "Reads all faces already named in the photo library (e.g. from your photo manager or written by Fotiqueta) and remembers what your people look like. The first time this takes a while (about 0.3 s per photo with a face), afterwards only new/changed ones."
     },
     "suchen": {
       "titel": "Find faces",
@@ -71,7 +71,7 @@
     "gelernt": "✓  Learned: {gesichter} of {personen}",
     "offen_zusatz": " · open in the picture folder: {gesichter} in {fotos}"
   },
-  "bibliothek_noetig": "Please set the photo library first (the top photo folder in which faces are named – e.g. in digiKam).",
+  "bibliothek_noetig": "Please set the photo library first (the top photo folder in which faces are named – e.g. in your photo manager).",
   "aufgabe_lernen": "Learn faces",
   "aufgabe_suchen": "Find faces",
   "ergebnis_suchen": "Result: {fotos} examined, {gesichter} in the folder.",

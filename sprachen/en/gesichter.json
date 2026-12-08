@@ -242,12 +242,6 @@
   "neuer_name": "New name",
   "ign_zusatz": "\n\nThey will not be shown again. With “Undo” or with O in the group “Ignored” they can be brought back.",
   "keine_bestaetigten": "There are no confirmed names yet.",
-  "sicherung": {
-    "ordner": "with backup (undo under “Backups”)",
-    "original": "with backup as a “…_original” file next to each photo (no backup folder set)",
-    "aus": "WITHOUT backup (can be switched on under “Backups”)"
-  },
-  "schreiben_frage": "Write {namen} names in {fotos} – {sicherung}?\n\n{geschrieben_wird} digiKam: afterwards “Reread metadata from files”.",
   "lauf_laeuft": "A run is in progress. Please wait until it has finished.",
   "ergebnis_was": "Names",
   "aufgabe": "Write names to photos",
@@ -259,5 +253,6 @@
   "offen_rest": "\n\n“Write now” writes them (with backup, if switched on) and then closes {wer}. “Later” closes right away – the decisions stay saved; the next time the {fenster_des} is opened for this folder, “Write to photos” shows them again.",
   "jetzt_schreiben": "Write now",
   "spaeter_gespeichert": "Later (stays saved)",
-  "offen_kopf": "Names not yet written to the photos"
+  "offen_kopf": "Names not yet written to the photos",
+  "schreiben_kopf": "Write {namen} names in {fotos}?"
 }

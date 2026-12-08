@@ -31,7 +31,7 @@
     },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Omitir imágenes ya etiquetadas",
-      "hinweis": "Se omiten las imágenes con etiquetas de contenido o descripción (también de digiKam). Las caras/personas solas no cuentan como etiquetado. Activar para añadir solo fotos nuevas."
+      "hinweis": "Se omiten las imágenes con etiquetas de contenido o descripción (también de otros programas). Las caras/personas solas no cuentan como etiquetado. Activar para añadir solo fotos nuevas."
     },
     "EXIFTOOL_MARKER_UEBERSPRINGEN": {
       "text": "Omitir imágenes editadas por Fotiqueta",
@@ -51,7 +51,7 @@
     },
     "UNSCHAERFE_GRENZE": {
       "text": "Límite para 'posiblemente desenfocada'",
-      "hinweis": "Valor de nitidez de las zonas más nítidas; por debajo se avisa. Más alto = más avisos, más bajo = solo imágenes claramente movidas. El valor de cada imagen avisada está en la nota del CSV y en la ventana «Fotos problemáticas» (columna «Nitidez» y en cada foto). Por defecto 180."
+      "hinweis": "Valor de nitidez de las zonas más nítidas; por debajo se avisa. Más alto = más avisos, más bajo = solo imágenes claramente movidas. El valor de cada imagen avisada está en la nota del CSV y en la ventana «Fotos problemáticas» (debajo de la vista previa de la foto). Por defecto 180."
     },
     "GPS_ZU_ORT_AUFLOESEN": {
       "text": "Convertir GPS en nombres de lugar (OpenStreetMap)",
@@ -71,27 +71,19 @@
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Reemplazar etiquetas de IA anteriores en vez de acumularlas",
-      "hinweis": "Las etiquetas propias, las personas y las etiquetas de digiKam/Lightroom se mantienen siempre."
+      "hinweis": "Las etiquetas propias, las personas y las etiquetas de otros programas se mantienen siempre."
     },
     "ALLE_TAGS_ERSETZEN": {
-      "text": "Reemplazar TODAS las etiquetas existentes (también las propias y de digiKam)",
-      "hinweis": "Cuidado: todas las etiquetas de contenido de una foto se reemplazan por las nuevas de la IA – también las puestas por usted y la jerarquía de digiKam/Lightroom. Solo se mantienen las personas (también «Personen/…») y las etiquetas de lugar (lugar, región, país, rama «Orte/…»); las etiquetas fijas (Etiquetas fijas y lugar por carpeta) se vuelven a poner. Las etiquetas existentes no van entonces a la IA como contexto. Solo empieza con copia de seguridad. Consejo: ver antes en modo comparación qué se perdería y desactivar «Omitir imágenes ya etiquetadas». Descripciones: casilla propia debajo. En digiKam después: «Volver a leer metadatos de los archivos». Por defecto desactivado."
+      "text": "Reemplazar TODAS las etiquetas existentes (también las propias)",
+      "hinweis": "Cuidado: todas las etiquetas de contenido de una foto se reemplazan por las nuevas de la IA – también las puestas por usted y la jerarquía de etiquetas. Solo se mantienen las personas (también «Personen/…») y las etiquetas de lugar (lugar, región, país, rama «Orte/…»); las etiquetas fijas (Etiquetas fijas y lugar por carpeta) se vuelven a poner. Las etiquetas existentes no van entonces a la IA como contexto. Solo empieza con copia de seguridad. Consejo: ver antes en modo comparación qué se perdería y desactivar «Omitir imágenes ya etiquetadas». Descripciones: casilla propia debajo. Gestor de fotos: después volver a leer los metadatos de los archivos. Por defecto desactivado."
     },
     "KI_BESCHREIBUNG_ERSETZEN": {
       "text": "Reemplazar descripciones escritas por Fotiqueta",
-      "hinweis": "Para cambiar a un modelo mejor: una descripción que escribió Fotiqueta y que nadie ha cambiado desde entonces se reemplaza por la nueva. Las descripciones propias o cambiadas en digiKam se mantienen siempre. Desactivado = nunca se sobrescriben descripciones existentes."
+      "hinweis": "Para cambiar a un modelo mejor: una descripción que escribió Fotiqueta y que nadie ha cambiado desde entonces se reemplaza por la nueva. Las descripciones propias o cambiadas en otro programa se mantienen siempre. Desactivado = nunca se sobrescriben descripciones existentes."
     },
     "ALTE_CSV_AUSWERTEN": {
       "text": "Reconocer etiquetas de IA antiguas de informes CSV anteriores",
       "hinweis": "Para imágenes etiquetadas con versiones antiguas (v5 y anteriores)."
-    },
-    "UNVERAENDERTE_NICHT_SCHREIBEN": {
-      "text": "No reescribir imágenes sin cambios",
-      "hinweis": "Cuida OneDrive: no se vuelve a subir si nada cambia."
-    },
-    "DATEIDATUM_ERHALTEN": {
-      "text": "Conservar la fecha de modificación de los archivos",
-      "hinweis": "Importante para ordenar por fecha en el Explorador."
     },
     "CSV_EXPORTIEREN": {
       "text": "Guardar informe CSV en la carpeta de imágenes",
@@ -102,15 +94,15 @@
       "hinweis": "IPTC solo permite longitudes limitadas (palabra clave 64 bytes). XMP conserva siempre el texto completo."
     },
     "DIGIKAM_TAGSLIST_ERGAENZEN": {
-      "text": "Añadir también las etiquetas de IA a la TagsList de digiKam",
-      "hinweis": "Solo en imágenes que ya tienen una TagsList de digiKam; si no, digiKam no muestra las etiquetas nuevas."
+      "text": "Añadir también las etiquetas de IA a la jerarquía",
+      "hinweis": "Solo en imágenes que ya tienen una jerarquía de etiquetas (TagsList, p. ej. de digiKam; además HierarchicalSubject, p. ej. de Lightroom); si no, esos programas no muestran allí las etiquetas nuevas."
     },
     "DIGIKAM_KI_ELTERNTAG": {
-      "text": "Etiqueta padre en digiKam",
-      "hinweis": "Las etiquetas de IA aparecen debajo en digiKam, p. ej. 'KI-Tags/Hund'. Vacío = sin etiqueta padre."
+      "text": "Etiqueta padre en la jerarquía",
+      "hinweis": "Las etiquetas de IA aparecen debajo en la jerarquía de etiquetas, p. ej. 'KI-Tags/Hund'. Vacío = sin etiqueta padre."
     },
     "DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN": {
-      "text": "Usar la jerarquía existente de digiKam",
+      "text": "Usar la jerarquía de etiquetas existente",
       "hinweis": "En vez de 'KI-Tags/Hund' usar una ruta existente como 'Tiere/Hund'."
     },
     "VORHANDENE_TAGS_ALS_VORLAGE": {
@@ -135,7 +127,7 @@
     },
     "GESCHUETZTE_TAGS": {
       "text": "Etiquetas protegidas (separadas por comas)",
-      "hinweis": "Lista de protección: estas etiquetas nunca se quitan – ni con «Reemplazar TODAS las etiquetas existentes» ni con «Reemplazar etiquetas de IA anteriores» o «No deseadas también de las existentes». Para etiquetas de ocasión que la IA no puede ver (fiesta de empresa, feria, viaje de trabajo …). Además de la biblioteca «{bib_geschuetzt}» (allí también ramas enteras de digiKam como «Vereine/*»); en el editor de etiquetas con clic derecho «Proteger etiqueta»."
+      "hinweis": "Lista de protección: estas etiquetas nunca se quitan – ni con «Reemplazar TODAS las etiquetas existentes» ni con «Reemplazar etiquetas de IA anteriores» o «No deseadas también de las existentes». Para etiquetas de ocasión que la IA no puede ver (fiesta de empresa, feria, viaje de trabajo …). Además de la biblioteca «{bib_geschuetzt}» (allí también ramas enteras de la jerarquía de etiquetas como «Vereine/*»); en el editor de etiquetas con clic derecho «Proteger etiqueta»."
     },
     "SCHUTZLISTE_AKTIV": {
       "text": "Lista de protección activa",
@@ -239,7 +231,7 @@
     },
     "SYNONYME_AUF_VORHANDENE": {
       "text": "Aplicar los sinónimos propios también a las etiquetas existentes",
-      "hinweis": "Si no, los sinónimos solo valen para etiquetas nuevas de la IA. Activado = sus sinónimos propios (campo «Sinónimos propios» y «{bib_eigene}») cambian también etiquetas que ya están en la foto – p. ej. «waller = Waller» convierte un antiguo «waller» en «Waller» (también en la jerarquía de digiKam). Nunca nombres de personas, no la biblioteca integrada. Con copia de seguridad como todo cambio."
+      "hinweis": "Si no, los sinónimos solo valen para etiquetas nuevas de la IA. Activado = sus sinónimos propios (campo «Sinónimos propios» y «{bib_eigene}») cambian también etiquetas que ya están en la foto – p. ej. «waller = Waller» convierte un antiguo «waller» en «Waller» (también en la jerarquía de etiquetas). Nunca nombres de personas, no la biblioteca integrada. Con copia de seguridad como todo cambio."
     },
     "MARKER_OHNE_PROTOKOLL_ALS_KI": {
       "text": "Carpetas copiadas: tratar contenido anterior de Fotiqueta como contenido de IA",
@@ -255,7 +247,7 @@
     },
     "FOTO_BIBLIOTHEK": {
       "text": "Fototeca (para aprender los nombres)",
-      "hinweis": "Carpeta superior de fotos con caras con nombre – p. ej. en digiKam o ya nombradas con Fotiqueta (normalmente toda su carpeta de imágenes). De ella el reconocimiento aprende una vez cómo son sus personas; después solo las fotos nuevas o cambiadas."
+      "hinweis": "Carpeta superior de fotos con caras con nombre – p. ej. en su gestor de fotos o ya nombradas con Fotiqueta (normalmente toda su carpeta de imágenes). De ella el reconocimiento aprende una vez cómo son sus personas; después solo las fotos nuevas o cambiadas."
     },
     "GESICHT_MIN_PX": {
       "text": "Ancho mínimo de una cara (píxeles)",
@@ -275,7 +267,7 @@
     },
     "PERSONEN_ELTERNTAG": {
       "text": "Rama para nombres de personas",
-      "hinweis": "Como es habitual en digiKam: «Personen/Nombre». Cambiar solo si su rama de personas se llama distinto (p. ej. People)."
+      "hinweis": "Como es habitual en los gestores de fotos: «Personen/Nombre». Cambiar solo si su rama de personas se llama distinto (p. ej. People)."
     },
     "TIERE_IM_LAUF": {
       "text": "Buscar las mascotas al etiquetar",
@@ -303,7 +295,7 @@
     },
     "TIERE_ELTERNTAG": {
       "text": "Rama para nombres de mascotas",
-      "hinweis": "«Haustiere/Nombre» – a propósito no «Tiere»: allí suele haber en digiKam especies de animales («Tiere/Hund»), que si no contarían como nombres. Todo lo que está bajo esta rama cuenta como nombre de mascota – por eso no ponga allí especies (no «Haustiere/Hund»). También se puede anidar («Tiere/Haustiere»). Cambiar solo si su rama para nombres de mascotas se llama distinto."
+      "hinweis": "«Haustiere/Nombre» – a propósito no «Tiere»: allí suele haber en muchas colecciones especies de animales («Tiere/Hund»), que si no contarían como nombres. Todo lo que está bajo esta rama cuenta como nombre de mascota – por eso no ponga allí especies (no «Haustiere/Hund»). También se puede anidar («Tiere/Haustiere»). Cambiar solo si su rama para nombres de mascotas se llama distinto."
     },
     "SPRACHE": {
       "text": "Idioma",

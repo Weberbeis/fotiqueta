@@ -84,7 +84,7 @@
     "schritt2": "Edit on the right: remove tags, add them or replace them in all selected photos (e.g. “cut tree” → “cut linden”); correct the place; for one photo also the description.",
     "schritt3": "“Write to selected photos” – only then does something change, always with a backup (undo under “Backups”).",
     "oeffnen": "Open tag editor",
-    "personen": "You edit persons under “Faces”. Afterwards in digiKam “Reread metadata from files” so that it sees the changes.",
+    "personen": "You edit persons under “Faces”. Afterwards reread the metadata from the files in your photo manager so that it sees the changes.",
     "feste_titel": "Fixed tags & place per folder",
     "feste_untertitel": "For a folder – and all its subfolders – define what goes into EVERY photo: fixed tags (e.g. “catfish”) and the place of capture for photos without GPS. Applies to every later run and helps the AI (catfish instead of “carp”). This means the picture folder above or one of its subfolders – no other folder is chosen. It also works in the tag editor (bottom left).",
     "feste_knopf": "Fixed tags & place …"
@@ -130,17 +130,9 @@
       "mehr": "Re-tag: {anzahl} selected photos – even if they are already tagged."
     },
     "probelauf": "Trial run: at most {anzahl} pictures are changed.",
-    "alle": "All matching pictures are changed.",
-    "ort_an": "Place lookup: on (coordinates go to OpenStreetMap)",
-    "ort_aus": "Place lookup: off",
-    "ordner": "Folder: {ordner}",
-    "modell": "Model: {modell}",
-    "tag_sprache": "Tag language: {sprache}",
-    "erstes_modell": "(first available)",
-    "herunterfahren": "At the end the computer shuts down ({minuten} minutes warning, can be cancelled).",
     "tipp": {
-      "eins": "TIP – BEFORE THE FIRST TAGGING: 1 not yet tagged picture/video file has “(1)”, “(2)” … or spaces in its name. You should clean up the folder under “Clean up folder” first – then reports, AI log and faces match from the start.",
-      "mehr": "TIP – BEFORE THE FIRST TAGGING: {anzahl} not yet tagged picture/video files have “(1)”, “(2)” … or spaces in their names. You should clean up the folder under “Clean up folder” first – then reports, AI log and faces match from the start."
+      "eins": "1 not yet tagged file has “(1)”, “(2)” … or spaces in its name. Better run “Clean up folder” first – then reports, AI log and faces match from the start.",
+      "mehr": "{anzahl} not yet tagged files have “(1)”, “(2)” … or spaces in their names. Better run “Clean up folder” first – then reports, AI log and faces match from the start."
     },
     "starten": "Start",
     "zuerst_bereinigen": "Clean up folder first",
@@ -158,7 +150,8 @@
   "abschluss": {
     "problemfotos": "View problem photos ({anzahl})",
     "bericht": "Open report",
-    "bericht_fehlt": "Report not found:\n{pfad}"
+    "bericht_fehlt": "Report not found:\n{pfad}",
+    "vergleich": "Open comparison"
   },
   "herunterfahren": {
     "fehler_zeile": "[Note] Shutdown not possible: {fehler}",
