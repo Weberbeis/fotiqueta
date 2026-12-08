@@ -1,6 +1,6 @@
 # Fotiqueta – Writing metadata
 
-*Part 08 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 08 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## Sub-tab “Metadata”
 
@@ -13,17 +13,18 @@ treated.
 | | Replace descriptions written by Fotiqueta | For switching to a better model ([AI & context, models, technology](10_KI.md)). Your own descriptions or ones changed in another program always stay. |
 | | Recognise old AI tags from earlier CSV reports | For photos that were tagged before the AI log existed. |
 | | Copied folders: treat earlier Fotiqueta content as AI content | Default: on. If a photo carries the Fotiqueta marker, but there is no AI log in the folder (e.g. a copy), the existing subject tags and a description written earlier count as earlier AI content and are replaced. Own tags that were added after the earlier run would be replaced too – the backup covers that. People always stay. |
-| File, standard & report | Do not rewrite unchanged pictures | Spares OneDrive – no new upload. |
-| | Keep the modification date of the files | Sorting by date stays. |
-| | Shorten IPTC values to the standard (XMP keeps the full text) | IPTC only allows limited lengths. |
+| File, standard & report | Shorten IPTC values to the standard (XMP keeps the full text) | IPTC only allows limited lengths. |
 | | Save CSV report in the picture folder | `_Tagging_Auswertung_DATE.csv`, in comparison mode `_Tagging_Vergleich_DATE.csv` ([Checking results and troubleshooting](14_Hilfe.md)). |
-| Replace all existing tags | **Replace ALL existing tags (also own ones and from digiKam)** | Default: off. **Caution:** all subject tags of a photo are replaced by the new AI tags – also ones you set yourself and the tag hierarchy (TagsList, Lightroom). Only **people**, **pet names** (“Haustiere/…”), **place tags** (place, state, country, branch “Orte/…”) and **protected tags** (protection list) stay; fixed tags per folder are added back. Only with a backup folder – see below. |
-| Tag hierarchy | Also enter AI tags into the digiKam TagsList | The TagsList is the tag hierarchy that digiKam reads first. Only for photos that already have one. |
+| Replace all existing tags | **Replace ALL existing tags (also own ones)** | Default: off. **Caution:** all subject tags of a photo are replaced by the new AI tags – also ones you set yourself and the tag hierarchy (TagsList, Lightroom). Only **people**, **pet names** (“Haustiere/…”), **place tags** (place, state, country, branch “Orte/…”) and **protected tags** (protection list) stay; fixed tags per folder are added back. Only with a backup folder – see below. |
+| Tag hierarchy | Also enter AI tags into the tag hierarchy | The hierarchy fields TagsList (read e.g. by digiKam) and HierarchicalSubject (read e.g. by Lightroom). Only for photos that already have a tag hierarchy. |
 | | Parent tag | AI tags appear below it in the hierarchy, e.g. “KI-Tags/dog” – easy to find and to delete together. |
-| | Use existing digiKam hierarchy | Instead of “KI-Tags/dog” an existing path such as “Animals/dog”. |
+| | Use existing tag hierarchy | Instead of “KI-Tags/dog” an existing path such as “Animals/dog”. |
+
+The capture date and the modification date of the files **always** stay unchanged, and photos with nothing to change
+are never rewritten (spares OneDrive) – there is no setting for this.
 
 You edit people under “Faces”; after writing, re-read the metadata in your photo manager
-([digiKam & other photo programs](13_digiKam.md)).
+([Your photo manager](13_digiKam.md)).
 
 ### What is written
 

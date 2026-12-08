@@ -2,9 +2,9 @@
 
 [Deutsch](../de/00_Uebersicht.md) · **English** · [Español](../es/00_Uebersicht.md)
 
-**Installation and user manual – step by step**
+**User manual – step by step**
 
-*Version: V26.12.01*
+*Version: V26.12.08*
 
 > **Everything runs locally on your computer.** That is the main reason Fotiqueta exists: no photo, no description
 > and no tag leaves the PC – there is no cloud, no account and no fees.
@@ -21,7 +21,7 @@
 | Part | Contents |
 |---|---|
 | [00 Introduction](00_Einleitung.md) | What Fotiqueta is, what it can do – even without AI –, what exactly it does and what stays protected. |
-| [01 Installation](01_Installation.md) | What you need, installing the ready-made package, building the app yourself. |
+| [01 Setup](01_Installation.md) | What you need, download, unpack and start, screen and scaling, AI server, new version, moving. |
 | [02 Quick start](02_Schnelleinstieg.md) | The first start in ten steps. |
 | [03 Interface](03_Oberflaeche.md) | Header, sidebar, pages and sub-tabs, status values, progress and log. |
 | [04 Tag photos](04_Fotos_taggen.md) | Page “Tag photos”, sub-tab “Run”: mode, skipping, location data, action bar, recommended workflow. |
@@ -33,9 +33,10 @@
 | [10 AI & context, models, technology](10_KI.md) | Sub-tab “AI & context”, tag language, page “Technology & system”, choice of model and tested models. |
 | [11 Backups and undo](11_Sicherungen.md) | Always backed up: restoring runs and single photos. |
 | [12 Clean up folder](12_Ordner_bereinigen.md) | Cleaning up file names, renaming by capture date, videos, folder structure `YYYY\MM`, old reports. |
-| [13 digiKam & other photo programs](13_digiKam.md) | Working together with photo managers such as digiKam or Lightroom, re-reading metadata. |
+| [13 Your photo manager](13_digiKam.md) | Working together with any photo manager, re-reading metadata, notes on e.g. digiKam and Lightroom. |
 | [14 Checking results and troubleshooting](14_Hilfe.md) | CSV reports, the “memory” (files that must stay), troubleshooting. |
 | [15 Licence and sources](15_Lizenz.md) | Licence, liability, third-party components, location data. |
+| [16 For experts](16_Fuer_Experten.md) | Starting from the source code or building the app yourself, automatic tests, feedback and contributing. |
 
 > **About this translation:** the German manual is the original; this English version describes the same version of
 > the app. Button and page names are written as they appear in the English interface.

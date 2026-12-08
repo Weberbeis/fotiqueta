@@ -1,6 +1,6 @@
 # Fotiqueta – Faces & pets
 
-*Part 05 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 05 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 This part describes two tools that work the same way: **face recognition** (people, page “Faces”) and **recognising your
 pets** (dogs and cats, page “Pets”, further down).
@@ -14,7 +14,7 @@ YuNet finds the faces, SFace creates a “fingerprint” per face.
 
 ### In three steps
 
-At the top is the **photo library**: the **top folder of all photos** in which faces are already named – e.g. in digiKam
+At the top is the **photo library**: the **top folder of all photos** in which faces are already named – e.g. in your photo manager
 or with Fotiqueta (usually your whole pictures folder). Do not confuse it with the **picture folder** in the header that
 is currently being processed. Below are the three steps, each with its status:
 
@@ -59,13 +59,14 @@ immediately in the open window. The button **Settings …** in the window leads 
 The fingerprints and face pictures are **biometric data**. They stay on this computer in `%APPDATA%\Fotiqueta\Gesichter`;
 **Delete learned collection and face data …** removes them completely (also from the automatic backups before an
 import). When moving to a new computer they only come along if you explicitly choose so
-([Installation](01_Installation.md)). *Branch for names of persons* (default “Personen”, as usual in German digiKam
+([Setup](01_Installation.md)). *Branch for names of persons* (default “Personen”, as usual in German photo
 collections) is the branch under which the person tags are stored.
 
 ## Window “Assign faces”
 
 Opened via step 3, via **Assign faces** in the action bar of “Tag photos” or from the line “Assign now →”. If photos have
-not been searched yet, Fotiqueta first asks whether to search them.
+not been searched yet, Fotiqueta first asks: **Search now** (the window opens afterwards), **Open right away** (these
+photos are then missing in the window) or **Cancel**.
 
 | Area | Contents |
 |---|---|
@@ -106,7 +107,7 @@ a tag list yet, Fotiqueta creates it with the existing keywords.
 - Closing with confirmed names not yet written: question **Write now / Later (stays saved) / Cancel**. **Esc** also
   closes (with the same question).
 - **Re-read the metadata in the photo manager afterwards** (digiKam: “Reread metadata from files”, see
-  [digiKam & other photo programs](13_digiKam.md)) – otherwise it keeps the old names. Before writing for the first
+  [Your photo manager](13_digiKam.md)) – otherwise it keeps the old names. Before writing for the first
   time, best try it on a copy of a few photos.
 
 > **Limits:** babies and toddlers are easily confused; very small, blurred or strongly turned faces are hidden.
@@ -153,7 +154,7 @@ the state so far stays saved.
 
 The pet data (fingerprints, cut-outs, your decisions per folder) stay on this computer in `%APPDATA%\Fotiqueta\Tiere`;
 **Delete animal data …** removes them (the names in the photos stay). These are not biometric data of persons – so they
-always come along when moving to a new computer ([Installation](01_Installation.md)).
+always come along when moving to a new computer ([Setup](01_Installation.md)).
 
 **Learn from the photo library** is only needed if pet names are already in photos of the photo library as the tag
 “Haustiere/Name” (page “Faces”) – e.g. on a second computer or after “Delete animal data”. It learns from photos with

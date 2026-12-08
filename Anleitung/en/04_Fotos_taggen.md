@@ -1,6 +1,6 @@
 # Fotiqueta – Tag photos
 
-*Part 04 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 04 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## Page “Tag photos” – sub-tab “Run”
 
@@ -15,7 +15,7 @@ explains the mode and the sub-tab **Run**. The other sub-tabs: [AI & context](10
 |---|---|
 | **Normal run** | The AI analyses, tags and description are written – **always with a backup**, every run can be undone under “Backups”. Chip on the right: green “Backup active · can be undone”. |
 | **Comparison mode** | The AI analyses, the results only go into the report and into `_Modellvergleich_Uebersicht.csv`. **The photos stay unchanged.** Do one run per model. Under “Procedure” optionally a **label**, e.g. “without template” – to compare settings with the same model. |
-| **Analyse only** | Only counts which photos already have tags and writes a report. **Nothing is changed**, no AI server is needed. If **“Without AI”** is chosen under “Technology & system”, this is the only possible mode – the other two are then greyed out. |
+| **Analyse only** | Only counts which photos already have tags and writes a report. **Nothing is changed**, no AI server is needed. If **“Without AI”** is chosen under “Technology & system”, this is the only possible mode – the other two are then greyed out. The skip options and the location data are greyed out – they only take effect when the AI looks at the photos. |
 
 What cannot work in the chosen mode is greyed out – e.g. the label outside comparison mode.
 
@@ -32,8 +32,8 @@ What cannot work in the chosen mode is greyed out – e.g. the label outside com
 
 | Setting | Effect / recommendation |
 |---|---|
-| **Skip pictures already tagged with this AI model** | Default: on. A repeated run with the same model only delivers different tags, not better ones. With a new model the photos are tagged again automatically ([AI & context, models, technology](10_KI.md)). Switch off if changed synonyms or rules should apply to photos that are already tagged. |
-| Skip all already tagged pictures (incl. digiKam) | Photos with tags or a description (also from other programs) are left out – people alone do not count (see the tooltip of the tick box). For adding new photos. |
+| **Skip pictures already tagged with this AI model** | Default: on. A repeated run with the same model only delivers different tags, not better ones. With a new model the photos are tagged again automatically ([AI & context, models, technology](10_KI.md)). Switch off if changed synonyms or rules should apply to photos that are already tagged. Greyed out in comparison mode: a comparison deliberately checks photos already tagged with this model as well. |
+| Skip all already tagged pictures | Photos with tags or a description (also from other programs) are left out – people alone do not count (see the tooltip of the tick box). For adding new photos. |
 | Skip all pictures edited by Fotiqueta | For continuing after a cancellation. |
 | **Skip almost black, white, single-coloured or completely blurred pictures without AI** | Default: on. Before the AI, every photo gets a short technical check. Accidental shots (e.g. taken in a pocket, finger in front of the lens) stay unchanged, end up among the problem photos and do not count as AI errors. |
 | **Report possibly blurred pictures** + **limit** | Default: on, limit 180. Blurred photos are tagged anyway, but named in the report and among the problem photos – with their sharpness value. Intended blur (fog, night, background) may be reported too. Higher limit = more reports. |
@@ -82,19 +82,31 @@ occasion on which they were taken, or where, if the camera had no GPS. For this 
 ## Start, confirmation and summary
 
 **Before a writing run** Fotiqueta asks – **only** in a normal run; in comparison mode and with “Analyse only” nothing
-is written, so there is no confirmation there. At the top it shows in green that the **backup is on** and where it goes,
-below that folder, model, **tag language**, scope (trial run or all), place lookup, whether **faces** and **pets** are
-searched after tagging, which **fixed tags & places** apply and whether **“Replace ALL existing tags”** is on. If a new
-folder still has untidy file names (“(1)”, spaces), there is a **tip** with the button **“Clean up folder first”**.
+is written, so there is no confirmation there. It is deliberately short: at the top in green **“BACKUP IS ON”**, below
+that the **folder** (shortened, the full path appears when hovering) and a list with ticks – **✓** on, **–** off: trial
+run (if on), place names from GPS, search faces and pets too, **everything that changes existing content** (replace
+earlier AI tags and descriptions, unwanted words and synonyms on existing tags too, replace all tags),
+fixed tags & place per folder (if any apply), shut down (if on); skip options
+only if they differ from the default. Then the **tag language**. If **“Replace ALL existing tags”** is on, a red box
+appears below. If a new folder still has untidy file names (“(1)”, spaces), there is a yellow **tip** with the button
+**“Clean up folder first”**.
 Buttons: **Start** (preselected), if applicable **Clean up folder first**, **Cancel**.
 
 Fotiqueta never starts without a backup. “Replace ALL existing tags” only starts with a backup folder, because it also
 removes your own tags ([Writing metadata](08_Metadaten_schreiben.md)).
 
-**At the end of every run** the summary appears: duration, result (e.g. “Updated: 12, Skipped: 3”), how many photos you
-should look at, how the run can be undone, place, spelling and the name of the report. If there are problem photos,
-**“View problem photos (N)”** is the highlighted button; next to it **Open report** and **OK**. In case of errors or a
-cancellation the heading is red.
+**At the end of every run** the summary appears: duration, result (e.g. “Updated: 12, Skipped: 3”), how the run can be
+undone, place and the name of the report. What to do is shown by coloured boxes and labels in traffic-light colours:
+
+| Colour | Meaning |
+|---|---|
+| 🔴 red | **Photos with errors** (AI, picture or write errors) or a **cancellation** – the list with reasons is at the end of the output. |
+| 🟡 yellow | **Please check** (e.g. too few tags, possibly blurred – without the errors, which are already shown in red above) and notes from the **spell check**. |
+| 🟢 green | **Completed without errors** – only if there were neither errors nor anything to check and the run was not stopped. |
+| 🔵 blue | Information, e.g. “Comparison mode – no photos were changed” or “Run stopped after …” – stopping is not a warning; it only turns yellow or red if there is something to look at or errors occurred. After closing the message the status line below shows “Ready.” again; if you choose a different picture folder, the numbers and the output of the last run are cleared as well. |
+
+If there are problem photos, **“View problem photos (N)”** is the highlighted button; next to it **Open report** and
+**OK**. After a comparison run, **Open comparison** opens the comparison table. In case of errors or a cancellation the heading is red.
 
 ## Recommended workflow
 
@@ -110,7 +122,7 @@ cancellation the heading is red.
 7. Look at samples. If everything fits: trial run off, tag the whole folder.
 8. Look at the **problem photos**, improve in the **tag editor**, confirm the suggestions under **Assign faces** and
    **Assign animals** and **Write to photos**.
-9. In your photo manager **re-read the metadata from the files** ([digiKam & other photo programs](13_digiKam.md)).
+9. In your photo manager **re-read the metadata from the files** ([Your photo manager](13_digiKam.md)).
 
 > **Tagging new photos later:** just run it again – “Skip pictures already tagged with this AI model” leaves out photos
 > that are already tagged. If you only want completely empty photos: switch on “Skip all already tagged pictures”.

@@ -1,6 +1,6 @@
 # Fotiqueta – Clean up folder
 
-*Part 12 of the manual · Version: V26.12.06 · back to the [overview](00_Uebersicht.md)*
+*Part 12 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## Page “Clean up folder”
 
@@ -64,13 +64,15 @@ click, without list and Explorer. **Open list** still shows the remaining photos
 
 ### Window “Follow-up”
 
-On the left the files are grouped by **kind** and **folder**, at the top they can be filtered by kind. Conflict copies
+On the left the files are grouped by **kind**, below that the **folders as a tree** (levels with only one subfolder are
+merged, e.g. `2026\12`); at the top they can be filtered by kind. Conflict copies
 appear briefly as “original name · name clash on 13/01/2026”. A click on a file shows the **preview** on the right – for
 conflict copies copy and original side by side – and below it the **findings**:
 
 - **Why is this listed?** – in plain words, e.g. that during synchronisation a photo of the same name was added and the
-  sync program placed the second version next to it with the suffix. The suffix is shown in orange below the picture.
-- **Result of the comparison** with a **recommendation** (blue background):
+  sync program placed the second version next to it with the suffix. The suffix is shown below the picture.
+- **Result of the comparison** as a label in traffic-light colours – 🟢 same, 🟡 only partly the same, 🔴 different or
+  original missing – with a **recommendation** (blue background):
 
 | Finding | Meaning | Recommendation |
 |---|---|---|
@@ -91,22 +93,24 @@ Buttons for a conflict copy:
 | **Keep copy instead of original** | the original goes into the recycle bin, the copy gets its name |
 | **Keep both** | the copy gets its own name (`IMG_…_1.jpg`) |
 
-The conflict copies of the common sync programs are recognised: suffix `(# Name clash … #)` and `(# Edit conflict …
-#)`, **Nextcloud** `(conflicted copy …)`, **Dropbox** `(… conflicted copy …)` or `(Konfliktkopie …)` and **Syncthing**
+The conflict copies of the common sync programs are recognised: suffix `(# Name clash … #)` and
+`(# Edit conflict … #)`, **Nextcloud** `(conflicted copy …)`, **Dropbox** `(… conflicted copy …)` or `(Konfliktkopie …)` and **Syncthing**
 `.sync-conflict-…`. The copies of OneDrive (name of the computer appended, e.g. `Photo-PC.jpg`) cannot be reliably told
 apart from normal names and are therefore not recognised.
 
 ### Burst photos and other photos
 
 For **burst photos** the photos of the same second are shown side by side. Fotiqueta compares them: if they have the
-same content, it says “Duplicate” – then move one to the recycle bin. Otherwise **Rename by date anyway** suggests the
+same content, it says “Duplicate” in red – then move one to the recycle bin; otherwise “Burst photo – different shots” in
+yellow. Otherwise **Rename by date anyway** suggests the
 new names (`IMG_20250614_152016.JPG`, `IMG_20250614_152016_1.JPG`; order by fraction of a second, otherwise by file
 name). Photos **without a capture date** can be renamed by hand with **Rename …**. **Live Photos** deliberately stay as
 they are – usually ticking them off is enough.
 
 For all kinds there are **Open** (also double-click on a picture), **Show in Explorer**, **Move to recycle bin** (Del key)
 and **Tick off as checked** (Space) – files ticked off disappear from the list and from the number on the page; “Show
-ticked-off again” shows them grey. A click on a **folder** shows an overview with “Open folder in Explorer”.
+ticked-off again” shows them grey. A click on a **folder** shows an overview with “Open folder in Explorer”. If you make the window smaller, list and previews shrink together; it
+cannot be made narrower than the button bar.
 
 If a photo is in a **date folder** but its capture date does not match it (kind “capture date does not match the
 folder”, step 3), the window shows the date – put the photo into the matching folder by hand, or tick it off if it is

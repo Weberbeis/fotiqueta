@@ -1,6 +1,6 @@
 # Fotiqueta – Backups and undo
 
-*Part 11 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 11 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## Page “Backups”
 
@@ -57,7 +57,7 @@ it explains the views.
   should stay as they are.
 - **Only the AI tags in the photo manager:** in digiKam e.g. delete the parent tag “KI-Tags” and let it write the
   metadata.
-- **Afterwards in the photo manager:** re-read the metadata ([digiKam & other photo programs](13_digiKam.md)).
+- **Afterwards in the photo manager:** re-read the metadata ([Your photo manager](13_digiKam.md)).
 - After “undo run”, the photos that were reset are examined again under “Faces” and “Pets” on the next search – so the
   saved names match the file again.
 - **Freeing space:** when everything fits, move old runs to the recycle bin with **Delete selected runs**.

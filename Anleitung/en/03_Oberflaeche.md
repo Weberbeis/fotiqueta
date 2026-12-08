@@ -1,6 +1,6 @@
 # Fotiqueta – Interface
 
-*Part 03 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 03 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## The interface – overview
 
@@ -32,7 +32,8 @@ chosen sub-tab. If the manual is missing next to the app, the version on GitHub 
 - Sidebar, buttons and links can also be used with the keyboard: **Tab** moves on, **Enter** or **Space** triggers.
 - At the start size every page fits into the window without scrolling. If the window is made smaller, the page gets a
   scroll bar – only when something really no longer fits. The window cannot be made very narrow, so that buttons and
-  links stay visible (also at 125 % or 150 % Windows scaling).
+  links stay visible (also at 125 % or 150 % Windows scaling); long explanations wrap. Which screen size you need is
+  described under [Setup](01_Installation.md), “Screen and Windows scaling”.
 - The window remembers its size, position and the last page chosen.
 - **App language:** German, English or Spanish – asked on the first start, changeable later under **Technology & system
   › Program › Language** (applies after a restart).
@@ -48,7 +49,7 @@ chosen sub-tab. If the manual is missing next to the app, the version on GitHub 
 | Check | Queries AI server and ExifTool again and refreshes the model list. |
 | AI server chip | Green **“LM Studio · 3 models”** (or “Ollama · …”), red if the server cannot be reached, grey **“AI off”** if “Without AI” is chosen under “Technology & system”. |
 | ExifTool chip | Green with the version number, red if ExifTool is missing. |
-| Manual / What's new | Opens this manual or the release notes next to the app; if the file is missing, the version on GitHub. |
+| Manual / What's new | Shown on the right in the line of the ExifTool label. Open this manual or the release notes next to the app; if the file is missing, the version on GitHub. |
 | Check for updates | Asks GitHub for a newer version only on click and offers to open the release page. Only the program identifier is transmitted, no photos and no settings. |
 
 ## Page “Tag photos” at a glance
@@ -84,14 +85,15 @@ Below the action bar are the **status values** – from the inventory at the beg
 |---|---|
 | Pictures total | All photos in the picture folder including subfolders (file extensions according to the settings). |
 | Open | Photos without subject tags and without description – that is, not yet tagged. |
-| Tagged (incl. digiKam) | Photos with at least one subject tag or a description – whether from Fotiqueta or from another program (e.g. digiKam). Mere names of people do not count. Open + Tagged = Pictures total. |
+| Tagged (any program) | Photos with at least one subject tag or a description – whether from Fotiqueta or from another program (e.g. a photo manager). Mere names of people do not count. Open + Tagged = Pictures total. |
 | Time left / per picture | During the run: estimated remaining time and average per photo. |
 
 At the end of a run that changes photos, the values are set to the new state (line “Inventory after the run: …” in the
-log); in comparison mode and with “Analyse only” they stay as they were.
+log); in comparison mode and with “Analyse only” they stay as they were. If you then choose a different picture folder, the
+values show “–” and the output of the last run is cleared – they belonged to the old folder.
 
-Below it, during the first run a narrow **progress bar** appears with the line “Picture x of y – approx. … per picture –
-approx. … remaining”. The time per picture is the average since the first picture; skipped pictures are fast and do not
+Below it, during a run a narrow **progress bar** appears with the line “Picture x of y – approx. … per picture –
+approx. … remaining”; after the message at the end of the run it disappears again and the line shows “Ready.”. The time per picture is the average since the first picture; skipped pictures are fast and do not
 count. When writing names (“Write to photos”) the line says “Photo x of y”. For long tasks (learning and finding faces,
 finding animals) the remaining time is deliberately estimated a little generously at first and then drops; shortly
 before the end it says “almost done”. From 60 minutes on the time is shown in hours (“1 h 12 min”). Large numbers appear

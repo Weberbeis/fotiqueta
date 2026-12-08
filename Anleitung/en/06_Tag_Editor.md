@@ -1,6 +1,6 @@
 # Fotiqueta – Tag editor
 
-*Part 06 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 06 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## Page “Tag editor” and window “Tag editor”
 
@@ -57,7 +57,8 @@ breaks become spaces when writing – the description is stored in the photo on 
 **Place of the selection:** place, state and country as drop-down lists with counts (“Sampletown (76)”); if the selected
 photos have different values, a line below lists them all. The last entry **“✎ enter …”** takes a new name. **Apply
 place (also swap place tags)** sets the place for the selected photos and swaps the place tags too (old place name out,
-new one in). “(different)” leaves the value of each photo as it is. The **GPS coordinates stay unchanged** – a later run
+new one in). As long as a changed place has not been applied yet, the button is blue; otherwise **Write to selected
+photos** applies it itself. “(different)” leaves the value of each photo as it is. The **GPS coordinates stay unchanged** – a later run
 with place lookup may therefore determine a place corrected here from the GPS again.
 
 ## Fixed tags & place per folder
@@ -97,7 +98,7 @@ open) transfers them into the selected photos; a confirmation shows what changes
   closing the tag editor.
 - **Discard** forgets all unwritten changes. When switching folders or closing with open changes, the window asks.
 - **Re-read the metadata in the photo manager afterwards** – otherwise it still shows the old state
-  ([digiKam & other photo programs](13_digiKam.md)).
+  ([Your photo manager](13_digiKam.md)).
 - The tag editor also opens if invalid AI settings are still entered on other pages – it needs no AI.
 
 > **Tip:** before the AI run, set a few good tags – folder-wide via fixed tags, single photos in the tag editor. With

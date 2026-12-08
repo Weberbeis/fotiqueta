@@ -1,6 +1,6 @@
 # Fotiqueta – Checking results and troubleshooting
 
-*Part 14 of the manual · Version: V26.12.06 · back to the [overview](00_Uebersicht.md)*
+*Part 14 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## Checking results
 
@@ -29,7 +29,7 @@ Fotiqueta creates some files that are its memory. **Do not delete them** – oth
 
 | File / folder | Where | What happens if it is missing |
 |---|---|---|
-| `Fotiqueta_KI_Tags.json` (AI log) | in the picture folder | Fotiqueta no longer knows which tags come from the AI: earlier AI tags count as your own and are no longer replaced (exception: entries under “KI-Tags/…” in the TagsList hierarchy). “Skip same model” no longer works, and old AI descriptions are no longer recognised. |
+| `Fotiqueta_KI_Tags.json` (AI log) | in the picture folder | Fotiqueta no longer knows which tags come from the AI: earlier AI tags count as your own and are no longer replaced (exception: entries under “KI-Tags/…” in the TagsList hierarchy). “Skip pictures already tagged with this AI model” no longer works, and old AI descriptions are no longer recognised. |
 | `Fotiqueta_KI_Tags.json.journal` | in the picture folder, only during a run | Crash protection. After a cancellation it is incorporated in the next run. If it is missing after a crash, AI tags of the interrupted run may count as your own. |
 | `_Tagging_Auswertung_*.csv`, `_Tagging_Vergleich_*.csv` (older ones without `_`) | in the picture folder | Reports. AI tags and descriptions of very old runs are reconstructed from them. Without them: no traceability, no reconstruction. |
 | `_Modellvergleich_Uebersicht.csv` | in the picture folder | Comparison of all comparison runs (per photo and model the newest run; an error such as “AI error” does not overwrite an earlier good result). If it is missing, the overview starts anew. |
@@ -48,7 +48,7 @@ Fotiqueta creates some files that are its memory. **Do not delete them** – oth
 
 > **New computer:** the files from `%APPDATA%\Fotiqueta` (settings, libraries, tag editor, pets, if you wish faces) are
 > taken along in one ZIP file by **Technology & system › Export everything (for a new computer) …**; on the new
-> computer **Import everything …** – details under [Installation](01_Installation.md).
+> computer **Import everything …** – details under [Setup](01_Installation.md).
 
 ## Troubleshooting
 
@@ -71,8 +71,9 @@ Fotiqueta creates some files that are its memory. **Do not delete them** – oth
 | A second start does not open a second window | Intended: only one Fotiqueta window per computer | The open window comes to the front. If it hangs, end “Fotiqueta” in Task Manager and start again. |
 | “The photos are restored, but the AI log is not” | OneDrive or a virus scanner is locking the log right now | Simply repeat restoring or undoing – that is safe. |
 | After “Build folder structure” single photos are back in their old place | OneDrive was still syncing during the quick moving back and forth | Wait until OneDrive has finished (or pause syncing for a moment), then create the structure plan again ([Clean up folder](12_Ordner_bereinigen.md)). |
+| Window cannot be made narrower, sticks out over the screen or texts look cramped | Screen too narrow for the chosen Windows scaling (e.g. Full HD at 150 %) | Set the scaling one step lower (**Windows Settings › System › Display › Scale**, e.g. 125 %) – see [Setup](01_Installation.md), “Screen and Windows scaling”. |
 | “Replace ALL existing tags” greyed out / run does not start | No backup folder | Choose a backup folder under “Technology & system” or “Backups” (**Default**). |
-| New tags or names missing in the photo manager | It has not re-read the files | Re-read the metadata from the files ([digiKam & other photo programs](13_digiKam.md)). |
+| New tags or names missing in the photo manager | It has not re-read the files | Re-read the metadata from the files ([Your photo manager](13_digiKam.md)). |
 | Tags change with every run | same photo, same model tagged again | Switch on “Skip pictures already tagged with this AI model”, temperature 0. |
 | Two spellings (e.g. HOMAG/Homag) | inconsistent own tags | Enter an own synonym `homag = HOMAG` and switch on “Apply own synonyms to existing tags too” – or “Replace …” in the tag editor. |
 | “rock” next to “rocks” | singular/plural | No longer added anew since this version; clean up old tags in the tag editor with “Replace …”. |

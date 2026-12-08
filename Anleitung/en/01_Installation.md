@@ -1,6 +1,6 @@
-# Fotiqueta – Installation
+# Fotiqueta – Setup
 
-*Part 01 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 01 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## What do you need?
 
@@ -9,8 +9,7 @@
 | **Fotiqueta package** (`Fotiqueta.exe` + folders `exiftool` and `modelle`) | The app with its interface. ExifTool for reading and writing the picture data and the models for face and animal recognition are included. | Windows ZIP from GitHub (Releases) |
 | **LM Studio** (or Ollama) | Runs the AI model locally. Without an AI server, faces, pets, tag editor and tools still work (see below). | lmstudio.ai or ollama.com (free) |
 | **A vision AI model** | The “brain” that looks at the photos. Recommended: **qwen3-vl-8b-nsfw-caption-v4.5** (factual, does not guess animal species) or **vision-deepresearch-8b** (reads text and labels best) – reasons in [AI & context, models, technology](10_KI.md). | download in the AI server (LM Studio: “Discover”, Ollama: `ollama pull …`) |
-| *Python 3.14* (optional) | Only for building it yourself or starting without the EXE. | python.org |
-| *Photo manager* (optional) | Fotiqueta does not need one – the tags are in the photos. If you use one (e.g. digiKam or Lightroom), you see everything there ([digiKam & other photo programs](13_digiKam.md)). | e.g. digikam.org |
+| *Photo manager* (optional) | Fotiqueta does not need one – the tags are in the photos. If you use one (e.g. digiKam or Lightroom), you see everything there ([Your photo manager](13_digiKam.md)). | e.g. digikam.org |
 
 **Hardware**
 
@@ -20,12 +19,15 @@
 | Graphics card | at least 8 GB of video memory – NVIDIA, AMD or Intel Arc (anything LM Studio or Ollama supports) | With 8 GB on NVIDIA about 3 to 5 seconds per photo. Without a suitable graphics card much slower. Face recognition needs no graphics card (about 0.3 s per photo on the processor). |
 | Memory | 16 GB | |
 | Disk space | about 8 GB for AI server and model | plus space for the backups (as large as the changed photos) |
+| Screen | from 1,366 × 768 at 100 % Windows scaling; Full HD at 100 % or 125 % | For small laptops with high scaling see “Screen and Windows scaling” below. |
 
-## Installation step by step (ready-made package)
+## Download, unpack, start
 
-Python is **not** needed.
+Fotiqueta is **not installed**: download the ZIP, unpack it, start `Fotiqueta.exe` – done. You do not need Python or
+any other tools for this.
 
-**Step 1 – Unpack the package.** Unpack the Windows ZIP anywhere, e.g. `C:\Programs_own\Fotiqueta`. It contains
+**Step 1 – Download and unpack.** On the project’s GitHub page, under **Releases**, download the file
+`Fotiqueta_V…_Windows.zip` and unpack it anywhere, e.g. `C:\Programs_own\Fotiqueta`. It contains
 `Fotiqueta.exe`, the folders `exiftool` and `modelle`, the folder `Anleitung` (the manual, one subfolder per language:
 English in `Anleitung\en`, German `de`, Spanish `es`; start: `00_Uebersicht.pdf`) and the release notes – **the EXE and the folders must stay next to each other**.
 
@@ -67,6 +69,23 @@ names under “Clean up folder” before the first tagging ([Clean up folder](12
 **desktop shortcut** should be created. The shortcut can be added at any time under **Technology & system › Program ›
 Create desktop shortcut**; after switching to a new version it points to the new EXE as soon as you start it once and
 agree. Only **one** Fotiqueta window can be open – a second start brings the open window to the front.
+
+## Screen and Windows scaling
+
+At 100 % Windows scaling the window needs about **1,210 pixels of width** (German 1,240, Spanish 1,280). With scaling it
+gets wider accordingly: about 1,600 pixels at 125 %, about 1,900 at 150 %.
+
+| Screen | Scaling | Fits? |
+|---|---|---|
+| 1,366 × 768 | 100 % | yes (pages can be scrolled vertically) |
+| 1,920 × 1,080 (Full HD) | 100 % or 125 % | yes |
+| 1,920 × 1,080 (Full HD) | 150 % (the default on many 13- and 14-inch laptops) | tight: English and German fit, Spanish lacks a few pixels |
+| 2,560 × 1,440 and larger | up to 150 % | yes |
+| 2,560 × 1,600 | 200 % | tight |
+
+**If it does not quite fit,** set the scaling one step lower: **Windows Settings › System › Display › Scale**, e.g.
+150 % → 125 %. Long explanations wrap when the window is narrow; the window cannot be made narrower than needed, so no
+button disappears.
 
 ## AI server: LM Studio, Ollama or without AI
 
@@ -130,7 +149,7 @@ With two buttons under **Technology & system › Program** you take along everyt
 1. **On the old computer:** **Export everything (for a new computer) …** – Fotiqueta asks whether the face data should
    be included (see below) and writes **one ZIP file** (suggested name `Fotiqueta_Export_YYYY-MM-DD.zip` in the folder
    “Downloads”). Take this file along, e.g. on a USB stick.
-2. **On the new computer:** install and start Fotiqueta as above, then **Import everything …** and choose the ZIP
+2. **On the new computer:** unpack and start Fotiqueta as above, then **Import everything …** and choose the ZIP
    file. Fotiqueta checks the whole file first – if it is damaged (e.g. after copying), nothing changes. The previous
    state of the new computer is backed up automatically beforehand (`Vor_Import_…zip` under “Open automatic backups”,
    the last three are kept; face data only if the import replaces it).
@@ -168,44 +187,9 @@ decisions only fit with the same path of the picture folder.
 > **Only the settings?** “Save settings …” and “Load settings …” save or load just the settings as a JSON file (without
 > libraries and faces) – handy for trying out different settings.
 
-## Alternative: build the app yourself (with Python)
+## Building the app yourself
 
-Only needed to change the program code or to create the EXE anew.
-
-| File / folder | Contents |
-|---|---|
-| `Fotiqueta.py` | Start file of the interface (small; the interface itself is in the `gui_*.py` files). |
-| `gui_*.py` | The interface: style, header and sidebar, the pages (Tag photos, Faces, Pets, Backups, Clean up folder, Technology & system) and the windows tag editor, Assign faces, Assign animals and Problem photos. |
-| `Fotiqueta_kern.py` | The actual procedure: processing the photos and a run. |
-| `ft_*.py` | The building blocks of the core: settings, ExifTool, backup, AI log, libraries, tags, place, AI, picture check, problem photos, spelling, faces, pets, folder details, tag editor, desktop shortcut, numbers, languages. |
-| `sprachen\de\`, `en\`, `es\` | All program texts per app language (one file per page or window); notes for translators in `sprachen\LIESMICH.txt`. |
-| `inhalt\de\`, `en\`, `es\` | Everything per tag language: request to the AI, AI rules, main categories, built-in lists (synonyms, brands, unwanted words, singular/plural) and the names of the libraries. |
-| `modelle\` | The models of face recognition (YuNet, SFace) and animal recognition (NanoDet, DINOv2) with their licence texts – the build puts them next to the EXE. |
-| `Fotiqueta.ico` | The program icon (embedded in the EXE). |
-| `foto_backups.py` | Logic of the page “Backups”. |
-| `dateinamen_bereinigen.py` | Logic of the page “Clean up folder”. |
-| `EXE_erstellen.bat` | Builds the finished app into the folder `dist` with a double-click. |
-| `requirements-build.txt` | The tested versions of the Python packages for the build (openai, Pillow, geopy, numpy, onnxruntime, PyInstaller). |
-| `tests\`, `Fotiqueta_Tests_komplett.py` | Automatic tests (one by one or all in one file). |
-
-1. Install **Python 3.14** from python.org and tick “Add python.exe to PATH” (not the version from the Microsoft Store –
-   tkinter is missing there).
-2. Optionally install ExifTool so that it is included in the build: `winget install OliverBetz.ExifTool`
-3. Double-click **EXE_erstellen.bat**. Result: folder `dist`. The message *Hidden import "tzdata" not found* during the
-   build is harmless. The build takes **about 3–5 minutes**; in the step “[2/3]” the window shows nothing new for a long
-   time – that is normal. The old `Fotiqueta.exe` is deleted at the beginning, the new one only appears in `dist` at the
-   very end. At the end the window asks: **S** = start Fotiqueta right away, **O** = open the folder `dist`, **N** =
-   quit. **Without a key press it closes by itself after 60 seconds** – if a new `Fotiqueta.exe` is then in `dist`, the
-   build was successful. In case of an error the window stays open. (The messages of the build script are in German.)
-4. Without EXE: `pip install -r requirements-build.txt`, then `python Fotiqueta.py`.
-
-> **Fixed package versions:** `EXE_erstellen.bat` installs exactly the versions from `requirements-build.txt` – so the
-> build stays the same even months later. For newer versions change the numbers there, run the tests and do a trial run
-> with the new EXE.
-
-> Close the running `Fotiqueta.exe` before building. The batch file builds outside OneDrive, because OneDrive would
-> otherwise lock files, and synchronises the folders `exiftool` and `modelle` in `dist` instead of deleting and
-> recreating them (otherwise OneDrive creates conflict folders). If the models are missing in `dist\modelle`, the build
-> stops with a message.
+This is only needed if you want to change the program code or build the EXE yourself – everything about it is in
+the part [For experts](16_Fuer_Experten.md).
 
 ---

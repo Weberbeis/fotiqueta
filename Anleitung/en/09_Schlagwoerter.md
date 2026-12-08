@@ -1,6 +1,6 @@
 # Fotiqueta – Keywords and libraries
 
-*Part 09 of the manual · Version: V26.12.06 · back to the [overview](00_Uebersicht.md)*
+*Part 09 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
 
 ## Sub-tab “Keywords”
 
@@ -11,7 +11,7 @@ main categories) is under [AI & context](10_KI.md).
 | Frame | Setting | Effect / recommendation |
 |---|---|---|
 | Number of tags & matching | At least / Desired / At most | Fewer than the minimum number of usable tags = the photo stays unchanged (“Skipped (too few AI tags)”, among the problem photos). Desired e.g. “4-6” – fewer = fewer guesses. More than the maximum is cut off. |
-| | Match singular/plural to existing tags | “shelves” becomes your “shelf” – only for terms you already use, and only towards the base form. If a photo already has “rocks”, “rock” is not added on top (the existing spelling wins; note in the report). The rules apply per tag language (English “boxes” → “box”, Spanish “árboles” → “árbol”, German “Lagerregale” → “Lagerregal”). |
+| | Match singular/plural to existing tags | “shelves” becomes your “shelf” – only for terms you already use, and only towards the base form. If a photo already has “rocks”, “rock” is not added on top (the existing spelling wins; note in the report). The rules apply per tag language (English “boxes” → “box”, Spanish “árboles” → “árbol”, German “Lagerregale” → “Lagerregal”). This also works within one run: if the AI first writes “market stalls” and later “market stall”, the later photo also gets “market stalls” – the form used first wins. |
 | | Leave out generic terms if a more precise one exists | No “vehicle” next to “truck”, no “pipe” next to “sewer pipe”. Own tags and place tags are never removed. |
 | | Occasion from the folder name as a tag for every photo | Default: on. If an occasion is in the folder name (“wedding”, “birthday”, “confirmation” …), **every** photo of the folder gets this tag – otherwise the AI names it only for some of the photos and resorts to “outing” or “party”. Does not count towards the minimum number. |
 | Checks | Check spelling of new tags (Windows dictionary) | Default: on. See “Spelling” below. |
@@ -63,7 +63,7 @@ stay wherever existing tags could be dropped: with “Replace ALL existing tags�
 
 New AI tags are checked with the Windows dictionary **in the tag language** (German, English or Spanish). For English
 and Spanish the language must be installed in Windows – otherwise Fotiqueta reports this once per run and keeps tagging
-without the check ([Installation](01_Installation.md)). Terms Fotiqueta already knows (your own tags, synonyms, brands,
+without the check ([Setup](01_Installation.md)). Terms Fotiqueta already knows (your own tags, synonyms, brands,
 main categories, `Known_Words.txt`) are not checked.
 
 1. **Clear mistakes are corrected silently** – e.g. “Getränkbecher” → “Getränkebecher” in German, if the AI's
@@ -116,6 +116,6 @@ e.g. “palms” instead of “palm”, switch off the entry or enter an own syn
 - **Only new AI tags:** synonyms and unwanted words act on new AI tags. For existing tags there are separate tick boxes
   under “Checks”.
 - **Moving:** “Export everything” under “Technology & system” takes all libraries of all languages along
-  ([Installation](01_Installation.md)).
+  ([Setup](01_Installation.md)).
 
 ---
