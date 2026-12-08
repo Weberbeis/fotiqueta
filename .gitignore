@@ -7,6 +7,7 @@ __pycache__/
 
 # Persönliche Arbeitsnotizen
 CLAUDE.md
+CLAUDE_Archiv.md
 
 # Laufzeitdateien, falls versehentlich hier erzeugt
 Fotiqueta_KI_Tags.json
@@ -20,3 +21,6 @@ _Modellvergleich_Uebersicht*.csv
 _Fotiqueta_Problemfotos.json
 _Fotiqueta_Ordner.json
 _Fotiqueta_geprueft.json
+
+# Messwert der Tests (test_v43: Mindestbreite des letzten Laufs)
+tests/_mindestbreite_letzter_lauf.json
