@@ -1,6 +1,6 @@
 # Fotiqueta – Palabras clave y bibliotecas
 
-*Parte 09 del manual · Versión: V26.12.06 · volver al [índice](00_Uebersicht.md)*
+*Parte 09 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## Subpestaña «Palabras clave»
 
@@ -11,7 +11,7 @@ plantilla, categorías principales) está en [IA y contexto](10_KI.md).
 | Marco | Ajuste | Efecto / recomendación |
 |---|---|---|
 | Número de etiquetas y ajuste | Mínimo / Deseadas / Máximo | Menos del número mínimo de etiquetas útiles = la foto no cambia («Omitida (muy pocas etiquetas de IA)», en las fotos problemáticas). Deseadas p. ej. «4-6»: menos = menos suposiciones. Lo que pasa del máximo se recorta. |
-| | Ajustar singular/plural a las etiquetas existentes | «estanterías» pasa a ser su «estantería», solo para términos que ya usa y solo hacia la forma básica. Si una foto ya tiene «rocas», no se añade además «roca» (gana la grafía existente; aviso en el informe). Las reglas valen por idioma de las etiquetas (español «árboles» → «árbol», inglés «boxes» → «box», alemán «Lagerregale» → «Lagerregal»). |
+| | Ajustar singular/plural a las etiquetas existentes | «estanterías» pasa a ser su «estantería», solo para términos que ya usa y solo hacia la forma básica. Si una foto ya tiene «rocas», no se añade además «roca» (gana la grafía existente; aviso en el informe). Las reglas valen por idioma de las etiquetas (español «árboles» → «árbol», inglés «boxes» → «box», alemán «Lagerregale» → «Lagerregal»). También dentro de una misma pasada: si la IA escribe primero «puestos» y en una foto posterior «puesto», la foto posterior recibe también «puestos»; gana la forma usada primero. |
 | | Omitir términos generales si hay uno más preciso | Nada de «vehículo» junto a «camión» ni «tubo» junto a «tubo de alcantarillado». Las etiquetas propias y de lugar nunca se quitan. |
 | | Ocasión del nombre de carpeta como etiqueta para cada foto | Por defecto: activado. Si el nombre de la carpeta contiene una ocasión («boda», «cumpleaños», «confirmación» …), **cada** foto de la carpeta recibe esa etiqueta; si no, la IA solo la nombra en parte de las fotos y recurre a «excursión» o «fiesta». No cuenta para el número mínimo. |
 | Comprobación | Comprobar la ortografía de las etiquetas nuevas (diccionario de Windows) | Por defecto: activado. Ver «Ortografía» más abajo. |
@@ -65,7 +65,7 @@ etiquetas existentes».
 
 Las etiquetas de IA nuevas se comprueban con el diccionario de Windows **en el idioma de las etiquetas** (alemán, inglés
 o español). Para inglés y español, el idioma debe estar instalado en Windows; si no, Fotiqueta lo avisa una vez por pasada
-y sigue etiquetando sin comprobación ([Instalación](01_Installation.md)). Los términos que Fotiqueta ya conoce (sus
+y sigue etiquetando sin comprobación ([Puesta en marcha](01_Installation.md)). Los términos que Fotiqueta ya conoce (sus
 etiquetas, sinónimos, marcas, categorías principales, `Palabras_conocidas.txt`) no se comprueban.
 
 1. **Los errores inequívocos se corrigen sin avisar**, p. ej. en alemán «Getränkbecher» → «Getränkebecher», si la
@@ -121,6 +121,6 @@ colección: si quiere p. ej. «palmeras» en vez de «palmera», desactive la en
 - **Solo etiquetas de IA nuevas:** los sinónimos y las palabras no deseadas actúan sobre etiquetas de IA nuevas. Para las
   etiquetas existentes hay casillas propias en «Comprobación».
 - **Traslado:** «Exportar todo» en «Técnica y sistema» se lleva todas las bibliotecas de todos los idiomas
-  ([Instalación](01_Installation.md)).
+  ([Puesta en marcha](01_Installation.md)).
 
 ---

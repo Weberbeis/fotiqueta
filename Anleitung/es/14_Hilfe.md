@@ -1,6 +1,6 @@
 # Fotiqueta – Revisar resultados y solución de problemas
 
-*Parte 14 del manual · Versión: V26.12.06 · volver al [índice](00_Uebersicht.md)*
+*Parte 14 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## Revisar resultados
 
@@ -30,7 +30,7 @@ Fotiqueta crea algunos archivos que son su memoria. **No los borre**; si no, se 
 
 | Archivo / carpeta | Dónde | Qué ocurre si falta |
 |---|---|---|
-| `Fotiqueta_KI_Tags.json` (registro de IA) | en la carpeta de imágenes | Fotiqueta ya no sabe qué etiquetas vienen de la IA: las etiquetas de IA anteriores cuentan como suyas y ya no se reemplazan (excepción: entradas bajo «KI-Tags/…» en la jerarquía TagsList). «Omitir mismo modelo» deja de funcionar y ya no se reconocen las descripciones de IA antiguas. |
+| `Fotiqueta_KI_Tags.json` (registro de IA) | en la carpeta de imágenes | Fotiqueta ya no sabe qué etiquetas vienen de la IA: las etiquetas de IA anteriores cuentan como suyas y ya no se reemplazan (excepción: entradas bajo «KI-Tags/…» en la jerarquía TagsList). «Omitir imágenes ya etiquetadas con este modelo de IA» deja de funcionar y ya no se reconocen las descripciones de IA antiguas. |
 | `Fotiqueta_KI_Tags.json.journal` | en la carpeta de imágenes, solo durante una pasada | Protección ante bloqueos. Tras una interrupción se incorpora en la siguiente pasada. Si falta tras un bloqueo, las etiquetas de IA de la pasada interrumpida pueden contar como suyas. |
 | `_Tagging_Auswertung_*.csv`, `_Tagging_Vergleich_*.csv` (los antiguos sin `_`) | en la carpeta de imágenes | Informes. A partir de ellos se reconstruyen las etiquetas y descripciones de IA de pasadas muy antiguas. Sin ellos: sin trazabilidad ni reconstrucción. |
 | `_Modellvergleich_Uebersicht.csv` | en la carpeta de imágenes | Comparación de todas las pasadas de comparación (por foto y modelo, la pasada más reciente; un error como «Error de IA» no sobrescribe un resultado bueno anterior). Si falta, el resumen empieza de nuevo. |
@@ -49,7 +49,7 @@ Fotiqueta crea algunos archivos que son su memoria. **No los borre**; si no, se 
 
 > **Ordenador nuevo:** los archivos de `%APPDATA%\Fotiqueta` (ajustes, bibliotecas, editor de etiquetas, mascotas y, si
 > lo desea, caras) se los lleva en un archivo ZIP **Técnica y sistema › Exportar todo (para un ordenador nuevo) …**; en el
-> ordenador nuevo, **Importar todo …**; detalles en [Instalación](01_Installation.md).
+> ordenador nuevo, **Importar todo …**; detalles en [Puesta en marcha](01_Installation.md).
 
 ## Solución de problemas
 
@@ -72,8 +72,9 @@ Fotiqueta crea algunos archivos que son su memoria. **No los borre**; si no, se 
 | Un segundo inicio no abre una segunda ventana | Es lo previsto: solo una ventana de Fotiqueta por ordenador | La ventana abierta pasa al frente. Si se cuelga, cierre «Fotiqueta» en el Administrador de tareas y vuelva a iniciarlo. |
 | «Las fotos se han restaurado, pero el registro de IA no» | OneDrive o un antivirus está bloqueando el registro en ese momento | Simplemente repita la restauración o el deshacer; es seguro. |
 | Tras «Crear estructura de carpetas», algunas fotos vuelven a estar en su sitio anterior | OneDrive seguía sincronizando durante el ir y venir rápido de archivos | Espere a que OneDrive termine (o pause un momento la sincronización) y vuelva a crear el plan de estructura ([Limpiar carpeta](12_Ordner_bereinigen.md)). |
+| La ventana no se puede estrechar más, sobresale de la pantalla o los textos se ven apretados | Pantalla demasiado estrecha para la escala de Windows elegida (p. ej. Full HD al 150 %) | Baje la escala un paso (**Configuración de Windows › Sistema › Pantalla › Escala**, p. ej. 125 %); vea [Puesta en marcha](01_Installation.md), «Pantalla y escala de Windows». |
 | «Reemplazar TODAS las etiquetas existentes» en gris / la pasada no empieza | No hay carpeta de copias | Elija una carpeta de copias en «Técnica y sistema» o «Copias de seguridad» (**Por defecto**). |
-| Faltan etiquetas o nombres nuevos en el gestor de fotos | No ha vuelto a leer los archivos | Vuelva a leer los metadatos de los archivos ([digiKam y otros programas de fotos](13_digiKam.md)). |
+| Faltan etiquetas o nombres nuevos en el gestor de fotos | No ha vuelto a leer los archivos | Vuelva a leer los metadatos de los archivos ([Su gestor de fotos](13_digiKam.md)). |
 | Las etiquetas cambian en cada pasada | misma foto, mismo modelo etiquetado de nuevo | Active «Omitir imágenes ya etiquetadas con este modelo de IA», temperatura 0. |
 | Dos grafías (p. ej. HOMAG/Homag) | etiquetas propias no uniformes | Añada un sinónimo propio `homag = HOMAG` y active «Aplicar los sinónimos propios también a las etiquetas existentes», o use «Reemplazar …» en el editor de etiquetas. |
 | «roca» junto a «rocas» | singular/plural | Desde esta versión ya no se añade de nuevo; ordene las etiquetas antiguas en el editor de etiquetas con «Reemplazar …». |

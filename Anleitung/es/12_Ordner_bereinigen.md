@@ -1,6 +1,6 @@
 # Fotiqueta – Limpiar carpeta
 
-*Parte 12 del manual · Versión: V26.12.06 · volver al [índice](00_Uebersicht.md)*
+*Parte 12 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## Página «Limpiar carpeta»
 
@@ -65,15 +65,16 @@ lista ni Explorador. **Abrir lista** sigue mostrando como CSV las fotos que qued
 
 ### Ventana «Revisión posterior»
 
-A la izquierda están los archivos agrupados por **tipo** y **carpeta**; arriba se pueden filtrar por tipo. Las copias en
+A la izquierda están los archivos agrupados por **tipo** y, debajo, las **carpetas en forma de árbol** (los niveles con
+una sola subcarpeta se agrupan, p. ej. `2026\12`); arriba se pueden filtrar por tipo. Las copias en
 conflicto aparecen abreviadas como «nombre original · conflicto de nombre el 13/01/2026». Un clic en un archivo muestra a
 la derecha la **vista previa** (en las copias en conflicto, copia y original uno al lado de otro) y debajo el
 **resultado**:
 
 - **¿Por qué aparece aquí?**, en lenguaje claro; p. ej., que al sincronizar llegó una foto con el mismo nombre y el
-  programa de sincronización colocó al lado la segunda versión con el añadido. El añadido aparece en naranja debajo de la
-  imagen.
-- **Resultado de la comparación** con una **recomendación** (fondo azul):
+  programa de sincronización colocó al lado la segunda versión con el añadido. El añadido aparece debajo de la imagen.
+- **Resultado de la comparación** como etiqueta con los colores de un semáforo – 🟢 igual, 🟡 solo en parte igual,
+  🔴 distinto o falta el original – con una **recomendación** (fondo azul):
 
 | Resultado | Significado | Recomendación |
 |---|---|---|
@@ -102,7 +103,7 @@ pueden distinguir con seguridad de nombres normales y por eso no se reconocen.
 ### Ráfagas y otras fotos
 
 En las **ráfagas**, las fotos del mismo segundo aparecen una al lado de otra. Fotiqueta las compara: si tienen el mismo
-contenido, pone «Duplicada»; entonces envíe una a la papelera. Si no, **Renombrar por fecha de todos modos** propone los
+contenido, pone en rojo «Duplicada»; entonces envíe una a la papelera; si no, en amarillo «Ráfaga – tomas distintas». Si no, **Renombrar por fecha de todos modos** propone los
 nombres nuevos (`IMG_20250614_152016.JPG`, `IMG_20250614_152016_1.JPG`; orden según la fracción de segundo o, si no, según
 el nombre de archivo). Las fotos **sin fecha de captura** se pueden renombrar a mano con **Renombrar …**. Las **Live
 Photos** se quedan a propósito como están; normalmente basta con marcarlas como revisadas.
@@ -110,7 +111,8 @@ Photos** se quedan a propósito como están; normalmente basta con marcarlas com
 Para todos los tipos hay **Abrir** (también doble clic en una imagen), **Mostrar en el Explorador**, **A la papelera**
 (tecla Supr) y **Marcar como revisado** (barra espaciadora); los archivos marcados desaparecen de la lista y del número de
 la página; «Volver a mostrar las revisadas» los muestra en gris. Un clic en una **carpeta** muestra un resumen con «Abrir
-la carpeta en el Explorador».
+la carpeta en el Explorador». Si estrecha la ventana, la lista y las vistas previas se reducen a la
+vez; no se puede estrechar más que la barra de botones.
 
 Si una foto está en una **carpeta de fecha** pero su fecha de captura no coincide con ella (tipo «la fecha de captura no
 coincide con la carpeta», paso 3), la ventana indica la fecha: ponga la foto a mano en la carpeta adecuada o márquela

@@ -1,6 +1,6 @@
 # Fotiqueta – Interfaz
 
-*Parte 03 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 03 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## La interfaz – visión general
 
@@ -33,7 +33,9 @@ la ayuda sigue a la subpestaña elegida. Si el manual no está junto al programa
   espaciadora** activan.
 - Con el tamaño inicial, cada página cabe en la ventana sin desplazarse. Si la ventana se hace más pequeña, la página
   recibe una barra de desplazamiento, solo cuando de verdad algo ya no cabe. La ventana no se puede estrechar demasiado,
-  para que los botones y enlaces sigan visibles (también con escala de Windows del 125 % o 150 %).
+  para que los botones, enlaces y textos sigan visibles (también con escala de Windows del 125 % o 150 %); las
+  explicaciones largas se ajustan. El tamaño de pantalla necesario se explica en [Puesta en marcha](01_Installation.md),
+  «Pantalla y escala de Windows».
 - La ventana recuerda su tamaño, su posición y la última página elegida.
 - **Idioma del programa:** alemán, inglés o español; se pregunta en el primer inicio y se puede cambiar después en
   **Técnica y sistema › Programa › Idioma** (tiene efecto tras reiniciar).
@@ -49,7 +51,7 @@ la ayuda sigue a la subpestaña elegida. Si el manual no está junto al programa
 | Comprobar | Vuelve a consultar el servidor de IA y ExifTool y actualiza la lista de modelos. |
 | Indicador del servidor de IA | Verde **«LM Studio · 3 modelos»** (u «Ollama · …»), rojo si no se puede acceder al servidor, gris **«IA desactivada»** si en «Técnica y sistema» está elegido «Sin IA». |
 | Indicador de ExifTool | Verde con el número de versión, rojo si falta ExifTool. |
-| Manual / Novedades | Abre este manual o las notas de la versión que están junto al programa; si falta el archivo, la versión de GitHub. |
+| Manual / Novedades | Están a la derecha, en la línea del indicador de ExifTool. Abren este manual o las notas de la versión que están junto al programa; si falta el archivo, la versión de GitHub. |
 | Buscar actualizaciones | Solo al hacer clic pregunta a GitHub por una versión más nueva y ofrece abrir la página de la versión. Solo se transmite la identificación del programa, ni fotos ni ajustes. |
 
 ## La página «Etiquetar fotos» en resumen
@@ -86,14 +88,15 @@ Debajo de la barra de acciones están los **valores de estado**, del inventario 
 |---|---|
 | Imágenes en total | Todas las fotos de la carpeta de imágenes con sus subcarpetas (extensiones según los ajustes). |
 | Pendientes | Fotos sin etiquetas de contenido y sin descripción, es decir, aún sin etiquetar. |
-| Etiquetadas (incl. digiKam) | Fotos con al menos una etiqueta de contenido o una descripción, sean de Fotiqueta o de otro programa (p. ej. digiKam). Los nombres de personas solos no cuentan. Pendientes + Etiquetadas = Imágenes en total. |
+| Etiquetadas (cualquier programa) | Fotos con al menos una etiqueta de contenido o una descripción, sean de Fotiqueta o de otro programa (p. ej. un gestor de fotos). Los nombres de personas solos no cuentan. Pendientes + Etiquetadas = Imágenes en total. |
 | Tiempo restante / por imagen | Durante la pasada: tiempo restante estimado y media por foto. |
 
 Al final de una pasada que cambia fotos, los valores se actualizan al nuevo estado (línea de inventario tras la pasada en
-el registro); en el modo comparación y con «Solo analizar» se quedan como estaban.
+el registro); en el modo comparación y con «Solo analizar» se quedan como estaban. Si después elige otra carpeta de imágenes, los
+valores muestran «–» y la salida de la última pasada se borra: pertenecían a la carpeta anterior.
 
 Debajo aparece durante la pasada una **barra de progreso** estrecha con la línea «Imagen x de y – aprox. … por imagen –
-aprox. … restantes». El tiempo por imagen es la media desde la primera imagen; las imágenes omitidas van rápido y no
+aprox. … restantes»; tras el mensaje del final de la pasada desaparece y la línea muestra «Listo». El tiempo por imagen es la media desde la primera imagen; las imágenes omitidas van rápido y no
 cuentan. Al escribir nombres («Escribir en las fotos») la línea dice «Foto x de y». En tareas largas (aprender y buscar
 caras, buscar animales) el tiempo restante se estima al principio con algo de margen y luego baja; poco antes del final
 pone «casi terminado». A partir de 60 minutos el tiempo aparece en horas («1 h 12 min»). Los números grandes llevan punto

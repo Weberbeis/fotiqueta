@@ -1,6 +1,6 @@
 # Fotiqueta – Editor de etiquetas
 
-*Parte 06 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 06 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## Página «Editor de etiquetas» y ventana «Editor de etiquetas»
 
@@ -58,7 +58,8 @@ línea.
 **Lugar de la selección:** lugar, región y país como listas desplegables con número («Pueblo Ejemplo (76)»); si las fotos
 seleccionadas tienen valores distintos, una línea debajo los enumera todos. La última entrada **«✎ escribir …»** admite un
 nombre nuevo. **Aplicar lugar (cambiar también las etiquetas de lugar)** pone el lugar en las fotos seleccionadas y
-cambia también las etiquetas de lugar (fuera el nombre antiguo, dentro el nuevo). «(distintos)» deja el valor de cada
+cambia también las etiquetas de lugar (fuera el nombre antiguo, dentro el nuevo). Mientras un lugar cambiado no se haya aplicado, el botón está azul; si
+no, **Escribir en las fotos seleccionadas** lo aplica por sí mismo. «(distintos)» deja el valor de cada
 foto como está. Las **coordenadas GPS no cambian**: por eso, una pasada posterior con búsqueda de lugar puede volver a
 determinar desde el GPS un lugar corregido aquí.
 
@@ -102,7 +103,7 @@ cuanto hay algo pendiente) los traslada a las fotos seleccionadas; una pregunta 
 - **Descartar** olvida todos los cambios sin escribir. Al cambiar de carpeta o cerrar con cambios pendientes, la
   ventana pregunta.
 - **Después, vuelva a leer los metadatos en el gestor de fotos**; si no, seguirá mostrando el estado antiguo
-  ([digiKam y otros programas de fotos](13_digiKam.md)).
+  ([Su gestor de fotos](13_digiKam.md)).
 - El editor de etiquetas se abre aunque en otras páginas haya ajustes de IA no válidos: no necesita IA.
 
 > **Consejo:** antes de la pasada de IA, indique unas pocas buenas etiquetas: para toda la carpeta con etiquetas fijas y

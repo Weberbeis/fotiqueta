@@ -1,6 +1,6 @@
-# Fotiqueta – Instalación
+# Fotiqueta – Puesta en marcha
 
-*Parte 01 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 01 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## ¿Qué se necesita?
 
@@ -9,8 +9,7 @@
 | **Paquete Fotiqueta** (`Fotiqueta.exe` + carpetas `exiftool` y `modelle`) | El programa con su interfaz. Incluye ExifTool para leer y escribir los datos de imagen y los modelos de reconocimiento de caras y de animales. | ZIP para Windows de GitHub (Releases) |
 | **LM Studio** (u Ollama) | Ejecuta el modelo de IA localmente. Sin servidor de IA siguen funcionando caras, mascotas, editor de etiquetas y herramientas (ver más abajo). | lmstudio.ai u ollama.com (gratis) |
 | **Un modelo de IA de visión** | El «cerebro» que mira las fotos. Recomendado: **qwen3-vl-8b-nsfw-caption-v4.5** (objetivo, no adivina especies animales) o **vision-deepresearch-8b** (lee mejor textos y etiquetas impresas); motivos en [IA y contexto, modelos, técnica](10_KI.md). | descargar en el servidor de IA (LM Studio: «Descubrir», Ollama: `ollama pull …`) |
-| *Python 3.14* (opcional) | Solo para compilarlo usted mismo o arrancar sin la EXE. | python.org |
-| *Gestor de fotos* (opcional) | Fotiqueta no lo necesita: las etiquetas están en las fotos. Si usa uno (p. ej. digiKam o Lightroom), lo verá todo allí ([digiKam y otros programas de fotos](13_digiKam.md)). | p. ej. digikam.org |
+| *Gestor de fotos* (opcional) | Fotiqueta no lo necesita: las etiquetas están en las fotos. Si usa uno (p. ej. digiKam o Lightroom), lo verá todo allí ([Su gestor de fotos](13_digiKam.md)). | p. ej. digikam.org |
 
 **Hardware**
 
@@ -20,12 +19,15 @@
 | Tarjeta gráfica | al menos 8 GB de memoria gráfica – NVIDIA, AMD o Intel Arc (todo lo que admita LM Studio u Ollama) | Con 8 GB en NVIDIA, unos 3 a 5 segundos por foto. Sin tarjeta gráfica adecuada, mucho más lento. El reconocimiento facial no necesita tarjeta gráfica (unos 0,3 s por foto en el procesador). |
 | Memoria | 16 GB | |
 | Espacio en disco | unos 8 GB para servidor de IA y modelo | más espacio para las copias de seguridad (tan grandes como las fotos modificadas) |
+| Pantalla | desde 1366 × 768 con escala de Windows al 100 %; Full HD al 100 % o 125 % | En portátiles pequeños con escala alta, vea más abajo «Pantalla y escala de Windows». |
 
-## Instalación paso a paso (paquete listo para usar)
+## Descargar, descomprimir, iniciar
 
-**No** se necesita Python.
+Fotiqueta **no se instala**: descargue el ZIP, descomprímalo e inicie `Fotiqueta.exe` – listo. Para ello no necesita
+Python ni otras herramientas.
 
-**Paso 1 – Descomprimir el paquete.** Descomprima el ZIP para Windows en cualquier lugar, p. ej.
+**Paso 1 – Descargar y descomprimir.** En la página del proyecto en GitHub, en **Releases**, descargue el archivo
+`Fotiqueta_V…_Windows.zip` y descomprímalo en cualquier lugar, p. ej.
 `C:\Programas_propios\Fotiqueta`. Contiene `Fotiqueta.exe`, las carpetas `exiftool` y `modelle`, la carpeta `Anleitung`
 (el manual, una subcarpeta por idioma: en español `Anleitung\es`, alemán `de`, inglés `en`; inicio:
 `00_Uebersicht.pdf`) y las notas de la versión. **La EXE y las
@@ -73,6 +75,23 @@ antes del primer etiquetado ([Limpiar carpeta](12_Ordner_bereinigen.md)) y si se
 escritorio**. El acceso directo se puede crear en cualquier momento en **Técnica y sistema › Programa › Crear acceso
 directo**; tras cambiar a una versión nueva, apunta a la nueva EXE en cuanto la inicie una vez y acepte. Solo puede
 haber **una** ventana de Fotiqueta abierta: un segundo inicio trae al frente la ventana abierta.
+
+## Pantalla y escala de Windows
+
+Con la escala de Windows al 100 % la ventana necesita unos **1280 píxeles de ancho** (en alemán 1240, en inglés 1210).
+Con escala crece en proporción: unos 1600 píxeles al 125 %, unos 1900 al 150 %.
+
+| Pantalla | Escala | ¿Cabe? |
+|---|---|---|
+| 1366 × 768 | 100 % | sí (las páginas se desplazan en vertical) |
+| 1920 × 1080 (Full HD) | 100 % o 125 % | sí |
+| 1920 × 1080 (Full HD) | 150 % (predeterminada en muchos portátiles de 13 y 14 pulgadas) | justo: alemán e inglés caben, en español faltan unos píxeles |
+| 2560 × 1440 y mayores | hasta 150 % | sí |
+| 2560 × 1600 | 200 % | justo |
+
+**Si no cabe del todo,** baje la escala un paso: **Configuración de Windows › Sistema › Pantalla › Escala**, p. ej.
+150 % → 125 %. Las explicaciones largas se ajustan cuando la ventana es estrecha; la ventana no se puede estrechar más
+de lo necesario, para que no desaparezca ningún botón.
 
 ## Servidor de IA: LM Studio, Ollama o sin IA
 
@@ -137,7 +156,7 @@ Con dos botones en **Técnica y sistema › Programa** se lleva todo lo que Foti
 1. **En el ordenador antiguo:** **Exportar todo (para un ordenador nuevo) …**: Fotiqueta pregunta si deben ir los datos
    de caras (ver abajo) y escribe **un archivo ZIP** (nombre propuesto `Fotiqueta_Export_AAAA-MM-DD.zip` en la carpeta
    «Descargas»). Lleve este archivo, p. ej. en una memoria USB.
-2. **En el ordenador nuevo:** instale e inicie Fotiqueta como arriba, luego **Importar todo …** y elija el archivo ZIP.
+2. **En el ordenador nuevo:** descomprima e inicie Fotiqueta como arriba, luego **Importar todo …** y elija el archivo ZIP.
    Fotiqueta comprueba primero todo el archivo: si está dañado (p. ej. tras copiarlo), no cambia nada. El estado anterior
    del ordenador nuevo se guarda antes automáticamente (`Vor_Import_…zip` en «Abrir copias automáticas»; se conservan las
    tres últimas; datos de caras solo si la importación los reemplaza).
@@ -175,45 +194,9 @@ las decisiones solo encajan con la misma ruta de la carpeta de imágenes.
 > **¿Solo los ajustes?** «Guardar ajustes …» y «Cargar ajustes …» guardan o cargan solo los ajustes como archivo JSON
 > (sin bibliotecas ni caras), práctico para probar distintos ajustes.
 
-## Alternativa: compilar el programa usted mismo (con Python)
+## Compilar el programa usted mismo
 
-Solo es necesario para cambiar el código del programa o volver a generar la EXE.
-
-| Archivo / carpeta | Contenido |
-|---|---|
-| `Fotiqueta.py` | Archivo de inicio de la interfaz (pequeño; la interfaz está en los `gui_*.py`). |
-| `gui_*.py` | La interfaz: estilo, cabecera y barra lateral, las páginas (Etiquetar fotos, Caras, Mascotas, Copias de seguridad, Limpiar carpeta, Técnica y sistema) y las ventanas Editor de etiquetas, Asignar caras, Asignar animales y Fotos problemáticas. |
-| `Fotiqueta_kern.py` | El proceso propiamente dicho: procesamiento de las fotos y de una pasada. |
-| `ft_*.py` | Los módulos del núcleo: ajustes, ExifTool, copias, registro de IA, bibliotecas, etiquetas, lugar, IA, comprobación de imagen, fotos problemáticas, ortografía, caras, mascotas, datos de carpeta, editor de etiquetas, acceso directo, números, idiomas. |
-| `sprachen\de\`, `en\`, `es\` | Todos los textos del programa por idioma del programa (un archivo por página o ventana); indicaciones para traductores en `sprachen\LIESMICH.txt`. |
-| `inhalt\de\`, `en\`, `es\` | Todo por idioma de las etiquetas: petición a la IA, reglas de IA, categorías principales, listas integradas (sinónimos, marcas, palabras no deseadas, singular/plural) y los nombres de las bibliotecas. |
-| `modelle\` | Los modelos del reconocimiento facial (YuNet, SFace) y de animales (NanoDet, DINOv2) con sus textos de licencia; la compilación los coloca junto a la EXE. |
-| `Fotiqueta.ico` | El icono del programa (se incrusta en la EXE). |
-| `foto_backups.py` | Lógica de la página «Copias de seguridad». |
-| `dateinamen_bereinigen.py` | Lógica de la página «Limpiar carpeta». |
-| `EXE_erstellen.bat` | Compila con doble clic el programa terminado en la carpeta `dist`. |
-| `requirements-build.txt` | Las versiones probadas de los paquetes de Python para la compilación (openai, Pillow, geopy, numpy, onnxruntime, PyInstaller). |
-| `tests\`, `Fotiqueta_Tests_komplett.py` | Pruebas automáticas (una a una o todas en un archivo). |
-
-1. Instale **Python 3.14** desde python.org y marque «Add python.exe to PATH» (no la versión de Microsoft Store: allí
-   falta tkinter).
-2. Opcionalmente, instale ExifTool para que se incluya al compilar: `winget install OliverBetz.ExifTool`
-3. Haga doble clic en **EXE_erstellen.bat**. Resultado: carpeta `dist`. El mensaje *Hidden import "tzdata" not found*
-   al compilar es inofensivo. La compilación tarda **unos 3–5 minutos**; en el paso «[2/3]» la ventana no muestra nada
-   nuevo durante mucho tiempo, es normal. La `Fotiqueta.exe` antigua se borra al principio y la nueva aparece en `dist`
-   solo al final. Al terminar, la ventana pregunta: **S** = iniciar Fotiqueta enseguida, **O** = abrir la carpeta
-   `dist`, **N** = salir. **Sin pulsar ninguna tecla se cierra sola a los 60 segundos**: si después hay una nueva
-   `Fotiqueta.exe` en `dist`, la compilación ha tenido éxito. Si hay un error, la ventana queda abierta. (Los mensajes
-   del script de compilación están en alemán.)
-4. Sin EXE: `pip install -r requirements-build.txt` y luego `python Fotiqueta.py`.
-
-> **Versiones fijas de los paquetes:** `EXE_erstellen.bat` instala exactamente las versiones de
-> `requirements-build.txt`, así la compilación sigue siendo igual meses después. Para versiones más nuevas, cambie allí
-> los números, ejecute las pruebas y haga una pasada de prueba con la nueva EXE.
-
-> Antes de compilar, cierre la `Fotiqueta.exe` en ejecución. El archivo por lotes compila fuera de OneDrive, porque si
-> no OneDrive bloquea archivos, y sincroniza las carpetas `exiftool` y `modelle` de `dist` en vez de borrarlas y crearlas
-> de nuevo (si no, OneDrive crea carpetas en conflicto). Si faltan los modelos en `dist\modelle`, la compilación se
-> detiene con un aviso.
+Solo hace falta si quiere cambiar el código o crear la EXE usted mismo; todo lo necesario está en la parte
+[Para expertos](16_Fuer_Experten.md).
 
 ---

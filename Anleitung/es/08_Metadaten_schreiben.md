@@ -1,6 +1,6 @@
 # Fotiqueta – Escribir metadatos
 
-*Parte 08 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 08 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## Subpestaña «Metadatos»
 
@@ -12,17 +12,18 @@ En «Etiquetar fotos › Metadatos» se fija **qué** se escribe en las fotos y 
 | | Reemplazar descripciones escritas por Fotiqueta | Para cambiar a un modelo mejor ([IA y contexto, modelos, técnica](10_KI.md)). Las descripciones propias o cambiadas en otro programa se quedan siempre. |
 | | Reconocer etiquetas de IA antiguas de informes CSV anteriores | Para fotos etiquetadas antes de que existiera el registro de IA. |
 | | Carpetas copiadas: tratar contenido anterior de Fotiqueta como contenido de IA | Por defecto: activado. Si una foto lleva la marca de Fotiqueta pero en la carpeta no hay registro de IA (p. ej. una copia), las etiquetas de contenido existentes y una descripción escrita antes cuentan como contenido de IA anterior y se reemplazan. Las etiquetas propias añadidas después de aquella pasada también se reemplazarían; la copia de seguridad lo cubre. Las personas se quedan siempre. |
-| Archivo, norma e informe | No reescribir imágenes sin cambios | Ahorra trabajo a OneDrive: no hay nueva subida. |
-| | Conservar la fecha de modificación de los archivos | La ordenación por fecha se mantiene. |
-| | Acortar los valores IPTC según la norma (XMP conserva el texto completo) | IPTC solo permite longitudes limitadas. |
+| Archivo, norma e informe | Acortar los valores IPTC según la norma (XMP conserva el texto completo) | IPTC solo permite longitudes limitadas. |
 | | Guardar informe CSV en la carpeta de imágenes | `_Tagging_Auswertung_FECHA.csv`, en modo comparación `_Tagging_Vergleich_FECHA.csv` ([Revisar resultados y solución de problemas](14_Hilfe.md)). |
-| Reemplazar todas las etiquetas existentes | **Reemplazar TODAS las etiquetas existentes (también las propias y de digiKam)** | Por defecto: desactivado. **Atención:** todas las etiquetas de contenido de una foto se reemplazan por las nuevas etiquetas de IA, también las puestas por usted y la jerarquía de etiquetas (TagsList, Lightroom). Solo se quedan las **personas**, los **nombres de mascotas** («Haustiere/…»), las **etiquetas de lugar** (lugar, región, país, rama «Orte/…») y las **etiquetas protegidas** (lista de protección); las etiquetas fijas por carpeta vuelven a añadirse. Solo con carpeta de copias; ver abajo. |
-| Jerarquía de etiquetas | Añadir también las etiquetas de IA a la TagsList de digiKam | La TagsList es la jerarquía de etiquetas que digiKam lee primero. Solo en fotos que ya tienen una. |
+| Reemplazar todas las etiquetas existentes | **Reemplazar TODAS las etiquetas existentes (también las propias)** | Por defecto: desactivado. **Atención:** todas las etiquetas de contenido de una foto se reemplazan por las nuevas etiquetas de IA, también las puestas por usted y la jerarquía de etiquetas (TagsList, Lightroom). Solo se quedan las **personas**, los **nombres de mascotas** («Haustiere/…»), las **etiquetas de lugar** (lugar, región, país, rama «Orte/…») y las **etiquetas protegidas** (lista de protección); las etiquetas fijas por carpeta vuelven a añadirse. Solo con carpeta de copias; ver abajo. |
+| Jerarquía de etiquetas | Añadir también las etiquetas de IA a la jerarquía | Los campos de jerarquía TagsList (lo lee p. ej. digiKam) y HierarchicalSubject (lo lee p. ej. Lightroom). Solo en fotos que ya tienen una jerarquía de etiquetas. |
 | | Etiqueta padre | Las etiquetas de IA aparecen debajo en la jerarquía, p. ej. «KI-Tags/perro»: fáciles de encontrar y de borrar juntas. |
-| | Usar la jerarquía existente de digiKam | En vez de «KI-Tags/perro», una ruta existente como «Animales/perro». |
+| | Usar la jerarquía de etiquetas existente | En vez de «KI-Tags/perro», una ruta existente como «Animales/perro». |
+
+La fecha de toma y la fecha de modificación de los archivos **siempre** se conservan, y las fotos sin cambios nunca se
+reescriben (ahorra trabajo a OneDrive); no hay ningún ajuste para ello.
 
 Las personas se editan en «Caras»; después de escribir, vuelva a leer los metadatos en su gestor de fotos
-([digiKam y otros programas de fotos](13_digiKam.md)).
+([Su gestor de fotos](13_digiKam.md)).
 
 ### Qué se escribe
 

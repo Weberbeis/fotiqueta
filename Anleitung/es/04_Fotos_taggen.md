@@ -1,6 +1,6 @@
 # Fotiqueta – Etiquetar fotos
 
-*Parte 04 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 04 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## Página «Etiquetar fotos» – subpestaña «Pasada»
 
@@ -15,7 +15,7 @@ subpestañas e inicia la pasada. La estructura, la barra de acciones, los valore
 |---|---|
 | **Pasada normal** | La IA analiza y se escriben las etiquetas y la descripción, **siempre con copia de seguridad**; cualquier pasada se puede deshacer en «Copias de seguridad». Indicador a la derecha: verde «Copia activa · se puede deshacer». |
 | **Modo comparación** | La IA analiza, los resultados solo van al informe y a `_Modellvergleich_Uebersicht.csv`. **Las fotos no cambian.** Haga una pasada por modelo. En «Desarrollo», opcionalmente un **nombre**, p. ej. «sin plantilla», para comparar ajustes con el mismo modelo. |
-| **Solo analizar** | Solo cuenta qué fotos ya tienen etiquetas y escribe un informe. **No se cambia nada** y no hace falta servidor de IA. Si en «Técnica y sistema» está elegido **«Sin IA»**, es el único modo posible; los otros dos aparecen entonces en gris. |
+| **Solo analizar** | Solo cuenta qué fotos ya tienen etiquetas y escribe un informe. **No se cambia nada** y no hace falta servidor de IA. Si en «Técnica y sistema» está elegido **«Sin IA»**, es el único modo posible; los otros dos aparecen entonces en gris. Las opciones para omitir y los datos de lugar aparecen en gris: solo actúan cuando la IA mira las fotos. |
 
 Lo que no puede funcionar en el modo elegido aparece en gris, p. ej. el nombre fuera del modo comparación.
 
@@ -32,8 +32,8 @@ Lo que no puede funcionar en el modo elegido aparece en gris, p. ej. el nombre f
 
 | Ajuste | Efecto / recomendación |
 |---|---|
-| **Omitir imágenes ya etiquetadas con este modelo de IA** | Por defecto: activado. Una pasada repetida con el mismo modelo solo da etiquetas distintas, no mejores. Con un modelo nuevo, las fotos se vuelven a etiquetar automáticamente ([IA y contexto, modelos, técnica](10_KI.md)). Desactívelo si sinónimos o reglas modificados deben aplicarse a fotos ya etiquetadas. |
-| Omitir todas las imágenes ya etiquetadas (incl. digiKam) | Se omiten las fotos con etiquetas o descripción (también de otros programas); las personas solas no cuentan (lo dice la sugerencia de la casilla). Para añadir fotos nuevas. |
+| **Omitir imágenes ya etiquetadas con este modelo de IA** | Por defecto: activado. Una pasada repetida con el mismo modelo solo da etiquetas distintas, no mejores. Con un modelo nuevo, las fotos se vuelven a etiquetar automáticamente ([IA y contexto, modelos, técnica](10_KI.md)). Desactívelo si sinónimos o reglas modificados deben aplicarse a fotos ya etiquetadas. En gris en el modo comparación: una comparación revisa a propósito también las fotos ya etiquetadas con este modelo. |
+| Omitir todas las imágenes ya etiquetadas | Se omiten las fotos con etiquetas o descripción (también de otros programas); las personas solas no cuentan (lo dice la sugerencia de la casilla). Para añadir fotos nuevas. |
 | Omitir todas las imágenes editadas por Fotiqueta | Para continuar tras una interrupción. |
 | **Omitir sin IA fotos casi negras, blancas, monocolor o totalmente desenfocadas** | Por defecto: activado. Antes de la IA, cada foto pasa una breve comprobación técnica. Las tomas accidentales (p. ej. disparadas en el bolsillo, dedo delante del objetivo) no cambian, van a las fotos problemáticas y no cuentan como errores de IA. |
 | **Avisar de imágenes posiblemente desenfocadas** + **límite** | Por defecto: activado, límite 180. Las fotos desenfocadas se etiquetan igualmente, pero aparecen en el informe y en las fotos problemáticas con su valor de nitidez. También puede avisarse de un desenfoque buscado (niebla, noche, fondo). Límite más alto = más avisos. |
@@ -85,20 +85,34 @@ ocasión se hicieron o dónde, si la cámara no tenía GPS. Para eso hay dos bot
 ## Inicio, confirmación y resumen
 
 **Antes de una pasada que escribe**, Fotiqueta pregunta, **solo** en la pasada normal; en el modo comparación y con «Solo
-analizar» no se escribe nada y por eso no hay pregunta. Arriba indica en verde que la **copia de seguridad está activa**
-y adónde se guarda; debajo, carpeta, modelo, **idioma de las etiquetas**, alcance (pasada de prueba o todo), búsqueda de
-lugar, si después de etiquetar se buscan las **caras** y las **mascotas**, qué **etiquetas fijas y lugares** valen y si
-está activado **«Reemplazar TODAS las etiquetas existentes»**. Si una carpeta nueva aún tiene nombres de archivo poco
-limpios («(1)», espacios), aparece un **consejo** con el botón **«Primero limpiar carpeta»**. Botones: **Iniciar**
+analizar» no se escribe nada y por eso no hay pregunta. Es breve a propósito: arriba en verde **«LA COPIA DE
+SEGURIDAD ESTÁ ACTIVADA»**, debajo la **carpeta** (abreviada; la ruta completa aparece al pasar el ratón) y una lista con
+marcas – **✓** activado, **–** desactivado: pasada de prueba (si está activa), nombres de lugares desde el GPS, buscar
+también caras y mascotas, **todo lo que cambia contenido existente** (reemplazar etiquetas de IA y descripciones
+anteriores, palabras no deseadas y sinónimos también en etiquetas existentes, reemplazar todas las etiquetas),
+etiquetas fijas y lugar por carpeta (si hay), apagar el
+ordenador (si está activo); las opciones de omitir solo si difieren del valor por
+defecto. Después el **idioma de las etiquetas**. Si está activado **«Reemplazar TODAS las
+etiquetas existentes»**, aparece además un recuadro rojo. Si una carpeta nueva aún tiene nombres de archivo poco limpios
+(«(1)», espacios), aparece un **consejo** amarillo con el botón **«Primero limpiar carpeta»**. Botones: **Iniciar**
 (preseleccionado), en su caso **Primero limpiar carpeta**, **Cancelar**.
 
 Fotiqueta nunca empieza sin copia de seguridad. «Reemplazar TODAS las etiquetas existentes» solo empieza con carpeta de
 copias, porque también quita sus propias etiquetas ([Escribir metadatos](08_Metadaten_schreiben.md)).
 
-**Al final de cada pasada** aparece el resumen: duración, resultado (p. ej. «Actualizadas: 12, Omitidas: 3»), cuántas
-fotos conviene revisar, cómo se puede deshacer la pasada, lugar, ortografía y el nombre del informe. Si hay fotos
-problemáticas, **«Ver fotos problemáticas (N)»** es el botón destacado; al lado, **Abrir informe** y **Aceptar**. Con
-errores o una interrupción, el título aparece en rojo.
+**Al final de cada pasada** aparece el resumen: duración, resultado (p. ej. «Actualizadas: 12, Omitidas: 3»), cómo se
+puede deshacer la pasada, lugar y el nombre del informe. Lo que hay que hacer lo indican recuadros y etiquetas con los
+colores de un semáforo:
+
+| Color | Significado |
+|---|---|
+| 🔴 rojo | **Fotos con error** (de IA, de imagen o de escritura) o una **interrupción**; la lista con el motivo está al final de la salida. |
+| 🟡 amarillo | **Revisar** (p. ej. pocas etiquetas, posiblemente desenfocada; sin los errores, que ya aparecen en rojo encima) y avisos de la **ortografía**. |
+| 🟢 verde | **Terminado sin errores**: solo si no hubo errores ni nada que revisar y la pasada no se detuvo. |
+| 🔵 azul | Información, p. ej. «Modo comparación – no se ha cambiado ninguna foto» o «Pasada detenida tras …»: detener no es una advertencia; solo pasa a amarillo o rojo si hay algo que revisar o hubo errores. Al cerrar el mensaje, la línea de estado de abajo vuelve a mostrar «Listo.»; si elige otra carpeta de imágenes, también se borran las cifras y la salida de la última pasada. |
+
+Si hay fotos problemáticas, **«Ver fotos problemáticas (N)»** es el botón destacado; al lado, **Abrir informe** y
+**Aceptar**. Tras una pasada de comparación, **Abrir comparación** abre la tabla comparativa. Con errores o una interrupción, el título aparece en rojo.
 
 ## Flujo de trabajo recomendado
 
@@ -115,7 +129,7 @@ errores o una interrupción, el título aparece en rojo.
 7. Revise algunas muestras. Si todo encaja: pasada de prueba desactivada y etiquetar la carpeta entera.
 8. Revise las **fotos problemáticas**, corrija en el **editor de etiquetas**, confirme las sugerencias en **Asignar
    caras** y **Asignar animales** y pulse **Escribir en las fotos**.
-9. En su gestor de fotos, **vuelva a leer los metadatos de los archivos** ([digiKam y otros programas de fotos](13_digiKam.md)).
+9. En su gestor de fotos, **vuelva a leer los metadatos de los archivos** ([Su gestor de fotos](13_digiKam.md)).
 
 > **Etiquetar fotos nuevas más adelante:** simplemente vuelva a ejecutarlo; «Omitir imágenes ya etiquetadas con este
 > modelo de IA» deja fuera las fotos ya etiquetadas. Si solo quiere fotos totalmente vacías, active «Omitir todas las

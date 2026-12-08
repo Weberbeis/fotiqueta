@@ -1,6 +1,6 @@
 # Fotiqueta – Caras y mascotas
 
-*Parte 05 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 05 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 Esta parte describe dos herramientas que se manejan igual: el **reconocimiento facial** (personas, página «Caras») y el
 **reconocimiento de sus mascotas** (perros y gatos, página «Mascotas», más abajo).
@@ -15,7 +15,7 @@ junto a la EXE: YuNet encuentra las caras y SFace crea una «huella» de cada ca
 ### En tres pasos
 
 Arriba está la **biblioteca de fotos**: la **carpeta superior de todas las fotos** en las que ya hay caras con nombre,
-p. ej. en digiKam o con Fotiqueta (normalmente toda su carpeta de imágenes personal). No la confunda con la **carpeta de
+p. ej. en su gestor de fotos o con Fotiqueta (normalmente toda su carpeta de imágenes personal). No la confunda con la **carpeta de
 imágenes** de la cabecera, que es la que se está procesando. Debajo, los tres pasos, cada uno con su estado:
 
 | Paso | Botón | Efecto |
@@ -61,13 +61,14 @@ ventana lleva aquí.
 Las huellas y los recortes de caras son **datos biométricos**. Se quedan en este ordenador, en
 `%APPDATA%\Fotiqueta\Gesichter`; **Borrar colección aprendida y datos de caras …** los elimina por completo (también de
 las copias automáticas previas a una importación). Al trasladarse a un ordenador nuevo solo van si usted lo elige
-expresamente ([Instalación](01_Installation.md)). *Rama para nombres de personas* (por defecto «Personen», habitual en
-colecciones de digiKam en alemán) es la rama bajo la que se guardan las etiquetas de personas.
+expresamente ([Puesta en marcha](01_Installation.md)). *Rama para nombres de personas* (por defecto «Personen», habitual en
+colecciones de fotos en alemán) es la rama bajo la que se guardan las etiquetas de personas.
 
 ## Ventana «Asignar caras»
 
 Se abre con el paso 3, con **Asignar caras** en la barra de acciones de «Etiquetar fotos» o desde la línea «Asignar
-ahora →». Si hay fotos aún no buscadas, Fotiqueta pregunta antes si debe buscarlas.
+ahora →». Si hay fotos aún no buscadas, Fotiqueta pregunta antes: **Buscar ahora** (después se abre la ventana),
+**Abrir ya** (esas fotos faltarán entonces en la ventana) o **Cancelar**.
 
 | Zona | Contenido |
 |---|---|
@@ -109,7 +110,7 @@ existentes.
 - Al cerrar con nombres confirmados aún sin escribir: pregunta **Escribir ahora / Más tarde (queda guardado) /
   Cancelar**. **Esc** también cierra (con la misma pregunta).
 - **Después, vuelva a leer los metadatos en el gestor de fotos** (digiKam: «Volver a leer los metadatos de los
-  archivos», ver [digiKam y otros programas de fotos](13_digiKam.md)); si no, conservará los nombres antiguos. Antes de
+  archivos», ver [Su gestor de fotos](13_digiKam.md)); si no, conservará los nombres antiguos. Antes de
   escribir por primera vez, mejor pruébelo con una copia de algunas fotos.
 
 > **Límites:** los bebés y los niños pequeños se confunden con facilidad; las caras muy pequeñas, desenfocadas o muy
@@ -157,7 +158,7 @@ escribe, aparece el botón rojo **Detener**; lo hecho hasta ese momento queda gu
 
 Los datos de mascotas (huellas, recortes, sus decisiones por carpeta) se quedan en este ordenador, en
 `%APPDATA%\Fotiqueta\Tiere`; **Borrar datos de animales …** los elimina (los nombres en las fotos se quedan). No son datos
-biométricos de personas, por eso van siempre al trasladarse a un ordenador nuevo ([Instalación](01_Installation.md)).
+biométricos de personas, por eso van siempre al trasladarse a un ordenador nuevo ([Puesta en marcha](01_Installation.md)).
 
 **Aprender de la biblioteca de fotos** solo es necesario si ya hay nombres de mascotas como etiqueta «Haustiere/Nombre»
 en fotos de la biblioteca de fotos (página «Caras»), por ejemplo en un segundo ordenador o tras «Borrar datos de

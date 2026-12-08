@@ -2,9 +2,9 @@
 
 [Deutsch](../de/00_Uebersicht.md) · [English](../en/00_Uebersicht.md) · **Español**
 
-**Manual de instalación y uso – paso a paso**
+**Manual de uso – paso a paso**
 
-*Versión: V26.12.01*
+*Versión: V26.12.08*
 
 > **Todo se ejecuta localmente en su ordenador.** Esa es la razón principal de que exista Fotiqueta: ninguna foto,
 > ninguna descripción y ninguna etiqueta sale del PC – no hay nube, ni cuenta, ni tarifas.
@@ -21,7 +21,7 @@
 | Parte | Contenido |
 |---|---|
 | [00 Introducción](00_Einleitung.md) | Qué es Fotiqueta, qué puede hacer – también sin IA –, qué hace exactamente y qué queda protegido. |
-| [01 Instalación](01_Installation.md) | Qué se necesita, instalación del paquete listo para usar, compilar el programa uno mismo. |
+| [01 Puesta en marcha](01_Installation.md) | Qué se necesita, descargar, descomprimir e iniciar, pantalla y escala, servidor de IA, versión nueva, traslado. |
 | [02 Inicio rápido](02_Schnelleinstieg.md) | El primer inicio en diez pasos. |
 | [03 Interfaz](03_Oberflaeche.md) | Cabecera, barra lateral, páginas y subpestañas, valores de estado, progreso y registro. |
 | [04 Etiquetar fotos](04_Fotos_taggen.md) | Página «Etiquetar fotos», subpestaña «Pasada»: modo, omitir, datos de lugar, barra de acciones, flujo de trabajo recomendado. |
@@ -33,9 +33,10 @@
 | [10 IA y contexto, modelos, técnica](10_KI.md) | Subpestaña «IA y contexto», idioma de las etiquetas, página «Técnica y sistema», elección de modelo y modelos probados. |
 | [11 Copias de seguridad y deshacer](11_Sicherungen.md) | Siempre con copia: restaurar pasadas y fotos sueltas. |
 | [12 Limpiar carpeta](12_Ordner_bereinigen.md) | Limpiar nombres de archivo, renombrar por fecha de captura, vídeos, estructura de carpetas `AAAA\MM`, informes antiguos. |
-| [13 digiKam y otros programas de fotos](13_digiKam.md) | Trabajo conjunto con gestores de fotos como digiKam o Lightroom, volver a leer los metadatos. |
+| [13 Su gestor de fotos](13_digiKam.md) | Trabajo conjunto con cualquier gestor de fotos, volver a leer los metadatos, particularidades p. ej. de digiKam y Lightroom. |
 | [14 Revisar resultados y solución de problemas](14_Hilfe.md) | Informes CSV, la «memoria» (archivos que deben quedarse), solución de problemas. |
 | [15 Licencia y fuentes](15_Lizenz.md) | Licencia, responsabilidad, componentes de terceros, datos de lugar. |
+| [16 Para expertos](16_Fuer_Experten.md) | Iniciar desde el código fuente o compilar el programa, pruebas automáticas, comentarios y colaboración. |
 
 > **Sobre esta traducción:** el manual alemán es el original; esta versión en español describe la misma versión del
 > programa. Los nombres de botones y páginas se escriben como aparecen en la interfaz en español.

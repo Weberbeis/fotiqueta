@@ -1,6 +1,6 @@
 # Fotiqueta – Copias de seguridad y deshacer
 
-*Parte 11 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 11 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 ## Página «Copias de seguridad»
 
@@ -59,7 +59,7 @@ renombró. El «?» de al lado explica las vistas.
   luego hacer clic en las fotos que deben quedarse como están.
 - **Solo las etiquetas de IA en el gestor de fotos:** en digiKam, p. ej., borrar la etiqueta padre «KI-Tags» y dejar que
   escriba los metadatos.
-- **Después, en el gestor de fotos:** volver a leer los metadatos ([digiKam y otros programas de fotos](13_digiKam.md)).
+- **Después, en el gestor de fotos:** volver a leer los metadatos ([Su gestor de fotos](13_digiKam.md)).
 - Tras «deshacer pasada», las fotos restablecidas se vuelven a revisar en «Caras» y «Mascotas» en la siguiente búsqueda,
   así los nombres guardados vuelven a coincidir con el archivo.
 - **Liberar espacio:** cuando todo encaje, mueva las pasadas antiguas a la papelera con **Borrar pasadas seleccionadas**.

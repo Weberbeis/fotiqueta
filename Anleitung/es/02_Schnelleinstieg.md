@@ -1,6 +1,6 @@
 # Fotiqueta – Inicio rápido
 
-*Parte 02 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 02 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
 
 **El primer inicio en diez pasos, sin todos los detalles. Encontrará más en las partes enlazadas.**
 
@@ -13,7 +13,7 @@ Instale **LM Studio** (lmstudio.ai) u **Ollama** (ollama.com) y cargue un **mode
 *qwen3-vl-8b-nsfw-caption-v4.5*; para fotos con mucho texto, *vision-deepresearch-8b*). En LM Studio, **active el
 servidor** en la API para modelos locales; Ollama funciona solo tras instalarlo (selecciónelo en Fotiqueta en «Técnica
 y sistema»). Basta con un modelo de 8B: los más grandes son mucho más lentos y no mejores.
-*Más: [Instalación](01_Installation.md), [IA y contexto, modelos, técnica](10_KI.md).*
+*Más: [Puesta en marcha](01_Installation.md), [IA y contexto, modelos, técnica](10_KI.md).*
 
 ## 2. Iniciar Fotiqueta
 
@@ -22,7 +22,7 @@ descripciones también vendrán en ese idioma. Puede cambiarlo en «Etiquetar fo
 («Idioma de las etiquetas»). Si lo desea, el primer inicio crea un acceso directo en el escritorio. Arriba elija la
 **carpeta de imágenes** y el **modelo de IA** y pulse **Comprobar**: el indicador del servidor de IA a su lado («LM
 Studio» u «Ollama») debe estar en verde.
-*Más: [Instalación](01_Installation.md), [Interfaz](03_Oberflaeche.md).*
+*Más: [Puesta en marcha](01_Installation.md), [Interfaz](03_Oberflaeche.md).*
 
 ## 3. Comprobar la copia de seguridad
 
@@ -49,7 +49,7 @@ de pez equivocada «carpa» bajó así de 27 a 7 fotos).
 ## 6. Probar primero
 
 Elija una carpeta pequeña (o una copia) y use el **Modo comparación** en la página **«Etiquetar fotos»**: no cambia
-nada, el resultado está en el informe (**Abrir informe**). En el primer inicio también está activada la **pasada de
+nada, el resultado está en el informe (**Abrir informe** o **Abrir comparación**). En el primer inicio también está activada la **pasada de
 prueba**: Fotiqueta se detiene tras 3 fotos procesadas (en modo comparación: 3 analizadas).
 *Más: [Etiquetar fotos](04_Fotos_taggen.md).*
 
@@ -63,7 +63,7 @@ indicar todo lo que se va a escribir.
 
 Al final aparece un resumen. En **Fotos problemáticas** verá las fotos movidas o llamativas por otro motivo; en el
 **editor de etiquetas** corrige etiquetas sueltas. Si usa un gestor de fotos, vuelva a leer allí los metadatos después.
-*Más: [Fotos problemáticas](07_Problemfotos.md), [digiKam y otros programas de fotos](13_digiKam.md),
+*Más: [Fotos problemáticas](07_Problemfotos.md), [Su gestor de fotos](13_digiKam.md),
 [Revisar resultados y solución de problemas](14_Hilfe.md).*
 
 ## 9. Caras y mascotas (opcional)
