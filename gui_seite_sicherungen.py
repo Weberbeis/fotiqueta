@@ -172,14 +172,14 @@ class SeiteSicherungen:
             return rahmen, b
 
         self.backup_rahmen, self.backup_baum = baum((
-            ("original", _si_text("spalten", "foto"), 430, True, ""),
+            ("original", _si_text("spalten", "foto"), 220, True, ""),     # dehnbar: wächst mit (Schritt 278: 430 -> 220)
             ("lauf", _si_text("spalten", "gesichert_in"), 180, False, _si_text("muster_lauf", zeit="30.12.2026 20:00")),
             ("groesse", _si_text("spalten", "groesse"), 80, False, "888,8 MB"),
             ("status", _si_text("spalten", "status"), 210, False, max((status_text(s) for s in STATUS_ANZEIGE), key=len))))
         self.lauf_rahmen, self.lauf_baum = baum((
             ("lauf", _si_text("spalten", "lauf_vom"), 130, False, "30.12.2026 20:00"),
             ("art", _si_text("spalten", "art"), 120, False, max((art_text(a) for a in ART_ANZEIGE), key=len)),
-            ("ordner", _si_text("spalten", "bilderordner"), 380, True, ""),
+            ("ordner", _si_text("spalten", "bilderordner"), 180, True, ""),   # dehnbar (Schritt 278: 380 -> 180)
             ("fotos", _si_text("spalten", "fotos"), 60, False, "888888"), ("groesse", _si_text("spalten", "groesse"), 80, False, "888,8 MB"),
             ("status", _si_text("spalten", "status"), 250, False,
              max((gui_stil.LAUF_STATUS_UNVOLLSTAENDIG, _si_text("muster_zurueck", zeit="30.12.2026 20:00")), key=len))))
@@ -345,10 +345,9 @@ class SeiteSicherungen:
             return
         namen = "\n".join(_si_text("lauf_zeile", zeit=fb.lauf_zeit_text(l["id"]), fotos=_si_text("anzahl_fotos", anzahl=l["anzahl"]))
                           for l in markiert)
-        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("rueckgaengig_frage", laeufe=_si_text("laeufe", anzahl=len(markiert)),
-                                                                   liste=namen,
-                                                                   fotos=gui_texte.fotos_text_fuer_laeufe(markiert)),
-                                   icon="warning"):
+        if not self._sich_frage(_si_text("rueckgaengig_frage", laeufe=_si_text("laeufe", anzahl=len(markiert)), liste=namen,
+                                         fotos=gui_texte.fotos_text_fuer_laeufe(markiert)),
+                                "rueckgaengig", ("info", "ansehen"), "gelb"):
             return
         ergebnis = {}
 
@@ -374,8 +373,8 @@ class SeiteSicherungen:
         originale = sum(fb.enthaelt_originale(sicherung, l["id"]) for l in markiert if not l["zurueckgenommen"])
         warnung = _si_text("originale_warnung", anzahl=originale) if originale else ""
         groesse = fb.groesse_text(sum(l["groesse"] for l in markiert))
-        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("laeufe_loeschen_frage", laeufe=_si_text("laeufen", anzahl=len(markiert)),
-                                                                   groesse=groesse) + warnung, icon="warning"):
+        if not self._sich_frage(_si_text("laeufe_loeschen_frage", laeufe=_si_text("laeufen", anzahl=len(markiert)),
+                                         groesse=groesse) + warnung, "loeschen", ("info", "fehler"), "rot"):
             return
         ids = [l["id"] for l in markiert]
         ergebnis = {}
@@ -479,8 +478,8 @@ class SeiteSicherungen:
             if wahl is None:
                 return
             moeglich = eine_sicherung_je_foto(moeglich, aelteste=(wahl == "alt"))
-        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("wiederherstellen_frage", anzahl=len(moeglich), zusatz=zusatz),
-                                   icon="warning"):
+        if not self._sich_frage(_si_text("wiederherstellen_frage", anzahl=len(moeglich), zusatz=zusatz),
+                                "wiederherstellen", ("ansehen", "klein"), "gelb"):
             return
         ergebnis = {}
 
@@ -502,8 +501,8 @@ class SeiteSicherungen:
             messagebox.showinfo(gui_einstellungen.TITEL, _si_text("sicherungen_markieren"))
             return
         groesse = fb.groesse_text(sum(e["groesse"] for e in markiert))
-        if not messagebox.askyesno(gui_einstellungen.TITEL, _si_text("loeschen_frage", anzahl=len(markiert), groesse=groesse),
-                                   icon="warning"):
+        if not self._sich_frage(_si_text("loeschen_frage", anzahl=len(markiert), groesse=groesse),
+                                "loeschen", ("info",), "rot"):
             return
         sicherung = self._sicherungs_ordner()
         ergebnis = {}
@@ -523,6 +522,17 @@ class SeiteSicherungen:
             elif "wert" in ergebnis:                         # Schritt 224: Abschlussfenster
                 self.sicherungen_abschluss("loeschen", wert[0], wert[1], was="geloescht_sicherungen")
         self._starte_aufgabe(arbeit, _si_text("aufgabe_loeschen"), nach_ende=danach)
+
+    def _sich_frage(self, text, knopf, arten, stufe):
+        """Schritt 285 (Nutzer 07.12.2026): Rückfragen unter „Sicherungen“ im Stil der Start-Rückfrage - erster Absatz
+        als Überschrift mit Ampel-Symbol (gelb: Spätere Änderungen gehen verloren, rot: Löschen), die weiteren Absätze
+        je nach Art (Liste, gelber/roter Kasten, klein); Knopf mit Namen statt „Ja“. Beim Löschen ist „Abbrechen“
+        vorausgewählt."""
+        absaetze = [a.strip("\n") for a in text.split("\n\n") if a.strip()]
+        teile = [(arten[min(i, len(arten) - 1)], a) for i, a in enumerate(absaetze[1:])]
+        return gui_dialoge.rueckfrage(self.root, absaetze[0], teile, _si_text("frage_knopf", knopf),
+                                      farbe=gui_stil.ROT if stufe == "rot" else gui_stil.TEXT,
+                                      symbol="ampel_" + stufe, fokus=1 if stufe == "rot" else 0)
 
     def sicherungen_abschluss(self, vorgang, ok, fehler, laeufe=None, was=None):
         """Schritt 224 (Nutzer 30.11.2026: „es fehlt mir ein Fenster nach ENDE der Wiederherstellung“): Meldung nach
@@ -561,8 +571,8 @@ class SeiteSicherungen:
             return None
         return gui_dialoge.waehle_knopf(
             self.root, "\n\n".join(t for _, t in abschnitte), [(ft_sprache.text("allgemein", "ok"), None)],
-            kopf=kopf, kopf_farbe=gui_system.WARN_ROT if fehler else gui_dialoge.REITER_FARBE,
-            symbol="warning" if fehler else "information", fokus=0, abschnitte=abschnitte, primaer=0)
+            kopf=kopf, kopf_farbe=gui_system.WARN_ROT if fehler else gui_system.OK_GRUEN,
+            symbol="ampel_rot" if fehler else "ampel_gruen", fokus=0, abschnitte=abschnitte, primaer=0)
 
     def backup_ordner_oeffnen(self):
         sicherung = self._sicherungs_ordner()

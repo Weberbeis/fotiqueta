@@ -63,7 +63,8 @@ class NacharbeitenFenster:
         self.app, self.ordner = app, ordner
         self.eintraege, self.nach_id, self.bilder, self.vergleich, self.geprueft = [], {}, {}, {}, set()
         self.seiten = [None, None]
-        NacharbeitenFenster.FARBEN = {"orange": (S.WARN, S.WARN_HELL), "gruen": (S.GRUEN, S.GRUEN_HELL),
+        # Schritt 279 (Ampel, Nutzer 07.12.2026): „orange“ war bräunlich - jetzt gelbe Fläche mit dunkler Schrift
+        NacharbeitenFenster.FARBEN = {"orange": (S.TEXT, S.GELB_HELL), "gruen": (S.GRUEN, S.GRUEN_HELL),
                                       "blau": (S.AKZENT_DUNKEL, S.AKZENT_HELL), "rot": (S.ROT, S.ROT_HELL)}
         self.fenster = w = tk.Toplevel(app.root)
         w.title(_fw("titel", ordner=ordner))
@@ -119,6 +120,14 @@ class NacharbeitenFenster:
         baum.configure(yscrollcommand=S.rollbalken_bei_bedarf(rollen))
         baum.grid(row=1, column=0, sticky="nsew")
         rollen.grid(row=1, column=1, sticky="ns")
+        # Schritt 278 (Nutzer 07.12.2026: „hier fehlt der horizontale Scrollbalken“): lange Zeilen (Dateiname · Grund)
+        # waren rechts abgeschnitten - Baumspalte so breit wie die längste Zeile, waagrechter Bildlauf bei Bedarf
+        quer = ttk.Scrollbar(links, orient="horizontal", command=baum.xview, style="Duenn.Horizontal.TScrollbar")
+        baum.configure(xscrollcommand=S.rollbalken_bei_bedarf(quer))
+        quer.grid(row=2, column=0, sticky="ew")
+        self._baum_schrift = (schrift, tkfont.Font(w, family=S.SCHRIFT, size=10, weight="bold"))
+        self._baum_breite = 0
+        baum.bind("<Configure>", lambda e: self._baumspalte_anpassen(), add="+")
         teiler.add(links, weight=2)
 
         rechts = S.karte_bereich(teiler)
@@ -133,7 +142,7 @@ class NacharbeitenFenster:
         # (Nutzer 30.11.2026, Klick auf einen Ordner); leere Vorschauen werden ausgeblendet (setze_seite)
         self.bild = [tk.Label(rechts, bg=S.BG, cursor="hand2") for _ in range(2)]
         self.unter = [tk.Label(rechts, font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE, justify="center") for _ in range(2)]
-        self.zusatz = [tk.Label(rechts, font=(S.SCHRIFT, 9, "bold"), fg=S.WARN, bg=S.KARTE, justify="center")
+        self.zusatz = [tk.Label(rechts, font=(S.SCHRIFT, 9, "bold"), fg=S.TEXT, bg=S.KARTE, justify="center")
                        for _ in range(2)]
         for i in range(2):
             self.titel[i].grid(row=1, column=i, pady=(0, 4))
@@ -141,7 +150,7 @@ class NacharbeitenFenster:
             self.unter[i].grid(row=3, column=i, pady=(4, 0))
             self.zusatz[i].grid(row=4, column=i, pady=(0, 6))
             self.bild[i].bind("<Double-1>", lambda e, i=i: self.oeffne_seite(i))
-        self.details = d = tk.Text(rechts, height=9, wrap="word", font=(S.SCHRIFT, 10), relief="flat", bg=S.KARTE,
+        self.details = d = tk.Text(rechts, width=1, height=9, wrap="word", font=(S.SCHRIFT, 10), relief="flat", bg=S.KARTE,
                                    fg=S.TEXT, highlightthickness=0, tabs=(S.px(250),), spacing1=2)
         for tag, opt in (("titel", {"font": (S.SCHRIFT, 10, "bold")}),
                          # Abschnittsüberschriften wie überall im Programm fett im Akzent-Blau (Nutzer 30.11.2026)
@@ -152,6 +161,14 @@ class NacharbeitenFenster:
                          ("empf", {"font": (S.SCHRIFT, 10, "bold"), "foreground": S.AKZENT_DUNKEL,
                                    "background": S.AKZENT_HELL, "lmargin1": 6, "lmargin2": 6, "rmargin": 6})):
             d.tag_configure(tag, **opt)
+        # Schritt 279 (Ampel wie in „Problemfotos“): Befund als Schild - rot = verschieden/fehlt, gelb = nur teilweise
+        # gleich bzw. weitere Aufnahmen, grün = gleich; gelb mit dunkler Schrift (gelbe Schrift wäre unlesbar)
+        for art, (punkt, schrift, flaeche) in {"rot": (S.ROT, S.ROT, S.ROT_HELL), "gelb": (S.GELB, S.TEXT, S.GELB_HELL),
+                                               "gruen": (S.GRUEN, S.GRUEN, S.GRUEN_HELL)}.items():
+            d.tag_configure(f"schild_{art}", font=(S.SCHRIFT, 10, "bold"), foreground=schrift, background=flaeche,
+                            spacing1=S.px(4), spacing3=S.px(4))
+            d.tag_configure(f"punkt_{art}", font=(S.SCHRIFT, 10, "bold"), foreground=punkt, background=flaeche,
+                            spacing1=S.px(4), spacing3=S.px(4))
         d.grid(row=5, column=0, columnspan=2, sticky="nsew")
         rb = ttk.Scrollbar(rechts, orient="vertical", command=d.yview, style="Duenn.Vertical.TScrollbar")
         rb.grid(row=5, column=2, sticky="ns")
@@ -173,8 +190,16 @@ class NacharbeitenFenster:
         baum.bind("<Double-1>", lambda e: self.oeffne_seite(0) if baum.identify_row(e.y) in self.nach_id else None)
         w.bind("<Escape>", lambda e: self.schliessen())
         w.protocol("WM_DELETE_WINDOW", self.schliessen)
+        # Schritt 279 (wie „Problemfotos“): Liste und Vorschau schrumpfen gemeinsam, Vorschauen passen sich der Breite
+        # an, Mindestgröße gemessen (Knopfleiste und Filter ganz sichtbar)
+        self._rechts = rechts
+        self._mass_gezeigt = None
+        rechts.bind("<Configure>", self._vorschau_anpassen, add="+")
+        self.teiler_zustand = S.teiler_mitlaufend(teiler, 0.33, 300, 460)
+        self._unten = unten
         self.neu_laden()
-        w.after(300, lambda: teiler.sashpos(0, S.px(430)) if w.winfo_exists() else None)
+        w.update_idletasks()
+        self._mindestgroesse()
 
     # ---------- Daten / Liste ----------
     def neu_laden(self, ordner=None):
@@ -189,6 +214,8 @@ class NacharbeitenFenster:
         finally:
             self.fenster.configure(cursor="")
         self.vergleich.clear()
+        for b in getattr(self, "bild", []):        # Schritt 279: erst lösen, dann freigeben
+            b.configure(image="")
         self.bilder.clear()
         ablage = db.ablage(self.ordner, anlegen=False)
         zeiten = [os.path.getmtime(os.path.join(ablage, n)) for n in ("Konfliktkopien.csv", "Nicht_umbenannt.csv")
@@ -202,6 +229,14 @@ class NacharbeitenFenster:
         except ValueError:
             return ordner
         return ordner if rel.startswith("..") else (_fw("bilderordner") if rel == "." else rel)
+
+    def _rel_teile(self, ordner):
+        """Schritt 279: Ordner als Teile-Tupel relativ zum Bilderordner ('' = der Bilderordner selbst), None = außerhalb."""
+        try:
+            rel = os.path.relpath(ordner, self.ordner)
+        except ValueError:
+            return None
+        return None if rel.startswith("..") else ft_zahlen.ordner_teile(rel)
 
     def ist_geprueft(self, e):
         return N.schluessel(e["pfad"]) in self.geprueft
@@ -246,20 +281,41 @@ class NacharbeitenFenster:
             gk = self.baum.insert("", "end", text=f"{nt_paar('gruppen', g)[0] or g} ({z(len(teil))})", open=True,
                                   tags=("gruppe",))
             self.knoten[gk] = (g, None, teil)
-            je_ordner = {}
+            # Schritt 279 (Nutzer 07.12.2026: „Ordner einzeln als echten Stamm“): Ordner als Baum unter dem Grund,
+            # Ketten mit nur einem Unterordner zusammengefasst (ft_zahlen.ordner_baum); der Bilderordner selbst und
+            # Ordner außerhalb bleiben je eine eigene Zeile wie bisher
+            innen, aussen = {}, {}
             for e in teil:
-                je_ordner.setdefault(e["ordner"], []).append(e)
-            for ordner in sorted(je_ordner, key=str.lower):
-                ok = self.baum.insert(gk, "end", text=self.wurzel_rel(ordner), open=True, tags=("ordner",),
-                                      image=self.ordner_bild or "")
-                self.knoten[ok] = (g, ordner, je_ordner[ordner])
-                for e in sorted(je_ordner[ordner], key=lambda x: x["datei"].lower()):
-                    i = self.baum.insert(ok, "end", text=self.anzeige_name(e) + (_fw("geprueft") if self.ist_geprueft(e)
-                                                                                else ""),
+                rel = self._rel_teile(e["ordner"])
+                (aussen.setdefault(e["ordner"], []) if rel is None else innen.setdefault(rel, [])).append(e)
+
+            def dateien(eltern, liste):
+                for e in sorted(liste, key=lambda x: x["datei"].lower()):
+                    i = self.baum.insert(eltern, "end", text=self.anzeige_name(e) + (_fw("geprueft") if self.ist_geprueft(e)
+                                                                                    else ""),
                                          tags=("abgehakt",) if self.ist_geprueft(e) else ())
                     self.nach_id[i] = e
                     if e["pfad"] in vorher:
                         auswahl.append(i)
+
+            def ordnerzeile(eltern, text, ordner, liste):
+                ok = self.baum.insert(eltern, "end", text=text, open=True, tags=("ordner",), image=self.ordner_bild or "")
+                self.knoten[ok] = (g, ordner, liste)
+                return ok
+
+            def zweige(eltern, knoten):
+                for anzeige, teile, kinder in knoten:
+                    unter = [e for t, l in innen.items() if t[:len(teile)] == teile for e in l]
+                    ok = ordnerzeile(eltern, anzeige, os.path.join(self.ordner, *teile), unter)
+                    dateien(ok, innen.get(teile, []))
+                    zweige(ok, kinder)
+            if () in innen:
+                dateien(ordnerzeile(gk, _fw("bilderordner"), self.ordner, innen[()]), innen[()])
+            zweige(gk, ft_zahlen.ordner_baum(set(innen) - {()}))
+            for ordner in sorted(aussen, key=str.lower):
+                dateien(ordnerzeile(gk, ordner, ordner, aussen[ordner]), aussen[ordner])
+        self._baum_breite = self._laengste_zeile()
+        self._baumspalte_anpassen()
         erstes = not auswahl
         if not auswahl and self.nach_id:
             auswahl = [next(iter(self.nach_id))]
@@ -272,22 +328,87 @@ class NacharbeitenFenster:
                 self.baum.see(auswahl[0])
         self.zeige()
 
+    def _laengste_zeile(self):
+        """Schritt 278: Breite der längsten Zeile im Baum (Einrückung je Ebene + Symbol + Text) in Bildpunkten."""
+        normal, fett = self._baum_schrift
+        einzug = gui_stil.px(20)
+        breite = 0
+
+        def gehe(eltern, tiefe):
+            nonlocal breite
+            for i in self.baum.get_children(eltern):
+                f = fett if "gruppe" in self.baum.item(i, "tags") else normal
+                bild = gui_stil.px(22) if self.baum.item(i, "image") else 0
+                breite = max(breite, (tiefe + 1) * einzug + bild + f.measure(self.baum.item(i, "text")) + gui_stil.px(4))
+                gehe(i, tiefe + 1)
+        gehe("", 0)
+        return breite
+
+    def _baumspalte_anpassen(self):
+        """Baumspalte nie schmaler als die Liste (sonst weißer Rand), bei langen Zeilen breiter (waagrechter Bildlauf)."""
+        try:
+            sichtbar = self.baum.winfo_width()
+            self.baum.column("#0", width=max(self._baum_breite, sichtbar - 2), stretch=False)
+        except tk.TclError:
+            pass
+
     def markierte(self):
         return [self.nach_id[i] for i in self.baum.selection() if i in self.nach_id]
 
     # ---------- Anzeige ----------
+    def _mass(self):
+        """Schritt 279: Größe je Vorschau (zwei nebeneinander) - höchstens VORSCHAU, schmaler bei wenig Platz rechts."""
+        voll = (gui_stil.px(self.VORSCHAU[0]), gui_stil.px(self.VORSCHAU[1]))
+        frei = (self._rechts.winfo_width() - gui_stil.px(40)) // 2 if getattr(self, "_rechts", None) else 0
+        if frei < 50:
+            return voll
+        breite = max(gui_stil.px(140), min(voll[0], frei // 20 * 20))
+        return breite, round(voll[1] * breite / voll[0])
+
+    def _vorschau_anpassen(self, _=None):
+        """Neuaufbau erst, wenn das Fenster zur Ruhe kommt (Code-Prüfung 279: beim Ziehen und nach einer neuen
+        Mindestgröße sonst mehrfach hintereinander)."""
+        if self._mass_gezeigt is None:
+            return
+        if getattr(self, "_anpassen_id", None):
+            self.fenster.after_cancel(self._anpassen_id)
+        self._anpassen_id = self.fenster.after(150, self._vorschau_jetzt)
+
+    def _vorschau_jetzt(self):
+        self._anpassen_id = None
+        try:
+            if self.fenster.winfo_exists() and self._mass() != self._mass_gezeigt:
+                self.zeige()
+        except tk.TclError:
+            pass
+
+    def _mindestgroesse(self):
+        """Schritt 279: Fenster nie schmaler als Knopfleiste bzw. Filter (Knöpfe wechseln je Eintrag - nachmessen)."""
+        try:
+            teile = [self._unten.winfo_reqwidth()] + [k.master.winfo_reqwidth() for k in self.filter_knoepfe.values()][:1]
+            self.fenster.minsize(max(max(teile) + gui_stil.px(60), gui_stil.px(300 + 460 + 20)), 600)
+        except (tk.TclError, AttributeError):
+            pass
+
     def vorschau(self, pfad):
-        if pfad not in self.bilder:
+        mass = self._mass()
+        if mass != self._mass_gezeigt:
+            # Code-Prüfung 279: nur Vorschauen der aktuellen Größe behalten - erst die Anzeigen lösen, dann freigeben
+            for b in getattr(self, "bild", []):
+                b.configure(image="")
+            self.bilder = {k: v for k, v in self.bilder.items() if k[1] == mass}
+        self._mass_gezeigt = mass
+        if (pfad, mass) not in self.bilder:
             try:
                 from PIL import Image, ImageOps, ImageTk
                 with Image.open(pfad) as roh:
-                    roh.draft("RGB", (self.VORSCHAU[0] * 2, self.VORSCHAU[1] * 2))
+                    roh.draft("RGB", (mass[0] * 2, mass[1] * 2))
                     b = ImageOps.exif_transpose(roh)
-                    b.thumbnail((gui_stil.px(self.VORSCHAU[0]), gui_stil.px(self.VORSCHAU[1])))
-                    self.bilder[pfad] = ImageTk.PhotoImage(b)
+                    b.thumbnail(mass)
+                    self.bilder[(pfad, mass)] = ImageTk.PhotoImage(b)
             except Exception:
-                self.bilder[pfad] = None
-        return self.bilder[pfad]
+                self.bilder[(pfad, mass)] = None
+        return self.bilder[(pfad, mass)]
 
     def setze_seite(self, i, titel, pfad, unter="", zusatz="", farbe="blau"):
         """Überschrift als farbiges Schild (Nutzer 30.11.2026), Vorschau, Name/Größe/Datum, Zusatz in Orange."""
@@ -347,7 +468,7 @@ class NacharbeitenFenster:
         else:
             self.setze_seite(0, _fw("foto"), e["pfad"], self.datei_info(e["pfad"]))
             self.setze_seite(1, "", None)
-            d.insert("end", N.grund_anzeige(e) + "\n", ("gross", "warn"))      # Schritt 235: übersetzt
+            self.schild(d, N.grund_anzeige(e), "gelb")                       # Schritt 235: übersetzt
             d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
             d.insert("end", (N.warum(e["art"] if e["gruppe"] == "anderes" else e["gruppe"],
                                      datum=N.datum_aus_grund(e.get("grund", "")))   # Schritt 269
@@ -356,7 +477,7 @@ class NacharbeitenFenster:
                      if e["gruppe"] == "ohne_datum" else [])
             self.knoepfe(liste + [(_fw("papierkorb"), self.papierkorb, "gefahr", _fw("papierkorb_dateien"))])
         if len(m) > 1:
-            d.insert("end", _fw("markiert", anzahl=len(m)), "warn")
+            d.insert("end", _fw("markiert", anzahl=len(m)), "abschnitt")
         d.configure(state="disabled")
 
     def zeige_uebersicht(self, d, gruppe, ordner, eintraege):
@@ -424,7 +545,7 @@ class NacharbeitenFenster:
         knoepfe = []
         if not da:
             kopf, empf = nt_paar("befund", "original_fehlt")
-            d.insert("end", kopf + "\n", ("gross", "rot"))
+            self.schild(d, kopf, "rot")
             d.insert("end", N.warum("original_fehlt", original=os.path.basename(orig or "")) + "\n", "grau")
             d.insert("end", " " + empf + " \n", "empf")
             self.knoepfe([(_fw("kopie_behalten", "text"), self.kopie_behalten, "primaer", _fw("kopie_behalten", "hinweis")),
@@ -432,11 +553,10 @@ class NacharbeitenFenster:
             return
         v = self._vergleich(e["pfad"], orig)
         if not v:
-            d.insert("end", _fw("kein_vergleich"), "warn")
+            self.schild(d, _fw("kein_vergleich").strip(), "gelb")
         else:
             kopf, empf = nt_paar("befund", v["art"])
-            farbe = {"identisch": "gut", "technisch": "gut", "metadaten": "warn"}.get(v["art"], "rot")
-            d.insert("end", kopf + "\n", ("gross", farbe))
+            self.schild(d, kopf, {"identisch": "gruen", "technisch": "gruen", "metadaten": "gelb"}.get(v["art"], "rot"))
             d.insert("end", " " + empf + " \n\n", "empf")
             self.pruefliste(d, v, ("bild", "masse", "bytes", "datum", "tags", "beschreibung", "ort", "personen",
                                    "bewertung"))
@@ -468,7 +588,7 @@ class NacharbeitenFenster:
             if v:
                 art = "doppelt" if v["art"] in ("identisch", "technisch") else "serie"
                 kopf, empf = nt_paar("befund", art)
-                d.insert("end", kopf + "\n", ("gross", "rot" if art == "doppelt" else "warn"))
+                self.schild(d, kopf, "rot" if art == "doppelt" else "gelb")
                 d.insert("end", " " + empf + " \n\n", "empf")
                 self.pruefliste(d, v, ("bild", "tags", "beschreibung"), werte_zeigen=False)
         if e.get("vorschlag"):
@@ -482,6 +602,15 @@ class NacharbeitenFenster:
                         _fw("serie_umbenennen", "hinweis"))] if e.get("vorschlag") else [])
                      + [(_fw("papierkorb"), self.papierkorb, "gefahr", _fw("papierkorb_fotos"))])
 
+    @staticmethod
+    def schild(d, text, art):
+        """Schritt 279: Befund als Schild im Textfeld („ ● identisch “) - Fläche nur hinter dem Text. Ein ✓/✗ am Anfang
+        der Befundtexte fällt weg - der Punkt in der Ampelfarbe sagt es schon (Nutzer-Bild: „● ✗ Doppelt“)."""
+        text = text[2:] if text[:2] in ("✓ ", "✗ ") else text
+        d.insert("end", " ● ", f"punkt_{art}")
+        d.insert("end", text + " ", f"schild_{art}")
+        d.insert("end", "\n")
+
     def knoepfe(self, liste):
         S = gui_stil
         for text, befehl, art, hinweis in liste:
@@ -491,6 +620,9 @@ class NacharbeitenFenster:
             text, hinweis = _fw(schl, "text"), _fw(schl, "hinweis")
             # umrandete Knöpfe wie in Problemfotos/Tag-Editor (Designregel 9) - nicht als blaue Link-Schrift
             S.Knopf(self.aktionen, text, befehl, hinweis=hinweis).pack(side="left", padx=(0, 8))
+        if getattr(self, "_unten", None) is not None:      # Schritt 279: Knöpfe je Eintrag verschieden - nachmessen
+            self.fenster.update_idletasks()
+            self._mindestgroesse()
 
     # ---------- Aktionen ----------
     def oeffne_seite(self, i):

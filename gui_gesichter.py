@@ -947,16 +947,13 @@ class GesichterFenster:
             return False
         fotos = {self.od.g[i]["rel"] for i in ids}
         # Schritt 107: gilt unabhängig vom Modus im Reiter „Fotos taggen“ (Namen werden immer geschrieben)
-        if ft.SICHERUNG_ERSTELLEN and ft.SICHERUNG_ORDNER:
-            sicherung = _gf_text("sicherung", "ordner")
-        elif ft.SICHERUNG_ERSTELLEN:
-            sicherung = _gf_text("sicherung", "original")
-        else:
-            sicherung = _gf_text("sicherung", "aus")
-        if not bestaetigt and not messagebox.askyesno(
-                gui_einstellungen.TITEL, _gf_text("schreiben_frage", namen=ft_zahlen.zahl(len(ids)),
-                                             fotos=_gf_text("anzahl_fotos", anzahl=len(fotos)), sicherung=sicherung,
-                                             geschrieben_wird=self.T["geschrieben_wird"]), parent=self.fenster):
+        # Schritt 285: Rückfrage im Stil der Start-Rückfrage, Knopf „Schreiben“ statt „Ja“
+        sicherung, farbe = gui_dialoge.sicherung_teil(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
+        if not bestaetigt and not gui_dialoge.rueckfrage(
+                self.fenster, _gf_text("schreiben_kopf", namen=ft_zahlen.zahl(len(ids)),
+                                       fotos=_gf_text("anzahl_fotos", anzahl=len(fotos))),
+                [("info", sicherung), ("klein", self.T["geschrieben_wird"] + " " + ft_sprache.text("dialoge", "neu_einlesen"))],
+                ft_sprache.text("dialoge", "schreiben"), farbe=farbe):
             return False
         if self.app.lauf.laeuft():
             messagebox.showinfo(gui_einstellungen.TITEL, _gf_text("lauf_laeuft"), parent=self.fenster)

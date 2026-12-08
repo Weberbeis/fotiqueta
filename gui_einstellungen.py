@@ -62,8 +62,6 @@ FELDER = [_feld(k, typ, reiter) for k, typ, reiter in (
     ("ALLE_TAGS_ERSETZEN", "bool", "Metadaten schreiben"),
     ("KI_BESCHREIBUNG_ERSETZEN", "bool", "Metadaten schreiben"),
     ("ALTE_CSV_AUSWERTEN", "bool", "Metadaten schreiben"),
-    ("UNVERAENDERTE_NICHT_SCHREIBEN", "bool", "Metadaten schreiben"),
-    ("DATEIDATUM_ERHALTEN", "bool", "Metadaten schreiben"),
     ("CSV_EXPORTIEREN", "bool", "Metadaten schreiben"),
     ("IPTC_NORMGERECHT", "bool", "Metadaten schreiben"),
     ("DIGIKAM_TAGSLIST_ERGAENZEN", "bool", "Metadaten schreiben"),

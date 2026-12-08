@@ -114,12 +114,15 @@ class SeiteEinstellungen:
         g = self.gruppe(seite, _se_text("gruppen", "ortsdaten"), 1, 1)
         # kurze Beschriftungen (die Erklärung steht im Hinweis), damit die halbe Breite reicht
         self.feld(g, "GPS_ZU_ORT_AUFLOESEN", 0, werte, beschriftung=_se_text("beschriftung", "gps"))
-        ttk.Label(g, text=_se_text("beschriftung", "vorsilben")).grid(row=1, column=0, sticky="w", pady=2)
+        vl = ttk.Label(g, text=_se_text("beschriftung", "vorsilben"))
+        vl.grid(row=1, column=0, sticky="w", pady=2)
         # Ein Eintrag über die volle Breite (Wunsch des Nutzers) - der Wert bleibt eine mit Komma getrennte Liste
         self.vars["ORTSNAMEN_VORSILBEN_ENTFERNEN"] = tk.StringVar(value=werte["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
         e = ttk.Entry(g, textvariable=self.vars["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
         e.grid(row=1, column=1, columnspan=2, sticky="ew", padx=(6, 0), pady=2)
-        gui_dialoge.Hinweis(e, hilfe["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
+        for t in (vl, e):
+            gui_dialoge.Hinweis(t, hilfe["ORTSNAMEN_VORSILBEN_ENTFERNEN"])
+        self._merke_feld("ORTSNAMEN_VORSILBEN_ENTFERNEN", [vl, e])   # Schritt 281: wird bei „Nur analysieren“ grau
         self.feld(g, "GEO_MAX_FEHLER", 2, werte, beschriftung=_se_text("beschriftung", "geo_fehler"))
 
     def ordner_angaben_info_zeigen(self):
@@ -286,19 +289,20 @@ class SeiteEinstellungen:
                                "MARKER_OHNE_PROTOKOLL_ALS_KI")):
             self.feld(g, k, z, werte)
         g = self.gruppe(seite, _se_text("gruppen", "datei"), 0, 1)
-        for z, k in enumerate(("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN", "IPTC_NORMGERECHT")):
+        for z, k in enumerate(("IPTC_NORMGERECHT",)):     # Schritt 286/287: Dateidatum und Unverändertes sind feste Regeln
             self.feld(g, k, z, werte, beschriftung=_se_text("beschriftung", "iptc")
                       if k == "IPTC_NORMGERECHT" else None)
         # CSV-Bericht hier statt in einer eigenen Karte (Platz für „digiKam“, Nutzer 27.11.2026: „ohne scrollen“);
         # die Dateinamen stehen im Hinweis
-        self.feld(g, "CSV_EXPORTIEREN", 3, werte)
-        g.rowconfigure(4, weight=1)
+        self.feld(g, "CSV_EXPORTIEREN", 1, werte)
+        g.rowconfigure(2, weight=1)
         # eigener, rot hervorgehobener Rahmen: ersetzt auch eigene Tags (Schritt 124)
         g = self.gruppe(seite, _se_text("gruppen", "alle_tags"), 1, "voll")
         self.feld(g, "ALLE_TAGS_ERSETZEN", 0, werte)
         # Umbau-Schritt 4: Text je nach Sicherungsordner (_alle_tags_hinweis_zeigen); Klick führt zu „Sicherungen“
-        self.alle_tags_hinweis = ttk.Label(g, text="", foreground=gui_stil.GRAU)
+        self.alle_tags_hinweis = ttk.Label(g, text="", foreground=gui_stil.GRAU, justify="left")
         self.alle_tags_hinweis.grid(row=1, column=0, columnspan=3, sticky="w", pady=(2, 0))
+        self.umbruch_folgt(self.alle_tags_hinweis, mindest=420)   # Schritt 278: langer Tipp bestimmte die Mindestbreite
         self.alle_tags_hinweis.bind("<Button-1>", lambda e: None if self._sicherungsordner_gesetzt()
                                     else self.zeige_seite("sicherungen"))
         # digiKam (vorher unter „Schlagwörter“): bestimmt, wie die Tags geschrieben werden - in EINER Zeile
@@ -367,7 +371,9 @@ class SeiteEinstellungen:
         # Schritt 250: „Sprache der Tags“ steht jetzt rechts in der Reiterzeile (immer sichtbar), nicht mehr hier
         kopf = ttk.Frame(g)
         kopf.grid(row=0, column=0, columnspan=6, sticky="ew", pady=(0, 4))
-        ttk.Label(kopf, text=_se_text("ki_erklaerung"), foreground=gui_stil.GRAU).pack(side="left")
+        erkl = ttk.Label(kopf, text=_se_text("ki_erklaerung"), foreground=gui_stil.GRAU, justify="left")
+        erkl.pack(side="left", fill="x", expand=True)
+        self.umbruch_folgt(erkl)                       # Schritt 278: bestimmte sonst die Mindestbreite
         self.feld(g, "AUFNAHMEZEIT_AN_KI", 1, werte)
         self.feld(g, "TAGESZEIT_PRUEFEN", 1, werte, spalte=1)
         self.feld(g, "VORHANDENE_TAGS_ALS_KONTEXT", 2, werte)
@@ -631,13 +637,23 @@ class SeiteEinstellungen:
         g.configure(labelwidget=kopf)
         g.bibliotheks_kopf, kopf.oeffnen_knopf = kopf, k
 
-        def breite(_e=None):
+        def natuerlich():
+            """Breite, die Titel + „Bibliotheken: … ⓘ [Bibliotheken öffnen]“ wirklich brauchen."""
+            return sum(w.winfo_reqwidth() for w in kopf.winfo_children()) + 6 + gui_stil.px(10) + gui_stil.px(16)
+
+        def breite(_e=None, nur_inhalt=False):
             # das Titel-Element bekommt nur seine angeforderte Größe - Breite der Karte abzüglich der Ränder setzen
+            # Schritt 278: nie schmaler als der Inhalt - sonst wurde „Bibliotheken:“ gestaucht. nur_inhalt: für
+            # App.mindestbreite, die sonst die AKTUELLE Kartenbreite als Bedarf mitmisst (Fenster maximiert →
+            # Mindestbreite = Bildschirmbreite, EXE-Test 07.12.2026)
             rand = 2 * gui_stil.px(14)
             hoehe = max(w.winfo_reqheight() for w in kopf.winfo_children())
-            kopf.configure(width=max(1, g.winfo_width() - rand), height=hoehe)
+            kopf.configure(width=natuerlich() if nur_inhalt else max(natuerlich(), g.winfo_width() - rand),
+                           height=hoehe)
         g.bind("<Configure>", breite, add="+")
         breite()
+        kopf.anpassen = breite
+        self.breite_anpassbar = getattr(self, "breite_anpassbar", []) + [kopf]
         self.bibliothek_infos.append((info, art))
         self.bibliothek_aktualisieren()
         return kopf

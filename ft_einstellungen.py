@@ -64,10 +64,10 @@ CSV_EXPORTIEREN = True                   # True = Auswertungs-CSV im BILD_ORDNER
 PROBELAUF_ANZAHL = 0                     # >0 = nach N tatsächlich getaggten Bildern stoppen (zum Testen)
 
 
-DATEIDATUM_ERHALTEN = True               # True = "Änderungsdatum" der Datei bleibt unverändert (wichtig für Sortierung)
+# Schritt 286: DATEIDATUM_ERHALTEN entfällt - das Änderungsdatum der Dateien bleibt immer erhalten (ExifTool -P)
 
 
-UNVERAENDERTE_NICHT_SCHREIBEN = True     # True = Bild nicht anfassen, wenn der Lauf nichts ändern würde (schont OneDrive)
+# Schritt 287: UNVERAENDERTE_NICHT_SCHREIBEN entfällt - unveränderte Bilder werden nie neu geschrieben (schont OneDrive)
 
 
 GEO_MAX_FEHLER = 3                       # Ortsauflösung nach so vielen Bildern IN FOLGE ohne Antwort abschalten (0 = nie)

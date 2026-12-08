@@ -331,6 +331,12 @@ class TagEditorFenster:
         b = ttk.Button(og, text=_te_text("ort_uebernehmen", "text"), command=self.ort_setzen)
         b.grid(row=4, column=0, columnspan=2, sticky="w", pady=(2, 0))
         gui_dialoge.Hinweis(b, _te_text("ort_uebernehmen", "hinweis"))
+        # Schritt 285, Nachtrag (Nutzer 07.12.2026: Ort auf „Kirchham am Inn“ geändert, „Schreiben“ meldete „nichts
+        # geändert“ - „Ort übernehmen“ war nicht gedrückt): der Knopf wird blau, solange ein geänderter Ort noch nicht
+        # übernommen ist; „Schreiben“ übernimmt ihn selbst
+        self.ort_knopf = b
+        for v in self.ort_vars.values():
+            v.trace_add("write", lambda *a: self._ort_knopf_zeigen())
         # Packreihenfolge = Vorrang beim Platz (Nutzer 28.11.2026: im kleinen Fenster nur noch ein schwarzer Balken mit
         # „Ort der Auswahl“): Ort und Beschreibung bekommen zuerst ihre volle Höhe (von unten), die Tagliste den Rest
         og.pack(side="bottom", fill="x", pady=(6, 0))
@@ -1076,6 +1082,21 @@ class TagEditorFenster:
             erg[k] = None if w == TAGEDITOR_VERSCHIEDEN else ("" if w == TAGEDITOR_LEER else w)
         return erg
 
+    def ort_offen(self):
+        """Schritt 285, Nachtrag: Weicht ein Ortsfeld vom Ort eines markierten Fotos ab (noch nicht übernommen)?"""
+        werte = self.ort_werte()
+        for p in self.gewaehlt():
+            eigen = ft_tageditor.editor_ort(self.fotos[p], self.aenderung.get(p))
+            if any(w is not None and w != (eigen.get(k) or "") for k, w in werte.items()):
+                return True
+        return False
+
+    def _ort_knopf_zeigen(self):
+        try:
+            self.ort_knopf.configure(style="Primaer.TButton" if self.ort_offen() else "TButton")
+        except (AttributeError, tk.TclError):
+            pass
+
     def ort_setzen(self, auswahl=None, werte=None):
         auswahl = self.gewaehlt() if auswahl is None else auswahl
         if not auswahl:
@@ -1137,6 +1158,8 @@ class TagEditorFenster:
 
     # ---------- Schreiben
     def schreiben(self, alle=False, bestaetigt=False, danach_schliessen=False):
+        if self.ort_offen():                     # Schritt 285, Nachtrag: geänderten Ort nicht verlieren
+            self.ort_setzen()
         pfade = [p for p in self.reihenfolge if p in self.aenderung and (alle or p in self.auswahl)]
         z = ft_zahlen.zahl
         if not pfade:
@@ -1153,19 +1176,18 @@ class TagEditorFenster:
         if fehler:
             messagebox.showerror(gui_einstellungen.TITEL, _te_text("korrigieren", liste="\n- ".join(fehler)), parent=self.fenster)
             return False
-        if ft.SICHERUNG_ERSTELLEN and ft.SICHERUNG_ORDNER:
-            sicherung = _te_text("sicherung", "ordner")
-        elif ft.SICHERUNG_ERSTELLEN:
-            sicherung = _te_text("sicherung", "original")
-        else:
-            sicherung = _te_text("sicherung", "aus")
-        zeilen = [f"{os.path.relpath(p, self.ordner)}: {ft_tageditor.editor_aenderung_text(self.fotos[p], self.aenderung[p])}"
+        # Schritt 285 (Nutzer 07.12.2026): Rückfrage im Stil der Start-Rückfrage - Sicherung, Änderungen als Liste
+        # (Datei | Änderung), Hinweise klein; Knopf „Schreiben“ statt „Ja“
+        sicherung, farbe = gui_dialoge.sicherung_teil(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
+        zeilen = [(os.path.relpath(p, self.ordner), ft_tageditor.editor_aenderung_text(self.fotos[p], self.aenderung[p]))
                   for p in pfade[:12]]
         if len(pfade) > 12:
-            zeilen.append(_te_text("und_weitere", anzahl=z(len(pfade) - 12)))
-        if not bestaetigt and not messagebox.askyesno(
-                gui_einstellungen.TITEL, _te_text("schreiben_frage", anzahl=len(pfade), sicherung=sicherung,
-                                              zeilen="\n".join(zeilen)), parent=self.fenster):
+            zeilen.append((_te_text("und_weitere", anzahl=z(len(pfade) - 12)), ""))
+        if not bestaetigt and not gui_dialoge.rueckfrage(
+                self.fenster, _te_text("frage_kopf", anzahl=len(pfade)),
+                [("info", sicherung), ("aenderungen", zeilen),
+                 ("klein", _te_text("eigene") + " " + ft_sprache.text("dialoge", "neu_einlesen"))],
+                ft_sprache.text("dialoge", "schreiben"), farbe=farbe):
             return False
         aend = {p: self.aenderung[p] for p in pfade}
         fotos, ordner = dict(self.fotos), self.ordner

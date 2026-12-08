@@ -17,6 +17,45 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 
 ![Hauptfenster](docs/bilder/seite_fotos_taggen.png)
 
+## Schnellstart (Windows)
+
+1. Unter **Releases** die Datei `Fotiqueta_V26.12.08_Windows.zip` herunterladen und entpacken.
+   `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
+2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
+   *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
+3. `Fotiqueta.exe` starten (der erste Start fragt nach der Sprache), Bilderordner und Modell wählen, **Ordner bereinigen**, dann erst einen **Probelauf im
+   Vergleichsmodus** machen.
+
+Empfohlener Ablauf: Ordner bereinigen → feste Tags & Ort für Ordner, deren Anlass oder Ort Sie kennen → Vergleichslauf
+an einem kleinen Ordner → normaler Durchlauf → Problemfotos und Tag-Editor → Gesichter und Tiere zuordnen → in der
+Fotoverwaltung (falls genutzt) die Metadaten neu einlesen.
+
+Was Fotiqueta ist und kann: **[Einleitung](Anleitung/de/00_Einleitung.md)**
+([PDF](Anleitung/de/00_Einleitung.pdf)) ·
+Erste Schritte: **[Schnelleinstieg](Anleitung/de/02_Schnelleinstieg.md)**
+([PDF](Anleitung/de/02_Schnelleinstieg.pdf)) ·
+Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/de/00_Uebersicht.md)**
+([PDF](Anleitung/de/00_Uebersicht.pdf)) ·
+**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.12.08.txt)** ·
+Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anleitung/es/00_Uebersicht.md)
+
+> Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
+> signiert ist: *Weitere Informationen → Trotzdem ausführen*.
+
+> **Bildschirm:** ab 1.366 × 768 bei 100 % Windows-Skalierung; Full HD mit 100 % oder 125 %. Bei Full HD mit 150 %
+> (viele kleine Laptops) die Skalierung auf 125 % stellen – Details in der
+> [Einrichten](Anleitung/de/01_Installation.md).
+
+## Die KI schlägt vor – Sie entscheiden
+
+- **Vorschläge statt Zwang:** Eigene Tags, Personen und Beschreibungen bleiben; feste Tags, Schutzliste und
+  Bibliotheken lenken die KI.
+- **Erst testen, dann schreiben:** Vergleichsmodus und Probelauf zeigen das Ergebnis, ohne ein Foto zu verändern.
+- **Jeder Lauf lässt sich zurücknehmen:** Fotiqueta sichert vor jeder Änderung – auch bei Tag-Editor, Gesichtern
+  und Haustieren.
+- **Offene Standards:** Alles steht als XMP/IPTC in der Bilddatei selbst – keine eigene Datenbank, keine Bindung an
+  ein Programm.
+
 ## Funktionen
 
 - **Deutsch, Englisch und Spanisch:** Oberfläche, Meldungen und Anleitung in drei Sprachen – der erste Start fragt
@@ -54,57 +93,6 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 - **Hilfe im Programm:** „Hilfe zu dieser Seite“ und F1 öffnen den passenden Teil der Anleitung; „Nach Updates
   suchen“ (nur auf Klick).
 
-## Schnellstart (Windows)
-
-1. Unter **Releases** die Datei `Fotiqueta_V26.12.06_Windows.zip` herunterladen und entpacken.
-   `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
-2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
-   *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
-3. `Fotiqueta.exe` starten (der erste Start fragt nach der Sprache), Bilderordner und Modell wählen, **Ordner bereinigen**, dann erst einen **Probelauf im
-   Vergleichsmodus** machen.
-
-Empfohlener Ablauf: Ordner bereinigen → feste Tags & Ort für Ordner, deren Anlass oder Ort Sie kennen → Vergleichslauf
-an einem kleinen Ordner → normaler Durchlauf → Problemfotos und Tag-Editor → Gesichter und Tiere zuordnen → in der
-Fotoverwaltung (falls genutzt) die Metadaten neu einlesen.
-
-Was Fotiqueta ist und kann: **[Einleitung](Anleitung/de/00_Einleitung.md)**
-([PDF](Anleitung/de/00_Einleitung.pdf)) ·
-Erste Schritte: **[Schnelleinstieg](Anleitung/de/02_Schnelleinstieg.md)**
-([PDF](Anleitung/de/02_Schnelleinstieg.pdf)) ·
-Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/de/00_Uebersicht.md)**
-([PDF](Anleitung/de/00_Uebersicht.pdf)) ·
-**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.12.06.txt)** ·
-Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anleitung/es/00_Uebersicht.md)
-
-> Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
-> signiert ist: *Weitere Informationen → Trotzdem ausführen*.
-
-## Aus dem Quellcode starten oder selbst bauen
-
-Voraussetzung: Python 3.14 (von python.org, mit tkinter).
-
-```
-pip install -r requirements-build.txt
-python Fotiqueta.py
-```
-
-Die EXE baut `EXE_erstellen.bat` (mit PyInstaller) in den Ordner `dist`; ist ExifTool installiert
-(`winget install OliverBetz.ExifTool`), wird es automatisch daneben gelegt. Am Ende: **S** = starten,
-**O** = Ordner öffnen, **N** = beenden.
-
-Die Modelle der Gesichts- und Tiererkennung sind wegen ihrer Größe nicht im Quellcode enthalten. Dafür den Ordner
-`modelle` aus dem Windows-ZIP (Releases) neben die Quelldateien legen – oder die Dateien selbst in einen Ordner
-`modelle` legen: `face_detection_yunet_2023mar.onnx` (MIT), `face_recognition_sface_2021dec.onnx` (Apache 2.0) und
-`object_detection_nanodet_2022nov.onnx` (Apache 2.0) aus dem [OpenCV-Modellzoo](https://github.com/opencv/opencv_zoo)
-sowie eine int8-ONNX-Fassung von DINOv2 small (Apache 2.0) als `dinov2_small_int8.onnx`. Ohne sie läuft alles außer
-der Gesichts- bzw. Tiererkennung.
-
-Tests (ohne KI-Server, verändern keine echten Fotos):
-
-```
-python tests\alle_tests.py
-```
-
 ## Wichtig vor dem ersten Lauf
 
 - **Probelauf** machen – Fotiqueta schreibt in die Bilddateien (immer mit Sicherung).
@@ -135,6 +123,11 @@ Fehler gefunden, eine Idee oder eine Frage? Rückmeldungen sind willkommen – d
 - **Sicherheitslücke:** bitte vertraulich über [Security → Report a vulnerability](https://github.com/Weberbeis/fotiqueta/security) melden.
 
 Issues und Discussions sind öffentlich: bitte keine privaten Fotos, Namen oder persönlichen Ordnerpfade anhängen.
+
+## Für Experten: aus dem Quellcode starten, selbst bauen, Tests
+
+Für die Arbeit mit Fotiqueta nicht nötig – das Windows-ZIP genügt. Wer den Code ändern, die EXE selbst bauen oder die
+Tests laufen lassen möchte, findet alles dazu in **[Für Experten](Anleitung/de/16_Fuer_Experten.md)**.
 
 ## Lizenz und Quellen
 

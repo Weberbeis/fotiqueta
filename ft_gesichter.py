@@ -1343,8 +1343,7 @@ def _schreibe_foto(pfad, neu, stand=None):
     # „<foto>_original“ daneben an; sonst (Lauf-Sicherung oder Sicherung aus) wird das Foto direkt ersetzt.
     if not (E.SICHERUNG_ERSTELLEN and not E.SICHERUNG_ORDNER):
         args.append("-overwrite_original")
-    if E.DATEIDATUM_ERHALTEN:
-        args.insert(0, "-P")
+    args.insert(0, "-P")              # Schritt 286 (Nutzer 07.12.2026): Dateidatum NIE ändern - keine Option mehr
     args += ["-XMP-mwg-rs:RegionInfo=" + mwg, "-XMP-MP:RegionInfoMP=" + mp]
     args += ft_exiftool.listen_args("XMP:TagsList", pfade("TagsList", "/"))
     args += ft_exiftool.listen_args("XMP-lr:HierarchicalSubject", pfade("HierarchicalSubject", "|"))

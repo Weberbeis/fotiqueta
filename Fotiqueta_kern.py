@@ -1,10 +1,10 @@
 """
-Fotiqueta V26.12.06 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
+Fotiqueta V26.12.08 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.12.06, freigegeben am 06.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271).
-Release-Notes: Release_Notes_Fotiqueta_V26.12.06.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
+Version V26.12.08, freigegeben am 08.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294).
+Release-Notes: Release_Notes_Fotiqueta_V26.12.08.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
@@ -22,7 +22,7 @@ from datetime import datetime
 import gc
 import types
 
-VERSION = "26.12.06"
+VERSION = "26.12.08"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -351,6 +351,7 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         ortsdaten = ft_ordnerangaben.ordner_angaben_ort(angaben)
         zeile["Ortsdaten_Status"] = ft_ort.ORT_AUS_ORDNER
 
+    sach_ki = {t.lower() for t in ki_tags}                       # Schritt 291: ohne die Ortstags, die gleich dazukommen
     if ortsdaten:
         ki_tags += ft_tags.ort_tags(ortsdaten, vokabular_map)
     else:
@@ -367,6 +368,9 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
             zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ort_hinweis) if h)
 
     plan = ft_tags.plane_tags(meta, ki_tags, kontext, schluessel, feste=angaben["tags"])
+    # Schritt 289: spätere Fotos gleichen daran an. Schritt 291 (Code-Prüfung): nur Sach-Tags der KI - ein Ortsname
+    # wie „Linden“ würde sonst einen späteren KI-Tag „Linde“ zu „Linden“ machen
+    ft_tags.merke_lauf_formen([t for t in plan["ki_subject"] if t.lower() in sach_ki])
     if plan.get("angepasst"):                                                   # Schritt 113
         zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "Synonym auf vorhandene Tags: "
                                                  + ", ".join(plan["angepasst"])) if h)
@@ -409,8 +413,9 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
             digiKam_TagsList_neu=", ".join(plan["ki_tagslist"]),
         )
 
-    # Nichts zu ändern? Dann Datei nicht anfassen (kein MetadataDate, kein OneDrive-Upload).
-    if E.UNVERAENDERTE_NICHT_SCHREIBEN and ft_tags.ist_unveraendert(plan, meta, beschreibung, vorhanden_fuer_schreiben,
+    # Nichts zu ändern? Dann Datei nicht anfassen (kein MetadataDate, kein OneDrive-Upload). Schritt 287: feste Regel,
+    # keine Einstellung mehr (Nutzer 07.12.2026)
+    if ft_tags.ist_unveraendert(plan, meta, beschreibung, vorhanden_fuer_schreiben,
                                                           ortsdaten, et_status):
         try:
             ft_protokoll.merke_ki_eintrag(kontext, schluessel, ft_protokoll.endgueltiger_eintrag(vorher_subject, vorher_tagslist, plan,
@@ -861,6 +866,7 @@ def _lauf():
     kontext["ohne_vorgeschichte"] = not protokoll and not alt_csv and not kontext["alt_csv_beschr"] \
         and not list(ft_protokoll.alte_auswertungen(E.BILD_ORDNER))
     ft_tags.BESTAND = ft_tags.sammle_bestand(alle_meta, kontext) if E.BESTAND_ANGLEICHEN else {}
+    ft_tags.LAUF_FORMEN = {}                                    # Schritt 289: Formen dieses Laufs, neu je Lauf
 
     z = ft_zahlen.zahl
     alle_ersetzen = E.ALLE_TAGS_ERSETZEN and not E.NUR_ANALYSIEREN
@@ -1013,10 +1019,10 @@ def _lauf():
                          if ft_problemfotos.schluessel(ft_problemfotos.rel_aus_zeile(z)) not in abgehakt]
             ansehen = ft_bildpruefung.liste_zum_ansehen(zu_melden)       # Schritt 49: Liste am Laufende
             weggelassen = len(ft_bildpruefung.liste_zum_ansehen(zeilen)) - len(ansehen)
-            rs = ft_rechtschreibung.zusammenfassung(zl.get("Hinweis", "") for zl in zeilen)   # Schritt 79
+            rs = ft_rechtschreibung.rechtschreib_zusammenfassung(zl.get("Hinweis", "") for zl in zeilen)   # Schritt 79
             if rs:
                 ft_ausgabe.zeile(rs, art="rechtschreibung")
-            orte = ft_ort.zusammenfassung(zeilen)                 # Schritt 83
+            orte = ft_ort.ort_zusammenfassung(zeilen)                 # Schritt 83
             if orte:
                 # Schritt 235 (Code-Prüfung): abgeschaltete Ortsauflösung wieder orange (früher am Wort erkannt)
                 ft_ausgabe.zeile(orte, art="ortsdaten", stufe="warnung" if (not E.GPS_ZU_ORT_AUFLOESEN

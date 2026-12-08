@@ -62,6 +62,7 @@ umgebung = dict(os.environ, FOTIQUETA_SKRIPT=skript, PYTHONIOENCODING="utf-8", P
                 PYTHONUSERBASE=os.environ.get("PYTHONUSERBASE") or site.getuserbase())
 summe_ok = summe_fehler = 0
 probleme = []
+infos = []          # Zeilen „  INFO …“ der Tests (Schritt 278: z. B. Mindestbreite je Sprache) - immer zeigen
 print(f"Teste: {skript}\n")
 for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
     name = os.path.basename(datei)
@@ -70,6 +71,7 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
         text = res.stdout.decode("utf-8", "replace") + res.stderr.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
         text = "Zeitüberschreitung"
+    infos += [(name, z.strip()[5:].strip()) for z in text.splitlines() if z.startswith("  INFO")]
     m = re.search(r"(\d+) bestanden, (\d+) fehlgeschlagen", text)
     grund = re.search(r"ÜBERSPRUNGEN: (.*)", text)
     if grund:
@@ -88,6 +90,10 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
         probleme.append((name, text.strip().splitlines()[-15:]))
 
 print(f"\nGesamt: {summe_ok} bestanden, {summe_fehler} fehlgeschlagen")
+if infos:
+    print("\nZur Info:")
+    for name, zeile in infos:
+        print(f"  {zeile}   ({name})")
 for name, zeilen in probleme:
     print(f"\n--- {name} ---")
     print("\n".join(zeilen))
@@ -229,7 +235,6 @@ try:
     ft.GPS_ZU_ORT_AUFLOESEN = False; ft.BEREITS_GETAGGTE_UEBERSPRINGEN = False; ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
     ft.NUR_ANALYSIEREN = False; ft.NUR_VERGLEICHEN = False; ft.PROBELAUF_ANZAHL = 0
     ft.KI_TAGS_ERSETZEN = True; ft.DIGIKAM_TAGSLIST_ERGAENZEN = True; ft.DIGIKAM_KI_ELTERNTAG = "KI-Tags"
-    ft.DATEIDATUM_ERHALTEN = True; ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
     ft.SPERR_DATEI = os.path.join(basis, "test.lock")
     ft.waehle_modell = lambda: "test-modell"
 
@@ -669,7 +674,6 @@ def szenario():
     ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
     ft.SICHERUNG_ERSTELLEN = False
     ft.KI_TAGS_ERSETZEN = True
-    ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
     ft.merke_ki_eintrag = ORIG_MERKE
     ft.ermittle_ortsdaten = ORIG_ORT
     ft.time.sleep = ORIG_SLEEP
@@ -854,11 +858,9 @@ tmp, pp = szenario(); meta = basis_meta(Description="")
 with stumm(): z, _, auf = lauf(tmp, pp, meta, ["Hund", "Wiese"], protokoll=prot(), beschreibung="Ein Hund")
 check("Neue Beschreibung nötig: wird geschrieben", z["Status"] == "Aktualisiert")
 
-tmp, pp = szenario(); meta = basis_meta()
-ft.UNVERAENDERTE_NICHT_SCHREIBEN = False
-with stumm(): z, _, auf = lauf(tmp, pp, meta, ["Hund", "Wiese"], protokoll=prot())
-check("Schalter aus: wird immer geschrieben", z["Status"] == "Aktualisiert")
-ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+# Schritt 287: „Unveränderte Bilder nicht neu schreiben“ ist eine feste Regel - kein Schalter mehr
+check("Keine Einstellung „Unveränderte nicht neu schreiben“ mehr", not hasattr(sys.modules["ft_einstellungen"],
+      "UNVERAENDERTE_NICHT_SCHREIBEN"))
 
 tmp, pp = szenario()
 meta = basis_meta(TagsList=["Reisen/Italien", "KI-Tags/Hund", "KI-Tags/Wiese"])
@@ -911,7 +913,7 @@ check("Alle 12 Bilder in der CSV, 2 mit Fehlerstatus", len(zeilen) == 12 and sum
 check("CSV hat die Spalte 'Hinweis'", "Hinweis" in zeilen[0])
 check("Zusammenfassung wird ausgegeben", "Ergebnis: Aktualisiert: 10" in puffer.getvalue(), puffer.getvalue()[-200:])
 check("Bestand nach dem Lauf: 1 vorher + 9 neu getaggt, 2 offen (Schritt 54)",
-      "Bestand nach dem Lauf: 12 Bilder | Bereits getaggt (inkl. digiKam): 10 | Offen: 2" in puffer.getvalue(),
+      "Bestand nach dem Lauf: 12 Bilder | Bereits getaggt (alle Programme): 10 | Offen: 2" in puffer.getvalue(),
       [z for z in puffer.getvalue().splitlines() if z.startswith("Bestand")])
 
 tmp, pp = szenario()
@@ -1136,7 +1138,7 @@ with stumm(): r = ft.rekonstruiere_alte_ki_tags(unter)
 check("CSV aus Elternordner", r.get(ft.protokoll_schluessel(bild)) == ["Fuchs"], r)
 
 # f) Integration: Lauf auf Elternordner ersetzt alte KI-Tags statt sie anzuhäufen
-ft.BILD_ORDNER = basis; ft.SICHERUNG_ERSTELLEN = False; ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+ft.BILD_ORDNER = basis; ft.SICHERUNG_ERSTELLEN = False
 ft.GPS_ZU_ORT_AUFLOESEN = False; ft.PROBELAUF_ANZAHL = 0
 ft.ANLASS_AUS_ORDNER = False          # Schritt 70 würde "Urlaub" aus dem Ordnernamen ergänzen - hier geht es ums Ersetzen
 ft.lese_alle_metadaten = lambda o: {os.path.normpath(bild): {"SourceFile": bild, "Subject": ["Urlaub2020", "Hund"], "Keywords": ["Urlaub2020", "Hund"],
@@ -1574,7 +1576,7 @@ def lauf(tmp, bilder, ki, modus=None, protokoll=None, **einst):
     ft.NUR_ANALYSIEREN = modus == "analyse"; ft.NUR_VERGLEICHEN = modus == "vergleich"
     ft.SICHERUNG_ERSTELLEN = einst.pop("sicherung", False); ft.SICHERUNG_ORDNER = einst.pop("sicherung_ordner", os.path.join(tempfile.mkdtemp(), "S"))
     ft.GPS_ZU_ORT_AUFLOESEN = False; ft.BEREITS_GETAGGTE_UEBERSPRINGEN = False; ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
-    ft.PROBELAUF_ANZAHL = einst.pop("probelauf", 0); ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+    ft.PROBELAUF_ANZAHL = einst.pop("probelauf", 0)
     ft.KI_MIN_TAGS = einst.pop("min_tags", 3); ft.KI_MAX_TAGS = einst.pop("max_tags", 10)
     if protokoll is not None:
         json.dump(protokoll, open(os.path.join(tmp, ft.KI_PROTOKOLL_DATEI), "w", encoding="utf-8"))
@@ -1790,7 +1792,7 @@ def lauf(tmp, bilder, ki, vergleich=False, name="", **einst):
     ft.BILD_ORDNER = tmp; ft.NUR_ANALYSIEREN = False; ft.NUR_VERGLEICHEN = vergleich; ft.VERGLEICH_NAME = name
     ft.SICHERUNG_ERSTELLEN = False; ft.GPS_ZU_ORT_AUFLOESEN = False; ft.PROBELAUF_ANZAHL = 0
     ft.BEREITS_GETAGGTE_UEBERSPRINGEN = einst.get("skip", False); ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False
-    ft.KI_MIN_TAGS = 3; ft.KI_MAX_TAGS = 10; ft.UNVERAENDERTE_NICHT_SCHREIBEN = True
+    ft.KI_MIN_TAGS = 3; ft.KI_MAX_TAGS = 10
     ft.lese_alle_metadaten = lambda o: bilder
     ft.waehle_modell = lambda: einst.get("modell", "modell-a")
     ft.analysiere_bild = ki
@@ -2535,7 +2537,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.06", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.06")
+    check("Fenstertitel V26.12.08", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.08")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
@@ -2614,7 +2616,8 @@ else:
                                              "aktualisiert": 1234, "gesichert": 1234, "ansehen": 1500},
                                             "normal", True)
     check("Zusammenfassung: Fehler aus der Kennung -> Warnung, Zahlen mit Punkt",
-          warnen and "Sicherung: 1.234 Fotos" in text and "Bitte ansehen: 1.500 Fotos" in text, text)
+          warnen and "Sicherung: 1.234 Fotos" in text and "1.001 Fotos mit Fehler" in text
+          and "Bitte ansehen: 499 Fotos" in text, text)       # Schritt 279: Fehler eigener roter Kasten, „ansehen“ = Rest
     check("Statuszeile übernimmt Punkte",
           gui.umbenennen_zusammenfassung("Umbenannt: 1.234 | Fehler: 0", {"art": "vorgang_ergebnis",
                                          "vorgang": "umbenennen", "anzahl": 1234, "fehler": 0})[1][0][0]
@@ -4097,21 +4100,32 @@ gui.ft.SICHERUNG_ERSTELLEN = False
 _fe = gui.uebernehme_einstellungen(app.werte(), pruefe=gui.TAGEDITOR_PRUEFT)   # Bilderordner D:\Fotos gibt es nicht
 check("Übernehmen der Einstellungen schaltet die Sicherung immer ein", not _fe and gui.ft.SICHERUNG_ERSTELLEN is True, _fe)
 app.vars["NUR_ANALYSIEREN"].set(False); app.vars["NUR_VERGLEICHEN"].set(False)
+_ohne = sorted({k for ks in gui.MODUS_AUS.values() for k in ks} - set(app.feld_widgets))
+check("Schritt 281: jede Einstellung in MODUS_AUS hat Elemente zum Ausgrauen (sonst wirkt der Eintrag still nicht)",
+      not _ohne, _ohne)
 # Schritt 152: Ausgrauen je Modus (vorsichtig: nur, was sicher nicht wirkt)
 def grau(k):
+    if k not in app.feld_widgets:
+        return False
     w = app.feld_widgets[k][1][-1]
     return (w.cget("fg") == gui.HELLGRAU) if isinstance(w, gui.tk.Text) else w.instate(["disabled"])
 app.setze_modus("vergleich"); app.root.update()
 check("Vergleichsmodus: „Datei & Norm“ ausgegraut (schreibt nichts in die Fotos)",
-      all(grau(k) for k in ("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN", "IPTC_NORMGERECHT")))
+      grau("IPTC_NORMGERECHT"))
+check("Schritt 281: Vergleichsmodus – „Schon mit diesem KI-Modell getaggte überspringen“ ausgegraut (wirkt dort nicht)",
+      grau("GLEICHES_MODELL_UEBERSPRINGEN") and not grau("BEREITS_GETAGGTE_UEBERSPRINGEN")
+      and not grau("EXIFTOOL_MARKER_UEBERSPRINGEN") and not grau("PROBLEMBILDER_UEBERSPRINGEN"))
 check("… KI-Optionen und „Frühere KI-Tags ersetzen“ bleiben bedienbar (wirken auf den Vergleich)",
       not any(grau(k) for k in ("AUFNAHMEZEIT_AN_KI", "KI_TAGS_ERSETZEN", "ALLE_TAGS_ERSETZEN", "BESTAND_ANGLEICHEN")))
 app.setze_modus("analyse"); app.root.update()
 check("Nur analysieren: KI & Kontext, Schlagwörter, Metadaten und Probelauf ausgegraut",
       all(grau(k) for k in ("AUFNAHMEZEIT_AN_KI", "PROMPT_REGELN", "HAUPTKATEGORIEN", "KI_MIN_TAGS",
                             "UNERWUENSCHTE_TAGS", "KI_TAGS_ERSETZEN", "PROBELAUF_AKTIV", "PROBELAUF_ANZAHL")))
-check("… CSV-Bericht, Überspringen und Ortsdaten bleiben bedienbar",
-      not any(grau(k) for k in ("CSV_EXPORTIEREN", "GLEICHES_MODELL_UEBERSPRINGEN", "GPS_ZU_ORT_AUFLOESEN")))
+check("… CSV-Bericht bleibt bedienbar", not grau("CSV_EXPORTIEREN"))
+check("Schritt 281: … Überspringen, Schärfe-Grenze und Ortsdaten ausgegraut (Nur analysieren liest nur Metadaten)",
+      all(grau(k) for k in ("GLEICHES_MODELL_UEBERSPRINGEN", "BEREITS_GETAGGTE_UEBERSPRINGEN", "EXIFTOOL_MARKER_UEBERSPRINGEN",
+                            "PROBLEMBILDER_UEBERSPRINGEN", "UNSCHAERFE_HINWEIS", "UNSCHAERFE_GRENZE",
+                            "GPS_ZU_ORT_AUFLOESEN", "GEO_MAX_FEHLER", "ORTSNAMEN_VORSILBEN_ENTFERNEN")))
 check("… Hinweis „ausgegraute Optionen wirken in diesem Modus nicht“", "ausgegraut" in app.modus_info.cget("text"))
 _st = gui.ttk.Style()
 check("Ausgegraute Beschriftung behält den weißen Hintergrund (Nutzer 27.11.2026)",
@@ -4239,8 +4253,51 @@ text, ohne = gui.sicherungs_hinweis_start(False, r"D:\Sicherung")
 check("Ohne Sicherung: deutliche Warnung, Wiederherstellen NICHT möglich", ohne and "SICHERUNG IST AUS" in text
       and "NICHT möglich" in text, text)
 text, ohne = gui.sicherungs_hinweis_start(True, r"D:\Sicherung")
-check("Mit Sicherungsordner: Ort und 'rückgängig' genannt", not ohne and r"D:\Sicherung\Laeufe" in text
-      and "rückgängig machen" in text, text)
+check("Mit Sicherungsordner: 'rückgängig' genannt, ohne Pfad (Schritt 284: steht unter „Sicherungen“)", not ohne
+      and "rückgängig machen" in text and "D:\\Sicherung" not in text, text)
+# Schritt 284 (Nutzer 07.12.2026): Start-Rückfrage kurz - Ordner gekürzt, Liste mit Haken, Warnungen als Kasten
+_T = sys.modules["gui_texte"]
+check("Pfad gekürzt auf die letzten drei Ordner", _T.kurzer_pfad(r"C:\Users\x\OneDrive\Desktop\Foto-Test\2026\12\01")
+      == "…\\2026\\12\\01" and _T.kurzer_pfad(r"D:\Fotos\2026") == r"D:\Fotos\2026")
+_alt284 = (gui.ft.GPS_ZU_ORT_AUFLOESEN, gui.ft.ALLE_TAGS_ERSETZEN, gui.ft.GESICHTER_IM_LAUF, gui.ft.TIERE_IM_LAUF)
+gui.ft.GPS_ZU_ORT_AUFLOESEN, gui.ft.ALLE_TAGS_ERSETZEN, gui.ft.GESICHTER_IM_LAUF, gui.ft.TIERE_IM_LAUF = True, True, False, False
+_ab = _T.start_abschnitte("Jeder Lauf …", r"C:\a\b\c\d\e", "Deutsch", probelauf="Probelauf: höchstens 3 Bilder",
+                          herunterfahren=True, tipp="TIPP")
+_arten = [a for a, _ in _ab]
+_pk = dict((t, an) for an, t in dict(_ab)["punkte"])
+check("Abschnitte: Sicherung, Ordner (kurz + voll), Liste, Sprache, roter Kasten, gelber Tipp",
+      _arten == ["info", "ordner", "punkte", "sprache", "fehler", "tipp"]
+      and dict(_ab)["ordner"] == ("Ordner: …\\c\\d\\e", r"C:\a\b\c\d\e"), _ab)
+check("Liste: ✓ Ort, ✓ Alle Tags, – Gesichter, – Tiere, ✓ Probelauf und Herunterfahren",
+      _pk.get("Ortsnamen aus GPS") is True and _pk.get("Alle Tags ersetzen") is True
+      and _pk.get("Gesichter mitsuchen") is False and _pk.get("Tiere mitsuchen") is False
+      and _pk.get("Probelauf: höchstens 3 Bilder") is True and _pk.get("Am Ende den Rechner herunterfahren") is True, _pk)
+# Schritt 285, Nachtrag 3: Ersetzen-Optionen und Änderungsdatum immer, Überspringen nur wenn vom Standard abweichend
+_alt285 = {k: getattr(gui.ft, k) for k in _T.START_IMMER + _T.START_WENN_ABWEICHEND}
+for _k in _T.START_WENN_ABWEICHEND:
+    setattr(gui.ft, _k, gui.gui_einstellungen.STANDARD.get(_k))
+gui.ft.KI_BESCHREIBUNG_ERSETZEN = False
+gui.ft.BEREITS_GETAGGTE_UEBERSPRINGEN = not gui.gui_einstellungen.STANDARD.get("BEREITS_GETAGGTE_UEBERSPRINGEN")
+_pk2 = dict((t, an) for an, t in dict(_T.start_abschnitte("x", r"C:\a", "Deutsch"))["punkte"])
+_ft = lambda k: sys.modules["ft_sprache"].text("einstellungen", "felder", k, "text")
+check("Nachtrag 3: Ersetzen-Optionen immer in der Liste (aus = –)",
+      all(_ft(k) in _pk2 for k in _T.START_IMMER) and _pk2[_ft("KI_BESCHREIBUNG_ERSETZEN")] is False, _pk2)
+# Schritt 286 (Nutzer 07.12.2026: „Wir sollten das ursprüngliche Datum NIEMALS ändern“): keine Option mehr, immer -P
+_quellen = {m: open(os.path.join(os.path.dirname(gui.__file__), m + ".py"), encoding="utf-8").read()
+            for m in ("ft_exiftool", "ft_gesichter", "ft_tiere", "ft_tageditor", "ft_einstellungen")}
+check("Schritt 286: Dateidatum immer erhalten - keine Einstellung, jeder Schreibweg mit -P",
+      all(f[0] not in ("DATEIDATUM_ERHALTEN", "UNVERAENDERTE_NICHT_SCHREIBEN") for f in gui.FELDER)
+      and "DATEIDATUM_ERHALTEN" not in gui.gui_einstellungen.STANDARD
+      and all("DATEIDATUM_ERHALTEN" not in q.replace("# Schritt 286: DATEIDATUM_ERHALTEN entfällt", "") for q in _quellen.values())
+      and all('args.insert(0, "-P")' in _quellen[m] for m in ("ft_exiftool", "ft_gesichter", "ft_tiere", "ft_tageditor")))
+check("… Überspringen nur bei Abweichung vom Standard, IPTC nie",
+      _ft("BEREITS_GETAGGTE_UEBERSPRINGEN") in _pk2 and _ft("GLEICHES_MODELL_UEBERSPRINGEN") not in _pk2
+      and _ft("IPTC_NORMGERECHT") not in _pk2, _pk2)
+for _k, _v in _alt285.items():
+    setattr(gui.ft, _k, _v)
+check("Kein Modell, keine Klammer-Erklärung zu OpenStreetMap mehr", "OpenStreetMap" not in _T.start_text(_ab)
+      and "Modell" not in _T.start_text(_ab))
+gui.ft.GPS_ZU_ORT_AUFLOESEN, gui.ft.ALLE_TAGS_ERSETZEN, gui.ft.GESICHTER_IM_LAUF, gui.ft.TIERE_IM_LAUF = _alt284
 text, ohne = gui.sicherungs_hinweis_start(True, "")
 check("Sicherung ohne Ordner: *_original, einzelne Fotos", not ohne and "*_original" in text
       and "Einzelne Fotos" in text, text)
@@ -4249,7 +4306,7 @@ info = {"ergebnis": "Aktualisiert: 12, Übersprungen: 3, Fehler KI: 1", "fehler"
         "csv": r"D:\Fotos\Tagging_Auswertung_2026.csv"}
 text, warnen = gui.zusammenfassung_lauf(info, "normal", True, "3 min")
 check("Zusammenfassung: Dauer, Ergebnis, Bitte ansehen, Sicherung, CSV", all(s in text for s in (
-    "Lauf beendet nach 3 min", "Aktualisiert: 12", "Bitte ansehen: 4 Fotos", "12 Fotos gesichert",
+    "Lauf beendet nach 3 min", "Aktualisiert: 12", "1 Foto mit Fehler", "Bitte ansehen: 3 Fotos", "12 Fotos gesichert",
     "rückgängig machen", "Tagging_Auswertung_2026.csv")), text)
 check("Fehler im Ergebnis -> Warnsymbol", warnen)
 text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 5", "aktualisiert": 5}, "normal", False)
@@ -4258,7 +4315,7 @@ check("Ohne Sicherung: 'NICHT rückgängig' und Warnsymbol", warnen and "NICHT r
 text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Vergleich: 19, Übersprungen: 2"}, "vergleich", False)
 check("Vergleichsmodus: keine Fotos verändert, keine Warnung", not warnen and "keine Fotos verändert" in text, text)
 text, _ = gui.zusammenfassung_lauf({"ergebnis": "Übersprungen: 7"}, "normal", True, gestoppt=True)
-check("Nichts geändert, gestoppt", "kein Foto verändert" in text and "(gestoppt)" in text, text)
+check("Nichts geändert, gestoppt", "kein Foto verändert" in text and text.startswith("Lauf gestoppt"), text)
 text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Fehler KI: 5", "fehler": 5,
                                           "abbruch": "[Abbruch] 5 KI-Fehler in Folge - LM Studio/Modell prüfen"},
                                          "normal", True)
@@ -4272,10 +4329,43 @@ check("Gegliederter und einfacher Text sind gleich", "\n\n".join(t for _a, t in 
       == gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 2", "aktualisiert": 2, "ansehen": 3, "gesichert": 2,
                                    "rechtschreibung": "Rechtschreibung: 1 unbekanntes Wort", "csv": r"D:\x\T.csv"},
                                   "normal", True, "1 min")[0])
+# Schritt 281, Nachtrag 3 (Nutzer 07.12.2026): Symbol und Überschrift folgen der Ampel
+check("Ampel: Fehler/Abbruch rot, ansehen/Rechtschreibung gelb, gestoppt blau, sonst grün",
+      sys.modules["gui_texte"].ampel_stufe([("fehler", "")]) == "rot" and sys.modules["gui_texte"].ampel_stufe([("abbruch", ""), ("ansehen", "")]) == "rot"
+      and sys.modules["gui_texte"].ampel_stufe(_teile) == "gelb" and sys.modules["gui_texte"].ampel_stufe([("rechtschreibung", "")]) == "gelb"
+      and sys.modules["gui_texte"].ampel_stufe([("ergebnis", "")], gestoppt=True) == "info"
+      and sys.modules["gui_texte"].ampel_stufe([("ansehen", "")], gestoppt=True) == "gelb" and sys.modules["gui_texte"].ampel_stufe([("ok", ""), ("csv", "")]) == "gruen")
+# Schritt 288 (Nutzer 07.12.2026): gestoppt, bevor ein Foto bearbeitet wurde -> kurze blaue Info
+_leer, _ = gui.zusammenfassung_teile({}, "vergleich", True, "6 s", gestoppt=True)
+check("Gestoppt ohne bearbeitetes Foto: Kopf „Lauf gestoppt nach …“ + eine Info, Ampel blau",
+      [a for a, _t in _leer] == ["kopf", "info"] and "6 s" in _leer[0][1]
+      and sys.modules["gui_texte"].ampel_stufe(_leer, gestoppt=True) == "info", _leer)
+_vgl, _ = gui.zusammenfassung_teile({"ergebnis": "Verglichen: 3"}, "vergleich", True, "1 min")
+check("Vergleichsmodus: Info ohne Verweis auf „Bericht öffnen“ (eigener Knopf „Vergleich öffnen“)",
+      not any("Bericht öffnen" in t for _a, t in _vgl), _vgl)
+_sym = [sys.modules["gui_dialoge"]._ampel_symbol(app.root, st) for st in ("rot", "gelb", "gruen")]
+check("Ampel-Symbol: Kreis in der Ampelfarbe, „!“ bzw. Häkchen",
+      [c.itemcget(c.find_all()[0], "fill") for c in _sym] == [sys.modules["gui_stil"].ROT, sys.modules["gui_stil"].GELB, sys.modules["gui_stil"].GRUEN]
+      and [c.itemcget(c.find_all()[1], "text") for c in _sym] == ["!", "!", "✓"])
+_gd = sys.modules["gui_dialoge"]
+check("Nachtrag 4: Rückfrage mit grüner Überschrift -> grünes Häkchen, Warnung rot, Frage blau, Hinweis blau",
+      _gd.symbol_stufe("question", _gd.gui_system.OK_GRUEN) == "gruen" and _gd.symbol_stufe("warning") == "rot"
+      and _gd.symbol_stufe("question") == "frage" and _gd.symbol_stufe("information") == "info"
+      and _gd.symbol_stufe("ampel_gelb", _gd.gui_system.OK_GRUEN) == "gelb")
+# Schritt 285: Rückfragen im Stil der Start-Rückfrage
+check("Schritt 285: Sicherungs-Satz grün mit Ordner, blau ohne Ordner, rot ohne Sicherung",
+      _gd.sicherung_teil(True, r"D:\S")[1] == _gd.gui_system.OK_GRUEN and _gd.sicherung_teil(True, "")[1] == _gd.REITER_FARBE
+      and _gd.sicherung_teil(False, "")[1] == _gd.gui_system.WARN_ROT and "Sicherungen" in _gd.sicherung_teil(True, "x")[0])
+check("Schritt 285: Text der Rückfrage für Attrappen enthält Überschrift, Ordner, Änderungen und Haken",
+      _gd.abschnitte_text("Kopf?", [("ordner", ("Ordner: …\\a", "C:\\a")), ("aenderungen", [("a.jpg", "+ Wels")]),
+                                    ("punkte", [(True, "X")]), ("klein", "k")])
+      == "Kopf?\n\nOrdner: …\\a\n\na.jpg: + Wels\n\n✓ X\n\nk")
+for _c in _sym:
+    _c.destroy()
 meldungen, geoeffnet = [], []
 def dialog_attrappe(eltern, text, optionen, **k):
     meldungen.append(("WARNUNG" if k.get("symbol") == "warning" else "INFO", k.get("kopf", "") + "\n\n" + text,
-                      [o[0] for o in optionen], k.get("fokus")))
+                      [o[0] for o in optionen], k.get("fokus"), k.get("symbol")))
     wahl = [o[1] for o in optionen if o[0] == "Bericht öffnen"]   # Knopf "Bericht öffnen" (Schritt 69: nicht mehr
     return wahl[0] if wahl else optionen[0][1]                    #   der erste - davor "Problemfotos ansehen")
 gui.waehle_knopf = dialog_attrappe
@@ -4299,6 +4389,7 @@ for _ in range(20):
 check("Nach dem Lauf erscheint die Zusammenfassung (mit OK zu bestätigen)", len(meldungen) == 1
       and meldungen[0][0] == "INFO" and "2 Fotos gesichert" in meldungen[0][1]
       and "Bitte ansehen: 1 Foto " in meldungen[0][1], meldungen)
+check("… mit „Bitte ansehen“ gelbes Ampel-Symbol (Schritt 281)", meldungen and meldungen[0][4] == "ampel_gelb", meldungen)
 check("Knöpfe 'Problemfotos ansehen (1)', 'Bericht öffnen' und 'OK' (Problemfotos vorausgewählt, 27.11.2026)",
       meldungen and meldungen[0][2] == ["Problemfotos ansehen (1)", "Bericht öffnen", "OK"] and meldungen[0][3] == 0,
       meldungen)
@@ -4337,9 +4428,25 @@ check("Abbrechen: 'shutdown /a', dann die Zusammenfassung", befehle == [("planen
       and len(meldungen) == 1, (befehle, meldungen))
 lauf_ende(True, gestoppt=True)
 check("Selbst gestoppt: NICHT herunterfahren, Zusammenfassung", not befehle and len(meldungen) == 1, (befehle, meldungen))
+# Schritt 288, Nachtrag (Nutzer 07.12.2026): nach der Meldung unten wieder „Bereit.“, Balken weg
+check("... danach Status geleert: „Bereit.“, kein Balken", app.fortschritt_text.cget("text") == "Bereit."
+      and not app.balken.winfo_manager(), (app.fortschritt_text.cget("text"), app.balken.winfo_manager()))
 lauf_ende(False)
 check("Ohne Häkchen: nicht herunterfahren", not befehle and len(meldungen) == 1, (befehle, meldungen))
 app.lauf.stopp_gewuenscht = False
+# Schritt 288, Nachtrag 2 (Nutzer 07.12.2026): anderer Bilderordner -> Zahlen „–“, Ausgabe des Laufs leer
+_alt_ordner = app.vars["BILD_ORDNER"].get()
+app.status_ordner = _alt_ordner
+app.status_werte["gesamt"].configure(text="145")
+_lw = app.ausgaben["lauf"]; _lw.configure(state="normal"); _lw.insert("end", "Scanne Ordner ...\n"); _lw.configure(state="disabled")
+app.vars["BILD_ORDNER"].set(_alt_ordner.upper()); app.root.update()
+check("Gleicher Ordner (nur anders geschrieben): Zahlen und Ausgabe bleiben",
+      app.status_werte["gesamt"].cget("text") == "145" and "Scanne" in _lw.get("1.0", "end"))
+app.vars["BILD_ORDNER"].set(r"E:\Ganz\Anders"); app.root.update()
+check("Anderer Bilderordner: Zahlen „–“, Ausgabe leer, „Bereit.“",
+      all(l.cget("text") == "–" for l in app.status_werte.values()) and not _lw.get("1.0", "end").strip()
+      and app.fortschritt_text.cget("text") == "Bereit.", [l.cget("text") for l in app.status_werte.values()])
+app.vars["BILD_ORDNER"].set(_alt_ordner); app.root.update()
 
 print("9) Schritt 151: Optionen einklappen (statt Trenner, Schritt 58), Einklappen beim Lauf")
 def warte_kurz(n=15):
@@ -5215,9 +5322,12 @@ ft.speichere(o, d)
 app.vars["BILD_ORDNER"].set(o)
 pfz = app.problemfotos_oeffnen()
 pfz.fenster.withdraw(); pfz.fenster.update()
-def texte():
-    return [pfz.baum.item(i, "text") for i in pfz.baum.get_children()] + \
-           [pfz.baum.item(k, "text") for i in pfz.baum.get_children() for k in pfz.baum.get_children(i)]
+def texte(eltern=""):
+    # Schritt 279: Baum Grund → Ordner → Datei - alle Zeilen in Reihenfolge
+    aus = []
+    for i in pfz.baum.get_children(eltern):
+        aus += [pfz.baum.item(i, "text")] + texte(i)
+    return aus
 check("Fenster zeigt 3 offene Fotos, 1 abgehakt", pfz.info.cget("text") == "3 Fotos zum Ansehen, 1 abgehakt",
       pfz.info.cget("text"))
 check("Gruppen mit Anzahl, abgehaktes Foto ausgeblendet", "Möglicherweise unscharf (2)" in texte()
@@ -5226,15 +5336,63 @@ check("Filterknöpfe mit Anzahl, leere Gruppen gesperrt", pfz.filter_knoepfe["al
       and pfz.filter_knoepfe["fehler"].cget("text") == "Fehler (0)"
       and str(pfz.filter_knoepfe["fehler"].cget("state")) == "disabled")
 werte = [pfz.baum.item(i, "values") for i in pfz.nach_id]
-check("Schärfe mit Tausenderpunkt, Datum deutsch", ("1.234", "23.11.2026 05:49") in [tuple(w) for w in werte], werte)
+check("Schritt 279: nur noch Spalte „Lauf vom“ (Datum deutsch), keine Spalte „Schärfe“",
+      ("23.11.2026 05:49",) in [tuple(w) for w in werte] and tuple(pfz.baum["columns"]) == ("lauf",), werte)
+check("Schritt 279: Ordner als eigene Zeile, darunter nur der Dateiname", "Feier" in texte() and "d.jpg" in texte()
+      and not any("\\" in t for t in texte()), texte())
+_s = pfz._schrift
+check("Schritt 279: „Lauf vom“ so breit wie ihr Inhalt, Spalte „Foto“ nie schmaler als die längste Zeile",
+      int(pfz.baum.column("lauf", "width")) >= _s.measure("23.11.2026 05:49")
+      and int(pfz.baum.column("#0", "width")) >= max(_s.measure(t) for t in texte()), (
+          pfz.baum.column("lauf", "width"), pfz.baum.column("#0", "width")))
+_e = next(i for i, e in pfz.nach_id.items() if e.get("schaerfe") == 1234)
+pfz.baum.selection_set(_e); pfz.fenster.update()
+def _getaggt(tag):
+    r = pfz.details.tag_ranges(tag)
+    return "".join(pfz.details.get(r[i], r[i + 1]) for i in range(0, len(r), 2))
+_E = pfz.nach_id[_e]
+_vorher_gruppe = _E["gruppe"]; _E["gruppe"] = "wenig"; pfz.zeige()           # Schärfe als ZUSÄTZLICHE Angabe
+check("Schritt 279 (Ampel): Grund rot, Schärfe grün mit Tausenderpunkt, wenn sie passt",
+      str(pfz.grund_schild.cget("bg")) == gui.gui_stil.ROT_HELL and pfz.schaerfe.winfo_manager() == "pack"
+      and pfz.schaerfe.text.cget("text") == "Schärfe: 1.234 (Grenze 180) – scharf genug"
+      and str(pfz.schaerfe.cget("bg")) == gui.gui_stil.GRUEN_HELL, pfz.schaerfe.text.cget("text"))
+_E["schaerfe"] = 90; pfz.zeige()
+check("Schritt 279 (Ampel): zusätzliche Schwäche gelb (gelber Punkt, dunkle Schrift)",
+      pfz.schaerfe.text.cget("text") == "Schärfe: 90 (Grenze 180) – möglicherweise unscharf"
+      and str(pfz.schaerfe.cget("bg")) == gui.gui_stil.GELB_HELL and str(pfz.schaerfe.punkt.cget("fg")) == gui.gui_stil.GELB
+      and str(pfz.schaerfe.text.cget("fg")) == gui.gui_stil.TEXT, pfz.schaerfe.text.cget("text"))
+_vorher_vgl = _E.get("vergleich"); _E["vergleich"] = True; pfz.zeige()
+check("Vergleichslauf: blaues Info-Schild unter der Vorschau, Spalte „Lauf vom“ nur mit Datum",
+      pfz.vergleich_schild.winfo_manager() == "pack"
+      and pfz.vergleich_schild.text.cget("text") == "Vergleichsmodus – das Foto wurde nicht verändert"
+      and str(pfz.vergleich_schild.cget("bg")) == gui.gui_stil.AKZENT_HELL
+      and "Vergleich" not in pfz._lauf_text(_E), pfz.vergleich_schild.text.cget("text"))
+_E["vergleich"] = _vorher_vgl
+_E["schaerfe"] = 1234; _E["gruppe"] = _vorher_gruppe
 a_id = next(i for i, e in pfz.nach_id.items() if e["rel"] == "a.jpg")
 pfz.baum.selection_set(a_id); pfz.fenster.update()
 inhalt = pfz.details.get("1.0", "end")
-check("Vorschau: Grund, Beschreibung, Tags, Modell", all(s in inhalt for s in ("a.jpg", "möglicherweise unscharf (Schärfe 90)",
+check("Vorschau: Name, Beschreibung, Tags, Modell (Grund im Schild)", all(s in inhalt for s in ("a.jpg",
       "Beschreibung: Ein Haus.", "Tags: Haus, Baum", "Modell: m1")), inhalt)
-check("Vorschaubild geladen", pfz.bilder.get(os.path.join(o, "a.jpg")) is not None)
+check("Schritt 279 (Ampel): Schärfe ist selbst der Grund - EIN rotes Schild mit Grund und Messwert, kein zweites",
+      pfz.grund_schild.text.cget("text") == "möglicherweise unscharf – Schärfe: 90 (Grenze 180)"
+      and str(pfz.grund_schild.cget("bg")) == gui.gui_stil.ROT_HELL and not pfz.schaerfe.winfo_manager(),
+      pfz.grund_schild.text.cget("text"))
+check("Doppelklick auf das Vorschaubild öffnet das Foto (wie in der Liste)",
+      any("Double" in b for b in pfz.vorschau.bind()) and str(pfz.vorschau.cget("cursor")) == "hand2",
+      pfz.vorschau.bind())
+check("Vorschaubild geladen", any(k[0] == os.path.join(o, "a.jpg") and v is not None for k, v in pfz.bilder.items()))
+# Schritt 279 (Nutzer: Fenster kleiner gezogen - Knöpfe abgeschnitten, Liste nur ein Streifen)
+_kn = pfz.knoepfe["oeffnen"].master
+check("Schritt 279: Mindestgröße gemessen - die ganze Knopfleiste passt hinein",
+      pfz.fenster.minsize()[0] >= _kn.winfo_reqwidth(), (pfz.fenster.minsize(), _kn.winfo_reqwidth()))
+pfz._rechts.winfo_width = lambda: 300
+check("Schritt 279: Vorschau wird bei wenig Platz kleiner (Seitenverhältnis bleibt)",
+      pfz._mass()[0] < pfz.VORSCHAU[0] and abs(pfz._mass()[1] / pfz._mass()[0] - pfz.VORSCHAU[1] / pfz.VORSCHAU[0]) < 0.02,
+      pfz._mass())
+del pfz._rechts.winfo_width
 pfz.filter.set("haupt"); pfz.fuelle()
-check("Filter: nur eine Gruppe", texte() == ["KI nennt fast nur Hauptkategorien (1)", r"Feier\d.jpg"], texte())
+check("Filter: nur eine Gruppe", texte() == ["KI nennt fast nur Hauptkategorien (1)", "Feier", "d.jpg"], texte())
 pfz.filter.set("alle"); pfz.wieder_einblenden.set(True); pfz.fuelle()
 check("Abgehakte wieder einblenden: grau mit '✓ geprüft'", any(t == "c.jpg   ✓ geprüft" for t in texte())
       and pfz.filter_knoepfe["alle"].cget("text") == "Alle (4)", texte())
@@ -5319,7 +5477,7 @@ gui.waehle_knopf = lambda eltern, text, opt, **k: (start_fragen.append(text), _k
 start_fragen.clear(); gestartet.clear(); app.zeige_reiter("Fotos taggen")
 app.starten()
 check("Neuer Ordner (trotz KI-Protokoll im Oberordner): Tipp mit Anzahl in der Start-Rückfrage", start_fragen
-      and "TIPP – VOR DEM ERSTEN TAGGEN: 2 noch nicht getaggte" in start_fragen[-1], start_fragen)
+      and "2 noch nicht getaggte Dateien haben" in start_fragen[-1], start_fragen)
 check("... Knöpfe Starten / Zuerst Ordner bereinigen / Abbrechen (erster je nach Sicherung)",
       _knoepfe and _knoepfe[-1][0] in ("Starten", gui.START_OHNE_SICHERUNG)
       and _knoepfe[-1][1:] == ["Zuerst Ordner bereinigen", "Abbrechen"], _knoepfe)
@@ -6322,13 +6480,14 @@ if root:
     _alt_gl, _alt_vf = ft.GESICHTER_IM_LAUF, G.verfuegbar
     try:
         ft.GESICHTER_IM_LAUF = False
-        check("Start-Rückfrage: Gesichter aus", gui.gesichter_hinweis_start() == "Gesichter: werden nicht mitgesucht")
+        check("Start-Rückfrage: Gesichter aus", gui.gesichter_hinweis_start() == (False, "Gesichter mitsuchen"))
         ft.GESICHTER_IM_LAUF = True
         G.verfuegbar = lambda: (True, "")
-        check("Start-Rückfrage: Gesichter werden mitgesucht, Namen erst nach Bestätigen",
-              "mitgesucht" in gui.gesichter_hinweis_start() and "bestätigen" in gui.gesichter_hinweis_start())
+        check("Start-Rückfrage: Gesichter werden mitgesucht (Schritt 284: Haken in der Liste)",
+              gui.gesichter_hinweis_start() == (True, "Gesichter mitsuchen"))
         G.verfuegbar = lambda: (False, "Modell fehlt")
-        check("Start-Rückfrage: nicht verfügbar mit Grund", "nicht verfügbar (Modell fehlt)" in gui.gesichter_hinweis_start())
+        check("Start-Rückfrage: nicht verfügbar mit Grund", "nicht verfügbar (Modell fehlt)" in gui.gesichter_hinweis_start()[1]
+              and gui.gesichter_hinweis_start()[0] is False)
     finally:
         ft.GESICHTER_IM_LAUF, G.verfuegbar = _alt_gl, _alt_vf
 
@@ -6492,15 +6651,15 @@ if ft.ist_richtig("Kirche") is not None:
     _t, _h = ft.pruefe_tags(["Firibekleidung", "Kirche"], "", ft_bibliotheken.bekannte_woerter())
     check("Wort aus der Bibliothek wird nicht mehr gemeldet", _t == ["Firibekleidung", "Kirche"] and not _h, (_t, _h))
 ft_bibliotheken.lade_bibliotheken("")                 # zurück auf die eingebauten Listen
-_z = ft_rechtschreibung.zusammenfassung(["Rechtschreibung: Getränkbecher -> Getränkebecher",
+_z = ft_rechtschreibung.rechtschreib_zusammenfassung(["Rechtschreibung: Getränkbecher -> Getränkebecher",
                                          "Unbekanntes Wort: Firibekleidung; Rechtschreibung: Getränkbecher -> Getränkebecher",
                                          "zu dunkel", "", None, "Unbekanntes Wort: Firibekleidung, Huracan"])
 check("Zusammenfassung zählt Korrekturen und unbekannte Wörter",
       _z.startswith("Rechtschreibung: 2 Tags korrigiert (Getränkbecher -> Getränkebecher (2x))")
       and "2 unbekannte Wörter: Firibekleidung (2x), Huracan" in _z
       and "Bekannte_Woerter.txt" in _z, _z)
-check("Ohne Befunde keine Zeile", ft_rechtschreibung.zusammenfassung(["zu dunkel", ""]) == "")
-_viele = ft_rechtschreibung.zusammenfassung([f"Unbekanntes Wort: Wort{i}" for i in range(15)])
+check("Ohne Befunde keine Zeile", ft_rechtschreibung.rechtschreib_zusammenfassung(["zu dunkel", ""]) == "")
+_viele = ft_rechtschreibung.rechtschreib_zusammenfassung([f"Unbekanntes Wort: Wort{i}" for i in range(15)])
 check("Lange Liste wird gekürzt", "und 3 weitere" in _viele, _viele)
 _text, _ = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 5", "rechtschreibung": _z}, "normal", True)
 check("Zusammenfassung am Laufende zeigt die Rechtschreibung", _z in _text, _text)
@@ -6556,16 +6715,16 @@ _z = [{"Status": "Aktualisiert", "GPS_Koordinaten": "48.3, 13.4", "Ermittelter_O
       {"Status": "Aktualisiert", "GPS_Koordinaten": "48.3, 13.4", "Ermittelter_Ort": "", "Ermitteltes_Land": ""},
       {"Status": "Unverändert", "GPS_Koordinaten": ""},
       {"Status": "Übersprungen (völlig unscharf)", "GPS_Koordinaten": "48.3, 13.4"}]
-check("Zählt nur bearbeitete Fotos", ft_ort.zusammenfassung(_z) ==
-      "Ortsdaten: 2 von 3 bearbeiteten Fotos mit GPS-Koordinaten, davon 1 mit ermitteltem Ort.", ft_ort.zusammenfassung(_z))
+check("Zählt nur bearbeitete Fotos", ft_ort.ort_zusammenfassung(_z) ==
+      "Ortsdaten: 2 von 3 bearbeiteten Fotos mit GPS-Koordinaten, davon 1 mit ermitteltem Ort.", ft_ort.ort_zusammenfassung(_z))
 _ohne = [{"Status": "Aktualisiert", "GPS_Koordinaten": ""}] * 51
-check("Ohne GPS: erklärt, warum kein Ort kommt", "0 von 51" in ft_ort.zusammenfassung(_ohne)
-      and "ohne GPS in den Fotos" in ft_ort.zusammenfassung(_ohne))
+check("Ohne GPS: erklärt, warum kein Ort kommt", "0 von 51" in ft_ort.ort_zusammenfassung(_ohne)
+      and "ohne GPS in den Fotos" in ft_ort.ort_zusammenfassung(_ohne))
 ft_ort.geo_abgeschaltet = True
-check("Nach Fehlern abgeschaltet: wird gesagt", "nach Fehlern" in ft_ort.zusammenfassung(_z))
+check("Nach Fehlern abgeschaltet: wird gesagt", "nach Fehlern" in ft_ort.ort_zusammenfassung(_z))
 ft_ort.geo_abgeschaltet = False; E.GPS_ZU_ORT_AUFLOESEN = False
-check("Ortsauflösung aus: wird gesagt", "abgeschaltet (Fotos taggen" in ft_ort.zusammenfassung(_z))
-check("Nichts bearbeitet: keine Zeile", ft_ort.zusammenfassung(_z[3:]) == "")
+check("Ortsauflösung aus: wird gesagt", "abgeschaltet (Fotos taggen" in ft_ort.ort_zusammenfassung(_z))
+check("Nichts bearbeitet: keine Zeile", ft_ort.ort_zusammenfassung(_z[3:]) == "")
 E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN, ft_ort.geo_abgeschaltet = _alt
 _text, _ = gui.zusammenfassung_lauf({"ergebnis": "Ergebnis: Aktualisiert: 2", "ortsdaten": "Ortsdaten: 2 von 3 …"}, "normal", True)
 check("Zusammenfassung am Laufende zeigt die Ortsdaten", "Ortsdaten: 2 von 3" in _text)
@@ -6696,10 +6855,10 @@ check("Ort aus Ordner-Angaben gekennzeichnet",
 alt_gps, alt_ana = E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN
 E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN = False, False
 zl = [{"Status": "Aktualisiert", "GPS_Koordinaten": "", "Ortsdaten_Status": "kein GPS im Foto"}]
-t = ft_ort.zusammenfassung(zl)
+t = ft_ort.ort_zusammenfassung(zl)
 check("Laufende: ohne GPS UND Option aus -> beides genannt", "ohne GPS in den Fotos" in t and "abgeschaltet" in t, t)
 E.GPS_ZU_ORT_AUFLOESEN = True
-check("Laufende: Option an -> „abgeschaltet“ nicht erwähnt", "abgeschaltet" not in ft_ort.zusammenfassung(zl))
+check("Laufende: Option an -> „abgeschaltet“ nicht erwähnt", "abgeschaltet" not in ft_ort.ort_zusammenfassung(zl))
 E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN = alt_gps, alt_ana
 
 print("3) Schritt 113: eigene Synonyme auch auf vorhandene Tags")
@@ -6791,7 +6950,7 @@ check("Ausgabezeile: „| Ort: Grünau, Österreich (Ordner-Angaben)“",
       "| Ort: Grünau, Österreich (Ordner-Angaben)" in aus.getvalue(), aus.getvalue())
 if gui:
     t = gui.ordner_angaben_hinweis_start(wurzel)
-    check("Start-Rückfrage nennt feste Tags & Ort je Ordner", t.startswith("\nFeste Tags & Ort je Ordner:") and "Wels" in t, t)
+    check("Start-Rückfrage nennt feste Tags & Ort je Ordner", t.startswith("Feste Tags & Ort je Ordner:") and "Wels" in t, t)
     check("Start-Rückfrage ohne Angaben: nichts", gui.ordner_angaben_hinweis_start(tempfile.mkdtemp()) == "")
 
 print("4b) Schritt 117: geänderte feste Tags werden nachgezogen")
@@ -7113,8 +7272,10 @@ try:
         mds = sorted(f for f in os.listdir(teile) if f.endswith(".md"))
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
         # Doku-Runde 201: dazu die Einleitung als eigenes Dokument 00_Einleitung (neben 00_Uebersicht)
-        check("Teile 00-15 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor",
-              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(16)] and len(mds) == 17
+        # Schritt 280: neuer Teil 16 „Für Experten“ (EXE selbst bauen, Modelle, Tests)
+        check("Teile 00-16 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten",
+              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(17)] and len(mds) == 18
+              and "16_Fuer_Experten.md" in mds
               and "06_Tag_Editor.md" in mds and "00_Einleitung.md" in mds, mds)
         import re as _re
         kaputt = [(m, z) for m in mds for z in _re.findall(r"\]\(([\w.-]+\.md)\)",
@@ -7158,12 +7319,15 @@ print("10) Schritt 128: Knopf „Gesichter“ fragt vor der Suche")
 try:
     _f = gui.gesichter_suche_frage(1234, 3000)
     check("Frage nennt Anzahl mit Tausenderpunkt und Dauer", "1.234 von 3.000 Fotos" in _f and "ca. 6 min" in _f, _f)
-    check("Frage erklärt Ja/Nein/Abbrechen", "Ja = " in _f and "Nein = " in _f and "Abbrechen = " in _f)
+    _k, _t, _ja, _nein = gui.gui_texte.suche_frage_teile("gesichter", _f)          # Schritt 285: beschriftete Knöpfe
+    check("Frage mit beschrifteten Knöpfen statt Ja/Nein/Abbrechen", _ja == "Jetzt suchen" and _nein == "Sofort öffnen"
+          and "Ja = " not in _f and _k.endswith("?"), (_k, _ja, _nein))
     check("Einzahl und kurze Dauer", "1 von 1 Foto im Bilderordner ist" in gui.gesichter_suche_frage(1, 1)
           and "unter 1 min" in gui.gesichter_suche_frage(1, 1), gui.gesichter_suche_frage(1, 1))
     import re as _re      # Schritt 149: Namen anderer Module stehen jetzt als gui_modul.NAME
     check("Knopf fragt statt still zu suchen",
-          _re.search(r"askyesnocancel\((gui_\w+\.)?TITEL, (gui_\w+\.)?gesichter_suche_frage\(", quelle) is not None)
+          _re.search(r"suche_frage_teile\(\"gesichter\", (gui_\w+\.)?gesichter_suche_frage\(", quelle) is not None
+          and "dreifach_frage(" in quelle)
 except NameError:
     print("  (GUI nicht geladen)")
 
@@ -7519,7 +7683,12 @@ if root:
         check("Schreiben-Knopf dunkelgrün, sobald etwas zu schreiben ist", f.b_schreiben.cget("bg") == gui.GRUEN,
               f.b_schreiben.cget("bg"))
         check("Vorschläge aus Ordner und Vokabular", "Fisch" in f.vokabular and len(f.vokabular) > 3)
-        f.ort_vars["ort"].set("Musterdorf"); f.ort_setzen()
+        f.ort_vars["ort"].set("Musterdorf")
+        check("Schritt 285, Nachtrag: geänderter Ort noch nicht übernommen - erkannt, Knopf blau",
+              f.ort_offen() and str(f.ort_knopf.cget("style")) == "Primaer.TButton", f.ort_knopf.cget("style"))
+        f.ort_setzen()
+        check("… nach „Ort übernehmen“ nichts mehr offen, Knopf wieder normal",
+              not f.ort_offen() and str(f.ort_knopf.cget("style")) == "TButton", f.ort_knopf.cget("style"))
         check("Ort für alle vorgemerkt (Ortstag-Tausch)", len(f.aenderung) == 4
               and all(ft.editor_ort(f.fotos[p], f.aenderung[p])["ort"] == "Musterdorf" for p in f.reihenfolge))
         # Nachtrag 3: Fenster nicht hinter der Taskleiste
@@ -7558,7 +7727,8 @@ if root:
               m1)
         check("Lauf-Sicherung im eingestellten Sicherungsordner",
               os.path.isdir(os.path.join(wurzel, "Sicherung_GUI", ft.LAEUFE_ORDNER)))
-        check("Rückfrage nannte Sicherung und digiKam", any("Sicherung" in str(x) and "digiKam" in str(x) for x in _fragen))
+        check("Rückfrage nannte Sicherung und das Neueinlesen in der Fotoverwaltung (Schritt 282)",
+              any("Sicherung" in str(x) and "Fotoverwaltung" in str(x) for x in _fragen))
         # Schließen mit ungeschriebener Änderung: Rückfrage mit Knöpfen
         f.auswahl = {f.reihenfolge[0]}; f.tag_hinzufuegen(["Angeln"])
         _wk = []
@@ -9672,9 +9842,9 @@ _alt_v = T.verfuegbar
 try:
     T.verfuegbar = lambda: (True, "")
     ft.TIERE_IM_LAUF = True
-    check("Start-Rückfrage nennt die Tiersuche", "unter „Haustiere“" in gui_texte.tiere_hinweis_start())
+    check("Start-Rückfrage nennt die Tiersuche", gui_texte.tiere_hinweis_start() == (True, "Tiere mitsuchen"))
     ft.TIERE_IM_LAUF = False
-    check("… und wenn sie aus ist", gui_texte.tiere_hinweis_start() == "Tiere: werden nicht mitgesucht")
+    check("… und wenn sie aus ist", gui_texte.tiere_hinweis_start() == (False, "Tiere mitsuchen"))
 finally:
     T.verfuegbar = _alt_v
     ft.TIERE_IM_LAUF = True
@@ -10841,12 +11011,18 @@ check("Fenster zeigt 2 Dateien, Konfliktkopie zuerst gewählt", nf.info.cget("te
 inhalt = nf.details.get("1.0", "end")
 check("Befund identisch + Empfehlung + „Warum steht das hier?“", "identisch" in inhalt and "Empfehlung" in inhalt
       and "Warum steht das hier?" in inhalt, inhalt[:300])
-check("Schilder: Konfliktkopie orange, Original grün",
-      nf.titel[0].cget("text") == "Konfliktkopie" and nf.titel[0].cget("fg") == gui.WARN
+check("Schilder: Konfliktkopie gelb (dunkle Schrift, Schritt 279), Original grün",
+      nf.titel[0].cget("text") == "Konfliktkopie" and nf.titel[0].cget("bg") == gui.gui_stil.GELB_HELL
       and nf.titel[1].cget("text") == "Original" and nf.titel[1].cget("fg") == gui.GRUEN)
 check("Zusatz unter dem linken Bild", nf.zusatz[0].cget("text") == "Zusatz: (# Name clash 2026-01-13 q #)",
       nf.zusatz[0].cget("text"))
+_r = nf.details.tag_ranges("schild_gruen")
+check("Schritt 279: Befund „identisch“ als grünes Schild, ohne ✓/✗ neben dem Punkt",
+      _r and "identisch" in nf.details.get(_r[0], _r[1]) and not nf.details.get(_r[0], _r[1]).startswith(("✓", "✗")),
+      [nf.details.get(_r[i], _r[i + 1]) for i in range(0, len(_r), 2)])
 knoepfe = [k.cget("text") for k in nf.aktionen.winfo_children()]
+check("Schritt 279: Mindestgröße gemessen - die ganze Knopfleiste passt hinein",
+      nf.fenster.minsize()[0] >= nf._unten.winfo_reqwidth(), (nf.fenster.minsize(), nf._unten.winfo_reqwidth()))
 check("Aktionen der Konfliktkopie", knoepfe[:3] == ["Kopie löschen", "Kopie statt Original behalten", "Beide behalten"],
       knoepfe)
 _erste = nf.baum.selection()
@@ -11229,9 +11405,9 @@ spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
 ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
 import ft_ausgabe as A
 try:
-    import gui_haupt, gui_texte
+    import gui_haupt, gui_texte, gui_lauf     # Schritt 275: Lauf/QueueSchreiber in gui_lauf
 except Exception as e:                       # ohne tkinter/Pillow: nur der Teil ohne Oberfläche
-    gui_haupt = gui_texte = None
+    gui_haupt = gui_texte = gui_lauf = None
     print("Hinweis: Oberflächen-Module nicht geladen:", e)
 
 ok = fail = 0
@@ -11269,7 +11445,7 @@ A.HOERER = None
 if gui_haupt:
     print("2) Oberfläche: Zeilen mit Kennung landen in derselben Queue, in der richtigen Reihenfolge")
     q = queue.Queue()
-    s = gui_haupt.QueueSchreiber(q)
+    s = gui_lauf.QueueSchreiber(q)
     s.write("erste ")
     s.mit_kennung("\nUmbenannt: 1 | Fehler: 0\n  Folgezeile", {"art": "vorgang_ergebnis", "stufe": "ok"})
     s.write("danach\n")
@@ -11313,8 +11489,9 @@ if gui_haupt:
                    "csv": "D:\\x\\T.csv", "abbruch": "[Abort] AI not reachable"}, info)
 
 print("4) Kein Auswerten deutscher Ausgabetexte mehr in der Oberfläche")
-code = open(os.path.join(paket, "gui_haupt.py"), encoding="utf-8").read() + \
-    open(os.path.join(paket, "gui_texte.py"), encoding="utf-8").read()
+code = "".join(open(os.path.join(paket, d), encoding="utf-8").read()         # Schritt 275: Hauptfenster in Teilen
+               for d in ("gui_haupt.py", "gui_lauf.py", "gui_seite_taggen.py", "gui_seite_system.py",
+                         "gui_datenpflege.py", "gui_texte.py"))
 alt = [m for m in ("Bestandsaufnahme:", "Bestand nach dem Lauf:", "CSV-Auswertung gespeichert unter:",
                    "Bitte ansehen \\(", "Lauf-Sicherung: (", "(Fertig|Vergleich)", "Gesichter suchen\", \"Gesichter lernen",
                    "startswith(\"Ergebnis:\")", "startswith(\"Modell:\")", "Umbenannt|Wiederhergestellt|Gelöscht")
@@ -11460,8 +11637,7 @@ if gui_haupt:
         tx = datei(k, "texte")
         teile, _w = _GT.zusammenfassung_teile({"ansehen": 1, "gesichert": 2500}, "normal", True, "3 min", True)
         check(f"{k}: Zusammenfassung am Laufende aus der Datei",
-              teile[0][1] == tx["zusammenfassung"]["kopf"].format(nach=tx["zusammenfassung"]["nach"].format(dauer="3 min"),
-                                                                    gestoppt=tx["zusammenfassung"]["gestoppt"])
+              teile[0][1] == tx["zusammenfassung"]["gestoppt_kopf"].format(nach=tx["zusammenfassung"]["nach"].format(dauer="3 min"))
               and dict(teile)["ansehen"] == tx["zusammenfassung"]["ansehen_normal"]["eins"]
               and dict(teile)["sicherung"] == tx["zusammenfassung"]["gesichert"]["mehr"].format(anzahl=SP.zahl(2500)))
         zeilen = _GT.umbenennen_zusammenfassung("", {"art": "vorgang_ergebnis", "vorgang": "loeschen", "anzahl": 3,
@@ -11534,7 +11710,7 @@ sys.exit(1 if fail else 0)
 DATEIEN['test_v43_sprachwahl.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 229 (Mehrsprachigkeit Phase 3): Feld „Sprache“ unter „Technik & System“, Sprache beim Start aus den
 # Einstellungen, und JEDE Sprache passt ohne Rollbalken in die Startgröße (Regel 8: Layouts müssen ~30 % längere
-# Texte vertragen).
+# Texte vertragen). Schritt 278: dazu nichts abgeschnitten, Kopf-Felder mit Mindestbreite, Links in der ExifTool-Zeile.
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
@@ -11607,6 +11783,7 @@ def lade_gui():
 
 
 print("2) Startgröße ohne Rollbalken - in jeder Sprache")
+mindestbreiten = {}
 for k in ("de", "en", "es"):
     SP.SPRACHE = k; SP.neu_laden()
     gui = lade_gui()
@@ -11618,6 +11795,33 @@ for k in ("de", "en", "es"):
     app.root.geometry("1324x1400+-4000+0"); app.root.deiconify(); app.root.update()
     for s in ("gesichter", "haustiere", "system", "taggen"):
         app.zeige_seite(s); app.root.update()
+    app.root.geometry("2600x1400+-4000+0"); app.root.update()
+    mb_breit = app.mindestbreite()
+    app.root.geometry("1000x1400+-4000+0"); app.root.update()
+    mb_schmal = app.mindestbreite()
+    # EXE-Test 07.12.2026: maximiertes Fenster → Mindestbreite = Bildschirmbreite (Bibliotheks-Titelzeile maß die
+    # aktuelle Kartenbreite mit). Die Mindestbreite darf nicht von der aktuellen Fenstergröße abhängen und passt in die
+    # Ziel MINDESTBREITE_ZIEL (1280 bei 100 %; lange Erklärungen brechen um, umbruch_folgt)
+    check(f"{k}: Mindestbreite unabhängig von der aktuellen Fensterbreite", abs(mb_breit - mb_schmal) <= 4,
+          (mb_breit, mb_schmal))
+    def _breiteste_texte(w, aus=None):
+        """Diagnose: die breitesten Texte (Beschriftung, Häkchen, Knopf) einer Seite."""
+        aus = [] if aus is None else aus
+        try:
+            t = str(w.cget("text")).strip()
+            if t:
+                aus.append((w.winfo_reqwidth(), t[:50]))
+        except tk.TclError:
+            pass
+        for c in w.winfo_children():
+            _breiteste_texte(c, aus)
+        return aus
+    _seiten = sorted(((rb.inhalt.winfo_reqwidth(), n) for n, rb in app.roll_seiten.items()), reverse=True)
+    _ziel = gui.gui_stil.px(gui.gui_haupt.MINDESTBREITE_ZIEL)
+    mindestbreiten[k] = round(mb_schmal * 1000 / gui.gui_stil.px(1000))     # umgerechnet auf 100 %
+    check(f"{k}: Mindestbreite höchstens {gui.gui_haupt.MINDESTBREITE_ZIEL} (bei 100 %)", mb_schmal <= _ziel,
+          (mb_schmal, _ziel, _seiten[:4], [(n, sorted(_breiteste_texte(app.roll_seiten[n].inhalt),
+                                                                       reverse=True)[:5]) for _, n in _seiten[:2]]))
     app.root.withdraw(); app.root.update()
     app.passe_fenstergroesse(app.root)
     g0 = gui.lies_geometrie(app.root.geometry())
@@ -11625,9 +11829,32 @@ for k in ("de", "en", "es"):
     for _ in range(3):                    # Höhe der Unterreiter-Fläche passt sich nach dem ersten Zeichnen an
         app._optionen_hoehe_anpassen(); app.root.update()
     rollt = []
+    # Schritt 278: lange Statusanzeige (KI-Server nicht erreichbar) wie im echten Betrieb - darf den Kopf nicht stören
+    app._schild(app.lm_status, SP.text("haupt", "schild", "nicht_erreichbar", server="LM Studio"), "fehler")
+    app.root.update()
+    abgeschnitten = []
+
+    def _abgeschnitten(ziel):
+        """Schritt 278: sichtbare Beschriftungen, Häkchen und Knöpfe, die schmaler sind als ihr Text (ohne Umbruch)."""
+        def _alle_w(w):
+            yield w
+            for c in w.winfo_children():
+                yield from _alle_w(c)
+        for w in _alle_w(app.root):
+            if w.winfo_class() not in ("Label", "TLabel", "Checkbutton", "TCheckbutton", "Radiobutton",
+                                       "TRadiobutton", "Button", "TButton") or not w.winfo_ismapped():
+                continue
+            try:
+                text = str(w.cget("text")).strip()
+                umbruch = str(w.cget("wraplength")) not in ("", "0")
+            except tk.TclError:
+                continue
+            if text and not umbruch and w.winfo_width() + 2 < w.winfo_reqwidth():
+                abgeschnitten.append((ziel, text[:60], w.winfo_width(), w.winfo_reqwidth()))
     for ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
             (s, None) for s in ("gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system")]:
         app.zeige_seite(*ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
+        _abgeschnitten(ziel)
         for n, rb in app.roll_seiten.items():
             if rb.winfo_ismapped() and rb.rollbar():
                 rollt.append((ziel, n, rb.inhalt.winfo_reqheight(), rb.cv.winfo_height()))
@@ -11637,6 +11864,17 @@ for k in ("de", "en", "es"):
             breite_ok = app.sprache_box.winfo_ismapped() and app.sprache_box.winfo_rootx() + app.sprache_box.winfo_width() \
                 <= app.root.winfo_rootx() + app.root.winfo_width()
     check(f"{k}: Startgröße – keine Seite braucht einen Rollbalken", not rollt, (g0, rollt))
+    # Schritt 278: in jeder Sprache ist in der Startgröße kein Text abgeschnitten (spanisch „diccionario de W…“,
+    # Kopf-Felder „C:\Us“), und die Felder Bilderordner/KI-Modell behalten ihre Mindestbreite
+    check(f"{k}: Startgröße – keine Beschriftung, kein Häkchen, kein Knopf abgeschnitten", not abgeschnitten,
+          (g0, abgeschnitten[:8]))
+    _min = gui.gui_stil.px(gui.gui_haupt.KOPF_FELD_MINDESTBREITE) - 12
+    check(f"{k}: Kopf-Felder Bilderordner und KI-Modell nicht zusammengedrückt (auch bei langer Statusanzeige)",
+          app.modell_box.winfo_width() >= _min, (app.modell_box.winfo_width(), _min))
+    check(f"{k}: Links (Anleitung, Neuigkeiten, Updates) in der Zeile der ExifTool-Anzeige",
+          abs(app.kopf_links.winfo_rooty() - app.et_status.winfo_rooty()) < gui.gui_stil.px(16)
+          and app.kopf_links.winfo_rooty() > app.lm_status.winfo_rooty(),
+          (app.kopf_links.winfo_rooty(), app.et_status.winfo_rooty(), app.lm_status.winfo_rooty()))
     check(f"{k}: Feld „Sprache“ zeigt die gewählte Sprache", app.sprache_box.get() == dict(SP.namen())[k]
           and app.vars["SPRACHE"].get() == k and breite_ok, app.sprache_box.get())
     check(f"{k}: Seitentitel aus der Sprachdatei", any(
@@ -11678,6 +11916,29 @@ for k in ("de", "en", "es"):
         check(f"{k}: kein sichtbarer Text ist noch ein deutscher Text aus den Sprachdateien",
               not (_texte & _de_texte), sorted(_texte & _de_texte)[:20])
     app.root.withdraw(); fenster.destroy()
+
+# Schritt 278 (Nutzer 07.12.2026: „immer bei den Tests mit ausgeben, ob sich was verändert hat“): gemessene
+# Mindestbreite je Sprache als INFO (alle_tests.py zeigt sie immer) - mit dem Wert des letzten Laufs zum Vergleich
+_mb_datei = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_mindestbreite_letzter_lauf.json")
+try:
+    with open(_mb_datei, encoding="utf-8") as _f:
+        _vorher = json.load(_f)
+except (OSError, ValueError):
+    _vorher = {}
+for _k, _w in mindestbreiten.items():
+    _alt = _vorher.get(_k)
+    if not isinstance(_alt, int):
+        _vergleich = "erster Messwert"
+    elif _alt == _w:
+        _vergleich = "unverändert"
+    else:
+        _vergleich = f"VERÄNDERT, vorher {_alt} ({_w - _alt:+d})"
+    print(f"  INFO Mindestbreite {_k}: {_w} px bei 100 % (Ziel höchstens {gui.gui_haupt.MINDESTBREITE_ZIEL}) – {_vergleich}")
+try:
+    with open(_mb_datei, "w", encoding="utf-8", newline="") as _f:
+        json.dump(mindestbreiten, _f)
+except OSError:
+    pass
 
 print("3) Sprache wählen: gespeichert, Hinweis in der NEUEN Sprache, gilt erst nach dem Neustart")
 SP.SPRACHE = "de"; SP.neu_laden()
@@ -12016,7 +12277,7 @@ try:
         check("volle Einstellungen bleiben erhalten", json.load(f).get("BILD_ORDNER") == "X:\\Fotos")
 
     print("9) Oberfläche: Tag-Editor, Sprache beim Zurücksetzen, Fenstersuche")
-    q = quelle("gui_haupt.py")
+    q = quelle("gui_haupt.py") + quelle("gui_datenpflege.py")     # Schritt 275: Einstellungen laden/Import ausgelagert
     check("offener Tag-Editor übernimmt Ordner/Auswahl", "f.zeige_ordner(ordner, auswahl)" in q)
     check("Zurücksetzen und Laden behalten die gewählte Sprache",
           q.count('["SPRACHE"] = self.vars["SPRACHE"].get()') == 2)
@@ -12945,6 +13206,34 @@ ft.BESTAND = {"priestern": "Priestern"}
 check("Kein Dativ „Priestern“", ft.mehrzahl_im_bestand("Priester") is None)
 ft.BESTAND = {}
 
+print("5) Schritt 289: Formen aus demselben Lauf (Nutzer 07.12.2026: „Marktstand“ 1× neben „Marktstände“ 3×)")
+ft.LAUF_FORMEN = {}
+ft.merke_lauf_formen(["Einkaufszentrum", "Marktstände", "Ried im Innkreis"])
+check("Spätere „Marktstand“ -> „Marktstände“ (zuerst vergebene Form)", ft.mehrzahl_im_bestand("Marktstand") == "Marktstände",
+      ft.mehrzahl_im_bestand("Marktstand"))
+check("Tags mit Leerzeichen werden nicht gemerkt", "ried im innkreis" not in ft.LAUF_FORMEN, ft.LAUF_FORMEN)
+ft.LAUF_FORMEN = {}
+ft.merke_lauf_formen(["Marktstand"])
+check("Umgekehrt: „Marktstände“ -> „Marktstand“", ft.einzahl_im_bestand("Marktstände") == "Marktstand",
+      ft.einzahl_im_bestand("Marktstände"))
+ft.merke_lauf_formen(["MARKTSTAND"])
+check("Zuerst gemerkte Schreibweise bleibt", ft.LAUF_FORMEN.get("marktstand") == "Marktstand", ft.LAUF_FORMEN)
+ft.LAUF_FORMEN = {"marktstände": "MARKTSTÄNDE"}
+ft.BESTAND = {"marktstände": "Marktstände"}
+check("Vorhandene Tags haben Vorrang vor Formen des Laufs", ft.mehrzahl_im_bestand("Marktstand") == "Marktstände",
+      ft.mehrzahl_im_bestand("Marktstand"))
+ft.BESTAND = {}
+ft.BESTAND_ANGLEICHEN = False
+ft.LAUF_FORMEN = {}
+ft.merke_lauf_formen(["Marktstände"])
+check("Häkchen „angleichen“ aus: nichts gemerkt", not ft.LAUF_FORMEN, ft.LAUF_FORMEN)
+ft.BESTAND_ANGLEICHEN = True
+ft.LAUF_FORMEN = {}
+check("Kern setzt die Formen je Lauf zurück und merkt sie nach der Planung",
+      "ft_tags.LAUF_FORMEN = {}" in open(SKRIPT, encoding="utf-8").read()
+      and "ft_tags.merke_lauf_formen([t for t in plan[\"ki_subject\"] if t.lower() in sach_ki])" in open(SKRIPT, encoding="utf-8").read()
+      and open(SKRIPT, encoding="utf-8").read().index("sach_ki = {") < open(SKRIPT, encoding="utf-8").read().index("ki_tags += ft_tags.ort_tags("))
+
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
@@ -13015,6 +13304,9 @@ S.kopiere_geprueft(quelle, ziel)
 check("Normale Kopie: vollständig", lies(ziel) == "A" * 5000)
 alt_copy = S.shutil.copy2
 aufrufe = []
+# Schritt 275: Änderungszeit fortlaufend steigend - Windows stempelt Schreibzeiten nur alle ~16 ms; auf einem schnellen
+# Rechner (GitHub) fielen zwei Schreibvorgänge in denselben Takt, „Schreibzeit + 1 s“ war dann zweimal gleich
+zeit = [os.stat(quelle).st_mtime_ns]
 
 
 def kopie_aendert(immer):
@@ -13024,7 +13316,8 @@ def kopie_aendert(immer):
         if immer or len(aufrufe) == 1:                 # „anderes Programm“ ändert das Foto bei gleicher Größe
             schreibe(q, ("B" if len(aufrufe) % 2 else "C") * 5000)
             st = os.stat(q)
-            os.utime(q, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9 * len(aufrufe)))
+            zeit[0] = max(zeit[0], st.st_mtime_ns) + 10 ** 9
+            os.utime(q, ns=(st.st_atime_ns, zeit[0]))
     return kopie
 
 
@@ -13684,7 +13977,7 @@ print("4) Rechtschreibprüfer freigeben")
 RS._ort.pruefer = {"xx": 0}; RS._ort.com = 0
 RS.rechtschreibung_freigeben()
 check("Prüfer dieses Threads freigegeben", RS._ort.pruefer == {} and RS._ort.com == 0)
-check("Am Ende jedes Laufs (Lauf-Thread)", "ft.rechtschreibung_freigeben()" in open(os.path.join(paket, "gui_haupt.py"),
+check("Am Ende jedes Laufs (Lauf-Thread)", "ft.rechtschreibung_freigeben()" in open(os.path.join(paket, "gui_lauf.py"),
                                                                                     encoding="utf-8").read())
 
 print("5) Umzugs-ZIP mit doppelten Namen (nur Groß-/Kleinschreibung)")
@@ -13838,7 +14131,7 @@ for k in ("de", "en", "es"):
     check(f"{k}: alle neuen Texte vorhanden", all(isinstance(x, str) and x for x in (
         SP.eintrag("einstellungen", "felder", "TAG_SPRACHE_FOLGT", "hinweis", sprache=k),
         SP.eintrag("haupt", "sprache", "neustart_tags", sprache=k),
-        SP.eintrag("haupt", "lauf", "tag_sprache", sprache=k),
+        SP.eintrag("texte", "start", "sprache", sprache=k),           # Schritt 284
         SP.eintrag("kern", "start", "tag_sprache", sprache=k),
         SP.eintrag("seite_einstellungen", "tag_sprache", "folgt", sprache=k),
         SP.eintrag("seite_einstellungen", "tag_sprache", "folgt_hinweis", sprache=k))))
@@ -13848,8 +14141,8 @@ for k in ("de", "en", "es"):
           and "alemán (idioma" not in SP.eintrag("einstellungen", "felder", "SPRACHE", "hinweis", sprache=k))
 kern_src = open(os.path.join(paket, "Fotiqueta_kern.py"), encoding="utf-8").read()
 check("Lauf-Kopf nennt die Sprache der Tags (jeder Modus)", '_kt_text("start", "tag_sprache"' in kern_src)
-haupt_src = open(os.path.join(paket, "gui_haupt.py"), encoding="utf-8").read()
-check("Start-Rückfrage nennt die Sprache der Tags", "_hp_text('lauf', 'tag_sprache'" in haupt_src)
+haupt_src = open(os.path.join(paket, "gui_texte.py"), encoding="utf-8").read()     # Schritt 284: Start-Rückfrage aus gui_texte
+check("Start-Rückfrage nennt die Sprache der Tags", '_tx_text("start", "sprache"' in haupt_src)
 
 try:
     import tkinter as tk
@@ -14026,7 +14319,7 @@ finally:
 print("2) Übersetzte Anleitung vollständig")
 anl = os.path.join(paket, "Anleitung")
 de = sorted(f for f in os.listdir(os.path.join(anl, "de")) if re.match(r"\d\d_[\w]+\.md$", f))
-check("deutsche Teile in „Anleitung\\de“ (17)", len(de) == 17, len(de))
+check("deutsche Teile in „Anleitung\\de“ (18, seit Schritt 279 mit 16_Fuer_Experten)", len(de) == 18, len(de))
 oben = sorted(f for f in os.listdir(anl) if os.path.isfile(os.path.join(anl, f)))
 check("direkt in „Anleitung“ nur die Verweis-Übersicht (für alte Links)", oben == ["00_Uebersicht.md"], oben)
 verweis = open(os.path.join(anl, "00_Uebersicht.md"), encoding="utf-8").read()
@@ -14271,7 +14564,7 @@ open(os.path.join(bo, "w.txt"), "w").write("a = b\n")
 FB.bibliothek_sprach_ordner(bo, "de")
 check("Mehrere Umzüge kurz hintereinander: jede Sicherung bleibt",
       len([n for n in os.listdir(bo) if n.endswith(".zip")]) == 3, os.listdir(bo))
-check("Oberfläche holt die Meldung ins Protokoll", "UMZUG_MELDUNGEN" in quelle("gui_haupt.py"))
+check("Oberfläche holt die Meldung ins Protokoll", "UMZUG_MELDUNGEN" in quelle("gui_lauf.py"))     # Schritt 275
 
 print("6) Schutzliste über alle Tag-Sprachen")
 so = os.path.join(tmp, "Schutz")
@@ -14293,7 +14586,7 @@ finally:
 print("7) Tag-Sprache in der Oberfläche")
 w = GE.fuer_tag_sprache({"TAG_SPRACHE": "fr", "HAUPTKATEGORIEN@fr": "x"})
 check("Unbekannte Tag-Sprache -> Deutsch, Felder passen dazu", w["TAG_SPRACHE"] == "de" and w["HAUPTKATEGORIEN"] != "x", w)
-se, hp = quelle("gui_seite_einstellungen.py"), quelle("gui_haupt.py")
+se, hp = quelle("gui_seite_einstellungen.py"), quelle("gui_seite_system.py") + quelle("gui_datenpflege.py")   # Schritt 275
 check("Während eines Laufs gesperrt (Auswahl und Häkchen)", "def tag_sprache_im_lauf_gesperrt" in se
       and "self.tag_sprache_im_lauf_gesperrt()" in se and "self.tag_sprache_im_lauf_gesperrt()" in hp)
 check("Nach dem Wechsel gelten die Felder der neuen Sprache sofort", "uebernehme_einstellungen(self.werte(), pruefe=())" in se)
@@ -14341,6 +14634,7 @@ import dateinamen_bereinigen as db
 import foto_backups as fb
 import gui_einstellungen as GE
 import gui_haupt as GH
+import gui_datenpflege as GD           # Schritt 275: Einstellungen laden/Netzwerk-Rückfrage dort
 PF = sys.modules["ft_problemfotos"]
 Z = sys.modules["ft_zahlen"]
 S = sys.modules["ft_sicherung"]
@@ -14696,11 +14990,11 @@ class App(GH.App):
 
 quelle_e = datei(os.path.join(tmp, "fremd.json"), json.dumps(dict(alt, EXIFTOOL_ORDNER="C:\\Boese",
                  LM_STUDIO_URL="http://boese.example/v1", SICHERUNG_ORDNER="\\\\server\\x")))
-alt_mb = GH.messagebox
+alt_mb = GD.messagebox
 try:
     for antwort, soll in ((False, "C:\\S"), (True, "\\\\server\\x")):
         meldungen, fragen = [], []
-        GH.messagebox = types.SimpleNamespace(
+        GD.messagebox = types.SimpleNamespace(
             askyesno=lambda t, text, **k: fragen.append(text) or (True if len(fragen) == 1 else antwort),
             showinfo=lambda t, text, **k: meldungen.append(("info", text)),
             showwarning=lambda t, text, **k: meldungen.append(("warnung", text)),
@@ -14716,7 +15010,7 @@ try:
                   json.dumps(dict(alt, EXIFTOOL_ORDNER="D:\\Werkzeuge", LM_STUDIO_URL="http://192.168.1.9:1/v1",
                                   SICHERUNG_ORDNER="\\\\nas\\s")))
     meldungen, fragen = [], []
-    GH.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or True,
+    GD.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or True,
                                           showinfo=lambda t, text, **k: meldungen.append(("info", text)),
                                           showwarning=lambda t, text, **k: meldungen.append(("warnung", text)),
                                           showerror=lambda t, text, **k: meldungen.append(("fehler", text)))
@@ -14726,7 +15020,7 @@ try:
           and app._w["LM_STUDIO_URL"] == "http://192.168.1.9:1/v1" and app._w["SICHERUNG_ORDNER"] == "\\\\nas\\s"
           and len(fragen) == 1 and meldungen[0][0] == "info", (app._w, fragen, meldungen))
 finally:
-    GH.messagebox = alt_mb
+    GD.messagebox = alt_mb
 
 if _alt_appdata is not None:
     os.environ["APPDATA"] = _alt_appdata
@@ -14764,6 +15058,7 @@ ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; 
 import dateinamen_bereinigen as db
 import gui_einstellungen as GE
 import gui_haupt as GH
+import gui_datenpflege as GD           # Schritt 275: Einstellungen laden/Netzwerk-Rückfrage dort
 Z = sys.modules["ft_zahlen"]
 P = sys.modules["ft_protokoll"]
 OA = sys.modules["ft_ordnerangaben"]
@@ -14918,19 +15213,19 @@ try:
         def setze_werte(self, w):
             self._w = dict(w)
 
-    alt_mb = GH.messagebox
+    alt_mb = GD.messagebox
     try:
         for antwort in (False, True):
             aufrufe.clear()
             fragen = []
-            GH.messagebox = types.SimpleNamespace(
+            GD.messagebox = types.SimpleNamespace(
                 askyesno=lambda t, text, **k: fragen.append(text) or antwort,
                 showinfo=lambda *a, **k: None, showwarning=lambda *a, **k: None, showerror=lambda *a, **k: None)
             erg = App(dict(GE.STANDARD)).einstellungen_laden(fremd)
             check(f"Einstellungen laden, Antwort {antwort}: Bibliothek nur bei Ja",
                   erg is antwort and (("regeln" in aufrufe) == antwort) and not GE.OFFENE_UMSTELLUNG, (erg, aufrufe))
     finally:
-        GH.messagebox = alt_mb
+        GD.messagebox = alt_mb
 finally:
     for n, f in _alt.items():
         setattr(ft, n, f)
@@ -14942,13 +15237,13 @@ for sprache in ("de", "en", "es"):
     mehr = SP.text("haupt", "import", "netzwerk_frage", anzahl=2, liste="X", _sprache=sprache)
     check(f"{sprache}: zwei verschiedene Formen", eins != mehr and "X" in eins and "X" in mehr, (eins, mehr))
 fragen = []
-alt_mb = GH.messagebox
+alt_mb = GD.messagebox
 try:
-    GH.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or False)
+    GD.messagebox = types.SimpleNamespace(askyesno=lambda t, text, **k: fragen.append(text) or False)
     GH.App.netzwerk_fragen(None, {}, {"SICHERUNG_ORDNER": "\\\\nas\\s"})
     GH.App.netzwerk_fragen(None, {}, {"SICHERUNG_ORDNER": "\\\\nas\\s", "FOTO_BIBLIOTHEK": "\\\\nas\\f"})
 finally:
-    GH.messagebox = alt_mb
+    GD.messagebox = alt_mb
 check("Rückfrage nutzt die passende Form", len(fragen) == 2 and fragen[0] != fragen[1]
       and fragen[0].split("\n")[0] != fragen[1].split("\n")[0], fragen)
 
@@ -16795,7 +17090,7 @@ for s in ("de", "en", "es"):
           "{ordner}" in dbt["datum_ordner_angaben"] and "{anzahl}" in sb["struktur_umgeordnet"]["mehr"]
           and sb["struktur_umgeordnet"]["eins"] and "{datum}" in na["warum"]["datum_ordner"]
           and "{liste}" in se["nicht_uebernommen"]["mehr"] and "{liste}" in se["nicht_uebernommen"]["eins"]
-          and "{ordner}" in sb["struktur_frage"] and "{text}" in sb["struktur_frage"])
+          and "{ordner}" in sb["fragen"]["ordner"] and sb["fragen"]["struktur"]["kopf"])     # Schritt 285
     tx = lade("texte")["umbenennen"]
     check(f"{s}: „alle aus Datumsordnern“ ohne Zahl, Gesichter-Hinweis fürs Verschieben",
           sb["struktur_umgeordnet_alle"] and "{anzahl}" not in sb["struktur_umgeordnet_alle"]
@@ -16813,8 +17108,8 @@ except Exception as e:
     root = None
     print("  (übersprungen: kein Tk -", e, ")")
 if root is not None:
-    import gui_haupt, gui_dialoge
-    L = gui_haupt.Lauf()
+    import gui_haupt, gui_dialoge, gui_lauf      # Schritt 275: Lauf in gui_lauf
+    L = gui_lauf.Lauf()
     check("frisch: läuft nicht", not L.laeuft())
     L.reserviert = True
     check("vorgemerkt: läuft", L.laeuft())
@@ -16856,6 +17151,123 @@ if root is not None:
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
+
+# ====================================================================================================
+# tests/test_v71_namen_eindeutig.py
+# ====================================================================================================
+DATEIEN['test_v71_namen_eindeutig.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 277 (nach externer Code-Analyse: „Wo lebt dieser Name eigentlich?“): die Regel „jeder Name steht in genau
+# EINEM Modul“ wird geprüft statt nur beachtet - sonst reicht die Fassade (ft.NAME / gui.NAME) beim Lesen nur das erste
+# Modul weiter und setzt beim Schreiben ALLE Module mit diesem Namen. Dazu: jedes Modul ist in der Modulliste der
+# Fassade und in der Vorabprüfung von EXE_erstellen.bat eingetragen. Liest nur Quelltext (Syntaxbaum), lädt nichts.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import os, re, ast, glob, collections
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+def quelle(datei):
+    with open(os.path.join(paket, datei), encoding="utf-8") as f:
+        return f.read()
+
+
+def namen(datei):
+    """Auf Modulebene definierte Namen (Funktionen, Klassen, Zuweisungen) - ohne Importe und __dunder__."""
+    aus = []
+    for n in ast.parse(quelle(datei)).body:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            aus.append(n.name)
+        elif isinstance(n, ast.Assign):
+            for z in n.targets:
+                aus += [e.id for e in ast.walk(z) if isinstance(e, ast.Name)]
+        elif isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name):
+            aus.append(n.target.id)
+    return {x for x in aus if not x.startswith("__")}
+
+
+def tupel(datei, name):
+    """Inhalt eines Tupels auf Modulebene als Liste von Texten (Zeichenketten oder Namen)."""
+    for n in ast.parse(quelle(datei)).body:
+        if isinstance(n, ast.Assign) and any(isinstance(z, ast.Name) and z.id == name for z in n.targets):
+            return [e.value if isinstance(e, ast.Constant) else e.id for e in n.value.elts]
+    return None
+
+
+def doppelte(module):
+    wo = collections.defaultdict(list)
+    for m in module:
+        for x in namen(m + ".py"):
+            wo[x].append(m)
+    return {x: ms for x, ms in wo.items() if len(ms) > 1}
+
+
+bat = quelle("EXE_erstellen.bat")
+
+
+def bat_liste(praefix):
+    m = re.search(r"for %%m in \(([^)]*)\) do if not exist \"" + praefix + r"%%m\.py\"", bat)
+    return m.group(1).split() if m else None
+
+
+print("1) Oberfläche: jeder Name in genau einem gui-Modul")
+gui_dateien = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(paket, "gui_*.py")))
+check("gui-Module gefunden", len(gui_dateien) >= 15, gui_dateien)
+gui_liste = tupel("Fotiqueta.py", "_MODULNAMEN") or []
+check("Fotiqueta.py: jedes gui-Modul steht in _MODULNAMEN", sorted(gui_liste) == gui_dateien,
+      (sorted(set(gui_dateien) - set(gui_liste)), sorted(set(gui_liste) - set(gui_dateien))))
+check("Fotiqueta.py: _MODULE nennt dieselben Module", tupel("Fotiqueta.py", "_MODULE") == gui_liste,
+      tupel("Fotiqueta.py", "_MODULE"))
+bg = bat_liste("gui_") or []
+check("EXE_erstellen.bat prüft jedes gui-Modul (Zeile mit gui_%%m)", sorted("gui_" + m for m in bg) == gui_dateien,
+      sorted(set(gui_dateien) - {"gui_" + m for m in bg}))
+d = doppelte(gui_dateien + ["Fotiqueta"])
+check("Kein Name in zwei gui-Modulen (oder zusätzlich in der Startdatei)", not d, d)
+
+print("2) Kern: jeder Name in genau einem Modul der Fassade")
+ft_dateien = sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(paket, "ft_*.py")))
+check("ft-Module gefunden", len(ft_dateien) >= 15, ft_dateien)
+ft_liste = tupel("Fotiqueta_kern.py", "_MODULNAMEN") or []
+check("Fotiqueta_kern.py: jedes ft-Modul steht in _MODULNAMEN", sorted(ft_liste) == ft_dateien,
+      (sorted(set(ft_dateien) - set(ft_liste)), sorted(set(ft_liste) - set(ft_dateien))))
+bf = bat_liste("ft_") or []
+check("EXE_erstellen.bat prüft jedes ft-Modul (Zeile mit ft_%%m)", sorted("ft_" + m for m in bf) == ft_dateien,
+      sorted(set(ft_dateien) - {"ft_" + m for m in bf}))
+# _MODULE des Kerns: die Module, an die ft.NAME weitergereicht wird (ft_einstellungen heißt dort E). Bewusst NICHT
+# darin: ft_tiere (spiegelt die Namen von ft_gesichter), ft_sprache, ft_ausgabe, ft_inhalt, ft_nacharbeiten.
+fassade = [{"E": "ft_einstellungen"}.get(m, m) for m in (tupel("Fotiqueta_kern.py", "_MODULE") or [])]
+check("Kern-Fassade gelesen", "ft_einstellungen" in fassade and "ft_tags" in fassade, fassade)
+check("ft_tiere bewusst nicht in der Fassade", "ft_tiere" not in fassade)
+# Bekannte Doppelungen (Stand Schritt 277; Schritt 283: geschuetzte_tags/zusammenfassung umbenannt) - heute harmlos, weil das Programm sie immer mit Modulnamen aufruft
+# (z. B. ft_exiftool._mt_text); über die Fassade erreichbar ist aber nur das erste
+# Modul, und gui/ft.NAME = ... setzte alle. Nicht erweitern - neue Namen eindeutig wählen; beim nächsten Anfassen
+# eines dieser Module umbenennen und hier streichen.
+BEKANNT = {
+    "_mt_text": {"ft_exiftool", "ft_sicherung", "ft_protokoll", "ft_ki"},   # Texthelfer für meldungen.json
+    "_stand": {"ft_sicherung", "ft_bibliotheken"},
+    "_GUID": {"ft_rechtschreibung", "ft_verknuepfung"},          # COM-Hilfen (Windows-Wörterbuch / Verknüpfung)
+    "_guid": {"ft_rechtschreibung", "ft_verknuepfung"},
+    "_methode": {"ft_rechtschreibung", "ft_verknuepfung"},
+    "_freigeben": {"ft_rechtschreibung", "ft_verknuepfung"},
+}
+d = doppelte(fassade + ["Fotiqueta_kern"])
+neu = {x: ms for x, ms in d.items() if set(ms) != BEKANNT.get(x)}
+check("Kein NEUER Name in zwei Modulen der Kern-Fassade (oder zusätzlich im Kern)", not neu, neu)
+erledigt = sorted(set(BEKANNT) - set(d))
+check("Liste der bekannten Doppelungen ist aktuell (Umbenanntes dort streichen)", not erledigt, erledigt)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+import sys
+sys.exit(1 if fail else 0)
+'''
+
 
 
 

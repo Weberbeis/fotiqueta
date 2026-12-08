@@ -1,7 +1,7 @@
 # Feste Paketversionen fuer EXE_erstellen.bat (reproduzierbarer Bau).
-# Erprobt mit Fotiqueta (Python 3.14.10, Stand 27.11.2026). Neue Versionen bewusst eintragen und danach testen:
+# Erprobt mit Fotiqueta (Python 3.14.10, Stand 07.12.2026). Neue Versionen bewusst eintragen und danach testen:
 #   python tests\alle_tests.py  - dann EXE bauen und einen Probelauf machen.
-openai==3.60.0
+openai==3.65.0
 pillow==13.0.0
 geopy==2.5.0
 numpy==2.5.5

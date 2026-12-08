@@ -17,6 +17,45 @@ pets, tag editor, problem photos, folder clean-up and undo for every run.
 
 ![Main window](docs/bilder/seite_fotos_taggen_en.png)
 
+## Quick start (Windows)
+
+1. Under **Releases** download the file `Fotiqueta_V26.12.08_Windows.zip` and unpack it. `Fotiqueta.exe` and the
+   folders `exiftool` and `modelle` must stay next to each other.
+2. Install [LM Studio](https://lmstudio.ai), load a vision model (eye icon), e.g. *qwen3-vl-8b-nsfw-caption-v4.5*, and
+   start the local server.
+3. Start `Fotiqueta.exe` (the first start asks for the language – choose **English**), choose picture folder and
+   model, **Clean up folder**, then first do a **trial run in comparison mode**.
+
+Recommended procedure: clean up folder → fixed tags & place for folders whose occasion or place you know → comparison
+run on a small folder → normal run → problem photos and tag editor → assign faces and animals → re-read the metadata
+in your photo manager (if you use one).
+
+What Fotiqueta is and can do: **[Introduction](Anleitung/en/00_Einleitung.md)**
+([PDF](Anleitung/en/00_Einleitung.pdf)) ·
+First steps: **[Quick start](Anleitung/en/02_Schnelleinstieg.md)**
+([PDF](Anleitung/en/02_Schnelleinstieg.pdf)) ·
+In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
+([PDF](Anleitung/en/00_Uebersicht.pdf)) ·
+**[Release notes (text, German)](Release_Notes_Fotiqueta_V26.12.08.txt)**
+
+> The manual is available in English, German and Spanish; the German manual is the original, the release notes are
+> currently only in German.
+
+> Windows warns on the first start (“Windows protected your PC”) because the app is not signed:
+> *More info → Run anyway*.
+
+> **Screen:** from 1,366 × 768 at 100 % Windows scaling; Full HD at 100 % or 125 %. On Full HD at 150 % (many small
+> laptops) set the scaling to 125 % – details in the [setup guide](Anleitung/en/01_Installation.md).
+
+## The AI suggests – you decide
+
+- **Suggestions, not forced changes:** your own tags, people and descriptions stay; fixed tags, the protection list
+  and the libraries steer the AI.
+- **Test first, then write:** comparison mode and trial run show the result without changing a single photo.
+- **Every run can be undone:** Fotiqueta makes a backup before every change – also for tag editor, faces and pets.
+- **Open standards:** everything is stored as XMP/IPTC in the picture file itself – no separate database, no lock-in
+  to one program.
+
 ## Features
 
 - **English, German and Spanish:** interface, messages and manual in three languages – the first start asks for the
@@ -51,59 +90,6 @@ pets, tag editor, problem photos, folder clean-up and undo for every run.
 - **Help in the app:** “Help for this page” and F1 open the matching part of the manual in the app language; “Check for
   updates” (only on click).
 
-## Quick start (Windows)
-
-1. Under **Releases** download the file `Fotiqueta_V26.12.06_Windows.zip` and unpack it. `Fotiqueta.exe` and the
-   folders `exiftool` and `modelle` must stay next to each other.
-2. Install [LM Studio](https://lmstudio.ai), load a vision model (eye icon), e.g. *qwen3-vl-8b-nsfw-caption-v4.5*, and
-   start the local server.
-3. Start `Fotiqueta.exe` (the first start asks for the language – choose **English**), choose picture folder and
-   model, **Clean up folder**, then first do a **trial run in comparison mode**.
-
-Recommended procedure: clean up folder → fixed tags & place for folders whose occasion or place you know → comparison
-run on a small folder → normal run → problem photos and tag editor → assign faces and animals → re-read the metadata
-in your photo manager (if you use one).
-
-What Fotiqueta is and can do: **[Introduction](Anleitung/en/00_Einleitung.md)**
-([PDF](Anleitung/en/00_Einleitung.pdf)) ·
-First steps: **[Quick start](Anleitung/en/02_Schnelleinstieg.md)**
-([PDF](Anleitung/en/02_Schnelleinstieg.pdf)) ·
-In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
-([PDF](Anleitung/en/00_Uebersicht.pdf)) ·
-**[Release notes (text, German)](Release_Notes_Fotiqueta_V26.12.06.txt)**
-
-> The manual is available in English, German and Spanish; the German manual is the original, the release notes are
-> currently only in German.
-
-> Windows warns on the first start (“Windows protected your PC”) because the app is not signed:
-> *More info → Run anyway*.
-
-## Running from source or building it yourself
-
-Requirement: Python 3.14 (from python.org, with tkinter).
-
-```
-pip install -r requirements-build.txt
-python Fotiqueta.py
-```
-
-The EXE is built by `EXE_erstellen.bat` (with PyInstaller) into the folder `dist`; if ExifTool is installed
-(`winget install OliverBetz.ExifTool`), it is put next to it automatically. At the end: **S** = start, **O** = open
-folder, **N** = quit. (The messages of the build script and the source code comments are in German.)
-
-The models of face and animal recognition are not included in the source code because of their size. Put the folder
-`modelle` from the Windows ZIP (Releases) next to the source files – or put the files into a folder `modelle`
-yourself: `face_detection_yunet_2023mar.onnx` (MIT), `face_recognition_sface_2021dec.onnx` (Apache 2.0) and
-`object_detection_nanodet_2022nov.onnx` (Apache 2.0) from the [OpenCV model zoo](https://github.com/opencv/opencv_zoo)
-as well as an int8 ONNX version of DINOv2 small (Apache 2.0) as `dinov2_small_int8.onnx`. Without them, everything
-except face and animal recognition works.
-
-Tests (without AI server, do not change real photos):
-
-```
-python tests\alle_tests.py
-```
-
 ## Important before the first run
 
 - Do a **trial run** – Fotiqueta writes into the picture files (always with a backup).
@@ -134,6 +120,11 @@ Found a bug, have an idea or a question? Feedback is welcome – a free GitHub a
 - **Security issue:** please report it privately via [Security → Report a vulnerability](https://github.com/Weberbeis/fotiqueta/security).
 
 Issues and discussions are public: please do not attach private photos, names or personal folder paths.
+
+## For experts: running from source, building it yourself, tests
+
+Not needed for working with Fotiqueta – the Windows ZIP is enough. If you want to change the code, build the EXE
+yourself or run the tests, everything is in **[For experts](Anleitung/en/16_Fuer_Experten.md)**.
 
 ## Licence and sources
 

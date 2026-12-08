@@ -150,6 +150,36 @@ class Restzeit:
         return neu
 
 
+def ordner_teile(rel):
+    """Schritt 279: relativer Ordnerpfad -> Tupel seiner Teile ('2026\\11\\23' -> ('2026', '11', '23'); '' -> ())."""
+    return tuple(t for t in re.split(r"[\\/]", rel or "") if t and t != ".")
+
+
+def ordner_baum(ordner):
+    """Schritt 279 (Nutzer 07.12.2026: „Ordner einzeln als echten Stamm“): aus relativen Ordnerpfaden (Teile-Tupel,
+    siehe ordner_teile) einen Baum für die Listen „Problemfotos“ und „Nacharbeiten“. Ergebnis: Liste von
+    (anzeige, teile, kinder), nach Namen sortiert. Eine Ebene ohne eigene Einträge mit nur EINEM Unterordner wird mit
+    diesem zusammengefasst („2026\\11“, wie „compact folders“) - die Einrückung bleibt klein, die Gliederung stimmt.
+    Die Wurzel () selbst ist kein Knoten (ihre Einträge hängt der Aufrufer direkt an)."""
+    eigen, wurzel = set(ordner), {}
+    for teile in eigen:
+        knoten = wurzel
+        for t in teile:
+            knoten = knoten.setdefault(t, {})
+
+    def bauen(knoten, pfad):
+        aus = []
+        for name in sorted(knoten, key=lambda n: (n.lower(), n)):
+            teile, kinder, anzeige = pfad + (name,), knoten[name], [name]
+            while teile not in eigen and len(kinder) == 1:
+                (unter, kinder), = kinder.items()
+                teile += (unter,)
+                anzeige.append(unter)
+            aus.append((os.sep.join(anzeige), teile, bauen(kinder, teile)))
+        return aus
+    return bauen(wurzel, ())
+
+
 def minuten_text(minuten):
     """Schritt 136: '14 min', ab 60 min in Stunden: '1 h 12 min', '2 h' (nie '72 min' oder '1 h 60 min')."""
     minuten = int(minuten)

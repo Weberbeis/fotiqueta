@@ -445,7 +445,9 @@ class SeiteGesichter:
         if offen:
             # Schritt 128: vorher fragen - der Knopf „Gesichter“ startete still eine Suche (Nutzer: „Ich hätte erwartet,
             # dass sich die Gesichterverwaltung öffnet. Nein, es startet ein Scan..?“)
-            wahl = messagebox.askyesnocancel(gui_einstellungen.TITEL, gui_texte.gesichter_suche_frage(len(offen), len(dateien)))
+            # Schritt 285: beschriftete Knöpfe statt Ja/Nein/Abbrechen
+            kopf, teile, ja, nein = gui_texte.suche_frage_teile("gesichter", gui_texte.gesichter_suche_frage(len(offen), len(dateien)))
+            wahl = gui_dialoge.dreifach_frage(self.root, kopf, teile, ja, nein)
             if wahl is None:
                 return None
             if wahl:

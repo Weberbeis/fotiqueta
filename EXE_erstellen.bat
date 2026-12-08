@@ -5,14 +5,14 @@ rem selben Ordner wie diese Datei. Dazu kommen ExifTool und die Gesichtserkennun
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Fotiqueta V26.12.06 - EXE erstellen
+title Fotiqueta V26.12.08 - EXE erstellen
 
 if not exist "Fotiqueta.py" (echo FEHLER: Fotiqueta.py fehlt in %CD% & goto ende)
 if not exist "Fotiqueta_kern.py" (echo FEHLER: Fotiqueta_kern.py fehlt in %CD% & goto ende)
 if not exist "dateinamen_bereinigen.py" (echo FEHLER: dateinamen_bereinigen.py fehlt in %CD% & goto ende)
 if not exist "foto_backups.py" (echo FEHLER: foto_backups.py fehlt in %CD% & goto ende)
 for %%m in (einstellungen exiftool sicherung protokoll bibliotheken tags ort ki bildpruefung zahlen problemfotos rechtschreibung gesichter verknuepfung ordnerangaben tageditor tiere sprache nacharbeiten ausgabe inhalt) do if not exist "ft_%%m.py" (echo FEHLER: ft_%%m.py fehlt in %CD% & goto ende)
-for %%m in (einstellungen system dialoge texte stil problemfotos nacharbeiten gesichter tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen tiere haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
+for %%m in (einstellungen system dialoge texte stil problemfotos nacharbeiten gesichter tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen tiere seite_taggen seite_system lauf datenpflege haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
 rem Schritt 205/210: Texte und Erkennungsmuster in sprachen\<kuerzel>\<modul>.json - kommen in die EXE (--add-data)
 if not exist "sprachen\de\allgemein.json" (echo FEHLER: sprachen\de\allgemein.json fehlt in %CD% & goto ende)
 rem Schritt 236: Sprache der Tags (Bibliotheksnamen je Sprache) in inhalt\<kuerzel>\*.json - ebenfalls per --add-data

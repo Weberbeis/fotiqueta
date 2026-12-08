@@ -19,26 +19,94 @@ import gui_system
 START_OHNE_SICHERUNG = ft_sprache.text("dialoge", "start_ohne_sicherung")      # Schritt 212: Sprachdatei
 
 
+def symbol_stufe(symbol, kopf_farbe=None):
+    """Schritt 281, Nachtrag 4 (Nutzer 07.12.2026: „warum ist hier ein Fragezeichen?“ - lila Windows-Symbol neben
+    grüner Überschrift): gezeichnetes Symbol statt der Tk-Symbole. Grüne Überschrift -> grünes Häkchen, Warnung -> rot,
+    Rückfrage -> blaues „?“, Hinweis -> blaues „i“; „ampel_…“ gibt die Stufe direkt vor."""
+    symbol = str(symbol or "")
+    if symbol.startswith("ampel_"):
+        return symbol[6:]
+    if kopf_farbe and str(kopf_farbe).lower() == gui_system.OK_GRUEN.lower():
+        return "gruen"
+    return {"warning": "rot", "error": "rot", "question": "frage"}.get(symbol, "info")
+
+
+def _ampel_symbol(eltern, stufe):
+    """Schritt 281, Nachtrag 3 (Nutzer 07.12.2026): Kreis in der Ampelfarbe statt des orangen Tk-Warnsymbols -
+    rot und gelb mit „!“, grün mit Häkchen; auf Gelb dunkle Schrift (weiß wäre zu blass)."""
+    import gui_stil as S                        # erst hier: gui_stil importiert dieses Modul
+    farbe, zeichen, schrift = {"rot": (S.ROT, "!", "white"), "gelb": (S.GELB, "!", S.TEXT),
+                               "gruen": (S.GRUEN, "✓", "white"),
+                               # Nachtrag 4: auch Rückfragen und Hinweise im Programm-Blau statt der Windows-Symbole
+                               "frage": (S.AKZENT, "?", "white"), "info": (S.AKZENT, "i", "white")
+                               }.get(stufe, (S.AKZENT, "i", "white"))
+    d = S.px(32)
+    c = tk.Canvas(eltern, width=d, height=d, highlightthickness=0, bd=0, bg=S.KARTE)
+    c.create_oval(1, 1, d - 1, d - 1, fill=farbe, outline=farbe)
+    c.create_text(d / 2, d / 2, text=zeichen, fill=schrift, font=(S.SCHRIFT, 13 if zeichen == "✓" else 15, "bold"))
+    c.ampel = stufe                             # für Tests
+    return c
+
+
 def _abschnitte_zeigen(rahmen, abschnitte):
-    """Zusammenfassung gegliedert statt einfarbig (Nutzer 27.11.2026): Ergebnis groß und fett, „Bitte ansehen“ und
-    Abbruch als farbiger Kasten, Sicherung grün, Rechtschreibung orange, CSV klein und grau."""
+    """Zusammenfassung gegliedert statt einfarbig (Nutzer 27.11.2026): Ergebnis groß und fett, Fehler/Abbruch und
+    „Bitte ansehen“ als farbiger Kasten, Sicherung grün, CSV klein und grau. Schritt 279 (Nutzer 07.12.2026:
+    Ampelfarben wie in „Problemfotos“): rot = Fehler, gelb = bitte ansehen / Rechtschreibung, grün = ohne Fehler -
+    mit Punkt in der Ampelfarbe; gelb immer mit dunkler Schrift (gelbe Schrift wäre unlesbar), kein Orange mehr."""
     import gui_stil as S                        # erst hier: gui_stil importiert dieses Modul
     breite = S.px(470)
-    stile = {   # art: (Schrift-Zusatz, Schriftfarbe, Kasten-Hintergrund oder None, Abstand darüber)
-        "ergebnis": ((11, "bold"), S.TEXT, None, 0),
-        "abbruch": ((9, "bold"), S.ROT, S.ROT_HELL, 10),
-        "ansehen": ((10, "bold"), S.WARN, S.WARN_HELL, 10),
-        "sicherung_warn": ((9, "bold"), S.ROT, S.ROT_HELL, 10),
-        "sicherung": ((9,), S.GRUEN, None, 10),
-        "modus": ((9,), S.AKZENT_DUNKEL, None, 10),
-        "ort": ((9,), S.TEXT, None, 8),
-        "rechtschreibung": ((9,), S.WARN, None, 8),
-        "csv": ((8,), S.GRAU, None, 10),
+    stile = {   # art: (Schrift-Zusatz, Schriftfarbe, Kasten-Hintergrund oder None, Abstand darüber, Punktfarbe)
+        "ergebnis": ((11, "bold"), S.TEXT, None, 0, None),
+        "ok": ((9, "bold"), S.GRUEN, S.GRUEN_HELL, 8, S.GRUEN),
+        "abbruch": ((9, "bold"), S.ROT, S.ROT_HELL, 10, S.ROT),
+        "fehler": ((10, "bold"), S.ROT, S.ROT_HELL, 10, S.ROT),
+        "ansehen": ((10, "bold"), S.TEXT, S.GELB_HELL, 10, S.GELB),
+        "sicherung_warn": ((9, "bold"), S.ROT, S.ROT_HELL, 10, None),
+        "sicherung": ((9,), S.GRUEN, None, 10, None),
+        "modus": ((9,), S.AKZENT_DUNKEL, None, 10, None),
+        "ort": ((9,), S.TEXT, None, 8, None),
+        "rechtschreibung": ((9,), S.TEXT, S.GELB_HELL, 8, S.GELB),
+        "csv": ((8,), S.GRAU, None, 10, None),
+        "klein": ((8,), S.GRAU, None, 10, None),                     # Schritt 285: Nebenhinweis (z. B. neu einlesen)
+        "tipp": ((9,), S.TEXT, S.GELB_HELL, 10, S.GELB),       # Schritt 285, Nachtrag: Tipp gelb, aber nicht fett
     }
+    schmal = ("ok", "rechtschreibung")          # Schild nur so breit wie der Text; die übrigen als Kasten
     for art, text in abschnitte:
-        schrift, farbe, kasten, oben = stile.get(art, ((9,), S.TEXT, None, 8))
-        if art == "ansehen":
-            text = "⚠  " + text
+        # Schritt 284 (Nutzer 07.12.2026: Start-Rückfrage „zuviel an Informationen“ - „eine einfache Liste mit kleinen
+        # Haken“): Ordner gekürzt mit vollem Pfad als Hinweis, Optionen als Liste ✓ an / – aus
+        if art == "ordner":
+            anzeige, voll = text
+            l = tk.Label(rahmen, text=anzeige, font=(S.SCHRIFT, 9, "bold"), fg=S.TEXT, bg=S.KARTE, justify="left",
+                         anchor="w", wraplength=breite)
+            l.pack(anchor="w", pady=(S.px(10), 0))
+            Hinweis(l, voll)
+            continue
+        if art == "aenderungen":                # Schritt 285: [(Datei, Änderung)] - Tag-Editor „Schreiben“
+            f = tk.Frame(rahmen, bg=S.KARTE)
+            f.pack(anchor="w", pady=(S.px(8), 0))
+            for z, (name, aenderung) in enumerate(text):
+                tk.Label(f, text=name, font=(S.SCHRIFT, 9, "bold"), fg=S.TEXT, bg=S.KARTE, anchor="nw",
+                         justify="left").grid(row=z, column=0, sticky="nw", padx=(0, S.px(10)))
+                tk.Label(f, text=aenderung, font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE, justify="left", anchor="w",
+                         wraplength=breite - S.px(160)).grid(row=z, column=1, sticky="w")
+            continue
+        if art == "punkte":
+            f = tk.Frame(rahmen, bg=S.KARTE)
+            f.pack(anchor="w", pady=(S.px(8), 0))
+            for z, (an, eintrag) in enumerate(text):
+                tk.Label(f, text="✓" if an else "–", font=(S.SCHRIFT, 10, "bold"), fg=S.GRUEN if an else S.GRAU,
+                         bg=S.KARTE, width=2, anchor="w").grid(row=z, column=0, sticky="nw")
+                tk.Label(f, text=eintrag, font=(S.SCHRIFT, 9), fg=S.TEXT if an else S.GRAU, bg=S.KARTE,
+                         justify="left", anchor="w", wraplength=breite - S.px(30)).grid(row=z, column=1, sticky="w")
+            continue
+        schrift, farbe, kasten, oben, punkt = stile.get(art, ((9,), S.TEXT, None, 8, None))
+        if punkt:
+            f = tk.Frame(rahmen, bg=kasten, padx=S.px(10), pady=S.px(5 if art in schmal else 7))
+            f.pack(anchor="w", fill=None if art in schmal else "x", pady=(S.px(oben), 0))
+            tk.Label(f, text="●", font=(S.SCHRIFT,) + schrift, fg=punkt, bg=kasten).pack(side="left", anchor="n")
+            tk.Label(f, text=text, font=(S.SCHRIFT,) + schrift, fg=farbe, bg=kasten, justify="left", anchor="w",
+                     wraplength=breite - S.px(40)).pack(side="left", padx=(S.px(6), 0))
+            continue
         if kasten:
             f = tk.Frame(rahmen, bg=kasten, padx=S.px(10), pady=S.px(7))
             f.pack(anchor="w", fill="x", pady=(S.px(oben), 0))
@@ -69,10 +137,7 @@ def waehle_knopf(eltern, text, optionen, kopf=None, kopf_farbe=None, symbol="war
     if warnung:
         kopf = ttk.Frame(rahmen)
         kopf.pack(anchor="w", fill="x", pady=(0, 10))
-        try:
-            ttk.Label(kopf, image=f"::tk::icons::{symbol}").pack(side="left", padx=(0, 10))
-        except tk.TclError:
-            pass
+        _ampel_symbol(kopf, symbol_stufe(symbol, kopf_farbe)).pack(side="left", padx=(0, 10))
         schrift = tkfont.nametofont("TkDefaultFont").copy()
         schrift.configure(weight="bold", size=schrift.cget("size") + 2)
         ttk.Label(kopf, text=warnung, foreground=kopf_farbe or gui_system.WARN_ROT, font=schrift, wraplength=440,
@@ -105,6 +170,60 @@ def waehle_knopf(eltern, text, optionen, kopf=None, kopf_farbe=None, symbol="war
     LETZTER_DIALOG = (d, knoepfe)              # für Tests: Knöpfe ohne Mausklick auslösen
     eltern.wait_window(d)
     return ergebnis["wert"]
+
+
+# Schritt 285: Tests ersetzen messagebox.askyesno/askyesnocancel durch Attrappen - dann antwortet die Attrappe auch
+# für rueckfrage/dreifach_frage (sonst bliebe dort ein echtes Fenster offen und der Test hinge)
+_ASKYESNO = messagebox.askyesno if messagebox else None
+_ASKYESNOCANCEL = messagebox.askyesnocancel if messagebox else None
+
+
+def abschnitte_text(kopf, abschnitte):
+    """Schritt 285: Rückfrage als einfacher Text (Attrappen in Tests, Ersatz)."""
+    zeilen = [kopf] if kopf else []
+    for art, t in abschnitte or ():
+        if art == "ordner":
+            zeilen.append(t[0])
+        elif art == "punkte":
+            zeilen.append("\n".join(("✓ " if an else "– ") + e for an, e in t))
+        elif art == "aenderungen":
+            zeilen.append("\n".join(f"{n}: {a}" if a else n for n, a in t))
+        elif t:
+            zeilen.append(str(t))
+    return "\n\n".join(zeilen)
+
+
+def rueckfrage(eltern, kopf, abschnitte, ja, nein=None, farbe=None, symbol="question", fokus=0):
+    """Schritt 285 (Nutzer 07.12.2026: Rückfragen wie die neue Start-Rückfrage): Ja/Nein-Frage im Stil des Programms -
+    Überschrift mit gezeichnetem Symbol, gegliederte Abschnitte, beschriftete Knöpfe („Rückgängig machen“ statt
+    „Ja“). Gibt True zurück, wenn der erste Knopf gewählt wurde."""
+    text = abschnitte_text(kopf, abschnitte)
+    if messagebox and messagebox.askyesno is not _ASKYESNO:
+        return bool(messagebox.askyesno(gui_einstellungen.TITEL, text, parent=eltern))
+    wahl = waehle_knopf(eltern, text, [(ja, True), (nein or ft_sprache.text("allgemein", "abbrechen"), False)],
+                        kopf=kopf, kopf_farbe=farbe or REITER_FARBE, symbol=symbol, fokus=fokus,
+                        abschnitte=abschnitte, primaer=0 if fokus == 0 else None)
+    return wahl is True
+
+
+def sicherung_teil(an, ordner):
+    """Schritt 285: Satz zur Sicherung für Schreib-Rückfragen und die Farbe der Überschrift - grün mit Sicherungsordner,
+    blau mit „…_original“ neben dem Foto, rot ohne Sicherung."""
+    if an and ordner:
+        return ft_sprache.text("dialoge", "sicherung", "ordner"), gui_system.OK_GRUEN
+    if an:
+        return ft_sprache.text("dialoge", "sicherung", "original"), REITER_FARBE
+    return ft_sprache.text("dialoge", "sicherung", "aus"), gui_system.WARN_ROT
+
+
+def dreifach_frage(eltern, kopf, abschnitte, ja, nein, farbe=None, symbol="question"):
+    """Schritt 285: wie rueckfrage mit drei Knöpfen - True (ja), False (nein), None (Abbrechen/Esc)."""
+    text = abschnitte_text(kopf, abschnitte)
+    if messagebox and messagebox.askyesnocancel is not _ASKYESNOCANCEL:
+        return messagebox.askyesnocancel(gui_einstellungen.TITEL, text, parent=eltern)
+    return waehle_knopf(eltern, text, [(ja, True), (nein, False), (ft_sprache.text("allgemein", "abbrechen"), None)],
+                        kopf=kopf, kopf_farbe=farbe or REITER_FARBE, symbol=symbol, fokus=0,
+                        abschnitte=abschnitte, primaer=0)
 
 
 def _sichtbar_normal(w):

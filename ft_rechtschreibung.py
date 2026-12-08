@@ -23,7 +23,7 @@ import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe
 
 def _rs_text(*pfad, **werte):
     """Schritt 226 (Regel 8): Anzeige. Die CSV-Hinweise („Rechtschreibung: …“, „Unbekanntes Wort: …“) bleiben
-    deutsch - zusammenfassung liest sie selbst wieder."""
+    deutsch - rechtschreib_zusammenfassung liest sie selbst wieder."""
     return ft_sprache.text("rechtschreibung", *pfad, **werte)
 
 _ort = threading.local()       # je Thread: {Tag-Sprache: ISpellChecker}
@@ -288,7 +288,7 @@ def pruefe_tags(tags, beschreibung="", bekannt=()):
     return list(dict.fromkeys(neu)), "; ".join(hinweise)
 
 
-def zusammenfassung(hinweise, hoechstens=12):
+def rechtschreib_zusammenfassung(hinweise, hoechstens=12):
     """Schritt 79: Eine Zeile für das Laufende aus den CSV-Hinweisen aller Fotos - oder "".
     Beispiel: „Rechtschreibung: 2 Tags korrigiert (Getränkbecher -> Getränkebecher); 3 unbekannte Wörter: …“"""
     from collections import Counter

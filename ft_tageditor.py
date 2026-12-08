@@ -387,8 +387,7 @@ def editor_args(pfad, plan):
     args = ["-m", "-charset", "iptc=UTF8", "-codedcharacterset=utf8"]
     if not (E.SICHERUNG_ERSTELLEN and not E.SICHERUNG_ORDNER):
         args.append("-overwrite_original")
-    if E.DATEIDATUM_ERHALTEN:
-        args.insert(0, "-P")
+    args.insert(0, "-P")              # Schritt 286 (Nutzer 07.12.2026): Dateidatum NIE ändern - keine Option mehr
     mit_iptc = ft_exiftool.iptc_moeglich(pfad)
     for feld, werte in plan["listen"].items():
         if feld.startswith("IPTC:") and not mit_iptc:

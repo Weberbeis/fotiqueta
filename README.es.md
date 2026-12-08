@@ -18,6 +18,47 @@ carpetas y deshacer para cada pasada.
 
 ![Ventana principal](docs/bilder/seite_fotos_taggen_es.png)
 
+## Inicio rápido (Windows)
+
+1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.08_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
+   carpetas `exiftool` y `modelle` deben quedarse juntas.
+2. Instale [LM Studio](https://lmstudio.ai), cargue un modelo de visión (icono del ojo), p. ej.
+   *qwen3-vl-8b-nsfw-caption-v4.5*, e inicie el servidor local.
+3. Inicie `Fotiqueta.exe` (el primer inicio pregunta por el idioma: elija **Español**), elija la carpeta de imágenes y
+   el modelo, **Limpiar carpeta** y haga primero una **pasada de prueba en modo comparación**.
+
+Procedimiento recomendado: limpiar carpeta → etiquetas fijas y lugar para las carpetas cuya ocasión o lugar conoce →
+pasada de comparación con una carpeta pequeña → pasada normal → fotos problemáticas y editor de etiquetas → asignar caras
+y animales → volver a leer los metadatos en su gestor de fotos (si usa uno).
+
+Qué es y qué puede hacer Fotiqueta: **[Introducción](Anleitung/es/00_Einleitung.md)**
+([PDF](Anleitung/es/00_Einleitung.pdf)) ·
+Primeros pasos: **[Inicio rápido](Anleitung/es/02_Schnelleinstieg.md)**
+([PDF](Anleitung/es/02_Schnelleinstieg.pdf)) ·
+En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersicht.md)**
+([PDF](Anleitung/es/00_Uebersicht.pdf)) ·
+**[Notas de la versión (texto, en alemán)](Release_Notes_Fotiqueta_V26.12.08.txt)**
+
+> El manual está disponible en español, alemán e inglés; el original es el manual alemán y las notas de la versión, por
+> ahora, solo están en alemán.
+
+> Windows avisa en el primer inicio («Windows protegió su PC») porque el programa no está firmado:
+> *Más información → Ejecutar de todas formas*.
+
+> **Pantalla:** desde 1366 × 768 con escala de Windows al 100 %; Full HD al 100 % o 125 %. Con Full HD al 150 %
+> (muchos portátiles pequeños) ponga la escala al 125 %; detalles en la [puesta en marcha](Anleitung/es/01_Installation.md).
+
+## La IA propone, usted decide
+
+- **Propuestas, no imposiciones:** sus propias etiquetas, personas y descripciones se mantienen; las etiquetas fijas,
+  la lista de protección y las bibliotecas guían a la IA.
+- **Primero probar, luego escribir:** el modo comparación y la pasada de prueba muestran el resultado sin modificar
+  ninguna foto.
+- **Cada pasada se puede deshacer:** Fotiqueta hace una copia de seguridad antes de cada cambio, también en el editor
+  de etiquetas, las caras y las mascotas.
+- **Estándares abiertos:** todo se guarda como XMP/IPTC en el propio archivo de imagen, sin base de datos propia ni
+  dependencia de un programa concreto.
+
 ## Funciones
 
 - **Español, alemán e inglés:** interfaz, mensajes y manual en tres idiomas; el primer inicio pregunta por el idioma.
@@ -57,59 +98,6 @@ carpetas y deshacer para cada pasada.
 - **Ayuda en el programa:** «Ayuda sobre esta página» y F1 abren la parte correspondiente del manual en el idioma del
   programa; «Buscar actualizaciones» (solo al hacer clic).
 
-## Inicio rápido (Windows)
-
-1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.06_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
-   carpetas `exiftool` y `modelle` deben quedarse juntas.
-2. Instale [LM Studio](https://lmstudio.ai), cargue un modelo de visión (icono del ojo), p. ej.
-   *qwen3-vl-8b-nsfw-caption-v4.5*, e inicie el servidor local.
-3. Inicie `Fotiqueta.exe` (el primer inicio pregunta por el idioma: elija **Español**), elija la carpeta de imágenes y
-   el modelo, **Limpiar carpeta** y haga primero una **pasada de prueba en modo comparación**.
-
-Procedimiento recomendado: limpiar carpeta → etiquetas fijas y lugar para las carpetas cuya ocasión o lugar conoce →
-pasada de comparación con una carpeta pequeña → pasada normal → fotos problemáticas y editor de etiquetas → asignar caras
-y animales → volver a leer los metadatos en su gestor de fotos (si usa uno).
-
-Qué es y qué puede hacer Fotiqueta: **[Introducción](Anleitung/es/00_Einleitung.md)**
-([PDF](Anleitung/es/00_Einleitung.pdf)) ·
-Primeros pasos: **[Inicio rápido](Anleitung/es/02_Schnelleinstieg.md)**
-([PDF](Anleitung/es/02_Schnelleinstieg.pdf)) ·
-En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersicht.md)**
-([PDF](Anleitung/es/00_Uebersicht.pdf)) ·
-**[Notas de la versión (texto, en alemán)](Release_Notes_Fotiqueta_V26.12.06.txt)**
-
-> El manual está disponible en español, alemán e inglés; el original es el manual alemán y las notas de la versión, por
-> ahora, solo están en alemán.
-
-> Windows avisa en el primer inicio («Windows protegió su PC») porque el programa no está firmado:
-> *Más información → Ejecutar de todas formas*.
-
-## Iniciar desde el código fuente o compilarlo usted mismo
-
-Requisito: Python 3.14 (de python.org, con tkinter).
-
-```
-pip install -r requirements-build.txt
-python Fotiqueta.py
-```
-
-La EXE la compila `EXE_erstellen.bat` (con PyInstaller) en la carpeta `dist`; si ExifTool está instalado
-(`winget install OliverBetz.ExifTool`), se coloca a su lado automáticamente. Al final: **S** = iniciar, **O** = abrir
-carpeta, **N** = salir. (Los mensajes del script de compilación y los comentarios del código están en alemán.)
-
-Los modelos del reconocimiento de caras y de animales no están en el código fuente por su tamaño. Coloque junto a los
-archivos fuente la carpeta `modelle` del ZIP para Windows (Releases), o ponga usted mismo los archivos en una carpeta
-`modelle`: `face_detection_yunet_2023mar.onnx` (MIT), `face_recognition_sface_2021dec.onnx` (Apache 2.0) y
-`object_detection_nanodet_2022nov.onnx` (Apache 2.0) del [zoo de modelos de OpenCV](https://github.com/opencv/opencv_zoo),
-además de una versión ONNX int8 de DINOv2 small (Apache 2.0) como `dinov2_small_int8.onnx`. Sin ellos funciona todo salvo
-el reconocimiento de caras y de animales.
-
-Pruebas (sin servidor de IA, no cambian fotos reales):
-
-```
-python tests\alle_tests.py
-```
-
 ## Importante antes de la primera pasada
 
 - Haga una **pasada de prueba**: Fotiqueta escribe en los archivos de imagen (siempre con copia de seguridad).
@@ -141,6 +129,11 @@ GitHub:
 - **Problema de seguridad:** comuníquelo de forma confidencial en [Security → Report a vulnerability](https://github.com/Weberbeis/fotiqueta/security).
 
 Los issues y las discusiones son públicos: no adjunte fotos privadas, nombres ni rutas de carpetas personales.
+
+## Para expertos: iniciar desde el código fuente, compilar, pruebas
+
+No hace falta para trabajar con Fotiqueta: basta con el ZIP para Windows. Si quiere cambiar el código, compilar la EXE
+o ejecutar las pruebas, encontrará todo en **[Para expertos](Anleitung/es/16_Fuer_Experten.md)**.
 
 ## Licencia y fuentes
 

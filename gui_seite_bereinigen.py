@@ -256,9 +256,8 @@ class SeiteBereinigen:
         if not fragen:
             messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("struktur_erstellt", text=text))
             return
-        if messagebox.askyesno(gui_einstellungen.TITEL, _sb_text("struktur_frage", ordner=ordner, text=text)
-                                      + gui_texte.gesichter_hinweis_umbenennen(ordner, plan, verschieben=True),
-                               icon="warning"):
+        hinweis = gui_texte.gesichter_hinweis_umbenennen(ordner, plan, verschieben=True).strip()
+        if self._bereinigen_frage("struktur", ordner, [("info", text.strip()), ("ansehen", hinweis)]):
             self._starte_aufgabe(lambda: db.los(ordner), _sb_text("aufgabe", "struktur"))
 
     @staticmethod
@@ -286,6 +285,18 @@ class SeiteBereinigen:
             text += "\n\n" + _sb_text("nichts_einzusortieren", "unterordner", anzahl=stand["unterordner"],
                                       ordner=stand["ordner"])
         return text
+
+    def _bereinigen_frage(self, art, ordner, teile):
+        """Schritt 285 (Nutzer 07.12.2026): Rückfragen unter „Ordner bereinigen“ im Stil der Start-Rückfrage - Ordner
+        gekürzt (voller Pfad beim Darüberfahren), Inhalt, Hinweise (leere fallen weg), „nichts wird überschrieben“ als
+        grünes Schild, Knopf mit Namen statt „Ja“."""
+        abschnitte = [("ordner", (_sb_text("fragen", "ordner", ordner=gui_texte.kurzer_pfad(ordner)), ordner))]
+        abschnitte += [(a, t) for a, t in teile if t]
+        sicher = (ft_sprache.eintrag("seite_bereinigen", "fragen", art) or {}).get("sicher")
+        if sicher:
+            abschnitte.append(("ok", _sb_text("fragen", art, "sicher")))
+        return gui_dialoge.rueckfrage(self.root, _sb_text("fragen", art, "kopf"), abschnitte,
+                                      _sb_text("fragen", art, "knopf"))
 
     def dateinamen_plan(self):
         ordner = self._dateinamen_ordner()
@@ -317,8 +328,8 @@ class SeiteBereinigen:
             if not plan:
                 messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("nichts_umzubenennen"))
                 return
-            if messagebox.askyesno(gui_einstellungen.TITEL, _sb_text("umbenennen_frage", ordner=ordner, umfang=gui_texte.plan_umfang(plan))
-                                   + gui_texte.gesichter_hinweis_umbenennen(ordner, plan), icon="warning"):
+            if self._bereinigen_frage("umbenennen", ordner, [("info", gui_texte.plan_umfang(plan).strip()),
+                                                             ("ansehen", gui_texte.gesichter_hinweis_umbenennen(ordner, plan).strip())]):
                 self._starte_aufgabe(lambda: db.los(ordner), _sb_text("aufgabe", "umbenennen"),
                                      nach_ende=lambda: self._videos_meldung(ordner))
         self._starte_aufgabe(lambda: db.erstelle_plan(ordner), _sb_text("aufgabe", "plan"), nach_ende=fragen)
@@ -350,7 +361,7 @@ class SeiteBereinigen:
         if not db.letztes_log(ordner):
             messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("kein_rueckgaengig"))
             return
-        if messagebox.askyesno(gui_einstellungen.TITEL, _sb_text("rueckgaengig_frage", ordner=ordner)):
+        if self._bereinigen_frage("rueckgaengig", ordner, []):
             self._starte_aufgabe(lambda: db.zurueck(ordner), _sb_text("aufgabe", "rueckgaengig"))
 
     def dateinamen_plan_oeffnen(self):
@@ -373,8 +384,7 @@ class SeiteBereinigen:
             if not liste:
                 messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("keine_berichte"))
                 return
-            if messagebox.askyesno(gui_einstellungen.TITEL, _sb_text("berichte_frage", anzahl=len(liste), ordner=ordner),
-                                   icon="warning"):
+            if self._bereinigen_frage("berichte", ordner, [("info", _sb_text("fragen", "berichte", "text", anzahl=len(liste)))]):
                 def aufraeumen():
                     gui_problemfotos.problemfotos_merken(liste)
                     db.berichte_aufraeumen(ordner, liste)

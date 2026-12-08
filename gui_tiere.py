@@ -260,7 +260,9 @@ class SeiteHaustiere:
                    if n.lower().endswith(ft.ENDUNGEN) and not n.startswith("_")]
         offen = [p for p in dateien if od.braucht_suche(p)] if suchen else []
         if offen:
-            wahl = messagebox.askyesnocancel(gui_einstellungen.TITEL, gui_texte.tiere_suche_frage(len(offen), len(dateien)))
+            # Schritt 285: beschriftete Knöpfe statt Ja/Nein/Abbrechen
+            kopf, teile, ja, nein = gui_texte.suche_frage_teile("tiere", gui_texte.tiere_suche_frage(len(offen), len(dateien)))
+            wahl = gui_dialoge.dreifach_frage(self.root, kopf, teile, ja, nein)
             if wahl is None:
                 return None
             if wahl:

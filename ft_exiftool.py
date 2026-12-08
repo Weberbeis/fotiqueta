@@ -305,8 +305,7 @@ def schreibe_metadaten(pfad, beschreibung, plan, vorhandene_beschr, ortsdaten, m
         args.append("-overwrite_original")
     elif not E.SICHERUNG_ERSTELLEN:
         args.append("-overwrite_original")
-    if E.DATEIDATUM_ERHALTEN:
-        args.insert(0, "-P")
+    args.insert(0, "-P")              # Schritt 286 (Nutzer 07.12.2026): Dateidatum NIE ändern - keine Option mehr
     mit_iptc = iptc_moeglich(pfad)
 
     args += listen_args("XMP:Subject", plan["subject"])

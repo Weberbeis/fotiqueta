@@ -169,6 +169,28 @@ def sammle_hierarchie(alle_meta, mit_tieren=True):
 
 
 BESTAND = {}                             # alle vorhandenen Sach-Tags des Laufs: klein -> Schreibweise
+# Schritt 289 (Nutzer 07.12.2026, „Marktstand“ 1× neben „Marktstände“ 3× im selben Lauf): KI-Tags, die im laufenden
+# Lauf schon vergeben wurden (klein -> Schreibweise). Gilt NUR für die Einzahl/Mehrzahl-Angleichung - nicht als
+# „bekanntes Wort“ für die Rechtschreibung (sonst verschwände der Hinweis zu „Netzoö“ ab dem zweiten Foto).
+LAUF_FORMEN = {}
+
+
+def merke_lauf_formen(tags):
+    """Schritt 289: KI-Tags eines fertig geplanten Fotos merken - spätere Fotos desselben Laufs gleichen Einzahl/
+    Mehrzahl daran an (die zuerst vergebene Form gewinnt). Vorhandene Tags (BESTAND) haben weiter Vorrang."""
+    if not E.BESTAND_ANGLEICHEN:
+        return
+    for t in tags:
+        t = (t or "").strip()
+        if t and " " not in t:
+            LAUF_FORMEN.setdefault(t.lower(), t)
+
+
+def _vergleichs_bestand():
+    """BESTAND und die Formen dieses Laufs - BESTAND gewinnt."""
+    if not LAUF_FORMEN:
+        return BESTAND
+    return {**LAUF_FORMEN, **BESTAND}
 
 
 LETZTE_ANGLEICHUNGEN = []                # für den CSV-Hinweis: ["Lagerregale -> Lagerregal", ...]
@@ -204,13 +226,15 @@ def _gleich(wort, mz):
     return wort
 
 
-def _im_bestand(kandidat, mz):
-    """Schlüssel in BESTAND zur Form kandidat (mit „akzente_gleich“ auch mit anderen Akzenten) - sonst None."""
-    if kandidat in BESTAND:
+def _im_bestand(kandidat, mz, bestand=None):
+    """Schlüssel in BESTAND (bzw. bestand) zur Form kandidat (mit „akzente_gleich“ auch mit anderen Akzenten) - sonst
+    None."""
+    bestand = BESTAND if bestand is None else bestand
+    if kandidat in bestand:
         return kandidat
     if mz.get("akzente_gleich"):
         ziel = _gleich(kandidat, mz)
-        return next((k for k in BESTAND if _gleich(k, mz) == ziel), None)
+        return next((k for k in bestand if _gleich(k, mz) == ziel), None)
     return None
 
 
@@ -245,13 +269,14 @@ def einzahl_im_bestand(tag):
     """Liefert die im Bestand vorhandene Einzahl zu einer Mehrzahl ('Lagerregale' -> 'Lagerregal'), sonst None.
     Nur Begriffe, die es im Bestand schon gibt - es wird nichts Neues erfunden."""
     low = tag.lower()
-    if not BESTAND or low in BESTAND or " " in low:
+    bestand = _vergleichs_bestand()                       # Schritt 289: auch Formen aus diesem Lauf
+    if not bestand or low in bestand or " " in low:
         return None
     mz = ft_inhalt.mehrzahl()
     for kandidat in _einzahl_formen(low, mz):
-        schl = _im_bestand(kandidat, mz)
-        if schl and _gleich(schl, mz) != _gleich(low, mz) and not _verb_statt_mehrzahl(tag, BESTAND[schl], mz):
-            return BESTAND[schl]
+        schl = _im_bestand(kandidat, mz, bestand)
+        if schl and _gleich(schl, mz) != _gleich(low, mz) and not _verb_statt_mehrzahl(tag, bestand[schl], mz):
+            return bestand[schl]
     return None
 
 
@@ -260,7 +285,8 @@ def mehrzahl_im_bestand(tag):
     ('Brett' -> 'Bretter', 'Palette' -> 'Paletten', 'Baum' -> 'Bäume'), sonst None. Es gelten dieselben Regeln
     und Mindestlängen (kein 'Reis' -> 'Reise', kein 'Eis' -> 'Eisen')."""
     low = tag.lower()
-    if not BESTAND or low in BESTAND or " " in low:
+    bestand = _vergleichs_bestand()                       # Schritt 289: auch Formen aus diesem Lauf
+    if not bestand or low in bestand or " " in low:
         return None
     mz = ft_inhalt.mehrzahl()
     for endung, einzahl, _ in mz["regeln"]:
@@ -275,11 +301,11 @@ def mehrzahl_im_bestand(tag):
                                for i in range(len(stamm0) - 1, -1, -1) if stamm0[i] in "aou"]
                               if mz.get("umlaut") else [])
         for stamm in staemme:
-            schl = _im_bestand(stamm + endung, mz)
+            schl = _im_bestand(stamm + endung, mz, bestand)
             if (schl and _gleich(schl, mz) != _gleich(low, mz)
                     and _gleich(low, mz) in {_gleich(f, mz) for f in _einzahl_formen(schl, mz)}
-                    and not _verb_statt_mehrzahl(BESTAND[schl], tag, mz)):
-                return BESTAND[schl]
+                    and not _verb_statt_mehrzahl(bestand[schl], tag, mz)):
+                return bestand[schl]
     return None
 
 
@@ -493,7 +519,7 @@ def als_hs_pfad(tagslist_pfad):
     return "|".join(teil.strip() for teil in str(tagslist_pfad).split("/"))
 
 
-def geschuetzte_tags(meta, alte_ki_tl):
+def geschuetzte_tags_im_foto(meta, alte_ki_tl):
     """Nie als alter KI-Tag entfernt (klein geschrieben): Personen und die Blätter der eigenen digiKam- UND
     Lightroom-Hierarchie (alles außer früheren KI-Pfaden)."""
     alte_ki_tl = set(alte_ki_tl)
@@ -556,7 +582,7 @@ def bleibende_eigene_tags(meta, alte_ki):
         bleibt = personennamen_von(meta) | ort_tags_von(meta) | schutz
         return [t for t in als_liste(meta.get("Subject")) + als_liste(meta.get("Keywords")) if t.lower() in bleibt]
     alte_low = {t.lower() for t in alte_ki["subject"]}
-    geschuetzt = geschuetzte_tags(meta, alte_ki["tagslist"]) | schutz
+    geschuetzt = geschuetzte_tags_im_foto(meta, alte_ki["tagslist"]) | schutz
     return [t for t in als_liste(meta.get("Subject")) + als_liste(meta.get("Keywords"))
             if t.lower() not in alte_low or t.lower() in geschuetzt]
 
@@ -592,7 +618,7 @@ def plane_tags(meta, ki_tags, kontext, schluessel, feste=()):
     alte_ki_hs = {als_hs_pfad(p) for p in alte_ki_tl}
     eigene_hs = [h for h in hs_alt if h not in alte_ki_hs or pfad_geschuetzt(h, "|", schutz)]
 
-    geschuetzt = geschuetzte_tags(meta, alte_ki_tl) | s_namen
+    geschuetzt = geschuetzte_tags_im_foto(meta, alte_ki_tl) | s_namen
 
     # Basis = XMP-Subject (voller Text) + IPTC-Keywords, die keine gekürzte Fassung eines Subject-Eintrags sind
     subject = als_liste(meta.get("Subject"))

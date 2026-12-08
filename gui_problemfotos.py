@@ -143,31 +143,54 @@ class ProblemFenster:
         links = ttk.LabelFrame(teiler, text=_pf_text("liste"), style="Gruppe.TLabelframe")
         links.columnconfigure(0, weight=1)
         links.rowconfigure(0, weight=1)
-        self.baum = baum = ttk.Treeview(links, columns=("schaerfe", "lauf"), show="tree headings",
+        # Schritt 279 (Nutzer 07.12.2026): Grund → Ordner (echter Baum, zusammengefasste Ketten) → Dateiname; Spalte
+        # „Schärfe“ entfällt (steht unter der Vorschau), „Lauf vom“ fest so breit wie ihr Inhalt, waagrechter Bildlauf
+        self.baum = baum = ttk.Treeview(links, columns=("lauf",), show="tree headings",
                                         style="Problem.Treeview", selectmode="extended")
-        baum.heading("#0", text=_pf_text("spalte_foto"))
-        baum.heading("schaerfe", text=_pf_text("spalte_schaerfe"))
-        baum.heading("lauf", text=_pf_text("spalte_lauf"))
-        baum.column("#0", width=280, minwidth=200, stretch=True)
-        baum.column("schaerfe", width=schrift.measure(_pf_text("spalte_schaerfe")) + 30, anchor="e", stretch=False)
-        baum.column("lauf", width=schrift.measure("30.12.2026 20:00") + 40, stretch=False)
+        baum.heading("#0", text=_pf_text("spalte_foto"), anchor="w")
+        baum.heading("lauf", text=_pf_text("spalte_lauf"), anchor="w")
+        baum.column("#0", width=280, minwidth=120, stretch=False)
+        baum.column("lauf", stretch=False)
         baum.tag_configure("gruppe", font=fett, foreground=gui_stil.AKZENT_DUNKEL)
+        baum.tag_configure("ordner", foreground=gui_stil.TEXT)
         baum.tag_configure("abgehakt", foreground=gui_stil.HELLGRAU)
+        self.ordner_bild = gui_stil.ordner_symbol()
+        self._schrift = schrift
+        self._baum_breite = 0
         rollen = ttk.Scrollbar(links, orient="vertical", command=baum.yview, style="Duenn.Vertical.TScrollbar")
         baum.configure(yscrollcommand=gui_stil.rollbalken_bei_bedarf(rollen))     # nur, wenn nötig
+        quer = ttk.Scrollbar(links, orient="horizontal", command=baum.xview, style="Duenn.Horizontal.TScrollbar")
+        baum.configure(xscrollcommand=gui_stil.rollbalken_bei_bedarf(quer))
         baum.grid(row=0, column=0, sticky="nsew")
         rollen.grid(row=0, column=1, sticky="ns")
+        quer.grid(row=1, column=0, sticky="ew")
+        baum.bind("<Configure>", lambda e: self._spalten_anpassen(), add="+")
         teiler.add(links, weight=3)
         rechts = ttk.LabelFrame(teiler, text=_pf_text("vorschau"), style="Gruppe.TLabelframe")
         rechts.columnconfigure(0, weight=1)
-        rechts.rowconfigure(1, weight=1)
-        self.vorschau = tk.Label(rechts, bg=gui_stil.BG, width=self.VORSCHAU[0], height=self.VORSCHAU[1])
-        self.vorschau.grid(row=0, column=0, sticky="n", pady=(2, 6))
-        self.details = tk.Text(rechts, height=8, wrap="word", font=("Segoe UI", 9), relief="flat",
+        rechts.rowconfigure(3, weight=1)
+        # Nutzer 07.12.2026: Foto linksbündig (mit etwas Rand), damit Schilder und Text darunter nicht „im leeren Raum“
+        # stehen; feste Höhe bleibt (Text springt nicht zwischen Hoch- und Querformat), ohne grauen Kasten
+        self.vorschau = tk.Label(rechts, bg=gui_stil.KARTE, width=gui_stil.px(self.VORSCHAU[0]),
+                                 height=gui_stil.px(self.VORSCHAU[1]), anchor="nw",
+                                 cursor="hand2")
+        # Nutzer 07.12.2026: Doppelklick auf das Vorschaubild öffnet das Foto (wie in „Nacharbeiten“)
+        self.vorschau.bind("<Double-1>", lambda e: self.oeffnen())
+        self.vorschau.grid(row=0, column=0, sticky="nw", padx=(gui_stil.px(4), 0), pady=(gui_stil.px(4), 8))
+        # Schritt 279, Nachtrag 4 (Nutzer 07.12.2026: „Der Hauptgrund ist rot – weitere Schwächen sind gelb“,
+        # „Ampelfarben“): Schilder wie im Kopf - rot der Grund, warum das Foto in der Liste steht; die Schärfe gelb,
+        # wenn sie zusätzlich unter der Grenze liegt, grün, wenn sie passt
+        schilder = tk.Frame(rechts, bg=gui_stil.KARTE)
+        schilder.grid(row=2, column=0, sticky="w", padx=(gui_stil.px(4), 0), pady=(0, 6))
+        self.grund_schild = self._schild(schilder)
+        self.schaerfe = self._schild(schilder)
+        self.vergleich_schild = self._schild(schilder)            # blau = reine Information (kein Urteil über das Foto)
+        self.details = tk.Text(rechts, width=1, height=8, wrap="word", font=("Segoe UI", 9), relief="flat",
                                bg=gui_stil.KARTE, fg=gui_stil.TEXT, highlightthickness=0)
         self.details.tag_configure("titel", font=("Segoe UI", 9, "bold"))
-        self.details.tag_configure("grund", foreground=gui_stil.WARN)
-        self.details.grid(row=1, column=0, sticky="nsew")
+        self.details.tag_configure("abschnitt", font=("Segoe UI", 9, "bold"), foreground=gui_stil.AKZENT_DUNKEL)
+        self.details.tag_configure("grund", font=("Segoe UI", 9, "bold"), foreground=gui_stil.AKZENT_DUNKEL)
+        self.details.grid(row=3, column=0, sticky="nsew", padx=(gui_stil.px(4), 0))
         teiler.add(rechts, weight=2)
 
         knoepfe = ttk.Frame(haupt)
@@ -197,14 +220,23 @@ class ProblemFenster:
         baum.bind("<space>", lambda e: self.abhaken())
         w.bind("<Escape>", lambda e: self.schliessen())
         w.protocol("WM_DELETE_WINDOW", self.schliessen)
+        # Schritt 279 (Nutzer 07.12.2026, Fenster kleiner gezogen): Liste und Vorschau schrumpfen gemeinsam, die Vorschau
+        # passt sich der Breite an, Mindestgröße gemessen (alle Knöpfe und Filter sichtbar)
+        self._rechts = rechts
+        self._vorschau_mass = None
+        rechts.bind("<Configure>", self._vorschau_anpassen, add="+")
+        self.teiler_zustand = gui_stil.teiler_mitlaufend(teiler, 0.55, 300, 300)
+        w.update_idletasks()
+        rand = 2 * 10 + 2 * gui_stil.px(10) + gui_stil.px(24)
+        w.minsize(max(knoepfe.winfo_reqwidth(), leiste.winfo_reqwidth(), gui_stil.px(300 + 300 + 20)) + rand, 520)
         self.neu_laden()
-        w.after(300, lambda: self.teiler.sashpos(0, 640) if w.winfo_exists() else None)
 
     # ---------- Daten ----------
     def neu_laden(self, ordner=None):
         if ordner:
             self.ordner = ordner
             self.fenster.title(_pf_text("fenster_titel", ordner=ordner))
+        self.vorschau.configure(image="")             # Schritt 279: erst lösen, dann die Bilder freigeben
         self.bilder.clear()
         try:
             self.daten = ft.lade(self.ordner)
@@ -256,19 +288,33 @@ class ProblemFenster:
         for g, titel, _ in ft.GRUPPEN:
             if self.filter.get() not in ("alle", g):
                 continue
-            teil = sorted((e for e in sichtbar if e["gruppe"] == g), key=lambda e: e["rel"].lower())
+            teil = [e for e in sichtbar if e["gruppe"] == g]
             if not teil:
                 continue
             kopf = self.baum.insert("", "end", text=_pf_text("gruppe_kopf", titel=titel, anzahl=z(len(teil))),
                                     open=True, tags=("gruppe",))
+            je_ordner = {}
             for e in teil:
-                i = self.baum.insert(kopf, "end", text=e["rel"] + (_pf_text("geprueft") if e["abgehakt"] else ""),
-                                     values=("" if e.get("schaerfe") is None else z(e["schaerfe"]),
-                                             self._zeit(e["zeit"]) + (_pf_text("vergleich") if e.get("vergleich") else "")),
-                                     tags=("abgehakt",) if e["abgehakt"] else ())
-                self.nach_id[i] = e
-                if e["schluessel"] in vorher:
-                    auswahl.append(i)
+                je_ordner.setdefault(ft_zahlen.ordner_teile(os.path.dirname(e["rel"])), []).append(e)
+
+            def fotos(eltern, liste):
+                for e in sorted(liste, key=lambda x: os.path.basename(x["rel"]).lower()):
+                    i = self.baum.insert(eltern, "end", text=os.path.basename(e["rel"])
+                                         + (_pf_text("geprueft") if e["abgehakt"] else ""),
+                                         values=(self._lauf_text(e),), tags=("abgehakt",) if e["abgehakt"] else ())
+                    self.nach_id[i] = e
+                    if e["schluessel"] in vorher:
+                        auswahl.append(i)
+
+            def ordner(eltern, knoten):
+                for anzeige, teile, kinder in knoten:
+                    o = self.baum.insert(eltern, "end", text=anzeige, open=True, tags=("ordner",),
+                                         image=self.ordner_bild or "")
+                    fotos(o, je_ordner.get(teile, []))
+                    ordner(o, kinder)
+            fotos(kopf, je_ordner.get((), []))                 # Fotos direkt im Bilderordner
+            ordner(kopf, ft_zahlen.ordner_baum(set(je_ordner) - {()}))
+        self._spalten_messen()
         if not auswahl and self.nach_id:
             auswahl = [next(iter(self.nach_id))]
         if auswahl:
@@ -276,6 +322,37 @@ class ProblemFenster:
             self.baum.focus(auswahl[0])
             self.baum.see(auswahl[0])
         self.zeige()
+
+    def _lauf_text(self, e):
+        return self._zeit(e["zeit"])                  # „Vergleich“ steht im blauen Schild unter der Vorschau
+
+    def _spalten_messen(self):
+        """Schritt 279: „Lauf vom“ so breit wie Überschrift bzw. längster Eintrag (in der echten Schrift - auch
+        spanisch und bei 125/150 %), Spalte „Foto“ so breit wie die längste Zeile (Einrückung + Symbol + Text)."""
+        s, f = self._schrift, self.fett
+        lauf = [self._lauf_text(e) for e in self.nach_id.values()] + [_pf_text("spalte_lauf")]
+        self.baum.column("lauf", width=max(s.measure(t) for t in lauf) + gui_stil.px(24))
+        einzug, breite = gui_stil.px(20), s.measure(_pf_text("spalte_foto")) + gui_stil.px(24)
+
+        def gehe(eltern, tiefe):
+            nonlocal breite
+            for i in self.baum.get_children(eltern):
+                tags = self.baum.item(i, "tags")
+                bild = gui_stil.px(22) if self.baum.item(i, "image") else 0
+                breite = max(breite, (tiefe + 1) * einzug + bild
+                             + (f if "gruppe" in tags else s).measure(self.baum.item(i, "text")) + gui_stil.px(4))
+                gehe(i, tiefe + 1)
+        gehe("", 0)
+        self._baum_breite = breite
+        self._spalten_anpassen()
+
+    def _spalten_anpassen(self):
+        """Spalte „Foto“ nie schmaler als der freie Platz (kein weißer Rand), bei langen Zeilen breiter (Bildlauf)."""
+        try:
+            frei = self.baum.winfo_width() - int(self.baum.column("lauf", "width")) - 2
+            self.baum.column("#0", width=max(self._baum_breite, frei))
+        except tk.TclError:
+            pass
 
     @staticmethod
     def _zeit(text):
@@ -291,34 +368,119 @@ class ProblemFenster:
             b.configure(state="normal" if m else "disabled")
         if not m:
             self.vorschau.configure(image="", text="")
+            for s in (self.grund_schild, self.schaerfe, self.vergleich_schild):
+                s.pack_forget()
             d.configure(state="disabled")
             return
         e = m[0]
-        if e["pfad"] not in self.bilder:
+        mass = self._mass()
+        if mass != self._vorschau_mass:
+            # Code-Prüfung 279: nur Vorschauen der aktuellen Größe behalten (sonst je 20-px-Stufe ein weiteres Bild
+            # je Foto bis „Neu einlesen“) - erst die Anzeige lösen, dann freigeben
+            self.vorschau.configure(image="")
+            self.bilder = {k: v for k, v in self.bilder.items() if k[1] == mass}
+        self._vorschau_mass = mass
+        if (e["pfad"], mass) not in self.bilder:
             try:
                 from PIL import Image, ImageOps, ImageTk
                 with Image.open(e["pfad"]) as roh:
                     bild = ImageOps.exif_transpose(roh)
-                    bild.thumbnail(self.VORSCHAU)
-                    self.bilder[e["pfad"]] = ImageTk.PhotoImage(bild)
+                    bild.thumbnail(mass)
+                    self.bilder[(e["pfad"], mass)] = ImageTk.PhotoImage(bild)
             except Exception:
-                self.bilder[e["pfad"]] = None
-        foto = self.bilder[e["pfad"]]
-        self.vorschau.configure(image=foto or "", text="" if foto else _pf_text("keine_vorschau"))
+                self.bilder[(e["pfad"], mass)] = None
+        for s in (self.grund_schild, self.schaerfe, self.vergleich_schild):
+            s.text.configure(wraplength=max(mass[0], gui_stil.px(200)))
+        foto = self.bilder.get((e["pfad"], mass))
+        # in EINEM Aufruf: das bisherige Bild kann nach „Neu einlesen“ schon freigegeben sein (Tk-Fehler „image does not
+        # exist“, wenn zuerst nur die Größe gesetzt wird)
+        self.vorschau.configure(image=foto or "", text="" if foto else _pf_text("keine_vorschau"),
+                                width=mass[0], height=mass[1])
         d.insert("end", os.path.basename(e["pfad"]) + "\n", "titel")
         # Der Grund ist ein gespeicherter Wert aus dem CSV-Bericht (Regel 8: fest) - er wird so gezeigt, wie er steht.
         # „Schärfe“ prüft nur, ob ältere gespeicherte Gründe die Zahl schon enthalten (Daten, kein Anzeigetext).
         grund = ft_bildpruefung.grund_anzeige(e["grund"])          # Schritt 226: Anzeige in der Programmsprache
-        if e.get("schaerfe") is not None and "Schärfe" not in e["grund"]:
-            grund += _pf_text("schaerfe_zusatz", wert=ft_zahlen.zahl(e["schaerfe"]))
-        d.insert("end", grund + (_pf_text("geprueft") if e["abgehakt"] else "") + "\n", "grund")
+        self._schilder_zeigen(e, grund)
         for schl in ("beschreibung", "tags", "modell"):
             if e.get(schl):
                 d.insert("end", _pf_text("details", schl) + ": ", "titel")
                 d.insert("end", e[schl] + "\n")
         if len(m) > 1:
-            d.insert("end", _pf_text("mehrere", anzahl=ft_zahlen.zahl(len(m))), "grund")
+            d.insert("end", _pf_text("mehrere", anzahl=ft_zahlen.zahl(len(m))), "abschnitt")
         d.configure(state="disabled")
+
+    def _mass(self):
+        """Schritt 279: Größe der Vorschau - höchstens VORSCHAU, schmaler, wenn rechts weniger Platz ist (Seitenverhältnis
+        bleibt, in 20-px-Stufen, damit beim Ziehen nicht jedes Pixel neu gerechnet wird)."""
+        voll = (gui_stil.px(self.VORSCHAU[0]), gui_stil.px(self.VORSCHAU[1]))     # Code-Prüfung 279: mit Skalierung
+        frei = self._rechts.winfo_width() - gui_stil.px(24) if getattr(self, "_rechts", None) else 0
+        breite = voll[0] if frei < 50 else max(gui_stil.px(160), min(voll[0], frei // 20 * 20))
+        return breite, round(voll[1] * breite / voll[0])
+
+    def _vorschau_anpassen(self, _=None):
+        """Nach einer Größenänderung erst neu aufbauen, wenn das Fenster zur Ruhe kommt (Code-Prüfung 279: beim Ziehen
+        sonst viele Neuaufbauten hintereinander)."""
+        if self._vorschau_mass is None:
+            return
+        if getattr(self, "_anpassen_id", None):
+            self.fenster.after_cancel(self._anpassen_id)
+        self._anpassen_id = self.fenster.after(150, self._vorschau_jetzt)
+
+    def _vorschau_jetzt(self):
+        self._anpassen_id = None
+        try:
+            if self.fenster.winfo_exists() and self._mass() != self._vorschau_mass:
+                self.zeige()
+        except tk.TclError:
+            pass
+
+    @staticmethod
+    def _schild(eltern):
+        """Schild wie im Kopf („● ExifTool 13.64“): Punkt + Text auf heller Fläche; eigener Punkt, damit Gelb lesbar
+        bleibt (gelber Punkt, dunkle Schrift)."""
+        f = tk.Frame(eltern, padx=8, pady=3)
+        f.punkt = tk.Label(f, text="●", font=(gui_stil.SCHRIFT, 9, "bold"))
+        f.punkt.pack(side="left", anchor="n")
+        f.text = tk.Label(f, font=(gui_stil.SCHRIFT, 9, "bold"), justify="left", anchor="w",
+                          wraplength=gui_stil.px(ProblemFenster.VORSCHAU[0]))
+        f.text.pack(side="left", padx=(4, 0))
+        return f
+
+    @staticmethod
+    def _schild_setzen(schild, text, art):
+        S = gui_stil
+        punkt, schrift, flaeche = {"rot": (S.ROT, S.ROT, S.ROT_HELL), "gelb": (S.GELB, S.TEXT, S.GELB_HELL),
+                                   "gruen": (S.GRUEN, S.GRUEN, S.GRUEN_HELL),
+                                   "blau": (S.AKZENT, S.AKZENT_DUNKEL, S.AKZENT_HELL)}[art]
+        for w in (schild, schild.punkt, schild.text):
+            w.configure(bg=flaeche)
+        schild.punkt.configure(fg=punkt)
+        schild.text.configure(text=text, fg=schrift)
+        schild.pack(anchor="w", pady=(0, 4))
+
+    def _schilder_zeigen(self, e, grund):
+        """Schritt 279 (Ampel): rot = Hauptgrund (passt zur Gruppe links); Schärfe gelb, wenn sie ZUSÄTZLICH unter der
+        Grenze liegt, grün, wenn sie passt; ist die Schärfe selbst der Grund (Gruppe „unscharf“), steht sie im roten
+        Schild. Ohne Messwert kein Schärfe-Schild."""
+        wert = e.get("schaerfe")
+        grenze, voellig = ft.UNSCHAERFE_GRENZE, ft.VOELLIG_UNSCHARF_GRENZE
+        messung = None if wert is None else "{}: {}".format(_pf_text("schaerfe", "titel"), _pf_text(
+            "schaerfe", "wert", wert=ft_zahlen.zahl(wert), grenze=ft_zahlen.zahl(grenze)))
+        haupt = grund + (_pf_text("geprueft") if e["abgehakt"] else "")
+        self.schaerfe.pack_forget()
+        self.vergleich_schild.pack_forget()
+        if e.get("gruppe") == "unscharf" and messung:
+            self._schild_setzen(self.grund_schild, f"{haupt} – {messung}", "rot")
+        else:
+            self._schild_setzen(self.grund_schild, haupt, "rot")
+        if messung and e.get("gruppe") != "unscharf":
+            art = "voellig" if wert < voellig else "unscharf" if wert < grenze else "ok"
+            self._schild_setzen(self.schaerfe, f"{messung} – {_pf_text('schaerfe', art)}",
+                                "gruen" if art == "ok" else "gelb")
+        # Nutzer 07.12.2026 („Vergleich?“): Befund aus einem Vergleichslauf als blaues Info-Schild - die Spalte
+        # „Lauf vom“ zeigt nur noch das Datum (vorher „… (Vergleich)“, rechts abgeschnitten)
+        if e.get("vergleich"):
+            self._schild_setzen(self.vergleich_schild, _pf_text("vergleich_schild"), "blau")
 
     # ---------- Aktionen ----------
     def oeffnen(self):

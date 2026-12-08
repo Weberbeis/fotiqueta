@@ -650,8 +650,7 @@ def _schreibe_foto(pfad, neu, stand=None, bleiben=()):
     args = ["-m", "-charset", "iptc=UTF8", "-codedcharacterset=utf8"]
     if not (E.SICHERUNG_ERSTELLEN and not E.SICHERUNG_ORDNER):
         args.append("-overwrite_original")
-    if E.DATEIDATUM_ERHALTEN:
-        args.insert(0, "-P")
+    args.insert(0, "-P")              # Schritt 286 (Nutzer 07.12.2026): Dateidatum NIE ändern - keine Option mehr
     args += ft_exiftool.listen_args("XMP:TagsList", pfade("TagsList", "/"))
     args += ft_exiftool.listen_args("XMP-lr:HierarchicalSubject", pfade("HierarchicalSubject", "|"))
     args += ft_exiftool.listen_args("XMP-microsoft:LastKeywordXMP", pfade("LastKeywordXMP", "/"))

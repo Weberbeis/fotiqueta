@@ -93,13 +93,14 @@ def ordner_angaben_hinweis_start(ordner):
         return ""
     if not liste:
         return ""
+    # Schritt 284: Eintrag der Häkchen-Liste - ohne Leerzeile davor
     if len(liste) == 1:
         a = liste[0][1]
         teile = ([_tx_text("ordner_angaben", "tags", tags=", ".join(a["tags"]))] if a["tags"] else []) + \
             ([_tx_text("ordner_angaben", "ort", ort=ft_ordnerangaben.ordner_angaben_ort_text(a))]
              if ft_ordnerangaben.ordner_angaben_ort(a) else [])
-        return _tx_text("ordner_angaben", "einer", teile="; ".join(teile))
-    return _tx_text("ordner_angaben", "mehrere", anzahl=ft_zahlen.zahl(len(liste)))
+        return _tx_text("ordner_angaben", "einer", teile="; ".join(teile)).strip()
+    return _tx_text("ordner_angaben", "mehrere", anzahl=ft_zahlen.zahl(len(liste))).strip()
 
 
 # Schritt 151, Nachtrag 2: ein Hinweistext für Knopf, Rahmen im Tag-Editor und Seite „Tag-Editor“
@@ -110,7 +111,7 @@ def alle_tags_hinweis_start():
     """Schritt 124: deutliche Warnung in der Start-Rückfrage, wenn „ALLE vorhandenen Tags ersetzen“ an ist."""
     if not ft.ALLE_TAGS_ERSETZEN:
         return ""
-    return _tx_text("alle_tags_start")
+    return _tx_text("alle_tags_start").strip()          # Schritt 284: eigener roter Kasten, ohne Leerzeilen davor
 
 
 def _suche_frage(art, offen, gesamt, je_foto):
@@ -120,9 +121,16 @@ def _suche_frage(art, offen, gesamt, je_foto):
              else _tx_text("suche_frage", "dauer", zeit=ft_zahlen.minuten_text(minuten)))
     satz = ft_sprache.eintrag("texte", "suche_frage", art)
     vorlage = (satz["eins"] if offen == 1 else satz["mehr"]) if ft_sprache.ist_mehrzahl_form(satz) else str(satz)
-    return (ft_sprache.fuellen(vorlage, offen=ft_zahlen.zahl(offen), dauer=dauer,
-                               fotos=_tx_text("suche_frage", "fotos", anzahl=gesamt))
-            + "\n\n" + _tx_text("suche_frage", "antworten"))
+    # Schritt 285: ohne „Ja = … / Nein = …“ - die Knöpfe sind beschriftet (suche_frage_teile)
+    return ft_sprache.fuellen(vorlage, offen=ft_zahlen.zahl(offen), dauer=dauer,
+                              fotos=_tx_text("suche_frage", "fotos", anzahl=gesamt))
+
+
+def suche_frage_teile(art, satz):
+    """Schritt 285 (Nutzer 07.12.2026): Überschrift, Abschnitte und Knöpfe der Frage vor „Gesichter/Tiere zuordnen“ -
+    (kopf, abschnitte, knopf_suchen, knopf_oeffnen)."""
+    return (_tx_text("suche_frage", "kopf", art), [("info", satz), ("klein", _tx_text("suche_frage", "ohne"))],
+            _tx_text("suche_frage", "suchen"), _tx_text("suche_frage", "oeffnen"))
 
 
 def gesichter_suche_frage(offen, gesamt):
@@ -136,23 +144,88 @@ def tiere_suche_frage(offen, gesamt):
 
 
 def gesichter_hinweis_start():
-    """Schritt 110: Zeile für die Start-Rückfrage (nur schreibende Läufe) - werden Gesichter mitgesucht?"""
+    """Schritt 110/284: Eintrag der Start-Rückfrage (nur schreibende Läufe) - (an, Text): werden Gesichter mitgesucht?"""
     if not ft.GESICHTER_IM_LAUF:
-        return _tx_text("gesichter_start", "aus")
+        return False, _tx_text("gesichter_start", "text")
     ok, grund = ft_gesichter.verfuegbar()
     if not ok:
-        return _tx_text("gesichter_start", "nicht_verfuegbar", grund=grund)
-    return _tx_text("gesichter_start", "an")
+        return False, _tx_text("gesichter_start", "nicht_verfuegbar", grund=grund)
+    return True, _tx_text("gesichter_start", "text")
 
 
 def tiere_hinweis_start():
-    """Schritt 187: Zeile für die Start-Rückfrage (nur schreibende Läufe) - werden Tiere mitgesucht?"""
+    """Schritt 187/284: Eintrag der Start-Rückfrage (nur schreibende Läufe) - (an, Text): werden Tiere mitgesucht?"""
     if not ft.TIERE_IM_LAUF:
-        return _tx_text("tiere_start", "aus")
+        return False, _tx_text("tiere_start", "text")
     ok, grund = ft_tiere.verfuegbar()
     if not ok:
-        return _tx_text("tiere_start", "nicht_verfuegbar", grund=grund)
-    return _tx_text("tiere_start", "an")
+        return False, _tx_text("tiere_start", "nicht_verfuegbar", grund=grund)
+    return True, _tx_text("tiere_start", "text")
+
+
+def kurzer_pfad(pfad, teile=3):
+    """Schritt 284: nur die letzten Ordner eines Pfads („…\\Foto-Test\\2026\\12“) - der volle steht im Hinweis."""
+    stuecke = [s for s in re.split(r"[\\/]+", str(pfad or "")) if s]
+    if len(stuecke) <= teile + 1:
+        return str(pfad or "")
+    return "…\\" + "\\".join(stuecke[-teile:])
+
+
+START_IMMER = ("KI_TAGS_ERSETZEN", "KI_BESCHREIBUNG_ERSETZEN", "UNERWUENSCHTE_AUS_VORHANDENEN", "SYNONYME_AUF_VORHANDENE")
+START_WENN_ABWEICHEND = ("BEREITS_GETAGGTE_UEBERSPRINGEN", "EXIFTOOL_MARKER_UEBERSPRINGEN",
+                         "GLEICHES_MODELL_UEBERSPRINGEN", "PROBLEMBILDER_UEBERSPRINGEN")
+
+
+def _feld_text(k):
+    """Beschriftung einer Einstellung wie auf den Seiten (sprachen\\<k>\\einstellungen.json)."""
+    return ft_sprache.text("einstellungen", "felder", k, "text")
+
+
+def start_abschnitte(sicherung_text, ordner, sprache, umfang=None, probelauf=None, herunterfahren=False, tipp=""):
+    """Schritt 284 (Nutzer 07.12.2026: „zuviel an Informationen … eine einfache Liste mit kleinen Haken“): Inhalt der
+    Start-Rückfrage als Abschnitte für gui_dialoge.waehle_knopf. Ohne Modell (steht oben im Fenster), ohne
+    Sicherungsordner und ohne Erklärungen in Klammern; Warnungen als farbige Kästen."""
+    teile = [("info", sicherung_text), ("ordner", (_tx_text("start", "ordner", ordner=kurzer_pfad(ordner)), ordner))]
+    if umfang:
+        teile.append(("info", umfang))
+    punkte = ([(True, probelauf)] if probelauf else []) + [
+        (bool(ft.GPS_ZU_ORT_AUFLOESEN), _tx_text("start", "ort")),
+        gesichter_hinweis_start(), tiere_hinweis_start()]
+    # Schritt 285, Nachtrag 3 (Nutzer 07.12.2026: „Sollten hier nicht ALLE relevanten Optionen erwähnt werden?“):
+    # immer, was vorhandene Inhalte ändert (das Dateidatum bleibt seit Schritt 286 immer erhalten - keine Option mehr);
+    # nur bei Abweichung vom Standard, was man an den Dateien bzw. an der Auswahl der Fotos merkt. Beschriftung wie
+    # im Programm (einstellungen.json), keine reine Technik (IPTC-Kürzung, KI-Parameter)
+    punkte += [(bool(getattr(ft, k)), _feld_text(k)) for k in START_IMMER]
+    punkte.append((bool(ft.ALLE_TAGS_ERSETZEN), _tx_text("start", "alle_tags")))
+    import gui_einstellungen                    # erst hier: Vorgaben der Oberfläche
+    punkte += [(bool(getattr(ft, k)), _feld_text(k)) for k in START_WENN_ABWEICHEND
+               if bool(getattr(ft, k)) != bool(gui_einstellungen.STANDARD.get(k))]
+    feste = ordner_angaben_hinweis_start(ordner)
+    if feste:
+        punkte.append((True, feste))
+    if herunterfahren:
+        punkte.append((True, _tx_text("start", "herunterfahren")))
+    teile.append(("punkte", punkte))
+    teile.append(("sprache", _tx_text("start", "sprache", sprache=sprache)))
+    warnung = alle_tags_hinweis_start()
+    if warnung:
+        teile.append(("fehler", warnung))
+    if tipp:
+        teile.append(("tipp", tipp))
+    return teile
+
+
+def start_text(teile):
+    """Schritt 284: dieselben Abschnitte als einfacher Text (Ersatz und für Tests)."""
+    zeilen = []
+    for art, t in teile:
+        if art == "ordner":
+            zeilen.append(t[0])
+        elif art == "punkte":
+            zeilen += [("✓ " if an else "– ") + e for an, e in t]
+        else:
+            zeilen.append(t)
+    return "\n".join(zeilen)
 
 
 def sicherungs_hinweis_start(sicherung_an, sicherung_ordner):
@@ -162,7 +235,7 @@ def sicherungs_hinweis_start(sicherung_an, sicherung_ordner):
         return _tx_text("sicherung_start", "aus"), True
     if not sicherung_ordner:
         return _tx_text("sicherung_start", "neben"), False
-    return _tx_text("sicherung_start", "an", pfad=os.path.join(sicherung_ordner, "Laeufe")), False
+    return _tx_text("sicherung_start", "an"), False          # Schritt 284: ohne Pfad (steht unter „Sicherungen“)
 
 
 def zusammenfassung_lauf(info, modus, sicherung_an, dauer="", gestoppt=False):
@@ -178,8 +251,16 @@ def zusammenfassung_teile(info, modus, sicherung_an, dauer="", gestoppt=False):
     27.11.2026: „KEINER liest alles, wenn es nur EINFÄRBIGER Text ist“, Problemfotos gingen unter). Arten: kopf,
     ergebnis, abbruch, ansehen, modus, sicherung, sicherung_warn, ort, rechtschreibung, csv."""
     Z = "zusammenfassung"
-    teile = [("kopf", _tx_text(Z, "kopf", nach=_tx_text(Z, "nach", dauer=dauer) if dauer else "",
-                               gestoppt=_tx_text(Z, "gestoppt") if gestoppt else ""))]
+    # Schritt 288 (Nutzer 07.12.2026, gestoppt nach 6 s): gestoppt, bevor ein Foto fertig war - nur sagen, dass nichts
+    # verändert wurde (kein Modus-Satz, kein Verweis auf Berichte, die es nicht gibt)
+    if gestoppt and not (info.get("ergebnis") or "").strip() and not any(
+            info.get(k) for k in ("abbruch", "fehler", "aktualisiert", "ansehen", "gesichert")):
+        return [("kopf", _tx_text(Z, "gestoppt_kopf", nach=_tx_text(Z, "nach", dauer=dauer) if dauer else "")),
+                ("info", _tx_text(Z, "gestoppt_leer"))], False
+    nach = _tx_text(Z, "nach", dauer=dauer) if dauer else ""
+    # Schritt 288, Nachtrag (Nutzer 07.12.2026: „Grafik nicht wirklich gleich“): gestoppt immer „Lauf gestoppt nach …“
+    teile = [("kopf", _tx_text(Z, "gestoppt_kopf", nach=nach) if gestoppt
+              else _tx_text(Z, "kopf", nach=nach, gestoppt=""))]
     # Schritt 211: info["ergebnis"] ist nur noch Anzeigetext (ohne „Ergebnis:“ - aus der Kennung der Zeile); Fehler
     # und geänderte Fotos kommen als Zahlen (info["fehler"], info["aktualisiert"]) statt aus dem Text gelesen
     ergebnis = (info.get("ergebnis") or "").strip()
@@ -187,11 +268,18 @@ def zusammenfassung_teile(info, modus, sicherung_an, dauer="", gestoppt=False):
     fehler = int(info.get("fehler") or 0)
     geaendert = int(info.get("aktualisiert") or 0)
     warnen = bool(fehler or info.get("abbruch"))
+    # Schritt 279 (Ampel, Nutzer 07.12.2026): rot = Fehler, gelb = bitte ansehen, grün = ohne Fehler abgeschlossen
+    ansehen = int(info.get("ansehen") or 0)
+    if not fehler and not ansehen and not info.get("abbruch") and not gestoppt:
+        teile.append(("ok", _tx_text(Z, "ohne_fehler")))
     if info.get("abbruch"):
         teile.append(("abbruch", info["abbruch"].strip()))
-    if info.get("ansehen"):
+    if fehler:                                    # Fehler stehen auch in „Bitte ansehen“ - dort nur der Rest
+        teile.append(("fehler", _tx_text(Z, "fehler", anzahl=fehler)))
+        ansehen = max(0, ansehen - fehler)
+    if ansehen:
         teile.append(("ansehen", _tx_text(Z, "ansehen_normal" if modus == "normal" else "ansehen",
-                                          anzahl=info["ansehen"])))
+                                          anzahl=ansehen)))
     if modus == "analyse":
         teile.append(("modus", _tx_text(Z, "analyse")))
     elif modus == "vergleich":
@@ -212,6 +300,18 @@ def zusammenfassung_teile(info, modus, sicherung_an, dauer="", gestoppt=False):
     if info.get("csv"):
         teile.append(("csv", _tx_text(Z, "csv", datei=os.path.basename(info["csv"]))))
     return teile, warnen
+
+
+def ampel_stufe(teile, gestoppt=False):
+    """Schritt 281, Nachtrag 3 (Nutzer 07.12.2026): Symbol und Überschrift der Zusammenfassung folgen der Ampel -
+    rot = Fehler/Abbruch, gelb = bitte ansehen oder Rechtschreibung, blau = gestoppt, grün = ohne Fehler abgeschlossen."""
+    arten = {art for art, _ in teile}
+    if arten & {"fehler", "abbruch", "sicherung_warn"}:
+        return "rot"
+    if arten & {"ansehen", "rechtschreibung"}:
+        return "gelb"
+    # Schritt 288, Nachtrag (Nutzer 07.12.2026: „gestoppt immer blau“): Stoppen ist keine Warnung, nur Information
+    return "info" if gestoppt else "gruen"
 
 
 def laeufe_text(n, dativ=False):

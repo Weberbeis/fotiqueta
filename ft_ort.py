@@ -127,7 +127,7 @@ def ort_zusatz_anzeige(status, ortsdaten):
     return _ot_text("zusatz", schl) if schl else ""
 
 
-def zusammenfassung(zeilen):
+def ort_zusammenfassung(zeilen):
     """Schritt 83: Zeile für das Laufende - wie viele bearbeitete Fotos GPS-Koordinaten hatten und wie viele Orte
     ermittelt wurden. Ohne GPS in den Fotos sah ein Lauf sonst aus, als sei die Ortsauflösung kaputt."""
     if E.NUR_ANALYSIEREN:

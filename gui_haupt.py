@@ -1,20 +1,19 @@
-"""Fotiqueta: Hauptfenster (App): Aufbau, Lauf, Prüfungen, Ausgabe, Einstellungen.
+"""Fotiqueta: Hauptfenster (App): Aufbau, Kopf, Seitenleiste, Navigation, Bausteine, Prüfungen, Werkzeug-Seiten.
+
+Seit Schritt 275 in Teilen: gui_seite_taggen (Seite „Fotos taggen“), gui_seite_system (Technik & System),
+gui_lauf (Lauf, Fortschritt, Laufende), gui_datenpflege (Einstellungen sichern/laden, Umzug, Updates) - App erbt
+von ihnen wie von den übrigen Seiten.
 
 Teil der Oberfläche (Fotiqueta.py) - seit Schritt 149 ein eigenes Modul. Namen anderer Module werden
 als gui_modul.NAME angesprochen (jeder Name steht in genau einem Modul), damit Änderungen von Tests über die
 Startdatei (gui.NAME = ...) überall ankommen.
 """
 import os
-import sys
-import time
-import queue
 import threading
-import traceback
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import ft_verknuepfung                 # Desktop-Verknüpfung (Schritt 75)
 import ft_sprache                      # Schritt 206: Texte der Meldung „Neue Vorgaben“ (sprachen\<kürzel>\einstellungen.json)
-import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung (statt Text auswerten)
 import ft_inhalt                       # Schritt 239: Felder je Sprache der Tags
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
@@ -34,6 +33,14 @@ import gui_seite_gesichter
 import gui_seite_sicherungen
 import gui_seite_bereinigen
 import gui_tiere                       # Schritt 188: Seite „Haustiere“, Fenster „Tiere zuordnen“
+import gui_seite_taggen                # Schritt 275: Teile des Hauptfensters (vorher in dieser Datei)
+import gui_seite_system
+import gui_lauf
+import gui_datenpflege
+
+
+KOPF_FELD_MINDESTBREITE = 240          # Schritt 278: Bilderordner/KI-Modell im Kopf nie schmaler (bei 100 %)
+MINDESTBREITE_ZIEL = 1280               # Schritt 278: Fenster-Mindestbreite höchstens so breit (bei 100 %, test_v43)
 
 
 def _hp_text(*pfad, **werte):
@@ -41,173 +48,14 @@ def _hp_text(*pfad, **werte):
     return ft_sprache.text("haupt", *pfad, **werte)
 
 
-# ----------------------------------------------------------------------------------------------------------------
-# Lauf im Hintergrund
-# ----------------------------------------------------------------------------------------------------------------
-class QueueSchreiber:
-    """Leitet print-Ausgaben zeilenweise in eine Queue (Anzeige im Fenster)."""
-    def __init__(self, q):
-        self.q, self.puffer = q, ""
-
-    def write(self, text):
-        self.puffer += str(text)
-        while "\n" in self.puffer:
-            zeile, self.puffer = self.puffer.split("\n", 1)
-            self.q.put(("zeile", zeile, None))
-        return len(str(text))
-
-    def flush(self):
-        if self.puffer:
-            self.q.put(("zeile", self.puffer, None))
-            self.puffer = ""
-
-    def mit_kennung(self, text, kennung):
-        """Schritt 211: Zeile mit Kennung (ft_ausgabe.HOERER) - in derselben Queue wie print, also in der richtigen
-        Reihenfolge. Die Kennung hängt an der ersten nicht leeren Zeile, Folgezeilen bekommen nur die Farbe."""
-        self.flush()
-        zeilen = str(text).split("\n")
-        erste = next((i for i, z in enumerate(zeilen) if z.strip()), 0)
-        nur_stufe = {"stufe": kennung["stufe"]} if kennung.get("stufe") else None
-        for i, z in enumerate(zeilen):
-            self.q.put(("zeile", z, kennung if i == erste else (nur_stufe if z.strip() else None)))
-
-
-class Lauf:
-    def __init__(self):
-        self.q = queue.Queue()
-        self.thread = None
-        self.stopp_gewuenscht = False
-        self.reserviert = False         # Schritt 269: Start vorgemerkt (KI-Prüfung läuft) - zählt als „läuft“
-
-    def laeuft(self):
-        """Läuft eine Aufgabe - oder ist der Start vorgemerkt (Schritt 269: während der KI-Prüfung darf keine andere
-        Aufgabe beginnen, sonst liefen danach zwei gleichzeitig auf denselben Fotos)."""
-        return self.reserviert or (self.thread is not None and self.thread.is_alive())
-
-    def starte(self, ziel=None):
-        """ziel = auszuführende Funktion (Standard: Tagging-Lauf). Ausgaben landen immer im Fenster."""
-        if self.thread is not None and self.thread.is_alive():      # Schritt 269: nie zwei Arbeiter zugleich
-            raise RuntimeError("Lauf.starte: es läuft schon eine Aufgabe")
-        self.reserviert = False
-        self.stopp_gewuenscht = False
-        self.ziel = ziel or ft.main
-        self.thread = threading.Thread(target=self._arbeite, daemon=True)
-        self.thread.start()
-
-    def stoppe(self):
-        """Stopp nach dem aktuellen Bild. main() setzt das Signal beim Start zurück - deshalb wird es bei jedem
-        Abholen der Ausgabe erneut gesetzt (siehe halte_stopp_aufrecht)."""
-        self.stopp_gewuenscht = True
-        ft.ABBRUCH_ANGEFORDERT = True
-
-    def halte_stopp_aufrecht(self):
-        if self.stopp_gewuenscht and self.laeuft():
-            ft.ABBRUCH_ANGEFORDERT = True
-
-    def _arbeite(self):
-        alt_out, alt_err = sys.stdout, sys.stderr
-        schreiber = QueueSchreiber(self.q)
-        sys.stdout = sys.stderr = schreiber
-        ft_ausgabe.HOERER = schreiber.mit_kennung               # Schritt 211: Zeilen mit Kennung
-        try:
-            getattr(self, "ziel", ft.main)()
-        except FileNotFoundError as e:
-            ft_ausgabe.zeile(_hp_text("abbruch", fehler=e), art="abbruch", stufe="fehler")
-        except Exception:
-            traceback.print_exc()
-        finally:
-            try:
-                ft.rechtschreibung_freigeben()                     # Schritt 247: Prüfer dieses Threads freigeben
-            except Exception:
-                pass
-            schreiber.flush()
-            ft_ausgabe.HOERER = None
-            sys.stdout, sys.stderr = alt_out, alt_err
-            self.q.put(("ende", None))
-
-
-class _KnopfZustand:
-    """Stellvertreter für start_knopf / stopp_knopf: Die Lauf-Logik schaltet weiter beide (state="normal"/"disabled"),
-    angezeigt wird EIN Knopf (Schritt 151, Nutzer 27.11.2026: Start/Stopp als ein Knopf – „passt gut“)."""
-
-    def __init__(self, besitzer, name):
-        self.besitzer, self.name, self.state = besitzer, name, "normal" if name == "start" else "disabled"
-
-    def configure(self, **kw):
-        if "state" in kw:
-            self.state = str(kw["state"])
-            self.besitzer.zeigen()
-
-    config = configure
-
-    def cget(self, schluessel):
-        return self.state if schluessel == "state" else self.besitzer.knopf.cget(schluessel)
-
-    def __getitem__(self, schluessel):
-        return self.cget(schluessel)
-
-    def instate(self, zustaende):
-        gesperrt = self.state == "disabled"
-        return all((z == "disabled") == gesperrt if not z.startswith("!") else (z[1:] == "disabled") != gesperrt
-                   for z in zustaende)
-
-    def invoke(self):
-        if self.state != "disabled":
-            return self.besitzer.app.starten() if self.name == "start" else self.besitzer.app.stoppen()
-
-
-class StartStopp:
-    """Ein Knopf für Start und Stoppen: „▶ Start“ (blau) → „■ Stoppen“ (rot) → nach dem Klick grau „Wird gestoppt …“,
-    bis das aktuelle Foto fertig ist. Etwa 1 s nach dem Start gesperrt (kein Stopp durch einen Doppelklick)."""
-    SPERRE_MS = 1000
-
-    def __init__(self, app, eltern):
-        self.app = app
-        self.knopf = gui_stil.Knopf(eltern, _hp_text("start"), self._klick, art="primaer", gross=True,
-                                    hinweis=_hp_text("start_hinweis"))
-        self.start, self.stopp = _KnopfZustand(self, "start"), _KnopfZustand(self, "stopp")
-        self._gesperrt_bis = 0.0
-        self._stopp_vorher = False
-
-    def _klick(self):
-        if self.stopp.state != "disabled":
-            if time.time() < self._gesperrt_bis:
-                return
-            self.stopp.invoke()
-        elif self.start.state != "disabled":
-            self.start.invoke()
-
-    def zeigen(self):
-        k = self.knopf
-        stopp_an = self.stopp.state != "disabled"
-        if stopp_an and not self._stopp_vorher:            # gerade gestartet: kurz sperren
-            self._gesperrt_bis = time.time() + self.SPERRE_MS / 1000
-            try:
-                k.after(self.SPERRE_MS + 20, self.zeigen)
-            except tk.TclError:
-                pass
-        self._stopp_vorher = stopp_an
-        laeuft = hasattr(self.app, "lauf") and self.app.lauf.laeuft()
-        if stopp_an:
-            k.configure(text=_hp_text("stoppen"))
-            k.farbe("stopp")
-            k.sperren(time.time() < self._gesperrt_bis)
-        elif self.start.state != "disabled":
-            k.configure(text=_hp_text("start"))
-            k.farbe("primaer")
-            k.sperren(False)
-        else:
-            gestoppt = laeuft and getattr(self.app.lauf, "stopp_gewuenscht", False)
-            k.configure(text=_hp_text("wird_gestoppt") if gestoppt else _hp_text("start"))
-            k.farbe("sekundaer")                           # gesperrt: grau statt blau
-            k.sperren(True)
-
-
-class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteGesichter, gui_tiere.SeiteHaustiere, gui_seite_sicherungen.SeiteSicherungen, gui_seite_bereinigen.SeiteBereinigen):
+class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteGesichter,
+          gui_tiere.SeiteHaustiere, gui_seite_sicherungen.SeiteSicherungen, gui_seite_bereinigen.SeiteBereinigen,
+          gui_seite_taggen.SeiteTaggen, gui_seite_system.SeiteSystem, gui_lauf.LaufSteuerung,
+          gui_datenpflege.Datenpflege):          # Schritt 275: vier Teile aus gui_haupt.py ausgelagert
     def __init__(self, root, einstellungs_pfad=None):
         self.root = root
         self.einstellungs_pfad = einstellungs_pfad
-        self.lauf = Lauf()
+        self.lauf = gui_lauf.Lauf()
         self.vars = {}
         self.start_zeit = self.erstes_bild_zeit = None
         self.schliessen_nach_ende = False
@@ -263,6 +111,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self._modus_zeigen()
         # Schritt 176: KI-Server (auch beim Laden/Importieren von Einstellungen)
         self.vars["KI_SERVER"].trace_add("write", lambda *_: self.root.after_idle(self._ki_server_zeigen))
+        # Schritt 288, Nachtrag 2: anderer Bilderordner - Zahlen und Ausgabe des letzten Laufs gelten nicht mehr
+        self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self.root.after_idle(self.ordner_gewechselt))
         self._ki_server_zeigen()
         for k in ("GESICHTER_IM_LAUF", "GESICHTER_IM_VERGLEICH"):      # Schritt 155: Statuszeile unter „Durchlauf“
             self.vars[k].trace_add("write", lambda *_: self.gesichter_zeile_zeigen())
@@ -303,11 +153,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                                         justify="left", wraplength=max(frei, S.px(80)))
         self.kopf_untertitel.pack(anchor="w")
 
-        rechts = tk.Frame(k, bg=S.KARTE)
-        rechts.pack(side="right", fill="y", padx=S.px(16), pady=S.px(8))
+        # Schritt 278 (Nutzer 07.12.2026): die Links rechts oben stehen jetzt in der Zeile der ExifTool-Anzeige - die
+        # Statusanzeige des KI-Servers hat oben die ganze Breite (spanisch „… no responde – inicie el servidor y luego
+        # «Comprobar»“ nahm sonst den Feldern Bilderordner/KI-Modell den Platz: „C:\Us“). Felder mit Mindestbreite.
         mitte = tk.Frame(k, bg=S.KARTE)
-        mitte.pack(side="left", fill="x", expand=True, padx=(S.px(24), S.px(8)), pady=S.px(8))
-        mitte.columnconfigure(1, weight=1)
+        mitte.pack(side="left", fill="x", expand=True, padx=(S.px(24), S.px(16)), pady=S.px(8))
+        mitte.columnconfigure(1, weight=1, minsize=S.px(KOPF_FELD_MINDESTBREITE))
+        mitte.columnconfigure(4, weight=1)
         self.pfad_zeile(mitte, 0, "BILD_ORDNER", werte, _hp_text("kopf", "bilderordner"))
         ttk.Label(mitte, text=_hp_text("kopf", "ki_modell")).grid(row=1, column=0, sticky="w", pady=3)
         self.vars["MODELL"] = tk.StringVar(value=werte["MODELL"])
@@ -322,20 +174,19 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.modell_box.bind("<<ComboboxSelected>>", lambda e: (self.modell_box.selection_clear(),
                                                                 self.modell_box.icursor("end")), add="+")
         ttk.Button(mitte, text=_hp_text("kopf", "pruefen"), command=self.pruefe_programme).grid(row=1, column=2, sticky="ew", pady=3)
-        schilder = tk.Frame(mitte, bg=S.KARTE)
-        schilder.grid(row=0, column=3, rowspan=2, sticky="w", padx=(S.px(12), 0))
-        self.lm_status = tk.Label(schilder, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
-        self.lm_status.pack(anchor="w", pady=(0, 4))
-        self.et_status = tk.Label(schilder, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
-        self.et_status.pack(anchor="w")
+        self.lm_status = tk.Label(mitte, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
+        self.lm_status.grid(row=0, column=3, columnspan=2, sticky="w", padx=(S.px(12), 0), pady=3)
+        self.et_status = tk.Label(mitte, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
+        self.et_status.grid(row=1, column=3, sticky="w", padx=(S.px(12), 0), pady=3)
         self.lm_status.hinweis = gui_dialoge.Hinweis(self.lm_status, _hp_text("schild", "ki_hinweis"))
         self.et_status.hinweis = gui_dialoge.Hinweis(self.et_status, _hp_text("schild", "exiftool_hinweis"))
         self._schild(self.lm_status, _hp_text("schild", "ki_wird_geprueft"), "grau")
         self._schild(self.et_status, _hp_text("schild", "exiftool_wird_geprueft"), "grau")
         # Doku-Links (öffnen die Datei neben der EXE, sonst die Fassung auf GitHub). Schritt 77: ohne Dateiformat.
         self.doku_links = {}
-        zeile = tk.Frame(rechts, bg=S.KARTE)
-        zeile.pack(anchor="ne")
+        zeile = tk.Frame(mitte, bg=S.KARTE)
+        zeile.grid(row=1, column=4, sticky="e", padx=(S.px(12), 0))
+        self.kopf_links = zeile
         auf_github = _hp_text("links", "auf_github") if getattr(ft, "PROJEKT_URL", "") else ""
         links_ = [(titel, lambda e, p=praefix: gui_system.oeffne_dokument(p),
                    _hp_text("links", "oeffnen", titel=titel, github=auf_github),
@@ -629,304 +480,6 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.fortschritt_rahmen.lift()
         self.ausgabe_rahmen.lift()
 
-    def baue_seite_taggen(self, werte):
-        """„Fotos taggen“: Modus-Umschalter + Sicherungs-Schild oben, vier Unterreiter, unten Aktionen, Statuswerte,
-        Fortschritt und Ausgabe."""
-        S = gui_stil
-        a = self.ansicht("taggen")
-        mod = tk.Frame(a, bg=S.BG)
-        mod.pack(fill="x", padx=S.px(28))
-        seg = tk.Frame(mod, bg=S.SEG_GRUND, highlightthickness=1, highlightbackground=S.SEG_RAND)
-        seg.pack(side="left")
-        self.seg_knoepfe = {}
-        for wert, text, _ in S.MODI:
-            l = tk.Label(seg, text=text, font=(S.SCHRIFT, 10), padx=S.px(16), pady=S.px(6), cursor="hand2",
-                         bg=S.SEG_GRUND, fg=S.REITER_TEXT, takefocus=1)
-            l.pack(side="left", padx=2, pady=2)
-            for ereignis in ("<Button-1>", "<Return>", "<space>"):
-                l.bind(ereignis, lambda e, w=wert: self.setze_modus(w))
-            l.bind("<Enter>", lambda e, w=wert: self._seg_hover(w, True))
-            l.bind("<Leave>", lambda e, w=wert: self._seg_hover(w, False))
-            self.seg_knoepfe[wert] = l
-        self.sicherung_schild = tk.Label(mod, font=(S.SCHRIFT, 9, "bold"), padx=10, pady=5, cursor="hand2")
-        self.sicherung_schild.pack(side="right")
-        self.sicherung_schild.bind("<Button-1>", lambda e: self.zeige_seite("sicherungen"))
-        gui_dialoge.Hinweis(self.sicherung_schild, _hp_text("sicherung_schild", "hinweis"))
-        self.modus_info = tk.Label(a, font=(S.SCHRIFT, 9), bg=S.BG, fg=S.GRAU, anchor="w")
-        self.modus_info.pack(fill="x", padx=S.px(30), pady=(S.px(5), 0))
-
-        # Unterreiter + Inhalt (einklappbar)
-        # Schritt 159 (Nutzer 27.11.2026: „Wie vermeiden wir übrig gebliebenen Platz?“): die Optionen sind genau so hoch
-        # wie der HÖCHSTE Unterreiter (gemessen, nichts springt beim Wechsel) - den Rest bekommt das Protokoll unten
-        self.optionen = tk.Frame(a, bg=S.BG)
-        self.optionen.pack(fill="x", pady=(S.px(10), 0))
-        leiste = tk.Frame(self.optionen, bg=S.BG)
-        leiste.pack(fill="x", padx=S.px(28))
-        tk.Frame(self.optionen, bg=S.SEG_RAND, height=2).place(in_=leiste, relx=0, rely=1.0, relwidth=1.0, y=-2)
-        rahmen = tk.Frame(self.optionen, bg=S.BG, height=S.px(300))
-        rahmen.pack(fill="x")
-        rahmen.pack_propagate(False)
-        self.unter_rahmen = rahmen
-        rahmen.bind("<Configure>", lambda e: self.root.after_idle(self._optionen_hoehe_anpassen))
-        self.unter, self.unter_tabs, self.aktiv_unter = {}, {}, None
-        alt = dict(zip(("durchlauf", "ki", "tags", "meta"),
-                       ("Fotos taggen", "KI-Einstellungen", "Schlagwörter", "Metadaten schreiben")))
-        for schl, text in S.UNTERREITER:
-            t = tk.Label(leiste, text=text, font=(S.SCHRIFT, 10), fg=S.REITER_TEXT, bg=S.BG, padx=S.px(16),
-                         pady=S.px(8), cursor="hand2", takefocus=1)
-            t.pack(side="left")
-            for ereignis in ("<Button-1>", "<Return>", "<space>"):
-                t.bind(ereignis, lambda e, k=schl: self.zeige_unter(k))
-            t.bind("<Enter>", lambda e, k=schl: self._unter_hover(k, True))
-            t.bind("<Leave>", lambda e, k=schl: self._unter_hover(k, False))
-            self.unter_tabs[schl] = t
-            self.unter[schl] = self.inhalt_seite(rahmen, alt[schl])[0]
-        # Schritt 250 (Nutzer 01.12.2026: „zu versteckt“): Sprache der Tags rechts in der Reiterzeile - immer sichtbar
-        self.tag_sprache_leiste = self._tag_sprache_auswahl(leiste, werte)
-        self.tag_sprache_leiste.pack(side="right", pady=(0, S.px(4)))
-        self._strich = tk.Frame(leiste, bg=S.AKZENT, height=3)
-        # Inhalte der Unterreiter (Reihenfolge wie bisher: Felder hängen teils voneinander ab); _baut_unter merkt,
-        # in welchem Unterreiter ein Feld steht (Ausgrauen je Modus, Schritt 152)
-        for unter, name, baue in (("durchlauf", "Fotos taggen", self.baue_reiter_fotos_taggen),
-                                  ("meta", "Metadaten schreiben", self.baue_reiter_metadaten),
-                                  ("tags", "Schlagwörter", self.baue_reiter_schlagwoerter),
-                                  ("ki", "KI-Einstellungen", self.baue_reiter_ki)):
-            self._baut_unter = unter
-            baue(self.seiten[name], werte)
-        self._baut_unter = None
-        self.modus.trace_add("write", lambda *_: self._modus_zeigen())
-
-        # Untere Karte: Aktionen, Statuswerte, Fortschritt, Ausgabe - vor den Optionen gepackt: bekommt immer Platz
-        unten = tk.Frame(a, bg=S.KARTE, highlightthickness=1, highlightbackground=S.RAND)
-        unten.pack(fill="both", expand=True, side="bottom", before=self.optionen, pady=(S.px(10), 0))
-        self.taggen_unten = unten
-        akt = tk.Frame(unten, bg=S.KARTE)
-        akt.pack(fill="x", padx=S.px(20), pady=(S.px(12), S.px(6)))
-        self.aktionsleiste = akt
-        self.start_stopp = StartStopp(self, akt)
-        self.start_stopp.knopf.pack(side="left")
-        self.start_knopf, self.stopp_knopf = self.start_stopp.start, self.start_stopp.stopp
-        # Nutzer 27.11.2026: „geht unter“ - ausgeklappt normaler Knopf, eingeklappt hervorgehoben „Ausklappen“
-        self.einklapp_knopf = gui_stil.Knopf(akt, gui_stil.EINKLAPPEN_TEXT_NEU[True], self.einstellungen_umschalten,
-                                             hinweis=_hp_text("einklappen_hinweis"))
-        self.einklapp_knopf.pack(side="left", padx=S.px(8))
-        # rechts (von außen nach innen): Gesichter zuordnen | Tag-Editor | Problemfotos | Vergleich | Bericht | Ordner
-        self.gesichter_knopf = gui_stil.Knopf(akt, _hp_text("knoepfe", "gesichter", "text"), self.gesichter_oeffnen,
-                                              hinweis=_hp_text("knoepfe", "gesichter", "hinweis"))
-        self.tageditor_knopf = gui_stil.Knopf(akt, _hp_text("knoepfe", "tageditor", "text"), self.tageditor_oeffnen,
-                                              hinweis=_hp_text("knoepfe", "tageditor", "hinweis"))
-        self.problem_knopf = gui_stil.Knopf(akt, _hp_text("knoepfe", "problemfotos", "text"), self.problemfotos_oeffnen,
-                                            hinweis=_hp_text("knoepfe", "problemfotos", "hinweis"))
-        for knopf in (self.gesichter_knopf, self.tageditor_knopf, self.problem_knopf,
-                      gui_stil.Knopf(akt, _hp_text("knoepfe", "vergleich"), self.vergleich_oeffnen),
-                      gui_stil.Knopf(akt, _hp_text("knoepfe", "bericht"), self.bericht_oeffnen),
-                      gui_stil.Knopf(akt, _hp_text("knoepfe", "ordner"), self.ordner_oeffnen)):
-            knopf.pack(side="right", padx=(S.px(6), 0))
-        kpi = tk.Frame(unten, bg=S.KARTE)
-        kpi.pack(fill="x", padx=S.px(20), pady=(S.px(4), S.px(4)))
-        self.status_werte = {}
-        for i, (schl, titel, farbe) in enumerate(S.KPI):
-            # kompakt (Nutzer 27.11.2026): Wert und Bezeichnung in EINER Zeile; das letzte Kästchen ohne Abstand rechts,
-            # damit die Reihe bündig mit Knöpfen und Balken abschließt (Nutzer: „nicht bündig“)
-            f = tk.Frame(kpi, bg=S.KPI_GRUND, highlightthickness=1, highlightbackground=S.RAND)
-            f.pack(side="left", fill="x", expand=True, padx=(0, 0 if i == len(S.KPI) - 1 else S.px(8)))
-            l = tk.Label(f, text="–", font=(S.SCHRIFT, 12, "bold"), fg=farbe, bg=S.KPI_GRUND)
-            l.pack(side="left", padx=(S.px(10), S.px(6)), pady=S.px(3))
-            tk.Label(f, text=titel, font=(S.SCHRIFT, 8), fg=S.GRAU, bg=S.KPI_GRUND).pack(side="left", pady=S.px(3))
-            self.status_werte[schl] = l
-        self.ablagen["taggen"] = tk.Frame(unten, bg=S.KARTE)
-        self.ablagen["taggen"].pack(fill="both", expand=True)
-        self.zeige_unter("durchlauf", melden=False)
-        self._modus_zeigen()
-
-    def _optionen_hoehe_anpassen(self):
-        """Höhe der Unterreiter-Fläche = höchster Unterreiter (Inhalte brechen je nach Breite um, darum bei jeder
-        Größenänderung neu). Reicht das Fenster nicht, nimmt sich das Protokoll seine 5 Zeilen zuerst (gepackt vor den
-        Optionen), die Optionen rollen dann."""
-        try:
-            bedarf = max(self.seiten[n].winfo_reqheight() for n in ("Fotos taggen", "KI-Einstellungen",
-                                                                    "Schlagwörter", "Metadaten schreiben"))
-            bedarf += 2 * gui_stil.px(10)                     # Rand oben/unten des Unterreiters (zeige_unter)
-            if bedarf > 1 and abs(int(self.unter_rahmen.cget("height")) - bedarf) > 1:
-                self.unter_rahmen.configure(height=bedarf)
-        except (tk.TclError, KeyError, AttributeError):
-            pass
-
-    def _seg_hover(self, wert, an):
-        if wert != self.modus.get():
-            self.seg_knoepfe[wert].configure(bg=gui_stil.SEG_HOVER if an else gui_stil.SEG_GRUND)
-
-    def _unter_hover(self, schl, an):
-        S = gui_stil
-        if schl != self.aktiv_unter:
-            self.unter_tabs[schl].configure(bg=S.SEG_GRUND if an else S.BG, fg=S.TEXT if an else S.REITER_TEXT)
-
-    # ---------- Schritt 176: KI-Server (LM Studio / Ollama / ohne KI) ----------
-    KI_FELDER = ("LM_STUDIO_URL", "MAX_BILDSEITE", "KI_TEMPERATUR", "MAX_ANTWORT_TOKENS", "KI_TIMEOUT",
-                 "KI_MAX_FEHLER_FOLGE")
-
-    def ki_server(self):
-        v = self.vars.get("KI_SERVER") if hasattr(self, "vars") else None
-        wert = v.get() if v is not None else ft.KI_SERVER
-        return wert if wert in ft.KI_SERVER_ARTEN else "lmstudio"
-
-    def ki_aus(self):
-        return self.ki_server() == "aus"
-
-    def ki_server_gewaehlt(self, wert=None):
-        """Anderer KI-Server gewählt: passende Standard-Adresse vorschlagen (nur, wenn noch die des anderen Servers
-        bzw. nichts eingetragen ist), Oberfläche anpassen, neu prüfen."""
-        wert = wert or self.ki_server()
-        url = self.vars["LM_STUDIO_URL"].get().strip() if "LM_STUDIO_URL" in self.vars else ""
-        if wert in ft.KI_SERVER_ADRESSEN and (not url or url in ft.KI_SERVER_ADRESSEN.values()):
-            self.vars["LM_STUDIO_URL"].set(ft.KI_SERVER_ADRESSEN[wert])
-        self._ki_server_zeigen()
-        self.pruefe_programme()
-
-    def _ki_server_zeigen(self):
-        """Ohne KI: Modellauswahl und KI-Parameter ausgegraut, Kopf zeigt grau „KI aus“, „Fotos taggen“ nur mit „Nur
-        analysieren“ (Normaler Durchlauf / Vergleichsmodus ausgegraut) - keine Fehlermeldungen, wenn kein Modell da ist."""
-        aus = self.ki_aus()
-        box = getattr(self, "modell_box", None)
-        if box is not None:
-            box.configure(state="disabled" if aus else "normal")
-        for k in self.KI_FELDER:
-            for w in self.feld_widgets.get(k, (None, []))[1]:
-                try:
-                    w.configure(state="disabled" if aus else "normal")
-                except tk.TclError:
-                    pass
-        if aus:
-            if hasattr(self, "lm_status"):
-                self._schild(self.lm_status, _hp_text("schild", "ki_aus"), "grau")
-            if getattr(self, "modus", None) is not None and self.modus.get() != "analyse":
-                self.setze_modus("analyse")
-        if getattr(self, "seg_knoepfe", None):
-            self._modus_zeigen()
-
-    def setze_modus(self, wert):
-        """Modus-Umschalter: setzt die beiden gespeicherten Schalter NUR_ANALYSIEREN / NUR_VERGLEICHEN."""
-        if wert != "analyse" and self.ki_aus():               # Schritt 176: ohne KI nur „Nur analysieren“
-            wert = "analyse"
-        self.vars["NUR_ANALYSIEREN"].set(wert == "analyse")
-        self.vars["NUR_VERGLEICHEN"].set(wert == "vergleich")
-        self.modus.set(wert)
-
-    def _modus_zeigen(self):
-        S = gui_stil
-        wert = self.modus.get() or "normal"
-        ki_aus = self.ki_aus()
-        for w, l in self.seg_knoepfe.items():
-            an = w == wert
-            gesperrt = ki_aus and w != "analyse"                # Schritt 176: ohne KI ausgegraut
-            l.configure(bg=S.AKZENT if an else S.SEG_GRUND,
-                        fg="white" if an else (S.HELLGRAU if gesperrt else S.REITER_TEXT),
-                        font=(S.SCHRIFT, 10, "bold" if an else "normal"),
-                        cursor="arrow" if gesperrt else "hand2")
-        aus = self._ausgrauen(wert)
-        self.modus_info.configure(text=(_hp_text("modus", "ki_aus") if ki_aus else
-                                        next(t for w, _, t in S.MODI if w == wert)
-                                        + (_hp_text("modus", "ausgegraut")
-                                           if aus - {"VERGLEICH_NAME", "ALLE_TAGS_ERSETZEN"} else "")))
-        self._alle_tags_hinweis_zeigen()
-        self._sicherung_schild_zeigen()
-        self.gesichter_zeile_zeigen()
-
-    def gesichter_zeile_zeigen(self):
-        """Schritt 155: sagt unter „Durchlauf“ je Modus, ob beim Lauf Gesichter gesucht werden (Prototyp)."""
-        zeile = getattr(self, "gesichter_zeile", None)
-        if zeile is None or "GESICHTER_IM_LAUF" not in self.vars:
-            return
-        wert = self.modus.get() or "normal"
-        an, vergleich = self.vars["GESICHTER_IM_LAUF"].get(), self.vars["GESICHTER_IM_VERGLEICH"].get()
-        if wert == "analyse":
-            text, farbe = _hp_text("gesichter_zeile", "analyse"), gui_stil.GRAU
-        elif an and (wert == "normal" or vergleich):
-            text = _hp_text("gesichter_zeile", "mit") + (_hp_text("gesichter_zeile", "schreibt_nichts")
-                                                         if wert == "vergleich" else "")
-            farbe = gui_stil.TEXT
-        else:
-            text, farbe = _hp_text("gesichter_zeile", "nicht"), gui_stil.GRAU
-        zeile.configure(text=text, fg=farbe)
-
-    def gesperrte_felder(self, wert):
-        """Grundsatz (Nutzer 27.11.2026): was im gewählten Modus nicht wirken kann, wird ausgegraut (Wert bleibt).
-        Vorsichtig: nur, was sicher nicht wirkt (Schritt 152)."""
-        aus = set(gui_stil.MODUS_AUS.get(wert, ()))
-        if wert != "vergleich":
-            aus.add("VERGLEICH_NAME")
-        if wert == "analyse":                  # ohne KI, schreibt nichts außer der CSV
-            aus |= {k for k, (unter, _) in self.feld_widgets.items() if unter in ("ki", "tags", "meta")}
-            aus.discard("CSV_EXPORTIEREN")
-        if not self._sicherungsordner_gesetzt():
-            aus.add("ALLE_TAGS_ERSETZEN")      # Umbau-Schritt 4: nur mit Sicherungsordner (Nutzer 27.11.2026)
-        if self.ki_aus():                      # Schritt 176: ohne KI - Adresse und KI-Parameter wirken nicht
-            aus |= set(self.KI_FELDER)
-        return aus
-
-    def _sicherungsordner_gesetzt(self):
-        v = self.vars.get("SICHERUNG_ORDNER")
-        return bool(v is not None and v.get().strip())
-
-    def _alle_tags_hinweis_zeigen(self):
-        """Umbau-Schritt 4: Hinweis unter „ALLE vorhandenen Tags ersetzen“ - rot, solange kein Sicherungsordner da ist."""
-        l = getattr(self, "alle_tags_hinweis", None)
-        if l is None:
-            return
-        if self._sicherungsordner_gesetzt():
-            l.configure(text=_hp_text("alle_tags", "tipp"),
-                        foreground=gui_stil.GRAU, cursor="")
-        else:
-            l.configure(text=_hp_text("alle_tags", "warnung"), foreground=gui_stil.ROT,
-                        cursor="hand2")
-
-    def _ausgrauen(self, wert):
-        aus = self.gesperrte_felder(wert)
-        for k, (_, widgets) in self.feld_widgets.items():
-            gesperrt = k in aus
-            for w in widgets:
-                try:
-                    if isinstance(w, tk.Text):           # Textfelder nur grau (bleiben beschreibbar: Laden/Zurücksetzen)
-                        w.configure(fg=gui_stil.HELLGRAU if gesperrt else gui_stil.TEXT)
-                    else:
-                        w.state(["disabled"] if gesperrt else ["!disabled"])
-                except (AttributeError, tk.TclError):
-                    pass
-        return aus
-
-    def _sicherung_schild_verbinden(self):
-        self._sicherung_schild_zeigen()
-
-    def _sicherung_schild_zeigen(self):
-        """Sicherungs-Schild folgt dem Modus: normal = grün (Sicherung ist immer an), Vergleich/Analyse = blau „Fotos
-        bleiben unverändert“."""
-        S = gui_stil
-        if not hasattr(self, "sicherung_schild"):
-            return
-        wert = self.modus.get() or "normal"
-        # Nutzer 27.11.2026: „Nie ohne Sicherung“ - der rote Zustand „Sicherung AUS“ entfällt
-        if wert == "normal":
-            self.sicherung_schild.configure(text=_hp_text("sicherung_schild", "aktiv"), bg=S.GRUEN_HELL,
-                                            fg=S.GRUEN)
-        else:
-            self.sicherung_schild.configure(text=_hp_text("sicherung_schild", "unveraendert"), bg=S.AKZENT_HELL, fg=S.AKZENT)
-
-    def zeige_unter(self, schl, melden=True):
-        """Unterreiter von „Fotos taggen“ zeigen."""
-        S = gui_stil
-        if self.aktiv_unter and self.aktiv_unter != schl:
-            self.unter[self.aktiv_unter].pack_forget()
-        self.aktiv_unter = schl
-        self.unter[schl].pack(fill="both", expand=True, padx=(S.px(24), S.px(16)), pady=(S.px(10), S.px(10)))
-        for k, t in self.unter_tabs.items():
-            an = k == schl
-            t.configure(fg=S.AKZENT if an else S.REITER_TEXT, font=(S.SCHRIFT, 10, "bold" if an else "normal"),
-                        bg=S.KARTE if an else S.BG)
-        self._strich.place(in_=self.unter_tabs[schl], relx=0, rely=1.0, relwidth=1.0, y=-3)
-        self._strich.lift()
-        if melden:
-            self._reiter_gewechselt()
-
     def zeige_seite(self, schl, unter=None):
         """Seite der Seitenleiste zeigen (unter: Unterreiter von „Fotos taggen“)."""
         if self.aktive_seite and self.aktive_seite != schl:
@@ -974,112 +527,6 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.feste_tags_knopf = gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "feste_knopf"), self.ordner_angaben_oeffnen,
                                                hinweis=gui_texte.FESTE_TAGS_HINWEIS)
         self.feste_tags_knopf.pack(anchor="w")
-
-    def baue_seite_system(self, werte):
-        """Seite „Technik & System“: Einmal-Einstellungen (LM Studio & Modell-Parameter, Pfade - Schritt 152) und die
-        Programm-Knöpfe des früheren Menüs „Einstellungen ▾“ (Schritt 151)."""
-        S = gui_stil
-        a = self.ansicht("system")
-        rb = gui_stil.Rollbereich(a)
-        rb.pack(fill="both", expand=True, padx=(S.px(24), S.px(16)), pady=(0, S.px(10)))
-        self.system_inhalt = seite = rb.inhalt
-        seite.columnconfigure(0, weight=1)
-        seite.columnconfigure(1, weight=1)
-        self.baue_technik(seite, werte)
-        g = self.gruppe(seite, _hp_text("programm", "titel"), 2, "voll")
-        gui_dialoge.Hinweis(g, _hp_text("programm", "hinweis"))
-        k = tk.Frame(g, bg=S.KARTE)
-        k.grid(row=0, column=0, columnspan=3, sticky="w")
-        k.innen = k
-        self._sprache_zeile(k.innen, werte)                    # Schritt 229 (Phase 3): Programmsprache
-        self.programm_knoepfe = {}
-        # zwei Zeilen: in einer Zeile wurde „Alle Einstellungen zurücksetzen …“ bei 150 % abgeschnitten
-        # Schritt 220: programm_knoepfe hat Schlüssel (vorher die Beschriftung)
-        for reihe in ((("export", self.alles_exportieren, "sekundaer"),   # Schritt 173
-                       ("import", self.alles_importieren, "sekundaer")),
-                      (("sichern", self.einstellungen_sichern, "sekundaer"),
-                       ("laden", self.einstellungen_laden, "sekundaer"),
-                       ("auto", self.auto_sicherungen_oeffnen, "sekundaer")),
-                      (("bibliotheken", self.bibliotheken_oeffnen, "sekundaer"),
-                       ("verknuepfung", self.verknuepfung_anlegen, "sekundaer"),
-                       ("zuruecksetzen", self.standardwerte, "gefahr"))):
-            z = tk.Frame(k.innen, bg=S.KARTE)
-            z.pack(anchor="w", pady=(0, S.px(6)))
-            for schl, befehl, art in reihe:
-                knopf = gui_stil.Knopf(z, _hp_text("programm", schl), befehl, art=art)
-                knopf.pack(side="left", padx=(0, S.px(8)), pady=2)
-                self.programm_knoepfe[schl] = knopf
-        tk.Label(k.innen, text=_hp_text("programm", "ein_fenster"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w",
-                                                                                               pady=(S.px(10), 0))
-
-    def _sprache_zeile(self, eltern, werte):
-        """Schritt 229 (Phase 3): Auswahl der Programmsprache. Gespeichert wird das Kürzel (SPRACHE); die Oberfläche
-        liest ihre Texte beim Start, deshalb gilt eine andere Sprache nach einem Neustart (Hinweis in der neuen
-        Sprache)."""
-        S = gui_stil
-        namen = ft_sprache.namen()
-        z = tk.Frame(eltern, bg=S.KARTE)
-        z.pack(anchor="w", pady=(0, S.px(10)))
-        l = ttk.Label(z, text=_hp_text("sprache", "text"))
-        l.pack(side="left", padx=(0, S.px(8)))
-        self.vars["SPRACHE"] = tk.StringVar(value=werte.get("SPRACHE") or ft_sprache.SPRACHE)
-        anzeige = tk.StringVar()
-        box = ttk.Combobox(z, textvariable=anzeige, values=[n for _, n in namen], state="readonly", width=14)
-        box.pack(side="left")
-        tk.Label(z, text=_hp_text("sprache", "zusatz"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(
-            side="left", padx=(S.px(10), 0))
-        hinweis = next(f[3] for f in gui_einstellungen.FELDER if f[0] == "SPRACHE")
-        for w in (l, box):
-            gui_dialoge.Hinweis(w, hinweis)
-        self.sprache_box = box
-
-        def zeigen(*_):
-            code = self.vars["SPRACHE"].get()
-            anzeige.set(next((n for k, n in namen if k == code), code))
-
-        def gewaehlt(_=None):
-            code = next((k for k, n in namen if n == anzeige.get()), None)
-            if not code or code == self.vars["SPRACHE"].get():
-                return
-            self.vars["SPRACHE"].set(code)
-            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-            if code != ft_sprache.SPRACHE:                     # Hinweis gleich in der gewählten Sprache
-                # Schritt 250: folgt die Sprache der Tags, wechselt sie beim Neustart mit - das sagt der Hinweis
-                schl = "neustart_tags" if self.vars["TAG_SPRACHE_FOLGT"].get() and code in ft_inhalt.verfuegbar() \
-                    else "neustart"
-                vorlage = ft_sprache.eintrag("haupt", "sprache", schl, sprache=code)
-                messagebox.showinfo(gui_einstellungen.TITEL, ft_sprache.fuellen(
-                    vorlage if isinstance(vorlage, str) else _hp_text("sprache", schl, sprache=anzeige.get()),
-                    sprache=anzeige.get()))
-        self.vars["SPRACHE"].trace_add("write", zeigen)
-        box.bind("<<ComboboxSelected>>", gewaehlt)
-        self.sprache_gewaehlt = gewaehlt                       # für Tests
-        zeigen()
-
-        # Schritt 250 (Nutzer 01.12.2026): Häkchen „Sprache der Tags folgt der Programmsprache“
-        self.vars["TAG_SPRACHE_FOLGT"] = tk.BooleanVar(value=werte.get("TAG_SPRACHE_FOLGT") is True)
-        h = ttk.Checkbutton(eltern, text=gui_einstellungen.BESCHRIFTUNG["TAG_SPRACHE_FOLGT"],
-                            variable=self.vars["TAG_SPRACHE_FOLGT"], command=self.tag_sprache_folgt_geaendert)
-        h.pack(anchor="w", pady=(0, S.px(10)))
-        gui_dialoge.Hinweis(h, next(f[3] for f in gui_einstellungen.FELDER if f[0] == "TAG_SPRACHE_FOLGT"))
-        self.tag_sprache_folgt_haken = h
-        self.vars["TAG_SPRACHE_FOLGT"].trace_add("write", lambda *_: self.tag_sprache_sperre_zeigen())
-        self.tag_sprache_sperre_zeigen()
-
-    def tag_sprache_folgt_geaendert(self):
-        """Schritt 250: Häkchen gesetzt -> Sprache der Tags gleich auf die Programmsprache, die gerade gilt (mit dem
-        üblichen Hinweis); entfernt -> die Tag-Sprache bleibt, wie sie ist, und ist wieder frei wählbar."""
-        s = gui_einstellungen.folgende_tag_sprache({"TAG_SPRACHE_FOLGT": bool(self.vars["TAG_SPRACHE_FOLGT"].get())})
-        if s and s != self.vars["TAG_SPRACHE"].get() and self.tag_sprache_im_lauf_gesperrt():
-            self.vars["TAG_SPRACHE_FOLGT"].set(False)      # Schritt 254: Häkchen zurück, Sprache bleibt
-            return
-        if s and s != self.vars["TAG_SPRACHE"].get():
-            self.werte()                                   # Felder der bisherigen Sprache merken
-            self.vars["TAG_SPRACHE"].set(s)
-            self._zeige_sprachfelder(s)
-            self.tag_sprache_gewechselt(s, dict(ft_inhalt.namen()).get(s, s))
-        else:
-            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
 
     # ---------- Desktop-Verknüpfung (Schritt 75) ----------
     def fenster_merker(self):
@@ -1260,7 +707,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
 
     @staticmethod
     def _textfeld(eltern, wert, hoehe):
-        w = tk.Text(eltern, height=hoehe, wrap="word", font=("Segoe UI", 9), relief="flat", highlightthickness=1,
+        # width=1: die Breite kommt allein aus dem Raster (sticky="ew") - ohne Angabe will tk.Text 80 Zeichen breit
+        # sein, und die Mindestbreite (Schritt 278) zählte drei solche Felder nebeneinander (EXE-Test 07.12.2026)
+        w = tk.Text(eltern, width=1, height=hoehe, wrap="word", font=("Segoe UI", 9), relief="flat", highlightthickness=1,
                     highlightbackground=gui_stil.RAND, highlightcolor=gui_stil.AKZENT, padx=6, pady=4)
         w.insert("1.0", wert)
         return w
@@ -1271,7 +720,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         _, typ, text, hilfe, _ = next(f for f in gui_einstellungen.FELDER if f[0] == k)
         teile = []
         if kopf is None:
-            kopf = ttk.Label(eltern, text=beschriftung or text)
+            kopf = self.umbruch_folgt(ttk.Label(eltern, text=beschriftung or text, justify="left"))
             teile.append(kopf)
         kopf.grid(row=zeile, column=spalte, sticky="w", pady=(0, 3))
         w = self._textfeld(eltern, werte[k], hoehe or (3 if typ == "zeilen" else 2))
@@ -1364,13 +813,83 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
 
     def mindestbreite(self):
         """Schmalste Fensterbreite, bei der Kopf und Aktionsleiste (Start + alle Knöpfe, Nutzer 27.11.2026: Knöpfe
-        einzeln, kein Menü) noch ganz sichtbar sind - gemessen in der echten Schrift (stimmt auch bei 125/150 %)."""
+        einzeln, kein Menü) noch ganz sichtbar sind - gemessen in der echten Schrift (stimmt auch bei 125/150 %).
+        Schritt 278: auch der breiteste Seiteninhalt (alle Seiten und Unterreiter, sichtbar oder nicht) und die
+        Statusanzeige des KI-Servers mit ihrem LÄNGSTEN Text - vorher wurden spanische Häkchen-Texte abgeschnitten
+        („diccionario de W…“) und die lange Meldung „nicht erreichbar“ drückte die Kopf-Felder zusammen."""
+        # Bibliotheks-Titelzeilen haben die Kartenbreite als feste Breite - zum Messen auf ihren Inhalt verkleinern,
+        # sonst misst sich die aktuelle Fensterbreite selbst mit (EXE-Test 07.12.2026: Mindestbreite = Bildschirm)
+        # (dazu Beschriftungen mit mitlaufendem Umbruch, umbruch_folgt)
+        koepfe = [kp for kp in getattr(self, "breite_anpassbar", []) if kp.winfo_exists()]
+        for kp in koepfe:
+            kp.anpassen(nur_inhalt=True)
         self.root.update_idletasks()
-        seitenleiste = gui_stil.px(gui_stil.SEITENLEISTE_BREITE) + 1
+        try:
+            return self._mindestbreite_messen()
+        finally:
+            for kp in koepfe:
+                kp.anpassen()
+
+    def umbruch_folgt(self, label, mindest=260):
+        """Schritt 278: Beschriftung bricht um, sobald ihr Platz (Rasterzelle bzw. Elternelement) schmaler ist als der
+        Text - lange Erklärungen bestimmten sonst die Mindestbreite des Fensters. Zum Messen der Mindestbreite gilt
+        ein fester Umbruch bei `mindest` (wie die Bibliotheks-Titelzeilen: in self.breite_anpassbar, mit anpassen)."""
+        eltern = label.master
+
+        def platz():
+            info = label.grid_info()
+            if info:
+                sp, zl = int(info["column"]), int(info["row"])
+                bbox = eltern.grid_bbox(sp, zl, sp + int(info["columnspan"]) - 1, zl)
+                return bbox[2] if bbox else 0
+            return eltern.winfo_width()
+
+        def anpassen(_e=None, nur_inhalt=False):
+            if not label.winfo_exists():
+                return
+            ziel = gui_stil.px(mindest) if nur_inhalt else max(gui_stil.px(mindest), platz() - gui_stil.px(4))
+            if str(label.cget("wraplength")) != str(ziel):
+                label.configure(wraplength=ziel)
+        eltern.bind("<Configure>", anpassen, add="+")
+        label.anpassen = anpassen
+        self.breite_anpassbar = getattr(self, "breite_anpassbar", []) + [label]
+        anpassen(nur_inhalt=True)
+        return label
+
+    def _mindestbreite_messen(self):
+        S = gui_stil
+        seitenleiste = S.px(S.SEITENLEISTE_BREITE) + 1
         aktionen = self.aktionsleiste.winfo_reqwidth() if getattr(self, "aktionsleiste", None) else 0
         kopf = self.kopf_rahmen.winfo_reqwidth() if getattr(self, "kopf_rahmen", None) else 0
-        rand = gui_stil.px(28) + gui_stil.px(20) * 2 + gui_stil.px(16) + 4
-        return max(900, seitenleiste + aktionen + rand, kopf + 4)
+        kopf += self._kopf_reserve()
+        rand = S.px(28) + S.px(20) * 2 + S.px(16) + 4
+        # Seiteninhalt: Rollbereiche sind links px(24), rechts px(16) eingerückt; px(14) für einen möglichen Rollbalken
+        inhalte = [rb.inhalt.winfo_reqwidth() for rb in getattr(self, "roll_seiten", {}).values()
+                   if getattr(rb, "inhalt", None) is not None]
+        inhalt = seitenleiste + max(inhalte, default=0) + S.px(24) + S.px(16) + S.px(14) + 4
+        return max(900, seitenleiste + aktionen + rand, kopf + 4, inhalt)
+
+    def _kopf_reserve(self):
+        """Schritt 278: zusätzliche Kopfbreite, damit die Statusanzeige des KI-Servers auch mit ihrem längsten Text
+        (z. B. „… nicht erreichbar – Server starten, dann „Prüfen““) hineinpasst - gemessen wird der Kopf mit dem
+        gerade angezeigten (meist kurzen) Text."""
+        lm = getattr(self, "lm_status", None)
+        if lm is None:
+            return 0
+        try:
+            schrift = tkfont.Font(root=lm, font=lm.cget("font"))
+            texte = [_hp_text("schild", "ki_wird_geprueft"), _hp_text("schild", "ki_aus")]
+            for server in ("LM Studio", "Ollama"):
+                texte += [_hp_text("schild", "server_wird_geprueft", server=server),
+                          _hp_text("schild", "nicht_erreichbar", server=server),
+                          _hp_text("schild", "modelle", server=server, anzahl=99)]
+            laengste = max(schrift.measure(t) for t in texte) + 2 * 8 + 6       # padx=8 je Seite + Rahmen
+        except (tk.TclError, AttributeError, TypeError):
+            return 0
+        zeile2 = self.et_status.winfo_reqwidth() + (self.kopf_links.winfo_reqwidth() + gui_stil.px(12)
+                                                    if getattr(self, "kopf_links", None) else 0)
+        jetzt = max(lm.winfo_reqwidth(), zeile2)
+        return max(0, laengste - jetzt)
 
     def pfad_zeile(self, eltern, zeile, k, werte, beschriftung=None, hilfe=None, spalte=0):
         feld = next(f for f in gui_einstellungen.FELDER if f[0] == k)
@@ -1556,495 +1075,6 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self._schild(self.lm_status, _hp_text("schild", "modelle", server=name, anzahl=len(modelle)),
                      "ok" if modelle else "warn")
 
-    # ---------- Lauf ----------
-    def starten(self, nur_dateien=None):
-        """Tagging-Lauf starten. nur_dateien (Schritt 69, „Neu taggen“ im Fenster Problemfotos): nur diese Fotos,
-        immer als normaler, schreibender Lauf; Überspringen-Schalter und Probelauf gelten dafür nicht."""
-        if self.lauf.laeuft():
-            if nur_dateien:
-                messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "laeuft_schon"))
-            return
-        if getattr(self, "_ki_pruefung_laeuft", False):     # Schritt 260: Prüfung des KI-Servers läuft noch
-            return
-        if self.ki_aus() and (nur_dateien or not self.vars["NUR_ANALYSIEREN"].get()):     # Schritt 176
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "ki_aus"))
-            return
-        werte = self.werte()
-        fehler = gui_einstellungen.uebernehme_einstellungen(werte)
-        if fehler:
-            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("lauf", "korrigieren") + "\n\n- " + "\n- ".join(fehler))
-            return
-        gui_einstellungen.speichere_einstellungen(werte, self.einstellungs_pfad)
-        ft.NUR_DATEIEN = list(nur_dateien) if nur_dateien else None
-        if nur_dateien:                                    # gilt nur für diesen Lauf, nicht gespeichert
-            ft.NUR_ANALYSIEREN = ft.NUR_VERGLEICHEN = False
-        pfad, info = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
-        if not pfad:
-            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("lauf", "exiftool", info=info))
-            ft.NUR_DATEIEN = None
-            return
-        # Umbau-Schritt 4 (Nutzer 27.11.2026: „und das machen wir!“): „ALLE vorhandenen Tags ersetzen“ entfernt auch
-        # eigene Tags - nur mit Sicherungsordner (ganzer Lauf rückgängig), nicht mit „*_original“ neben dem Foto
-        if ft.schreibt_dateien() and ft.ALLE_TAGS_ERSETZEN and not ft.SICHERUNG_ORDNER:
-            if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("lauf", "alle_tags"), icon="warning"):
-                self.zeige_seite("sicherungen")
-            ft.NUR_DATEIEN = None
-            return
-        # Schritt 260 (Nutzer 05.12.2026): KI-Server kurz prüfen, BEVOR der Lauf beginnt - sonst kam „nicht erreichbar“
-        # erst nach der Bestandsaufnahme (große Ordner: Minuten). Gilt für jeden Lauf mit KI, auch Vergleichsmodus.
-        if not ft.NUR_ANALYSIEREN:
-            self._ki_pruefung_laeuft = True
-            self.lauf.reserviert = True           # Schritt 269: andere Aufgaben sehen „läuft“ und starten nicht
-            try:
-                bereit = self._ki_bereit_pruefen()
-            finally:
-                self._ki_pruefung_laeuft = False
-                self.lauf.reserviert = False
-            if not bereit or self.lauf.laeuft():
-                ft.NUR_DATEIEN = None
-                return
-        if ft.schreibt_dateien():
-            umfang =(_hp_text("lauf", "neu_taggen", anzahl=len(nur_dateien)) if nur_dateien else
-                      _hp_text("lauf", "probelauf", anzahl=ft.PROBELAUF_ANZAHL) if ft.PROBELAUF_ANZAHL else
-                      _hp_text("lauf", "alle"))
-            ort = _hp_text("lauf", "ort_an" if ft.GPS_ZU_ORT_AUFLOESEN else "ort_aus")
-            sicherung, ohne = gui_texte.sicherungs_hinweis_start(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
-            kopf, rest = sicherung.split("\n", 1)        # erste Zeile = farbige Überschrift (rot AUS / grün AN)
-            text = (f"{rest}\n\n{_hp_text('lauf', 'ordner', ordner=ft.BILD_ORDNER)}\n"
-                    f"{_hp_text('lauf', 'modell', modell=ft.MODELL or _hp_text('lauf', 'erstes_modell'))}\n"
-                    f"{_hp_text('lauf', 'tag_sprache', sprache=dict(ft_inhalt.namen()).get(ft_inhalt.sprache(), ft_inhalt.sprache()))}\n"
-                    f"{umfang}\n{ort}\n{gui_texte.gesichter_hinweis_start()}\n{gui_texte.tiere_hinweis_start()}"
-                    f"{gui_texte.ordner_angaben_hinweis_start(ft.BILD_ORDNER)}"
-                    f"{gui_texte.alle_tags_hinweis_start()}")
-            if self.herunterfahren.get():
-                text += "\n\n" + _hp_text("lauf", "herunterfahren", minuten=gui_system.HERUNTERFAHREN_SEKUNDEN // 60)
-            # Schritt 99: neuer Ordner mit unsauberen Dateinamen -> Tipp „Ordner bereinigen“ + eigener Knopf
-            unsauber = 0 if nur_dateien else gui_texte.bereinigen_vorschlag(ft.BILD_ORDNER)
-            if unsauber:
-                text += "\n\n" + _hp_text("lauf", "tipp", anzahl=unsauber)
-            # Nutzer 27.11.2026: „Nie ohne Sicherung“ - kein Knopf „Auf eigene Gefahr ohne Sicherung starten“ mehr
-            knoepfe = [(_hp_text("lauf", "starten"), True)]
-            if unsauber:
-                knoepfe.append((_hp_text("lauf", "zuerst_bereinigen"), "bereinigen"))
-            knoepfe.append((ft_sprache.text("allgemein", "abbrechen"), False))
-            antwort = gui_dialoge.waehle_knopf(self.root, text, knoepfe, kopf=kopf, kopf_farbe=gui_system.OK_GRUEN,
-                                               symbol="question", fokus=0)
-            if antwort == "bereinigen":
-                self.zeige_reiter("Ordner bereinigen")
-            if antwort is not True:
-                ft.NUR_DATEIEN = None
-                return
-        self.lauf_info, self.lauf_modus = {}, ("analyse" if ft.NUR_ANALYSIEREN else
-                                               "vergleich" if ft.NUR_VERGLEICHEN else "normal")
-        self.lauf_sicherung_an = bool(ft.SICHERUNG_ERSTELLEN)
-        self.lauf_herunterfahren = bool(self.herunterfahren.get())
-        self.aufgabe_art = "lauf"
-        self._ausgabe_fuer("lauf")                                 # Schritt 86
-        self.log.configure(state="normal")
-        self.log.delete("1.0", "end")
-        self.log.configure(state="disabled")
-        self.balken.stop()
-        self.balken.configure(mode="determinate", value=0, maximum=1)
-        self.balken.grid()                                     # Schritt 159: erst ab dem ersten Lauf sichtbar
-        self.start_zeit, self.erstes_bild_zeit = time.time(), None
-        self.bearbeitet, self.erster_treffer_zeit = 0, None
-        self.fortschritt_text.configure(text=_hp_text("lauf", "laeuft"))
-        for schl in ("rest", "je"):
-            if schl in self.status_werte:
-                self.status_werte[schl].configure(text="–")
-        self.start_knopf.configure(state="disabled")
-        self.stopp_knopf.configure(state="normal")
-        self.setze_dateinamen_knoepfe("disabled")
-        self.nach_ende = None
-        if self.einstellungen_sichtbar():                 # Schritt 58: Ausgabe bekommt die ganze Höhe
-            self.automatisch_eingeklappt = True
-            self.einstellungen_umschalten(False)
-        self.lauf.starte()
-
-    KI_PRUEFUNG_HOECHSTENS = 12     # Schritt 269: Sekunden - danach gilt der Server als „nicht erreichbar“
-
-    def _ki_bereit_pruefen(self):
-        """Schritt 260: True = KI-Server antwortet und das Modell ist da. Sonst Hinweis „KI-Modell nicht erreichbar“
-        mit „Erneut prüfen“ / „Lauf abbrechen“ (Abbrechen ist vorgewählt, Esc/Kreuz = abbrechen). Die Prüfung läuft im
-        Hintergrund (Server hängt: höchstens KI_PRUEFUNG_HOECHSTENS Sekunden), das Fenster bleibt bedienbar; Start und
-        alle anderen Aufgaben sind so lange gesperrt (Lauf.reserviert, Schritt 269)."""
-        while True:
-            ergebnis = {}
-            server = ft.ki_server_name()
-
-            def arbeit():
-                try:
-                    ergebnis["r"] = ft.ki_bereit()
-                except Exception as e:                       # nie hängen bleiben - als „nicht erreichbar“ werten
-                    ergebnis["r"] = ("nicht_erreichbar", str(e))
-            alter_text = self.fortschritt_text.cget("text")
-            self.fortschritt_text.configure(text=_hp_text("lauf", "ki_pruefen", server=server))
-            self.start_knopf.configure(state="disabled")
-            self.root.configure(cursor="watch")
-            t = threading.Thread(target=arbeit, daemon=True)
-            t.start()
-            ende = time.time() + getattr(self, "KI_PRUEFUNG_HOECHSTENS", App.KI_PRUEFUNG_HOECHSTENS)
-            try:
-                while t.is_alive():
-                    if time.time() > ende:                   # Schritt 269: Ollama mit vielen Modellen o. Ä.
-                        ergebnis["r"] = ("nicht_erreichbar", ft.verbindungsfehler_text(TimeoutError()))
-                        break
-                    self.root.update()
-                    t.join(0.03)
-            except tk.TclError:                              # Fenster während der Prüfung geschlossen
-                return False
-            finally:
-                try:
-                    self.root.configure(cursor="")
-                    self.start_knopf.configure(state="normal")
-                    self.fortschritt_text.configure(text=alter_text)
-                except tk.TclError:
-                    pass
-            r = ergebnis.get("r")
-            if r is None:
-                return True
-            art, fehler = r
-            fehler = str(fehler).strip()
-            if len(fehler) > 300:
-                fehler = fehler[:300] + " …"
-            if art == "modell":
-                kopf, text = _hp_text("lauf", "ki_modell_kopf"), _hp_text("lauf", "ki_modell", fehler=fehler)
-            else:
-                kopf = _hp_text("lauf", "ki_nicht_erreichbar_kopf")
-                text = _hp_text("lauf", "ki_nicht_erreichbar", server=server, adresse=ft.LM_STUDIO_URL,
-                                hilfe=ft.ki_server_hilfe(), fehler=fehler)
-            antwort = gui_dialoge.waehle_knopf(
-                self.root, text, [(_hp_text("lauf", "erneut_pruefen"), "nochmal"), (_hp_text("lauf", "abbrechen"), False)],
-                kopf=kopf, kopf_farbe=gui_system.WARN_ROT, symbol="warning", fokus=1)
-            if antwort != "nochmal":
-                return False
-
-    def stoppen(self):
-        self.lauf.stoppe()
-        self.stopp_knopf.configure(state="disabled")
-        self._gesichter_stopp("disabled")
-        self._tiere_stopp("disabled")
-        self.fortschritt_text.configure(text=_hp_text("lauf", "stoppt"))
-
-    def lese_queue(self):
-        self.lauf.halte_stopp_aufrecht()
-        # Schritt 254 (Code-Prüfung): Meldung zum Umzug der Bibliotheken, die beim Aufbau des Fensters ohne Hörer kam
-        offen = getattr(ft, "UMZUG_MELDUNGEN", None)
-        while isinstance(offen, list) and offen:
-            self.lauf.q.put(("zeile", offen.pop(0), {"stufe": "info"}))
-        try:
-            for _ in range(500):
-                eintrag = self.lauf.q.get_nowait()
-                art, inhalt = eintrag[0], eintrag[1]
-                kennung = eintrag[2] if len(eintrag) > 2 else None      # Schritt 211 (ft_ausgabe)
-                if art == "zeile":
-                    self.schreibe(inhalt, kennung)
-                    self.aktualisiere_fortschritt(inhalt, kennung)
-                    self.aktualisiere_statuszeile(inhalt, kennung)
-                    self.merke_laufzeile(inhalt, kennung)
-                else:
-                    # Schritt 163: „ende“ kommt kurz VOR dem Ende des Threads - erst abwarten, sonst gilt der Lauf in
-                    # lauf_beendet noch als laufend (Zahl-Schild „Gesichter“ würde nicht aufgefrischt)
-                    t = getattr(self.lauf, "thread", None)
-                    if isinstance(t, threading.Thread) and t is not threading.current_thread():
-                        t.join(timeout=2)
-                    self.lauf_beendet()
-        except queue.Empty:
-            pass
-        self.root.after(100, self.lese_queue)
-
-    def aktualisiere_fortschritt(self, zeile, kennung=None):
-        """Fortschrittszeile und Balken. Seit Schritt 211 aus der Kennung der Zeile (ft_ausgabe), nicht aus dem Text."""
-        kennung = kennung if isinstance(kennung, dict) else {}
-        art = kennung.get("art")
-        if art in ("ergebnis", "vorgang_ergebnis", "plan"):
-            self.ergebnis_text = zeile.strip()          # Tagging-Lauf und „Ordner bereinigen“ / „Sicherungen“
-        # Schritt 115: Gesichter lernen/suchen (auch nach dem Taggen) in die Fortschrittszeile - sie zeigt immer,
-        # was das Programm JETZT macht (vorher blieb „Bild 234 von 234“ stehen)
-        # Schritt 193 (Code-Prüfung): ebenso „Tiere suchen/lernen“ (auch die Tiersuche nach dem Taggen)
-        if art == "aufgabe" and not self.lauf.stopp_gewuenscht:
-            self.fortschritt_text.configure(text=zeile.strip())
-            # Schritt 181: „… 2.400/17.788 Fotos“ - der Balken zeigt den echten Stand statt nur Bewegung
-            nr, gesamt = kennung.get("nr"), kennung.get("gesamt")
-            if isinstance(nr, int) and isinstance(gesamt, int):
-                if str(self.balken.cget("mode")) == "indeterminate":
-                    self.balken.stop()
-                self.balken.configure(mode="determinate", maximum=max(gesamt, 1), value=min(nr, gesamt))
-                if not self.balken.winfo_manager():
-                    self.balken.grid()
-        f = gui_texte.lese_fortschritt(kennung)
-        if not f:
-            return
-        nr, gesamt = f
-        # Schritt 195 (Nutzer 28.11.2026: Balken beim „In Fotos schreiben“ „läuft nur hin und her“): Aufgaben
-        # (Namen schreiben …) starten den Balken unbestimmt - kommt eine Zeile „[3/64] …“, zeigt er ab dann den
-        # echten Stand. Der Probelauf gilt nur für Tagging-Läufe, nicht für Aufgaben.
-        aufgabe = getattr(self, "aufgabe_art", "") == "aufgabe"
-        if aufgabe and nr is not None and str(self.balken.cget("mode")) == "indeterminate":
-            self.balken.stop()
-            self.balken.configure(mode="determinate")
-        ziel = min(ft.PROBELAUF_ANZAHL, gesamt) if ft.PROBELAUF_ANZAHL and not aufgabe else 0
-        self.balken.configure(maximum=max(ziel or gesamt, 1))
-        if nr is None:
-            return
-        jetzt = time.time()
-        if ziel:
-            # Probelauf: Es zählen nur geänderte bzw. im Vergleichsmodus analysierte Bilder - genau wie beim Stopp
-            # im Skript. Übersprungene Bilder gehen schnell und verfälschen sonst die Restzeit.
-            if kennung.get("bearbeitet"):
-                self.bearbeitet = getattr(self, "bearbeitet", 0) + 1
-                if getattr(self, "erster_treffer_zeit", None) is None:
-                    self.erster_treffer_zeit = jetzt
-            fertig = min(getattr(self, "bearbeitet", 0), ziel)
-            self.balken.configure(value=fertig)
-            z = ft_zahlen.zahl
-            text = _hp_text("fortschritt", "probelauf", fertig=z(fertig), ziel=z(ziel), nr=z(nr), gesamt=z(gesamt))
-            if fertig > 1:
-                pro_bild = (jetzt - self.erster_treffer_zeit) / (fertig - 1)
-                text += _hp_text("fortschritt", "zeit", je=gui_texte.dauer_je_bild_text(pro_bild),
-                                 rest=gui_texte.zeit_text(pro_bild * (ziel - fertig)))
-                App._kpi_zeit(self, pro_bild, ziel - fertig)     # über App: Tests rufen mit einer Attrappe auf
-        else:
-            self.balken.configure(value=nr)
-            if self.erstes_bild_zeit is None:
-                self.erstes_bild_zeit = jetzt
-            text = _hp_text("fortschritt", "foto" if aufgabe else "bild", nr=ft_zahlen.zahl(nr),
-                            gesamt=ft_zahlen.zahl(gesamt))
-            if nr > 1:
-                pro_bild = (jetzt - self.erstes_bild_zeit) / (nr - 1)
-                text += _hp_text("fortschritt", "zeit", je=gui_texte.dauer_je_bild_text(pro_bild),
-                                 rest=gui_texte.zeit_text(pro_bild * (gesamt - nr)))
-                App._kpi_zeit(self, pro_bild, gesamt - nr)
-        if not self.lauf.stopp_gewuenscht:
-            self.fortschritt_text.configure(text=text)
-
-    def _kpi_zeit(self, pro_bild, rest_bilder):
-        """Schritt 151: Statuswerte „Restzeit“ und „je Bild“ (gleiche Rechnung wie die Fortschrittszeile)."""
-        werte = getattr(self, "status_werte", {})
-        if "je" in werte:
-            werte["je"].configure(text=gui_texte.dauer_je_bild_text(pro_bild))
-        if "rest" in werte:
-            werte["rest"].configure(text="≈ " + gui_texte.zeit_text(pro_bild * max(0, rest_bilder)))
-
-    def merke_laufzeile(self, zeile, kennung=None):
-        """Für die Zusammenfassung am Laufende: Ergebnis, „Bitte ansehen“, Sicherung, Abbruch, CSV - seit Schritt 211
-        aus der Kennung der Zeile (ft_ausgabe), nicht mehr aus dem Text."""
-        info = getattr(self, "lauf_info", None)
-        if info is None or not isinstance(kennung, dict):
-            return
-        art, z = kennung.get("art"), zeile.strip()
-        if art == "ergebnis" and "zaehler" in kennung:            # nur das Ergebnis des Tagging-Laufs
-            info["ergebnis"] = kennung.get("inhalt", z)
-            info["fehler"], info["aktualisiert"] = kennung.get("fehler", 0), kennung.get("aktualisiert", 0)
-        elif art == "csv":
-            info["csv"] = kennung.get("pfad", "")
-        elif art == "rechtschreibung":                             # Schritt 79
-            info["rechtschreibung"] = z
-        elif art == "ortsdaten":                                   # Schritt 83
-            info["ortsdaten"] = z
-        elif art == "abbruch":
-            info["abbruch"] = z
-        elif art in ("ansehen", "gesichert"):
-            info[art] = kennung.get("anzahl", 0)
-
-    def zeige_zusammenfassung(self, dauer, gestoppt):
-        """Meldung am Ende eines Tagging-Laufs - muss mit OK bestätigt werden (Schritt 52)."""
-        info = getattr(self, "lauf_info", {}) or {}
-        teile, warnen = gui_texte.zusammenfassung_teile(info, getattr(self, "lauf_modus", "normal"),
-                                                        getattr(self, "lauf_sicherung_an", True), dauer, gestoppt)
-        kopf, abschnitte = teile[0][1], teile[1:]
-        rest = "\n\n".join(t for _, t in abschnitte)
-        bericht = info.get("csv")
-        problemfotos = info.get("ansehen") and getattr(self, "lauf_modus", "normal") == "normal"
-        # Nutzer 27.11.2026: Problemfotos gingen unter - gibt es welche, ist „Problemfotos ansehen (N)“ der blaue,
-        # vorausgewählte Hauptknopf, sonst OK
-        knoepfe = (([(_hp_text("abschluss", "problemfotos", anzahl=info['ansehen']), "problemfotos")]
-                    if problemfotos else []) + ([(_hp_text("abschluss", "bericht"), "bericht")] if bericht else [])
-                   + [(ft_sprache.text("allgemein", "ok"), None)])
-        haupt = 0 if problemfotos else len(knoepfe) - 1
-        wahl = gui_dialoge.waehle_knopf(self.root, rest, knoepfe, kopf=kopf, kopf_farbe=gui_system.WARN_ROT if warnen else gui_dialoge.REITER_FARBE,
-                            symbol="warning" if warnen else "information", fokus=haupt, abschnitte=abschnitte,
-                            primaer=haupt)
-        if wahl == "problemfotos":
-            self.problemfotos_oeffnen()
-        elif wahl == "bericht" and bericht:
-            if os.path.isfile(bericht):
-                gui_system.oeffne(bericht)
-            else:
-                messagebox.showerror(gui_einstellungen.TITEL, _hp_text("abschluss", "bericht_fehlt", pfad=bericht))
-
-    def starte_herunterfahren(self, dauer, gestoppt):
-        """Nach dem Lauf herunterfahren (Schritt 53): Windows plant das Herunterfahren mit Vorwarnung; ein eigenes
-        Fenster zählt herunter und kann abbrechen. Keine Zusammenfassung, die auf OK wartet - sie würde blockieren."""
-        fehler = gui_system.herunterfahren_planen(gui_system.HERUNTERFAHREN_SEKUNDEN)
-        if fehler:
-            self.schreibe(_hp_text("herunterfahren", "fehler_zeile", fehler=fehler), {"stufe": "warnung"})
-            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("herunterfahren", "fehler", fehler=fehler))
-            return self.zeige_zusammenfassung(dauer, gestoppt)
-        self.schreibe(_hp_text("herunterfahren", "geplant", minuten=gui_system.HERUNTERFAHREN_SEKUNDEN // 60))
-        d = tk.Toplevel(self.root)
-        d.title(gui_einstellungen.TITEL)
-        d.transient(self.root)
-        d.resizable(False, False)
-        d.attributes("-topmost", True)
-        self.herunterfahren_fenster = d
-        rahmen = ttk.Frame(d, padding=(18, 16, 18, 12))
-        rahmen.pack(fill="both", expand=True)
-        text, _ = gui_texte.zusammenfassung_lauf(getattr(self, "lauf_info", {}) or {}, getattr(self, "lauf_modus", "normal"),
-                                       getattr(self, "lauf_sicherung_an", True), dauer, gestoppt)
-        ende = time.time() + gui_system.HERUNTERFAHREN_SEKUNDEN
-        schrift = tkfont.nametofont("TkDefaultFont").copy()
-        schrift.configure(weight="bold", size=schrift.cget("size") + 2)
-        uhr = ttk.Label(rahmen, text="", foreground=gui_system.WARN_ROT, font=schrift)
-        uhr.pack(anchor="w", pady=(0, 10))
-        ttk.Label(rahmen, text=text, wraplength=480, justify="left").pack(anchor="w")
-
-        def abbrechen():
-            fehler = gui_system.herunterfahren_abbrechen()
-            d.destroy()
-            self.schreibe(_hp_text("herunterfahren", "abgebrochen") if not fehler else
-                          _hp_text("herunterfahren", "nicht_abgebrochen_zeile", fehler=fehler),
-                          {"stufe": "warnung"} if fehler else None)
-            if fehler:
-                messagebox.showerror(gui_einstellungen.TITEL, _hp_text("herunterfahren", "nicht_abgebrochen", fehler=fehler))
-            else:
-                self.zeige_zusammenfassung(dauer, gestoppt)
-
-        k = ttk.Button(rahmen, text=_hp_text("herunterfahren", "knopf"), command=abbrechen)
-        k.pack(anchor="e", pady=(16, 0))
-        k.focus_set()
-        d.protocol("WM_DELETE_WINDOW", abbrechen)               # Schließen-Kreuz = abbrechen (sicherer)
-        self.herunterfahren_knopf = k                           # für Tests
-
-        def zaehlen():
-            if not d.winfo_exists():
-                return
-            rest = max(0, int(ende - time.time()))
-            uhr.configure(text=_hp_text("herunterfahren", "uhr", zeit=f"{rest // 60}:{rest % 60:02d}"))
-            d.after(1000, zaehlen)
-        zaehlen()
-
-    def lauf_beendet(self):
-        if str(self.balken.cget("mode")) == "indeterminate":         # Dateinamen-Aufgabe: Balken voll stehen lassen
-            self.balken.stop()
-            self.balken.configure(mode="determinate", maximum=1, value=1)
-        dauer = gui_texte.zeit_text(time.time() - self.start_zeit) if self.start_zeit else ""
-        zusatz = _hp_text("fortschritt", "gestoppt") if self.lauf.stopp_gewuenscht else ""
-        ergebnis = getattr(self, "ergebnis_text", "")
-        self.fortschritt_text.configure(text=_hp_text("fortschritt", "fertig", dauer=dauer, zusatz=zusatz,
-                                                      ergebnis=ergebnis))
-        if "rest" in getattr(self, "status_werte", {}):
-            self.status_werte["rest"].configure(text="–")
-        self.start_knopf.configure(state="normal")
-        self.stopp_knopf.configure(state="disabled")
-        self._gesichter_stopp("disabled")
-        self._tiere_stopp("disabled")
-        self.setze_dateinamen_knoepfe("normal")
-        self.uebrig_zeigen()                                   # Schritt 158: „Ordner bereinigen“, Schritt 2
-        # Schritt 162/163: Zahl-Schild „Gesichter“ nach JEDER Aufgabe - Lauf (Gesichter gleich mitsuchen), aber auch
-        # „Ordner bereinigen“ (Gesichter-Daten hängen an den Dateipfaden)
-        self.gesichter_status_zeigen(erzwingen=True)
-        self.tiere_status_zeigen(erzwingen=True)                # Schritt 188: Zahl-Schild „Haustiere“
-        self.ergebnis_text = ""
-        if self.schliessen_nach_ende and getattr(self, "_schliessen_erneut_fragen", False):
-            self.schliessen_nach_ende = self._schliessen_erneut_fragen = False   # Schritt 199: nächstes Fenster fragen
-            self.root.after(50, self.beim_schliessen)
-            return
-        if self.schliessen_nach_ende:
-            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)   # Schritt 88: wie beim normalen Schließen
-            self.fenster_merken()
-            self.alles_beenden()
-            return
-        # Schritt 199 (Code-Prüfung): offene Fenster „Gesichter/Tiere zuordnen“ nach einem Lauf (die Suche am Laufende
-        # hat geänderte Fotos neu untersucht: neue IDs, übertragene Entscheidungen) und nach Werkzeugen (Lauf
-        # rückgängig, Ordner bereinigen) neu laden - sonst arbeiteten sie mit veralteten Daten weiter
-        if getattr(self, "aufgabe_art", "") == "lauf" or self.log is self.ausgaben.get("werkzeuge"):
-            for name in ("gesichter_fenster", "tiere_fenster"):
-                fz = getattr(self, name, None)
-                try:
-                    if fz and fz.fenster.winfo_exists():
-                        fz.neu_laden()
-                except tk.TclError:
-                    pass
-        if getattr(self, "aufgabe_art", "") == "lauf":
-            self.aufgabe_art = None
-            fenster = getattr(self, "problem_fenster", None)
-            if fenster and fenster.fenster.winfo_exists():       # Schritt 69: neue Befunde sofort zeigen
-                fenster.neu_laden()
-            if getattr(self, "automatisch_eingeklappt", False):   # Schritt 58: nur zurück, was der Start einklappte
-                self.automatisch_eingeklappt = False
-                self.einstellungen_umschalten(True)
-            gestoppt = self.lauf.stopp_gewuenscht
-            herunter, self.lauf_herunterfahren = getattr(self, "lauf_herunterfahren", False), False
-            self.herunterfahren.set(False)                     # gilt nur für diesen einen Lauf
-            if herunter and not gestoppt:                      # selbst gestoppt = jemand sitzt davor
-                self.root.after(50, lambda: self.starte_herunterfahren(dauer, gestoppt))
-            else:
-                self.root.after(50, lambda: self.zeige_zusammenfassung(dauer, gestoppt))
-        nachher, self.nach_ende = getattr(self, "nach_ende", None), None
-        if nachher:
-            nachher()
-
-    def _ausgabe_fuer(self, art, nur_zeigen=False):
-        """Schritt 86: Ausgabe „lauf“ oder „gesichter“ sichtbar machen (an derselben Stelle, gleicher Rollbalken);
-        ohne nur_zeigen schreibt die nächste Aufgabe auch hinein."""
-        w = self.ausgaben[art]
-        if not nur_zeigen:
-            self.log = w
-            self._status_merken()
-            self.status_besitzer = art                         # Schritt 95: Fortschrittszeile gehört dieser Ausgabe
-            seite = getattr(self, "aktive_seite", None)        # Schritt 151: Protokoll der Werkzeug-Seite aufklappen
-            if seite in getattr(self, "protokoll_offen", {}) and not self.protokoll_offen[seite]:
-                self.protokoll_umschalten(seite, True)
-        elif (art != self.status_besitzer and hasattr(self, "balken") and hasattr(self, "lauf")
-              and not self.lauf.laeuft()):
-            self._status_merken()                              # Schritt 95: Fortschrittszeile je Ausgabe tauschen
-            # Schritt 159: noch nichts gelaufen = „Bereit.“ ohne Balken (vorher leere Zeile unter „Protokoll“)
-            text, wert, hoechst, sichtbar = self.status_je_ausgabe.get(art, (ft_sprache.text("allgemein", "bereit"), 0, 100, False))
-            self.balken.stop()
-            self.balken.configure(mode="determinate", value=wert, maximum=hoechst)
-            if sichtbar:
-                self.balken.grid()
-            else:
-                self.balken.grid_remove()
-            self.fortschritt_text.configure(text=text)
-            self.status_besitzer = art
-        if not w.winfo_manager():
-            for andere in self.ausgaben.values():
-                if andere is not w and andere.winfo_manager():
-                    andere.grid_remove()
-            w.grid(row=0, column=0, sticky="nsew")
-            self.ausgabe_balken.configure(command=w.yview)
-            w.configure(yscrollcommand=self.ausgabe_balken.set)
-
-    def _status_merken(self):
-        """Schritt 95: Fortschrittszeile und Balken der Ausgabe merken, der sie gerade gehören."""
-        try:
-            self.status_je_ausgabe[self.status_besitzer] = (self.fortschritt_text.cget("text"),
-                                                            float(self.balken.cget("value")),
-                                                            float(self.balken.cget("maximum")),
-                                                            bool(self.balken.winfo_manager()))
-        except (tk.TclError, ValueError):
-            pass
-
-    def _starte_aufgabe(self, funktion, titel, nach_ende=None, ausgabe="werkzeuge"):
-        self._ausgabe_fuer(ausgabe)                                # Schritt 86
-        self.log.configure(state="normal")
-        self.log.delete("1.0", "end")
-        self.log.configure(state="disabled")
-        self.aufgabe_art = "aufgabe"                           # keine Lauf-Zusammenfassung am Ende
-        self.balken.configure(mode="indeterminate", value=0, maximum=100)
-        self.balken.grid()                                     # Schritt 159: erst ab dem ersten Vorgang sichtbar
-        self.balken.start(15)                                  # läuft, solange die Aufgabe arbeitet
-        self.start_zeit, self.erstes_bild_zeit = time.time(), None
-        self.ergebnis_text = ""
-        self.fortschritt_text.configure(text=titel + " ...")
-        self.start_knopf.configure(state="disabled")
-        self.stopp_knopf.configure(state="disabled")
-        self.setze_dateinamen_knoepfe("disabled")
-        self.nach_ende = nach_ende
-        self.lauf.starte(funktion)
-
     def _reiter_gewechselt(self, _reiter=None):
         # Schritt 86/95: „Gesichter“ und „Ordner bereinigen“/„Sicherungen“ haben je eine eigene Ausgabe
         name = self._reiter_name()
@@ -2150,353 +1180,6 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         ft.ABBRUCH_ANGEFORDERT = False
         self._starte_aufgabe(funktion, titel, nach_ende=nach_ende)
         self.stopp_knopf.configure(state="normal")             # Schreiben lässt sich vor dem nächsten Foto stoppen
-
-    def vorgaben_melden(self):
-        """Schritt 206: still übernommene neue Vorgaben nennen und für selbst geänderte Werte nachfragen. Rückgabe:
-        True = neue Vorgaben übernommen, False = eigene behalten, None = nur gemeldet."""
-        uebernommen, neue = getattr(self, "vorgaben_meldung", ([], []))
-        if not uebernommen and not neue:
-            return None
-        t = lambda schl, **w: ft_sprache.text("einstellungen", "vorgaben", schl, **w)
-        kurz = lambda w: (str(w)[:60] + "…") if len(str(w)) > 60 else str(w)
-
-        def feld_name(k):
-            # Schritt 254 (Code-Prüfung): „HAUPTKATEGORIEN@en“ -> „Hauptkategorien (English)“ statt des Rohschlüssels
-            basis, _, s = k.partition("@")
-            name = gui_einstellungen.BESCHRIFTUNG.get(basis, basis).rstrip(":")
-            return f"{name} ({dict(ft_inhalt.namen()).get(s, s)})" if s else name
-        zeile = lambda k, alt, neu: t("zeile", feld=feld_name(k), alt=kurz(alt), neu=kurz(neu))
-        teile = []
-        if uebernommen:
-            teile += [t("uebernommen")] + [zeile(*u) for u in uebernommen] + [t("sicherung"), ""]
-        if neue:
-            teile += [t("frage")] + [zeile(*n) for n in neue]
-        optionen = [(t("ja"), True), (t("nein"), False)] if neue else [(t("ok"), None)]
-        antwort = gui_dialoge.waehle_knopf(self.root, "\n".join(teile).strip(), optionen, kopf=t("kopf"),
-                                           kopf_farbe=gui_system.OK_GRUEN, symbol="information", fokus=0)
-        if neue and antwort:
-            for k, _, neu in neue:
-                # Schritt 254 (Code-Prüfung): Felder je Tag-Sprache - die Vorgabe gehört zu IHRER Sprache. Zeigt das
-                # Feld gerade eine andere Sprache, kommt sie in die gemerkten Werte (vorher landete die deutsche
-                # Vorgabe im Feld der gewählten Sprache, und „…@en“ wurde still übersprungen)
-                basis, _, s = k.partition("@")
-                if basis in gui_einstellungen.JE_TAG_SPRACHE and hasattr(self, "sprach_werte"):
-                    self.werte()                                   # Feld in die gemerkten Werte übernehmen
-                    if (s or ft_inhalt.RUECKFALL) != self.vars["TAG_SPRACHE"].get():
-                        self.sprach_werte[k] = neu
-                        continue
-                    k = basis
-                v = self.vars.get(k)
-                if v is None:
-                    continue
-                if isinstance(v, tk.Text):
-                    v.delete("1.0", "end")
-                    v.insert("1.0", neu)
-                else:
-                    v.set(neu)
-        if neue or uebernommen:            # gespeichert wird mit den jetzigen Vorgaben -> nicht noch einmal fragen
-            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-        self.vorgaben_meldung = ([], [])
-        return bool(antwort) if neue else None
-
-    def standardwerte(self):
-        if not messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("zuruecksetzen", "frage"), icon="warning"):
-            return
-        try:
-            gesichert = gui_einstellungen.auto_sicherung(self.werte(), self.einstellungs_pfad)
-        except OSError as e:
-            if not messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("zuruecksetzen", "sicherung_fehler", fehler=e),
-                                       icon="warning"):
-                return
-            gesichert = None
-        std = dict(gui_einstellungen.STANDARD)
-        std["BILD_ORDNER"] = self.vars["BILD_ORDNER"].get()
-        std["MODELL"] = self.vars["MODELL"].get()
-        if "SPRACHE" in self.vars:                       # Schritt 235: eine gerade gewählte Sprache bleibt
-            std["SPRACHE"] = self.vars["SPRACHE"].get()
-        for k in ("TAG_SPRACHE", "TAG_SPRACHE_FOLGT"):    # Schritt 239/250: Sprache der Tags = eigene Wahl, bleibt
-            if k in self.vars:
-                std[k] = self.vars[k].get()
-        self.setze_werte(std)
-        if gesichert:
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("zuruecksetzen", "fertig", pfad=gesichert))
-
-    def einstellungen_sichern(self):
-        vorschlag = time.strftime("Fotiqueta_Einstellungen_%Y-%m-%d.json")
-        start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
-        pfad = filedialog.asksaveasfilename(
-            title=_hp_text("sichern", "titel"), initialfile=vorschlag,
-            initialdir=start if os.path.isdir(start) else os.path.expanduser("~"),
-            defaultextension=".json", filetypes=[(_hp_text("dateitypen", "einstellungen"), "*.json"),
-                                                 (_hp_text("dateitypen", "alle"), "*.*")])
-        if not pfad:
-            return
-        try:
-            gui_einstellungen.exportiere_einstellungen(self.werte(), pfad)
-        except OSError as e:
-            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("sichern", "fehler", fehler=e))
-            return
-        messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("sichern", "fertig", pfad=pfad))
-
-    def netzwerk_fragen(self, werte, netzwerk):
-        """Schritt 255 (Sicherheit): Netzwerkordner aus einer geladenen/importierten Datei erst nach Rückfrage."""
-        if netzwerk and messagebox.askyesno(
-                gui_einstellungen.TITEL, _hp_text("import", "netzwerk_frage", anzahl=len(netzwerk), liste="\n".join(
-                    f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {v}" for k, v in netzwerk.items())),
-                icon="warning", default="no"):
-            werte.update(netzwerk)
-
-    def einstellungen_laden(self, pfad=None):
-        if pfad is None:
-            ordner = gui_system.download_ordner()     # Schritt 256: wie „Einstellungen sichern“ (vorher Sicherungsordner)
-            pfad = filedialog.askopenfilename(
-                title=_hp_text("laden", "titel"),
-                initialdir=ordner if os.path.isdir(ordner) else os.path.expanduser("~"),
-                filetypes=[(_hp_text("dateitypen", "einstellungen"), "*.json"), (_hp_text("dateitypen", "alle"), "*.*")])
-        if not pfad:
-            return False
-        try:
-            neu = gui_einstellungen.importiere_einstellungen(pfad)
-        except ValueError as e:
-            messagebox.showerror(gui_einstellungen.TITEL, str(e))
-            return False
-        if not messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("laden", "frage", pfad=pfad)):
-            del gui_einstellungen.OFFENE_UMSTELLUNG[:]   # Schritt 257: „Nein“ - Bibliotheken bleiben unberührt
-            return False
-        gui_einstellungen.uebernimm_offene_umstellung(neu)   # Schritt 257: erst jetzt Bibliotheken umstellen
-        neu["BILD_ORDNER"] = self.vars["BILD_ORDNER"].get()
-        neu["MODELL"] = self.vars["MODELL"].get()
-        if "SPRACHE" in self.vars:                       # Schritt 235: Sprache wechselt nur über ihr eigenes Feld
-            neu["SPRACHE"] = self.vars["SPRACHE"].get()
-        for k in ("TAG_SPRACHE", "TAG_SPRACHE_FOLGT"):    # Schritt 239/250: ebenso die Sprache der Tags
-            if k in self.vars:
-                neu[k] = self.vars[k].get()
-        # Schritt 255 (Sicherheit): fremde Dateien geprüft wie beim Import - die eigenen automatischen Sicherungen nicht
-        # (sie sollen nach „Zurücksetzen“ alles zurückbringen)
-        nicht, netzwerk = ([], {}) if gui_einstellungen.ist_eigene_sicherung(pfad, self.einstellungs_pfad) \
-            else gui_einstellungen.schuetze_fremde_werte(neu, self.werte())
-        self.netzwerk_fragen(neu, netzwerk)
-        self.setze_werte(neu)
-        gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-        text = _hp_text("laden", "fertig")
-        if nicht:
-            text += ("\n\n" + _hp_text("import", "nicht_uebernommen") + "\n"
-                     + "\n".join(f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {v}" for k, v in nicht))
-        (messagebox.showwarning if nicht else messagebox.showinfo)(gui_einstellungen.TITEL, text)
-        return True
-
-    # ---------- Umzug auf einen neuen Rechner (Schritt 173) ----------
-    def _gesichter_daten_vorhanden(self):
-        o = ft.daten_ordner()
-        return os.path.isdir(o) and any(n for _, _, ns in os.walk(o) for n in ns)
-
-    def _im_hintergrund(self, titel, arbeit):
-        """Schritt 175: längere Arbeit (Export/Import mit vielen Gesichtsbildern) in einem Thread - das Fenster bleibt
-        ansprechbar (vorher „Keine Rückmeldung“), ein kleiner Dialog mit Balken sperrt solange das Hauptfenster.
-        Rückgabe (ergebnis, fehler)."""
-        erg = {}
-
-        def lauf():
-            try:
-                erg["wert"] = arbeit()
-            except BaseException as e:       # jede Ausnahme melden (vorher blieben manche still)
-                erg["fehler"] = e
-        import gc
-        gc.collect()                         # alten Tk-Müll hier aufräumen, nicht im Hintergrund-Thread
-        t = threading.Thread(target=lauf, daemon=True)
-        t.start()
-        d = tk.Toplevel(self.root)
-        d.title(gui_einstellungen.TITEL)
-        d.resizable(False, False)
-        d.protocol("WM_DELETE_WINDOW", lambda: None)              # nicht mittendrin schließen
-        ttk.Label(d, text=titel, padding=(gui_stil.px(18), gui_stil.px(14), gui_stil.px(18), gui_stil.px(6))).pack()
-        balken = ttk.Progressbar(d, mode="indeterminate", length=gui_stil.px(320))
-        balken.pack(padx=gui_stil.px(18), pady=(0, gui_stil.px(16)))
-        balken.start(15)
-        try:
-            d.transient(self.root)
-            gui_dialoge.fenster_mittig(d, self.root)
-            d.grab_set()
-        except tk.TclError:
-            pass
-        fertig = tk.BooleanVar(master=d, value=False)
-
-        def pruefen():
-            if t.is_alive():
-                d.after(100, pruefen)
-            else:
-                fertig.set(True)
-        d.after(100, pruefen)
-        d.wait_variable(fertig)
-        try:
-            d.destroy()
-        except tk.TclError:
-            pass
-        return erg.get("wert"), erg.get("fehler")
-
-    def alles_exportieren(self, pfad=None, mit_gesichter=None):
-        """Alles für einen neuen Rechner in EINE ZIP: Einstellungen, Bibliotheken, Tag-Editor, auf Wunsch Gesichter."""
-        if self.lauf.laeuft():                # Schritt 175: nicht während Lernen/Suchen die Gesichter-Daten kopieren
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("aufgabe_laeuft"))
-            return None
-        if mit_gesichter is None:
-            mit_gesichter = False
-            if self._gesichter_daten_vorhanden():
-                wahl = gui_dialoge.waehle_knopf(
-                    self.root, _hp_text("export", "frage"),
-                    [(_hp_text("export", "mit"), "mit"), (_hp_text("export", "ohne"), "ohne"),
-                     (ft_sprache.text("allgemein", "abbrechen"), None)],
-                    kopf=_hp_text("export", "kopf"), symbol="question", fokus=1)
-                if wahl is None:
-                    return None
-                mit_gesichter = wahl == "mit"
-        if pfad is None:
-            start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
-            pfad = filedialog.asksaveasfilename(
-                title=_hp_text("export", "titel"),
-                initialfile=time.strftime("Fotiqueta_Export_%Y-%m-%d.zip"),
-                initialdir=start if os.path.isdir(start) else os.path.expanduser("~"),
-                defaultextension=".zip", filetypes=[(_hp_text("dateitypen", "export"), "*.zip"),
-                                                    (_hp_text("dateitypen", "alle"), "*.*")])
-            if not pfad:
-                return None
-        werte = self.werte()
-        gui_einstellungen.speichere_einstellungen(werte, self.einstellungs_pfad)
-        info, fehler = self._im_hintergrund(_hp_text("export", "warten"), lambda: gui_einstellungen.exportiere_alles(
-            werte, pfad, mit_gesichter=mit_gesichter))
-        if fehler is not None:
-            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("export", "fehler", fehler=fehler))
-            return None
-        teile = [_hp_text("export", "einstellungen"), _hp_text("export", "bibliotheken", anzahl=info["bibliotheken"])]
-        if info["tag_editor"]:
-            teile.append(_hp_text("export", "tageditor"))
-        if info["gesichter"]:
-            teile.append(_hp_text("export", "gesichter", anzahl=info["gesichter"]))
-        if info.get("tiere"):                                   # Schritt 192
-            teile.append(_hp_text("export", "tiere", anzahl=info["tiere"]))
-        messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("export", "fertig", pfad=pfad, teile=", ".join(teile)))
-        return info
-
-    def alles_importieren(self, pfad=None, bestaetigt=False):
-        """Umzugs-ZIP einspielen - vorher wird der bisherige Stand gesichert; fehlende Pfade werden genannt."""
-        if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("aufgabe_laeuft"))
-            return None
-        offen = [f for f in (getattr(self, "gesichter_fenster", None), getattr(self, "tageditor_fenster", None),
-                             getattr(self, "tiere_fenster", None))
-                 if f is not None and not getattr(f, "geschlossen", False) and f.fenster.winfo_exists()]
-        if offen:
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("import", "fenster_offen"))
-            return None
-        if pfad is None:
-            start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
-            pfad = filedialog.askopenfilename(
-                title=_hp_text("import", "titel"),
-                initialdir=start if os.path.isdir(start) else os.path.expanduser("~"),
-                filetypes=[(_hp_text("dateitypen", "export"), "*.zip"), (_hp_text("dateitypen", "alle"), "*.*")])
-            if not pfad:
-                return None
-        try:
-            kopf = gui_einstellungen.lies_umzug(pfad)
-        except ValueError as e:
-            messagebox.showerror(gui_einstellungen.TITEL, str(e))
-            return None
-        kopf = {k: str(v) if not isinstance(v, bool) else v for k, v in kopf.items()}   # nur zur Anzeige
-        if not bestaetigt and not messagebox.askyesno(
-                gui_einstellungen.TITEL, _hp_text(
-                    "import", "frage", pfad=pfad, version=kopf.get("fotiqueta", "?"), erstellt=kopf.get("erstellt", "?"),
-                    gesichter=_hp_text("import", "mit_gesichter") if kopf.get("mit_gesichter") else "",
-                    # Schritt 199 (Code-Prüfung): klar sagen, dass ALLE Tier-Daten dieses Rechners ersetzt werden
-                    tiere=_hp_text("import", "mit_tieren") if kopf.get("mit_tieren") else "")):
-            return None
-        gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-        ergebnis, fehler = self._im_hintergrund(_hp_text("import", "warten"), lambda: gui_einstellungen.importiere_alles(
-            pfad, self.einstellungs_pfad))
-        if fehler is not None:
-            # Schritt 175: Prüf- und Lesefehler ändern nichts (alles wird erst in einen Zwischenordner entpackt). Ging
-            # beim Einspielen selbst etwas schief, gilt der Stand auf der Platte - die Oberfläche übernimmt ihn, damit
-            # das Speichern beim Beenden ihn nicht mit alten Werten überschreibt.
-            if not isinstance(fehler, ValueError):
-                self.setze_werte(gui_einstellungen.lade_einstellungen(self.einstellungs_pfad))
-            messagebox.showerror(gui_einstellungen.TITEL, _hp_text("import", "fehler", fehler=fehler)
-                                 + ("" if isinstance(fehler, ValueError) else _hp_text("import", "fehler_zusatz")))
-            return None
-        werte, info = ergebnis
-        # Schritt 254 (Code-Prüfung): wie „Einstellungen laden“ - Programmsprache und Sprache der Tags bleiben die
-        # dieses Rechners (vorher übernahm der Import sie still aus der ZIP: Tags plötzlich englisch, Oberfläche
-        # nach dem Neustart spanisch)
-        werte = dict(werte)
-        for k in ("SPRACHE", "TAG_SPRACHE", "TAG_SPRACHE_FOLGT"):
-            if k in self.vars:
-                werte[k] = self.vars[k].get()
-        if info.get("netzwerk"):                                  # Schritt 255 (Sicherheit)
-            self.netzwerk_fragen(werte, info["netzwerk"])
-            info = dict(info, fehlend=gui_einstellungen.fehlende_ordner(werte))   # nach der Antwort neu
-        self.setze_werte(werte)
-        gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
-        try:
-            self.bibliothek_aktualisieren()
-        except Exception:
-            pass
-        self.gesichter_status_zeigen(erzwingen=True)
-        self.tiere_status_zeigen(erzwingen=True)                # Schritt 192
-        text = (_hp_text("import", "uebernommen", anzahl=info["bibliotheken"])
-                + (_hp_text("import", "gesichter", anzahl=info["gesichter"]) if info["gesichter"] else "")
-                + (_hp_text("import", "tiere", anzahl=info["tiere"]) if info.get("tiere") else "") + ".")
-        if info["fehlend"]:
-            text += ("\n\n" + _hp_text("import", "fehlend") + "\n"
-                     + "\n".join(f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {p}" for k, p in info["fehlend"])
-                     + "\n\n" + _hp_text("import", "fehlend_hilfe"))
-        if info.get("nicht_uebernommen"):
-            text += ("\n\n" + _hp_text("import", "nicht_uebernommen") + "\n"
-                     + "\n".join(f"• {gui_einstellungen.BESCHRIFTUNG.get(k, k)}: {v}" for k, v in info["nicht_uebernommen"]))
-        text += "\n\n" + _hp_text("import", "vorher", pfad=info["sicherung"])
-        try:
-            self.sicherungen_zahl_zeigen()                 # anderer Sicherungsordner möglich
-        except Exception:
-            pass
-        (messagebox.showwarning if info["fehlend"] or info.get("nicht_uebernommen") else messagebox.showinfo)(
-            gui_einstellungen.TITEL, text)
-        return info
-
-    def nach_updates_suchen(self):
-        """Nur auf Klick: neueste Version bei GitHub abfragen (im Hintergrund, das Fenster bleibt bedienbar)."""
-        if getattr(self, "update_pruefung_laeuft", False):
-            return
-        self.update_pruefung_laeuft = True
-        ergebnis = {}
-
-        def holen():
-            try:
-                ergebnis["online"], ergebnis["adresse"] = gui_system.neueste_version_online()
-            except Exception as e:
-                ergebnis["fehler"] = e
-
-        def zeigen():
-            if thread.is_alive():
-                self.root.after(200, zeigen)
-                return
-            self.update_pruefung_laeuft = False
-            seite = ft.PROJEKT_URL + "/releases"
-            if "fehler" in ergebnis:
-                if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("updates_fehler", fehler=ergebnis["fehler"])):
-                    gui_system.oeffne_adresse(seite)
-                return
-            neuer, text = gui_system.update_meldung(ft.VERSION, ergebnis["online"])
-            if neuer:
-                if messagebox.askyesno(gui_einstellungen.TITEL, text):
-                    gui_system.oeffne_adresse(ergebnis["adresse"])
-            else:
-                messagebox.showinfo(gui_einstellungen.TITEL, text)
-
-        thread = threading.Thread(target=holen, daemon=True)
-        thread.start()
-        self.root.after(200, zeigen)
-
-    def auto_sicherungen_oeffnen(self):
-        ordner = gui_einstellungen.auto_sicherungs_ordner(self.einstellungs_pfad)
-        os.makedirs(ordner, exist_ok=True)
-        gui_system.oeffne(ordner)
 
     def beim_schliessen(self):
         # Schritt 129: Tag-Editor mit ungeschriebenen Änderungen - Schritt 175: ZUERST fragen. Seine Änderungen gibt es

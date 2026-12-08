@@ -202,12 +202,14 @@ SEG_RAND = "#c9d1df"
 GRUEN, GRUEN_HELL = "#166534", "#e7f6ec"   # Schilder mit Kontrast über 4,5:1 (externe Prüfung 27.11.2026)
 ROT, ROT_HELL = "#c62828", "#fde8e8"       # Farbsinn: ROT = Fehler/Gefahr/offen, WARN = Warnung/veraltet
 WARN, WARN_HELL = "#b45309", "#fff7e0"
+GELB, GELB_HELL = "#d4a106", "#fdf6d3"   # Schritt 279: Ampel (rot/gelb/grün) - gelb nur Punkt + Fläche, Schrift dunkel
 KNOPF_GRUND, KNOPF_RAND = "#f1f4f9", "#b6c0cf"      # normale Knöpfe mit Kontrast (Nutzer 27.11.2026)
 KNOPF_HOVER = "#d5deeb"
 KPI_GRUND = "#f7f9fc"
 LOG_GRUND = "#fbfcfe"
 NUR_LESEN_GRUND = "#e9edf3"         # Schritt 172: schreibgeschützte Felder (nur Anzeige) grau hinterlegt
-SEITENLEISTE_BREITE = 205              # Pixel bei 100 %; mal FAKTOR
+SEITENLEISTE_BREITE = 220              # Pixel bei 100 %; mal FAKTOR (Schritt 278: 205 -> 220, spanisch „Copias de
+#                                        seguridad“ + Zahl-Schild passte nicht)
 BILDER = {}                            # gezeichnete Häkchen/Auswahlknöpfe (müssen am Leben bleiben)
 FAKTOR = 1.0                           # Bildschirmskalierung (150 % -> 1,5), für feste Breiten
 
@@ -378,6 +380,14 @@ def richte_neuen_stil_ein(root):
     st.map("Duenn.Vertical.TScrollbar", background=[("active", AKZENT), ("pressed", AKZENT_DUNKEL)],
            lightcolor=[("active", AKZENT), ("pressed", AKZENT_DUNKEL)],
            darkcolor=[("active", AKZENT), ("pressed", AKZENT_DUNKEL)])
+    # Schritt 278: waagrecht im selben Stil (Ordnerbaum in „Nacharbeiten“, lange Dateinamen und Gründe)
+    st.layout("Duenn.Horizontal.TScrollbar", [("Horizontal.Scrollbar.trough", {"sticky": "we", "children": [
+        ("Horizontal.Scrollbar.thumb", {"expand": "1", "sticky": "nswe"})]})])
+    st.configure("Duenn.Horizontal.TScrollbar", troughcolor="#e4e8f0", background="#9aa5b8", bordercolor="#e4e8f0",
+                 lightcolor="#9aa5b8", darkcolor="#9aa5b8", arrowsize=px(11), width=px(11), gripcount=0)
+    st.map("Duenn.Horizontal.TScrollbar", background=[("active", AKZENT), ("pressed", AKZENT_DUNKEL)],
+           lightcolor=[("active", AKZENT), ("pressed", AKZENT_DUNKEL)],
+           darkcolor=[("active", AKZENT), ("pressed", AKZENT_DUNKEL)])
     # Nutzer 27.11.2026 („Scrollbalken?“): ALLE senkrechten Rollbalken im neuen Stil - auch die, die keinen Stil angeben
     st.layout("Vertical.TScrollbar", st.layout("Duenn.Vertical.TScrollbar"))
     st.configure("Vertical.TScrollbar", troughcolor="#e4e8f0", background="#9aa5b8", bordercolor="#e4e8f0",
@@ -427,6 +437,37 @@ def _regler_stil(st):
     st.layout("Fq.Horizontal.TScale", [("Fq.Horizontal.Scale.trough", {"sticky": "nswe", "children": [
         ("Fq.Horizontal.Scale.slider", {"side": "left", "sticky": ""})]})])
     st.configure("Fq.Horizontal.TScale", background=KARTE)
+
+
+def teiler_mitlaufend(teiler, anteil, links_min, rechts_min):
+    """Schritt 279 (Nutzer 07.12.2026, „Problemfotos“ kleiner gezogen: Liste nur noch ein Streifen): beim Ändern der
+    Fenstergröße behält die linke Seite ihren ANTEIL (statt fester Trennerposition), nie schmaler als links_min, rechts
+    nie schmaler als rechts_min (Pixel bei 100 %). Zieht man den Trenner von Hand, gilt danach dieses Verhältnis."""
+    zustand = {"anteil": anteil}
+
+    def setzen(_e=None):
+        try:
+            breite = teiler.winfo_width()
+            if breite < 50:
+                return
+            links = max(px(links_min), min(int(breite * zustand["anteil"]), breite - px(rechts_min)))
+            if abs(teiler.sashpos(0) - links) > 1:
+                teiler.sashpos(0, links)
+        except tk.TclError:
+            pass
+
+    def gezogen(_e=None):
+        try:
+            breite = teiler.winfo_width()
+            if breite >= 50:
+                zustand["anteil"] = teiler.sashpos(0) / breite
+        except tk.TclError:
+            pass
+    teiler.bind("<Configure>", setzen, add="+")
+    teiler.bind("<ButtonRelease-1>", gezogen, add="+")
+    teiler.after(50, setzen)
+    zustand["setzen"] = setzen
+    return zustand
 
 
 def rollbalken_bei_bedarf(balken):
@@ -738,8 +779,15 @@ KPI = tuple((s, _stil_text("kpi", s), farbe) for s, farbe in (("gesamt", TEXT), 
 EINKLAPPEN_TEXT_NEU = {True: _stil_text("einklappen"), False: _stil_text("ausklappen")}    # eingeklappt: Knopf hervorgehoben
 # Schritt 152: im Modus ausgegraut (zusätzlich: „Vergleichsmodus: Bezeichnung“ außerhalb des Vergleichsmodus und bei
 # „Nur analysieren“ alles unter KI & Kontext, Schlagwörter, Metadaten außer dem CSV-Bericht - gui_haupt.gesperrte_felder)
-MODUS_AUS = {"vergleich": ("UNVERAENDERTE_NICHT_SCHREIBEN", "DATEIDATUM_ERHALTEN", "IPTC_NORMGERECHT"),
-             "analyse": ("PROBELAUF_AKTIV", "PROBELAUF_ANZAHL")}
+MODUS_AUS = {"vergleich": ("IPTC_NORMGERECHT",
+                          # Schritt 281 (Nutzer 07.12.2026): der Kern prüft es im Vergleich ausdrücklich nicht
+                          "GLEICHES_MODELL_UEBERSPRINGEN"),
+             # Schritt 281: „Nur analysieren“ liest nur vorhandene Metadaten - der Kern bricht vor allen Überspringen-
+             # Prüfungen und der Bildprüfung ab, Orte löst er nicht auf
+             "analyse": ("PROBELAUF_AKTIV", "PROBELAUF_ANZAHL", "BEREITS_GETAGGTE_UEBERSPRINGEN",
+                         "EXIFTOOL_MARKER_UEBERSPRINGEN", "GLEICHES_MODELL_UEBERSPRINGEN", "PROBLEMBILDER_UEBERSPRINGEN",
+                         "UNSCHAERFE_HINWEIS", "UNSCHAERFE_GRENZE", "GPS_ZU_ORT_AUFLOESEN", "GEO_MAX_FEHLER",
+                         "ORTSNAMEN_VORSILBEN_ENTFERNEN")}
 # Bisherige Reiternamen -> Seite und Unterreiter der neuen Oberfläche (Fenster-Merker, Hinweise, Tests).
 # Schritt 212: interne Namen (gespeichert im Fenster-Merker), werden NICHT übersetzt und nicht angezeigt.
 REITER_ORT = {"Fotos taggen": ("taggen", "durchlauf"), "KI-Einstellungen": ("taggen", "ki"),
