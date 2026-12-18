@@ -65,9 +65,17 @@ out = lauf(tmp, bilder, lambda *a: ("", []), protokoll=prot)
 z = csv_zeilen(tmp)
 check("Leere Antwort -> Fehler KI, nichts geschrieben", z[0]["Status"].startswith("Fehler KI: keine brauchbaren") and not schreibvorgaenge, (z[0]["Status"], schreibvorgaenge))
 check("Frühere KI-Tags bleiben im Protokoll", json.load(open(os.path.join(tmp, ft.KI_PROTOKOLL_DATEI)))["00.jpg"]["subject"] == ["Hund", "Wiese"])
-tmp, bilder = ordner_mit_bildern(1)
+tmp, bilder = ordner_mit_bildern(1, {"HistorySoftwareAgent": ""})     # ohne Marker: keine früheren KI-Tags
 out = lauf(tmp, bilder, lambda *a: ("x", ["Baum", "See"]))
-check("2 Tags bei Minimum 3 -> Übersprungen, Bild unverändert", csv_zeilen(tmp)[0]["Status"].startswith("Übersprungen (zu wenige KI-Tags: 2") and not schreibvorgaenge)
+# Schritt 330 (Nutzer 13.12.2026): nach Nachfrage ohne Ergebnis trotzdem schreiben - wenn das Foto keine früheren KI-Tags hat
+_z = csv_zeilen(tmp)[0]
+check("2 Tags bei Minimum 3, ohne frühere KI-Tags -> nachgefragt, geschrieben, Problemfoto",
+      _z["Status"] == "Aktualisiert" and "Zu wenige KI-Tags (auch nach Nachfrage)" in _z["Hinweis"]
+      and "zu wenige KI-Tags geschrieben (2, mindestens 3)" in _z["Hinweis"] and schreibvorgaenge, (_z["Status"], _z["Hinweis"]))
+tmp, bilder = ordner_mit_bildern(1)
+out = lauf(tmp, bilder, lambda *a: ("x", ["Baum", "See"]))       # mit Marker: Tags gelten als frühere KI-Tags
+check("2 Tags bei Minimum 3, MIT früheren KI-Tags -> Übersprungen, Bild unverändert",
+      csv_zeilen(tmp)[0]["Status"].startswith("Übersprungen (zu wenige KI-Tags: 2") and not schreibvorgaenge)
 tmp, bilder = ordner_mit_bildern(8)
 out = lauf(tmp, bilder, lambda *a: ("x", []))
 check("Leere Antworten zählen für den Abbruch nach 5", len(csv_zeilen(tmp)) == 5 and "5 KI-Fehler in Folge" in out, len(csv_zeilen(tmp)))

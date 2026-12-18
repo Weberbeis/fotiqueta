@@ -329,17 +329,17 @@ check("Dorf bleibt vor Gemeinde (Hintermoos)", o3 and o3["ort"] == "Hintermoos",
 
 print("5d) Vorhandene Tags als Kontext")
 ft.VORHANDENE_TAGS_ALS_KONTEXT = True; ft.MAX_KONTEXT_TAGS = 30
-meta_w = {"Subject": ["Wels", "Waller", "Fisch", "Mai 2019", "Max Mustermann", "Aal", "Wiese"],
+meta_w = {"Subject": ["Forelle", "Thunfisch", "Fisch", "Mai 2019", "Max Mustermann", "Aal", "Wiese"],
           "PersonInImage": "Max Mustermann",
-          "TagsList": ["Tiere/Wels", "Personen/Erika Musterfrau", "KI-Tags/Grasfeld"]}
+          "TagsList": ["Tiere/Forelle", "Personen/Erika Musterfrau", "KI-Tags/Grasfeld"]}
 kt = ft.kontext_tags(meta_w, ["Aal"])
-check("Kontext: eigene Tags ja, Person/Datum/alte KI-Tags nein", kt == ["Wels", "Waller", "Fisch", "Wiese"], kt)
+check("Kontext: eigene Tags ja, Person/Datum/alte KI-Tags nein", kt == ["Forelle", "Thunfisch", "Fisch", "Wiese"], kt)
 h = ft.kontext_hinweis(meta_w, ["Aal"])
-check("Kontext-Hinweis enthält Tags und 'widersprich ihnen nicht'", "Wels, Waller" in h and "widersprich" in h
+check("Kontext-Hinweis enthält Tags und 'widersprich ihnen nicht'", "Forelle, Thunfisch" in h and "widersprich" in h
       and "Aal" not in h and "Mustermann" not in h and "Musterfrau" not in h, h)
 check("Ohne eigene Tags kein Hinweis", ft.kontext_hinweis({}, []) == "")
 ft.MAX_KONTEXT_TAGS = 2
-check("Höchstzahl wird eingehalten", ft.kontext_tags(meta_w, ["Aal"]) == ["Wels", "Waller"])
+check("Höchstzahl wird eingehalten", ft.kontext_tags(meta_w, ["Aal"]) == ["Forelle", "Thunfisch"])
 ft.MAX_KONTEXT_TAGS = 30
 ft.VORHANDENE_TAGS_ALS_KONTEXT = False
 check("Schalter aus: kein Hinweis", ft.kontext_hinweis(meta_w, []) == "")
@@ -428,7 +428,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.08", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.08")
+    check("Fenstertitel V26.12.18", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.18")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
@@ -440,8 +440,9 @@ else:
         def configure(s, **k): s.w.update(k)
     uhr = [1000.0]
     gui.time.time = lambda: uhr[0]
+    kacheln = lambda: {k: W() for k in ("rest", "je", "noch")}
     o = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
-                              erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
+                              erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None, status_werte=kacheln())
     gui.ft.PROBELAUF_ANZAHL = 100
     gui.App.aktualisiere_fortschritt(o, "Bestandsaufnahme: 1.352 Bilder", bestand(1352))
     for nr in range(1, 4):
@@ -449,22 +450,25 @@ else:
     for nr in range(4, 36):
         uhr[0] += 45; gui.App.aktualisiere_fortschritt(o, f"[{nr}/1352] [Vergleich] b.jpg -> T [x]", bild(nr, 1352, True))
     t = o.fortschritt_text.w.get("text", "")
+    kw = {k: v.w.get("text") for k, v in o.status_werte.items()}
     check("Probelauf zählt nur analysierte Bilder (32 von 100)", t.startswith("Probelauf: 32 von 100"), t)
-    check("Restzeit für 68 Bilder à 45 s = 51 min", "ca. 51 min" in t, t)
+    check("Schritt 363: Restzeit für 68 Bilder à 45 s = 51 min in der Kachel, nicht mehr in der Zeile",
+          "51 min" in str(kw["rest"]) and "verbleibend" not in t, (kw, t))
     check("Balken bis 100", o.balken.w.get("maximum") == 100 and o.balken.w.get("value") == 32, o.balken.w)
-    check("Probelauf: Dauer je Bild (45 s) steht vor der Restzeit",
-          "ca. 45 s je Bild  -  ca. 51 min verbleibend" in t, t)
+    check("Probelauf: Kacheln „je Bild“ 45 s und „Noch zu tun“ 68", kw["je"] == "45 s" and kw["noch"] == "68", kw)
 
     print("8) Oberfläche: Dauer je Bild im normalen Lauf")
     o2 = types.SimpleNamespace(balken=W(), fortschritt_text=W(), lauf=types.SimpleNamespace(stopp_gewuenscht=False),
-                               erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None)
+                               erstes_bild_zeit=None, bearbeitet=0, erster_treffer_zeit=None, status_werte=kacheln())
     gui.ft.PROBELAUF_ANZAHL = 0
     gui.App.aktualisiere_fortschritt(o2, "Bestandsaufnahme: 26 Bilder", bestand(26))
     for nr in range(1, 13):
         uhr[0] += 4.2; gui.App.aktualisiere_fortschritt(o2, f"[{nr}/26] [Vergleich] b.jpg -> T [x]", bild(nr, 26, True))
     t2 = o2.fortschritt_text.w.get("text", "")
-    check("Normaler Lauf: 'Bild 12 von 26  -  ca. 4,2 s je Bild  -  ca. 58 s verbleibend'",
-          t2 == "Bild 12 von 26  -  ca. 4,2 s je Bild  -  ca. 58 s verbleibend", t2)
+    kw2 = {k: v.w.get("text") for k, v in o2.status_werte.items()}
+    check("Schritt 363: Zeile nur 'Bild 12 von 26', Kacheln 4,2 s je Bild, ~ 58 s, noch 14",
+          t2 == "Bild 12 von 26" and kw2["je"] == "4,2 s" and "58 s" in str(kw2["rest"]) and kw2["noch"] == "14",
+          (t2, kw2))
     # Schritt 136: Fall des Nutzers (1.866 Bilder, 3,9 s je Bild, 1.121 offen ≈ 72 min) -> „1 h 12 min“
     check("Restzeit über 60 min in Stunden: „1 h 12 min“ statt „72 min“",
           gui.zeit_text(72 * 60) == "1 h 12 min" and gui.zeit_text(45 * 60) == "45 min" and gui.zeit_text(75) == "75 s",

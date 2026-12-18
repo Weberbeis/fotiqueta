@@ -45,7 +45,7 @@ for alt, neu, text in [
         ("Anna & Max, 2020", "Anna_&_Max,_2020", "& und Komma bleiben"),
         ("2020.07.04 Hochzeit", "2020.07.04_Hochzeit", "Punkte im Namen bleiben"),
         ("(1)", "(1)", "nichts übrig -> alter Name bleibt"),
-        ("Waller2-DSC_5536 - Kopie", "Waller2-DSC_5536-Kopie", "Schritt 101: ' - ' wird '-'"),
+        ("Thunfisch2-DSC_5536 - Kopie", "Thunfisch2-DSC_5536-Kopie", "Schritt 101: ' - ' wird '-'"),
         ("Astrada - Like An Ocean", "Astrada-Like_An_Ocean", "Schritt 101: Leerzeichen um '-' fallen weg"),
         ("A -B- C", "A-B-C", "Schritt 101: auch einseitige Leerzeichen am '-'"),
         ("Bild_-_Kopie", "Bild_-_Kopie", "Schritt 101: schon bereinigtes '_-_' bleibt")]:
@@ -129,8 +129,8 @@ with stumm():
 check("Rückgängig: alle alten Namen und Inhalte zurück", bestand(o) == vorher, bestand(o))
 
 print("8) Schritt 102 / Umbau-Schritt 4: Videos in einen Unterordner 'Videos' NEBEN ihren Fotos")
-o = ordner_mit(["Foto 1.jpg", "Film 1.mp4", "Waller2 - JPG/clip (1).avi", "Waller2 - JPG/bild.jpg",
-                "Tief/Unter/x.MOV", "Waller2 - JPG/Videos/clip.avi",       # 'clip.avi' gibt es im Ziel schon
+o = ordner_mit(["Foto 1.jpg", "Film 1.mp4", "Thunfisch2 - JPG/clip (1).avi", "Thunfisch2 - JPG/bild.jpg",
+                "Tief/Unter/x.MOV", "Thunfisch2 - JPG/Videos/clip.avi",       # 'clip.avi' gibt es im Ziel schon
                 "Sub/dvd film.VOB", "Sub/aufnahme.ts",                       # Schritt 103: .VOB/.ts sind Videos
                 "Live/IMG_4201.HEIC", "Live/IMG_4201.MOV"])                  # Live-Foto: Video bleibt beim Foto
 vorher = bestand(o)
@@ -153,13 +153,13 @@ try:
           and nachher.get(os.path.join("Sub", "Videos", "dvd_film.VOB")) == "INHALT:Sub/dvd film.VOB"
           and nachher.get(os.path.join("Sub", "Videos", "aufnahme.ts")) == "INHALT:Sub/aufnahme.ts", nachher)
     check("Name im Ziel belegt: hochgezählt, nichts überschrieben",
-          nachher.get(os.path.join("Waller2 - JPG", "Videos", "clip_1.avi")) == "INHALT:Waller2 - JPG/clip (1).avi"
-          and nachher.get(os.path.join("Waller2 - JPG", "Videos", "clip.avi")) == "INHALT:Waller2 - JPG/Videos/clip.avi",
+          nachher.get(os.path.join("Thunfisch2 - JPG", "Videos", "clip_1.avi")) == "INHALT:Thunfisch2 - JPG/clip (1).avi"
+          and nachher.get(os.path.join("Thunfisch2 - JPG", "Videos", "clip.avi")) == "INHALT:Thunfisch2 - JPG/Videos/clip.avi",
           nachher)
     check("Live-Foto: das Video bleibt beim Foto", nachher.get(os.path.join("Live", "IMG_4201.MOV"))
           == "INHALT:Live/IMG_4201.MOV", nachher)
     check("Fotos bleiben an ihrem Ort (nur Name bereinigt)", "Foto_1.jpg" in nachher
-          and os.path.join("Waller2 - JPG", "bild.jpg") in nachher and len(nachher) == len(vorher), nachher)
+          and os.path.join("Thunfisch2 - JPG", "bild.jpg") in nachher and len(nachher) == len(vorher), nachher)
     _ausgabe = io.StringIO()
     with contextlib.redirect_stdout(_ausgabe):
         db.zurueck(o)
@@ -169,7 +169,7 @@ try:
     check("Rückgängig: leer gewordene Videos-Ordner entfernt, vorhandene bleiben",
           not os.path.exists(os.path.join(o, "Tief", "Unter", "Videos"))
           and not os.path.exists(os.path.join(o, "Videos")) and os.path.isdir(os.path.join(o, "Tief", "Unter"))
-          and os.path.isdir(os.path.join(o, "Waller2 - JPG", "Videos")))
+          and os.path.isdir(os.path.join(o, "Thunfisch2 - JPG", "Videos")))
     db.VIDEOS_VERSCHIEBEN = False
     p, _, _ = plan(o)
     check("Häkchen aus: Videos bleiben im Ordner (nur Name bereinigt)", p.get("Film 1.mp4") == "Film_1.mp4", p)

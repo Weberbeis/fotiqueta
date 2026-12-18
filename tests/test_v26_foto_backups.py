@@ -134,6 +134,7 @@ if root is not None:
     antworten = []
     gui.messagebox.askyesno = lambda *a, **k: (antworten.append(a[1] if len(a) > 1 else ""), True)[1]
     gui.messagebox.showinfo = lambda *a, **k: antworten.append("INFO: " + (a[1] if len(a) > 1 else ""))
+    gui.messagebox.showwarning = gui.messagebox.showinfo
     pf = os.path.join(tmp, "gui.json")
     json.dump({"BILD_ORDNER": bilder, "SICHERUNG_ORDNER": sicherung}, open(pf, "w", encoding="utf-8"))
     fenster = tk.Toplevel(root); fenster.withdraw()
@@ -155,7 +156,7 @@ if root is not None:
     check("Reiter nach Arbeitsablauf, 'Sicherungen' vor 'Ordner bereinigen' (ganz rechts; Schritt 51, "
           "'Gesichter' seit Schritt 71, ab Schritt 90 neben 'Fotos taggen'; 'Haustiere' seit Schritt 188)",
           gui.REITER == ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schlagwörter",
-                         "KI-Einstellungen", "Sicherungen", "Ordner bereinigen"], gui.REITER)
+                         "KI-Einstellungen", "Ordner prüfen", "Sicherungen", "Ordner bereinigen"], gui.REITER)
     import tkinter.font as _tf
     _reiter_schrift = _tf.Font(family=gui.REITER_SCHRIFT[0], size=gui.REITER_SCHRIFT[1])
     check("Ausgabe bricht lange Zeilen um, Folgezeilen eingerückt (Schritt 32)",
@@ -213,7 +214,7 @@ if root is not None:
     gui.programm_ordner = lambda: prog
     check("Ohne Symboldatei: kein Absturz, Standardsymbol", gui.symbol_pfad() is None and gui.setze_symbol(root) is None)
 
-    # Schritt 75: Desktop-Verknüpfung (Desktop und EXE nur im Testordner)
+    # Schritt 75: Desktop-Verknüpfung (Desktop und EXE nur im Testordner); Startmenü (Schritt 450) prüft test_v108
     if os.name == "nt":
         V = gui.ft_verknuepfung
         alt_desktop, alt_exe, alt_frage, alt_info = V.desktop_ordner, gui.programm_exe, gui.messagebox.askyesno, gui.messagebox.showinfo
@@ -223,8 +224,11 @@ if root is not None:
         lnk = os.path.join(desk, V.NAME)
         fragen, antwort = [], [True]
         V.desktop_ordner = lambda: desk
+        alt_start, alt_waehle, V.startmenue_ordner = V.startmenue_ordner, gui.waehle_knopf, lambda: None      # NIE ins echte Startmenü
+        gui.waehle_knopf = lambda eltern, text, optionen, **k: (fragen.append(k["kopf"]), optionen[0 if antwort[0] else -1][1])[1]
         gui.messagebox.askyesno = lambda *a, **k: (fragen.append(a[1]), antwort[0])[1]
         gui.messagebox.showinfo = lambda *a, **k: None
+        gui.messagebox.showwarning = gui.messagebox.showinfo
         try:
             if os.path.exists(app.verknuepfung_merker()):
                 os.remove(app.verknuepfung_merker())
@@ -276,7 +280,9 @@ if root is not None:
             app.zeige_reiter("Fotos taggen")
         finally:
             V.desktop_ordner, gui.programm_exe = alt_desktop, alt_exe
+            V.startmenue_ordner, gui.waehle_knopf = alt_start, alt_waehle
             gui.messagebox.askyesno, gui.messagebox.showinfo = alt_frage, alt_info
+            gui.messagebox.showwarning = gui.messagebox.showinfo
     app.doku_links["Anleitung"].aktion(None)
     check("Klick auf 'Anleitung' öffnet das PDF", geoeffnet[-1:] == [("datei", neben)], geoeffnet)
     os.remove(neben); geoeffnet.clear()
@@ -449,7 +455,7 @@ if root is not None:
     # Schritt 224 (Nutzer 30.11.2026: „es fehlt mir ein Fenster nach ENDE der Wiederherstellung“)
     _k, _ab = getattr(app, "letzter_abschluss", ("", []))
     check("Abschlussfenster nach „rückgängig machen“: Kopf, Fotos, Läufe, digiKam-Tipp",
-          _k == "Läufe rückgängig gemacht" and ("ergebnis", "Zurückgesetzt: 3 Fotos") in _ab       # 3 Sicherungen in 2 Läufen
+          _k == "Läufe rückgängig gemacht" and ("ergebnis", "Zurückgesetzt: 2 Fotos") in _ab       # Schritt 400: 2 Fotos (3 Sicherungen in 2 Läufen)
           and ("modus", "Läufe zurückgenommen: 2 von 2") in _ab and any(a == "sicherung" for a, _ in _ab), (_k, _ab))
     app.sicherungen_abschluss("rueckgaengig", 0, 34, laeufe=(0, 4))
     _k, _ab = app.letzter_abschluss

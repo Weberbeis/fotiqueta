@@ -105,14 +105,14 @@ check("Kein Modell -> Abbruch", "kein Modell" in r, r)
 print("4) Hauptschleife: Abbruch nach KI-Fehlern, Bildfehler zählen nicht, Ort erst nach KI")
 def main_lauf(bilder, ki):
     tmp = tempfile.mkdtemp()
-    ft.BILD_ORDNER = tmp; ft.SICHERUNG_ERSTELLEN = False; ft.GPS_ZU_ORT_AUFLOESEN = True
+    ft.BILD_ORDNER = tmp; ft.SICHERUNG_ERSTELLEN = False; ft.GPS_ZU_ORT_AUFLOESEN = True; ft.GPS_ORT_AN_KI = False   # Schritt 418: „nach der KI“ - nur dort keine Abfrage für gescheiterte Bilder
     ft.BEREITS_GETAGGTE_UEBERSPRINGEN = False; ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False; ft.PROBELAUF_ANZAHL = 0
     meta = {os.path.join(tmp, f"{i:02d}.jpg"): {"Subject": [], "GPSLatitude": 48.0, "GPSLongitude": 14.0} for i in range(bilder)}
     ft.lese_alle_metadaten = lambda o: meta
     ft.waehle_modell = lambda: "m"
     ft.analysiere_bild = ki
     geo = {"n": 0}
-    def g(lat, lon): geo["n"] += 1; return {"ort": "Wels", "bundesland": "OÖ", "land": "Österreich"}
+    def g(lat, lon): geo["n"] += 1; return {"ort": "Musterstadt", "bundesland": "OÖ", "land": "Österreich"}
     ft.ermittle_ortsdaten = g
     ft.run_exiftool = lambda args, **k: NS(stdout="    1 image files updated", stderr="")
     with stumm(): ft.main()
@@ -187,6 +187,8 @@ ft.waehle_modell = lambda: "m"
 ft.analysiere_bild = lambda *a: ("Ein Bild.", ["Katze"])
 geschrieben = {}
 def fake_et(args, **k):
+    if "-j" in args:       # Schritt 333: am Laufende liest das Inhaltsverzeichnis die Fotos - kein Schreibaufruf
+        return NS(stdout="[]", stderr="")
     geschrieben["subject"] = [a.split("=", 1)[1] for a in args if a.startswith("-XMP:Subject=") and a != "-XMP:Subject="]
     return NS(stdout="    1 image files updated", stderr="")
 ft.run_exiftool = fake_et
@@ -201,11 +203,11 @@ ft.SICHERUNG_ERSTELLEN = False
 args_log = {}
 def et_log(args, **k): args_log["a"] = args; return NS(stdout="1 image files updated", stderr="")
 ft.run_exiftool = et_log
-ft.schreibe_metadaten("x.webp", "Ein Hund.", {"subject": ["Hund"], "tagslist": None}, "", {"ort": "Wels", "bundesland": "OÖ", "land": "AT"})
+ft.schreibe_metadaten("x.webp", "Ein Hund.", {"subject": ["Hund"], "tagslist": None}, "", {"ort": "Musterstadt", "bundesland": "OÖ", "land": "AT"})
 check("WebP: keine IPTC-Argumente", not any("IPTC" in a for a in args_log["a"]), [a for a in args_log["a"] if "IPTC" in a])
-check("WebP: XMP-Ort und Beschreibung geschrieben", "-XMP:City=Wels" in args_log["a"] and "-XMP:Description=Ein Hund." in args_log["a"])
-ft.schreibe_metadaten("x.jpg", "Ein Hund.", {"subject": ["Hund"], "tagslist": None}, "", {"ort": "Wels", "bundesland": "OÖ", "land": "AT"})
-check("JPG: IPTC weiterhin geschrieben", "-IPTC:Keywords=Hund" in args_log["a"] and "-IPTC:City=Wels" in args_log["a"] and "-IPTC:Caption-Abstract=Ein Hund." in args_log["a"])
+check("WebP: XMP-Ort und Beschreibung geschrieben", "-XMP:City=Musterstadt" in args_log["a"] and "-XMP:Description=Ein Hund." in args_log["a"])
+ft.schreibe_metadaten("x.jpg", "Ein Hund.", {"subject": ["Hund"], "tagslist": None}, "", {"ort": "Musterstadt", "bundesland": "OÖ", "land": "AT"})
+check("JPG: IPTC weiterhin geschrieben", "-IPTC:Keywords=Hund" in args_log["a"] and "-IPTC:City=Musterstadt" in args_log["a"] and "-IPTC:Caption-Abstract=Ein Hund." in args_log["a"])
 
 print("7) Ordner und Modell variabel")
 # Schritt 143: stdin für diesen Abschnitt ausdrücklich OHNE Terminal (interaktiv() setzt sein eigenes). Unter Windows

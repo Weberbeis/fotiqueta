@@ -39,15 +39,15 @@ def info_von(meta):
 
 
 print("1) Einlesen: Sach-Tags, Personen, Ort, GPS")
-meta = {"SourceFile": "C:/x/a.jpg", "Subject": ["Baum fällen", "wels", "Anna Muster", "Musterdorf"],
-        "Keywords": ["Baum fällen", "wels", "Anna Muster", "Musterdorf"],
-        "TagsList": ["Aktivität/Baum fällen", "Tiere/wels", "Personen/Anna Muster", "Orte/Österreich/Musterdorf"],
-        "HierarchicalSubject": ["Aktivität|Baum fällen", "Tiere|wels", "Personen|Anna Muster",
+meta = {"SourceFile": "C:/x/a.jpg", "Subject": ["Baum fällen", "thunfisch", "Anna Muster", "Musterdorf"],
+        "Keywords": ["Baum fällen", "thunfisch", "Anna Muster", "Musterdorf"],
+        "TagsList": ["Aktivität/Baum fällen", "Tiere/thunfisch", "Personen/Anna Muster", "Orte/Österreich/Musterdorf"],
+        "HierarchicalSubject": ["Aktivität|Baum fällen", "Tiere|thunfisch", "Personen|Anna Muster",
                                 "Orte|Österreich|Musterdorf"],
         "RegionName": "Anna Muster", "City": "Musterdorf", "State": "Oberösterreich", "Country": "Österreich",
         "Description": "Ein Baum."}
 info = info_von(meta)
-check("Sach-Tags ohne Personen", info["tags"] == ["Baum fällen", "wels", "Musterdorf"], info["tags"])
+check("Sach-Tags ohne Personen", info["tags"] == ["Baum fällen", "thunfisch", "Musterdorf"], info["tags"])
 check("Personen getrennt", info["personen"] == ["Anna Muster"], info["personen"])
 check("Ort und Beschreibung", info["ort"]["ort"] == "Musterdorf" and info["beschreibung"] == "Ein Baum.")
 check("Ohne GPS erkannt", info["gps"] is False)
@@ -61,20 +61,20 @@ T.editor_tag_entfernen(info, a, "Musterdorf")
 check("Entfernt", "Musterdorf" not in T.editor_tags(info, a) and a["weg"] == {"musterdorf"})
 T.editor_tag_hinzufuegen(info, a, "Musterdorf")
 check("Wieder hinzugefügt (gleiche Schreibweise) hebt das Entfernen auf", T.editor_leer(a), a)
-T.editor_tag_ersetzen(info, a, "wels", "Wels")
-check("Nur Schreibweise: 'wels' -> 'Wels' (hebt sich nicht auf)",
-      "Wels" in T.editor_tags(info, a) and "wels" not in T.editor_tags(info, a) and a["umbenannt"] == {"wels": "Wels"}, a)
-T.editor_tag_ersetzen(info, a, "Wels", "wels")
+T.editor_tag_ersetzen(info, a, "thunfisch", "Thunfisch")
+check("Nur Schreibweise: 'thunfisch' -> 'Thunfisch' (hebt sich nicht auf)",
+      "Thunfisch" in T.editor_tags(info, a) and "thunfisch" not in T.editor_tags(info, a) and a["umbenannt"] == {"thunfisch": "Thunfisch"}, a)
+T.editor_tag_ersetzen(info, a, "Thunfisch", "thunfisch")
 check("Zurück auf die alte Schreibweise -> nichts mehr vorgemerkt", T.editor_leer(a), a)
 T.editor_tag_ersetzen(info, a, "Baum fällen", "Linde fällen")
 check("Ersetzen: alter weg, neuer da, Umbenennung gemerkt",
-      T.editor_tags(info, a) == ["wels", "Musterdorf", "Linde fällen"] and a["umbenannt"] == {"baum fällen": "Linde fällen"}, a)
+      T.editor_tags(info, a) == ["thunfisch", "Musterdorf", "Linde fällen"] and a["umbenannt"] == {"baum fällen": "Linde fällen"}, a)
 T.editor_tag_ersetzen(info, a, "Linde fällen", "Eiche fällen")
 check("Kette: Baum -> Linde -> Eiche bleibt eine Umbenennung", a["umbenannt"] == {"baum fällen": "Eiche fällen"}
       and a["neu"] == ["Eiche fällen"], a)
-T.editor_tag_ersetzen(info, a, "Eiche fällen", "wels")
+T.editor_tag_ersetzen(info, a, "Eiche fällen", "thunfisch")
 check("Ersetzen durch vorhandenen Tag = zusammenführen (keine Umbenennung)",
-      T.editor_tags(info, a) == ["wels", "Musterdorf"] and not a["umbenannt"], a)
+      T.editor_tags(info, a) == ["thunfisch", "Musterdorf"] and not a["umbenannt"], a)
 check("Text der Änderung", T.editor_aenderung_text(info, a) == "− Baum fällen", T.editor_aenderung_text(info, a))
 
 print("3) Ort mit Ortstag-Tausch, Beschreibung")
@@ -93,18 +93,18 @@ check("Neue Beschreibung vorgemerkt", a["beschreibung"] == "Eine Linde wird gef�
 print("4) Felder berechnen")
 a = T.editor_aenderung_neu()
 T.editor_tag_ersetzen(info, a, "Baum fällen", "Linde fällen")
-T.editor_tag_ersetzen(info, a, "wels", "Wels")
+T.editor_tag_ersetzen(info, a, "thunfisch", "Thunfisch")
 T.editor_tag_hinzufuegen(info, a, "Fisch")
 T.editor_ort_setzen(info, a, {"ort": "Anderdorf", "bundesland": "Oberösterreich", "land": "Österreich"})
 plan = T.editor_plan(meta, a, {"fisch": "Tiere/Fisch"})
 L = plan["listen"]
 check("Subject: Umbenannte an ihrem Platz, Personen bleiben, nur geänderte Ortsfelder tauschen",
-      L["XMP:Subject"] == ["Linde fällen", "Wels", "Anna Muster", "Anderdorf", "Fisch"], L.get("XMP:Subject"))
+      L["XMP:Subject"] == ["Linde fällen", "Thunfisch", "Anna Muster", "Anderdorf", "Fisch"], L.get("XMP:Subject"))
 check("TagsList: Umbenennung behält Platz, neuer Tag an vorhandenen Platz, Person bleibt",
-      L["XMP:TagsList"] == ["Aktivität/Linde fällen", "Tiere/Wels", "Personen/Anna Muster",
+      L["XMP:TagsList"] == ["Aktivität/Linde fällen", "Tiere/Thunfisch", "Personen/Anna Muster",
                             "Orte/Österreich/Anderdorf", "Tiere/Fisch"], L.get("XMP:TagsList"))
 check("HierarchicalSubject gleich gepflegt",
-      L["XMP-lr:HierarchicalSubject"] == ["Aktivität|Linde fällen", "Tiere|Wels", "Personen|Anna Muster",
+      L["XMP-lr:HierarchicalSubject"] == ["Aktivität|Linde fällen", "Tiere|Thunfisch", "Personen|Anna Muster",
                                           "Orte|Österreich|Anderdorf", "Tiere|Fisch"], L.get("XMP-lr:HierarchicalSubject"))
 check("IPTC-Keywords wie Subject", L["IPTC:Keywords"] == L["XMP:Subject"])
 check("Ort geändert, GPS nicht angefasst", plan["ort"]["ort"] == "Anderdorf"
@@ -121,9 +121,9 @@ a4 = T.editor_aenderung_neu(); T.editor_tag_hinzufuegen(T.editor_info(m4), a4, "
 check("Neuer Tag ohne vorhandenen Platz oben in die TagsList ('/' ersetzt)",
       T.editor_plan(m4, a4)["listen"]["XMP:TagsList"] == ["Hund", "Wiese-Feld"])
 check("Neuer Protokolleintrag: alle Tags eigene, Modell bleibt",
-      T.editor_neuer_eintrag({"subject": ["Hund"], "tagslist": ["KI-Tags/Hund"], "modell": "m", "feste": ["Wels", "X"]},
-                             {"tags": ["Hund", "Wels"]}) | {"zeit": 0, "editor": 0}
-      == {"subject": [], "tagslist": [], "modell": "m", "feste": ["Wels"], "zeit": 0, "editor": 0})
+      T.editor_neuer_eintrag({"subject": ["Hund"], "tagslist": ["KI-Tags/Hund"], "modell": "m", "feste": ["Thunfisch", "X"]},
+                             {"tags": ["Hund", "Thunfisch"]}) | {"zeit": 0, "editor": 0}
+      == {"subject": [], "tagslist": [], "modell": "m", "feste": ["Thunfisch"], "zeit": 0, "editor": 0})
 
 print("5) Schreiben mit echtem ExifTool, Sicherung, Rückgängig, KI-Protokoll")
 et = os.environ.get("FOTIQUETA_EXIFTOOL") or shutil.which("exiftool") or \
@@ -142,9 +142,9 @@ else:
     for n in ("a.jpg", "b.jpg", os.path.join("Unter", "c.jpg"), "_x.jpg"):
         Image.new("RGB", (64, 48), (90, 120, 160)).save(os.path.join(bilder, n))
     fa, fb_, fc = (os.path.join(bilder, n) for n in ("a.jpg", "b.jpg", os.path.join("Unter", "c.jpg")))
-    et_run(["-q", "-overwrite_original", "-XMP:Subject=Baum fällen", "-XMP:Subject=wels",
+    et_run(["-q", "-overwrite_original", "-XMP:Subject=Baum fällen", "-XMP:Subject=thunfisch",
                     "-XMP:Subject=Anna Muster", "-XMP:Subject=Nachbarort", "-IPTC:Keywords=Baum fällen",
-                    "-XMP:TagsList=Aktivität/Baum fällen", "-XMP:TagsList=KI-Tags/wels",
+                    "-XMP:TagsList=Aktivität/Baum fällen", "-XMP:TagsList=KI-Tags/thunfisch",
                     "-XMP:TagsList=Personen/Anna Muster", "-XMP:TagsList=KI-Tags/Nachbarort",
                     "-XMP-lr:HierarchicalSubject=Aktivität|Baum fällen", "-XMP:PersonInImage=Anna Muster",
                     "-XMP:City=Nachbarort", "-XMP:Country=Österreich", "-XMP:Description=Alt.",
@@ -153,7 +153,7 @@ else:
     et_run(["-q", "-overwrite_original", "-XMP:Subject=Hund", fb_])
     et_run(["-q", "-overwrite_original", "-XMP:Subject=Katze", fc])
     prot = os.path.join(bilder, ft.KI_PROTOKOLL_DATEI)
-    json.dump({"a.jpg": {"subject": ["wels", "Nachbarort"], "tagslist": ["KI-Tags/wels", "KI-Tags/Nachbarort"],
+    json.dump({"a.jpg": {"subject": ["thunfisch", "Nachbarort"], "tagslist": ["KI-Tags/thunfisch", "KI-Tags/Nachbarort"],
                          "status": "done", "modell": "m1", "zeit": "2026-11-01 10:00:00"}},
               open(prot, "w", encoding="utf-8"))
     ft.SICHERUNG_ERSTELLEN = True; ft.SICHERUNG_ORDNER = os.path.join(wurzel, "Sicherung"); ft.BILD_ORDNER = bilder
@@ -163,12 +163,29 @@ else:
           sorted(os.path.basename(p) for p in infos) == ["a.jpg", "b.jpg"], list(infos))
     alle = T.editor_lies_ordner(bilder, mit_unter=True)
     check("Mit Unterordnern", len(alle) == 3, list(alle))
+    # Schritt 301: erst zählen (ohne ExifTool), dann in Paketen lesen - mit Fortschritt
+    _pf = T.editor_dateien(bilder, mit_unter=True)
+    check("Schritt 301: Fotos zählen ohne ExifTool, „_“-Dateien weg", sorted(os.path.basename(p) for p in _pf)
+          == ["a.jpg", "b.jpg", "c.jpg"], _pf)
+    _st = []
+    _pk = T.editor_lies_dateien(_pf, fortschritt=lambda k, g, teil: _st.append((k, g, len(teil))), paket=2)
+    check("… in Paketen gelesen, Fortschritt je Paket (mit den Fotos des Pakets)",
+          _st == [(2, 3, 2), (3, 3, 1)] and set(_pk) == set(alle), (_st, list(_pk)))
+    try:
+        T.editor_lies_dateien(_pf, abbruch=lambda: True)
+        _ab = False
+    except sys.modules["ft_exiftool"].ExifToolAbgebrochen:
+        _ab = True
+    check("… Abbrechen beendet das Einlesen", _ab)
+    _az = T.editor_anzahl_je_ordner(_pf, bilder)
+    check("Schritt 303: Fotos je Ordner samt Unterordnern", _az.get(os.path.normcase(bilder)) == 3
+          and _az.get(os.path.normcase(os.path.join(bilder, "Unter"))) == 1, _az)
     ia = infos[fa]
-    check("Gelesen: Tags, Person, GPS", ia["tags"] == ["Baum fällen", "wels", "Nachbarort"]
+    check("Gelesen: Tags, Person, GPS", ia["tags"] == ["Baum fällen", "thunfisch", "Nachbarort"]
           and ia["personen"] == ["Anna Muster"] and ia["gps"], ia)
     aend = {fa: T.editor_aenderung_neu(), fb_: T.editor_aenderung_neu()}
     T.editor_tag_ersetzen(ia, aend[fa], "Baum fällen", "Linde fällen")
-    T.editor_tag_ersetzen(ia, aend[fa], "wels", "Wels")
+    T.editor_tag_ersetzen(ia, aend[fa], "thunfisch", "Thunfisch")
     T.editor_ort_setzen(ia, aend[fa], {"ort": "Musterdorf", "bundesland": "Oberösterreich", "land": "Österreich"})
     T.editor_beschreibung_setzen(ia, aend[fa], "Eine Linde wird gefällt.")
     T.editor_tag_hinzufuegen(infos[fb_], aend[fb_], "Wiese")
@@ -180,10 +197,10 @@ else:
     m = T.editor_lies_foto(fa)
     L = lambda k: ft.als_liste(m.get(k))
     check("Subject im Foto (Bundesland neu -> neuer Ortstag)",
-          L("Subject") == ["Linde fällen", "Wels", "Anna Muster", "Musterdorf", "Oberösterreich"], L("Subject"))
+          L("Subject") == ["Linde fällen", "Thunfisch", "Anna Muster", "Musterdorf", "Oberösterreich"], L("Subject"))
     check("IPTC-Keywords wie Subject", L("Keywords") == L("Subject"), L("Keywords"))
     check("TagsList stimmig (Platz behalten, Person bleibt, neuer Tag oben)",
-          L("TagsList") == ["Aktivität/Linde fällen", "KI-Tags/Wels", "Personen/Anna Muster", "KI-Tags/Musterdorf",
+          L("TagsList") == ["Aktivität/Linde fällen", "KI-Tags/Thunfisch", "Personen/Anna Muster", "KI-Tags/Musterdorf",
                             "Oberösterreich"], L("TagsList"))
     check("HierarchicalSubject: Umbenennung, nur wirklich neuer Tag dazu", L("HierarchicalSubject") ==
           ["Aktivität|Linde fällen", "Oberösterreich"], L("HierarchicalSubject"))
@@ -216,7 +233,7 @@ else:
     check("Rückgängig: 2 Fotos zurück, Lauf zurückgenommen", ergebnis == (2, 0, 1), ergebnis)
     check("Rückgängig: Foto wieder wie vorher", open(fa, "rb").read() == vorher_a)
     check("Rückgängig: Protokolleintrag wieder der alte", ft.lade_ki_protokoll(prot)["a.jpg"]["subject"]
-          == ["wels", "Nachbarort"])
+          == ["thunfisch", "Nachbarort"])
     # Stoppen vor dem ersten Foto: nichts geschrieben, Änderungen bleiben
     zeilen = []
     ok_, fehler_, fertig = T.editor_schreiben(bilder, {fb_: aend[fb_]}, infos, fortschritt=zeilen.append,
@@ -272,7 +289,7 @@ if root:
     import Fotiqueta as gui
     from tkinter import messagebox
     app = gui.App(root, os.path.join(tempfile.mkdtemp(), "e.json"))
-    fenster_ordner = os.path.join(tempfile.mkdtemp(), "Wels Ordner")
+    fenster_ordner = os.path.join(tempfile.mkdtemp(), "Thunfisch Ordner")
     os.makedirs(os.path.join(fenster_ordner, "Teil 2"))
     for n in ("w1.jpg", "w2.jpg", "w3.jpg", os.path.join("Teil 2", "w4.jpg")):
         Image.new("RGB", (300, 200), (40, 90, 140)).save(os.path.join(fenster_ordner, n))
@@ -286,6 +303,7 @@ if root:
     _fragen = []
     messagebox.askyesno = lambda *a, **k: (_fragen.append(a[1] if len(a) > 1 else k.get("message")), True)[1]
     messagebox.showinfo = lambda *a, **k: _fragen.append(a[1] if len(a) > 1 else k.get("message"))
+    messagebox.showwarning = messagebox.showinfo
     try:
         f = app.tageditor_oeffnen()
 
@@ -319,25 +337,37 @@ if root:
               and bool(f.baum.item(_w, "image")))
         f.mit_unter.set(True); f.unter_umschalten(); warten()
         check("Mit Unterordnern", len(f.reihenfolge) == 4, f.reihenfolge)
+        check("Schritt 303: Ordnerbaum zeigt die Zahl der Fotos (samt Unterordnern)",
+              f.baum.set(f.baum.get_children("")[0], "anzahl") == "4", f.baum.set(f.baum.get_children("")[0], "anzahl"))
         f.alle()
-        werte = {f.tagliste.item(i, "text"): f.tagliste.set(i, "anzahl") for i in f.tagliste.get_children()}
-        check("Tags der Auswahl mit Anzahl", werte.get("Karpfen") == "2 von 4" and werte.get("Fisch") == "2 von 4", werte)
+        # Schritt 298: Tags als Chips - „2/4“ = nur in einigen der markierten Fotos (hell)
+        werte = {e["text"]: (e["zusatz"], e["art"]) for e in f.tag_chips.eintraege()}
+        check("Tags der Auswahl mit Anzahl (Chips)", werte.get("Karpfen") == ("2/4", "teil")
+              and werte.get("Fisch") == ("2/4", "teil"), werte)
+        check("Schritt 298: Beschreibung bei mehreren Fotos als blauer Kasten (kein gesperrtes Feld)",
+              f.beschr_kasten.winfo_manager() and not f.beschr.winfo_manager()
+              and "4" in f.beschr_kasten.titel.cget("text"), f.beschr_kasten.titel.cget("text"))
+        check("… Legende unter den Chips", bool(f.legende.cget("text")))
+        check("Schritt 298: Ort als eine Zeile, Felder erst mit „Ort ändern …“", not f.ort_felder.winfo_manager()
+              and bool(f.ort_zeile.cget("text")), f.ort_zeile.cget("text"))
+        f.ort_felder_umschalten(); root.update()
+        check("… „Ort ändern …“ zeigt die Felder", bool(f.ort_felder.winfo_manager()))
         check("Ort verschieden", f.ort_vars["ort"].get() == gui.TAGEDITOR_VERSCHIEDEN, f.ort_vars["ort"].get())
-        f.tagliste.selection_set("t:karpfen"); f.fenster.update()
+        f.tag_chips.auswahl_setzen("t:karpfen"); f.fenster.update()
         check("Schritt 152: gewählter Tag steht im Feld „Tag:“", f.neu_var.get() == "Karpfen", f.neu_var.get())
         _gefragt = []
         _alt_eingabe = gui.tageditor_eingabe
         gui.tageditor_eingabe = lambda eltern, frage, vorgabe="", vorschlaege=(): _gefragt.append(vorgabe) or None
-        f.neu_var.set("Wels"); f.tag_ersetzen()
-        check("… „Ersetzen …“ ist mit dem im Feld verbesserten Text vorbelegt", _gefragt == ["Wels"], _gefragt)
+        f.neu_var.set("Thunfisch"); f.tag_ersetzen()
+        check("… „Ersetzen …“ ist mit dem im Feld verbesserten Text vorbelegt", _gefragt == ["Thunfisch"], _gefragt)
         f.neu_var.set("Karpfen"); f.tag_ersetzen()
         check("… unverändertes Feld: Vorgabe ist der alte Tag", _gefragt[-1] == "Karpfen", _gefragt)
         gui.tageditor_eingabe = _alt_eingabe
-        f.tagliste.selection_set("t:karpfen", "t:fisch"); f.fenster.update()
+        f.tag_chips.auswahl_setzen("t:karpfen", "t:fisch"); f.fenster.update()
         check("… mehrere gewählte Tags mit Komma", set(t.strip() for t in f.neu_var.get().split(",")) == {"Karpfen", "Fisch"},
               f.neu_var.get())
-        f.tagliste.selection_set("t:karpfen"); f.neu_var.set("")
-        f.tag_ersetzen("Wels")
+        f.tag_chips.auswahl_setzen("t:karpfen"); f.neu_var.set("")
+        f.tag_ersetzen("Thunfisch")
         check("Ersetzen vorgemerkt (2 Fotos, grün markiert)", len(f.aenderung) == 2
               and "In ausgewählte Fotos schreiben (2)" == f.b_schreiben.cget("text"), f.b_schreiben.cget("text"))
         check("Schreiben-Knopf dunkelgrün, sobald etwas zu schreiben ist", f.b_schreiben.cget("bg") == gui.GRUEN,
@@ -351,6 +381,18 @@ if root:
               not f.ort_offen() and str(f.ort_knopf.cget("style")) == "TButton", f.ort_knopf.cget("style"))
         check("Ort für alle vorgemerkt (Ortstag-Tausch)", len(f.aenderung) == 4
               and all(ft.editor_ort(f.fotos[p], f.aenderung[p])["ort"] == "Musterdorf" for p in f.reihenfolge))
+        check("Schritt 298: Ort-Zeile zeigt den gemeinsamen Ort", f.ort_zeile.cget("text").startswith("Musterdorf"),
+              f.ort_zeile.cget("text"))
+        # Schritt 298: × an einem Chip entfernt den Tag aus allen markierten Fotos (vorgemerkt) -> rot durchgestrichen
+        import copy as _copy
+        _vorher = _copy.deepcopy(f.aenderung)
+        f.chips_entfernen(["t:fisch"]); root.update()
+        _arten = {e["schl"]: e["art"] for e in f.tag_chips.eintraege()}
+        check("× entfernt: „Fisch“ wird entfernt (Chip „weg“), aus keinem Foto mehr wirksam",
+              _arten.get("w:fisch") == "weg" and "t:fisch" not in _arten
+              and not any(f.hat_tag(p, "Fisch") for p in f.reihenfolge), _arten)
+        f.aenderung = _vorher; f.auswahl_geaendert()
+        check("… zurückgesetzt (Testvorbereitung)", any(f.hat_tag(p, "Fisch") for p in f.reihenfolge))
         # Nachtrag 3: Fenster nicht hinter der Taskleiste
         _ab = gui.arbeitsbereich_bei
         try:
@@ -376,19 +418,23 @@ if root:
         messagebox.askyesno = lambda *a, **k: (_fragen.append(a[1] if len(a) > 1 else ""), True)[1]
         # Schreiben (synchron statt im Hintergrund-Lauf)
         app.tageditor_aufgabe = lambda fn, titel, nach_ende=None: (fn(), nach_ende and nach_ende())
+        # Schritt 348: das Ergebnis kommt im Stil der Rückfragen (waehle_knopf) statt als Windows-Meldung
+        gui.waehle_knopf = lambda *a, **k: (_fragen.append(a[1] if len(a) > 1 else ""), None)[1]
         with contextlib.redirect_stdout(io.StringIO()):
             f.alle(); f.schreiben()
         warten()
         check("Geschrieben: keine offenen Änderungen mehr", not f.aenderung, f.aenderung)
         m1 = T.editor_lies_foto(os.path.join(fenster_ordner, "w1.jpg"))
-        check("Im Foto: Karpfen -> Wels (Platz in 'Tiere/' bleibt), Ort Musterdorf",
-              ft.als_liste(m1.get("TagsList")) == ["Tiere/Wels", "Tiere/Fisch", "Musterdorf"]
-              and m1.get("City") == "Musterdorf" and ft.als_liste(m1.get("Subject")) == ["Wels", "Fisch", "Musterdorf"],
+        check("Im Foto: Karpfen -> Thunfisch (Platz in 'Tiere/' bleibt), Ort Musterdorf",
+              ft.als_liste(m1.get("TagsList")) == ["Tiere/Thunfisch", "Tiere/Fisch", "Musterdorf"]
+              and m1.get("City") == "Musterdorf" and ft.als_liste(m1.get("Subject")) == ["Thunfisch", "Fisch", "Musterdorf"],
               m1)
         check("Lauf-Sicherung im eingestellten Sicherungsordner",
               os.path.isdir(os.path.join(wurzel, "Sicherung_GUI", ft.LAEUFE_ORDNER)))
         check("Rückfrage nannte Sicherung und das Neueinlesen in der Fotoverwaltung (Schritt 282)",
               any("Sicherung" in str(x) and "Fotoverwaltung" in str(x) for x in _fragen))
+        check("Schritt 348: Ergebnis „In die Fotos geschrieben – N Fotos geschrieben.“ (Ampel, nicht Windows-Meldung)",
+              any("In die Fotos geschrieben" in str(x) and "Fotos geschrieben." in str(x) for x in _fragen), _fragen)
         # Schließen mit ungeschriebener Änderung: Rückfrage mit Knöpfen
         f.auswahl = {f.reihenfolge[0]}; f.tag_hinzufuegen(["Angeln"])
         _wk = []
@@ -439,7 +485,7 @@ if root:
             app.modelle_auffrischen()
             for _ in range(10):
                 root.update(); time.sleep(0.05)
-            check("LM Studio aus: Liste bleibt stehen", list(app.modell_box["values"]) == ["bild-a", "bild-b"])
+            check("Schritt 407: LM Studio aus - keine Modelle in der Liste", not app.modell_box["values"], app.modell_box["values"])
         finally:
             ft_ki.modell_liste = _ml
         l, o, r_, u = gui.arbeitsbereich_bei(10, 10, root)
@@ -447,6 +493,7 @@ if root:
         f.fenster.update() if f.fenster.winfo_exists() else None
     finally:
         messagebox.askyesno, messagebox.showinfo, gui.waehle_knopf = _alt
+        messagebox.showwarning = messagebox.showinfo
     try:
         root.destroy()
     except Exception:

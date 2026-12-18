@@ -94,9 +94,9 @@ _E = sys.modules["ft_einstellungen"]
 check("Bibliothek-Stand mindestens 22", ft.BIBLIOTHEK_STAND >= 22, ft.BIBLIOTHEK_STAND)
 check("„berger/bergen = Berg“ nicht mehr eingebaut", "berger" not in _E.EINGEBAUTE_SYNONYME
       and "bergen" not in _E.EINGEBAUTE_SYNONYME)
-check("Neue Synonyme: dog -> Hund, backpack -> Rucksack, waller -> Waller, gardine -> Vorhang",
+check("Neue Synonyme: dog -> Hund, backpack -> Rucksack, thunfisch -> Thunfisch, gardine -> Vorhang",
       _E.EINGEBAUTE_SYNONYME.get("dog") == "Hund" and _E.EINGEBAUTE_SYNONYME.get("backpack") == "Rucksack"
-      and _E.EINGEBAUTE_SYNONYME.get("waller") == "Waller" and _E.EINGEBAUTE_SYNONYME.get("gardine") == "Vorhang")
+      and _E.EINGEBAUTE_SYNONYME.get("thunfisch") == "Thunfisch" and _E.EINGEBAUTE_SYNONYME.get("gardine") == "Vorhang")
 check("Neue Marken: Stihl, Škoda, HOMAG", _E.EINGEBAUTE_MARKEN.get("stihl") == "Stihl"
       and _E.EINGEBAUTE_MARKEN.get("skoda") == "Škoda" and _E.EINGEBAUTE_MARKEN.get("homag") == "HOMAG")
 check("„man“ wird NICHT zur Marke MAN", "man" not in _E.EINGEBAUTE_MARKEN and "man" not in _E.EINGEBAUTE_SYNONYME)

@@ -38,8 +38,8 @@ def check(name, cond, info=""):
 print("1) Schritt 70: Grundformen, feste unerwünschte Wörter, Anlass aus dem Ordner")
 ft.BESTAND = {"priestern": "Priestern", "lagerregal": "Lagerregal"}
 check("'Priester' wird nicht zu 'Priestern' (Dativ)", ft.mehrzahl_im_bestand("Priester") is None)
-# Schritt 96: kleines Verb im Bestand ist keine Mehrzahl (Ordner „Waller“: 'Fisch' wurde zu 'fischen')
-ft.BESTAND = {"fischen": "fischen", "waller": "waller", "zeitungen": "Zeitungen", "fisch": "Fisch"}
+# Schritt 96: kleines Verb im Bestand ist keine Mehrzahl (Ordner „Thunfisch“: 'Fisch' wurde zu 'fischen')
+ft.BESTAND = {"fischen": "fischen", "thunfisch": "thunfisch", "zeitungen": "Zeitungen", "fisch": "Fisch"}
 check("'Fisch' wird nicht zum Verb 'fischen' angeglichen", ft.mehrzahl_im_bestand("Fisch") is None)
 check("Großgeschriebene Mehrzahl auf -en weiter: 'Zeitung' -> 'Zeitungen'", ft.mehrzahl_im_bestand("Zeitung") == "Zeitungen")
 ft.BESTAND = {"fisch": "Fisch"}

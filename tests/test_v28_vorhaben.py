@@ -109,11 +109,11 @@ check("Foto ohne GPS", ft_ort.ort_zusatz_anzeige("kein GPS im Foto", None) == " 
 check("Ortsauflösung aus", ft_ort.ort_zusatz_anzeige("Ortsauflösung aus", None) == " | Ortsauflösung aus")
 check("Keine Antwort", "keine Antwort von OpenStreetMap" in ft_ort.ort_zusatz_anzeige("ohne Ergebnis", None))
 check("Nach Fehlern abgeschaltet", "nach Fehlern abgeschaltet" in ft_ort.ort_zusatz_anzeige("abgeschaltet nach Fehlern", None))
-check("Ort gefunden", ft_ort.ort_zusatz_anzeige("Ort ermittelt", {"ort": "Grünau", "bundesland": "OÖ",
-                                                                  "land": "Österreich"}) == " | Ort: Grünau, Österreich")
+check("Ort gefunden", ft_ort.ort_zusatz_anzeige("Ort ermittelt", {"ort": "Seedorf", "bundesland": "OÖ",
+                                                                  "land": "Österreich"}) == " | Ort: Seedorf, Österreich")
 check("Ort aus Ordner-Angaben gekennzeichnet",
-      ft_ort.ort_zusatz_anzeige(ft_ort.ORT_AUS_ORDNER, {"ort": "Grünau", "bundesland": "", "land": "Österreich"})
-      == " | Ort: Grünau, Österreich (Ordner-Angaben)")
+      ft_ort.ort_zusatz_anzeige(ft_ort.ORT_AUS_ORDNER, {"ort": "Seedorf", "bundesland": "", "land": "Österreich"})
+      == " | Ort: Seedorf, Österreich (Ordner-Angaben)")
 alt_gps, alt_ana = E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN
 E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN = False, False
 zl = [{"Status": "Aktualisiert", "GPS_Koordinaten": "", "Ortsdaten_Status": "kein GPS im Foto"}]
@@ -125,59 +125,59 @@ E.GPS_ZU_ORT_AUFLOESEN, E.NUR_ANALYSIEREN = alt_gps, alt_ana
 
 print("3) Schritt 113: eigene Synonyme auch auf vorhandene Tags")
 kontext = {"protokoll": {}, "alt_csv": {}, "alt_csv_beschr": {}, "hierarchie": {}}
-meta = {"Subject": ["fischen", "waller", "Anna Muster"], "Keywords": ["fischen", "waller", "Anna Muster"],
-        "TagsList": ["Tiere/waller", "fischen", "Personen/Anna Muster"], "RegionName": ["Anna Muster"]}
+meta = {"Subject": ["fischen", "thunfisch", "Anna Muster"], "Keywords": ["fischen", "thunfisch", "Anna Muster"],
+        "TagsList": ["Tiere/thunfisch", "fischen", "Personen/Anna Muster"], "RegionName": ["Anna Muster"]}
 alt_syn, alt_opt, alt_dk = dict(E.TAG_SYNONYME), E.SYNONYME_AUF_VORHANDENE, E.DIGIKAM_TAGSLIST_ERGAENZEN
-E.TAG_SYNONYME = {"waller": "Waller", "anna muster": "Falsch"}
+E.TAG_SYNONYME = {"thunfisch": "Thunfisch", "anna muster": "Falsch"}
 E.DIGIKAM_TAGSLIST_ERGAENZEN = True
 E.SYNONYME_AUF_VORHANDENE = False
 plan = ft_tags.plane_tags(meta, ["Fisch"], kontext, "a.jpg")
-check("Option aus: „waller“ bleibt klein (wie bisher)", "waller" in plan["subject"] and not plan["angepasst"], plan)
+check("Option aus: „thunfisch“ bleibt klein (wie bisher)", "thunfisch" in plan["subject"] and not plan["angepasst"], plan)
 E.SYNONYME_AUF_VORHANDENE = True
 plan = ft_tags.plane_tags(meta, ["Fisch"], kontext, "a.jpg")
-check("Option an: „waller“ -> „Waller“ in Subject", "Waller" in plan["subject"] and "waller" not in plan["subject"], plan)
-check("... auch in der digiKam-TagsList („Tiere/Waller“)", plan["tagslist"] is not None and "Tiere/Waller" in plan["tagslist"]
-      and "Tiere/waller" not in plan["tagslist"], plan["tagslist"])
+check("Option an: „thunfisch“ -> „Thunfisch“ in Subject", "Thunfisch" in plan["subject"] and "thunfisch" not in plan["subject"], plan)
+check("... auch in der digiKam-TagsList („Tiere/Thunfisch“)", plan["tagslist"] is not None and "Tiere/Thunfisch" in plan["tagslist"]
+      and "Tiere/thunfisch" not in plan["tagslist"], plan["tagslist"])
 check("... Personen bleiben unverändert", "Anna Muster" in plan["subject"] and "Personen/Anna Muster" in plan["tagslist"])
-check("... Anzeige „waller → Waller“", "waller → Waller" in plan["angepasst"], plan["angepasst"])
-check("... kein Eintrag bei „ersetzt“", "waller" not in plan["entfernt"], plan["entfernt"])
+check("... Anzeige „thunfisch → Thunfisch“", "thunfisch → Thunfisch" in plan["angepasst"], plan["angepasst"])
+check("... kein Eintrag bei „ersetzt“", "thunfisch" not in plan["entfernt"], plan["entfernt"])
 E.DIGIKAM_TAGSLIST_ERGAENZEN = False
 plan = ft_tags.plane_tags(meta, ["Fisch"], kontext, "a.jpg")
 check("TagsList wird auch ohne „TagsList ergänzen“ angepasst", plan["tagslist"] is not None
-      and "Tiere/Waller" in plan["tagslist"], plan["tagslist"])
+      and "Tiere/Thunfisch" in plan["tagslist"], plan["tagslist"])
 E.TAG_SYNONYME, E.SYNONYME_AUF_VORHANDENE, E.DIGIKAM_TAGSLIST_ERGAENZEN = alt_syn, alt_opt, alt_dk
 
 print("4) Schritt 114: Ordner-Angaben")
 wurzel = tempfile.mkdtemp()
-unter = os.path.join(wurzel, "Wels Grünau 70 kg", "Fotos Zeitung")
+unter = os.path.join(wurzel, "Forelle Seedorf 70 kg", "Fotos Zeitung")
 os.makedirs(unter)
-OA.ordner_angaben_speichern(os.path.join(wurzel, "Wels Grünau 70 kg"), "Wels, Fischen, wels",
-                            "Grünau", "Oberösterreich", "Österreich")
+OA.ordner_angaben_speichern(os.path.join(wurzel, "Forelle Seedorf 70 kg"), "Forelle, Fischen, forelle",
+                            "Seedorf", "Oberösterreich", "Österreich")
 OA.ordner_angaben_speichern(unter, "Zeitung")
-a = OA.ordner_angaben_lesen(os.path.join(wurzel, "Wels Grünau 70 kg"))
-check("Speichern/Lesen, doppelte Tags nur einmal", a["tags"] == ["Wels", "Fischen"] and a["ort"] == "Grünau", a)
+a = OA.ordner_angaben_lesen(os.path.join(wurzel, "Forelle Seedorf 70 kg"))
+check("Speichern/Lesen, doppelte Tags nur einmal", a["tags"] == ["Forelle", "Fischen"] and a["ort"] == "Seedorf", a)
 f = OA.ordner_angaben_fuer_foto(os.path.join(unter, "x.jpg"))
 check("Unterordner: eigene Tags gewinnen, Ort vom Oberordner geerbt",
-      f["tags"] == ["Zeitung"] and f["ort"] == "Grünau" and f["land"] == "Österreich", f)
+      f["tags"] == ["Zeitung"] and f["ort"] == "Seedorf" and f["land"] == "Österreich", f)
 check("Ohne Angaben: leer", OA.ordner_angaben_fuer_foto(os.path.join(tempfile.mkdtemp(), "y.jpg"))["tags"] == [])
 check("Liste für die Start-Rückfrage: 2 Ordner", len(OA.ordner_angaben_liste(wurzel)) == 2)
 h = OA.ordner_angaben_hinweis(f)
-check("KI-Hinweis nennt Tags und Ort", "Zeitung" in h and "Grünau" in h, h)
-check("KI-Hinweis ohne Ort, wenn das Foto GPS hat", "Grünau" not in OA.ordner_angaben_hinweis(f, mit_ort=False))
+check("KI-Hinweis nennt Tags und Ort", "Zeitung" in h and "Seedorf" in h, h)
+check("KI-Hinweis ohne Ort, wenn das Foto GPS hat", "Seedorf" not in OA.ordner_angaben_hinweis(f, mit_ort=False))
 OA.ordner_angaben_speichern(unter, "")
 check("Alles leer -> Datei entfernt", not os.path.exists(os.path.join(unter, OA.ORDNER_ANGABEN_DATEI)))
 # feste Tags im Plan: eigene Tags, nicht ins KI-Protokoll
 meta = {"Subject": ["Ausflug"], "Keywords": ["Ausflug"], "TagsList": ["Ausflug"]}
 E.DIGIKAM_TAGSLIST_ERGAENZEN = True
-plan = ft_tags.plane_tags(meta, ["Karpfen", "Wels"], kontext, "a.jpg", feste=["Wels", "Fischen"])
-check("Feste Tags im Foto", {"Wels", "Fischen"} <= set(plan["subject"]), plan["subject"])
-check("... NICHT als KI-Tags (kommen nicht ins KI-Protokoll)", "Wels" not in plan["ki_subject"]
+plan = ft_tags.plane_tags(meta, ["Karpfen", "Forelle"], kontext, "a.jpg", feste=["Forelle", "Fischen"])
+check("Feste Tags im Foto", {"Forelle", "Fischen"} <= set(plan["subject"]), plan["subject"])
+check("... NICHT als KI-Tags (kommen nicht ins KI-Protokoll)", "Forelle" not in plan["ki_subject"]
       and "Fischen" not in plan["ki_subject"] and "Karpfen" in plan["ki_subject"], plan["ki_subject"])
-check("... auch in der digiKam-TagsList", "Wels" in plan["tagslist"] and "Fischen" in plan["tagslist"], plan["tagslist"])
+check("... auch in der digiKam-TagsList", "Forelle" in plan["tagslist"] and "Fischen" in plan["tagslist"], plan["tagslist"])
 E.DIGIKAM_TAGSLIST_ERGAENZEN = alt_dk
 
 # ganzer Ablauf mit KI-Attrappe: Ort aus Ordner-Angaben für Foto ohne GPS, Hinweis an die KI
-ordner = os.path.join(wurzel, "Wels Grünau 70 kg")
+ordner = os.path.join(wurzel, "Forelle Seedorf 70 kg")
 foto = os.path.join(ordner, "P1.jpg")
 open(foto, "wb").close()
 gesehen = {}
@@ -186,7 +186,7 @@ alt = (ft.analysiere_bild, ft.schreibe_metadaten, E.BILD_ORDNER, E.NUR_VERGLEICH
        E.BEREITS_GETAGGTE_UEBERSPRINGEN, E.EXIFTOOL_MARKER_UEBERSPRINGEN, E.GLEICHES_MODELL_UEBERSPRINGEN)
 def ki(pfad, modell, prompt, vok):
     gesehen["prompt"] = prompt
-    return "Ein Mann hält einen großen Wels.", ["Karpfen", "Mann", "Gras"]
+    return "Ein Mann hält eine große Forelle.", ["Karpfen", "Mann", "Gras"]
 ft.analysiere_bild = ki
 E.BILD_ORDNER, E.NUR_VERGLEICHEN, E.KI_MIN_TAGS = wurzel, True, 0
 E.PROBLEMBILDER_UEBERSPRINGEN = E.UNSCHAERFE_HINWEIS = E.RECHTSCHREIBPRUEFUNG = False
@@ -202,42 +202,42 @@ finally:
     (ft.analysiere_bild, ft.schreibe_metadaten, E.BILD_ORDNER, E.NUR_VERGLEICHEN, E.KI_MIN_TAGS,
      E.PROBLEMBILDER_UEBERSPRINGEN, E.UNSCHAERFE_HINWEIS, E.RECHTSCHREIBPRUEFUNG, E.GPS_ZU_ORT_AUFLOESEN,
      E.BEREITS_GETAGGTE_UEBERSPRINGEN, E.EXIFTOOL_MARKER_UEBERSPRINGEN, E.GLEICHES_MODELL_UEBERSPRINGEN) = alt
-check("KI bekommt die Ordner-Angaben als Hinweis", "Wels" in gesehen.get("prompt", "")
-      and "Grünau" in gesehen.get("prompt", ""), gesehen.get("prompt", "")[-300:])
+check("KI bekommt die Ordner-Angaben als Hinweis", "Forelle" in gesehen.get("prompt", "")
+      and "Seedorf" in gesehen.get("prompt", ""), gesehen.get("prompt", "")[-300:])
 check("Foto ohne GPS: Ort aus Ordner-Angaben (CSV-Status)", z["Ortsdaten_Status"] == ft_ort.ORT_AUS_ORDNER
-      and z["Ermittelter_Ort"] == "Grünau", (z["Ortsdaten_Status"], z["Ermittelter_Ort"]))
-check("Feste Tags „Wels, Fischen“ in den Tags", "Wels" in z["Gesamte_Bereinigte_Tags"]
+      and z["Ermittelter_Ort"] == "Seedorf", (z["Ortsdaten_Status"], z["Ermittelter_Ort"]))
+check("Feste Tags „Forelle, Fischen“ in den Tags", "Forelle" in z["Gesamte_Bereinigte_Tags"]
       and "Fischen" in z["Gesamte_Bereinigte_Tags"], z["Gesamte_Bereinigte_Tags"])
-check("Ausgabezeile: „| Ort: Grünau, Österreich (Ordner-Angaben)“",
-      "| Ort: Grünau, Österreich (Ordner-Angaben)" in aus.getvalue(), aus.getvalue())
+check("Ausgabezeile: „| Ort: Seedorf, Österreich (Ordner-Angaben)“",
+      "| Ort: Seedorf, Österreich (Ordner-Angaben)" in aus.getvalue(), aus.getvalue())
 if gui:
     t = gui.ordner_angaben_hinweis_start(wurzel)
-    check("Start-Rückfrage nennt feste Tags & Ort je Ordner", t.startswith("Feste Tags & Ort je Ordner:") and "Wels" in t, t)
+    check("Start-Rückfrage nennt die Ordner-Angaben", t.startswith("Ordner-Angaben:") and "Forelle" in t, t)
     check("Start-Rückfrage ohne Angaben: nichts", gui.ordner_angaben_hinweis_start(tempfile.mkdtemp()) == "")
 
 print("4b) Schritt 117: geänderte feste Tags werden nachgezogen")
 import ft_protokoll
-meta = {"Subject": ["Waller", "Max", "Ausflug", "Fischen", "Anna Muster"],
-        "Keywords": ["Waller", "Max", "Ausflug", "Fischen", "Anna Muster"],
-        "TagsList": ["Waller", "Max", "Ausflug", "Fischen", "Personen/Anna Muster"], "RegionName": ["Anna Muster"]}
+meta = {"Subject": ["Thunfisch", "Max", "Ausflug", "Fischen", "Anna Muster"],
+        "Keywords": ["Thunfisch", "Max", "Ausflug", "Fischen", "Anna Muster"],
+        "TagsList": ["Thunfisch", "Max", "Ausflug", "Fischen", "Personen/Anna Muster"], "RegionName": ["Anna Muster"]}
 kx = {"protokoll": {"a.jpg": {"subject": ["Ausflug"], "tagslist": ["Ausflug"], "status": "done",
-                              "feste": ["Waller", "Max", "Anna Muster"], "feste_tl": ["Waller", "Max"]}},
+                              "feste": ["Thunfisch", "Max", "Anna Muster"], "feste_tl": ["Thunfisch", "Max"]}},
       "alt_csv": {}, "alt_csv_beschr": {}, "hierarchie": {}}
 E.DIGIKAM_TAGSLIST_ERGAENZEN = True
-plan = ft_tags.plane_tags(meta, ["Ausflug", "Fisch"], kx, "a.jpg", feste=["Waller", "Moritz"])
+plan = ft_tags.plane_tags(meta, ["Ausflug", "Fisch"], kx, "a.jpg", feste=["Thunfisch", "Moritz"])
 check("„Max“ aus den Angaben genommen -> aus Subject entfernt", "Max" not in plan["subject"], plan["subject"])
 check("... und aus der digiKam-TagsList", "Max" not in plan["tagslist"], plan["tagslist"])
-check("Neuer fester Tag „Moritz“ dazu, „Waller“ bleibt", "Moritz" in plan["subject"] and "Waller" in plan["subject"])
+check("Neuer fester Tag „Moritz“ dazu, „Thunfisch“ bleibt", "Moritz" in plan["subject"] and "Thunfisch" in plan["subject"])
 check("Eigener Tag „Fischen“ (nie ein fester Tag) bleibt", "Fischen" in plan["subject"] and "Fischen" in plan["tagslist"])
 check("Person bleibt, auch wenn sie früher als fester Tag eingetragen war", "Anna Muster" in plan["subject"])
 check("Anzeige/Hinweis: feste_weg = Max", plan["feste_weg"] == ["Max"], plan["feste_weg"])
 check("Protokoll merkt die aktuellen festen Tags und ihre TagsList-Pfade",
-      plan["feste"] == ["Waller", "Moritz"] and {"Waller", "Moritz"} <= set(plan["feste_tl"]), (plan["feste"], plan["feste_tl"]))
+      plan["feste"] == ["Thunfisch", "Moritz"] and {"Thunfisch", "Moritz"} <= set(plan["feste_tl"]), (plan["feste"], plan["feste_tl"]))
 eintrag = ft_protokoll.endgueltiger_eintrag([], [], plan)
-check("Endgültiger Protokolleintrag enthält „feste“", eintrag.get("feste") == ["Waller", "Moritz"], eintrag)
+check("Endgültiger Protokolleintrag enthält „feste“", eintrag.get("feste") == ["Thunfisch", "Moritz"], eintrag)
 plan = ft_tags.plane_tags(meta, ["Ausflug"], kx, "a.jpg", feste=[])
 check("Ordner-Angabe ganz entfernt -> alle früheren festen Tags raus (außer Person)",
-      "Waller" not in plan["subject"] and "Max" not in plan["subject"] and "Anna Muster" in plan["subject"], plan["subject"])
+      "Thunfisch" not in plan["subject"] and "Max" not in plan["subject"] and "Anna Muster" in plan["subject"], plan["subject"])
 check("Ohne früheres Wissen bleibt alles (eigene Tags nie anfassen)",
       "Max" in ft_tags.plane_tags(meta, ["Ausflug"], {"protokoll": {}, "alt_csv": {}, "alt_csv_beschr": {},
                                                          "hierarchie": {}}, "a.jpg", feste=[])["subject"])
@@ -246,29 +246,29 @@ E.DIGIKAM_TAGSLIST_ERGAENZEN = alt_dk
 csv_ordner = tempfile.mkdtemp()
 alt_bo, E.BILD_ORDNER = E.BILD_ORDNER, csv_ordner
 try:
-    foto_pfad = os.path.join(csv_ordner, "Max Waller", "P1.JPG")
+    foto_pfad = os.path.join(csv_ordner, "Max Fischer", "P1.JPG")
     with open(os.path.join(csv_ordner, "_Tagging_Auswertung_2026-11-24_10-00-00.csv"), "w", encoding="utf-8-sig") as f:
         f.write("Status;Vollstaendiger_Pfad;Hinweis;Gesamte_Bereinigte_Tags;Vorher_Tags_und_Personen\n")
-        f.write(f'Aktualisiert;{foto_pfad};"Synonym auf vorhandene Tags: waller → Waller; Feste Tags aus Ordner-Angaben: '
-                f'Waller, Max";Waller, Max;\n')           # wie csv.writer: Feld mit „;“ in Anführungszeichen
+        f.write(f'Aktualisiert;{foto_pfad};"Synonym auf vorhandene Tags: thunfisch → Thunfisch; Feste Tags aus Ordner-Angaben: '
+                f'Thunfisch, Max";Thunfisch, Max;\n')           # wie csv.writer: Feld mit „;“ in Anführungszeichen
     alt_f = ft_protokoll.rekonstruiere_alte_feste(csv_ordner)
     sch = ft_protokoll.protokoll_schluessel(foto_pfad)
-    check("Frühere feste Tags aus dem CSV-Hinweis erkannt", alt_f.get(sch) == ["Max", "Waller"], alt_f)
+    check("Frühere feste Tags aus dem CSV-Hinweis erkannt", alt_f.get(sch) == ["Max", "Thunfisch"], alt_f)
     kx2 = {"protokoll": {sch: {"subject": [], "tagslist": [], "status": "done"}}, "alt_feste": alt_f}
     check("... genutzt, wenn das Protokoll (alter Lauf) kein Feld „feste“ hat",
-          ft_protokoll.alte_feste(kx2, sch)[0] == ["Max", "Waller"])
+          ft_protokoll.alte_feste(kx2, sch)[0] == ["Max", "Thunfisch"])
 finally:
     E.BILD_ORDNER = alt_bo
 
 print("4c) Schritt 120: Befunde der externen Analyse")
 # (1) TagsList nicht gepflegt, aber Synonym ändert etwas: frühere KI-Pfade bleiben auch in HierarchicalSubject
-meta = {"Subject": ["Hund", "waller"], "Keywords": ["Hund", "waller"], "TagsList": ["KI-Tags/Hund", "waller"],
-        "HierarchicalSubject": ["KI-Tags|Hund", "waller"]}
+meta = {"Subject": ["Hund", "thunfisch"], "Keywords": ["Hund", "thunfisch"], "TagsList": ["KI-Tags/Hund", "thunfisch"],
+        "HierarchicalSubject": ["KI-Tags|Hund", "thunfisch"]}
 kx = {"protokoll": {"a.jpg": {"subject": ["Hund"], "tagslist": ["KI-Tags/Hund"], "status": "done", "feste": []}},
       "alt_csv": {}, "alt_csv_beschr": {}, "hierarchie": {}}
 alt_ers = E.KI_TAGS_ERSETZEN
 E.KI_TAGS_ERSETZEN, E.DIGIKAM_TAGSLIST_ERGAENZEN, E.SYNONYME_AUF_VORHANDENE = True, False, True
-E.TAG_SYNONYME = {"waller": "Waller"}
+E.TAG_SYNONYME = {"thunfisch": "Thunfisch"}
 try:
     plan = ft_tags.plane_tags(meta, ["Hund", "Fisch"], kx, "a.jpg")
 finally:
@@ -277,7 +277,7 @@ finally:
 check("TagsList behält den früheren KI-Pfad", plan["tagslist"] and "KI-Tags/Hund" in plan["tagslist"], plan["tagslist"])
 check("HierarchicalSubject behält ihn ebenfalls (liefen vorher auseinander)",
       plan["hierarchicalsubject"] and "KI-Tags|Hund" in plan["hierarchicalsubject"]
-      and "Waller" in plan["hierarchicalsubject"], plan["hierarchicalsubject"])
+      and "Thunfisch" in plan["hierarchicalsubject"], plan["hierarchicalsubject"])
 # (3) Stoppen beim „In Fotos schreiben“ wirkt vor dem nächsten Foto
 class _OD:
     g = {1: {"rel": "a.jpg"}, 2: {"rel": "b.jpg"}}
@@ -301,7 +301,7 @@ check("... Meldung „Schreiben gestoppt“", "Schreiben gestoppt" in aus.getval
 # (2) Dialogtext passt zu Schritt 117
 if gui:
     check("Entfernen-Rückfrage sagt, dass feste Tags beim nächsten Lauf entfernt werden",
-          '"entfernen_frage"' in inspect.getsource(gui.App.ordner_angaben_oeffnen)       # Schritt 218: Sprachdatei
+          '"entfernen_frage"' in inspect.getsource(gui.App.ordner_angaben_fenster)        # Schritt 307: eigenes Fenster
           and "Lauf über diese Fotos werden sie wieder entfernt"
           in __import__("ft_sprache").text("seite_einstellungen", "dialog", "entfernen_frage", ordner="x"))
 
@@ -340,33 +340,68 @@ if gui:
             for c in w.winfo_children():
                 yield c
                 yield from alle_kinder(c)
-        # Schritt 151, Nachtrag 2: heißt jetzt „Feste Tags & Ort je Ordner“ („Ordner-Angaben“ klang nach Ordnerwahl)
+        # Schritt 316 (Nutzer 11.12.2026): einheitlich „Ordner-Angaben“ (seit Schritt 151 hieß es „Feste Tags & Ort je Ordner“)
         rahmen = [w for w in alle_kinder(root) if w.winfo_class() == "TLabelframe"
-                  and str(w.cget("text")).startswith("Feste Tags & Ort je Ordner (gilt auch für Unterordner)")]
-        check("Rahmen „Feste Tags & Ort je Ordner (gilt auch für Unterordner)“ vorhanden", len(rahmen) == 1)
-        check("... mit dem Knopf „Feste Tags & Ort …“ darin", rahmen and any(
-            c.winfo_class() == "TButton" and c.cget("text") == "Feste Tags & Ort …" for c in alle_kinder(rahmen[0])))
-        check("... Seite „Tag-Editor“: eigene Karte mit Knopf „Feste Tags & Ort …“",
-              app.feste_tags_knopf.cget("text") == "Feste Tags & Ort …"
-              and str(app.feste_tags_knopf).startswith(str(app.ansichten["tageditor"])))
-        check("... nirgends mehr ein Knopf „Ordner-Angaben …“", not any(
-            c.winfo_class() in ("TButton", "Label") and str(c.cget("text")) == "Ordner-Angaben …"
-            for c in alle_kinder(root)))
+                  and str(w.cget("text")).startswith("Ordner-Angaben (gelten auch für Unterordner)")]
+        check("Rahmen „Ordner-Angaben (gelten auch für Unterordner)“ vorhanden", len(rahmen) == 1)
+        check("... mit dem Knopf „Ordner-Angaben …“ darin", rahmen and any(
+            c.winfo_class() == "TButton" and c.cget("text") == "Ordner-Angaben …" for c in alle_kinder(rahmen[0])))
+        check("Schritt 307: eigene Seite „Ordner-Angaben“ im Workflow, gleich nach „Ordner bereinigen“",
+              list(app.nav)[:3] == ["pruefen", "bereinigen", "ordnerangaben"] and "ordnerangaben" in app.ansichten,
+              list(app.nav))
         # Dialog Ordner-Angaben
         app.vars["BILD_ORDNER"].set(wurzel)
         app.ordner_angaben_oeffnen(); root.update()
         w = app.ordner_angaben_werte
         kn = app.ordner_angaben_knoepfe
         check("Dialog lädt die Angaben des Bilderordners (keine)", w["tags"].get() == "")
-        check("Schritt 116: Dialog öffnet breit genug (Mindestbreite ≥ 760 px)",
-              app.ordner_angaben_dialog.minsize()[0] >= 760, app.ordner_angaben_dialog.minsize())
+        check("Schritt 307: „Ordner-Angaben …“ öffnet das eigene Fenster (Baum, Angaben, Übersicht) für den Bilderordner",
+              app.ordner_angaben_dialog.winfo_class() == "Toplevel" and w["ordner"].get() == wurzel,
+              (app.ordner_angaben_dialog.winfo_class(), w["ordner"].get()))
+        _bm = app.ordner_angaben_baum
+        _wk = _bm.get_children("")
+        _kinder = [_bm.item(k, "text") for k in _bm.get_children(_wk[0])] if _wk else []
+        _bilder = {_bm.item(k, "text"): str(_bm.item(k, "image")[0]) if _bm.item(k, "image") else ""
+                   for k in _bm.get_children(_wk[0])} if _wk else {}
+        _grau = str(gui.gui_stil.ordner_symbol(punkt="gelb"))        # Schritt 402: gespeichert, noch nicht geschrieben
+        check("Nachtrag 307/Schritt 355/402: Ordnerbaum links, Ordner mit eigenen Angaben mit Punkt im Symbol (gelb = "
+              "noch nicht in den Fotos), kein „●“ mehr im Namen", len(_wk) == 1
+              and any(t.startswith("Forelle Seedorf 70 kg") and _bilder.get(t) == _grau for t in _kinder)
+              and not any(t.endswith("●") for t in _kinder), (_kinder, _bilder, _grau))
         check("Schritt 116: „Entfernen“ gesperrt, solange nichts markiert ist",
               str(kn["entfernen"].cget("state")) == "disabled")
-        w["ordner"].set(ordner); w["tags"].set("Wels, Waller")
+        w["ordner"].set(ordner); w["tags"].set("Forelle, Thunfisch")
         check("Schritt 116: ungespeicherte Eingabe wird erkannt", kn["geaendert"]())
-        [b for b in app.ordner_angaben_dialog.winfo_children()[0].winfo_children()[-1].winfo_children()
-         if b.cget("text") == "Speichern"][0].invoke()
-        check("Dialog speichert", OA.ordner_angaben_lesen(ordner)["tags"] == ["Wels", "Waller"])
+        # Schritt 299: feste Tags als Chips mit ×, darunter ein Feld für neue Tags
+        _te = [c for c in alle_kinder(app.ordner_angaben_dialog) if isinstance(c, gui.gui_stil.TagEingabe)
+               and c.var is w["tags"]]                       # Schritt 329: daneben das Feld „Alben“
+        check("Schritt 299: feste Tags als Chips", len(_te) == 1
+              and [e["text"] for e in _te[0].chips.eintraege()] == ["Forelle", "Thunfisch"],
+              [c.chips.eintraege() for c in _te])
+        _te[0].feld_var.set("Karpfen"); _te[0].uebernehmen()
+        check("… getippter Tag kommt dazu", w["tags"].get() == "Forelle, Thunfisch, Karpfen", w["tags"].get())
+        _te[0]._weg(["karpfen"])
+        check("… × entfernt ihn wieder", w["tags"].get() == "Forelle, Thunfisch", w["tags"].get())
+        check("Schritt 304: hellblaue Eingabefelder",
+              any(c.winfo_class() == "TEntry" and str(c.cget("style")) == "Eingabe.TEntry"
+                  for c in alle_kinder(app.ordner_angaben_dialog)))
+        # Schritt 304: Dialog im Stil des Tag-Editors (Kopf, Karten) - den Knopf „Speichern“ überall suchen
+        # Schritt 342: danach die Frage „Jetzt schon in die Fotos schreiben?“ - hier „Später“
+        _alt_frage = gui.messagebox.askyesno
+        _fragen = []
+        gui.messagebox.askyesno = lambda *a, **k: _fragen.append(a) or False
+        root.update()                 # Schritt 338: „Speichern“ wird nach der Eingabe (after_idle) erst aktiv
+        try:
+            [b for b in alle_kinder(app.ordner_angaben_dialog)
+             if b.winfo_class() == "TButton" and b.cget("text") == "Speichern"][0].invoke()
+        finally:
+            gui.messagebox.askyesno = _alt_frage
+        check("Dialog speichert", OA.ordner_angaben_lesen(ordner)["tags"] == ["Forelle", "Thunfisch"])
+        check("Schritt 342: danach die Frage „Jetzt schon in die Fotos schreiben?“", len(_fragen) == 1
+              and "Jetzt schon" in str(_fragen[0]), _fragen)
+        check("… Knopf „In die Fotos schreiben …“ im Fenster",
+              any(b.winfo_class() == "TButton" and b.cget("text") == "In die Fotos schreiben …"
+                  for b in alle_kinder(app.ordner_angaben_dialog)))
         check("... danach nichts mehr ungespeichert", not kn["geaendert"]())
         check("... gespeicherter Ordner in der Liste markiert, „Entfernen“ bedienbar",
               kn["liste"].curselection() and str(kn["entfernen"].cget("state")) == "normal")
@@ -379,9 +414,9 @@ if gui:
         check("„Markierte Angaben entfernen“ entfernt die Datei, Knopf wieder gesperrt",
               not os.path.exists(os.path.join(ordner, OA.ORDNER_ANGABEN_DATEI))
               and str(kn["entfernen"].cget("state")) == "disabled")
-        OA.ordner_angaben_speichern(ordner, "Wels, Waller")
+        OA.ordner_angaben_speichern(ordner, "Forelle, Thunfisch")
         app.ordner_angaben_info_zeigen()
-        check("Anzeige neben dem Knopf", "Ordner mit festen Tags/Ort" in app.ordner_angaben_info.cget("text"),
+        check("Anzeige neben dem Knopf", "Ordner mit Angaben" in app.ordner_angaben_info.cget("text"),
               app.ordner_angaben_info.cget("text"))
         app.ordner_angaben_dialog.destroy()
         root.destroy()

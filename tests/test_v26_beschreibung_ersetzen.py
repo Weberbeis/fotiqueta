@@ -88,7 +88,8 @@ check("In digiKam geänderte Beschreibung bleibt", beschr(digi)[0] == "In digiKa
 prot = ft.lade_ki_protokoll(os.path.join(bilder, ft.KI_PROTOKOLL_DATEI))
 check("Protokoll kennt jetzt die neue Fassung", prot["ki.jpg"].get("beschreibungen") == ["Neue, bessere Beschreibung."])
 check("digiKam-Bild gilt nicht mehr als KI-Beschreibung", not prot["digikam.jpg"].get("beschreibungen"), prot["digikam.jpg"])
-berichte = sorted(f for f in os.listdir(bilder) if f.startswith("_Tagging_Auswertung_"))
+berichte = sorted(f for f in os.listdir(bilder) if f.startswith("_Tagging_Auswertung_")
+                  and f.endswith(".csv"))                # Schritt 328: daneben die Lauf-Übersicht (.html)
 zeilen = {z["Dateiname"]: z for z in csv.DictReader(open(os.path.join(bilder, berichte[-1]), encoding="utf-8-sig"),
                                                        delimiter=";")}
 check("CSV: Hinweis 'KI-Beschreibung ersetzt'", "KI-Beschreibung ersetzt" in zeilen["ki.jpg"]["Hinweis"], zeilen["ki.jpg"]["Hinweis"])

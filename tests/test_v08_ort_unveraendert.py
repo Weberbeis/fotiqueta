@@ -60,29 +60,29 @@ stumm = lambda: contextlib.redirect_stdout(io.StringIO())
 
 print("1) Ortstags bleiben erhalten, wenn die Ortsauflösung nichts liefert")
 tmp, pp = szenario()
-meta = {"Subject": ["Urlaub2020", "Hund", "Wels", "Oberösterreich", "Österreich"],
-        "City": "Wels", "State": "Oberösterreich", "Country": "Österreich"}
-prot = {"img.jpg": {"subject": ["Hund", "Wels", "Oberösterreich", "Österreich"], "tagslist": []}}
+meta = {"Subject": ["Urlaub2020", "Hund", "Musterstadt", "Oberösterreich", "Österreich"],
+        "City": "Musterstadt", "State": "Oberösterreich", "Country": "Österreich"}
+prot = {"img.jpg": {"subject": ["Hund", "Musterstadt", "Oberösterreich", "Österreich"], "tagslist": []}}
 with stumm(): z, kx, _ = lauf(tmp, pp, meta, ["Katze"], ortsdaten=None, protokoll=prot)
-check("Ortstags bleiben, Hund wird ersetzt", set(meta["Subject"]) == {"Urlaub2020", "Katze", "Wels", "Oberösterreich", "Österreich"}, meta["Subject"])
-check("Ortstags weiter als KI-Tags im Protokoll", {"Wels", "Oberösterreich", "Österreich"} <= set(kx["protokoll"]["img.jpg"]["subject"]))
+check("Ortstags bleiben, Hund wird ersetzt", set(meta["Subject"]) == {"Urlaub2020", "Katze", "Musterstadt", "Oberösterreich", "Österreich"}, meta["Subject"])
+check("Ortstags weiter als KI-Tags im Protokoll", {"Musterstadt", "Oberösterreich", "Österreich"} <= set(kx["protokoll"]["img.jpg"]["subject"]))
 check("CSV-Spalte Ortsdaten_Status: kein GPS im Foto (Schritt 83)", z["Ortsdaten_Status"] == "kein GPS im Foto", z.get("Ortsdaten_Status"))
 
 tmp, pp = szenario()
-meta = {"Subject": ["Urlaub2020", "Hund", "Wels"], "City": "Linz"}   # Datei sagt jetzt Linz, nicht Wels
-prot = {"img.jpg": {"subject": ["Hund", "Wels"], "tagslist": []}}
+meta = {"Subject": ["Urlaub2020", "Hund", "Musterstadt"], "City": "Linz"}   # Datei sagt jetzt Linz, nicht Musterstadt
+prot = {"img.jpg": {"subject": ["Hund", "Musterstadt"], "tagslist": []}}
 with stumm(): lauf(tmp, pp, meta, ["Katze"], protokoll=prot)
-check("Passt der Ort nicht mehr zur Datei, wird der alte Ortstag entfernt", "Wels" not in meta["Subject"], meta["Subject"])
+check("Passt der Ort nicht mehr zur Datei, wird der alte Ortstag entfernt", "Musterstadt" not in meta["Subject"], meta["Subject"])
 
 tmp, pp = szenario()
-meta = {"Subject": ["Wels", "Urlaub2020"], "City": "Wels"}            # Ortstag gehört dem Nutzer (nicht im Protokoll)
+meta = {"Subject": ["Musterstadt", "Urlaub2020"], "City": "Musterstadt"}            # Ortstag gehört dem Nutzer (nicht im Protokoll)
 with stumm(): lauf(tmp, pp, meta, ["Katze"])
-check("Eigener Ortstag bleibt, ohne Dopplung", meta["Subject"].count("Wels") == 1 and "Katze" in meta["Subject"], meta["Subject"])
+check("Eigener Ortstag bleibt, ohne Dopplung", meta["Subject"].count("Musterstadt") == 1 and "Katze" in meta["Subject"], meta["Subject"])
 
 tmp, pp = szenario()
 ft.GPS_ZU_ORT_AUFLOESEN = True
-meta = {"Subject": ["Hund", "Wels"], "City": "Wels", "GPSLatitude": 48.1, "GPSLongitude": 14.0}
-prot = {"img.jpg": {"subject": ["Hund", "Wels"], "tagslist": []}}
+meta = {"Subject": ["Hund", "Musterstadt"], "City": "Musterstadt", "GPSLatitude": 48.1, "GPSLongitude": 14.0}
+prot = {"img.jpg": {"subject": ["Hund", "Musterstadt"], "tagslist": []}}
 with stumm(): z, _, _ = lauf(tmp, pp, meta, ["Katze"], protokoll=prot)
 check("CSV-Hinweis bei fehlender Ortsauflösung", "Ortsauflösung ohne Ergebnis" in z["Hinweis"] and "beibehalten" in z["Hinweis"], z["Hinweis"])
 check("CSV-Spalte Ortsdaten_Status: ohne Ergebnis", z["Ortsdaten_Status"] == "ohne Ergebnis", z.get("Ortsdaten_Status"))
@@ -123,7 +123,7 @@ check("Rate-Limit: kein Wiederholen (1 Anfrage)", aufrufe["n"] == 1, aufrufe)
 state = {"gut": False}
 def reverse_flaky(*a, **k):
     if not state["gut"]: raise ConnectionError("down")
-    return SimpleNamespace(raw={"address": {"town": "Wels", "state": "Oberösterreich", "country": "Österreich"}})
+    return SimpleNamespace(raw={"address": {"town": "Musterstadt", "state": "Oberösterreich", "country": "Österreich"}})
 ft.geolocator = SimpleNamespace(reverse=reverse_flaky)
 ft.geo_fehler_folge = 0; ft.geo_abgeschaltet = False; ft.geo_cache.clear()
 with stumm():
@@ -132,7 +132,7 @@ with stumm():
     r = ft.ermittle_ortsdaten(3, 3)                               # Erfolg setzt den Zähler zurück
     state["gut"] = False
     ft.ermittle_ortsdaten(4, 4); ft.ermittle_ortsdaten(5, 5)
-check("Erfolg setzt Zähler zurück (nicht abgeschaltet nach 2+2 Fehlern)", r["ort"] == "Wels" and not ft.geo_abgeschaltet)
+check("Erfolg setzt Zähler zurück (nicht abgeschaltet nach 2+2 Fehlern)", r["ort"] == "Musterstadt" and not ft.geo_abgeschaltet)
 ft.GEO_MAX_FEHLER = 0; ft.geo_fehler_folge = 0; ft.geo_abgeschaltet = False
 with stumm():
     for i in range(6): ft.ermittle_ortsdaten(10 + i, 20)
@@ -229,10 +229,10 @@ with stumm(): z, _, _ = lauf(tmp, pp, meta, ["Hund", "Wiese"], protokoll=p)
 check("Mit digiKam-TagsList: unverändert erkannt", z["Status"] == "Unverändert", z["Status"])
 
 tmp, pp = szenario()
-meta = basis_meta(City="Wels", State="Oberösterreich", Country="Österreich")
-meta["Subject"] += ["Wels", "Oberösterreich", "Österreich"]; meta["Keywords"] += ["Wels", "Oberösterreich", "Österreich"]
-p = {"img.jpg": {"subject": ["Hund", "Wiese", "Wels", "Oberösterreich", "Österreich"], "tagslist": []}}
-od = {"ort": "Wels", "bundesland": "Oberösterreich", "land": "Österreich"}
+meta = basis_meta(City="Musterstadt", State="Oberösterreich", Country="Österreich")
+meta["Subject"] += ["Musterstadt", "Oberösterreich", "Österreich"]; meta["Keywords"] += ["Musterstadt", "Oberösterreich", "Österreich"]
+p = {"img.jpg": {"subject": ["Hund", "Wiese", "Musterstadt", "Oberösterreich", "Österreich"], "tagslist": []}}
+od = {"ort": "Musterstadt", "bundesland": "Oberösterreich", "land": "Österreich"}
 with stumm(): z, _, _ = lauf(tmp, pp, meta, ["Hund", "Wiese"], ortsdaten=od, protokoll=p)
 check("Gleicher Ort wie in der Datei: unverändert", z["Status"] == "Unverändert", z["Status"])
 tmp, pp = szenario()
@@ -273,7 +273,7 @@ check("Alle 12 Bilder in der CSV, 2 mit Fehlerstatus", len(zeilen) == 12 and sum
 check("CSV hat die Spalte 'Hinweis'", "Hinweis" in zeilen[0])
 check("Zusammenfassung wird ausgegeben", "Ergebnis: Aktualisiert: 10" in puffer.getvalue(), puffer.getvalue()[-200:])
 check("Bestand nach dem Lauf: 1 vorher + 9 neu getaggt, 2 offen (Schritt 54)",
-      "Bestand nach dem Lauf: 12 Bilder | Bereits getaggt (alle Programme): 10 | Offen: 2" in puffer.getvalue(),
+      "Bestand nach dem Lauf: 12 Bilder | Mit Tags (alle Programme): 10 | Ohne Tags: 2" in puffer.getvalue(),
       [z for z in puffer.getvalue().splitlines() if z.startswith("Bestand")])
 
 tmp, pp = szenario()

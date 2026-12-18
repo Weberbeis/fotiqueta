@@ -241,6 +241,7 @@ gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
 gui.lade_modelle = lambda url: []
 meldungen = []
 gui.messagebox.showinfo = lambda *a, **k: meldungen.append(("INFO", a[1] if len(a) > 1 else ""))
+gui.messagebox.showwarning = gui.messagebox.showinfo
 gui.messagebox.showerror = lambda *a, **k: meldungen.append(("FEHLER", a[1] if len(a) > 1 else ""))
 ja = [True]
 gui.messagebox.askyesno = lambda *a, **k: (meldungen.append(("FRAGE", a[1] if len(a) > 1 else "")), ja[0])[1]
@@ -317,8 +318,11 @@ _E["schaerfe"] = 1234; _E["gruppe"] = _vorher_gruppe
 a_id = next(i for i, e in pfz.nach_id.items() if e["rel"] == "a.jpg")
 pfz.baum.selection_set(a_id); pfz.fenster.update()
 inhalt = pfz.details.get("1.0", "end")
+_chips = [c for c in pfz.details.winfo_children() if isinstance(c, gui.gui_stil.TagChips)]
 check("Vorschau: Name, Beschreibung, Tags, Modell (Grund im Schild)", all(s in inhalt for s in ("a.jpg",
-      "Beschreibung: Ein Haus.", "Tags: Haus, Baum", "Modell: m1")), inhalt)
+      "Beschreibung: Ein Haus.", "Tags:", "Modell: m1")), inhalt)
+check("Schritt 299: Tags als Chips in der Vorschau (Haus, Baum)", len(_chips) == 1
+      and [e["text"] for e in _chips[0].eintraege()] == ["Haus", "Baum"], [c.eintraege() for c in _chips])
 check("Schritt 279 (Ampel): Schärfe ist selbst der Grund - EIN rotes Schild mit Grund und Messwert, kein zweites",
       pfz.grund_schild.text.cget("text") == "möglicherweise unscharf – Schärfe: 90 (Grenze 180)"
       and str(pfz.grund_schild.cget("bg")) == gui.gui_stil.ROT_HELL and not pfz.schaerfe.winfo_manager(),

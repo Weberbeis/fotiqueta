@@ -52,6 +52,7 @@ antworten = []
 ja = [True]
 gui.messagebox.askyesno = lambda *a, **k: (antworten.append(a[1] if len(a) > 1 else ""), ja[0])[1]
 gui.messagebox.showinfo = lambda *a, **k: antworten.append("INFO: " + (a[1] if len(a) > 1 else ""))
+gui.messagebox.showwarning = gui.messagebox.showinfo
 gui.messagebox.showerror = lambda *a, **k: antworten.append("FEHLER: " + (a[1] if len(a) > 1 else ""))
 
 EIGEN = "meinboot = Segelboot\nlieblingscafe = Café"
@@ -87,7 +88,8 @@ _g0 = gui.lies_geometrie(app.root.geometry())
 app.root.geometry(f"{_g0[0]}x{_g0[1]}+-4000+0"); app.root.deiconify(); app.root.update()
 _rollt = []
 for _ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
-        (s, None) for s in ("gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system")]:
+        (s, None) for s in ("gesichter", "haustiere", "tageditor", "alben", "sicherungen", "bereinigen",
+                            "ordnerangaben", "system")]:                                      # Schritt 340: „Alben“
     app.zeige_seite(*_ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
     for _n, _rb in app.roll_seiten.items():
         if _rb.winfo_ismapped() and _rb.rollbar():
@@ -130,7 +132,7 @@ check("„Schlagwörter“: die drei eigenen Listen nebeneinander",
       [app.vars[k].grid_info()["column"] for k in ("UNERWUENSCHTE_TAGS", "TAG_SYNONYME", "GESCHUETZTE_TAGS")] == [0, 1, 2]
       and len({app.vars[k].master for k in ("UNERWUENSCHTE_TAGS", "TAG_SYNONYME", "GESCHUETZTE_TAGS")}) == 1)
 _l = app.ki_feste_tags_link
-check("„KI & Kontext“: Link „Feste Tags & Ort je Ordner“ steht im Satz (Nachbarn links und rechts)",
+check("„KI & Kontext“: Link „Ordner-Angaben“ steht im Satz (Nachbarn links und rechts)",
       len(_l.master.pack_slaves()) == 3 and _l.master.pack_slaves()[1] is _l
       and _l.master.grid_info()["sticky"] == "w", _l.master.pack_slaves())
 _l.event_generate("<Button-1>"); app.root.update()
@@ -217,6 +219,7 @@ _frage, _info, _fehler = gui.messagebox.askyesno, gui.messagebox.showinfo, gui.m
 _meldungen = []
 gui.messagebox.askyesno = lambda *a, **k: True
 gui.messagebox.showinfo = lambda *a, **k: _meldungen.append(a[1])
+gui.messagebox.showwarning = gui.messagebox.showinfo
 gui.messagebox.showerror = lambda *a, **k: _meldungen.append("FEHLER " + a[1])
 try:
     _feld.delete("1.0", "end"); _feld.insert("1.0", "falsch ohne Gleichheitszeichen")
@@ -230,6 +233,7 @@ try:
     check("Leeres Feld: nur Hinweis", app.synonyme_in_bibliothek() is None)
 finally:
     gui.messagebox.askyesno, gui.messagebox.showinfo, gui.messagebox.showerror = _frage, _info, _fehler
+    gui.messagebox.showwarning = gui.messagebox.showinfo
     ft.BIBLIOTHEK_ORDNER = _bib_alt
     ft.lade_bibliotheken(ft.BIBLIOTHEK_ORDNER)
     _feld.delete("1.0", "end"); _feld.insert("1.0", _feld_vorher)        # spätere Prüfungen brauchen den Inhalt
@@ -238,10 +242,15 @@ finally:
 print("1) Programm-Knöpfe unter „Technik & System“ (vorher Menü „Einstellungen ▾“, Schritt 151)")
 eintraege = list(app.programm_knoepfe)
 check("Alles exportieren/importieren (Schritt 173), Sichern, Laden, Sicherungen öffnen, Bibliotheken (ab Schritt 51), "
-      "Desktop-Verknüpfung (Schritt 75), Zurücksetzen vorhanden",
-      eintraege == ["export", "import", "sichern", "laden", "auto", "bibliotheken", "verknuepfung", "zuruecksetzen"]
+      "Desktop-Verknüpfung (Schritt 75), Zurücksetzen, Beispielfotos (Schritt 296) vorhanden",
+      # Schritt 296, Nachtrag: nach Themen geordnet (Neuer Rechner, Einstellungen, Beispielfotos, Sonstiges)
+      eintraege == ["export", "import", "sichern", "laden", "auto", "beispiel_holen", "beispiel_loeschen",
+                    "bibliotheken", "verknuepfung_startmenue", "verknuepfung_desktop", "zuruecksetzen"]      # Schritt 450/451
       # Schritt 220: Schlüssel statt Beschriftung - die Beschriftung kommt aus haupt.json
-      and app.programm_knoepfe["export"].cget("text") == "Alles exportieren (für neuen Rechner) …", eintraege)
+      and app.programm_knoepfe["export"].cget("text") == "Alles exportieren …", eintraege)
+check("… je Zeile eine Beschriftung links (Schritt 296)", [l.cget("text") for l in app.programm_gruppen.values()]
+      == ["Neuer Rechner:", "Einstellungen:", "Beispielfotos:", "Sonstiges:"],
+      [l.cget("text") for l in getattr(app, "programm_gruppen", {}).values()])
 check("… „Zurücksetzen“ als Gefahren-Knopf (rot)", app.programm_knoepfe["zuruecksetzen"].art
       == "gefahr")
 
@@ -311,7 +320,7 @@ def rahmen(w):
         yield from ([k] if isinstance(k, gui.ttk.LabelFrame) else []) + list(rahmen(k))
 titel = [r.cget("text") for r in rahmen(app.seiten_flaeche)]
 check("Beschriftete Rahmen wie im Prototyp (Schritt 152)", all(t in titel for t in (
-    "Ablauf", "Welche Bilder überspringen?", "Feste Tags & Ort je Ordner (gilt auch für Unterordner)",
+    "Ablauf", "Welche Bilder überspringen?", "Ordner-Angaben (gelten auch für Unterordner)",
     "Ortsdaten (GPS & OpenStreetMap)", "Was die KI erfährt", "Inhaltliche Regeln für die KI", "Hauptkategorien",
     "Tag-Anzahl & Angleichen", "Prüfung", "Eigene Listen & Bibliotheken", "Tag-Hierarchie",  # 27.11.2026: ohne
     "Vorhandene Metadaten", "Datei, Norm & Bericht", "Alle vorhandenen Tags ersetzen",    #   scrollen, enger
@@ -399,7 +408,10 @@ gui.oeffne_hilfe = lambda teil: _geoeffnet.append(teil)
 _hilfe_soll = (("taggen", "durchlauf", "04_Fotos_taggen"), ("taggen", "ki", "10_KI"),      # Schritt 168: neu nummeriert
                ("taggen", "tags", "09_Schlagwoerter"), ("taggen", "meta", "08_Metadaten_schreiben"),
                ("gesichter", None, "05_Gesichter"), ("tageditor", None, "06_Tag_Editor"),
-               ("sicherungen", None, "11_Sicherungen"), ("bereinigen", None, "12_Ordner_bereinigen"))
+               ("sicherungen", None, "11_Sicherungen"), ("bereinigen", None, "12_Ordner_bereinigen"),
+               ("ordnerangaben", None, "06_Tag_Editor"),                     # Schritt 307
+               ("pruefen", None, "12_Ordner_bereinigen"),                    # Schritt 430
+               ("alben", None, "17_Alben"))                                  # Schritt 340, 376: eigener Teil
 for _seite, _unter, _soll in _hilfe_soll:
     app.zeige_seite(_seite, _unter); app.hilfe_oeffnen()
 check("Hilfe-Link folgt Seite und Unterreiter (Tag-Editor: eigener Teil 06)",
@@ -444,16 +456,42 @@ check("Alles durchsucht: Schritt 3 „37 offen“, grüne Statuszeile mit „Jet
 check("… Zahl-Schild „37“ bei „Gesichter“ in der Seitenleiste", app.nav_zahl["gesichter"].cget("text") == "37"
       and bool(app.nav_zahl["gesichter"].winfo_manager()))
 app.gesichter_schritte_zeigen(dict(_basis, gelernt=4721, personen=83, nicht_durchsucht=0))
-check("Nichts offen: kein „Weiter“, Zahl-Schild weg", app.gs_weiter.cget("text") == ""
-      and not app.nav_zahl["gesichter"].winfo_manager())
+check("Nichts offen: kein „Weiter“, statt der Zahl ein grünes ✓ (Schritt 308)", app.gs_weiter.cget("text") == ""
+      and app.nav_zahl["gesichter"].cget("text") == "✓" and bool(app.nav_zahl["gesichter"].winfo_manager()))
 _gst = app.gesichter_stand(os.path.join(tempfile.mkdtemp(), "gibt_es_nicht"))
 check("Stand ohne Bilderordner: kein Absturz, Ordner fehlt", _gst["ordner"] is False and _gst["dateien"] == 0)
+# Schritt 403: ein Häkchen statt der Statuszeile - dasselbe wie auf der Seite „Gesichter“
+_gh = app.gesichter_haken
+_hu = [w for w in _gh.master.master.winfo_children() if w.winfo_manager() == "grid"
+       and int(w.grid_info()["row"]) > int(_gh.master.grid_info()["row"])]
+_th, _tz = app.mitsuchen["TIERE_IM_LAUF"]
+check("Schritt 403/405: unter dem Gesichter-Häkchen die Haustiere, ganz unten „Rechner herunterfahren“", len(_hu) == 2
+      and _th.master in _hu and [str(w.cget("variable")) for w in _hu if w is not _th.master] == [str(app.herunterfahren)]
+      and int(_th.master.grid_info()["row"]) < int(next(w for w in _hu if w is not _th.master).grid_info()["row"]), _hu)
+_tk = app.feld_widgets["TIERE_IM_LAUF"][1]
+check("Schritt 405: Haustiere - dieselbe Variable und derselbe Text wie auf der Seite „Haustiere“", len(_tk) == 1
+      and str(_tk[0].cget("variable")) == str(_th.cget("variable")) and _tk[0].cget("text") == _th.cget("text"))
+_tv = (app.vars["TIERE_IM_LAUF"].get(), app.vars["TIERE_IM_VERGLEICH"].get())
+app.setze_modus("vergleich"); app.vars["TIERE_IM_LAUF"].set(True); app.vars["TIERE_IM_VERGLEICH"].set(False); app.root.update()
+check("… Vergleichsmodus: Zusatz nennt „Haustiere“", "„Haustiere“" in _tz.cget("text"), _tz.cget("text"))
+app.vars["TIERE_IM_LAUF"].set(_tv[0]); app.vars["TIERE_IM_VERGLEICH"].set(_tv[1])
 app.setze_modus("analyse"); app.root.update()
-check("Statuszeile unter „Durchlauf“: bei „Nur analysieren“ nie", "nie" in app.gesichter_zeile.cget("text"))
+check("Häkchen „Gesichter“ unter „Durchlauf“: bei „Nur analysieren“ ausgegraut", str(_gh.cget("state")) == "disabled")
 app.setze_modus("normal"); app.vars["GESICHTER_IM_LAUF"].set(True); app.root.update()
-check("… normal + mitsuchen: „mitgesucht“", "mitgesucht" in app.gesichter_zeile.cget("text"))
-app.vars["GESICHTER_IM_LAUF"].set(False); app.root.update()
-check("… aus: „nicht mitgesucht“", "nicht" in app.gesichter_zeile.cget("text"))
+check("… normal: bedienbar, ohne Zusatz", str(_gh.cget("state")) == "normal" and app.gesichter_zeile.cget("text") == "")
+_gk = [w for w in app.feld_widgets["GESICHTER_IM_LAUF"][1] if w is not _gh]
+check("… dieselbe Variable wie auf der Seite „Gesichter“", len(_gk) == 1 and str(_gk[0].cget("variable"))
+      == str(_gh.cget("variable")) == str(app.vars["GESICHTER_IM_LAUF"]) and _gk[0].cget("text") == _gh.cget("text"))
+_gh.invoke(); app.root.update()
+check("… Klick schaltet die Einstellung aus", not app.vars["GESICHTER_IM_LAUF"].get() and app.werte()["GESICHTER_IM_LAUF"] in (False, 0))
+_gk[0].invoke(); app.root.update()
+check("… und dort wieder an", "selected" in _gh.state())
+_gv = app.vars["GESICHTER_IM_VERGLEICH"].get()
+app.setze_modus("vergleich"); app.vars["GESICHTER_IM_VERGLEICH"].set(False); app.root.update()
+check("… Vergleichsmodus ohne „auch im Vergleichsmodus“: Zusatz sagt es", "nicht im Vergleichsmodus" in app.gesichter_zeile.cget("text"))
+app.vars["GESICHTER_IM_VERGLEICH"].set(True); app.root.update()
+check("… mit: kein Zusatz", app.gesichter_zeile.cget("text") == "")
+app.vars["GESICHTER_IM_VERGLEICH"].set(_gv); app.setze_modus("normal"); app.vars["GESICHTER_IM_LAUF"].set(False); app.root.update()
 check("Seitentitel im tiefen Blau, Rahmentitel im dunklen Blau",
       _st.lookup("Gruppe.TLabelframe.Label", "foreground") == gui.AKZENT_DUNKEL)
 _fehlt = [t for t in set(gui.HILFE_TEILE.values()) if not gui.hilfe_pfad(t)]
@@ -462,9 +500,9 @@ app.zeige_seite("taggen", "durchlauf")
 check("Start und Aktionen nur auf der Seite „Fotos taggen“ (nicht in den Werkzeugen, Schritt 98)",
       str(app.start_stopp.knopf).startswith(str(app.ansichten["taggen"]))
       and str(app.problem_knopf).startswith(str(app.ansichten["taggen"])))
-check("Seitenleiste: Workflow, Werkzeuge, System in der Reihenfolge des Prototyps",
-      list(app.nav) == ["taggen", "gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system"],
-      list(app.nav))                                     # Schritt 188: „Haustiere“ nach „Gesichter“
+check("Seitenleiste: Workflow in der Reihenfolge der Arbeit, dann Werkzeuge und System (Schritt 307)",
+      list(app.nav) == ["pruefen", "bereinigen", "ordnerangaben", "taggen", "gesichter", "haustiere", "tageditor", "alben",
+                        "sicherungen", "system"], list(app.nav))       # Schritt 188: „Haustiere“; 340: „Alben“
 # Start/Stopp als EIN Knopf (Nutzer 27.11.2026)
 _k, _aufrufe = app.start_stopp.knopf, []
 _alt_start, _alt_stopp, _alt_laeuft = app.starten, app.stoppen, app.lauf.laeuft
@@ -494,6 +532,49 @@ app.aktualisiere_statuszeile("Bestand nach dem Lauf: …", {"art": "bestand", "n
                                                           "getaggt": 229, "offen": 165})
 check("Statuszeile am Laufende aus 'Bestand nach dem Lauf' (Schritt 54)", [app.status_werte[k].cget("text").strip()
       for k in ("gesamt", "offen", "getaggt")] == ["394", "165", "229"])
+# Schritt 418: „vor der KI / nach der KI“ bei den Ortsdaten - grau, wenn keine Ortsnamen geholt werden
+_w418 = lambda: [str(w.cget("state")) == "disabled" or w.instate(["disabled"]) for w in app.feld_widgets["GPS_ORT_AN_KI"][1]]
+app.setze_modus("normal"); app.vars["GPS_ZU_ORT_AUFLOESEN"].set(True); fenster.update(); _a418 = _w418()
+app.vars["GPS_ZU_ORT_AUFLOESEN"].set(False); fenster.update(); _b418 = _w418()
+check("„GPS verwenden“ aus: auch die Felder darunter grau, die Wahl nicht mehr blau (Schritt 419)",
+      all(w.instate(["disabled"]) for k in ("ORTSNAMEN_VORSILBEN_ENTFERNEN", "GEO_MAX_FEHLER") for w in app.feld_widgets[k][1])
+      and gui.ttk.Style().lookup("Filter.Toolbutton", "background", ["disabled", "selected"]) == gui.gui_stil.SEG_GRUND)
+app.vars["GPS_ZU_ORT_AUFLOESEN"].set(True); fenster.update()
+check("Umschalter „vor/nach der KI“: zwei Knöpfe, nur mit Ortsauflösung bedienbar", _a418 == [False, False]
+      and _b418 == [True, True], (_a418, _b418))
+# Schritt 422: beide Beschriftungen haben auch fett (gewählt) Platz, nichts wird abgeschnitten
+import tkinter.font as _tkf
+_fett = _tkf.Font(font=(gui.gui_stil.SCHRIFT, 9, "bold"))
+_pad = 2 * gui.gui_stil.px(12)
+_eng = []
+for _an in (True, False):
+    app.vars["GPS_ORT_AN_KI"].set(_an); fenster.update()
+    _eng += [(w.cget("text"), w.winfo_reqwidth() - _pad, _fett.measure(w.cget("text"))) for w in app.feld_widgets["GPS_ORT_AN_KI"][1]]
+app.vars["GPS_ORT_AN_KI"].set(True); fenster.update()
+check("„vor der KI | nach der KI“: fett nicht abgeschnitten", all(da >= noetig for _, da, noetig in _eng), _eng)
+# Schritt 416: was sich im Lauf ändert, ist währenddessen hervorgehoben
+_kf = lambda: {k: str(f.cget("bg")) for k, (f, _l, _t) in app.kpi_kacheln.items()}
+_ruhig, _hoehe = _kf(), app.kpi_kacheln["noch"][0].winfo_reqheight()
+app.kpi_hervorheben(True); _laut = _kf()
+check("Im Lauf: nur „Noch zu tun“, „Restzeit“, „je Bild“ hervorgehoben", {k for k in _laut if _laut[k] != _ruhig[k]}
+      == {"noch", "rest", "je"} and app.kpi_kacheln["noch"][0].winfo_reqheight() == _hoehe, (_ruhig, _laut))
+app.kpi_hervorheben(False)
+check("Danach wieder ruhig", _kf() == _ruhig)
+# Schritt 417: „Noch zu tun“ leuchtet bei jedem Foto kurz grün
+app._kpi_noch(5); check("Ohne Lauf kein Aufleuchten", _kf() == _ruhig)
+app.kpi_hervorheben(True); app._kpi_blink_zeit = 0; app._kpi_noch(4); _gr = _kf()
+check("Foto fertig: nur „Noch zu tun“ grün", {k for k in _gr if _gr[k] != _laut[k]} == {"noch"}
+      and app.status_werte["noch"].cget("text") == "4", _gr)
+_bis = time.time() + 5
+while _kf() != _laut and time.time() < _bis:
+    fenster.update(); time.sleep(0.02)
+check("… und gleich wieder blau", _kf() == _laut, _kf())
+app._kpi_noch(3); check("Viele Fotos in einer Sekunde: kein Flackern", _kf() == _laut)
+app._kpi_blink_zeit = 0; app._kpi_noch(2); app.kpi_hervorheben(False); _bis = time.time() + 0.8
+while time.time() < _bis:
+    fenster.update(); time.sleep(0.02)
+check("Laufende während des Aufleuchtens: bleibt ruhig", _kf() == _ruhig, _kf())
+app.status_werte["noch"].configure(text="–")
 check("Einzahl/Mehrzahl statt 'Lauf/Läufe'", (gui.laeufe_text(1), gui.laeufe_text(3), gui.laeufe_text(2, dativ=True))
       == ("1 Lauf", "3 Läufe", "2 Läufen"))
 werte_vorher = app.werte()
@@ -536,6 +617,18 @@ _pk2 = dict((t, an) for an, t in dict(_T.start_abschnitte("x", r"C:\a", "Deutsch
 _ft = lambda k: sys.modules["ft_sprache"].text("einstellungen", "felder", k, "text")
 check("Nachtrag 3: Ersetzen-Optionen immer in der Liste (aus = –)",
       all(_ft(k) in _pk2 for k in _T.START_IMMER) and _pk2[_ft("KI_BESCHREIBUNG_ERSETZEN")] is False, _pk2)
+# Schritt 328: Lauf-Übersicht in der Liste - ✓ mit CSV-Bericht, – ohne; im Analysemodus gar nicht
+_alt328 = (gui.ft.UEBERSICHT_ERSTELLEN, gui.ft.CSV_EXPORTIEREN, gui.ft.NUR_ANALYSIEREN)
+gui.ft.UEBERSICHT_ERSTELLEN, gui.ft.CSV_EXPORTIEREN, gui.ft.NUR_ANALYSIEREN = True, True, False
+_p_an = dict((t, an) for an, t in dict(_T.start_abschnitte("x", r"C:\a", "Deutsch"))["punkte"])
+gui.ft.CSV_EXPORTIEREN = False
+_p_ohne = dict((t, an) for an, t in dict(_T.start_abschnitte("x", r"C:\a", "Deutsch"))["punkte"])
+gui.ft.NUR_ANALYSIEREN = True
+_p_ana = dict((t, an) for an, t in dict(_T.start_abschnitte("x", r"C:\a", "Deutsch"))["punkte"])
+gui.ft.UEBERSICHT_ERSTELLEN, gui.ft.CSV_EXPORTIEREN, gui.ft.NUR_ANALYSIEREN = _alt328
+check("Schritt 328: Start-Rückfrage nennt die Lauf-Übersicht (✓ / – ohne CSV / nicht bei Analyse)",
+      _p_an.get(_ft("UEBERSICHT_ERSTELLEN")) is True and _p_ohne.get(_ft("UEBERSICHT_ERSTELLEN")) is False
+      and _ft("UEBERSICHT_ERSTELLEN") not in _p_ana, (_p_an, _p_ohne))
 # Schritt 286 (Nutzer 07.12.2026: „Wir sollten das ursprüngliche Datum NIEMALS ändern“): keine Option mehr, immer -P
 _quellen = {m: open(os.path.join(os.path.dirname(gui.__file__), m + ".py"), encoding="utf-8").read()
             for m in ("ft_exiftool", "ft_gesichter", "ft_tiere", "ft_tageditor", "ft_einstellungen")}
@@ -567,6 +660,10 @@ text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Aktualisiert: 5", "aktuali
 check("Ohne Sicherung: 'NICHT rückgängig' und Warnsymbol", warnen and "NICHT rückgängig" in text
       and "5 Fotos" in text, text)
 text, warnen = gui.zusammenfassung_lauf({"ergebnis": "Vergleich: 19, Übersprungen: 2"}, "vergleich", False)
+_tg, _ = gui.zusammenfassung_lauf({"ergebnis": "Verglichen: 10 Fotos", "ergebnis_ganz": True}, "vergleich", False)
+check("Schritt 405: „Verglichen: 10 Fotos“ ohne „Ergebnis:“", "Verglichen: 10 Fotos" in _tg and "Ergebnis:" not in _tg, _tg)
+check("… Text des Kerns, Einzahl/Mehrzahl", ft._kt_text("ergebnis_verglichen", anzahl=10) == "Verglichen: 10 Fotos"
+      and ft._kt_text("ergebnis_verglichen", anzahl=1) == "Verglichen: 1 Foto")
 check("Vergleichsmodus: keine Fotos verändert, keine Warnung", not warnen and "keine Fotos verändert" in text, text)
 text, _ = gui.zusammenfassung_lauf({"ergebnis": "Übersprungen: 7"}, "normal", True, gestoppt=True)
 check("Nichts geändert, gestoppt", "kein Foto verändert" in text and text.startswith("Lauf gestoppt"), text)
@@ -611,16 +708,19 @@ check("Schritt 285: Sicherungs-Satz grün mit Ordner, blau ohne Ordner, rot ohne
       _gd.sicherung_teil(True, r"D:\S")[1] == _gd.gui_system.OK_GRUEN and _gd.sicherung_teil(True, "")[1] == _gd.REITER_FARBE
       and _gd.sicherung_teil(False, "")[1] == _gd.gui_system.WARN_ROT and "Sicherungen" in _gd.sicherung_teil(True, "x")[0])
 check("Schritt 285: Text der Rückfrage für Attrappen enthält Überschrift, Ordner, Änderungen und Haken",
-      _gd.abschnitte_text("Kopf?", [("ordner", ("Ordner: …\\a", "C:\\a")), ("aenderungen", [("a.jpg", "+ Wels")]),
+      _gd.abschnitte_text("Kopf?", [("ordner", ("Ordner: …\\a", "C:\\a")), ("aenderungen", [("a.jpg", "+ Thunfisch")]),
                                     ("punkte", [(True, "X")]), ("klein", "k")])
-      == "Kopf?\n\nOrdner: …\\a\n\na.jpg: + Wels\n\n✓ X\n\nk")
+      == "Kopf?\n\nOrdner: …\\a\n\na.jpg: + Thunfisch\n\n✓ X\n\nk")
 for _c in _sym:
     _c.destroy()
 meldungen, geoeffnet = [], []
 def dialog_attrappe(eltern, text, optionen, **k):
     meldungen.append(("WARNUNG" if k.get("symbol") == "warning" else "INFO", k.get("kopf", "") + "\n\n" + text,
                       [o[0] for o in optionen], k.get("fokus"), k.get("symbol")))
-    wahl = [o[1] for o in optionen if o[0] == "Bericht öffnen"]   # Knopf "Bericht öffnen" (Schritt 69: nicht mehr
+    wahl = [o[1] for o in optionen if o[0] == "Übersicht ansehen"]   # Schritt 328: vorher "Bericht öffnen" (Schritt 69: nicht mehr
+    if wahl and wahl[0] in (k.get("oeffnen") or {}):              # Schritt 401: öffnet nur, die Meldung bleibt stehen
+        k["oeffnen"][wahl[0]]()
+        return None
     return wahl[0] if wahl else optionen[0][1]                    #   der erste - davor "Problemfotos ansehen")
 gui.waehle_knopf = dialog_attrappe
 gui.oeffne = lambda p: geoeffnet.append(p)
@@ -636,6 +736,7 @@ for z, k in [("Lauf-Sicherung: 2 Bild(er) in D:\\S\\Laeufe\\x", {"art": "gesiche
              ("CSV-Auswertung gespeichert unter: " + _csv, {"art": "csv", "pfad": _csv})]:
     app.merke_laufzeile(z, k)   # Schritt 211: aus der Kennung
 open(os.path.join(tmp_bericht, "T.csv"), "w").close()
+app.lauf_uebersicht_oeffnen = lambda p=None: geoeffnet.append(p)      # Schritt 328: Fenster „Lauf-Übersicht“
 app.start_zeit = time.time()
 app.lauf_beendet()
 for _ in range(20):
@@ -644,16 +745,24 @@ check("Nach dem Lauf erscheint die Zusammenfassung (mit OK zu bestätigen)", len
       and meldungen[0][0] == "INFO" and "2 Fotos gesichert" in meldungen[0][1]
       and "Bitte ansehen: 1 Foto " in meldungen[0][1], meldungen)
 check("… mit „Bitte ansehen“ gelbes Ampel-Symbol (Schritt 281)", meldungen and meldungen[0][4] == "ampel_gelb", meldungen)
-check("Knöpfe 'Problemfotos ansehen (1)', 'Bericht öffnen' und 'OK' (Problemfotos vorausgewählt, 27.11.2026)",
-      meldungen and meldungen[0][2] == ["Problemfotos ansehen (1)", "Bericht öffnen", "OK"] and meldungen[0][3] == 0,
+check("Knöpfe 'Problemfotos ansehen (1)', 'Übersicht ansehen' und 'OK' (Problemfotos vorausgewählt, 27.11.2026)",
+      meldungen and meldungen[0][2] == ["Problemfotos ansehen (1)", "Übersicht ansehen", "OK"] and meldungen[0][3] == 0,
       meldungen)
-check("'Bericht öffnen' öffnet den CSV-Bericht des Laufs", geoeffnet == [os.path.join(tmp_bericht, "T.csv")], geoeffnet)
+check("'Übersicht ansehen' öffnet die Lauf-Übersicht dieses Berichts (Schritt 328)",
+      geoeffnet == [os.path.join(tmp_bericht, "T.csv")], geoeffnet)
+del app.lauf_uebersicht_oeffnen
 meldungen.clear(); app.aufgabe_art = "aufgabe"; app.lauf_beendet()
 for _ in range(10):
     app.root.update(); time.sleep(0.02)
 check("Dateinamen-/Sicherungs-Aufgaben: keine Lauf-Zusammenfassung", not meldungen, meldungen)
 
 print("8) Schritt 53: Nach dem Lauf herunterfahren (echter Befehl ersetzt - der Test fährt nichts herunter)")
+# Schritt 417: die einmalige Prüfung 2,5 s nach dem Programmstart (nacht_lauf_melden) erst vorbeigehen lassen - sonst
+# meldet sie je nach Tempo den hier nachgestellten Lauf
+_bis = time.time() + 2.8
+while time.time() < _bis:
+    app.root.update(); time.sleep(0.02)
+meldungen.clear()
 befehle = []
 gui.herunterfahren_planen = lambda s=gui.HERUNTERFAHREN_SEKUNDEN: befehle.append(("planen", s))
 gui.herunterfahren_abbrechen = lambda: befehle.append(("abbrechen",))

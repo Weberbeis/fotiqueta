@@ -58,7 +58,7 @@ print("A) Ortstag unter KI-Tags/ bleibt ohne Protokoll erhalten (Fehler aus v13)
 ft.KI_TAGS_ERSETZEN = True; ft.DIGIKAM_TAGSLIST_ERGAENZEN = True; ft.DIGIKAM_KI_ELTERNTAG = "KI-Tags"
 ft.DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN = False; ft.GPS_ZU_ORT_AUFLOESEN = False; ft.SICHERUNG_ERSTELLEN = False
 ft.BEREITS_GETAGGTE_UEBERSPRINGEN = ft.EXIFTOOL_MARKER_UEBERSPRINGEN = False; ft.KI_MIN_TAGS = 3
-meta = {"Subject": ["Urlaub2020", "Fuchs", "Wels"], "TagsList": ["Reisen/Urlaub2020", "KI-Tags/Fuchs", "KI-Tags/Wels"], "City": "Wels"}
+meta = {"Subject": ["Urlaub2020", "Fuchs", "Musterstadt"], "TagsList": ["Reisen/Urlaub2020", "KI-Tags/Fuchs", "KI-Tags/Musterstadt"], "City": "Musterstadt"}
 plan_merker = {}
 def fake_schreibe(pfad, b, plan, vb, od, **k): plan_merker["p"] = plan
 ft.schreibe_metadaten = fake_schreibe
@@ -67,18 +67,18 @@ tmp = tempfile.mkdtemp(); ft.BILD_ORDNER = tmp
 kx = {"vokabular_map": {}, "hierarchie": {}, "protokoll": {}, "protokoll_pfad": os.path.join(tmp, "p.json"), "alt_csv": {}}
 with stumm(): ft.verarbeite_bild(os.path.join(tmp, "a.jpg"), meta, "m", "p", kx, 1, 1)
 p = plan_merker["p"]
-check("Wels bleibt in Subject", "Wels" in p["subject"] and "Fuchs" not in p["subject"], p["subject"])
-check("KI-Tags/Wels bleibt in der TagsList, KI-Tags/Fuchs ersetzt", "KI-Tags/Wels" in p["tagslist"] and "KI-Tags/Fuchs" not in p["tagslist"], p["tagslist"])
+check("Musterstadt bleibt in Subject", "Musterstadt" in p["subject"] and "Fuchs" not in p["subject"], p["subject"])
+check("KI-Tags/Musterstadt bleibt in der TagsList, KI-Tags/Fuchs ersetzt", "KI-Tags/Musterstadt" in p["tagslist"] and "KI-Tags/Fuchs" not in p["tagslist"], p["tagslist"])
 kx_leer = {"protokoll": {}, "alt_csv": {}}   # frisch: der Lauf oben hat für a.jpg schon ein Protokoll angelegt
-check("hole_alte_ki mit meta liefert KI-Tags-Pfade", ft.hole_alte_ki(kx_leer, "a.jpg", meta)["tagslist"] == ["KI-Tags/Fuchs", "KI-Tags/Wels"])
+check("hole_alte_ki mit meta liefert KI-Tags-Pfade", ft.hole_alte_ki(kx_leer, "a.jpg", meta)["tagslist"] == ["KI-Tags/Fuchs", "KI-Tags/Musterstadt"])
 check("hole_alte_ki ohne meta wie bisher", ft.hole_alte_ki(kx_leer, "a.jpg")["tagslist"] == [])
-check("Nach dem Lauf steht Wels als KI-Tag im Protokoll", "Wels" in kx["protokoll"]["a.jpg"]["subject"])
+check("Nach dem Lauf steht Musterstadt als KI-Tag im Protokoll", "Musterstadt" in kx["protokoll"]["a.jpg"]["subject"])
 kx_p = dict(kx, protokoll={"a.jpg": {"subject": [], "tagslist": []}})
 check("Mit Protokoll gilt nur das Protokoll", ft.hole_alte_ki(kx_p, "a.jpg", meta) == {"subject": [], "tagslist": []})
 meta_ohne_ort = dict(meta, City="Linz")
 kx2 = {"vokabular_map": {}, "hierarchie": {}, "protokoll": {}, "protokoll_pfad": os.path.join(tmp, "p2.json"), "alt_csv": {}}
 with stumm(): ft.verarbeite_bild(os.path.join(tmp, "a.jpg"), meta_ohne_ort, "m", "p", kx2, 1, 1)
-check("Passt der Ort nicht mehr zur Datei, wird der alte Ortstag ersetzt", "Wels" not in plan_merker["p"]["subject"], plan_merker["p"]["subject"])
+check("Passt der Ort nicht mehr zur Datei, wird der alte Ortstag ersetzt", "Musterstadt" not in plan_merker["p"]["subject"], plan_merker["p"]["subject"])
 
 print("B) Zu wenige KI-Tags")
 spec2 = importlib.util.spec_from_file_location("ft2", SKRIPT)
@@ -87,8 +87,9 @@ tmp, bilder = ordner(8)
 out = lauf(tmp, bilder, lambda *a: ("Ein Dokument.", ["Dokument", "Text"]))
 st = csv_status(tmp)
 check("8 schlichte Bilder mit je 2 Tags: kein Abbruch", len(st) == 8 and "KI-Fehler in Folge" not in out, (len(st), out[-200:]))
-check("Status 'Übersprungen (zu wenige KI-Tags ...)'", all(s.startswith("Übersprungen (zu wenige KI-Tags: 2") for s in st), st[:2])
-check("Nichts geschrieben", not geschrieben)
+# Schritt 330 (Nutzer 13.12.2026): ohne frühere KI-Tags werden wenige Tags nach der Nachfrage trotzdem geschrieben
+check("Status 'Aktualisiert' (wenige Tags trotzdem geschrieben)", all(s == "Aktualisiert" for s in st), st[:2])
+check("Geschrieben", bool(geschrieben))
 tmp, bilder = ordner(8)
 out = lauf(tmp, bilder, lambda *a: ("x", []))
 check("Leere Antworten: Abbruch nach 5", len(csv_status(tmp)) == 5 and "5 KI-Fehler in Folge" in out)
@@ -96,7 +97,8 @@ tmp, bilder = ordner(1)
 lauf(tmp, bilder, lambda *a: ("Ein Dokument.", ["Dokument"]), vergleich=True)
 import csv
 u = list(csv.DictReader(open(os.path.join(tmp, ft.VERGLEICH_DATEI), encoding="utf-8-sig"), delimiter=";"))
-check("Vergleichsübersicht zeigt 'Übersprungen'", u[0]["modell-a | Tags"].startswith("(Übersprungen"), u[0]["modell-a | Tags"])
+# Schritt 330: ein Foto ohne frühere KI-Tags bekommt auch mit nur einem Tag einen Vorschlag (vorher „(Übersprungen …)“)
+check("Vergleichsübersicht zeigt den Vorschlag trotz nur einem Tag", u[0]["modell-a | Tags"] == "Dokument", u[0]["modell-a | Tags"])
 
 print("C) Sperrdatei nicht anlegbar")
 tmp, bilder = ordner(1)

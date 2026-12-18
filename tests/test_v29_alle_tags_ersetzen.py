@@ -42,15 +42,15 @@ try:
     print("1) Standard aus: eigene Tags bleiben (wie bisher)")
     E.ALLE_TAGS_ERSETZEN, E.DIGIKAM_TAGSLIST_ERGAENZEN, E.KI_TAGS_ERSETZEN = False, True, True
     check("Standardwert der Einstellung ist aus", ALT["ALLE_TAGS_ERSETZEN"] is False)
-    plan = ft_tags.plane_tags(meta, ["Wels", "Fluss"], kontext, "a.jpg")
+    plan = ft_tags.plane_tags(meta, ["Thunfisch", "Fluss"], kontext, "a.jpg")
     check("„Karpfen“ und „Urlaub“ bleiben", "Karpfen" in plan["subject"] and "Urlaub" in plan["subject"], plan["subject"])
 
     print("2) Option an, TagsList wird ergänzt")
     E.ALLE_TAGS_ERSETZEN = True
-    plan = ft_tags.plane_tags(meta, ["Wels", "Fluss"], kontext, "a.jpg")
+    plan = ft_tags.plane_tags(meta, ["Thunfisch", "Fluss"], kontext, "a.jpg")
     s = plan["subject"]
     check("Eigene Sach-Tags weg", "Karpfen" not in s and "Urlaub" not in s, s)
-    check("Neue KI-Tags drin", "Wels" in s and "Fluss" in s, s)
+    check("Neue KI-Tags drin", "Thunfisch" in s and "Fluss" in s, s)
     check("Person bleibt", "Anna Muster" in s, s)
     check("Ortstag bleibt", "Grünau" in s, s)
     tl = plan["tagslist"] or []
@@ -63,18 +63,18 @@ try:
 
     print("3) Option an, TagsList wird NICHT ergänzt")
     E.DIGIKAM_TAGSLIST_ERGAENZEN = False
-    plan = ft_tags.plane_tags(meta, ["Wels"], kontext, "a.jpg")
+    plan = ft_tags.plane_tags(meta, ["Thunfisch"], kontext, "a.jpg")
     tl = plan["tagslist"]
     check("TagsList trotzdem bereinigt (sonst liest digiKam die alten)", tl is not None and "Tiere/Karpfen" not in tl
           and "Personen/Anna Muster" in tl, tl)
 
     print("4) Feste Tags der Ordner-Angaben kommen wieder hinein")
-    plan = ft_tags.plane_tags(meta, ["Wels"], kontext, "a.jpg", feste=["Urlaub"])
+    plan = ft_tags.plane_tags(meta, ["Thunfisch"], kontext, "a.jpg", feste=["Urlaub"])
     check("Fester Tag „Urlaub“ bleibt", "Urlaub" in plan["subject"], plan["subject"])
 
     print("5) Nur Lightroom-Hierarchie (ohne TagsList)")
     m2 = {"Subject": ["Karpfen"], "HierarchicalSubject": ["Tiere|Karpfen", "Personen|Anna Muster"]}
-    plan = ft_tags.plane_tags(m2, ["Wels"], kontext, "a.jpg")
+    plan = ft_tags.plane_tags(m2, ["Thunfisch"], kontext, "a.jpg")
     check("HierarchicalSubject ohne „Tiere|Karpfen“ geschrieben", plan["hierarchicalsubject"] == ["Personen|Anna Muster"],
           plan["hierarchicalsubject"])
 
@@ -139,10 +139,10 @@ try:
         mds = sorted(f for f in os.listdir(teile) if f.endswith(".md"))
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
         # Doku-Runde 201: dazu die Einleitung als eigenes Dokument 00_Einleitung (neben 00_Uebersicht)
-        # Schritt 280: neuer Teil 16 „Für Experten“ (EXE selbst bauen, Modelle, Tests)
-        check("Teile 00-16 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten",
-              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(17)] and len(mds) == 18
-              and "16_Fuer_Experten.md" in mds
+        # Schritt 280: neuer Teil 16 „Für Experten“ (EXE selbst bauen, Modelle, Tests); Schritt 376: Teil 17 „Alben“
+        check("Teile 00-17 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten, 17 = Alben",
+              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(18)] and len(mds) == 19
+              and "16_Fuer_Experten.md" in mds and "17_Alben.md" in mds
               and "06_Tag_Editor.md" in mds and "00_Einleitung.md" in mds, mds)
         import re as _re
         kaputt = [(m, z) for m in mds for z in _re.findall(r"\]\(([\w.-]+\.md)\)",

@@ -14,6 +14,12 @@ import re
 import sys
 import glob
 import subprocess
+# Schritt 318: Ausgaben mit Zeichen außerhalb der Konsolen-Codepage (z. B. „●“ aus einem Schild) brachen die
+# Zusammenfassung ab - jetzt ersetzt statt Abbruch
+try:
+    sys.stdout.reconfigure(errors="replace")
+except (AttributeError, ValueError):
+    pass
 
 hier = os.path.dirname(os.path.abspath(__file__))
 skript = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.abspath(os.path.join(hier, "..", "Fotiqueta_kern.py"))
@@ -42,8 +48,10 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
     try:
         res = subprocess.run([sys.executable, datei], capture_output=True, env=umgebung, timeout=900)
         text = res.stdout.decode("utf-8", "replace") + res.stderr.decode("utf-8", "replace")
+        rc = res.returncode
     except subprocess.TimeoutExpired:
         text = "Zeitüberschreitung"
+        rc = None
     infos += [(name, z.strip()[5:].strip()) for z in text.splitlines() if z.startswith("  INFO")]
     m = re.search(r"(\d+) bestanden, (\d+) fehlgeschlagen", text)
     grund = re.search(r"ÜBERSPRUNGEN: (.*)", text)
@@ -52,6 +60,11 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
         continue
     if m:
         ok, fehler = int(m.group(1)), int(m.group(2))
+        # externe Prüfung 15.12.2026: Ende mit Fehlercode trotz „0 fehlgeschlagen“ (z. B. Absturz nach der
+        # Zusammenfassung oder in einem Aufräum-Schritt) zählt jetzt als Fehler - vorher galt der Test als bestanden
+        if rc not in (0, None) and not fehler:
+            fehler = 1
+            text += f"\nFAIL: Test endete mit Fehlercode {rc}"
         summe_ok += ok
         summe_fehler += fehler
         print(f"  {name:<40} {ok:>3} bestanden, {fehler} fehlgeschlagen")
