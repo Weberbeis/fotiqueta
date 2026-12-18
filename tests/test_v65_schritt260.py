@@ -35,6 +35,13 @@ def leer(pfad):
     open(pfad, "wb").close()
 
 
+def anders(pfad):
+    """Schritt 382: Datei mit eigenem Inhalt - ein gleichnamiges leeres Foto wäre sonst ein byte-gleiches Duplikat."""
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(b"schon vorher da")
+
+
 print("1) ft_ki.ki_bereit")
 alt_liste, alt_server, alt_modell = ft_ki.modell_liste, ft.KI_SERVER, ft.MODELL
 aufrufe = []
@@ -193,7 +200,7 @@ try:
     # Dateien) - aber ein schon vorhandener Tagesordner mit gleichem Namen bekommt „_1“
     w = tempfile.mkdtemp()
     leer(os.path.join(w, "a.jpg"))
-    leer(os.path.join(w, "2023", "03", "25", "a.jpg"))
+    anders(os.path.join(w, "2023", "03", "25", "a.jpg"))
     db.EINSORTIEREN_TIEFE = "tag"
     with contextlib.redirect_stdout(io.StringIO()):
         plan = db.erstelle_einsortier_plan(w)
@@ -247,11 +254,14 @@ if root is not None:
     app.root = root
     app.fortschritt_text = tk.Label(root, text="Bereit.")
     app.start_knopf = tk.Button(root, text="Start")
+    nach_pruefung = []
+    app.modell_nach_pruefung = lambda: nach_pruefung.append(1)        # Schritt 407: gemerktes Modell wieder zeigen
     alt_bereit, alt_knopf, alt_server = ft_ki.ki_bereit, gui_dialoge.waehle_knopf, ft.KI_SERVER
     try:
         ft.KI_SERVER = "lmstudio"
         ft_ki.ki_bereit = lambda **k: None
         check("Server bereit -> True, kein Hinweis", gui_haupt.App._ki_bereit_pruefen(app) is True)
+        check("Schritt 407: danach wird das gemerkte Modell gezeigt", nach_pruefung == [1], nach_pruefung)
         check("… Statuszeile und Startknopf wiederhergestellt", app.fortschritt_text.cget("text") == "Bereit."
               and str(app.start_knopf.cget("state")) == "normal")
 

@@ -164,7 +164,7 @@ try:
     plan, aus = still(db.erstelle_einsortier_plan, w)
     alt = {z["Alt"] for z in plan}
     check("Fotos aus 06 (mit Angaben) bleiben, 07 wird umgeordnet", alt == {J("2026", "11", "07", "c.jpg")}, alt)
-    check("Ausgabe nennt den Ordner mit „Feste Tags & Ort“", J("2026", "11", "06") in aus and "Feste Tags & Ort" in aus
+    check("Ausgabe nennt den Ordner mit „Ordner-Angaben“", J("2026", "11", "06") in aus and "Ordner-Angaben" in aus
           and any(d.get("angaben") for d in db.LETZTE_DATUM_ORDNER), (aus, db.LETZTE_DATUM_ORDNER))
 
     print("8) Junctions werden nicht als Datumsordner gelesen")

@@ -167,12 +167,12 @@ syn_datei = os.path.join(de2, B.bibliothek_dateiname("synonyme", "de"))
 with open(syn_datei, encoding="utf-8") as f:
     syn_text = f.read()
 import re as _re
-datei(syn_datei, _re.sub(r"Bibliothek-Stand: \d+", "Bibliothek-Stand: 1", syn_text) + "waller = Wels\n")
+datei(syn_datei, _re.sub(r"Bibliothek-Stand: \d+", "Bibliothek-Stand: 1", syn_text) + "tuna = Thunfisch\n")
 os.chmod(syn_datei, stat.S_IREAD)
 try:
     with contextlib.redirect_stdout(io.StringIO()):
         syn2, _, info2 = B.lade_bibliotheken(bib2)
-    check("Schreibgeschützt: Datei gilt mit altem Inhalt", syn2.get("waller") == "Wels", syn2.get("waller"))
+    check("Schreibgeschützt: Datei gilt mit altem Inhalt", syn2.get("tuna") == "Thunfisch", syn2.get("tuna"))
     check("Schutzliste geladen (nicht alles verworfen)", "feuerwehr" in B.geschuetzte_tags(), B.geschuetzte_tags())
 finally:
     os.chmod(syn_datei, stat.S_IREAD | stat.S_IWRITE)

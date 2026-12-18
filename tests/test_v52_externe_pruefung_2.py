@@ -88,7 +88,7 @@ try:
     except OSError as e:
         fehler = str(e)
     check("Ändert sich ständig: nach 3 Versuchen Fehler (Foto wird nicht geschrieben)", fehler and len(aufrufe) == 3
-          and "OneDrive" in fehler, (fehler, aufrufe))
+          and "Sync-Programm" in fehler, (fehler, aufrufe))   # Schritt 302: ohne Markennamen
     S.shutil.copy2 = lambda q, z, *a, **k: schreibe(z, "A" * 10)
     try:
         S.kopiere_geprueft(quelle, ziel); fehler = None

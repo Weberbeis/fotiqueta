@@ -115,18 +115,18 @@ ft.KI_MIN_TAGS = 0
 
 print("4) Schutzliste gilt auch für früher feste Ordner-Tags")
 bib = tempfile.mkdtemp(); ft.BIBLIOTHEK_ORDNER = bib
-open(os.path.join(bib, "Geschuetzte_Tags.txt"), "w", encoding="utf-8").write("Wallerfang\n")
+open(os.path.join(bib, "Geschuetzte_Tags.txt"), "w", encoding="utf-8").write("Thunfischfang\n")
 ft.SCHUTZLISTE_AKTIV = True
 try:
     ft.lade_bibliotheken(bib)
 except Exception:
     pass
-meta = {"Subject": ["Wallerfang", "Wiese"], "Keywords": ["Wallerfang", "Wiese"]}
-kontext = {"protokoll": {"x.jpg": {"subject": [], "tagslist": [], "feste": ["Wallerfang", "Wiese"]}},
+meta = {"Subject": ["Thunfischfang", "Wiese"], "Keywords": ["Thunfischfang", "Wiese"]}
+kontext = {"protokoll": {"x.jpg": {"subject": [], "tagslist": [], "feste": ["Thunfischfang", "Wiese"]}},
            "alt_csv": {}, "alt_csv_beschr": {}, "hierarchie": {}}
 plan = ft.plane_tags(meta, ["Hund"], kontext, "x.jpg", feste=[])
 check("Früher fester, jetzt geschützter Tag bleibt; ungeschützter fällt weg",
-      "Wallerfang" in plan["subject"] and "Wiese" not in plan["subject"], plan["subject"])
+      "Thunfischfang" in plan["subject"] and "Wiese" not in plan["subject"], plan["subject"])
 
 print("5) Datum mit Monat/Tag „00“ gilt als ohne Aufnahmedatum")
 _alt_run = FX.run_exiftool

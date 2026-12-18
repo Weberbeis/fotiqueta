@@ -54,8 +54,8 @@ check("8 eingebaute Regeln, erste und Tierarten-Regel wie bisher", len(ft.EINGEB
 erwartet = (ALT_GRUND + " Regeln: " + " ".join(f"({i}) {r}" for i, r in enumerate(ft.EINGEBAUTE_KI_REGELN, 1))
             + f" Falls eindeutig passend, nimm 1-2 Oberbegriffe aus dieser Liste: {', '.join(ALT_KAT)}."
             + " Diese Schlagwörter gibt es schon in der Sammlung. Passt einer davon zum Bild, verwende genau diese "
-              "Schreibweise - übernimm aber keinen Begriff, nur weil er in der Liste steht: Wels, Boot.")
-check("Ganze Anfrage zeichengleich", ft.baue_prompt(["Wels", "Boot"]) == erwartet, ft.baue_prompt(["Wels", "Boot"])[:200])
+              "Schreibweise - übernimm aber keinen Begriff, nur weil er in der Liste steht: Thunfisch, Boot.")
+check("Ganze Anfrage zeichengleich", ft.baue_prompt(["Thunfisch", "Boot"]) == erwartet, ft.baue_prompt(["Thunfisch", "Boot"])[:200])
 meta = {"DateTimeOriginal": "2020:02:16 17:57:34"}
 check("Uhrzeit wie bisher („16.02.2020, 17:57 Uhr“), Stunde 17",
       ft.aufnahmezeit_text(meta) == "16.02.2020, 17:57 Uhr" and ft.aufnahmezeit_stunde(meta) == 17)
@@ -63,9 +63,9 @@ check("Nachfrage wie bisher", ft.nachfrage_prompt(ft.baue_prompt([])).endswith(
     " Wichtig: Nenne als Tags nur konkrete, im Bild sichtbare Dinge, Personengruppen, Tätigkeiten und den Ort - "
     "keine allgemeinen Oberbegriffe wie Familie, Freunde, Feier oder Ausflug.")
       and "Falls eindeutig passend" not in ft.nachfrage_prompt(ft.baue_prompt([])))
-check("Ordner-Angaben wie bisher", OA.ordner_angaben_hinweis({"tags": ["Waller"], "ort": "Musterdorf"}).startswith(
-    "\nLaut Fotograf ist auf diesen Fotos zu sehen bzw. gehört dazu: Waller. Verwende diese Begriffe, wo sie zum Bild "
-    "passen, auch in der Beschreibung."), OA.ordner_angaben_hinweis({"tags": ["Waller"], "ort": "Musterdorf"}))
+check("Ordner-Angaben wie bisher", OA.ordner_angaben_hinweis({"tags": ["Thunfisch"], "ort": "Musterdorf"}).startswith(
+    "\nLaut Fotograf ist auf diesen Fotos zu sehen bzw. gehört dazu: Thunfisch. Verwende diese Begriffe, wo sie zum Bild "
+    "passen, auch in der Beschreibung."), OA.ordner_angaben_hinweis({"tags": ["Thunfisch"], "ort": "Musterdorf"}))
 
 print("2) Alle Sprachen gleich aufgebaut")
 for k in ("de", "en", "es"):
@@ -95,7 +95,7 @@ _h = ft.ordner_hinweis(os.path.join(ft.BILD_ORDNER, "Boda_Ana", "x.jpg"))
 check("Ordnername-Hinweis spanisch", _h.startswith(" La foto está en la carpeta \"Boda Ana\""), _h)
 check("Nachfrage spanisch, ohne Kategorien-Satz", ft.nachfrage_prompt(p).endswith(
     "ningún término general como familia, amigos, fiesta o excursión.") and "Familia, Amigos" not in ft.nachfrage_prompt(p))
-check("Ordner-Angaben spanisch", "Según el fotógrafo" in OA.ordner_angaben_hinweis({"tags": ["Siluro"]})
+check("Ordner-Angaben spanisch", "Según el fotógrafo" in OA.ordner_angaben_hinweis({"tags": ["Atún"]})
       and "Lugar de la toma según el fotógrafo" in OA.ordner_angaben_hinweis({"tags": [], "ort": "Musterdorf"}))
 ft.VORHANDENE_TAGS_ALS_KONTEXT = True; ft.ALLE_TAGS_ERSETZEN = False
 check("Kontext-Hinweis spanisch", ft.kontext_hinweis({"Subject": ["Pesca"]}, []).startswith(

@@ -33,6 +33,13 @@ def leer(pfad):
     open(pfad, "wb").close()
 
 
+def anders(pfad):
+    """Schritt 382: Datei mit eigenem Inhalt - ein gleichnamiges leeres Foto wäre sonst ein byte-gleiches Duplikat."""
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(b"schon vorher da")
+
+
 DATEN = {}                                   # Dateiname (klein) -> (datum, serie, live)
 def leser(pfade):
     erg = {}
@@ -116,7 +123,7 @@ try:
     for n in ("IMG_20230319_075421.jpg", "a.jpg", "b.jpg", "film.mp4", "ohne.jpg", "notiz.txt"):
         leer(os.path.join(w2, n))
     leer(os.path.join(w2, "2016-06-18 Großglockner", "c.jpg"))
-    leer(os.path.join(w2, "2023", "03", "a.jpg"))                                 # Ziel schon belegt
+    anders(os.path.join(w2, "2023", "03", "a.jpg"))                               # Ziel schon belegt
     prot = os.path.join(w2, db.PROTOKOLL)
     json.dump({"a.jpg": {"subject": ["X"]}}, open(prot, "w", encoding="utf-8"))
     DATEN.update({"img_20230319_075421.jpg": ("2023:03:19 07:54:21", False, False),
@@ -168,7 +175,7 @@ try:
     w3 = tempfile.mkdtemp()
     for n in ("IMG_4301.HEIC", "IMG_4301.MOV", "IMG_4302.jpg", "IMG_4302.mov", "clip.mp4", "ohne.heic", "ohne.mov"):
         leer(os.path.join(w3, n))
-    leer(os.path.join(w3, "2023", "05", "IMG_4302.jpg"))                       # Zielname des Fotos belegt
+    anders(os.path.join(w3, "2023", "05", "IMG_4302.jpg"))                     # Zielname des Fotos belegt
     DATEN.update({"img_4301.heic": ("2023:05:01 10:00:00", False, True),
                   "img_4301.mov": ("2023:05:01 08:00:00", False, False),          # Video-Zeit (UTC) anders
                   "img_4302.jpg": ("2023:05:02 10:00:00", False, False),

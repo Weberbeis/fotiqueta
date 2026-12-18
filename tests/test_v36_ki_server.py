@@ -133,6 +133,7 @@ print("4) Oberfläche: Wechsel des KI-Servers, „Ohne KI“ graut aus")
 gui.lade_modelle = lambda url: []
 antworten = []
 gui.messagebox.showinfo = lambda *a, **k: antworten.append(a[1] if len(a) > 1 else "")
+gui.messagebox.showwarning = gui.messagebox.showinfo
 fenster = tk.Toplevel(root); fenster.withdraw()
 app = gui.App(fenster, os.path.join(tmp, "Fotiqueta", "gui_einstellungen.json"))
 fenster.update()
@@ -148,8 +149,10 @@ check("Eigene Adresse bleibt beim Wechsel stehen", app.vars["LM_STUDIO_URL"].get
 app.vars["LM_STUDIO_URL"].set("http://127.0.0.1:1234/v1")
 app.setze_modus("normal"); fenster.update()
 app.ki_server_knoepfe["aus"].invoke(); fenster.update()
-check("Ohne KI: Modellauswahl ausgegraut, Kopf zeigt grau „KI aus“",
-      str(app.modell_box.cget("state")) == "disabled" and "KI aus" in app.lm_status.cget("text"),
+# Schritt 313/317: Schild „Ohne KI – einschalten mit ‚Auswählen …‘“, Modellauswahl ausgeblendet, Hinweis an ihrer Stelle
+check("Ohne KI: Modellauswahl ausgegraut und ausgeblendet, Kopf zeigt grau „Ohne KI“",
+      str(app.modell_box.cget("state")) == "disabled" and not app.modell_box.winfo_manager()
+      and bool(app.modell_aus_hinweis.winfo_manager()) and "Ohne KI" in app.lm_status.cget("text"),
       (app.modell_box.cget("state"), app.lm_status.cget("text")))
 check("Ohne KI: „Fotos taggen“ steht auf „Nur analysieren“", app.modus.get() == "analyse"
       and app.vars["NUR_ANALYSIEREN"].get() is True)
@@ -166,9 +169,11 @@ app.starten(nur_dateien=[bild]); fenster.update()
 check("Ohne KI: „Neu taggen“ (Problemfotos) startet nicht, sondern erklärt warum",
       not app.lauf.laeuft() and any("ausgeschaltet" in a for a in antworten), antworten)
 app.pruefe_programme(); fenster.update(); time.sleep(0.3); fenster.update()
-check("Ohne KI: „Prüfen“ meldet keinen Fehler, nur „KI aus“", "KI aus" in app.lm_status.cget("text"),
+check("Ohne KI: neues Prüfen meldet keinen Fehler, nur „Ohne KI“", "Ohne KI" in app.lm_status.cget("text"),
       app.lm_status.cget("text"))
 app.ki_server_knoepfe["lmstudio"].invoke(); fenster.update()
+check("Mit KI wieder: Modellauswahl sichtbar, Hinweis weg", bool(app.modell_box.winfo_manager())
+      and not app.modell_aus_hinweis.winfo_manager())
 app.setze_modus("normal"); fenster.update()
 check("Zurück zu LM Studio: alles wieder bedienbar", str(app.modell_box.cget("state")) == "normal"
       and app.modus.get() == "normal" and not app.feld_widgets["LM_STUDIO_URL"][1][-1].instate(["disabled"]))

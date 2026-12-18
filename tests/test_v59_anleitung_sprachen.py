@@ -77,7 +77,7 @@ finally:
 print("2) Übersetzte Anleitung vollständig")
 anl = os.path.join(paket, "Anleitung")
 de = sorted(f for f in os.listdir(os.path.join(anl, "de")) if re.match(r"\d\d_[\w]+\.md$", f))
-check("deutsche Teile in „Anleitung\\de“ (18, seit Schritt 279 mit 16_Fuer_Experten)", len(de) == 18, len(de))
+check("deutsche Teile in „Anleitung\\de“ (19, seit Schritt 376 mit 17_Alben)", len(de) == 19, len(de))
 oben = sorted(f for f in os.listdir(anl) if os.path.isfile(os.path.join(anl, f)))
 check("direkt in „Anleitung“ nur die Verweis-Übersicht (für alte Links)", oben == ["00_Uebersicht.md"], oben)
 verweis = open(os.path.join(anl, "00_Uebersicht.md"), encoding="utf-8").read()
@@ -88,7 +88,13 @@ for f in de:                                     # auch die deutschen Links prü
     for ziel in re.findall(r"\]\(((?:\.\./|[\w-]+/)*[\w.-]+\.md)\)", t):
         if not os.path.isfile(os.path.normpath(os.path.join(anl, "de", ziel))):
             check(f"de/{f}: Link {ziel}", False, "fehlt")
-for sp, kopf in (("en", "Version: "), ("es", "Versión: ")):
+# Schritt 319 (Nutzer 11.12.2026: „In der Doku wird KEINE Version mehr gezeigt“ – es gibt nur die aktuelle Version)
+_mit_version = [f"{sp}/{f}" for sp in ("de", "en", "es") if os.path.isdir(os.path.join(anl, sp))
+                for f in os.listdir(os.path.join(anl, sp)) if f.endswith(".md")
+                and re.search(r"(Stand: Version|Version: V|Versión: V|nächste Version|next version|próxima versión)",
+                              open(os.path.join(anl, sp, f), encoding="utf-8").read())]
+check("Anleitung nennt keine Versionsnummer (de/en/es)", not _mit_version, _mit_version)
+for sp, kopf in (("en", "of the manual · "), ("es", "del manual · ")):
     ordner = os.path.join(anl, sp)
     teile = sorted(f for f in os.listdir(ordner) if re.match(r"\d\d_[\w]+\.md$", f)) if os.path.isdir(ordner) else []
     check(f"{sp}: dieselben Teile wie die deutsche Anleitung", teile == de, sorted(set(de) ^ set(teile)))
@@ -101,7 +107,7 @@ for sp, kopf in (("en", "Version: "), ("es", "Versión: ")):
         for ziel in re.findall(r"\]\(((?:\.\./|[\w-]+/)*[\w.-]+\.md)\)", t):
             if not os.path.isfile(os.path.normpath(os.path.join(ordner, ziel))):
                 kaputt.append((f, ziel))
-    check(f"{sp}: jede Kopfzeile nennt „{kopf.strip()}“ (freigabe.py setzt die Nummer)", not ohne_kopf, ohne_kopf)
+    check(f"{sp}: jede Kopfzeile ist die Teil-Zeile („{kopf.strip()}“, ohne Version)", not ohne_kopf, ohne_kopf)
     check(f"{sp}: alle Links zwischen den Teilen führen zu vorhandenen Dateien", not kaputt, kaputt[:5])
     # jeder Teil, den „Hilfe zu dieser Seite“ öffnet, liegt auch übersetzt vor
     check(f"{sp}: jeder Hilfe-Teil vorhanden", all(t + ".md" in teile for t in GS.HILFE_TEILE.values()))

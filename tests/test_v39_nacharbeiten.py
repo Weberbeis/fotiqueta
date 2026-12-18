@@ -234,6 +234,7 @@ gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
 gui.lade_modelle = lambda url: []
 meldungen, ja = [], [True]
 gui.messagebox.showinfo = lambda *a, **k: meldungen.append(("INFO", a[1] if len(a) > 1 else ""))
+gui.messagebox.showwarning = gui.messagebox.showinfo
 gui.messagebox.showerror = lambda *a, **k: meldungen.append(("FEHLER", a[1] if len(a) > 1 else ""))
 gui.messagebox.askyesno = lambda *a, **k: (meldungen.append(("FRAGE", a[1] if len(a) > 1 else "")), ja[0])[1]
 pf = os.path.join(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
@@ -279,6 +280,14 @@ check("Schritt 279: Mindestgröße gemessen - die ganze Knopfleiste passt hinein
       nf.fenster.minsize()[0] >= nf._unten.winfo_reqwidth(), (nf.fenster.minsize(), nf._unten.winfo_reqwidth()))
 check("Aktionen der Konfliktkopie", knoepfe[:3] == ["Kopie löschen", "Kopie statt Original behalten", "Beide behalten"],
       knoepfe)
+# Schritt 299: abweichende Tags als Chips (nur in der Kopie / nur im Original), je Seite eine Zeile
+_v = {"pruefung": [("tags", False, None)], "nur_a": ["Bucht"], "nur_b": ["Strand", "Meer"], "werte": {}}
+nf.details.configure(state="normal"); nf.pruefliste(nf.details, _v, ("tags",)); nf.fenster.update()
+_c = [c for c in nf.details.winfo_children() if isinstance(c, gui.gui_stil.TagChips)]
+check("Schritt 299: abweichende Tags als Chips", [[e["text"] for e in c.eintraege()] for c in _c]
+      == [["Bucht"], ["Strand", "Meer"]], [c.eintraege() for c in _c])
+nf.zeige()
+check("… beim nächsten Anzeigen wieder freigegeben", not nf.details.winfo_children(), nf.details.winfo_children())
 _erste = nf.baum.selection()
 _ordner_id = next(i for i, k in nf.knoten.items() if k[1])
 nf.baum.selection_set(_ordner_id); nf.fenster.update(); nf.zeige()

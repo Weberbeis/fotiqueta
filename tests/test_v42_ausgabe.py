@@ -132,10 +132,11 @@ if gui_haupt:
         check(f"{k}: Seitentitel, Gruppen, Modi, Statuswerte aus stil.json",
               [s[2] for s in gui_stil.SEITEN] == [st["seiten"][s[0]]["titel"] for s in gui_stil.SEITEN]
               and gui_stil.GRUPPEN == st["gruppen"] and gui_stil.MODI[1][1] == st["modi"]["vergleich"]["titel"]
-              and gui_stil.KPI[0][1] == st["kpi"]["gesamt"] and gui_stil.UNTERTITEL == st["untertitel"]
+              and gui_stil.KPI[0][1] == st["kpi"]["gesamt"] and [x[0] for x in gui_stil.KPI] == ["gesamt", "noch", "rest", "getaggt", "offen", "je"]
+              and [x[0] for x in gui_stil.KPI if x[2] == gui_stil.AKZENT] == ["noch", "rest", "je"] and gui_stil.UNTERTITEL == st["untertitel"]
               and gui_stil.MARKIEREN_TEXT == st["alle_markieren"], [s[2] for s in gui_stil.SEITEN])
         check(f"{k}: Gruppen der Seitenleiste sind Schlüssel (Logik unabhängig vom Text)",
-              {s[4] for s in gui_stil.SEITEN} == {"workflow", "werkzeuge", "system"})
+              {s[4] for s in gui_stil.SEITEN} == {"vorarbeit", "workflow", "nacharbeit", "werkzeuge", "system"})
         check(f"{k}: Update-Meldung und Dialogtext aus der Sprachdatei",
               gui_system.update_meldung("26.11.20", "v26.11.20")[1] == sy["update"]["aktuell"].format(installiert="26.11.20")
               and gui_dialoge.START_OHNE_SICHERUNG == datei(k, "dialoge")["start_ohne_sicherung"])

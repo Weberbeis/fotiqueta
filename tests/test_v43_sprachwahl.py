@@ -79,6 +79,7 @@ for k in ("de", "en", "es"):
     SP.SPRACHE = k; SP.neu_laden()
     gui = lade_gui()
     gui.messagebox.showinfo = lambda *a, **kw: None
+    gui.messagebox.showwarning = gui.messagebox.showinfo
     pfk = os.path.join(tmp, f"gui_{k}.json")
     fenster = tk.Toplevel(root); fenster.withdraw()
     app = gui.App(fenster, pfk)
@@ -124,6 +125,27 @@ for k in ("de", "en", "es"):
     app._schild(app.lm_status, SP.text("haupt", "schild", "nicht_erreichbar", server="LM Studio"), "fehler")
     app.root.update()
     abgeschnitten = []
+    # Schritt 427: Zahl-Schilder der Seitenleiste mit fester Zahl prüfen - vorher hing es davon ab, wie viele Sicherungen
+    # auf diesem PC liegen (bis 9 ging es, ab 10 war die Zahl im Spanischen abgeschnitten)
+    _zu_schmal = []
+    for _schl in [s for s in app.nav_zahl if s != "system"]:          # „Technik & System“ bekommt nie eine Zahl
+        app.zeige_seite(_schl)
+        # „Sicherungen“ zählt Läufe (bis 3 Stellen), alle anderen zählen Fotos (Schritt 428: bis 34.527)
+        for _zahl in (7, 19, 188) + (() if _schl in ("sicherungen", "pruefen") else (34527,)):
+            app.setze_nav_zahl(_schl, _zahl); app.root.update()
+            _l, _t = app.nav_zahl[_schl], app.nav[_schl][2]
+            if _l.winfo_width() < _l.winfo_reqwidth() or _t.winfo_width() < _t.winfo_reqwidth():
+                _zu_schmal.append((_schl, _zahl, _l.winfo_width(), _l.winfo_reqwidth(), _t.winfo_width(), _t.winfo_reqwidth()))
+        app.setze_nav_zahl(_schl, 19)
+    check(f"{k}: Seitenleiste – Zahl-Schild (Fotos bis 34.527, Läufe bis 188) neben jedem Titel ganz zu sehen", not _zu_schmal, _zu_schmal)
+
+    # Schritt 430: „Ordner prüfen“ mit einem vollen Ergebnis (alle Punkte offen) muss ohne Scrollen passen
+    _o = os.path.join(tmp, "Bilder")
+    _p = [(os.path.join(_o, f"IMG_{i}_1.jpg"), os.path.join(_o, f"IMG_{i}.jpg")) for i in range(9)]
+    app.pruefung_ergebnis = {"ordner": _o, "fotos": 34527, "nur_online": 12, "namen": 1250, "gleich": _p, "aehnlich": _p,
+                             "ohne_gps": 9000, "ohne_ort": 8000, "getaggt": 5, "zeit": "13:20",
+                             "ohne_ort_ordner": [("2017/Urlaub in den Bergen", 4000), ("2018", 3000), ("2019", 500), ("2020", 500)]}
+    app.pruefung_zeigen()
 
     def _abgeschnitten(ziel):
         """Schritt 278: sichtbare Beschriftungen, Häkchen und Knöpfe, die schmaler sind als ihr Text (ohne Umbruch)."""
@@ -143,7 +165,7 @@ for k in ("de", "en", "es"):
             if text and not umbruch and w.winfo_width() + 2 < w.winfo_reqwidth():
                 abgeschnitten.append((ziel, text[:60], w.winfo_width(), w.winfo_reqwidth()))
     for ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
-            (s, None) for s in ("gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "system")]:
+            (s, None) for s in ("gesichter", "haustiere", "tageditor", "sicherungen", "bereinigen", "pruefen", "system")]:
         app.zeige_seite(*ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
         _abgeschnitten(ziel)
         for n, rb in app.roll_seiten.items():
@@ -184,7 +206,7 @@ for k in ("de", "en", "es"):
             _texte.add(str(w.cget("text")))
         except tk.TclError:
             pass
-    _deutsch = {"Durchsuchen ...", "Bereit.", "Prüfen", "Bilderordner", "KI-Modell"} if k != "de" else set()
+    _deutsch = {"Durchsuchen ...", "Bereit.", "Auswählen …", "Bilderordner", "KI-Modell"} if k != "de" else set()
     check(f"{k}: keine deutschen Knopf-/Feldtexte (Durchsuchen, Bereit …)", not (_texte & _deutsch)
           and SP.text("allgemein", "durchsuchen") in _texte, sorted(_texte & _deutsch))
     if k != "de":
@@ -236,6 +258,7 @@ SP.SPRACHE = "de"; SP.neu_laden()
 gui = lade_gui()
 meldungen = []
 gui.messagebox.showinfo = lambda *a, **kw: meldungen.append(a[1] if len(a) > 1 else "")
+gui.messagebox.showwarning = gui.messagebox.showinfo
 pfw = os.path.join(tmp, "gui_wahl.json")
 fenster = tk.Toplevel(root); fenster.withdraw()
 app = gui.App(fenster, pfw)

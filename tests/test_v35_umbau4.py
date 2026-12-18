@@ -247,17 +247,17 @@ check("Kleines Fenster: „Ort der Auswahl“ und Beschreibung voll sichtbar, di
 check("Reihenfolge rechts: Tags über Beschreibung über Ort",
       te.tags_rahmen.winfo_y() < _bg.winfo_y() < _og.winfo_y())
 # Schritt 169: MIT Vorschaubild (ein Foto markiert) - die Vorschau ist nur so hoch, wie Platz ist
-_zeile = int(gui.ttk.Style().lookup("Ordner.Treeview", "rowheight") or 24)
+_zeile = te.tag_chips.zeile                 # Schritt 298: Tags als Chips - eine Chip-Zeile
 for _geo in ("1000x620", "1300x820", "1500x1000"):
     te.fenster.geometry(_geo); fenster.update(); fenster.update_idletasks()
     _h = te._vorschau_hoehe()
     _bild = tk.PhotoImage(width=440, height=max(_h, 1))
     te.vorschau.configure(image=_bild if _h else ""); fenster.update(); fenster.update_idletasks()
     check(f"{_geo} mit Vorschau ({_h} px): Ort und Beschreibung voll, Vorschau höchstens {te.VORSCHAU[1]} px"
-          + ("" if _geo == "1000x620" else ", Tagliste mindestens 3 Zeilen"),
+          + ("" if _geo == "1000x620" else ", Tags mindestens 3 Zeilen"),
           _og.winfo_height() >= _og.winfo_reqheight() and _bg.winfo_height() >= _bg.winfo_reqheight()
-          and _h <= te.VORSCHAU[1] and (_geo == "1000x620" or te.tagliste.winfo_height() >= 3 * _zeile),
-          (_h, _og.winfo_height(), _og.winfo_reqheight(), te.tagliste.winfo_height(), _zeile))
+          and _h <= te.VORSCHAU[1] and (_geo == "1000x620" or te.tag_chips.winfo_height() >= 3 * _zeile),
+          (_h, _og.winfo_height(), _og.winfo_reqheight(), te.tag_chips.winfo_height(), _zeile))
 te.vorschau.configure(image="")
 # Schritt 171: Tag-Editor schließen -> Hauptfenster kommt nach vorne (auch aus der Taskleiste)
 fenster.iconify(); fenster.update()
@@ -531,7 +531,7 @@ try:
     os.environ["APPDATA"] = os.path.join(tmp, "rechner_alt")
     ft.BIBLIOTHEK_ORDNER = os.path.join(tmp, "rechner_alt", "Fotiqueta", "Bibliotheken")
     os.makedirs(ft.BIBLIOTHEK_ORDNER)
-    open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Eigene_Synonyme.txt"), "w", encoding="utf-8").write("waller = Wels\n")
+    open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Eigene_Synonyme.txt"), "w", encoding="utf-8").write("tuna = Thunfisch\n")
     open(os.path.join(ft.BIBLIOTHEK_ORDNER, "Geschuetzte_Tags.txt"), "w", encoding="utf-8").write("Firmenfeier\n")
     os.makedirs(ft.daten_ordner()); open(ft.sammlung_pfad(), "wb").write(b"npz")
     open(ft._editor_einstellungs_pfad(), "w", encoding="utf-8").write('{"kachel": 240}')
@@ -579,7 +579,7 @@ try:
     check("Import: Bibliotheken, Tag-Editor und Gesichter-Daten auf dem neuen Rechner, Einstellungen übernommen",
           _info and os.path.isfile(os.path.join(_de, "Eigene_Synonyme.txt"))
           and "Firmenfeier" in open(os.path.join(_de, "Geschuetzte_Tags.txt"), encoding="utf-8").read()
-          and "waller = Wels" in open(os.path.join(_de, "Eigene_Synonyme.txt"), encoding="utf-8").read()
+          and "tuna = Thunfisch" in open(os.path.join(_de, "Eigene_Synonyme.txt"), encoding="utf-8").read()
           and os.path.isfile(ft.sammlung_pfad()) and os.path.isfile(ft._editor_einstellungs_pfad())
           and app.vars["TAG_ANZAHL"].get() == "7",
           repr(open(os.path.join(_de, "Geschuetzte_Tags.txt"), encoding="utf-8").read()[:300]))

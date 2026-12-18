@@ -171,6 +171,43 @@ check("Tiername aus den Tags kommt an", sorted(g["name"] for g in ods.g.values()
 check("Fortschritt sagt „Tiere suchen“", any(m.startswith("Tiere suchen: 2/2") for m in meldungen), meldungen)
 check("Ausschnitte gespeichert", all(os.path.isfile(ods.ausschnitt_pfad(i)) for i in ods.g))
 check("Unverändertes Foto wird nicht erneut untersucht", ods.suche(fortschritt=meldungen.append) == 0)
+# Schritt 413 (externe Prüfung): Datendatei beim Zwischenspeichern gesperrt - die Suche läuft weiter
+viele = tempfile.mkdtemp()
+for i in range(60):
+    open(os.path.join(viele, f"f{i:03}.jpg"), "wb").close()
+T.tiere_eines_fotos = falsche_tiere
+T.lies_tiernamen = lambda dateien, **k: {os.path.normcase(os.path.normpath(p)): {"pfad": p, "namen": ["Luna"]} for p in dateien}
+try:
+    odz, versuche_z = T.TierDaten(viele), []
+    _speichern = odz.speichere
+    def _gesperrt():
+        versuche_z.append(1)
+        if len(versuche_z) == 1:
+            raise PermissionError(13, "gesperrt")
+        _speichern()
+    odz.speichere = _gesperrt
+    n = odz.suche(fortschritt=lambda t: None)
+    check("Zwischenspeichern gesperrt: alle 60 Fotos untersucht und am Ende gespeichert",
+          n == 60 and len(versuche_z) == 3 and len(T.TierDaten(viele).g) == 60, (n, len(versuche_z)))
+    odz.fotos.clear(); odz.g.clear()
+    odz.speichere = lambda: (_ for _ in ()).throw(PermissionError(13, "gesperrt"))
+    try:
+        odz.suche(fortschritt=lambda t: None); gemeldet = False
+    except PermissionError:
+        gemeldet = True
+    check("… am Ende immer noch gesperrt: wird weiter gemeldet", gemeldet)
+    # Lernen: alle 500 Fotos zwischenspeichern wie bei den Gesichtern
+    for i in range(60, 510):
+        open(os.path.join(viele, f"f{i:03}.jpg"), "wb").close()
+    _sp, staende = T.speichere_sammlung, []
+    T.speichere_sammlung = lambda s: staende.append(len(s["stand"]))
+    try:
+        T.lerne_bibliothek(viele, fortschritt=lambda t: None)
+    finally:
+        T.speichere_sammlung = _sp
+    check("Tiere lernen: nach 500 Fotos zwischengespeichert, am Ende alles", staende == [500, 510], staende)
+finally:
+    T.tiere_eines_fotos, T.lies_tiernamen = _alt_t, _alt_n
 
 print("5) Lernsammlung ergänzen und löschen")
 f = os.path.join(such, "a.jpg")
@@ -365,7 +402,7 @@ if root:
     epfad = os.path.join(tempfile.mkdtemp(), "e.json")
     app = gui.App(root, epfad)
     check("Seitenleiste: „Haustiere“ direkt nach „Gesichter“",
-          list(app.nav)[:3] == ["taggen", "gesichter", "haustiere"], list(app.nav))
+          list(app.nav)[list(app.nav).index("gesichter") + 1] == "haustiere", list(app.nav))    # Schritt 318
     check("Einstellungen der Tiere haben Eingabeelemente",
           all(k in app.vars for k in ("TIERE_IM_LAUF", "TIER_MIN_PX", "TIER_VORSCHLAEGE", "TIER_GRUPPIERUNG",
                                       "TIERE_ELTERNTAG")))

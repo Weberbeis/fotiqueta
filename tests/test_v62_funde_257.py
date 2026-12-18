@@ -112,11 +112,13 @@ datei(P.journal_pfad(os.path.join(tmp, "prot_j", E.KI_PROTOKOLL_DATEI)),
 check("Journal: nur Text-Schlüssel, tiefe Verschachtelung übersprungen",
       P.lade_ki_protokoll(os.path.join(tmp, "prot_j", E.KI_PROTOKOLL_DATEI)) == {"a.jpg": {"subject": []}})
 
-leer = {"tags": [], "ort": "", "bundesland": "", "land": ""}
+leer = {"tags": [], "ort": "", "bundesland": "", "land": "", "alben": [], "alben_entfernt": []}   # Schritt 329/369
 for name, inhalt in (("liste", "[1, 2]"), ("zahl", "5"), ("tief", "[" * 100000), ("kaputt", "{")):
     o = os.path.join(tmp, "oa_" + name)
     datei(os.path.join(o, OA.ORDNER_ANGABEN_DATEI), inhalt)
-    check(f"Ordner-Angaben {name}: wie keine", OA.ordner_angaben_lesen(o) == leer, OA.ordner_angaben_lesen(o))
+    a = OA.ordner_angaben_lesen(o)
+    check(f"Ordner-Angaben {name}: wie keine - aber als unlesbar gekennzeichnet (Schritt 425)",
+          {k: v for k, v in a.items() if k != "unlesbar"} == leer and a.get("unlesbar"), a)
 o = os.path.join(tmp, "oa_felder")
 datei(os.path.join(o, OA.ORDNER_ANGABEN_DATEI), json.dumps({"tags": 5, "ort": ["x"], "bundesland": 3, "land": " Musterland "}))
 check("Ordner-Angaben falsche Feldtypen", OA.ordner_angaben_lesen(o) == dict(leer, land="Musterland"), OA.ordner_angaben_lesen(o))

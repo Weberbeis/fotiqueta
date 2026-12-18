@@ -115,7 +115,30 @@ ft.LAUF_FORMEN = {}
 check("Kern setzt die Formen je Lauf zurück und merkt sie nach der Planung",
       "ft_tags.LAUF_FORMEN = {}" in open(SKRIPT, encoding="utf-8").read()
       and "ft_tags.merke_lauf_formen([t for t in plan[\"ki_subject\"] if t.lower() in sach_ki])" in open(SKRIPT, encoding="utf-8").read()
-      and open(SKRIPT, encoding="utf-8").read().index("sach_ki = {") < open(SKRIPT, encoding="utf-8").read().index("ki_tags += ft_tags.ort_tags("))
+      and open(SKRIPT, encoding="utf-8").read().index("sach_ki = {") < open(SKRIPT, encoding="utf-8").read().index("ft_tags.ort_tags(ortsdaten"))
+
+print("6) Schritt 395: nie von einem richtigen Wort zu einem unbekannten aus demselben Lauf („Sandale“ -> „Sandal“)")
+RS = sys.modules["ft_rechtschreibung"]
+alt_richtig = RS.ist_richtig
+woerter = {"Sandale": True, "Sandal": False, "Marktstand": True, "Marktstände": True, "Xyzform": False, "Xyzforme": False}
+try:
+    RS.ist_richtig = lambda w: woerter.get(w)
+    ft.RECHTSCHREIBPRUEFUNG = True
+    ft.BESTAND = {}; ft.LAUF_FORMEN = {"sandal": "Sandal"}
+    check("„Sandale“ bleibt", ft.einzahl_im_bestand("Sandale") is None, ft.einzahl_im_bestand("Sandale"))
+    ft.LAUF_FORMEN = {"sandale": "Sandale"}
+    check("„Sandal“ -> „Sandale“ weiter", ft.mehrzahl_im_bestand("Sandal") == "Sandale", ft.mehrzahl_im_bestand("Sandal"))
+    ft.LAUF_FORMEN = {"marktstände": "Marktstände"}
+    check("beide richtig: weiter angleichen", ft.mehrzahl_im_bestand("Marktstand") == "Marktstände")
+    ft.LAUF_FORMEN = {"xyzform": "Xyzform"}
+    check("beide unbekannt: weiter angleichen", ft.einzahl_im_bestand("Xyzforme") == "Xyzform")
+    ft.LAUF_FORMEN = {}; ft.BESTAND = {"sandal": "Sandal"}
+    check("eigene Tags behalten Vorrang", ft.einzahl_im_bestand("Sandale") == "Sandal")
+    ft.BESTAND = {}; ft.LAUF_FORMEN = {"sandal": "Sandal"}; RS.ist_richtig = lambda w: None
+    check("ohne Wörterbuch wie bisher", ft.einzahl_im_bestand("Sandale") == "Sandal")
+finally:
+    RS.ist_richtig = alt_richtig
+    ft.BESTAND = {}; ft.LAUF_FORMEN = {}
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

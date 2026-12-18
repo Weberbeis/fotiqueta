@@ -94,7 +94,7 @@ check("Zusatzdateien: Art am Namensanfang der Sprache",
 print("2) Umzug der alten Bibliotheken (bis V26.11.30 direkt im Ordner) nach „de“")
 bib = os.path.join(tempfile.mkdtemp(), "Bibliotheken"); os.makedirs(bib)
 _st = f"# Bibliothek-Stand: {B.BIBLIOTHEK_STAND}\n"          # aktueller Stand: nichts wird ergänzt
-alt = {"Synonyme_Deutsch.txt": _st + "waller = Wels\n",
+alt = {"Synonyme_Deutsch.txt": _st + "tuna = Thunfisch\n",
        "Unerwuenschte_Tags_Deutsch.txt": _st + "kescher\n",
        "KI_Regeln_Deutsch.txt": _st + "Meine Regel.\n",
        "Geschuetzte_Tags.txt": "Firmenfeier\n", "Eigene_Synonyme.txt": "rotauge = Rotauge\n",
@@ -118,7 +118,7 @@ with zipfile.ZipFile(os.path.join(bib, sich[0])) as z:
     check("Vorher gesichert (Regel 7): ZIP mit allen alten Dateien, Inhalt gleich", len(sich) == 1
           and all(z.read(n).decode("utf-8").replace("\r\n", "\n") == t for n, t in alt.items()), sich)
 check("Inhalte gelten weiter (Synonym, unerwünscht, Zusatzdatei, Regel, Schutzliste, eigene Synonyme)",
-      syn.get("waller") == "Wels" and {"kescher", "blinker"} <= unerw and info["regeln"] == ["Meine Regel."]
+      syn.get("tuna") == "Thunfisch" and {"kescher", "blinker"} <= unerw and info["regeln"] == ["Meine Regel."]
       and ft.geschuetzte_tags() == {"firmenfeier"} and ft.eigene_synonyme().get("rotauge") == "Rotauge",
       (info["regeln"], ft.geschuetzte_tags()))
 check("Hinweis im Protokoll (Anzahl, Ordner, Sicherung)", len(gemeldet) == 1 and de in gemeldet[0][0]
@@ -211,7 +211,9 @@ check("Kern liest sie gleich nach den Einstellungen (vor den übrigen Modulen)",
       and "'ft_inhalt'" in src)
 bat = open(os.path.join(paket, "EXE_erstellen.bat"), encoding="utf-8").read()
 check("EXE-Bau nimmt den Ordner „inhalt“ mit und prüft ft_inhalt.py",
-      '--add-data "%CD%\\inhalt;inhalt"' in bat and " inhalt) do " in bat and "inhalt\\de\\bibliotheken.json" in bat)
+      # Schritt 296: „inhalt“ muss nicht mehr das letzte Modul der ft-Zeile sein (danach kam „beispielfotos“)
+      '--add-data "%CD%\\inhalt;inhalt"' in bat and ("inhalt\\de\\bibliotheken.json" in bat or "inhalt\\%%s\\bibliotheken.json" in bat)   # Schritt 390: alle Sprachen
+      and __import__("re").search(r'for %%m in \([^)]*\binhalt\b[^)]*\) do if not exist "ft_%%m\.py"', bat))
 
 try:
     import tkinter as tk
@@ -236,6 +238,7 @@ check("Gültige wird übernommen", GE.uebernehme_einstellungen(w) == [] and ft.T
 ft.TAG_SPRACHE = "de"
 meldungen = []
 gui.messagebox.showinfo = lambda *a, **k: meldungen.append(a[1] if len(a) > 1 else "")
+gui.messagebox.showwarning = gui.messagebox.showinfo
 alt_bib = ft.BIBLIOTHEK_ORDNER
 ft.BIBLIOTHEK_ORDNER = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
 try:

@@ -114,6 +114,7 @@ except Exception as e:
 print("5) Oberfläche")
 meldungen = []
 gui.messagebox.showinfo = lambda *a, **k: meldungen.append(a[1] if len(a) > 1 else "")
+gui.messagebox.showwarning = gui.messagebox.showinfo
 alt_bib = ft.BIBLIOTHEK_ORDNER
 ft.BIBLIOTHEK_ORDNER = os.path.join(tempfile.mkdtemp(), "Bibliotheken")
 try:
@@ -130,8 +131,10 @@ try:
     check("Bestehende Einstellung: Häkchen aus, Auswahl frei, English gewählt",
           not app.vars["TAG_SPRACHE_FOLGT"].get() and str(app.tag_sprache_box.cget("state")) == "readonly"
           and app.tag_sprache_box.get() == "English" and not app.tag_sprache_folgt_info.winfo_manager())
-    check("Häkchen steht unter „Technik & System › Programm“ direkt nach der Sprache",
-          app.tag_sprache_folgt_haken.master is app.sprache_box.master.master)
+    # Schritt 296, Nachtrag 3 (Nutzer 08.12.2026): Häkchen rechts in derselben Zeile wie die Sprachauswahl
+    check("Häkchen steht unter „Technik & System › Programm“ in der Zeile der Sprache, rechts daneben",
+          app.tag_sprache_folgt_haken.master is app.sprache_box.master
+          and app.tag_sprache_folgt_haken.pack_info()["side"] == "left")
     meldungen.clear()
     app.vars["TAG_SPRACHE_FOLGT"].set(True); app.tag_sprache_folgt_geaendert()
     gespeichert = json.load(open(pfw, encoding="utf-8"))
@@ -170,6 +173,7 @@ try:
         g = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(g)
         g.lade_modelle = lambda url: []
         g.messagebox.showinfo = lambda *a, **kw: None
+        g.messagebox.showwarning = g.messagebox.showinfo
         pfk = os.path.join(tempfile.mkdtemp(), "gui.json")
         json.dump({"SPRACHE": k, "TAG_SPRACHE_FOLGT": True}, open(pfk, "w", encoding="utf-8"))
         f2 = tk.Toplevel(root); f2.withdraw(); f2.attributes("-alpha", 0.0)
