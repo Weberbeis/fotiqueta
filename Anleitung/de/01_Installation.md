@@ -1,6 +1,6 @@
 # Fotiqueta – Einrichten
 
-*Teil 01 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 01 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Was wird benötigt?
 
@@ -61,19 +61,20 @@ sind nicht besser – im Test erfanden sie mehr und waren deutlich langsamer.
 **Schritt 6 – Modell laden.** Unter **Geladene Instanzen** muss das Modell mit „Geladen“ stehen.
 
 **Schritt 7 – Fotiqueta starten.** `Fotiqueta.exe` doppelklicken. Warnt Windows („Der Computer wurde durch
-Windows geschützt“): *Weitere Informationen → Trotzdem ausführen*. Oben rechts neben **Prüfen** müssen zwei grüne
-Schilder stehen: **LM Studio · N Modelle** und **ExifTool 13.xx**; ist eines rot, den Server starten und **Prüfen**
-klicken. Im Feld **KI-Modell** das Bild-Modell wählen – fertig.
+Windows geschützt“): *Weitere Informationen → Trotzdem ausführen*. Oben rechts neben **Auswählen …** müssen zwei grüne
+Schilder stehen: **LM Studio · N Modelle** und **ExifTool 13.xx**; ist eines rot, den Server starten, **Auswählen …**
+klicken und **Übernehmen** – Fotiqueta fragt dann neu nach. Im Feld **KI-Modell** das Bild-Modell wählen – fertig.
 
 **Beim allerersten Start** fragt ein kleines Fenster **„Sprache · Language · Idioma“** nach der Programmsprache
 (Deutsch, English, Español; vorgeschlagen ist die Sprache von Windows). Bei neuen Installationen folgt die **Sprache
 der Tags** dieser Wahl (Häkchen „Sprache der Tags folgt der Programmsprache“ unter **Technik & System › Programm**);
 später lässt sich beides getrennt ändern ([KI & Kontext](10_KI.md), „Sprache der Tags“). Danach kommen zwei kurze
 Fragen: ein Tipp, die Dateinamen vor dem ersten Taggen unter
-„Ordner bereinigen“ aufzuräumen ([Ordner bereinigen](12_Ordner_bereinigen.md)), und ob eine **Desktop-Verknüpfung**
-angelegt werden soll. Die Verknüpfung lässt sich später jederzeit unter **Technik & System › Programm ›
-Desktop-Verknüpfung anlegen** nachholen; nach dem Wechsel auf eine neue Version zeigt sie auf die neue EXE, sobald Sie
-diese einmal starten und zustimmen. Es kann immer nur **ein** Fotiqueta-Fenster offen sein – ein zweiter Start holt
+„Ordner bereinigen“ aufzuräumen ([Ordner bereinigen](12_Ordner_bereinigen.md)), und ob Fotiqueta ins
+**Startmenü** und auf den **Desktop** soll („Beides anlegen“, „Nur Startmenü“, „Nur Desktop“ oder „Nicht anlegen“). Beides
+lässt sich später jederzeit unter **Technik & System › Programm** anlegen und wieder entfernen: Je ein Knopf wechselt
+zwischen „… anlegen“ und „… entfernen“. Entfernt wird nur die Verknüpfung, nie das Programm. Nach dem Wechsel auf eine neue
+Version fragt Fotiqueta beim ersten Start, ob die Verknüpfungen auf die neue EXE umgestellt werden sollen. Es kann immer nur **ein** Fotiqueta-Fenster offen sein – ein zweiter Start holt
 das offene Fenster nach vorne.
 
 ## Bildschirm und Windows-Skalierung
@@ -95,13 +96,19 @@ das Fenster nicht ziehen, damit kein Knopf verschwindet.
 
 ## KI-Server: LM Studio, Ollama oder ohne KI
 
-Unter **Technik & System › KI-Server** wählen Sie, womit Fotiqueta die Fotos verschlagwortet:
+Oben neben dem KI-Modell mit **Auswählen …** (oder unter **Technik & System › KI-Server**) wählen Sie, womit
+Fotiqueta die Fotos verschlagwortet:
 
 | Auswahl | Wann | Einrichten |
 |---|---|---|
 | **LM Studio** (Vorgabe) | Mit Oberfläche zum Suchen und Laden von Modellen; die Modellempfehlungen dieser Anleitung beziehen sich darauf. | Wie oben beschrieben; Adresse `http://127.0.0.1:1234/v1`. |
 | **Ollama** | Schlank, läuft im Hintergrund, Modelle per Befehl. | Ollama installieren (Befehl unten), ein Bild-Modell holen, z. B. `ollama pull qwen3-vl:8b-instruct`, in den Ollama-Einstellungen die Kontextlänge auf etwa 8192 stellen. Fotiqueta schlägt beim Wechsel die Adresse `http://127.0.0.1:11434/v1` vor. |
-| **Ohne KI** | Nur Gesichter, Haustiere, Tag-Editor, feste Tags & Ort, Ordner bereinigen, Sicherungen – ohne automatisches Taggen. | Nichts. Die Modellauswahl ist ausgegraut, oben steht grau „KI aus“, unter „Fotos taggen“ geht nur „Nur analysieren“ – keine Fehlermeldungen, weil kein Modell da ist. |
+| **Ohne KI** | Nur Gesichter, Haustiere, Tag-Editor, Ordner-Angaben, Ordner bereinigen, Sicherungen – ohne automatisches Taggen. | Nichts. Statt der Modellauswahl steht grau „Ohne KI – kein Modell nötig“, das Schild daneben ist grau, unter „Fotos taggen“ geht nur „Nur analysieren“ – keine Fehlermeldungen, weil kein Modell da ist. |
+
+**Andere lokale KI-Server** mit OpenAI-kompatibler Schnittstelle gehen meist auch. Ausprobiert mit **Magnitude**: als
+KI-Server „LM Studio“ wählen, unter „Technik & System“ die Adresse `http://127.0.0.1:10100/inference/v1` eintragen, dann
+**Auswählen …** und das Modell wählen. Die Anzeige heißt weiter „LM Studio“, und auch reine Textmodelle können in der
+Liste stehen – nehmen Sie eines, das Bilder versteht. LM Studio bleibt der empfohlene Weg.
 
 **Ollama installieren** (offizieller Weg, in PowerShell; danach prüft `ollama --version` die Installation):
 
@@ -171,13 +178,13 @@ Mit zwei Knöpfen unter **Technik & System › Programm** nehmen Sie alles mit, 
 
 | In der Export-Datei | Nicht in der Export-Datei |
 |---|---|
-| alle Einstellungen (auch eigene Synonyme, unerwünschte und geschützte Tags, KI-Regeln) | Fensterposition und Desktop-Verknüpfung (passen nur zum alten Rechner) |
+| alle Einstellungen (auch eigene Synonyme, unerwünschte und geschützte Tags, KI-Regeln) | Fensterposition, Startmenü-Eintrag und Desktop-Verknüpfung (passen nur zum alten Rechner) |
 | alle Bibliotheken (Textdateien aller Sprachen, auch selbst ergänzte) | Rückgängig-Protokolle von „Ordner bereinigen“ |
 | Einstellungen des Tag-Editors (z. B. Kachelgröße) | automatische Einstellungs-Sicherungen |
 | die Tier-Daten (gelernte Haustiere, Funde und Entscheidungen je Ordner) | die Sicherungen der Läufe (meist sehr groß – bei Bedarf den Sicherungsordner selbst kopieren) |
 | auf Wunsch: die Gesichter-Daten | |
 
-**Was mit den Fotos mitwandert:** KI-Protokoll, Berichte, feste Tags & Ort je Ordner und die Problemfotos liegen
+**Was mit den Fotos mitwandert:** KI-Protokoll, Berichte, Ordner-Angaben und die Problemfotos liegen
 **in den Fotoordnern selbst** – kopieren Sie die Fotos wie gewohnt, kommt das alles mit.
 
 **Gesichter-Daten:** Die Lernsammlung erspart auf dem neuen Rechner das erneute „Namen lernen“ – solange die

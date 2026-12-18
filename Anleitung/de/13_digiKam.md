@@ -1,6 +1,6 @@
 # Fotiqueta – Ihre Fotoverwaltung
 
-*Teil 13 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 13 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Fotiqueta braucht kein anderes Programm
 
@@ -25,7 +25,7 @@ Wer schon mit einer Fotoverwaltung arbeitet, kann sie weiter nutzen. Die folgend
   MWG und Microsoft, Personen-Tag unter „Personen/…“). Vorteil: Man sieht beim Zuordnen das **ganze Foto** mit allen
   Gesichtern, und gleiche Modelle und Filter finden immer dieselben Gesichter – man weiß, wann man fertig ist.
   Personennamen werden nie zu gewöhnlichen Schlagwörtern, und ohne Ihre Bestätigung rührt Fotiqueta sie nicht an.
-- **Haustiere:** Bestätigte Tiernamen stehen als Tag unter **„Haustiere“** (z. B. „Haustiere/Bello“), getrennt von den
+- **Haustiere:** Bestätigte Tiernamen stehen als Tag unter **„Haustiere“** (z. B. „Haustiere/Cora“), getrennt von den
   Personen und ohne Rahmen. Bewusst nicht unter „Tiere“ – dort stehen in vielen Sammlungen die Tierarten („Tiere/Hund“).
 - **Tag-Hierarchie:** Hierarchische Tags („Tiere/Hund“) stehen in zwei Feldern: der **TagsList** und dem Feld
   **HierarchicalSubject**. Fotiqueta hält beide stimmig; neue Tags kommen in die vorhandene Hierarchie
@@ -40,6 +40,9 @@ Wer schon mit einer Fotoverwaltung arbeitet, kann sie weiter nutzen. Die folgend
   nie um.
 - **Umbenennen:** Fotoverwaltungen sehen umbenannte Dateien meist als neue Bilder – Tags und Beschreibungen kommen
   aus den Dateien selbst.
+- **Alben:** Fotiqueta-Alben sind Tags unter dem Zweig „Album“ in der Datei. Keine Fotoverwaltung zeigt sie in ihrer
+  eigenen Album-Liste, aber jede, die Schlagwörter liest, findet sie im Tag-Baum; Apple Fotos und Lightroom machen mit
+  einer Schlagwort-Bedingung daraus ein Album, das sich selbst füllt ([Alben](17_Alben.md)).
 
 ## Besonderheiten einzelner Programme
 
@@ -49,7 +52,26 @@ Wer schon mit einer Fotoverwaltung arbeitet, kann sie weiter nutzen. Die folgend
   Gesichtserkennung von digiKam braucht die Grafikkarte: nicht neben einem Lauf verwenden.
 - **Lightroom:** Neu einlesen über „Metadaten aus Datei lesen“. Lightroom liest die Hierarchie aus
   **HierarchicalSubject**.
-- **Windows-Explorer:** Zeigt die Schlagwörter in den Dateieigenschaften und findet sie über die Suche – ohne
-  Neueinlesen.
+- **Nextcloud:** Aus den Album-Tags echte Nextcloud-Alben machen – das kann das eigenständige Programm
+  [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums); mehr dazu unter [Alben](17_Alben.md).
+- **Windows-Explorer und Fotos-App:** siehe nächster Abschnitt – ohne Neueinlesen.
+
+## Beschreibungen und Tags unter Windows ansehen
+
+Dafür brauchen Sie kein zusätzliches Programm:
+
+| Wo | Was Sie sehen |
+|---|---|
+| **Fotos-App** – Foto öffnen, unten auf **ⓘ** (Info) klicken | Die **Beschreibung** direkt unter dem Dateinamen, dazu Aufnahmedatum und Kameradaten |
+| **Explorer** – Rechtsklick auf das Foto › **Eigenschaften** › **Details** | Die Tags unter **Markierungen**, die Beschreibung unter **Titel** (wenn das Foto keinen eigenen Titel hat) |
+| **Explorer** – Suchfeld oben rechts im Bilderordner | Fotos mit einem Tag: einfach das Wort eingeben, z. B. „Hafen“ |
+
+- **Tags und Beschreibung in der Dateiliste:** im Explorer **Anzeigen › Details** wählen, mit Rechtsklick auf eine
+  Spaltenüberschrift die Spalten **Titel** (Beschreibung) und **Markierungen** (Tags) einblenden.
+- **Nicht anklicken:** „Eigenschaften und persönliche Informationen entfernen“ in den Eigenschaften eines Fotos. Das kann Tags,
+  Beschreibung und Ort aus dem Foto löschen.
+- Fotos, die nur in der Cloud liegen, findet die Suche nicht über ihre Tags. Dafür müssen sie auf dem Rechner sein.
+- Nutzen Sie beides nur zum **Ansehen**. Ändern Sie Beschreibung und Tags im [Tag-Editor](06_Tag_Editor.md) – er schreibt alle
+  Felder stimmig und legt vorher eine Sicherung an.
 
 ---

@@ -1,6 +1,6 @@
 # Fotiqueta – Lizenz und Quellen
 
-*Teil 15 der Anleitung · Stand: Version V26.11.29 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 15 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Lizenz, Haftung und Quellen
 

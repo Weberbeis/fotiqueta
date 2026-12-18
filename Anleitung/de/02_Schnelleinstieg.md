@@ -1,6 +1,6 @@
 # Fotiqueta – Schnelleinstieg
 
-*Teil 02 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 02 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 **Der erste Start in zehn Schritten – ohne alle Einzelheiten. Mehr dazu jeweils in den verlinkten Teilen.**
 
@@ -19,19 +19,21 @@ lokale Modelle“ den **Server einschalten**; Ollama läuft nach der Installatio
 
 `Fotiqueta.exe` starten. Der erste Start fragt nach der **Sprache** (Deutsch, English, Español) – Tags und
 Beschreibungen kommen dann ebenfalls in dieser Sprache; ändern lässt sich das unter „Fotos taggen“ rechts in der
-Reiterzeile („Sprache der Tags“). Auf Wunsch legt der erste Start eine Desktop-Verknüpfung an. Oben den **Bilderordner** und
-das **KI-Modell** wählen, dann **Prüfen** – rechts daneben muss das Schild des KI-Servers („LM Studio“ bzw.
-„Ollama“) grün sein.
+Reiterzeile („Sprache der Tags“). Auf Wunsch kommt Fotiqueta beim ersten Start ins Startmenü und auf den Desktop. Oben den **Bilderordner** und
+das **KI-Modell** wählen – rechts daneben muss das Schild des KI-Servers („LM Studio“ bzw. „Ollama“) grün sein.
+**Auswählen …** wechselt zwischen LM Studio, Ollama und „Ohne KI“ und fragt den Server neu.
 *Mehr dazu: [Einrichten](01_Installation.md), [Oberfläche](03_Oberflaeche.md).*
 
 ## 3. Sicherung prüfen
 
 Fotiqueta sichert **immer**, bevor es ein Foto ändert – jeder Lauf lässt sich rückgängig machen. Vorgabe für den
-Sicherungsordner ist `Fotiqueta_Sicherung` in Ihrem Benutzerordner (außerhalb von OneDrive); ändern unter
+Sicherungsordner ist `Fotiqueta_Sicherung` in Ihrem Benutzerordner (nicht in einem Cloud- oder Sync-Ordner); ändern unter
 **Technik & System › Pfade**.
 *Mehr dazu: [Sicherungen und Rückgängig](11_Sicherungen.md).*
 
 ## 4. Ordner bereinigen
+
+Bei einem neuen Ordner zuerst **„Ordner prüfen“ › Prüfung starten**: Fotiqueta sagt, was vor dem Taggen zu tun ist.
 
 Seite **„Ordner bereinigen“**, Schritt 1: **Plan erstellen**, kurz ansehen, **Plan ausführen**. Das räumt Namen wie
 `IMG_1234 (1).jpg` auf – am besten **vor** dem ersten Taggen. Schritt 3 sortiert lose Fotos auf Wunsch nach
@@ -40,16 +42,17 @@ Seite **„Ordner bereinigen“**, Schritt 1: **Plan erstellen**, kurz ansehen, 
 
 ## 5. Gute Vorgaben machen
 
-Was die KI nicht sehen kann, geben Sie vor: über **Feste Tags & Ort …** je Ordner den Anlass, die Tierart oder den Ort
-für Fotos ohne GPS, im **Tag-Editor** einzelne Fotos. Diese Tags stehen sicher im Foto und gehen als Hinweis an die
-KI; auch ein aussagekräftiger Ordnername wie „Waller Donau“ hilft (im Test sank die falsche Fischart „Karpfen“ damit
-von 27 auf 7 Fotos).
-*Mehr dazu: [Tag-Editor](06_Tag_Editor.md).*
+Was die KI nicht sehen kann, geben Sie vor: auf der Seite **Ordner-Angaben** je Ordner den Anlass, die Tierart, ein
+Album oder den Ort für Fotos ohne GPS, unter **Tags bearbeiten** einzelne Fotos. Diese Tags stehen sicher im Foto und gehen als Hinweis an die
+KI; auch ein aussagekräftiger Ordnername wie „Thunfisch Mittelmeer“ hilft (im Test sank die Zahl der Fotos mit falscher Fischart damit von 27 auf 7).
+*Mehr dazu: [Tags bearbeiten und Ordner-Angaben](06_Tag_Editor.md).*
 
 ## 6. Erst ausprobieren
 
-Einen kleinen Ordner (oder eine Kopie) wählen und auf der Seite **„Fotos taggen“** den **Vergleichsmodus** nutzen –
-er verändert nichts, das Ergebnis steht im Bericht (**Bericht öffnen** bzw. **Vergleich öffnen**). Beim ersten Start ist außerdem der
+Zum gefahrlosen Ausprobieren gibt es **Beispielfotos**: **Technik & System › Programm › Beispielfotos: Herunterladen …**
+(42 Fotos ohne Personen, ca. 42 MB) – danach lassen sie sich gleich als Bilderordner wählen.
+Oder einen kleinen Ordner (oder eine Kopie) wählen und auf der Seite **„Fotos taggen“** den **Vergleichsmodus** nutzen –
+er verändert nichts, das Ergebnis zeigt die **Lauf-Übersicht** (bzw. **Vergleich öffnen**). Beim ersten Start ist außerdem der
 **Probelauf** an: Fotiqueta stoppt nach 3 verarbeiteten Fotos (im Vergleichsmodus: 3 analysierten).
 *Mehr dazu: [Fotos taggen](04_Fotos_taggen.md).*
 
@@ -61,8 +64,10 @@ geschrieben wird.
 
 ## 8. Ergebnis ansehen
 
-Am Ende erscheint eine Zusammenfassung. Über **Problemfotos** sehen Sie verwackelte oder sonst auffällige Fotos, im
-**Tag-Editor** korrigieren Sie einzelne Tags. Nutzen Sie eine Fotoverwaltung, lesen Sie dort danach die Metadaten neu
+Am Ende erscheint eine Zusammenfassung. Die **Lauf-Übersicht** zeigt je Foto, welche Tags vorher und nachher drin
+stehen; das **Inhaltsverzeichnis** (Knopf **Inhalt**) zeigt, was jetzt in den Fotos steht. Über **Problemfotos** sehen
+Sie verwackelte oder sonst auffällige Fotos, im **Tag-Editor** korrigieren Sie einzelne Tags und ordnen Fotos in
+**Alben** ein. Nutzen Sie eine Fotoverwaltung, lesen Sie dort danach die Metadaten neu
 ein. *Mehr dazu: [Problemfotos](07_Problemfotos.md), [Ihre Fotoverwaltung](13_digiKam.md),
 [Ergebnisse prüfen und Fehlerbehebung](14_Hilfe.md).*
 

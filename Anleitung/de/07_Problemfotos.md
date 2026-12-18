@@ -1,6 +1,6 @@
 # Fotiqueta – Problemfotos
 
-*Teil 07 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 07 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Fenster „Problemfotos“
 
@@ -35,7 +35,7 @@ die Fotos nicht und liefert keine Befunde.
 |---|---|
 | Fehler KI / Fehler Bild / Fehler Schreiben | Die KI antwortete nicht verwertbar, das Bild ließ sich nicht lesen oder nicht schreiben. Meist hilft **Neu taggen**; bleibt der Fehler, siehe [Fehlerbehebung](14_Hilfe.md). |
 | Übersprungen (zu dunkel / zu hell / einfarbig / völlig unscharf) | Ohne KI übersprungen – meist versehentliche Aufnahmen. Ansehen, dann abhaken oder in den Papierkorb. |
-| Übersprungen (zu wenige KI-Tags) | Die KI fand weniger brauchbare Tags als die Mindestzahl; das Foto blieb unverändert. Mit **Tag-Editor** selbst taggen oder mit einem anderen Modell neu taggen. |
+| Übersprungen (zu wenige KI-Tags) | Die KI fand weniger brauchbare Tags als die Mindestzahl, auch nach einer Nachfrage; das Foto blieb unverändert, weil es schon KI-Tags hatte oder gar kein Tag übrig blieb. Mit **Tag-Editor** selbst taggen oder mit einem anderen Modell neu taggen. |
 | KI nennt fast nur Hauptkategorien | Auch nach einer Nachfrage kaum Konkretes („Natur, Landschaft, Urlaub“). Im Tag-Editor ergänzen. |
 | Möglicherweise unscharf | Trotzdem getaggt, nur ein Hinweis mit Schärfewert – gewollte Unschärfe (Nebel, Nacht) ist ebenfalls dabei. |
 

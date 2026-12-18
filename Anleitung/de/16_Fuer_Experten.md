@@ -1,6 +1,6 @@
 # Fotiqueta – Für Experten
 
-*Teil 16 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 16 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 Für die Arbeit mit Fotiqueta brauchen Sie diesen Teil **nicht** – das fertige Programm aus dem Windows-ZIP genügt
 ([Einrichten](01_Installation.md)). Hier steht, was Entwickler und Neugierige wissen möchten: das Programm aus dem
@@ -15,7 +15,7 @@ Nur nötig, um den Programmcode zu ändern oder die EXE neu zu erzeugen.
 | `Fotiqueta.py` | Startdatei der Oberfläche (klein; die Oberfläche selbst steckt in den `gui_*.py`). |
 | `gui_*.py` | Die Oberfläche: Stil, Kopf und Seitenleiste, die Seiten (Fotos taggen, Gesichter, Haustiere, Sicherungen, Ordner bereinigen, Technik & System) und die Fenster Tag-Editor, Gesichter zuordnen, Tiere zuordnen und Problemfotos. |
 | `Fotiqueta_kern.py` | Der eigentliche Ablauf: Verarbeitung der Fotos und eines Laufs. |
-| `ft_*.py` | Die Bausteine des Kerns: Einstellungen, ExifTool, Sicherung, KI-Protokoll, Bibliotheken, Tags, Ort, KI, Bildprüfung, Problemfotos, Rechtschreibung, Gesichter, Haustiere, Ordner-Angaben, Tag-Editor, Desktop-Verknüpfung, Zahlen. |
+| `ft_*.py` | Die Bausteine des Kerns: Einstellungen, ExifTool, Sicherung, KI-Protokoll, Bibliotheken, Tags, Ort, KI, Bildprüfung, Problemfotos, Rechtschreibung, Gesichter, Haustiere, Ordner-Angaben, Tag-Editor, Desktop-Verknüpfung, Zahlen, Programm- und Inhaltssprache, Ausgabezeilen, Nacharbeiten, Alben, Lauf-Übersicht, Inhaltsverzeichnis, Beispielfotos. |
 | `sprachen\de\`, `en\`, `es\` | Alle Programmtexte je Programmsprache (eine Datei je Seite bzw. Fenster); Hinweise für Übersetzer in `sprachen\LIESMICH.txt`. |
 | `inhalt\de\`, `en\`, `es\` | Alles je Sprache der Tags: Anfrage an die KI, KI-Regeln, Hauptkategorien, eingebaute Listen (Synonyme, Marken, unerwünschte Wörter, Einzahl/Mehrzahl) und die Namen der Bibliotheken. |
 | `modelle\` | Die Modelle der Gesichtserkennung (YuNet, SFace) und der Tiererkennung (NanoDet, DINOv2) samt Lizenztexten – der Bau legt sie neben die EXE. |
@@ -41,9 +41,9 @@ Nur nötig, um den Programmcode zu ändern oder die EXE neu zu erzeugen.
 > Bau bleibt so auch Monate später gleich. Für neuere Versionen die Nummern dort ändern, die Tests laufen lassen
 > und einen Probelauf mit der neuen EXE machen.
 
-> Vor dem Bauen die laufende `Fotiqueta.exe` schließen. Die Batch-Datei baut außerhalb von OneDrive, weil
-> OneDrive sonst Dateien sperrt, und gleicht die Ordner `exiftool` und `modelle` in `dist` ab, statt sie zu löschen
-> und neu anzulegen (sonst entstehen unter OneDrive Konfliktordner). Fehlen die Modelle in `dist\modelle`, bricht
+> Vor dem Bauen die laufende `Fotiqueta.exe` schließen. Die Batch-Datei baut außerhalb synchronisierter
+> Ordner, weil ein Sync-Programm sonst Dateien sperrt, und gleicht die Ordner `exiftool` und `modelle` in `dist` ab,
+> statt sie zu löschen und neu anzulegen (sonst entstehen in synchronisierten Ordnern Konfliktordner). Fehlen die Modelle in `dist\modelle`, bricht
 > der Bau mit einer Meldung ab.
 
 ## Modelle beim Start aus dem Quellcode

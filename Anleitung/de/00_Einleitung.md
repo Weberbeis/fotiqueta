@@ -1,6 +1,6 @@
 # Fotiqueta – Einleitung
 
-*Teil 00 der Anleitung · Stand: Version V26.12.01 · zurück zur [Übersicht](00_Uebersicht.md) · weiter mit dem [Schnelleinstieg](02_Schnelleinstieg.md)*
+*Teil 00 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md) · weiter mit dem [Schnelleinstieg](02_Schnelleinstieg.md)*
 
 ## Wozu Fotiqueta da ist
 
@@ -27,9 +27,9 @@ Programmsprache (Oberfläche und Meldungen). Davon getrennt wählen Sie die **Sp
 Tags und Beschreibungen, und in ihr kommen Ortsnamen, Rechtschreibprüfung und Bibliotheken. So kann man z. B. mit
 englischer Oberfläche deutsch taggen ([KI & Kontext](10_KI.md), „Sprache der Tags“).
 
-> **Auch ohne lokale KI nutzbar – eingeschränkt.** Wer (noch) kein KI-Modell auf dem Rechner hat, stellt unter
-> „Technik & System“ den KI-Server auf **„ohne KI“**. Dann fällt nur das automatische Verschlagworten weg. Weiter
-> funktionieren: Gesichter erkennen und benennen, Haustiere wiedererkennen, der Tag-Editor, feste Tags & Ort je Ordner,
+> **Auch ohne KI nutzbar – eingeschränkt.** Wer (noch) kein KI-Modell auf dem Rechner hat, wählt oben neben dem
+> KI-Modell **Auswählen …** und dort **„Ohne KI“**. Dann fällt nur das automatische Verschlagworten weg. Weiter
+> funktionieren: Gesichter erkennen und benennen, Haustiere wiedererkennen, der Tag-Editor, die Ordner-Angaben,
 > Ordner bereinigen, Sicherungen und die Bestandsaufnahme („Nur analysieren“). Die Gesichts- und Tiererkennung bringt
 > eigene kleine Modelle mit und braucht keinen KI-Server ([KI & Kontext](10_KI.md)).
 

@@ -1,6 +1,6 @@
 # Fotiqueta – Schlagwörter und Bibliotheken
 
-*Teil 09 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 09 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Unterreiter „Schlagwörter“
 
@@ -10,15 +10,15 @@ Vorlage, Hauptkategorien), steht unter [KI & Kontext](10_KI.md).
 
 | Rahmen | Einstellung | Wirkung / Empfehlung |
 |---|---|---|
-| Tag-Anzahl & Angleichen | Mindestens / Gewünscht / Höchstens | Weniger als die Mindestzahl brauchbarer Tags = Foto bleibt unverändert („Übersprungen (zu wenige KI-Tags)“, bei den Problemfotos). Gewünscht z. B. „4-6“ – weniger = weniger Vermutungen. Mehr als die Höchstzahl wird abgeschnitten. |
+| Tag-Anzahl & Angleichen | Mindestens / Gewünscht / Höchstens | Bei weniger brauchbaren Tags als der Mindestzahl fragt Fotiqueta einmal nach. Reicht es dann noch nicht, werden sie trotzdem geschrieben; ein Foto, das schon KI-Tags hat, bleibt unverändert. Beides steht bei den Problemfotos. Gewünscht z. B. „4-6“ – weniger = weniger Vermutungen. Mehr als die Höchstzahl wird abgeschnitten. |
 | | Einzahl/Mehrzahl an vorhandene Tags angleichen | „Lagerregale“ wird zu Ihrem „Lagerregal“ – nur auf Begriffe, die Sie schon verwenden, und nur zur Grundform. Hat ein Foto schon „Felsen“, kommt „Fels“ nicht zusätzlich dazu (die vorhandene Schreibweise gewinnt; Hinweis im Bericht). Gebeugte Formen („Priestern“) und Verben („fischen“ ist nicht die Mehrzahl von „Fisch“) zählen nicht. Die Regeln gelten je Sprache der Tags (auch Englisch „boxes“ → „box“, Spanisch „árboles“ → „árbol“). Auch innerhalb eines Laufs: Schreibt die KI erst „Marktstände“ und bei einem späteren Foto „Marktstand“, bekommt auch das spätere Foto „Marktstände“ – die zuerst vergebene Form gewinnt. |
 | | Allgemeine Begriffe weglassen, wenn ein genauerer da ist | Kein „Fahrzeug“ neben „LKW“, kein „Rohr“ neben „Kanalrohr“. Eigene Tags und Ortstags werden nie entfernt. |
 | | Anlass aus dem Ordnernamen für jedes Foto als Tag | Standard: an. Steht ein Anlass im Ordnernamen („Firmung“, „Hochzeit“, „Geburtstag“ …), bekommt **jedes** Foto des Ordners diesen Tag – die KI nennt ihn sonst nur bei einem Teil der Fotos und greift zu „Ausflug“ oder „Fest“. Zählt nicht für die Mindestzahl. |
 | Prüfung | Rechtschreibung neuer Tags prüfen (Windows-Wörterbuch) | Standard: an. Siehe „Rechtschreibung“ unten. |
-| | Wörter, die das Wörterbuch nicht kennt, weglassen | Standard: aus. Streng: unbekannte Wörter fallen weg – auch Marken und seltene, aber richtige Wörter. Bleiben danach weniger KI-Tags als die Mindestzahl (oder gar keiner), bleibt das Foto unverändert – frühere KI-Tags werden dann nicht ohne Ersatz entfernt. |
+| | Wörter, die das Wörterbuch nicht kennt, weglassen | Standard: aus. Streng: unbekannte Wörter fallen weg – auch Marken und seltene, aber richtige Wörter. Bleibt danach gar kein KI-Tag übrig, bleibt das Foto unverändert; sind es weniger als die Mindestzahl, gilt das nur für Fotos, die schon KI-Tags haben – frühere KI-Tags werden nicht ohne Ersatz entfernt. |
 | | Verwandtschaft (Mutter, Bruder, Oma …) als Tag erlauben | Standard: aus. Die KI kann Verwandtschaft nicht sehen, sie rät nur („Mutter und Bruder“ neben einem Jugendlichen). Echte Namen liefert die Gesichtserkennung. |
 | | Unerwünschte Wörter auch aus vorhandenen Tags entfernen | Standard: aus. Sonst gelten unerwünschte Wörter nur für neue KI-Tags; an = auch vorhandene Tags wie „Mutter“ verschwinden (nie Personen- oder Tiernamen, nie geschützte Tags). Mit Sicherung. |
-| | Eigene Synonyme auch auf vorhandene Tags anwenden | Standard: aus. An = Ihre **eigenen** Synonyme (Feld und `Eigene_Synonyme.txt`, nicht die eingebaute Bibliothek) ändern auch Tags, die schon im Foto stehen – z. B. macht `waller = Waller` aus einem alten „waller“ ein „Waller“, auch in der Tag-Hierarchie. Nie bei Personen- oder Tiernamen. Das Protokoll zeigt „(angepasst: waller → Waller)“. Mit Sicherung. |
+| | Eigene Synonyme auch auf vorhandene Tags anwenden | Standard: aus. An = Ihre **eigenen** Synonyme (Feld und `Eigene_Synonyme.txt`, nicht die eingebaute Bibliothek) ändern auch Tags, die schon im Foto stehen – z. B. macht `thunfisch = Thunfisch` aus einem alten „thunfisch“ ein „Thunfisch“, auch in der Tag-Hierarchie. Nie bei Personen- oder Tiernamen. Das Protokoll zeigt „(angepasst: thunfisch → Thunfisch)“. Mit Sicherung. |
 | Eigene Listen & Bibliotheken | Unerwünschte Tags (mit Komma getrennt) | Zusätzlich zur Bibliothek – diese Wörter werden nie geschrieben, auch nicht als Teil eines mehrteiligen KI-Tags („Kinder Firmung“ fällt weg, wenn „Kinder“ unerwünscht ist; „Kinderzimmer“ bleibt). Vornamen aus Ordnernamen am besten hier eintragen. **In Bibliothek übernehmen** schreibt sie nach `Unerwuenschte_Tags.txt` und leert das Feld. |
 | | Eigene Synonyme (eine Zeile je Eintrag: alt = neu) | Haben Vorrang vor den Bibliotheken und gelten genau so geschrieben, z. B. `homag = HOMAG`. **In Bibliothek übernehmen** schreibt sie nach `Eigene_Synonyme.txt` und leert das Feld – dort wirken sie genauso. |
 | | Geschützte Tags (Schutzliste aktiv) | Siehe „Schutzliste“ unten. **In Bibliothek übernehmen** schreibt die Einträge nach `Geschuetzte_Tags.txt`. |
@@ -67,7 +67,7 @@ taggt ohne Prüfung weiter ([Einrichten](01_Installation.md)). Begriffe, die Fot
 Tags, Synonyme, Marken, Hauptkategorien, `Bekannte_Woerter.txt`), werden nicht geprüft.
 
 1. **Eindeutige Fehler werden still korrigiert** – z. B. „Getränkbecher“ → „Getränkebecher“, wenn die Beschreibung der
-   KI das Wort richtig enthält (als ganzes Wort, nicht nur als Teil eines längeren), oder „Waler“ → „Waller“ nach einem
+   KI das Wort richtig enthält (als ganzes Wort, nicht nur als Teil eines längeren), oder „Thunfich“ → „Thunfisch“ nach einem
    Ordnernamen. Steht das falsche Wort auch in der Beschreibung, wird es dort ebenfalls korrigiert.
 2. **Unbekannte Wörter werden nur gemeldet** und trotzdem geschrieben (solange „Wörter … weglassen“ aus ist). Unbekannt
    heißt nicht falsch: Marken, Namen und neue Zusammensetzungen kennt kein Wörterbuch. Die Meldung ist eine Bitte zum
@@ -76,6 +76,10 @@ Tags, Synonyme, Marken, Hauptkategorien, `Bekannte_Woerter.txt`), werden nicht g
    `Bekannte_Woerter.txt` ein – dann wird es nie wieder gemeldet. Ist es Unsinn, tragen Sie es als
    unerwünschten Tag ein (bei Bedarf mit „auch aus vorhandenen Tags entfernen“). Wer es streng will, schaltet
    „Wörter, die das Wörterbuch nicht kennt, weglassen“ ein – dann fallen aber auch Marken weg.
+
+**Abkürzungen** aus zwei bis vier Großbuchstaben schreibt Fotiqueta im Tag so, wie sie in der Beschreibung der KI stehen
+(„IPTV“ statt „Iptv“) – nur, wenn das Wörterbuch das Wort nicht kennt. Aufschriften in Anführungszeichen zählen nicht,
+und schon geschriebene Tags bleiben, wie sie sind.
 
 **Nur bei Englisch und Spanisch:** Zusammengeschriebene Begriffe trennt Fotiqueta in einzelne Wörter, wenn das
 Wörterbuch die Trennung vorschlägt und jedes Teilwort kennt („Cardboardboxes“ → „Cardboard boxes“, „CoffeeTable“ →

@@ -1,6 +1,6 @@
 # Fotiqueta – Metadaten schreiben
 
-*Teil 08 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 08 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 ## Unterreiter „Metadaten“
 
@@ -21,7 +21,13 @@ was schon drinsteht.
 | | Vorhandene Tag-Hierarchie nutzen | Statt „KI-Tags/Hund“ ein vorhandener Pfad wie „Tiere/Hund“. |
 
 Aufnahmedatum und Änderungsdatum der Dateien bleiben **immer** unverändert, und Fotos, an denen sich nichts ändert,
-werden nie neu geschrieben (schont OneDrive) – dafür gibt es keine Einstellung.
+werden nie neu geschrieben (schont NAS und Cloud-Speicher) – dafür gibt es keine Einstellung.
+
+**Einzige Ausnahme – Nextcloud:** Der Nextcloud-Client lädt eine geänderte Datei nur hoch, wenn sich ihre Größe oder ihr
+Änderungsdatum geändert hat. Bleibt ein Foto nach dem Schreiben gleich groß (z. B. ein Tag gegen einen gleich langen
+getauscht), verschiebt Fotiqueta in Ordnern, die der Nextcloud-Client synchronisiert, das Änderungsdatum deshalb um
+**eine Sekunde** – abwechselnd vor und zurück, es bleibt also immer beim ursprünglichen Datum. Das Aufnahmedatum im
+Foto ändert sich nie.
 
 Personen bearbeiten Sie unter „Gesichter“; nach dem Schreiben in Ihrer Fotoverwaltung die Metadaten neu einlesen
 ([Ihre Fotoverwaltung](13_digiKam.md)).

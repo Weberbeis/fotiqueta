@@ -1,6 +1,6 @@
 # Fotiqueta – Gesichter & Haustiere
 
-*Teil 05 der Anleitung · Stand: Version V26.12.08 · zurück zur [Übersicht](00_Uebersicht.md)*
+*Teil 05 der Anleitung · zurück zur [Übersicht](00_Uebersicht.md)*
 
 Dieser Teil beschreibt zwei Werkzeuge mit derselben Bedienung: die **Gesichtserkennung** (Personen, Seite
 „Gesichter“) und die **Wiedererkennung Ihrer Haustiere** (Hunde und Katzen, Seite „Haustiere“, weiter unten).
@@ -28,7 +28,7 @@ Der **nächste offene Schritt** ist blau umrahmt und hat den blauen Knopf; erled
 spätere sind grau („erst nach Schritt 1“). Ein rotes Schild sagt, was fehlt („offen · noch nie gelernt“, „noch nicht
 durchsucht“), ein oranges, wenn das Gelernte veraltet ist („312 neue Fotos seit dem Lernen“). Die Zeile darunter fasst
 zusammen und führt mit **„Weiter mit Schritt N →“** direkt weiter. Das Zahl-Schild bei „Gesichter“ in der Seitenleiste
-nennt die offenen Gesichter im Bilderordner.
+nennt die offenen Gesichter im Bilderordner; ist alles durchsucht und zugeordnet, steht dort ein grünes ✓.
 
 Während Lernen oder Suchen läuft, erscheint darunter der rote Knopf **Lernen/Suchen stoppen**. Er wirkt auch während
 des Einlesens der vorhandenen Namen; was bis dahin gelernt bzw. gesucht wurde, bleibt gespeichert, beim nächsten Mal
@@ -46,7 +46,8 @@ Fensters aus den gespeicherten Fingerabdrücken neu berechnet, neu suchen ist ni
 | Beim Taggen die Gesichter gleich mitsuchen | Nach dem letzten Foto eines normalen Durchlaufs werden die Gesichter der bearbeiteten Fotos gesucht. Namen werden dabei **nicht** geschrieben – das geschieht erst unter „Gesichter zuordnen“. |
 | auch im Vergleichsmodus | Sucht auch nach einem Vergleichslauf (schreibt ebenfalls nichts). Nur bedienbar, wenn „gleich mitsuchen“ an ist. Bei „Nur analysieren“ wird nie gesucht. |
 
-Unter „Fotos taggen › Durchlauf“ zeigt eine Zeile, ob im gewählten Modus mitgesucht wird.
+Das Häkchen „Beim Taggen die Gesichter gleich mitsuchen“ steht auch unter „Fotos taggen › Durchlauf“ – es ist dieselbe
+Einstellung. Ebenso das Häkchen für die Tiere.
 
 ### Anzeige & Vorschläge
 
@@ -116,7 +117,7 @@ korrigieren. Hat ein Foto noch keine Tagliste, legt Fotiqueta sie mit den vorhan
 ## Seite „Haustiere“
 
 Fotiqueta findet **Hunde und Katzen** in Ihren Fotos und erkennt **Ihre eigenen Tiere** wieder. Bestätigte Namen
-kommen als Tag **„Haustiere/Name“** in die Fotos (z. B. „Haustiere/Bello“) – Fotoverwaltungen wie digiKam zeigen sie
+kommen als Tag **„Haustiere/Name“** in die Fotos (z. B. „Haustiere/Cora“) – Fotoverwaltungen wie digiKam zeigen sie
 unter „Haustiere“, getrennt von den Personen. Alles läuft lokal und ohne Grafikkarte (etwa 0,12 s je Foto). Grundlage sind zwei frei
 lizenzierte Modelle im Ordner `modelle`: NanoDet findet die Tiere, DINOv2 bildet einen „Fingerabdruck“ je Tier.
 
@@ -131,7 +132,7 @@ Mal benennen Sie eine Gruppe ähnlicher Tiere – danach werden dieselben Tiere 
 | **2** | **Tiere zuordnen** | Öffnet das Fenster zum Benennen und Bestätigen (unten) – „5 offen“ nennt die Tiere, die auf eine Entscheidung warten. |
 
 Stand, Farben und die Zeile „Weiter mit Schritt N →“ bzw. „Jetzt zuordnen →“ funktionieren wie bei den Gesichtern;
-das Zahl-Schild bei „Haustiere“ in der Seitenleiste nennt die offenen Tiere. Während Suchen, Lernen oder Schreiben
+das Zahl-Schild bei „Haustiere“ in der Seitenleiste nennt die offenen Tiere (✓, wenn alles erledigt ist). Während Suchen, Lernen oder Schreiben
 läuft, erscheint der rote Knopf **Stoppen** – der bisherige Stand bleibt gespeichert.
 
 ### Beim Taggen
@@ -174,11 +175,11 @@ Unterschiede:
 
 | Bereich / Aktion | Bei den Tieren |
 |---|---|
-| Gruppen | **Vorschläge** je Tier mit Tierbild; **Unbekannt** – Gruppen ähnlicher Tiere und „Einzelne“; **Schon benannt (Tag „Haustiere/…“)** – „Prüfen“ (nur wenn es etwas zu prüfen gibt) und je Tier eine Gruppe mit Anzahl, z. B. „Bello (64)“. |
+| Gruppen | **Vorschläge** je Tier mit Tierbild; **Unbekannt** – Gruppen ähnlicher Tiere und „Einzelne“; **Schon benannt (Tag „Haustiere/…“)** – „Prüfen“ (nur wenn es etwas zu prüfen gibt) und je Tier eine Gruppe mit Anzahl, z. B. „Cora (64)“. |
 | Erster Start | Es gibt noch keine Vorschläge. Eine Gruppe unter „Unbekannt“ markieren (Strg+A) und mit **Neuer Name …** (Strg+N) benennen – ähnliche Fotos derselben Situation landen oft gemeinsam in einer Gruppe. Danach kommen Vorschläge in anderen Fotos. |
 | Ignorieren | **I** – echtes Tier, aber nicht Ihres (fremder Hund, Tier im Zoo): wird nie wieder vorgelegt. „Alle übrigen Unbekannten ignorieren …“ räumt fremde Tiere auf einmal weg. |
 | Kein Tier | **K** – der Tierfinder hat sich geirrt (Stein, Schatten, Kissen …). |
-| „doppelt?“ | Orange Kachel „doppelt? – wie Bello 0,91“: Das Tier gleicht stark einem Namen, der **in diesem Foto schon vergeben** ist – meist dasselbe Tier zweimal gefunden. Mit **I** ignorieren (oder K); ist es doch ein anderes Tier, Namen zuweisen. |
+| „doppelt?“ | Orange Kachel „doppelt? – wie Cora 0,91“: Das Tier gleicht stark einem Namen, der **in diesem Foto schon vergeben** ist – meist dasselbe Tier zweimal gefunden. Mit **I** ignorieren (oder K); ist es doch ein anderes Tier, Namen zuweisen. |
 | In Fotos schreiben | Schreibt nur den Tag „Haustiere/Name“ (TagsList, Lightroom-Hierarchie „Haustiere\|Name“, Subject, IPTC) – **keinen Rahmen**. Immer mit Sicherung, rückgängig unter „Sicherungen“ (Art „Tiere zuordnen“). Eine Korrektur entfernt den alten Namen – außer ein anderes Tier im Foto heißt noch so; eine gleichnamige Person behält ihr Schlagwort. |
 
 Danach in der Fotoverwaltung die **Metadaten neu einlesen** (digiKam: „Metadaten aus Dateien neu einlesen“).
