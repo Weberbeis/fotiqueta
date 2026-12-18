@@ -5,8 +5,11 @@ als gui_modul.NAME angesprochen (jeder Name steht in genau einem Modul), damit �
 Startdatei (gui.NAME = ...) überall ankommen.
 """
 import os
+import Fotiqueta_kern as ft             # Schritt 428: Ordner-Angaben nach „Rückgängig“ prüfen
 import foto_backups as fb              # Reiter "Sicherungen": Sicherungen auflisten, wiederherstellen, löschen
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
+import ft_alben
+import ft_ordnerangaben                # Schritt 392: gespeicherte Ordner-Angaben nach „Rückgängig“ nennen
 import ft_sicherung                    # Herkunft der Läufe (Spalte „Art“, Schritt 161)
 import ft_sprache                      # Schritt 217: Anzeigetexte aus sprachen\<kürzel>\seite_sicherungen.json
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
@@ -31,7 +34,8 @@ def _si_text(*pfad, **werte):
 # sind (Regel 8: feste Werte) - übersetzt wird nur die Anzeige; Unbekanntes erscheint unverändert
 ART_ANZEIGE = {ft_sicherung.ART_TAGGEN: "taggen", ft_sicherung.ART_NEU_TAGGEN: "neu_taggen",
                ft_sicherung.ART_GESICHTER: "gesichter", ft_sicherung.ART_TAGEDITOR: "tageditor",
-               ft_sicherung.ART_TIERE: "tiere"}
+               ft_sicherung.ART_ORDNERANGABEN: "ordnerangaben",   # Schritt 396
+               ft_sicherung.ART_TIERE: "tiere", ft_sicherung.ART_ALBUMS: "albums"}      # Schritt 456
 STATUS_ANZEIGE = {fb.STATUS_DA: "da", fb.STATUS_FEHLT: "fehlt", fb.STATUS_UNBEKANNT: "unbekannt"}
 
 
@@ -286,13 +290,21 @@ class SeiteSicherungen:
             text = _si_text("info", "fehlt", ordner=sicherung)
         else:
             text = _si_text("info", "laeufe", laeufe=_si_text("laeufe", anzahl=len(laeufe)),
-                           groesse=fb.groesse_text(sum(l["groesse"] for l in laeufe)), ordner=sicherung)
+                           groesse=self.belegt_und_frei(sum(l["groesse"] for l in laeufe), sicherung), ordner=sicherung)
             if alte:
                 text += _si_text("info", "alte", anzahl=alte)
         self.backup_info.configure(text=text)
         if not nur:
             self.setze_nav_zahl("sicherungen", self.sicherungen_offen(laeufe))
         return laeufe
+
+    @staticmethod
+    def belegt_und_frei(belegt, ordner):
+        """Schritt 452 (Nutzer 17.12.2026): „12,4 GB belegt, 310 GB frei auf dem Laufwerk“ - frei nur mit Sicherungsordner und
+        wenn es sich feststellen lässt."""
+        text = _si_text("info", "belegt", groesse=fb.groesse_text(belegt))
+        frei = ft_sicherung.freier_platz(ordner) if ordner else None
+        return text if frei is None else text + _si_text("info", "frei", groesse=fb.groesse_text(frei))
 
     @staticmethod
     def sicherungen_offen(laeufe):
@@ -328,22 +340,48 @@ class SeiteSicherungen:
     def _markierte_laeufe(self):
         return [self.lauf_eintraege[i] for i in self.lauf_baum.selection() if i in self.lauf_eintraege]
 
+    @staticmethod
+    def _angaben_offen_pruefen(bilder, sicherung, bild):
+        """Schritt 428: stehen die Ordner-Angaben noch in den zurückgesetzten Fotos? (im Hintergrund) Darf das Zurücksetzen
+        nie stören - ohne ExifTool bleibt es beim Hinweis in der Meldung."""
+        try:
+            return ft.ordner_angaben_offen_nach_ruecknahme(
+                {b["original"] for b in bilder if b["original"] and fb.darf_nachsehen(b["original"], sicherung, bild)})
+        except Exception:                                    # noqa: BLE001
+            return 0
+
+    def _angaben_stand_neu(self):
+        ft_ordnerangaben.ordner_angaben_stand_leeren()       # Schritt 402: „steht in allen Fotos“ gilt nicht mehr
+        if hasattr(self, "ordner_angaben_punkte_auffrischen"):
+            self.ordner_angaben_punkte_auffrischen()
+
     def laeufe_rueckgaengig(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = [l for l in self._markierte_laeufe() if not l["zurueckgenommen"]]
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("laeufe_markieren"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("laeufe_markieren"))
+            return
+        # Schritt 456: Umbenennen aus „Fotiqueta Albums“ (auch Nextcloud/Ordner-Angaben geändert) - nur dort ganz zurücknehmen
+        dort = [l for l in markiert if fb.nur_dort_zuruecknehmen(l.get("kopf") or {})]
+        if dort:
+            liste = "\n".join(_si_text("lauf_zeile", zeit=fb.lauf_zeit_text(l["id"]), art=art_text(l.get("art")),
+                                       fotos=_si_text("anzahl_fotos", anzahl=l["anzahl"])) for l in dort)
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("nur_dort", anzahl=len(dort), liste=liste,
+                                                                     programm=fb.nur_dort_zuruecknehmen(dort[0]["kopf"])))
             return
         sicherung = self._sicherungs_ordner()
+        bild = self._ordner()                    # externe Prüfung 15.12.2026: Server des Bilderordners gilt als bekannt
         ids = {l["id"] for l in markiert}
         fehlend = sorted({s for l in markiert for s in fb.spaetere_laeufe_mit_denselben_fotos(sicherung, l["id"])
                           if s not in ids})
         if fehlend:
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("neuere_zuerst", liste="\n".join(fb.lauf_zeit_text(s) for s in fehlend)))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("neuere_zuerst", liste="\n".join(fb.lauf_zeit_text(s) for s in fehlend)))
             return
-        namen = "\n".join(_si_text("lauf_zeile", zeit=fb.lauf_zeit_text(l["id"]), fotos=_si_text("anzahl_fotos", anzahl=l["anzahl"]))
+        # Schritt 400: mit der Art - an der Uhrzeit allein sah man nicht, dass auch der KI-Lauf markiert war
+        namen = "\n".join(_si_text("lauf_zeile", zeit=fb.lauf_zeit_text(l["id"]), art=art_text(l.get("art")),
+                                   fotos=_si_text("anzahl_fotos", anzahl=l["anzahl"]))
                           for l in markiert)
         if not self._sich_frage(_si_text("rueckgaengig_frage", laeufe=_si_text("laeufe", anzahl=len(markiert)), liste=namen,
                                          fotos=gui_texte.fotos_text_fuer_laeufe(markiert)),
@@ -352,22 +390,31 @@ class SeiteSicherungen:
         ergebnis = {}
 
         def arbeit():
-            ergebnis["wert"] = fb.laeufe_zuruecknehmen(sicherung, sorted(ids))
+            ergebnis["wert"] = fb.laeufe_zuruecknehmen(sicherung, sorted(ids), bild_ordner=bild)
+            ergebnis["offen"] = self._angaben_offen_pruefen([b for l in markiert for b in l["bilder"]], sicherung, bild)
+            # Schritt 392: hier im Hintergrund, der Ordner kann auf einem NAS liegen
+            ergebnis["angaben"] = ft_ordnerangaben.ordner_angaben_fuer_fotos(
+                {b["original"] for l in markiert for b in l["bilder"] if fb.darf_nachsehen(b["original"], sicherung, bild)})
 
         def danach():
             self.backups_aktualisieren()
+            self._angaben_stand_neu()
             if "wert" in ergebnis:                           # Schritt 224: Abschlussfenster (Nutzer 30.11.2026)
                 ok, fehler, zurueck = ergebnis["wert"]
-                self.sicherungen_abschluss("rueckgaengig", ok, fehler, laeufe=(zurueck, len(ids)))
+                # Schritt 400 (Nutzertest 16.12.2026: „Zurückgesetzt: 118 Fotos“ nach zwei Läufen über dieselben 59): ok zählt
+                # Sicherungen - hier jedes Foto nur einmal
+                verschieden = {os.path.normcase(x["original"]) for l in markiert for x in l["bilder"]}
+                self.sicherungen_abschluss("rueckgaengig", min(ok, len(verschieden)), fehler, laeufe=(zurueck, len(ids)),
+                                           angaben=dict(ergebnis.get("angaben") or {}, offen=ergebnis.get("offen")))
         self._starte_aufgabe(arbeit, _si_text("aufgabe_rueckgaengig"), nach_ende=danach)
 
     def laeufe_loeschen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = self._markierte_laeufe()
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("laeufe_markieren_kurz"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("laeufe_markieren_kurz"))
             return
         sicherung = self._sicherungs_ordner()
         originale = sum(fb.enthaelt_originale(sicherung, l["id"]) for l in markiert if not l["zurueckgenommen"])
@@ -425,7 +472,7 @@ class SeiteSicherungen:
         if sicherung and not os.path.isdir(sicherung):
             self.backup_info.configure(text=_si_text("info", "fehlt", ordner=sicherung))
         else:
-            text = _si_text("info", "fotos", anzahl=len(eintraege), groesse=fb.groesse_text(gesamt), wo=wo)
+            text = _si_text("info", "fotos", anzahl=len(eintraege), groesse=self.belegt_und_frei(gesamt, sicherung), wo=wo)
             if ohne_foto and anzeige != gui_einstellungen.ANZEIGE_OHNE_FOTO:
                 text += _si_text("info", "ohne_foto", anzahl=ft_zahlen.zahl(ohne_foto))
             self.backup_info.configure(text=text)
@@ -458,16 +505,16 @@ class SeiteSicherungen:
 
     def backups_wiederherstellen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = self._markierte_backups()
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("sicherungen_markieren"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("sicherungen_markieren"))
             return
         moeglich = [e for e in markiert if e["status"] == fb.STATUS_DA]
         ohne = len(markiert) - len(moeglich)
         if not moeglich:
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("kein_foto_mehr"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("kein_foto_mehr"))
             return
         zusatz = _si_text("uebersprungen", anzahl=ohne) if ohne else ""
         mehrfach = mehrfach_gesicherte_fotos(moeglich)
@@ -478,27 +525,34 @@ class SeiteSicherungen:
             if wahl is None:
                 return
             moeglich = eine_sicherung_je_foto(moeglich, aelteste=(wahl == "alt"))
-        if not self._sich_frage(_si_text("wiederherstellen_frage", anzahl=len(moeglich), zusatz=zusatz),
-                                "wiederherstellen", ("ansehen", "klein"), "gelb"):
+        # Schritt 456: Fotos aus einem Umbenennen in „Fotiqueta Albums“ - Nextcloud und Ordner-Angaben behalten den neuen Namen
+        dort = fb.nur_dort_laeufe(self._sicherungs_ordner()) if self._sicherungs_ordner() else {}
+        programm = next((dort[e["lauf"]] for e in moeglich if e.get("lauf") in dort), None)
+        hinweis = _si_text("nur_dort_hinweis", programm=programm) if programm else ""
+        if not self._sich_frage(_si_text("wiederherstellen_frage", anzahl=len(moeglich), zusatz=hinweis + zusatz),
+                                "wiederherstellen", ("ansehen", "ansehen", "klein") if hinweis else ("ansehen", "klein"), "gelb"):
             return
         ergebnis = {}
+        sicherung, bild = self._sicherungs_ordner(), self._ordner()     # externe Prüfung 15.12.2026 (NAS-Fotos)
 
         def arbeit():
-            ergebnis["wert"] = fb.wiederherstellen(moeglich)
+            ergebnis["wert"] = fb.wiederherstellen(moeglich, sicherungs_ordner=sicherung, bild_ordner=bild)
+            self._angaben_offen_pruefen(moeglich, sicherung, bild)
 
         def danach():
             self.backups_aktualisieren()
+            self._angaben_stand_neu()
             if "wert" in ergebnis:                           # Schritt 224: Abschlussfenster
                 self.sicherungen_abschluss("wiederherstellen", *ergebnis["wert"])
         self._starte_aufgabe(arbeit, _si_text("aufgabe_wiederherstellen"), nach_ende=danach)
 
     def backups_loeschen(self):
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("vorgang_laeuft"))
             return
         markiert = self._markierte_backups()
         if not markiert:
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("sicherungen_markieren"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("sicherungen_markieren"))
             return
         groesse = fb.groesse_text(sum(e["groesse"] for e in markiert))
         if not self._sich_frage(_si_text("loeschen_frage", anzahl=len(markiert), groesse=groesse),
@@ -534,7 +588,11 @@ class SeiteSicherungen:
                                       farbe=gui_stil.ROT if stufe == "rot" else gui_stil.TEXT,
                                       symbol="ampel_" + stufe, fokus=1 if stufe == "rot" else 0)
 
-    def sicherungen_abschluss(self, vorgang, ok, fehler, laeufe=None, was=None):
+    @staticmethod
+    def _kurze_liste(namen, hoechstens=4):
+        return ", ".join(namen[:hoechstens]) + (" …" if len(namen) > hoechstens else "")
+
+    def sicherungen_abschluss(self, vorgang, ok, fehler, laeufe=None, was=None, angaben=None):
         """Schritt 224 (Nutzer 30.11.2026: „es fehlt mir ein Fenster nach ENDE der Wiederherstellung“): Meldung nach
         Rückgängig, Wiederherstellen und Löschen - gegliedert wie die Zusammenfassung am Laufende; bei Problemen
         orange/rot mit Hinweis aufs Protokoll. vorgang: "rueckgaengig", "wiederherstellen" oder "loeschen"."""
@@ -565,6 +623,18 @@ class SeiteSicherungen:
                     abschnitte.append(("modus", A("bleibt")))
             if ok:
                 abschnitte.append(("sicherung", A("tipp")))
+                # Schritt 392 (Nutzertest 16.12.2026: „In den Alben bleibt aber Dezember 2026 stehen?“)
+                teile = []
+                if (angaben or {}).get("alben"):
+                    teile.append(A("angaben_alben", anzahl=len(angaben["alben"]), liste=self._kurze_liste(
+                        [ft_alben.album_anzeige_lang(k) for k in angaben["alben"]])))
+                if (angaben or {}).get("tags"):
+                    teile.append(A("angaben_tags", liste=self._kurze_liste(angaben["tags"])))
+                if (angaben or {}).get("orte"):                  # Schritt 441: nur ein Ort - das „!“ kam ohne Erklärung
+                    teile.append(A("angaben_ort", liste=self._kurze_liste(angaben["orte"], 2)))
+                if teile:
+                    abschnitte.append(("tipp", A("angaben", angaben=" · ".join(teile))
+                                       + (" " + A("angaben_offen") if angaben.get("offen") else "")))
         kopf = A("kopf_fehler" if fehler else "kopf_ok", vorgang)
         self.letzter_abschluss = (kopf, abschnitte)                       # für Tests
         if getattr(self, "_abschluss_still", False):
@@ -580,4 +650,4 @@ class SeiteSicherungen:
         if ziel and os.path.isdir(ziel):
             gui_system.oeffne(ziel)
         else:
-            messagebox.showinfo(gui_einstellungen.TITEL, _si_text("ordner_fehlt", ordner=ziel or _si_text("nicht_eingestellt")))
+            messagebox.showwarning(gui_einstellungen.TITEL, _si_text("ordner_fehlt", ordner=ziel or _si_text("nicht_eingestellt")))

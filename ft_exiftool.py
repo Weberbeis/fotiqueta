@@ -118,8 +118,16 @@ def run_exiftool(args, timeout=None, abbruch=None):
     # Nutzerentscheid 29.11.2026: Zeilenumbrüche werden zu Leerzeichen (die Beschreibung steht dann in einer Zeile).
     args = [re.sub(r"[ \t]*[\r\n]+[ \t]*", " ", str(a)) for a in args]
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".args", delete=False) as tmp:
-        tmp.write("\n".join(args))
-        tmp_pfad = tmp.name
+        tmp_pfad = tmp.name                      # externe Prüfung 15.12.2026: vor dem Schreiben merken (Platte voll)
+        try:
+            tmp.write("\n".join(args))
+        except BaseException:
+            tmp.close()
+            try:
+                os.remove(tmp_pfad)
+            except OSError:
+                pass
+            raise
     befehl = [programm_pfad(E.EXIFTOOL), "-charset", "utf8", "-charset", "filename=utf8", "-@", tmp_pfad]
     proc = None
     try:
@@ -206,11 +214,16 @@ def json_laden(text):
 
 def lese_alle_metadaten(ordner):
     """Liest Metadaten, digiKam-Felder, GPS und Marker aller Bilder in einem Durchlauf."""
-    args = ["-r", "-j", "-n"] + JSONQ
+    # Schritt 375 (externe Prüfung H1, wie Schritt 269 in „Ordner bereinigen“): Verknüpfungen auf andere Ordner nicht
+    # mitlesen - ein verlinkter Ordner zöge sonst Fotos von anderswo in den Lauf
+    args = ["-r", "-i", "SYMLINKS", "-j", "-n"] + JSONQ
     for e in E.ENDUNGEN:
         args += ["-ext", e.lstrip(".")]
     args += [
         "-XMP:Subject", "-IPTC:Keywords", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
+        # externe Prüfung 15.12.2026: auch diese Album-Felder (Tag-Editor, Windows) - ein per Lauf entferntes Album
+        # blieb sonst darin stehen und tauchte im Inhaltsverzeichnis wieder auf
+        "-XMP-microsoft:LastKeywordXMP", "-XMP-mediapro:CatalogSets",
         "-XMP:RegionName", "-XMP:PersonInImage",
         "-XMP:Description", "-IPTC:Caption-Abstract",
         "-GPSLatitude", "-GPSLongitude",
@@ -315,6 +328,11 @@ def schreibe_metadaten(pfad, beschreibung, plan, vorhandene_beschr, ortsdaten, m
         args += listen_args("XMP:TagsList", plan["tagslist"])
     if plan.get("hierarchicalsubject") is not None:
         args += listen_args("XMP-lr:HierarchicalSubject", plan["hierarchicalsubject"])
+    # externe Prüfung 15.12.2026: nur gesetzt, wenn ein Album dazukommt/wegfällt und das Foto das Feld schon hat
+    if plan.get("lastkeywordxmp") is not None:
+        args += listen_args("XMP-microsoft:LastKeywordXMP", plan["lastkeywordxmp"])
+    if plan.get("catalogsets") is not None:
+        args += listen_args("XMP-mediapro:CatalogSets", plan["catalogsets"])
     if not marker_vorhanden:   # nur einmal setzen - sonst wächst die Bearbeitungshistorie (xmpMM:History) mit jedem Lauf
         args += [f"-XMP:HistorySoftwareAgent-={E.MARKER}", f"-XMP:HistorySoftwareAgent+={E.MARKER}"]
     args.append(f"-XMP:MetadataDate={jetzt}")
@@ -343,8 +361,81 @@ def schreibe_metadaten(pfad, beschreibung, plan, vorhandene_beschr, ortsdaten, m
     schreibe_mit_exiftool(args, pfad)
 
 
+# Schritt 380 (Nutzer 15.12.2026, Nextcloud-Test): Der Nextcloud-Client lädt eine geänderte Datei NUR hoch, wenn sich
+# Größe oder Dateidatum geändert haben. Fotiqueta schreibt mit -P (Dateidatum bleibt, Schritt 286) - ein Tag gegen einen
+# gleich langen getauscht ändert also gar nichts davon, und die Änderung kam nie am Server an (gemessen: nur die
+# Datei-ID im Client-Journal neu, Prüfsumme alt). In synchronisierten Ordnern wird das Dateidatum deshalb - NUR wenn
+# die Größe gleich geblieben ist - um 1 Sekunde „angestoßen“: gerade Sekunde +1, ungerade -1. Es bleibt höchstens
+# 1 s neben dem Aufnahmedatum und wandert nie weiter; ändert sich die Größe, bleibt das Datum genau (-P).
+SYNC_DATUM_ANSTOSSEN = True
+SYNC_JOURNAL_MUSTER = ("._sync_", ".sync_")      # Nextcloud-/ownCloud-Client: „.sync_<id>.db“ (älter „._sync_…“)
+_sync_cache = {}
+_sync_cache_zeit = [0.0]
+SYNC_CACHE_SEKUNDEN = 300        # externe Prüfung 15.12.2026: nicht bis zum Programmende merken (Ordner neu verbunden)
+
+
+def _hat_sync_journal(ordner):
+    try:
+        namen = os.listdir(ordner)
+    except OSError:
+        return False
+    return any(n.lower().startswith(SYNC_JOURNAL_MUSTER) and n.lower().endswith(".db") for n in namen)
+
+
+def sync_ordner(pfad):
+    """True, wenn das Foto in einem vom Nextcloud-/ownCloud-Client synchronisierten Ordner liegt: in diesem Ordner
+    oder einem darüber liegt das Client-Journal „.sync_*.db“. Je Ordner gemerkt (ein Lauf schreibt tausende Fotos)."""
+    if time.time() - _sync_cache_zeit[0] > SYNC_CACHE_SEKUNDEN:
+        _sync_cache.clear()
+        _sync_cache_zeit[0] = time.time()
+    ordner = os.path.dirname(os.path.abspath(pfad))
+    gesehen = []
+    erg = False
+    while True:
+        schluessel = os.path.normcase(ordner)
+        if schluessel in _sync_cache:
+            erg = _sync_cache[schluessel]
+            break
+        gesehen.append(schluessel)
+        if _hat_sync_journal(ordner):
+            erg = True
+            break
+        eltern = os.path.dirname(ordner)
+        if not eltern or eltern == ordner:
+            break
+        ordner = eltern
+    for s in gesehen:
+        _sync_cache[s] = erg
+    return erg
+
+
+def datum_anstossen(pfad):
+    """Dateidatum um 1 s verschieben (gerade Sekunde +1, ungerade -1; Nachkommastellen bleiben). Gibt das neue Datum
+    (Sekunden) zurück, None bei einem Fehler - dann bleibt das Datum, wie es war (das Schreiben selbst gelang ja)."""
+    try:
+        lang = ft_sicherung.lang_pfad(pfad)      # externe Prüfung 15.12.2026: auch Pfade über 260 Zeichen
+        st = os.stat(lang)
+        sek, rest = divmod(st.st_mtime_ns, 10 ** 9)
+        neu = sek + 1 if sek % 2 == 0 else sek - 1
+        os.utime(lang, ns=(st.st_atime_ns, neu * 10 ** 9 + rest))
+        return neu
+    except OSError:
+        return None
+
+
+def _bilder_aktualisiert(res):
+    treffer = re.search(r"(\d+)\s+image files updated", f"{res.stdout or ''}\n{res.stderr or ''}")
+    return int(treffer.group(1)) if treffer else 0
+
+
 def schreibe_mit_exiftool(args, pfad):
-    """Schreibaufruf (args enden mit pfad) mit Zeitlimit und Erfolgsprüfung. Auch für Gesichter (Schritt 107)."""
+    """Schreibaufruf (args enden mit pfad) mit Zeitlimit und Erfolgsprüfung. Auch für Gesichter (Schritt 107).
+    Schritt 380: in synchronisierten Ordnern bei gleicher Größe danach das Dateidatum um 1 s anstoßen (siehe
+    SYNC_DATUM_ANSTOSSEN)."""
+    try:
+        groesse_vorher = os.path.getsize(ft_sicherung.lang_pfad(pfad))     # externe Prüfung 15.12.2026: Langpfade
+    except OSError:
+        groesse_vorher = None
     try:
         res = run_exiftool(args, timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN)
     except ExifToolZeitueberschreitung:
@@ -358,6 +449,15 @@ def schreibe_mit_exiftool(args, pfad):
                 pass
         raise
     pruefe_exiftool_ergebnis(res)
+    # nur wenn ExifTool die Datei wirklich neu geschrieben hat („unchanged“ = Inhalt gleich, nichts hochzuladen) und
+    # die Größe gleich blieb (sonst erkennt der Client die Änderung an der Größe)
+    if SYNC_DATUM_ANSTOSSEN and _bilder_aktualisiert(res) and sync_ordner(pfad):
+        try:
+            gleich = groesse_vorher is not None and os.path.getsize(ft_sicherung.lang_pfad(pfad)) == groesse_vorher
+        except OSError:
+            gleich = False
+        if gleich:
+            datum_anstossen(pfad)
 
 
 def pruefe_exiftool_marker(meta):

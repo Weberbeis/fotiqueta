@@ -97,16 +97,13 @@ class ProblemFenster:
         self.fenster = w = tk.Toplevel(app.root)
         w.title(_pf_text("fenster_titel", ordner=ordner))
         # mit Skalierung, im Arbeitsbereich mittig (nicht hinter der Taskleiste - Nutzer 27.11.2026)
-        gui_dialoge.fenster_mittig(w, None, gui_stil.px(1180), gui_stil.px(720))
         w.minsize(900, 520)
+        gui_dialoge.ueber_hauptfenster(w, app.root, gui_stil.px(1180), gui_stil.px(720))     # Schritt 309
         st = ttk.Style()
         schrift = tkfont.nametofont("TkDefaultFont")
         self.fett = fett = schrift.copy()
         fett.configure(weight="bold")
         st.configure("Problem.Treeview", rowheight=schrift.metrics("linespace") + 6)
-        st.configure("Filter.Toolbutton", padding=(10, 4))
-        st.map("Filter.Toolbutton", foreground=[("selected", gui_dialoge.REITER_FARBE), ("disabled", gui_stil.HELLGRAU)],
-               font=[("selected", fett)])
         # Schritt 154: Design des Programms - Kopf mit Logo + „Problemfotos“, Inhalt als weiße Karte auf hellem Grund
         gui_stil.karten_stil(w)
         self.kopf = gui_stil.fenster_kopf(w, _pf_text("kopf"), gui_system.symbol_pfad())[0]
@@ -128,14 +125,14 @@ class ProblemFenster:
         k.grid(row=0, column=1, rowspan=2, sticky="e")
         gui_dialoge.Hinweis(k, _pf_text("wieder_einblenden_hinweis"))
 
-        leiste = ttk.Frame(haupt)
+        leiste = gui_stil.segment_leiste(haupt)                # Schritt 331: wie der Modus-Umschalter
         leiste.grid(row=1, column=0, sticky="w", pady=(8, 6))
         self.filter = tk.StringVar(value="alle")
         self.filter_knoepfe = {}
         for schl in ["alle"] + [g[0] for g in ft.GRUPPEN]:
             fk = ttk.Radiobutton(leiste, variable=self.filter, value=schl, style="Filter.Toolbutton",
                                  command=self.fuelle)
-            fk.pack(side="left", padx=(0, 4))
+            fk.pack(side="left", padx=2, pady=2)
             self.filter_knoepfe[schl] = fk
 
         self.teiler = teiler = ttk.PanedWindow(haupt, orient="horizontal")
@@ -363,6 +360,8 @@ class ProblemFenster:
         m = self.markierte()
         d = self.details
         d.configure(state="normal")
+        for c in d.winfo_children():           # Schritt 299: eingebettete Tag-Chips freigeben
+            c.destroy()
         d.delete("1.0", "end")
         for b in self.knoepfe.values():
             b.configure(state="normal" if m else "disabled")
@@ -404,6 +403,11 @@ class ProblemFenster:
         for schl in ("beschreibung", "tags", "modell"):
             if e.get(schl):
                 d.insert("end", _pf_text("details", schl) + ": ", "titel")
+                if schl == "tags":                  # Schritt 299 (Nutzer 11.12.2026): Tags als Chips
+                    d.insert("end", "\n")
+                    gui_stil.chips_im_text(d, [t.strip() for t in e[schl].split(",") if t.strip()], art="voll")
+                    d.insert("end", "\n")
+                    continue
                 d.insert("end", e[schl] + "\n")
         if len(m) > 1:
             d.insert("end", _pf_text("mehrere", anzahl=ft_zahlen.zahl(len(m))), "abschnitt")
@@ -523,7 +527,7 @@ class ProblemFenster:
         if not m:
             return
         if self.app.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _pf_text("lauf_laeuft"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _pf_text("lauf_laeuft"), parent=self.fenster)
             return
         namen = "\n".join(e["rel"] for e in m[:8]) + ("\n…" if len(m) > 8 else "")
         if not messagebox.askyesno(gui_einstellungen.TITEL, _pf_text("papierkorb_frage", anzahl=len(m), namen=namen),
@@ -540,6 +544,8 @@ class ProblemFenster:
         self.speichern()
         self.liste = ft.eintraege(self.daten, self.ordner)
         self.fuelle()
+        if weg and hasattr(self.app, "pruefung_veraltet"):       # Schritt 441: „Ordner prüfen“ gilt nicht mehr
+            self.app.pruefung_veraltet()
         if fehler:
             messagebox.showerror(gui_einstellungen.TITEL, _pf_text("papierkorb_fehler", liste="\n".join(fehler[:10])),
                                  parent=self.fenster)
@@ -548,3 +554,4 @@ class ProblemFenster:
         self.fenster.destroy()
         if getattr(self.app, "problem_fenster", None) is self:
             self.app.problem_fenster = None
+        gui_dialoge.hauptfenster_zeigen(self.app)               # Schritt 309: zurück zum Hauptfenster

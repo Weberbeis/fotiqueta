@@ -24,6 +24,9 @@ Regeln:
      Unterordner "Videos" neben ihren Fotos ("Sub\\a.avi" -> "Sub\\Videos\\a.avi"); Videos von Live-Fotos (gleicher
      Name wie ein Foto daneben) bleiben beim Foto; "zurueck" holt sie zurück und entfernt leer gewordene
      Videos-Ordner.
+     Schritt 377 (Nutzer 15.12.2026: 96 GB Videos wanderten bei jedem Kopieren des Fotoarchivs mit): wahlweise in
+     einen EIGENEN Ordner außerhalb des Bilderordners (VIDEO_ZIEL) mit derselben Unterordner-Struktur
+     („<Bilderordner>\\Sub\\Videos\\a.avi“ -> „<VIDEO_ZIEL>\\Sub\\a.avi“) - auch auf ein anderes Laufwerk.
 
 Bedienung:
   Einfach:   Ordner auf "Dateinamen_bereinigen.bat" ziehen -> Plan wird angezeigt -> mit "j" bestätigen.
@@ -37,7 +40,7 @@ Außerdem (Schritt 63, Reiter "Ordner bereinigen"): alte CSV-Berichte von Fotiqu
 bleibt der neueste Auswertungsbericht, die Vergleichsübersicht und jeder Bericht, den Fotiqueta noch braucht
 (siehe plane_berichte).
 """
-import os, re, sys, csv, json, shutil, hashlib, stat, time
+import os, re, sys, csv, json, shutil, hashlib, stat, time, errno
 from datetime import datetime
 import ft_zahlen
 import ft_ausgabe                     # Schritt 211: Ausgabezeilen mit Kennung (nur Standardbibliothek)
@@ -85,9 +88,17 @@ BERICHTE_VORANSTELLEN = True          # die Oberfläche setzt das aus ihrem Häk
 # Umbenennen. Die Oberfläche setzt den Schalter aus ihrem Häkchen.
 VIDEOS_VERSCHIEBEN = False
 VIDEO_ORDNER = "Videos"
+# Schritt 377 (Nutzer 15.12.2026): leer = wie bisher neben die Fotos; ein Ordner = alle Videos dorthin, mit derselben
+# Unterordner-Struktur wie im Bilderordner, ohne die Zwischenordner „Videos“ („Sub\\Videos\\a.avi“ -> „<Ziel>\\Sub\\a.avi“).
+# Muss AUSSERHALB des Bilderordners liegen (video_ziel_fehler). Die Oberfläche setzt den Wert.
+VIDEO_ZIEL = ""
 # Umbau-Schritt 4 (Prototyp, Schritt 3 „Ordnerstruktur bauen“): Videos beim Monat (JJJJ\MM\Videos) oder nicht anfassen;
 # das Video eines Live-Fotos geht immer mit seinem Foto
 EINSORTIEREN_VIDEOS = True
+# Schritt 378 (Nutzer 15.12.2026: „Sollte ‚Videos verschieben‘ nicht in die Ordnerstruktur eingebaut werden?“): leer = wie
+# bisher JJJJ\MM\Videos im Bilderordner; ein Ordner = die Videos nach <Ordner>\JJJJ\MM (derselbe eigene Video-Ordner
+# wie in Schritt 1, ohne Zwischenordner „Videos“). Muss außerhalb des Bilderordners liegen. Die Oberfläche setzt den Wert.
+EINSORTIEREN_VIDEO_ZIEL = ""
 # Schritt 260 (Nutzer 05.12.2026): Tiefe der Ordnerstruktur - "jahr" (JJJJ), "monat" (JJJJ\MM, wie bisher) oder
 # "tag" (JJJJ\MM\TT). Lose Videos kommen jeweils in den Unterordner „Videos“ daneben. Die Oberfläche setzt den Wert.
 EINSORTIEREN_TIEFEN = ("jahr", "monat", "tag")
@@ -120,6 +131,18 @@ def _uebrig(ordner, datei, grund, art):
 _DATUM = re.compile(r"(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})")
 
 
+def _tag_gibt_es(treffer):
+    """Externe Prüfung 15.12.2026: „2020:02:31“ (Kamera mit falscher Uhr) ergab den Ordner 2020\\02\\31."""
+    try:
+        datetime(int(treffer.group(1)[:4]), int(treffer.group(2)), int(treffer.group(3)))
+        return True
+    except ValueError:
+        return False
+
+
+LESE_PAKET = 100                   # Schritt 384: Dateien je ExifTool-Aufruf beim Lesen der Aufnahmedaten (vorher 500)
+
+
 def lies_aufnahmedaten(pfade):
     """Schritt 141: Aufnahmedaten EINES ExifTool-Aufrufs für viele Dateien. Rückgabe {normcase(abs. Pfad): {"datum":
     "JJJJ:MM:TT hh:mm:ss" oder None, "serie": bool, "live": bool}}. Videos: QuickTime-Zeiten sind UTC -> Ortszeit."""
@@ -129,8 +152,12 @@ def lies_aufnahmedaten(pfade):
         return DATUM_LESER(pfade)
     import ft_exiftool                                     # erst hier: das Skript bleibt sonst eigenständig
     ergebnis = {}
-    for i in range(0, len(pfade), 500):
-        teil = pfade[i:i + 500]
+    # Schritt 384 (Nutzer 15.12.2026: „kein Feedback zur ungefähren Restzeit?“ - Struktur-Plan für ~1.800 Dateien
+    # 4 min nur mit Laufbalken): Pakete zu LESE_PAKET Dateien, dazwischen „Aufnahmedaten lesen: 600 von 1.800 Dateien
+    # · noch ca. 3 min“ als Aufgaben-Zeile (Balken mit echtem Stand)
+    start, uhr, z = time.time(), ft_zahlen.Restzeit(), ft_zahlen.zahl
+    for i in range(0, len(pfade), LESE_PAKET):
+        teil = pfade[i:i + LESE_PAKET]
         r = ft_exiftool.run_exiftool(["-j", "-q", "-q", "-api", "QuickTimeUTC", "-DateTimeOriginal", "-CreateDate",
                                       "-BurstUUID", "-ContentIdentifier", "-LivePhotoVideoIndex"] + teil, timeout=600)
         try:
@@ -144,12 +171,18 @@ def lies_aufnahmedaten(pfade):
                 # Schritt 200 (externe Prüfung): auch Monat und Tag prüfen - Kameras mit falscher Uhr schreiben
                 # „2020:00:00“, das ergab Ordner „2020\00“ bzw. Namen „IMG_20200000_…“
                 if treffer and not treffer.group(1).startswith("0000") and 1 <= int(treffer.group(2)) <= 12 \
-                        and 1 <= int(treffer.group(3)) <= 31:
+                        and 1 <= int(treffer.group(3)) <= 31 and _tag_gibt_es(treffer):
                     datum = treffer.group(0)
                     break
             ergebnis[os.path.normcase(os.path.abspath(m.get("SourceFile", "")))] = {
                 "datum": datum, "serie": bool(m.get("BurstUUID")),
                 "live": bool(m.get("ContentIdentifier") or m.get("LivePhotoVideoIndex"))}
+        fertig = i + len(teil)
+        if len(pfade) > LESE_PAKET:
+            text = _db_text("daten_lesen", nr=z(fertig), gesamt=z(len(pfade)))
+            if fertig < len(pfade):
+                text += " · " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, fertig, len(pfade)))
+            ft_ausgabe.zeile(text, art="aufgabe", was="aufnahmedaten", teil="lesen", nr=fertig, gesamt=len(pfade))
     return ergebnis
 
 
@@ -259,14 +292,6 @@ def neuer_basisname(basis):
     return neu or basis, ohne_zaehler != basis
 
 
-def md5(pfad, block=1 << 20):
-    h = hashlib.md5()
-    with open(pfad, "rb") as f:
-        for teil in iter(lambda: f.read(block), b""):
-            h.update(teil)
-    return h.hexdigest()
-
-
 def naechster_name(neu_basis, ext, belegt):
     """Freien Namen finden: 'X_1' belegt -> 'X_2' (hochzählen); sonst 'X' belegt -> 'X_1', 'X_2' ..."""
     if (neu_basis + ext).lower() not in belegt:
@@ -281,9 +306,56 @@ def naechster_name(neu_basis, ext, belegt):
             return f"{stamm}_{n}{ext}"
 
 
+JPEG_ENDUNGEN = (".jpg", ".jpeg")
+SCHREIBZEIT = re.compile(rb"""(MetadataDate(?:>|="|='))[0-9T:.+\-Z ]{10,35}""")
+
+
+def jpeg_bilddaten_ab(pfad):
+    """Stelle, ab der in einem JPEG das eigentliche Bild steht (Marker SOS) - davor liegen Tags, Vorschau, EXIF. Beim
+    Taggen ändert sich nur der Teil davor. None, wenn es kein lesbares JPEG ist."""
+    with open(pfad, "rb") as f:
+        if f.read(2) != b"\xff\xd8":
+            return None
+        while True:
+            kopf = f.read(2)
+            if len(kopf) < 2 or kopf[0] != 0xFF:
+                return None
+            while kopf[1] == 0xFF:                          # Füllbytes
+                naechstes = f.read(1)
+                if not naechstes:
+                    return None
+                kopf = b"\xff" + naechstes
+            if kopf[1] == 0xDA:
+                return f.tell() - 2
+            if kopf[1] == 0x01 or 0xD0 <= kopf[1] <= 0xD7:  # Marker ohne Länge
+                continue
+            laenge = int.from_bytes(f.read(2), "big")
+            if laenge < 2:
+                return None
+            f.seek(laenge - 2, 1)
+
+
+def ohne_schreibzeit(kopf):
+    """Schritt 447 (Nutzer 17.12.2026: „selbes Foto mit den selben Tags, es ist eindeutig ein Duplikat“): Kopf eines JPEG ohne
+    den Zeitstempel, den Fotiqueta (wie andere Programme) beim Schreiben von Tags setzt. Schreibt man in zwei gleiche
+    Dateien nacheinander dasselbe Album, unterscheiden sie sich nur darin - um eine Sekunde."""
+    return SCHREIBZEIT.sub(rb"\1", kopf)
+
+
+def inhalt_md5(pfad):
+    """Prüfsumme einer Datei; bei JPEG zählt die Schreibzeit der Tags nicht mit. Alles andere muss gleich sein."""
+    ab = jpeg_bilddaten_ab(pfad) if pfad.lower().endswith(JPEG_ENDUNGEN) else None
+    with open(pfad, "rb") as f:
+        h = hashlib.md5(ohne_schreibzeit(f.read(ab)) if ab else b"")
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
 def gleich(a, b):
+    """Dieselbe Datei? Schritt 447: die Schreibzeit der Tags zählt nicht (inhalt_md5)."""
     try:
-        return os.path.getsize(a) == os.path.getsize(b) and md5(a) == md5(b)
+        return os.path.getsize(a) == os.path.getsize(b) and inhalt_md5(a) == inhalt_md5(b)
     except OSError:
         return False
 
@@ -308,12 +380,67 @@ def video_ziel(wurzel, ordner):
     """Zielordner eines Videos aus `ordner`: der Unterordner „Videos“ NEBEN seinen Fotos (`…\\Ordner\\clip.avi` ->
     `…\\Ordner\\Videos\\clip.avi`) - Umbau-Schritt 4 (Nutzer 27.11.2026: „machen wir in der neuen Version richtig“;
     vorher gesammelt in EINEM Ordner „Videos“ oben im Bilderordner, Schritt 102 - passte nicht zu seiner Struktur
-    JJJJ\\MM\\Videos). None, wenn das Video schon in einem Videos-Ordner liegt (Schritt 146)."""
+    JJJJ\\MM\\Videos). None, wenn das Video schon in einem Videos-Ordner liegt (Schritt 146).
+    Schritt 377: mit VIDEO_ZIEL derselbe Unterordner im eigenen Video-Ordner - auch aus einem Ordner „Videos“ (der
+    Zwischenordner fällt weg, sonst „Videos\\…\\Videos“)."""
     o = os.path.normpath(os.path.abspath(ordner))
     rel = os.path.relpath(o, os.path.abspath(wurzel))
+    if VIDEO_ZIEL:
+        teile = [t for t in rel.split(os.sep) if t not in ("", os.curdir) and t.lower() != VIDEO_ORDNER.lower()]
+        return os.path.join(os.path.abspath(VIDEO_ZIEL), *teile)
     if any(teil.lower() == VIDEO_ORDNER.lower() for teil in rel.split(os.sep)):
         return None
     return os.path.join(o, VIDEO_ORDNER)
+
+
+def _unter(pfad, ordner):
+    """pfad liegt in ordner oder ist ordner selbst (ohne Groß-/Kleinschreibung, auch über Laufwerke)."""
+    p = os.path.normcase(os.path.normpath(os.path.abspath(pfad)))
+    o = os.path.normcase(os.path.normpath(os.path.abspath(ordner)))
+    return p == o or p.startswith(o.rstrip(os.sep) + os.sep)
+
+
+def video_ziel_fehler(wurzel, ziel=None):
+    """Schritt 377: Schlüssel des Fehlers (dateinamen_bereinigen.json „video_ziel_fehler“) oder None. Der eigene
+    Video-Ordner muss ein voller Pfad AUSSERHALB des Bilderordners sein - darin würden die Videos beim nächsten Plan
+    wieder mitgezählt; ein Ordner, der den Bilderordner enthält, würde die Fotos mit den Videos mischen."""
+    ziel = VIDEO_ZIEL if ziel is None else ziel
+    if not ziel or not os.path.isabs(ziel) or os.path.splitdrive(ziel)[1].strip("\\/") == "":
+        return "kein_pfad"
+    if _unter(ziel, wurzel):
+        return "im_bilderordner"
+    if _unter(wurzel, ziel):
+        return "enthaelt_bilderordner"
+    return None
+
+
+def ist_extern(z):
+    """Schritt 377: Plan-/Protokollzeile, deren Ziel ein voller Pfad ist (Video in den eigenen Video-Ordner)."""
+    return os.path.isabs(z.get("Neu", "")) or bool(os.path.splitdrive(z.get("Neu", ""))[0])
+
+
+def extern_wurzel(z, wurzel):
+    """Schritt 377: Video-Ordner, in den die Zeile z verschoben hat - aus dem Ziel selbst zurückgerechnet (so viele
+    Ebenen hinauf, wie der Ordner unter dem Bilderordner liegt, ohne Zwischenordner „Videos“). Gebraucht, um beim
+    Rückgängig leer gewordene Unterordner dort zu entfernen, auch wenn die Einstellung inzwischen anders ist."""
+    try:
+        rel = os.path.relpath(os.path.abspath(z["Ordner"]), os.path.abspath(wurzel))
+    except ValueError:
+        return None
+    if _ausserhalb(rel):
+        return None
+    o = os.path.dirname(os.path.abspath(z["Neu"]))
+    if rel == os.curdir:
+        # Schritt 378: „Ordnerstruktur bauen“ (Zeilen immer mit dem Bilderordner als „Ordner“) legt die Videos nach
+        # <Video-Ordner>\JJJJ[\MM[\TT]] - die Datumsordner hinauf bis zum Video-Ordner. Ein Video direkt im
+        # Bilderordner (Schritt 1) liegt direkt im Video-Ordner - dessen Name ist kein Datum.
+        while re.fullmatch(r"\d{4}|\d{2}", os.path.basename(o)) and os.path.dirname(o) != o:
+            o = os.path.dirname(o)
+        return o
+    tiefe = len([t for t in rel.split(os.sep) if t not in ("", os.curdir) and t.lower() != VIDEO_ORDNER.lower()])
+    for _ in range(tiefe):
+        o = os.path.dirname(o)
+    return o
 
 
 def live_videos(ordner, dateien):
@@ -339,6 +466,8 @@ def konflikt_original(ordner, basis, ext):
 
 
 def plane(wurzel):
+    if VIDEOS_VERSCHIEBEN and VIDEO_ZIEL and video_ziel_fehler(wurzel):          # Schritt 377: nie in den Bilderordner
+        raise ValueError(_db_text("video_ziel_fehler", video_ziel_fehler(wurzel), ziel=VIDEO_ZIEL, ordner=wurzel))
     zeilen, konflikte = [], []
     belegt_ziel = {}                                       # Schritt 102: Videos-Zielordner -> belegte Namen
     del LETZTE_UEBRIG[:]
@@ -385,10 +514,15 @@ def plane(wurzel):
                                                 if os.path.isdir(ziel_ordner) else set())
                 ziel = naechster_name(neu_basis, ext, belegt_ziel[ziel_ordner])
                 belegt_ziel[ziel_ordner].add(ziel.lower())
-                grund = ["Video nach „" + os.path.relpath(ziel_ordner, os.path.abspath(wurzel)) + "“ verschoben"]
+                # Schritt 377: in den eigenen Video-Ordner mit vollem Pfad (kann auf einem anderen Laufwerk liegen -
+                # dort gibt es keinen relativen Weg)
+                grund = ["Video nach „" + (ziel_ordner if VIDEO_ZIEL else
+                                           os.path.relpath(ziel_ordner, os.path.abspath(wurzel))) + "“ verschoben"]
                 if ziel != d:
                     grund.append("Name bereinigt")
-                zeilen.append({"Ordner": ordner, "Alt": d, "Neu": os.path.relpath(os.path.join(ziel_ordner, ziel), ordner),
+                zeilen.append({"Ordner": ordner, "Alt": d,
+                               "Neu": (os.path.join(ziel_ordner, ziel) if VIDEO_ZIEL
+                                       else os.path.relpath(os.path.join(ziel_ordner, ziel), ordner)),
                                "Grund": "; ".join(grund), "Duplikat": ""})
                 belegt.discard(d.lower())
                 continue
@@ -452,6 +586,57 @@ def benenne_sicher(alt, neu):
             return
         except PermissionError:
             if i == ERSETZEN_VERSUCHE - 1:
+                raise
+            time.sleep(ERSETZEN_PAUSE)
+
+
+def _anderes_laufwerk(e):
+    """Schritt 377: os.rename kann nicht über Laufwerksgrenzen (Windows: Fehler 17, sonst EXDEV)."""
+    return getattr(e, "winerror", None) == 17 or e.errno == errno.EXDEV
+
+
+def verschiebe_sicher(alt, neu):
+    """Schritt 377: wie benenne_sicher, aber auch auf ein anderes Laufwerk (eigener Video-Ordner): dort erst eine
+    Kopie unter einem Zwischennamen neben dem Ziel (copy2 behält das Dateidatum - Programmregel), Größe prüfen, dann
+    an den Platz (überschreibt nie: ist das Ziel inzwischen belegt, bleibt das Original und die Kopie verschwindet),
+    erst danach das Original löschen. Lässt sich das Original nicht löschen (gesperrt), wird die Kopie wieder
+    entfernt - es gibt die Datei nie doppelt und nie gar nicht."""
+    try:
+        benenne_sicher(alt, neu)
+        return
+    except OSError as e:
+        if not _anderes_laufwerk(e):
+            raise
+    if os.path.exists(neu):
+        raise FileExistsError(_db_text("ziel_existiert"))
+    tmp = os.path.join(os.path.dirname(os.path.abspath(neu)), "." + os.path.basename(neu) + ".fotiqueta_tmp")
+    try:
+        shutil.copy2(alt, tmp)
+        if os.path.getsize(tmp) != os.path.getsize(alt):
+            raise OSError(_db_text("kopie_unvollstaendig"))
+        if os.path.exists(neu):
+            raise FileExistsError(_db_text("ziel_existiert"))
+        os.rename(tmp, neu)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
+    for i in range(ERSETZEN_VERSUCHE):
+        try:
+            os.remove(alt)
+            return
+        except FileNotFoundError:
+            return
+        except OSError as e:
+            # externe Prüfung 15.12.2026: auch bei anderen Fehlern als „gesperrt“ die Kopie wieder entfernen - sonst
+            # lag die Datei danach doppelt (Quelle + Ziel), ohne Eintrag im Rückgängig-Protokoll
+            if not isinstance(e, PermissionError) or i == ERSETZEN_VERSUCHE - 1:
+                try:
+                    os.remove(neu)
+                except OSError:
+                    pass
                 raise
             time.sleep(ERSETZEN_PAUSE)
 
@@ -540,9 +725,12 @@ def zusammenfassung(wurzel, zeilen, konflikte):
         print(_db_text("mit_zaehler", anzahl=Z(len(k)), duplikate=Z(sum(1 for z in k if z["Duplikat"]))))
     videos = sum(1 for z in zeilen if z["Grund"].startswith("Video nach"))
     if videos:
-        print(_db_text("videos_plan", anzahl=videos, ordner=VIDEO_ORDNER))
+        if VIDEO_ZIEL:                                                           # Schritt 377: eigener Video-Ordner
+            print(_db_text("videos_plan_extern", anzahl=videos, ziel=VIDEO_ZIEL))
+        else:
+            print(_db_text("videos_plan", anzahl=videos, ordner=VIDEO_ORDNER))
     for z in zeilen[:12]:
-        ziel = (os.path.relpath(os.path.join(z["Ordner"], z["Neu"]), os.path.abspath(wurzel))
+        ziel = (z["Neu"] if ist_extern(z) else os.path.relpath(os.path.join(z["Ordner"], z["Neu"]), os.path.abspath(wurzel))
                 if z["Grund"].startswith("Video nach") else z["Neu"])
         print(f"    {z['Alt']}  ->  {ziel}")
     if len(zeilen) > 12:
@@ -580,6 +768,17 @@ def finde_protokolle(ordner, wurzel):
 def _ausserhalb(rel):
     """Relativer Pfad führt aus dem Ordner hinaus („..\\…“)?"""
     return rel == os.pardir or rel.startswith(os.pardir + os.sep)
+
+
+def _rel_zur_wurzel(pfad, wurzel):
+    """Relativer Pfad zum Bilderordner; „..“ ohne Bilderordner oder auf einem anderen Laufwerk (Schritt 377: eigener
+    Video-Ordner - os.path.relpath bricht dort unter Windows ab)."""
+    if not wurzel:
+        return os.pardir
+    try:
+        return os.path.relpath(pfad, os.path.abspath(wurzel))
+    except ValueError:
+        return os.pardir
 
 
 def stelle_protokolle_um(erledigt, wurzel, sicherung):
@@ -631,7 +830,7 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung):
         if ziel_p is None:
             # kein lesbares Protokoll über dem neuen Ort: ein neues anlegen (im Bilderordner, sonst im neuen Ordner) -
             # nie über eine vorhandene, aber unlesbare Datei
-            rel = os.path.relpath(neu_pfad, os.path.abspath(wurzel)) if wurzel else os.pardir
+            rel = _rel_zur_wurzel(neu_pfad, wurzel)
             ziel_p = os.path.join(os.path.dirname(neu_pfad) if _ausserhalb(rel) else os.path.abspath(wurzel), PROTOKOLL)
             if os.path.exists(ziel_p) or os.path.exists(ziel_p + ".journal"):
                 continue
@@ -710,7 +909,7 @@ def stelle_problemfotos_um(erledigt, wurzel):
             continue
         ziel_p = next(iter(listen(os.path.dirname(neu_pfad))), None)
         if ziel_p is None:
-            rel = os.path.relpath(neu_pfad, os.path.abspath(wurzel)) if wurzel else os.pardir
+            rel = _rel_zur_wurzel(neu_pfad, wurzel)
             ziel_p = os.path.join(os.path.dirname(neu_pfad) if _ausserhalb(rel) else os.path.abspath(wurzel), PROBLEMFOTOS)
             if os.path.exists(ziel_p):                   # vorhanden, aber unlesbar: nie überschreiben
                 continue
@@ -785,7 +984,8 @@ def los(wurzel):
                         continue
                     raise FileExistsError(_db_text("ziel_existiert"))
                 os.makedirs(os.path.dirname(os.path.abspath(neu)), exist_ok=True)   # Schritt 102: Videos-Unterordner
-                benenne_sicher(alt, neu)                         # überschreibt nie; gesperrt: erneut (Schritt 266)
+                verschiebe_sicher(alt, neu)                      # überschreibt nie; gesperrt: erneut (Schritt 266);
+                #                                                  Schritt 377: auch auf ein anderes Laufwerk
                 eintrag = {"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]}
                 erledigt.append(eintrag)
                 weiter = True
@@ -812,6 +1012,10 @@ def los(wurzel):
     for o in sorted({os.path.dirname(os.path.abspath(os.path.join(z["Ordner"], z["Alt"])))
                      for z in erledigt if os.sep in z["Alt"] or "/" in z["Alt"]}, key=len, reverse=True):
         entferne_leere_ordner(o, wurzel, nur_datum=True)
+    # Schritt 377: Videos in den eigenen Video-Ordner - leer gewordene Ordner im Bilderordner entfernen (nur leere, nie
+    # den Bilderordner selbst); „Rückgängig“ legt sie wieder an
+    for o in sorted({os.path.abspath(z["Ordner"]) for z in erledigt if ist_extern(z)}, key=len, reverse=True):
+        entferne_leere_ordner(o, wurzel)
     try:
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)
     except Exception as e:
@@ -837,7 +1041,11 @@ def los(wurzel):
     ft_ausgabe.zeile("\n" + _vorgang_zeile(vorgang, len(erledigt), len(fehler), rest), art="vorgang_ergebnis",
                      vorgang=vorgang, anzahl=len(erledigt), fehler=len(fehler), rest=rest)
     if verschoben and not struktur:
-        print(_db_text("videos_fertig", anzahl=verschoben, ordner=VIDEO_ORDNER))
+        extern = sorted({extern_wurzel(z, wurzel) or "" for z in erledigt if ist_extern(z)} - {""})
+        if extern:                                                               # Schritt 377
+            print(_db_text("videos_fertig_extern", anzahl=verschoben, ziel=extern[0]))
+        else:
+            print(_db_text("videos_fertig", anzahl=verschoben, ordner=VIDEO_ORDNER))
     for f in fehler[:20]:
         ft_ausgabe.zeile(_db_text("fehler_zeile", fehler=f), stufe="fehler")
     print(_db_text("rueckgaengig_protokoll", pfad=log))
@@ -876,7 +1084,8 @@ def zurueck(wurzel):
                 try:
                     # Schritt 264: beim Umordnen entfernte Datumsordner wieder anlegen
                     os.makedirs(os.path.dirname(os.path.abspath(alt)), exist_ok=True)
-                    benenne_sicher(neu, alt)                     # Schritt 266: kurz gesperrt -> erneut
+                    verschiebe_sicher(neu, alt)                  # Schritt 266: kurz gesperrt -> erneut;
+                    #                                              Schritt 377: auch vom anderen Laufwerk zurück
                 except OSError as e:
                     # Schritt 72: eine gesperrte Datei (digiKam, OneDrive) bricht nicht mehr alles ab - sonst blieben
                     # die schon zurückbenannten Fotos ohne Umstellung im KI-Protokoll
@@ -896,7 +1105,7 @@ def zurueck(wurzel):
                 # verschobene Datei zurückkam, nie den Bilderordner selbst
                 # Schritt 264: mit aufgehobenem OneDrive-Schreibschutz (entferne_leere_ordner)
                 if ist_verschoben(z):
-                    entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), wurzel)
+                    entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), _rueck_wurzel(z, wurzel))
             elif not os.path.exists(neu) and os.path.isfile(alt) \
                     and os.path.normcase(os.path.abspath(alt)) in spaeter:
                 # Schritt 264 (Erprobung 05.12.2026): ein SPÄTERER Lauf hat dieselbe Datei vom selben alten Platz
@@ -905,7 +1114,7 @@ def zurueck(wurzel):
                 schon_da.append({"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]})
                 offen.pop(0)
                 if ist_verschoben(z):
-                    entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), wurzel)
+                    entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), _rueck_wurzel(z, wurzel))
             else:
                 # Schritt 264: Grund in der richtigen Reihenfolge - fehlt die Datei, nützt der Hinweis „alter Name
                 # belegt“ nichts (sie lag dann meist schon am alten Platz)
@@ -922,6 +1131,14 @@ def zurueck(wurzel):
             _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen + offen, still=True)
     _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege, schon=len(schon_da))
     _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen)
+
+
+def _rueck_wurzel(z, wurzel):
+    """Schritt 377: bis wohin leer gewordene Ordner nach dem Zurückholen entfernt werden - im eigenen Video-Ordner
+    dessen Unterordner (nie der Video-Ordner selbst), sonst wie bisher im Bilderordner."""
+    if ist_extern(z):
+        return extern_wurzel(z, wurzel) or os.path.dirname(os.path.abspath(z["Neu"]))
+    return wurzel
 
 
 def spaeter_zurueckgeholt(log):
@@ -1149,9 +1366,14 @@ def in_papierkorb(pfad):
         _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR),
                     ("pTo", wintypes.LPCWSTR), ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", wintypes.BOOL),
                     ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
-    FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI = 3, 0x4, 0x10, 0x40, 0x400
+    # Schritt 321 (Code-Prüfung): FOF_WANTNUKEWARNING - auf Laufwerken ohne Papierkorb (Netzwerkfreigabe, viele
+    # USB-Laufwerke, Datei größer als der Papierkorb) löschte Windows mit FOF_NOCONFIRMATION sonst still ENDGÜLTIG und
+    # meldete Erfolg; jetzt fragt Windows vorher („endgültig löschen?“), Nein = Fehler, die Datei bleibt
+    FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI, FOF_WANTNUKEWARNING = \
+        3, 0x4, 0x10, 0x40, 0x400, 0x4000
     op = SHFILEOPSTRUCTW(None, FO_DELETE, os.path.abspath(pfad) + "\0", None,
-                         FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, False, None, None)
+                         FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI | FOF_WANTNUKEWARNING,
+                         False, None, None)
     rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
     if rc or op.fAnyOperationsAborted or os.path.exists(pfad):
         raise OSError(_ba_text("papierkorb_fehler", code=rc))
@@ -1262,6 +1484,28 @@ def aufbau_text(tiefe=None):
 DATUM_ORDNER_ANTEIL = 0.8          # so viele der Fotos/Videos mit Datum müssen zum Ordnernamen passen
 _JAHR = re.compile(r"(?:19|20)\d\d")
 _ZWEI = re.compile(r"\d\d")
+
+
+def _datumsteile_gueltig(teile):
+    """(JJJJ[, MM[, TT]]) als Ordnernamen?"""
+    return (1 <= len(teile) <= 3 and bool(_JAHR.fullmatch(teile[0])) and all(_ZWEI.fullmatch(t) for t in teile[1:])
+            and (len(teile) < 2 or 1 <= int(teile[1]) <= 12) and (len(teile) < 3 or 1 <= int(teile[2]) <= 31))
+
+
+def wurzel_datum(wurzel):
+    """Schritt 398 (Nutzertest 16.12.2026: Bilderordner „…\\2026\\12“ - der Plan legte „2026\\12\\2026\\12“ an): Ist der
+    Bilderordner selbst ein Datumsordner, seine Teile - ("2026", "12") -, sonst ()."""
+    teile = tuple(os.path.abspath(wurzel).split(os.sep))
+    return next((teile[-n:] for n in (3, 2, 1) if len(teile) > n and _datumsteile_gueltig(teile[-n:])), ())
+
+
+def teil_in_wurzel(teil, vor):
+    """Schritt 398: Zielordner „2026\\12\\16“ relativ zu einem Bilderordner, der selbst schon `vor` ("2026", "12") ist:
+    „16“; "" = der Bilderordner selbst. None, wenn das Ziel nicht darin liegt."""
+    teile = tuple(teil.split(os.sep))
+    return os.sep.join(teile[len(vor):]) if teile[:len(vor)] == tuple(vor) else None
+
+
 LETZTE_DATUM_ORDNER = []           # Datumsordner, die stehen bleiben (Name passt nicht) - für die Ausgabe
 ORDNER_ANGABEN = "_Fotiqueta_Ordner.json"   # Schritt 269: muss zu ft_ordnerangaben.ORDNER_ANGABEN_DATEI passen
 
@@ -1269,7 +1513,8 @@ ORDNER_ANGABEN = "_Fotiqueta_Ordner.json"   # Schritt 269: muss zu ft_ordneranga
 def datum_ordner(wurzel):
     """Schritt 264: Datumsordner unter wurzel nach dem NAMEN - {abs. Pfad: (JJJJ, MM|None, TT|None)}. Der Unterordner
     „Videos“ eines Datumsordners trägt dessen Datum. „08“ direkt im Bilderordner, „2026\\Urlaub“, „2016-06-18 …“ sind
-    eigene Ordner (samt allem darunter). Ob die Fotos zum Namen passen, prüft plane_einsortieren."""
+    eigene Ordner (samt allem darunter). Ob die Fotos zum Namen passen, prüft plane_einsortieren.
+    Schritt 398: ist der Bilderordner selbst „2026“ oder „2026\\12“, zählen darin auch „12“ bzw. „16“."""
     erg = {}
 
     def unter(pfad):
@@ -1287,19 +1532,18 @@ def datum_ordner(wurzel):
         for n in unter(pfad):
             if n.lower() == VIDEO_ORDNER.lower():
                 erg[os.path.join(pfad, n)] = datum
-    for j in unter(wurzel):
-        if not _JAHR.fullmatch(j):
-            continue
-        pj = os.path.join(wurzel, j)
-        eintragen(pj, (j, None, None))
-        for m in unter(pj):
-            if not (_ZWEI.fullmatch(m) and 1 <= int(m) <= 12):
-                continue
-            pm = os.path.join(pj, m)
-            eintragen(pm, (j, m, None))
-            for t in unter(pm):
-                if _ZWEI.fullmatch(t) and 1 <= int(t) <= 31:
-                    eintragen(os.path.join(pm, t), (j, m, t))
+
+    def ebene(pfad, teile):
+        for n in unter(pfad):
+            if _datumsteile_gueltig(teile + (n,)):
+                eintragen(os.path.join(pfad, n), (teile + (n, None, None))[:3])
+                ebene(os.path.join(pfad, n), teile + (n,))
+    vor = wurzel_datum(wurzel)
+    if vor:
+        eintragen(wurzel, (vor + (None, None))[:3])
+        del erg[wurzel]                                     # nur die Ordner DARUNTER
+        ebene(wurzel, vor)
+    ebene(wurzel, ())
     return erg
 
 
@@ -1312,10 +1556,8 @@ def ist_datum_pfad(ordner, wurzel):
         return False
     if teile and teile[-1].lower() == VIDEO_ORDNER.lower():
         teile = teile[:-1]
-    if not teile or len(teile) > 3 or not _JAHR.fullmatch(teile[0]):
-        return False
-    return (all(_ZWEI.fullmatch(t) for t in teile[1:]) and (len(teile) < 2 or 1 <= int(teile[1]) <= 12)
-            and (len(teile) < 3 or 1 <= int(teile[2]) <= 31))
+    vor = wurzel_datum(wurzel)                              # Schritt 398: „12“ im Bilderordner „2026“
+    return _datumsteile_gueltig(teile) or bool(vor and teile and _datumsteile_gueltig(list(vor) + teile))
 
 
 def _passt(datum, soll):
@@ -1334,9 +1576,13 @@ def _medien(ordner):
 
 def plane_einsortieren(wurzel):
     wurzel = os.path.abspath(wurzel)
+    if EINSORTIEREN_VIDEOS and EINSORTIEREN_VIDEO_ZIEL and video_ziel_fehler(wurzel, EINSORTIEREN_VIDEO_ZIEL):
+        raise ValueError(_db_text("video_ziel_fehler", video_ziel_fehler(wurzel, EINSORTIEREN_VIDEO_ZIEL),
+                                  ziel=EINSORTIEREN_VIDEO_ZIEL, ordner=wurzel))           # Schritt 378
     del LETZTE_UEBRIG[:]
     del LETZTE_DATUM_ORDNER[:]
-    ordner_datum = {wurzel: None}
+    vor = wurzel_datum(wurzel)                              # Schritt 398: Bilderordner ist selbst „2026\\12“
+    ordner_datum = {wurzel: (vor + (None, None))[:3] if vor else None}
     ordner_datum.update(datum_ordner(wurzel))
     je_ordner = {o: _medien(o) for o in ordner_datum}
     infos = lies_aufnahmedaten([os.path.join(o, d) for o, ds in je_ordner.items() for d in ds])
@@ -1348,9 +1594,9 @@ def plane_einsortieren(wurzel):
     # zu seinem Namen passen
     # Schritt 269 (Code-Prüfung): jede Datei zählt nur bei ihrem Ordner und dessen Datums-Elternordnern (vorher jeder
     # Ordner gegen jeden - bei Tausenden Tagesordnern spürbar langsam)
-    zaehler = {o: [0, 0] for o, soll in ordner_datum.items() if soll is not None}
+    zaehler = {o: [0, 0] for o, soll in ordner_datum.items() if soll is not None and o != wurzel}
     for o2, soll2 in ordner_datum.items():
-        if soll2 is None:
+        if soll2 is None or o2 == wurzel:
             continue
         for d in je_ordner[o2]:
             dat = datum_von(o2, d)
@@ -1365,7 +1611,7 @@ def plane_einsortieren(wurzel):
 
     # Schritt 269 (Code-Prüfung): ein Datumsordner mit „Feste Tags & Ort“ (_Fotiqueta_Ordner.json) bleibt stehen -
     # seine Fotos verlören beim Umordnen die Angaben, die nur für diesen Ordner gelten
-    angaben = {o for o, soll in ordner_datum.items() if soll is not None and os.path.isfile(os.path.join(o, ORDNER_ANGABEN))}
+    angaben = {o for o, soll in ordner_datum.items() if soll is not None and o != wurzel and os.path.isfile(os.path.join(o, ORDNER_ANGABEN))}
 
     def stimmig(o):
         if o in angaben:
@@ -1389,6 +1635,9 @@ def plane_einsortieren(wurzel):
                 LETZTE_DATUM_ORDNER[-1]["angaben"] = True
 
     zeilen, belegt_ziel, geplant = [], {}, {}
+    # Schritt 382 (Nutzer 15.12.2026): am Ziel schon vorhandene Dateien (Name klein -> echter Name). Liegt dort dieselbe
+    # Datei Byte für Byte, wird nicht verschoben (vorher: zweite Fassung „_1“ daneben - 132 Doppel in einem Ordner)
+    vorhanden, duplikate = {}, set()
     for o in sorted(ordner_datum, key=lambda x: (x != wurzel, os.path.normcase(x))):
         soll = ordner_datum[o]
         if soll is not None and not gueltig(o):
@@ -1406,7 +1655,7 @@ def plane_einsortieren(wurzel):
             # Video eines Live-Fotos: kommt mit seinem Foto in denselben Ordner (nicht nach „Videos“)
             datum = datum_von(o, live[d.lower()]) if ist_live else datum_von(o, d)
             if not datum:
-                if soll is not None:
+                if soll is not None and o != wurzel:
                     continue                               # liegt schon in einem Datumsordner - bleibt still liegen
                 if not ist_live:
                     _uebrig(o, d, "kein Aufnahmedatum", "ohne_datum")
@@ -1418,30 +1667,59 @@ def plane_einsortieren(wurzel):
                     _uebrig(o, d, f"Aufnahmedatum passt nicht zum Ordner ({datum[:10].replace(':', '-')})",
                             "datum_ordner")
                 continue
-            teil = einsortier_teil(datum)
-            if video:
+            teil = teil_datum = einsortier_teil(datum)
+            extern = video and bool(EINSORTIEREN_VIDEO_ZIEL)
+            if extern:
+                # Schritt 378: in den eigenen Video-Ordner nach JJJJ\MM (ohne Zwischenordner „Videos“)
+                ziel_ordner = os.path.join(os.path.abspath(EINSORTIEREN_VIDEO_ZIEL), teil)
+            elif video:
                 # Struktur des Nutzers (26.11.2026): JJJJ\MM\Videos - das Video bleibt bei den Fotos seines Monats
                 # (Schritt 260: bzw. seines Jahres/Tages)
                 teil = os.path.join(teil, VIDEO_ORDNER)
-            ziel_ordner = os.path.join(wurzel, teil)
+            if not extern:
+                if vor:                                    # Schritt 398: „2026\\12“ nicht noch einmal darin anlegen
+                    if len(teil_datum.split(os.sep)) < len(vor):
+                        geplant[(o, d.lower())] = basis    # gröberer Aufbau als der Bilderordner: bleibt
+                        continue
+                    teil = teil_in_wurzel(teil, vor)
+                    if teil is None:
+                        geplant[(o, d.lower())] = basis    # „2023\\05“ im Bilderordner „2026\\12“: bleibt
+                        continue
+                ziel_ordner = os.path.join(wurzel, teil) if teil else wurzel
             if os.path.normcase(ziel_ordner) == os.path.normcase(o):
                 geplant[(o, d.lower())] = basis            # liegt schon richtig
                 continue
             if ziel_ordner not in belegt_ziel:
-                belegt_ziel[ziel_ordner] = ({x.lower() for x in os.listdir(ziel_ordner)}
-                                            if os.path.isdir(ziel_ordner) else set())
+                vorhanden[ziel_ordner] = ({x.lower(): x for x in os.listdir(ziel_ordner)}
+                                          if os.path.isdir(ziel_ordner) else {})
+                belegt_ziel[ziel_ordner] = set(vorhanden[ziel_ordner])
             # Live-Foto: das Video bekommt denselben Namen wie sein Foto am Ziel (auch wenn das Foto „_1“ bekam)
             stamm = geplant.get((o, live[d.lower()].lower()), basis) if ist_live else basis
+            gleichnamig = vorhanden[ziel_ordner].get((stamm + ext).lower())
+            foto_doppelt = ist_live and (o, live[d.lower()].lower()) in duplikate
+            if gleichnamig and gleich(os.path.join(o, d), os.path.join(ziel_ordner, gleichnamig)):
+                # Schritt 382: dieselbe Datei liegt schon dort - nicht verschieben, zum Nacharbeiten melden
+                ort = os.path.join(ziel_ordner, gleichnamig)
+                duplikate.add((o, d.lower()))
+                geplant[(o, d.lower())] = basis
+                _uebrig(o, d, f"Duplikat: identisch mit {ort if extern else os.path.relpath(ort, wurzel)}", "duplikat")
+                continue
+            if foto_doppelt:
+                # Foto ist ein Duplikat und bleibt liegen, sein Video ist es nicht: Video bleibt beim Foto
+                _uebrig(o, d, "Live-Foto (Foto ist ein Duplikat – Video bleibt beim Foto)", "live")
+                continue
             ziel = naechster_name(stamm, ext, belegt_ziel[ziel_ordner])
             belegt_ziel[ziel_ordner].add(ziel.lower())
             geplant[(o, d.lower())] = os.path.splitext(ziel)[0]
             rel_alt = os.path.relpath(os.path.join(o, d), wurzel)
-            grund = ((f"einsortiert nach {teil}" if soll is None
-                      else f"umgeordnet von {os.path.relpath(o, wurzel)} nach {teil}")
+            nach = ziel_ordner if extern else (teil or os.path.join(*vor))              # Schritt 378: voller Pfad im eigenen Video-Ordner
+            grund = ((f"einsortiert nach {nach}" if soll is None or o == wurzel
+                      else f"umgeordnet von {os.path.relpath(o, wurzel)} nach {nach}")
                      + ("; Live-Foto (Video bleibt beim Foto)" if ist_live else "")
                      + (f"; '{d}' existiert dort -> {ziel}" if ziel != d and stamm == basis else ""))
-            zeilen.append({"Ordner": wurzel, "Alt": rel_alt, "Neu": os.path.join(teil, ziel), "Grund": grund,
-                           "Duplikat": ""})
+            zeilen.append({"Ordner": wurzel, "Alt": rel_alt,
+                           "Neu": os.path.join(ziel_ordner, ziel) if extern else os.path.join(teil, ziel),
+                           "Grund": grund, "Duplikat": ""})
     return zeilen
 
 
@@ -1470,8 +1748,12 @@ def einsortier_stand(wurzel, max_ordner=5):
                     break
             if erster not in ordner:
                 ordner.append(erster)
-    return {"lose": lose, "unterordner": unter, "datumsordner": in_datum,
-            "ordner": ", ".join(ordner[:max_ordner]) + (" …" if len(ordner) > max_ordner else "")}
+    erg = {"lose": lose, "unterordner": unter, "datumsordner": in_datum,
+           "ordner": ", ".join(ordner[:max_ordner]) + (" …" if len(ordner) > max_ordner else "")}
+    vor = wurzel_datum(wurzel)
+    if vor:
+        erg["wurzel_datum"] = os.path.join(*vor)            # Schritt 398
+    return erg
 
 
 LETZTE_EINSORTIER_STAND = None     # Schritt 269: (Ordner, einsortier_stand) des letzten leeren Plans
@@ -1490,13 +1772,19 @@ def erstelle_einsortier_plan(wurzel):
     schreibe(plan_datei(wurzel), zeilen, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
     print(_db_text("ordner", ordner=wurzel))
     videos = sum(1 for z in zeilen if os.path.basename(os.path.dirname(z["Neu"])).lower() == VIDEO_ORDNER.lower())
+    extern = sum(1 for z in zeilen if ist_extern(z))                         # Schritt 378: eigener Video-Ordner
     umgeordnet = sum(1 for z in zeilen if os.sep in z["Alt"])                  # Schritt 264: aus Datumsordnern
     print(_db_text("einsortieren", anzahl=len(zeilen), aufbau=aufbau_text())
           + (_db_text("einsortieren_umgeordnet", anzahl=umgeordnet) if umgeordnet else "")
-          + (_db_text("einsortieren_videos", anzahl=videos, ordner=VIDEO_ORDNER, aufbau=aufbau_text()) if videos else ""))
+          + (_db_text("einsortieren_videos", anzahl=videos, ordner=VIDEO_ORDNER, aufbau=aufbau_text()) if videos else "")
+          + (_db_text("einsortieren_videos_extern", anzahl=extern, ziel=EINSORTIEREN_VIDEO_ZIEL, aufbau=aufbau_text())
+             if extern else ""))
     from collections import Counter
     for teil, n in sorted(Counter(os.path.dirname(z["Neu"]) for z in zeilen).items())[:24]:
-        print(f"    {teil}: {Z(n)}")
+        print(f"    {teil or os.path.join(*wurzel_datum(wurzel))}: {Z(n)}")
+    doppelt = sum(1 for z in LETZTE_UEBRIG if z.get("Art") == "duplikat")      # Schritt 382
+    if doppelt:
+        ft_ausgabe.zeile(_db_text("einsortieren_duplikate", anzahl=doppelt), stufe="warnung")
     zeige_uebrig(wurzel, "einsortiert")
     for d in LETZTE_DATUM_ORDNER:                                             # Schritt 264
         if d.get("angaben"):                                                  # Schritt 269

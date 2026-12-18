@@ -211,7 +211,10 @@ def _aehnlichkeit(src, dst):
 
 def ausrichten(bild, punkte):
     from PIL import Image
-    M = _aehnlichkeit(np.asarray(punkte, dtype=np.float64), ZIEL)
+    with np.errstate(all="ignore"):
+        M = _aehnlichkeit(np.asarray(punkte, dtype=np.float64), ZIEL)
+    if not np.isfinite(M).all():                       # externe Prüfung 15.12.2026: alle Punkte an einer Stelle
+        raise ValueError("Merkmalspunkte entartet")
     A, t = M[:, :2], M[:, 2]
     Ai = np.linalg.inv(A); ti = -Ai @ t
     return bild.transform((112, 112), Image.AFFINE, data=(Ai[0, 0], Ai[0, 1], ti[0], Ai[1, 0], Ai[1, 1], ti[1]),
@@ -305,7 +308,27 @@ def zuordnen(box, funde, benutzt):
     return bester
 
 
+SUCHE_MELDEN_S = 0.25                 # Schritt 426: Abstand der Fortschrittsmeldungen beim Suchen (Oberfläche)
 RAHMEN_PAKET = 400                    # Schritt 181: Fotos je ExifTool-Aufruf beim Einlesen der digiKam-Namen
+
+
+def bilder_unter(ordner, abbruch=None):
+    """Externe Prüfung 15.12.2026: Fotos unter ordner für Gesichter-/Tiersuche und Namen lernen - wie der Tag-Editor
+    (Schritt 301/321) ohne versteckte Ordner (digiKam-Papierkorb „.dtrash“), Papierkorb/System, Verknüpfungen und
+    Junctions, ohne den Sicherungsordner und ohne Dateien, die mit „_“ beginnen. abbruch(): True -> None."""
+    s = E.SICHERUNG_ORDNER
+    sich = (os.path.normcase(os.path.abspath(s)).rstrip("\\/") + os.sep) if s else None
+    erg = []
+    for w, unter, ns in os.walk(ordner):
+        if abbruch and abbruch():
+            return None
+        unter[:] = sorted(u for u in unter if not u.startswith((".", "$RECYCLE", "System Volume Information"))
+                          and not os.path.islink(os.path.join(w, u))
+                          and not (hasattr(os.path, "isjunction") and os.path.isjunction(os.path.join(w, u)))
+                          and not (sich and (os.path.normcase(os.path.abspath(os.path.join(w, u))) + os.sep)
+                                   .startswith(sich)))
+        erg += [os.path.join(w, n) for n in sorted(ns) if n.lower().endswith(E.ENDUNGEN) and not n.startswith("_")]
+    return erg
 
 
 def lies_rahmen(ziel, dateien=None, abbruch=None, fortschritt=None, wofuer=None,
@@ -317,7 +340,7 @@ def lies_rahmen(ziel, dateien=None, abbruch=None, fortschritt=None, wofuer=None,
     zu RAHMEN_PAKET Fotos statt EINES Aufrufs über alle - dazwischen meldet `fortschritt` „<wofuer> – Namen aus digiKam
     einlesen: 2.400/17.788 Fotos, noch ca. 4 min“ (vorher minutenlang nur „Gesichter suchen …“)."""
     if dateien is None:
-        dateien = [os.path.join(w, n) for w, _, ns in os.walk(ziel) for n in ns if n.lower().endswith(E.ENDUNGEN)]
+        dateien = bilder_unter(ziel)
     dateien = list(dateien)
     erg, z = {}, ft_zahlen.zahl
     start, uhr = time.time(), ft_zahlen.Restzeit()
@@ -366,7 +389,10 @@ def gesichter_eines_fotos(pfad, rahmen=None):
                 benutzt.add(k); namen[k] = name
     erg = []
     for k, (b, sc, p) in enumerate(funde):
-        gesicht = ausrichten(bild, p)
+        try:
+            gesicht = ausrichten(bild, p)
+        except (np.linalg.LinAlgError, ValueError, ZeroDivisionError, FloatingPointError):
+            continue     # externe Prüfung 15.12.2026: entartete Merkmalspunkte - nur dieses Gesicht auslassen
         m = max(b[2], b[3]) * 0.3
         aus = bild.crop((int(b[0] - m), int(b[1] - m), int(b[0] + b[2] + m), int(b[1] + b[3] + m)))
         aus.thumbnail((AUSSCHNITT_PX, AUSSCHNITT_PX), Image.LANCZOS)
@@ -418,8 +444,22 @@ def daten_ersetzen(tmp, ziel):
             return
         except PermissionError:
             if versuch == DATEN_ERSETZEN_VERSUCHE - 1:
+                try:                                   # externe Prüfung 15.12.2026: keine verwaiste .tmp.npz
+                    os.remove(tmp)
+                except OSError:
+                    pass
                 raise
             time.sleep(DATEN_ERSETZEN_PAUSE)
+
+
+def zwischenspeichern(speichern):
+    """Schritt 413 (externe Prüfung): Speichern mitten in einer langen Suche - ist die Datei gerade gesperrt, geht die Suche
+    weiter; beim nächsten Mal wird wieder alles gespeichert, und das Speichern am Ende meldet einen Fehler wie bisher."""
+    try:
+        speichern()
+        return True
+    except OSError:
+        return False
 
 
 def loesche_lernsammlung():
@@ -526,7 +566,7 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
             ft_ausgabe.melde(fortschritt, text, art="aufgabe", was="gesichter_lernen", teil=None, nr=nr,
                              gesamt=len(zu_tun))
             if nr % 500 == 0:
-                speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
+                zwischenspeichern(lambda: speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand}))
     speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
     return gelesen, len(zu_tun), len(v), len(set(name))
 
@@ -827,8 +867,7 @@ class OrdnerDaten:
         """Alle (oder die genannten) Fotos des Ordners untersuchen, die neu sind oder sich geändert haben."""
         ganz = dateien is None
         if ganz:
-            dateien = [os.path.join(w, n) for w, _, ns in os.walk(self.ordner) for n in ns
-                       if n.lower().endswith(E.ENDUNGEN) and not n.startswith("_")]
+            dateien = bilder_unter(self.ordner)
         zu_tun = [p for p in dateien if self.braucht_suche(p)]
         entfernt = False
         if ganz:                                       # gelöschte/verschobene Fotos vergessen
@@ -858,6 +897,7 @@ class OrdnerDaten:
             return 0
         start = time.time()
         z, uhr, gelesen = ft_zahlen.zahl, ft_zahlen.Restzeit(), 0
+        gemeldet = start
         for nr, p in enumerate(zu_tun, 1):
             if abbruch():
                 fortschritt(_er_text("suche_abbruch"))
@@ -867,13 +907,18 @@ class OrdnerDaten:
                 self.foto_aufnehmen(p, rahmen.get(os.path.normcase(os.path.normpath(p))))
             except Exception as e:
                 ft_ausgabe.melde(fortschritt, _er_text("nicht_lesbar", self.KENNUNG, pfad=os.path.relpath(p, self.ordner), fehler=e), stufe="warnung")
-            if nr % 25 == 0 or nr == len(zu_tun):
+            # Schritt 426: in der Oberfläche mehrmals je Sekunde melden (die Zeile ersetzt sich dort) - alle 25 Fotos sprang
+            # der Balken. Auf der Befehlszeile weiter alle 25.
+            jetzt = time.time()
+            if nr % 25 == 0 or nr == len(zu_tun) or (ft_ausgabe.HOERER is not None and jetzt - gemeldet >= SUCHE_MELDEN_S):
+                gemeldet = jetzt
                 text = _er_text("suche_fortschritt", self.KENNUNG, nr=z(nr), gesamt=z(len(zu_tun)))
-                if nr < len(zu_tun):
+                if nr < len(zu_tun) and (nr >= 25 or jetzt - start >= 3):     # das erste Foto lädt das Modell mit
                     text += _er_text("restzeit", zeit=ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun))))
                 ft_ausgabe.melde(fortschritt, text, art="aufgabe", was=f"{self.KENNUNG}_suchen", teil=None, nr=nr,
                                  gesamt=len(zu_tun))
-                self.speichere()
+                if nr % 25 == 0 and nr < len(zu_tun):           # Schritt 375 (externe Prüfung): am Ende speichert die Zeile darunter
+                    zwischenspeichern(self.speichere)
         self.speichere()
         return gelesen                                 # Schritt 111: wirklich untersuchte Fotos (beim Stoppen weniger)
 
@@ -1254,6 +1299,9 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
                 ft_ausgabe.melde(fortschritt, ft_sprache.text("erkennung", "schreibzeile", "fehler", nr=z(nr),
                                  gesamt=z(len(nach_foto)), pfad=rel, fehler=e),
                                  art="bild", nr=nr, gesamt=len(nach_foto), stufe="fehler")
+                if isinstance(e, ft_sicherung.SicherungPlatzFehlt):      # Schritt 393: die übrigen gar nicht versuchen
+                    fehler += len(nach_foto) - nr
+                    break
     finally:
         ft_sicherung.beende_lauf_sicherung()
         od.rueck = []                                  # Entscheidungen sind jetzt in den Fotos
@@ -1274,7 +1322,10 @@ def _schreibe_foto(pfad, neu, stand=None):
                                     "-Orientation", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
                                     "-XMP-microsoft:LastKeywordXMP", "-XMP-mediapro:CatalogSets", "-XMP:Subject",
                                     "-IPTC:Keywords", pfad])
-    meta = json.loads(res.stdout)[0]
+    try:
+        meta = json.loads(res.stdout)[0]
+    except (ValueError, IndexError, TypeError) as e:     # Schritt 375 (externe Prüfung): leere/abgeschnittene Antwort
+        raise RuntimeError(_er_text("unvollstaendig", fehler=e))
     o = int(meta.get("Orientation") or 1)
     ri = meta.get("RegionInfo") or {}
     liste = ri.get("RegionList") or []
@@ -1322,22 +1373,44 @@ def _schreibe_foto(pfad, neu, stand=None):
     def liste_von(feld):
         w = meta.get(feld)
         return [str(x) for x in (w if isinstance(w, list) else ([w] if w not in (None, "") else []))]
-    wurzel = E.PERSONEN_ELTERNTAG
-    # Schritt 199 (Code-Prüfung): trägt ein Haustier denselben Namen („Haustiere/Max“), bleibt er in Subject/Keywords
+    # Externe Prüfung 15.12.2026 (wie ft_tiere seit Schritt 193/199): Elterntag normalisiert („Familie/Personen“ in den
+    # „|“-Feldern „Familie|Personen“, leer -> „Personen“), „/“ und „|“ im Namen werden „-“ (sonst eine Unterebene)
+    wurzel = "/".join(x.strip() for x in str(E.PERSONEN_ELTERNTAG or "").replace("|", "/").split("/") if x.strip()) \
+        or "Personen"
+
+    def blatt(n):
+        return str(n).replace("/", "-").replace("|", "-").strip()
+    weg_blatt = {blatt(n).lower() for n in weg}
+
+    def ist_personen_pfad(teile):
+        w = [x.lower() for x in wurzel.split("/")]
+        return len(teile) > 1 and ([t.strip().lower() for t in teile[:len(w)]] == w and len(teile) > len(w)
+                                   or ft_tags.ist_personen_zweig(teile[0]))
+    # Schritt 199 (Code-Prüfung): trägt ein Haustier denselben Namen („Haustiere/Max“), bleibt er in Subject/Keywords;
+    # externe Prüfung 15.12.2026: ebenso jeder andere Zweig („Pflanzen/Rose“, „Album/Rose“) - nur Personen-Pfade zählen
     fremd = {p.split(tr)[-1].strip() for f, tr in (("TagsList", "/"), ("HierarchicalSubject", "|"))
-             for p in liste_von(f) if ft_tags.ist_tiere_pfad([x.strip() for x in p.split(tr)])}
+             for p in liste_von(f) if not ist_personen_pfad([x.strip() for x in p.split(tr)])}
     weg_flach = weg - fremd
+    # Schritt 449: auch was nur in IPTC steht - sonst fehlte es in den neu angelegten XMP-Feldern (digiKam, Windows)
+    alle_schlagwoerter = ft_tags.schlagwoerter_aus(liste_von("Subject"), liste_von("Keywords"))
 
     def pfade(feld, trenner):
+        w = wurzel.replace("/", trenner)
+        praefix = (w + trenner).lower()
+        w = next((p[:len(w)] for p in liste_von(feld) if p.lower().startswith(praefix)), w)   # Schreibweise behalten
         vorhanden = liste_von(feld)
         if not vorhanden:
             # Schritt 199 (Code-Prüfung): fehlt das Feld, mit den vorhandenen Schlagwörtern anlegen - digiKam liest die
             # TagsList zuerst; stand dort NUR der Personenname, zeigte es die übrigen Tags des Fotos nicht mehr
-            vorhanden = [t for t in liste_von("Subject") if t not in weg and t not in dazu]
-        alt = [p for p in vorhanden if not (p.startswith(wurzel + trenner) and p.split(trenner)[-1] in weg)]
-        return alt + [f"{wurzel}{trenner}{n}" for n in dazu if f"{wurzel}{trenner}{n}" not in alt]
-    subject = [t for t in liste_von("Subject") if t not in weg_flach] + [n for n in dazu
-                                                                        if n not in liste_von("Subject")]
+            vorhanden = [t for t in alle_schlagwoerter if t not in weg and t not in dazu]
+        # externe Prüfung 15.12.2026: alter Name auch unter „People/…“, „personen/…“ (jeder Personen-Zweig) heraus
+        alt = [p for p in vorhanden if not (ist_personen_pfad([x.strip() for x in p.split(trenner)])
+                                            and p.split(trenner)[-1].strip().lower() in weg_blatt)]
+        schon = {x.lower() for x in alt}
+        return alt + [f"{w}{trenner}{blatt(n)}" for n in dazu if f"{w}{trenner}{blatt(n)}".lower() not in schon]
+    # externe Prüfung 15.12.2026: ohne Groß-/Kleinschreibung („luna“ im Foto -> kein zweites „Luna“)
+    subj_klein = {x.lower() for x in alle_schlagwoerter}
+    subject = [t for t in alle_schlagwoerter if t not in weg_flach] + [n for n in dazu if n.lower() not in subj_klein]
     args = ["-m", "-charset", "iptc=UTF8", "-codedcharacterset=utf8"]
     # Schritt 107 (wie schreibe_metadaten): Sicherung an, aber kein Sicherungsordner -> ExifTool legt
     # „<foto>_original“ daneben an; sonst (Lauf-Sicherung oder Sicherung aus) wird das Foto direkt ersetzt.
@@ -1351,8 +1424,8 @@ def _schreibe_foto(pfad, neu, stand=None):
     args += ft_exiftool.listen_args("XMP-mediapro:CatalogSets", pfade("CatalogSets", "|"))
     args += ft_exiftool.listen_args("XMP:Subject", subject)
     if ft_exiftool.iptc_moeglich(pfad):
-        kw = [t for t in liste_von("Keywords") if t not in weg_flach] + [n for n in dazu
-                                                                         if n not in liste_von("Keywords")]
+        kw_klein = {x.lower() for x in liste_von("Keywords")}
+        kw = [t for t in liste_von("Keywords") if t not in weg_flach] + [n for n in dazu if n.lower() not in kw_klein]
         args += ft_exiftool.listen_args("IPTC:Keywords", ft_exiftool.iptc_liste(kw))
     # Schritt 193 (Code-Prüfung): KEIN Fotiqueta-Marker beim Schreiben von Namen (wie der Tag-Editor) - in Ordnern ohne
     # Vorgeschichte galten sonst beim nächsten Lauf alle eigenen Tags des Fotos als frühere KI-Tags und wurden ersetzt

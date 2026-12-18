@@ -8,6 +8,7 @@ import ft_sprache                      # Schritt 227: Meldungen aus sprachen\<k�
 import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 import re
 import json
+import errno
 import shutil
 from datetime import datetime
 import ft_einstellungen as E
@@ -87,6 +88,93 @@ def kopiere_geprueft(quelle, tmp):
     raise OSError(_mt_text("sicherung", "geaendert", pfad=quelle))
 
 
+# Schritt 393 (Nutzer 16.12.2026: großes Archiv auf NAS/Cloud, die Sicherung passt nicht auf den Rechner - „Was
+# passiert?“): Vorher scheiterte jedes weitere Foto einzeln, die KI rechnete umsonst weiter, und das Laufwerk war voll.
+# Jetzt stoppt jedes Schreiben, sobald weniger als PLATZ_RESERVE frei bliebe; vor dem Lauf warnt die Start-Rückfrage.
+PLATZ_RESERVE = 2 * 1024 ** 3
+_PLATZ_WINFEHLER = (112, 39)                                # ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL
+_NUR_CLOUD = 0x00400000 | 0x00040000 | 0x00001000           # RECALL_ON_DATA_ACCESS | RECALL_ON_OPEN | OFFLINE
+
+
+class SicherungPlatzFehlt(OSError):
+    """Kein Platz mehr für die Sicherung - das Foto wird nicht geschrieben, der Aufrufer beendet den Vorgang."""
+
+
+def platz_text(n):
+    import foto_backups                       # erst hier: foto_backups importiert dieses Modul
+    return foto_backups.groesse_text(n)
+
+
+def freier_platz(ordner):
+    """Freie Bytes auf dem Laufwerk des Ordners (er muss noch nicht existieren); None, wenn nicht feststellbar."""
+    o = os.path.abspath(ordner)
+    while not os.path.isdir(o):
+        oben = os.path.dirname(o)
+        if oben == o:
+            return None
+        o = oben
+    try:
+        return shutil.disk_usage(o).free
+    except OSError:
+        return None
+
+
+def _platz_fehlt(ordner):
+    frei = freier_platz(ordner)
+    return SicherungPlatzFehlt(_mt_text("sicherung", "kein_platz", ordner=E.SICHERUNG_ORDNER,
+                                        frei=platz_text(frei or 0), reserve=platz_text(PLATZ_RESERVE)))
+
+
+def platz_schaetzung(ordner, ziel, dateien=None, hoechstens=0, abbruch=None):
+    """Reicht der Platz für die Sicherung? Höchstfall: jedes Foto wird geändert und einmal kopiert. Fotos, die nur
+    online liegen, zählen doppelt, wenn sie beim Lesen auf dasselbe Laufwerk geladen werden. dateien: nur diese Fotos;
+    hoechstens: Probelauf (die größten zählen). abbruch(): True = aufhören (dann ist „braucht“ eine Untergrenze).
+    {"braucht", "frei", "reicht", "ganz"} - frei None = nicht feststellbar (dann gilt „reicht“)."""
+    gleich = os.path.splitdrive(os.path.abspath(ordner))[0].lower() == os.path.splitdrive(os.path.abspath(ziel))[0].lower()
+    sich = os.path.normcase(lang_pfad(os.path.abspath(ziel)))
+    groessen, ganz = [], True
+
+    def dazu(st):
+        online = bool(getattr(st, "st_file_attributes", 0) & _NUR_CLOUD)
+        groessen.append(st.st_size * (2 if online and gleich else 1))
+
+    if dateien is not None:
+        for d in dateien:
+            if abbruch and abbruch():
+                ganz = False
+                break
+            try:
+                dazu(os.stat(lang_pfad(d)))
+            except OSError:
+                pass
+    else:
+        offen = [os.path.abspath(ordner)]
+        while offen:
+            if abbruch and abbruch():
+                ganz = False
+                break
+            try:
+                with os.scandir(lang_pfad(offen.pop())) as eintraege:      # Größen kommen mit der Liste (auch am NAS)
+                    for e in eintraege:
+                        try:
+                            if e.is_dir(follow_symlinks=False):
+                                weg = e.name.startswith((".", "$RECYCLE", "System Volume Information"))
+                                junction = hasattr(e, "is_junction") and e.is_junction()
+                                if not weg and not junction and os.path.normcase(e.path) != sich:
+                                    offen.append(e.path)
+                            elif e.name.lower().endswith(E.ENDUNGEN):
+                                dazu(e.stat(follow_symlinks=False))
+                        except OSError:
+                            continue
+            except OSError:
+                continue
+    if hoechstens:
+        groessen = sorted(groessen, reverse=True)[:hoechstens]
+    braucht, frei = sum(groessen), freier_platz(ziel)
+    return {"braucht": braucht, "frei": frei, "ganz": ganz,
+            "reicht": frei is None or braucht + (PLATZ_RESERVE if braucht else 0) <= frei}
+
+
 def sichere_original(pfad, bild_bearbeitet=False):
     """
     Kopiert das Bild vor der ersten Änderung in den Sicherungsordner (vorhandene Sicherung bleibt).
@@ -121,6 +209,8 @@ def sichere_original(pfad, bild_bearbeitet=False):
 #   <SICHERUNG_ORDNER>\Laeufe\<JJJJ-MM-TT_hh-mm-ss>\C\Fotos\2026\a.jpg    (voller Pfad wie bisher)
 #   <SICHERUNG_ORDNER>\Laeufe\<...>\lauf.json      Kopf: Start, Ende, Bilderordner, Modell, Version
 #   <SICHERUNG_ORDNER>\Laeufe\<...>\lauf.jsonl     je Bild eine Zeile: Original, KI-Protokoll-Eintrag VORHER
+# Schritt 453: FORMAT UND AUFBAU NICHT ÄNDERN - auch „Nextcloud-Alben“ (eigenes Programm) legt hier Läufe ab und liest unsere:
+# art "Nextcloud-Alben", im Kopf zusätzlich "vorgang"/"angaben", je Bild "ohne_protokoll" (KI-Protokoll nicht anfassen).
 # Die erste Lauf-Sicherung eines Bildes ist sein Original. Sicherungen aus älteren Versionen (direkt unter
 # SICHERUNG_ORDNER\C\...) bleiben gültig und werden weiter angezeigt.
 # ---------------------------------------------------------------------------------------------------------------
@@ -135,7 +225,9 @@ ART_TAGGEN = "Fotos taggen"
 ART_NEU_TAGGEN = "Problemfotos neu taggen"
 ART_GESICHTER = "Gesichter zuordnen"
 ART_TAGEDITOR = "Tag-Editor"
+ART_ORDNERANGABEN = "Ordner-Angaben"   # Schritt 396: aus dem Fenster „Ordner-Angaben“ in die Fotos geschrieben
 ART_TIERE = "Tiere zuordnen"         # Schritt 187
+ART_ALBUMS = "Nextcloud-Alben"       # Schritt 456: Läufe des eigenständigen Programms „Fotiqueta Albums“ (dort festgelegt)
 # Was Gesichter und Tag-Editor als "modell" in den Kopf schreiben (Schritt 163: an EINER Stelle - lauf_art erkennt
 # daran auch ältere Läufe ohne "art")
 MODELL_GESICHTER = "Gesichter"
@@ -206,9 +298,48 @@ def _lauf_zeile(daten):
 
 def sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel):
     """Stand VOR diesem Lauf sichern (atomar). Wirft eine Exception, wenn das nicht gelingt - dann wird das Bild
-    NICHT geschrieben."""
+    NICHT geschrieben. Schritt 393: SicherungPlatzFehlt, wenn danach weniger als PLATZ_RESERVE frei wäre oder das
+    Laufwerk voll ist - der Aufrufer hört dann auf (LAUF["platz_fehlt"] trägt die Meldung)."""
+    frei = freier_platz(LAUF["ordner"])
+    try:
+        groesse = os.path.getsize(lang_pfad(pfad))
+    except OSError:
+        groesse = 0                                         # die Kopie selbst meldet den Fehler
+    try:
+        if frei is not None and frei - groesse < PLATZ_RESERVE:
+            raise _platz_fehlt(LAUF["ordner"])
+        _sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel)
+    except OSError as e:
+        voll = e.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC)) or \
+            getattr(e, "winerror", None) in _PLATZ_WINFEHLER
+        if not isinstance(e, SicherungPlatzFehlt) and not voll:
+            raise
+        if voll:
+            e = _platz_fehlt(LAUF["ordner"])
+        LAUF["platz_fehlt"] = str(e)
+        raise e
+
+
+def _lauf_ordner_anlegen():
+    """Schritt 454: Der Ordner entsteht erst beim ersten Foto. Hat inzwischen ein anderes Programm („Nextcloud-Alben“) einen
+    Lauf mit derselben Sekunde angelegt, bekommt unserer eine Nummer - sonst schrieben beide in dieselbe lauf.json."""
+    if LAUF.get("eigener_ordner"):                           # schon angelegt, nur der Kopf scheiterte
+        return
+    stamm, n = re.sub(r"(_\d\d-\d\d-\d\d)_\d+$", r"\1", LAUF["ordner"]), 1
+    while True:
+        try:
+            os.makedirs(LAUF["ordner"])
+            break
+        except FileExistsError:
+            n += 1
+            LAUF["ordner"] = f"{stamm}_{n}"
+    LAUF["id"] = LAUF["kopf"]["id"] = os.path.basename(LAUF["ordner"])
+    LAUF["eigener_ordner"] = True
+
+
+def _sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel):
     if not LAUF["angelegt"]:
-        os.makedirs(LAUF["ordner"], exist_ok=True)
+        _lauf_ordner_anlegen()
         lauf_kopf_speichern()
         LAUF["angelegt"] = True
     ziel = sicherungs_ziel(pfad, LAUF["ordner"])

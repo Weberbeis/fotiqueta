@@ -146,7 +146,7 @@ class SeiteGesichter:
     def _gesichter_vorbereiten(self, ordner_noetig=True):
         """Einstellungen übernehmen, ExifTool und Modelle prüfen. Gibt True zurück, wenn es losgehen kann."""
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _sg_text("lauf_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _sg_text("lauf_laeuft"))
             return False
         werte = self.werte()
         fehler = gui_einstellungen.uebernehme_einstellungen(werte)
@@ -206,11 +206,9 @@ class SeiteGesichter:
         except Exception as e:
             st["grund"] = _sg_text("lernsammlung_fehler", fehler=e)
         if st["ordner"]:
-            dateien = []
-            for w, _, ns in os.walk(ordner):
-                if abbruch():
-                    return None
-                dateien += [os.path.join(w, n) for n in ns if n.lower().endswith(ft.ENDUNGEN) and not n.startswith("_")]
+            dateien = ft_gesichter.bilder_unter(ordner, abbruch)   # externe Prüfung 15.12.2026
+            if dateien is None:
+                return None
             st["dateien"] = len(dateien)
             if not ft_gesichter.hat_daten(ordner):           # Schritt 169: noch nie durchsucht - nichts anlegen
                 st["nicht_durchsucht"] = len(dateien)
@@ -378,8 +376,8 @@ class SeiteGesichter:
                            else _sg_text("status", "nichts_offen_zusatz")))
                 art = "ok"
                 weiter, aktion = (_sg_text("status", "jetzt_zuordnen"), self.gesichter_oeffnen) if n_offen else ("", None)
-            if hasattr(self, "setze_nav_zahl"):
-                self.setze_nav_zahl("gesichter", n_offen)
+            if hasattr(self, "setze_nav_zahl"):                  # Schritt 308: alles erledigt -> ✓ im Workflow
+                self.setze_nav_zahl("gesichter", n_offen, erledigt=all(z[0] == "ok" for z in (s1, s2, s3)))
         naechster = next((k for k in ("lernen", "suchen", "zuordnen") if zustaende[k][0] in ("offen", "arbeit")), None)
         farben = {"ok": (S.GRUEN, S.GRUEN_HELL), "offen": (S.ROT, S.ROT_HELL), "arbeit": (S.AKZENT, "white"),
                   "warten": (S.HELLGRAU, None)}
@@ -439,8 +437,7 @@ class SeiteGesichter:
                 gui_einstellungen.TITEL, _sg_text("ohne_namen")):
             return None
         od = ft_gesichter.OrdnerDaten(ft.BILD_ORDNER)
-        dateien = [os.path.join(w, n) for w, _, ns in os.walk(ft.BILD_ORDNER) for n in ns
-                   if n.lower().endswith(ft.ENDUNGEN) and not n.startswith("_")]
+        dateien = ft_gesichter.bilder_unter(ft.BILD_ORDNER)     # externe Prüfung 15.12.2026
         offen = [p for p in dateien if od.braucht_suche(p)] if suchen else []
         if offen:
             # Schritt 128: vorher fragen - der Knopf „Gesichter“ startete still eine Suche (Nutzer: „Ich hätte erwartet,
@@ -456,14 +453,14 @@ class SeiteGesichter:
         f = self.gesichter_fenster
         if f and f.fenster.winfo_exists():
             f.neu_laden(od)                                    # Schritt 199: auch nach Wechsel des Bilderordners
-            f.fenster.deiconify(); f.fenster.lift(); f.fenster.focus_set()
+            gui_dialoge.werkzeug_vorne(f.fenster)               # Schritt 443
             return f
         self.gesichter_fenster = gui_gesichter.GesichterFenster(self, od)
         return self.gesichter_fenster
 
     def gesichter_daten_loeschen(self):
         if self.lauf.laeuft():                  # Schritt 169: ein laufendes Lernen schriebe die Sammlung danach neu
-            messagebox.showinfo(gui_einstellungen.TITEL, _sg_text("aufgabe_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _sg_text("aufgabe_laeuft"))
             return
         if not messagebox.askyesno(gui_einstellungen.TITEL, _sg_text("loeschen_frage"),
                                    icon="warning"):

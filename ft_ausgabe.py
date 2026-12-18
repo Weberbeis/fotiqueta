@@ -16,8 +16,10 @@ Arten (art) und Werte:
     modell           modell
     bild             nr, gesamt, bearbeitet (True = geändert bzw. im Vergleich analysiert; zählt im Probelauf)
     aufgabe          was ("gesichter_suchen", "gesichter_lernen", "tiere_suchen", "tiere_lernen"), teil (z. B.
-                     "namen_einlesen" oder None), nr, gesamt - Fortschritt; Zeilen gleicher was+teil ersetzen sich
-    ergebnis         fehler (Anzahl), zaehler (nur Tagging-Lauf: {CSV-Status: Anzahl}), aktualisiert
+                     "namen_einlesen" oder None), nr, gesamt - Fortschritt; Zeilen gleicher was+teil ersetzen sich;
+                     phase (nr, anzahl) in der Startzeile: Suchen nach dem Lauf teilen sich den Balken (Schritt 426)
+    ergebnis         fehler (Anzahl), zaehler (nur Tagging-Lauf: {CSV-Status: Anzahl}), aktualisiert,
+                     nachgetragen (Anzahl: ohne KI nur mit den Ordner-Angaben ergänzt)
     vorgang_ergebnis vorgang ("umbenennen", "einsortieren", "wiederherstellen", "loeschen"), anzahl, fehler, rest (Anzeigetext)
     csv              pfad
     ortsdaten, rechtschreibung   (nur Text für die Zusammenfassung)

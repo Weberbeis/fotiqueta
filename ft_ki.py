@@ -46,7 +46,14 @@ def bild_zu_base64(pfad):
             except (AttributeError, OSError, ValueError):
                 pass
         img = ImageOps.exif_transpose(img)
-        if img.mode != "RGB":
+        if img.mode in ("RGBA", "LA", "PA") or (img.mode == "P" and "transparency" in img.info):
+            # externe Prüfung 15.12.2026: transparente Bereiche auf Weiß legen - convert("RGB") nahm die versteckten
+            # Farbwerte darunter (oft schwarz oder fleckig)
+            rgba = img.convert("RGBA")
+            hinten = Image.new("RGB", rgba.size, (255, 255, 255))
+            hinten.paste(rgba, mask=rgba.getchannel("A"))
+            img = hinten
+        elif img.mode != "RGB":
             img = img.convert("RGB")
         if E.MAX_BILDSEITE and E.MAX_BILDSEITE > 0:
             img.thumbnail((E.MAX_BILDSEITE, E.MAX_BILDSEITE))
@@ -115,7 +122,8 @@ def parse_ki_antwort(text, vokabular_map):
     beschreibung = ft_tags.text_aus(daten.get("beschreibung"))
     if beschreibung:
         beschreibung = beschreibung[0].upper() + beschreibung[1:]
-    return beschreibung, ft_tags.bereinige_ki_tags(tags_als_liste(daten.get("tags")), vokabular_map)
+    return beschreibung, ft_tags.bereinige_ki_tags(tags_als_liste(daten.get("tags")), vokabular_map,
+                                                   beschreibung)
 
 
 def hauptkategorien_satz():
@@ -283,10 +291,28 @@ def ordner_hinweis(pfad):
     return ft_inhalt.anfrage("ordner", ordner=" / ".join(begriffe))
 
 
+def gps_ort_hinweis(ortsdaten):
+    """Schritt 418 (Nutzer 16.12.2026: „wir drehen das um“ - erst der Ort, dann die KI): Ort aus den GPS-Daten als Zusatz am
+    ENDE der Anfrage. Nur zum genaueren Benennen - was nicht zu sehen ist, soll die KI nicht aus dem Ort ableiten."""
+    if not E.GPS_ORT_AN_KI or not ortsdaten:
+        return ""
+    ort = ", ".join(dict.fromkeys(ortsdaten[k] for k in ("ort", "bundesland", "land") if ortsdaten.get(k)))
+    return ft_inhalt.anfrage("gps_ort", ort=ort) if ort else ""
+
+
 # Schritt 67: Zusatz am ENDE der Anfrage, wenn die erste Antwort nur die Hauptkategorien-Liste wiederholt hat -
 # seit Schritt 237 „nachfrage“ in inhalt\<kürzel>\anfrage.json. Die Hinweise sind CSV-Werte (bleiben deutsch).
 KATEGORIEN_HINWEIS_OK = "Nachgefragt: erste KI-Antwort nannte fast nur Hauptkategorien"
 KATEGORIEN_HINWEIS_BLEIBT = "KI nennt fast nur Hauptkategorien (auch nach Nachfrage)"
+# Schritt 330: Nachfrage bei zu wenigen Tags (Texte im CSV fest deutsch, Regel 8)
+WENIGE_HINWEIS_OK = "Nachgefragt: erste KI-Antwort hatte zu wenige Tags"
+WENIGE_HINWEIS_BLEIBT = "Zu wenige KI-Tags (auch nach Nachfrage)"
+
+
+def wenige_nachfrage_prompt(prompt_text):
+    """Schritt 330: Anfrage bei zu wenigen Tags - gleiche Anfrage plus die Bitte um mehr verschiedene Tags (bei
+    Temperatur 0 käme mit der gleichen Anfrage dieselbe Antwort)."""
+    return prompt_text + ft_inhalt.anfrage("nachfrage_wenige", tag_anzahl=E.TAG_ANZAHL)
 
 
 def _ein_buchstabe_anders(a, b):
@@ -451,7 +477,7 @@ def modell_typen(url=None):
         return {}
     try:
         with urllib.request.urlopen(basis + "/api/v0/models", timeout=3) as r:
-            daten = json.loads(r.read().decode("utf-8", "replace"))
+            daten = json.loads(r.read(20_000_000).decode("utf-8", "replace"))     # Schritt 375: Obergrenze
         return {str(m.get("id")): str(m.get("type") or "") for m in daten.get("data", []) if m.get("id")}
     except Exception:
         return {}
@@ -481,7 +507,7 @@ def ollama_faehigkeiten(modell, url=None):
             anfrage = urllib.request.Request(basis + "/api/show", data=json.dumps({"model": str(modell)}).encode(),
                                              headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(anfrage, timeout=5) as r:
-                daten = json.loads(r.read().decode("utf-8", "replace"))
+                daten = json.loads(r.read(20_000_000).decode("utf-8", "replace"))     # Schritt 375: Obergrenze
             _OLLAMA_FAEHIGKEITEN[schluessel] = [str(f) for f in (daten.get("capabilities") or [])]
         except Exception:
             return []
@@ -505,6 +531,17 @@ def modell_liste(timeout=15, versuche=1, url=None, server=None):
     if server == "ollama":
         namen = [n for n in namen if not (f := ollama_faehigkeiten(n, url)) or "vision" in f]
     return namen
+
+
+def passendes_modell(jetzt, frueher, modelle):
+    """Schritt 394: Eintrag für die Modellauswahl nach einer Antwort des Servers. Das bisherige Modell, wenn der Server
+    es hat, sonst das zuletzt verdrängte (nach einem Server-Wechsel hin und zurück), sonst das erste; leer ohne Modelle."""
+    namen = {str(m).lower(): m for m in modelle}
+    for wunsch in (jetzt, frueher):
+        m = namen.get(str(wunsch or "").strip().lower())
+        if m:
+            return jetzt if wunsch is jetzt else m
+    return modelle[0] if modelle else ""
 
 
 def waehle_modell(timeout=15, versuche=1, melden=True):

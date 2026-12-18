@@ -133,7 +133,7 @@ def setze_symbol(root):
         return None
 
 
-def finde_exiftool(wunsch_ordner=""):
+def finde_exiftool(wunsch_ordner="", setzen=True):
     """
     Sucht ExifTool: gewählter Ordner, Ordner der Anwendung, dessen Unterordner 'exiftool', dann PATH.
     Setzt ft.EXIFTOOL auf den gefundenen Pfad. Gibt (pfad, version) oder (None, grund) zurück.
@@ -160,15 +160,16 @@ def finde_exiftool(wunsch_ordner=""):
                             grund=(res.stderr or '').strip()[:80] or _system_text("exiftool", "ordner_fehlt"))
     except Exception as e:
         return None, _system_text("exiftool", "startet_nicht", grund=e)
-    ft.EXIFTOOL = gefunden
+    if setzen:          # externe Prüfung 15.12.2026: „Prüfen“ im Hintergrund ändert ihn während eines Laufs nicht
+        ft.EXIFTOOL = gefunden
     return gefunden, version
 
 
-def lade_modelle(url):
+def lade_modelle(url, server=None):
     """Modelle des KI-Servers (LM Studio bzw. Ollama, ft.KI_SERVER) mit der angegebenen Adresse (kurzer Timeout).
     Schritt 200 (externe Prüfung): die Adresse wird nur übergeben - vorher setzte „Prüfen“ (im Hintergrund-Thread)
     ft.LM_STUDIO_URL um, auch während eines Laufs."""
-    return ft.modell_liste(url=url)
+    return ft.modell_liste(url=url, server=server) if server else ft.modell_liste(url=url)
 
 
 def neueste_datei(ordner, muster):
@@ -279,6 +280,9 @@ HILFE_TEILE = {("taggen", "durchlauf"): "04_Fotos_taggen", ("taggen", "ki"): "10
                # Schritt 188/196: Teil 05 „Gesichter & Haustiere“ (Dateiname bleibt) - gleiche Bedienung
                ("haustiere", None): "05_Gesichter",
                ("sicherungen", None): "11_Sicherungen", ("bereinigen", None): "12_Ordner_bereinigen",
+               ("ordnerangaben", None): "06_Tag_Editor",          # Schritt 307: feste Tags & Ort stehen in Teil 06
+               ("pruefen", None): "12_Ordner_bereinigen",         # Schritt 430
+               ("alben", None): "17_Alben",                       # Schritt 376: eigener Teil (Schritt 340: vorher 06)
                ("system", None): "10_KI"}
 
 
@@ -349,7 +353,7 @@ def neueste_version_online(timeout=10):
     anfrage = urllib.request.Request(api, headers={"User-Agent": ft.programm_kennung(),
                                                    "Accept": "application/vnd.github+json"})
     with urllib.request.urlopen(anfrage, timeout=timeout) as antwort:
-        daten = json.loads(antwort.read().decode("utf-8"))
+        daten = json.loads(antwort.read(5_000_000).decode("utf-8"))      # Schritt 375: Obergrenze (externe Prüfung)
     # Schritt 247 (externe Prüfung): nur eine Release-Seite auf github.com öffnen - sonst die eigene Projektseite
     adresse = str(daten.get("html_url") or "")
     if not adresse.startswith("https://github.com/"):

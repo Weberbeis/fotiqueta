@@ -11,6 +11,7 @@ import ft_einstellungen as E
 import ft_ausgabe                     # Schritt 235: Hinweise mit Kennung (Farbe)
 import ft_sprache                     # Schritt 235: Hinweise in der Programmsprache
 import ft_inhalt                      # Schritt 236: Dateinamen/Kommentare in der Sprache der Tags
+import ft_zahlen                      # externe Prüfung 15.12.2026: ersetze_sicher
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -301,7 +302,7 @@ def _lies_ki_regeln(pfad):
 def _schreibe_atomar(pfad, text):
     with open(pfad + ".tmp", "w", encoding="utf-8") as f:
         f.write(text)
-    os.replace(pfad + ".tmp", pfad)
+    ft_zahlen.ersetze_sicher(pfad + ".tmp", pfad)    # externe Prüfung 15.12.2026: kurz gesperrt -> erneut, .tmp weg
 
 
 def schreibe_ki_regeln(ordner, reihenfolge=None, abgeschaltet=(), sprache=None):
@@ -639,6 +640,16 @@ def setze_schutz(ordner, tag, schuetzen=True):
         for z in zeilen:
             if z.strip() and not z.strip().startswith("#") and z.strip().lower() == tag.lower():
                 neu.append(f"# {z.strip()}   {_vermerk('schutz_aufgehoben', sprache)}")
+                geaendert = True
+            elif z.strip() and not z.strip().startswith("#") and "," in z and not re.search(r"=|->", z) \
+                    and tag.lower() in {w.strip().lower() for w in z.split(",")}:
+                # externe Prüfung 15.12.2026: Zeile mit mehreren Tags („Firmenfeier, Messe“) - nur diesen abschalten,
+                # die übrigen bleiben geschützt (vorher ließ sich so ein Tag gar nicht abschalten)
+                rest = [w.strip() for w in z.split(",") if w.strip() and w.strip().lower() != tag.lower()]
+                weg = next(w.strip() for w in z.split(",") if w.strip().lower() == tag.lower())
+                if rest:
+                    neu.append(", ".join(rest))
+                neu.append(f"# {weg}   {_vermerk('schutz_aufgehoben', sprache)}")
                 geaendert = True
             else:
                 neu.append(z)

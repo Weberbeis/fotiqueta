@@ -14,6 +14,7 @@ import ft_ausgabe                      # Schritt 211: Ausgabezeilen mit Kennung
 import ft_gesichter                    # Gesichtserkennung (Schritt 71): Fenster „Gesichter“, Reiter „Gesichter“
 import ft_tiere                        # Haustiere (Schritt 187): Start-Rückfrage nennt die Tiersuche
 import ft_ordnerangaben                # Ordner-Angaben: feste Tags + Ort je Ordner (Schritt 114)
+import ft_alben                        # Schritt 425: Anzeige der Album-Namen („Urlaub › Urlaub Strand“)
 import ft_sprache                      # Schritt 221: Anzeigetexte (Mehrsprachigkeit, Regel 8)
 
 
@@ -28,10 +29,16 @@ def ergebnis_zeile(text):
 
 
 def bereinigen_vorschlag(ordner):
+    """Anzahl aus bereinigen_zahlen: nur noch nie getaggte Dateien (Tipp vor dem Lauf, Seitenleiste)."""
+    return bereinigen_zahlen(ordner)[0]
+
+
+def bereinigen_zahlen(ordner):
     """Schritt 99 (nur lesend): Wie viele NOCH NIE GETAGGTE Bild-/Videodateien würde „Ordner bereinigen“ umbenennen?
     Schritt 100: je Foto geprüft - es zählt nur, wer in keinem KI-Protokoll (im Ordner der Datei oder darüber) steht.
     Vorher galt der ganze Ordner als getaggt, sobald darüber irgendein KI-Protokoll lag (z. B. von einem Lauf über den
-    Oberordner) - dann kam der Tipp nie. Ohne Inhaltsvergleich, damit die Rückfrage schnell kommt."""
+    Oberordner) - dann kam der Tipp nie. Ohne Inhaltsvergleich, damit die Rückfrage schnell kommt.
+    Schritt 441: -> (noch nie getaggt, schon getaggt) - „Ordner prüfen“ nennt beides."""
     geladen, oberhalb = {}, {}
 
     def schluessel(o):                                     # KI-Protokoll eines Ordners: Menge der Schlüssel
@@ -53,7 +60,7 @@ def bereinigen_vorschlag(ordner):
         return oberhalb[o]
 
     try:
-        anzahl = 0
+        anzahl = getaggt = 0
         for wurzel, unterordner, dateien in os.walk(os.path.abspath(ordner)):
             unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
             for d in dateien:
@@ -65,9 +72,11 @@ def bereinigen_vorschlag(ordner):
                 if not any(os.path.normcase(os.path.relpath(voll, po)) in schluessel(po)
                            for po in protokoll_ordner(wurzel)):
                     anzahl += 1
-        return anzahl
+                else:
+                    getaggt += 1
+        return anzahl, getaggt
     except Exception:
-        return 0
+        return 0, 0
 
 
 def lern_ergebnis(gelesen, zu_lernen, gesamt, personen):
@@ -97,8 +106,12 @@ def ordner_angaben_hinweis_start(ordner):
     if len(liste) == 1:
         a = liste[0][1]
         teile = ([_tx_text("ordner_angaben", "tags", tags=", ".join(a["tags"]))] if a["tags"] else []) + \
+            ([_tx_text("ordner_angaben", "alben", alben=", ".join(ft_alben.album_anzeige_lang(k) for k in a["alben"]))]
+             if a.get("alben") else []) + \
             ([_tx_text("ordner_angaben", "ort", ort=ft_ordnerangaben.ordner_angaben_ort_text(a))]
-             if ft_ordnerangaben.ordner_angaben_ort(a) else [])
+             if ft_ordnerangaben.ordner_angaben_ort(a) else []) + \
+            ([_tx_text("ordner_angaben", "entfernt", alben=", ".join(                      # Schritt 394
+                ft_alben.album_anzeige_lang(k) for k in a["alben_entfernt"]))] if a.get("alben_entfernt") else [])
         return _tx_text("ordner_angaben", "einer", teile="; ".join(teile)).strip()
     return _tx_text("ordner_angaben", "mehrere", anzahl=ft_zahlen.zahl(len(liste))).strip()
 
@@ -200,6 +213,12 @@ def start_abschnitte(sicherung_text, ordner, sprache, umfang=None, probelauf=Non
     import gui_einstellungen                    # erst hier: Vorgaben der Oberfläche
     punkte += [(bool(getattr(ft, k)), _feld_text(k)) for k in START_WENN_ABWEICHEND
                if bool(getattr(ft, k)) != bool(gui_einstellungen.STANDARD.get(k))]
+    # Schritt 328 (Nutzer 13.12.2026, Bild der Start-Rückfrage): ob am Ende eine Lauf-Übersicht entsteht - nur mit
+    # CSV-Bericht; ein Analyselauf schreibt keine
+    if not ft.NUR_ANALYSIEREN:
+        punkte.append((bool(ft.UEBERSICHT_ERSTELLEN and ft.CSV_EXPORTIEREN), _feld_text("UEBERSICHT_ERSTELLEN")))
+    # Schritt 333: das Inhaltsverzeichnis entsteht in allen Modi (liest die Fotos am Ende)
+    punkte.append((bool(ft.INHALTSVERZEICHNIS_ERSTELLEN), _feld_text("INHALTSVERZEICHNIS_ERSTELLEN")))
     feste = ordner_angaben_hinweis_start(ordner)
     if feste:
         punkte.append((True, feste))
@@ -264,14 +283,20 @@ def zusammenfassung_teile(info, modus, sicherung_an, dauer="", gestoppt=False):
     # Schritt 211: info["ergebnis"] ist nur noch Anzeigetext (ohne „Ergebnis:“ - aus der Kennung der Zeile); Fehler
     # und geänderte Fotos kommen als Zahlen (info["fehler"], info["aktualisiert"]) statt aus dem Text gelesen
     ergebnis = (info.get("ergebnis") or "").strip()
-    teile.append(("ergebnis", _tx_text(Z, "ergebnis", text=ergebnis or _tx_text(Z, "keine"))))
+    teile.append(("ergebnis", ergebnis if ergebnis and info.get("ergebnis_ganz")
+                  else _tx_text(Z, "ergebnis", text=ergebnis or _tx_text(Z, "keine"))))
     fehler = int(info.get("fehler") or 0)
-    geaendert = int(info.get("aktualisiert") or 0)
+    # Schritt 425 (Code-Durchsicht): auch Fotos, die ohne KI nur die Ordner-Angaben bekamen, sind verändert - sonst hieß
+    # es „Es wurde kein Foto verändert“
+    nachgetragen = int(info.get("nachgetragen") or 0)
+    geaendert = int(info.get("aktualisiert") or 0) + nachgetragen
     warnen = bool(fehler or info.get("abbruch"))
     # Schritt 279 (Ampel, Nutzer 07.12.2026): rot = Fehler, gelb = bitte ansehen, grün = ohne Fehler abgeschlossen
     ansehen = int(info.get("ansehen") or 0)
     if not fehler and not ansehen and not info.get("abbruch") and not gestoppt:
         teile.append(("ok", _tx_text(Z, "ohne_fehler")))
+    if nachgetragen:
+        teile.append(("nachgetragen", _tx_text(Z, "nachgetragen", anzahl=nachgetragen)))
     if info.get("abbruch"):
         teile.append(("abbruch", info["abbruch"].strip()))
     if fehler:                                    # Fehler stehen auch in „Bitte ansehen“ - dort nur der Rest
@@ -402,7 +427,9 @@ def plan_umfang(plan):
     if rest:
         teile.append(_tx_text("plan", "dateien", anzahl=rest))
     if videos:
-        teile.append(_tx_text("plan", "videos", anzahl=videos, ordner=db.VIDEO_ORDNER))
+        # Schritt 377: eigener Video-Ordner außerhalb des Bilderordners - dessen Pfad nennen
+        extern = any(db.ist_extern(z) for z in plan if db.ist_verschoben(z)) and db.VIDEO_ZIEL
+        teile.append(_tx_text("plan", "videos", anzahl=videos, ordner=db.VIDEO_ZIEL if extern else db.VIDEO_ORDNER))
     return ", ".join(teile) + "."
 
 

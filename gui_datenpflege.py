@@ -1,4 +1,5 @@
-"""Fotiqueta: Hauptfenster - Einstellungen sichern/laden, neue Vorgaben, Umzug (Alles exportieren/importieren), Nach Updates suchen.
+"""Fotiqueta: Hauptfenster - Einstellungen sichern/laden, neue Vorgaben, Umzug (Alles exportieren/importieren), Nach Updates suchen,
+Beispielfotos herunterladen/löschen (Schritt 296).
 
 Teil der Oberfläche (Fotiqueta.py) - seit Schritt 275 ein eigenes Modul (vorher in gui_haupt.py). Namen anderer Module
 werden als gui_modul.NAME angesprochen (jeder Name steht in genau einem Modul), damit Änderungen von Tests über die
@@ -10,6 +11,7 @@ import threading
 import Fotiqueta_kern as ft
 import ft_sprache                      # Texte des Hauptfensters (sprachen\<kürzel>\haupt.json)
 import ft_inhalt                       # Schritt 239: Felder je Sprache der Tags
+import ft_zahlen                       # Schritt 296: Anzahl/Größe der Beispielfotos mit Tausenderpunkt
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -20,6 +22,8 @@ import gui_einstellungen
 import gui_system
 import gui_dialoge
 import gui_stil
+import gui_texte
+import ft_beispielfotos                # Schritt 296: Beispielfotos (Ablauf ohne Fenster dort)
 
 
 def _hd_text(*pfad, **werte):
@@ -197,7 +201,7 @@ class Datenpflege:
         try:
             d.transient(self.root)
             gui_dialoge.fenster_mittig(d, self.root)
-            d.grab_set()
+            gui_dialoge.dialog_vorne_halten(d, self.root)  # externe Prüfung 15.12.2026: Schritt-145-Schutz
         except tk.TclError:
             pass
         fertig = tk.BooleanVar(master=d, value=False)
@@ -218,7 +222,7 @@ class Datenpflege:
     def alles_exportieren(self, pfad=None, mit_gesichter=None):
         """Alles für einen neuen Rechner in EINE ZIP: Einstellungen, Bibliotheken, Tag-Editor, auf Wunsch Gesichter."""
         if self.lauf.laeuft():                # Schritt 175: nicht während Lernen/Suchen die Gesichter-Daten kopieren
-            messagebox.showinfo(gui_einstellungen.TITEL, _hd_text("aufgabe_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _hd_text("aufgabe_laeuft"))
             return None
         if mit_gesichter is None:
             mit_gesichter = False
@@ -261,13 +265,13 @@ class Datenpflege:
     def alles_importieren(self, pfad=None, bestaetigt=False):
         """Umzugs-ZIP einspielen - vorher wird der bisherige Stand gesichert; fehlende Pfade werden genannt."""
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _hd_text("aufgabe_laeuft"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _hd_text("aufgabe_laeuft"))
             return None
         offen = [f for f in (getattr(self, "gesichter_fenster", None), getattr(self, "tageditor_fenster", None),
                              getattr(self, "tiere_fenster", None))
                  if f is not None and not getattr(f, "geschlossen", False) and f.fenster.winfo_exists()]
         if offen:
-            messagebox.showinfo(gui_einstellungen.TITEL, _hd_text("import", "fenster_offen"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _hd_text("import", "fenster_offen"))
             return None
         if pfad is None:
             start = gui_system.download_ordner()                 # Schritt 174: Vorschlag „Downloads“
@@ -373,6 +377,112 @@ class Datenpflege:
         thread = threading.Thread(target=holen, daemon=True)
         thread.start()
         self.root.after(200, zeigen)
+
+    beispielfotos_basis = None         # Schritt 296: Ordner über den Beispielfotos (None = „Dokumente“; Tests: Temp)
+
+    def beispielfotos_knoepfe_zeigen(self):
+        """Schritt 296: „Beispielfotos löschen …“ nur, wenn der Ordner da ist (sonst ausgegraut)."""
+        knopf = getattr(self, "programm_knoepfe", {}).get("beispiel_loeschen")
+        if knopf is not None:
+            knopf.sperren(not ft_beispielfotos.vorhanden(ft_beispielfotos.ziel_ordner(self.beispielfotos_basis)))
+
+    def beispielfotos_holen(self):
+        """Schritt 296 (Nutzer 08.12.2026): Beispielfotos von GitHub holen - Rückfrage, Laden mit Prüfsumme und
+        Entpacken im Hintergrund (ft_beispielfotos.holen), danach auf Wunsch gleich als Bilderordner. Sind sie schon
+        da: öffnen oder neu holen (der alte Ordner kommt in den Papierkorb). Rückgabe: Ordner oder None."""
+        if self.lauf.laeuft():
+            messagebox.showwarning(gui_einstellungen.TITEL, _hd_text("aufgabe_laeuft"))
+            return None
+        bf = ft_beispielfotos
+        ziel = bf.ziel_ordner(self.beispielfotos_basis)
+        ordner_teil = ("ordner", (_hd_text("beispielfotos", "ordner", ordner=gui_texte.kurzer_pfad(ziel, 2)), ziel))
+        if bf.vorhanden(ziel):
+            kopf = _hd_text("beispielfotos", "vorhanden_kopf")
+            abschnitte = [("info", _hd_text("beispielfotos", "vorhanden_text")), ordner_teil]
+            wahl = gui_dialoge.waehle_knopf(
+                self.root, gui_dialoge.abschnitte_text(kopf, abschnitte),
+                [(_hd_text("beispielfotos", "ordner_oeffnen"), "oeffnen"), (_hd_text("beispielfotos", "neu"), "neu"),
+                 (ft_sprache.text("allgemein", "abbrechen"), None)],
+                kopf=kopf, kopf_farbe=gui_dialoge.REITER_FARBE, symbol="information", fokus=0, abschnitte=abschnitte,
+                primaer=0)
+            if wahl == "oeffnen":
+                gui_system.oeffne(ziel)
+            if wahl != "neu":
+                return None
+            # Schritt 321 (Code-Prüfung): der alte Ordner kommt erst in den Papierkorb, wenn die neuen Fotos da sind
+            # (ft_beispielfotos.holen mit ersetzen=True) - ein gescheiterter Download lässt die alten stehen
+        else:
+            groesse = ft_zahlen.zahl(round(bf.GROESSE / 1048576))
+            if not gui_dialoge.rueckfrage(
+                    self.root, _hd_text("beispielfotos", "frage_kopf"),
+                    [("info", _hd_text("beispielfotos", "frage_text", anzahl=ft_zahlen.zahl(bf.ANZAHL_FOTOS))),
+                     ("punkte", [(True, _hd_text("beispielfotos", "punkt_quelle", groesse=groesse)),
+                                 (True, _hd_text("beispielfotos", "punkt_pruefung"))]),
+                     ordner_teil],
+                    _hd_text("beispielfotos", "ja")):
+                return None
+        ersetzen = bf.vorhanden(ziel)                       # nur ein echter Beispielordner wird ersetzt
+        ergebnis, fehler = self._im_hintergrund(_hd_text("beispielfotos", "warten"),
+                                                lambda: bf.holen(self.beispielfotos_basis, ersetzen=ersetzen))
+        self.beispielfotos_knoepfe_zeigen()
+        if fehler is not None:
+            self._beispielfotos_fehler(fehler)
+            return None
+        ordner, anzahl = ergebnis
+        kopf = _hd_text("beispielfotos", "fertig_kopf")
+        abschnitte = [("ergebnis", _hd_text("beispielfotos", "fertig_text", anzahl=anzahl,
+                                            ordner=gui_texte.kurzer_pfad(ordner, 2))),
+                      ("tipp", _hd_text("beispielfotos", "fertig_tipp"))]
+        wahl = gui_dialoge.waehle_knopf(
+            self.root, gui_dialoge.abschnitte_text(kopf, abschnitte),
+            [(_hd_text("beispielfotos", "als_bilderordner"), "bilder"),
+             (_hd_text("beispielfotos", "ordner_oeffnen"), "oeffnen"), (_hd_text("beispielfotos", "schliessen"), None)],
+            kopf=kopf, kopf_farbe=gui_system.OK_GRUEN, symbol="information", fokus=0, abschnitte=abschnitte, primaer=0,
+            oeffnen={"oeffnen": lambda: gui_system.oeffne(ordner)})             # Schritt 401: die Meldung bleibt stehen
+        if wahl == "bilder" and not self.lauf.laeuft():
+            self.vars["BILD_ORDNER"].set(ordner)
+            gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
+        return ordner
+
+    def beispielfotos_loeschen(self):
+        """Schritt 296: Ordner der Beispielfotos nach Rückfrage in den Papierkorb (ft_beispielfotos.loeschen prüft,
+        dass es wirklich der Beispielordner ist). Rückgabe True, wenn gelöscht."""
+        if self.lauf.laeuft():
+            messagebox.showwarning(gui_einstellungen.TITEL, _hd_text("aufgabe_laeuft"))
+            return None
+        bf = ft_beispielfotos
+        ziel = bf.ziel_ordner(self.beispielfotos_basis)
+        if not bf.vorhanden(ziel):
+            self.beispielfotos_knoepfe_zeigen()
+            messagebox.showinfo(gui_einstellungen.TITEL, _hd_text("beispielfotos", "keine"))
+            return None
+        if not gui_dialoge.rueckfrage(
+                self.root, _hd_text("beispielfotos", "loeschen_kopf"),
+                [("info", _hd_text("beispielfotos", "loeschen_text")),
+                 ("ordner", (_hd_text("beispielfotos", "ordner", ordner=gui_texte.kurzer_pfad(ziel, 2)), ziel)),
+                 ("klein", _hd_text("beispielfotos", "loeschen_sicherung"))],
+                _hd_text("beispielfotos", "loeschen_ja")):
+            return None
+        _, fehler = self._im_hintergrund(_hd_text("beispielfotos", "loeschen_warten"), lambda: bf.loeschen(ziel))
+        self.beispielfotos_knoepfe_zeigen()
+        if fehler is not None:
+            self._beispielfotos_fehler(fehler)
+            return None
+        messagebox.showinfo(gui_einstellungen.TITEL, _hd_text("beispielfotos", "geloescht"))
+        return True
+
+    def _beispielfotos_fehler(self, fehler):
+        """Schritt 296: Fehler beim Holen/Löschen der Beispielfotos verständlich melden - Schlüssel aus
+        ft_beispielfotos, Netzwerkfehler (auch „nicht gefunden“, solange das Release fehlt) als „nicht erreichbar“."""
+        import http.client
+        import urllib.error
+        if isinstance(fehler, ft_beispielfotos.BeispielfotosFehler):
+            text = _hd_text("beispielfotos", "fehler", fehler.schluessel, **fehler.werte)
+        elif isinstance(fehler, (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError)):
+            text = _hd_text("beispielfotos", "fehler", "verbindung", fehler=fehler)
+        else:
+            text = _hd_text("beispielfotos", "fehler", "allgemein", fehler=fehler)
+        messagebox.showerror(gui_einstellungen.TITEL, text)
 
     def auto_sicherungen_oeffnen(self):
         ordner = gui_einstellungen.auto_sicherungs_ordner(self.einstellungs_pfad)

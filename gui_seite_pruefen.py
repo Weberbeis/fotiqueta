@@ -1,0 +1,264 @@
+"""Fotiqueta: Seite „Ordner prüfen“ unter ORDNUNG (Schritt 430).
+
+Nutzer 17.12.2026: kein Foto hatte GPS - gemerkt erst beim Taggen. „… VOR dem Lauf auslesen und eine Empfehlung abgeben,
+was man vor dem Lauf machen sollte“, als erster Eintrag unter ORDNUNG; „im rechten Fenster das auch erklären was da
+passiert. Und natürlich einen Button zum Starten“. Oben die Erklärung mit „Prüfung starten“, darunter das Ergebnis: eine
+Empfehlung und je Punkt eine Zeile mit Ampelpunkt und dem passenden Knopf. Die Logik steht in ft_pruefung.
+
+Teil des Hauptfensters (App erbt SeitePruefen) - Namen eindeutig (test_v71).
+"""
+import os
+import time
+import Fotiqueta_kern as ft
+import ft_ausgabe
+import ft_exiftool
+import ft_pruefung
+import ft_sprache
+import ft_zahlen
+try:
+    import tkinter as tk
+    from tkinter import messagebox
+except ImportError:                       # Tests ohne Oberfläche
+    tk = messagebox = None
+import gui_einstellungen
+import gui_dialoge
+import gui_stil
+import gui_system
+import gui_texte
+
+
+def _sp_text(*pfad, **werte):
+    """Texte der Seite „Ordner prüfen“ (sprachen\\<kürzel>\\seite_pruefen.json)."""
+    return ft_sprache.text("seite_pruefen", *pfad, **werte)
+
+
+class SeitePruefen:
+    """Seite „Ordner prüfen“ des Hauptfensters (Schritt 430)."""
+
+    def baue_seite_pruefen(self, seite):
+        S = gui_stil
+        self.pruefung_ergebnis = None
+        k = gui_stil.karte(seite, _sp_text("was", "titel"), untertitel=_sp_text("was", "untertitel"))
+        k.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, S.px(12)))
+        # nach der Prüfung macht die Erklärung dem Ergebnis Platz (dessen Zeilen sagen dasselbe mit Zahlen)
+        self.pruefung_erklaerung = tk.Frame(k.innen, bg=S.KARTE)
+        self.pruefung_erklaerung.pack(fill="x")
+        for nr in (1, 2, 3, 4):
+            z = tk.Frame(self.pruefung_erklaerung, bg=S.KARTE)
+            z.pack(fill="x", pady=(0, S.px(3)))
+            tk.Label(z, text="•", font=(S.SCHRIFT, 9, "bold"), fg=S.GRAU, bg=S.KARTE, width=2, anchor="e").pack(
+                side="left", anchor="n", padx=(0, S.px(8)))
+            tk.Label(z, text=_sp_text("was", f"punkt{nr}"), font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE,
+                     justify="left", anchor="w", wraplength=S.px(720)).pack(side="left", fill="x")
+        self.pruefung_reihe = tk.Frame(k.innen, bg=S.KARTE)
+        self.pruefung_reihe.pack(anchor="w", pady=(S.px(8), 0))
+        self.pruefung_start_knopf = self.pruefung_stopp_knopf = None
+        k2 = gui_stil.karte(seite, _sp_text("ergebnis", "titel"))
+        k2.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, S.px(12)))
+        self.pruefung_rahmen = tk.Frame(k2.innen, bg=S.KARTE)
+        self.pruefung_rahmen.pack(fill="x")
+        self.pruefung_zeigen()
+
+    # ---------- Prüfen
+    def _pruefung_vorbereiten(self):
+        if self.lauf.laeuft():
+            messagebox.showwarning(gui_einstellungen.TITEL, _sp_text("fehler", "laeuft"))
+            return None
+        werte = self.werte()
+        # wie beim Tag-Editor: nur prüfen, was gebraucht wird - ungültige KI-Einstellungen stören hier nicht
+        fehler = gui_einstellungen.uebernehme_einstellungen(werte, pruefe=gui_einstellungen.TAGEDITOR_PRUEFT)
+        if fehler:
+            messagebox.showerror(gui_einstellungen.TITEL, _sp_text("fehler", "korrigieren") + "\n\n- " + "\n- ".join(fehler))
+            return None
+        ordner = self._ordner()
+        if not ordner or not os.path.isdir(ordner):
+            messagebox.showerror(gui_einstellungen.TITEL, _sp_text("fehler", "ordner", ordner=ordner or "–"))
+            return None
+        pfad, info = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
+        if not pfad:
+            messagebox.showerror(gui_einstellungen.TITEL, _sp_text("fehler", "exiftool", info=info))
+            return None
+        return ordner
+
+    def pruefung_starten(self):
+        ordner = self._pruefung_vorbereiten()
+        if not ordner:
+            return
+        ft.ABBRUCH_ANGEFORDERT = False
+        ergebnis = {}
+
+        def arbeit():
+            try:
+                e = ft_pruefung.ordner_pruefen(ordner, namen_zaehlen=gui_texte.bereinigen_zahlen,
+                                               nur_angaben=ft.nur_ordner_angaben_im_foto,
+                                               abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
+            except ft_exiftool.ExifToolAbgebrochen:
+                ft_ausgabe.zeile(_sp_text("gestoppt"), stufe="warnung")
+                return
+            ergebnis["wert"] = e
+            punkte = ft_pruefung.pruefung_punkte(e)
+            for p in punkte:
+                ft_ausgabe.zeile(("–  " if p["stufe"] == "offen" else "✓  " if p["stufe"] == "ok" else "•  ") + p["titel"],
+                                 stufe={"offen": "warnung", "ok": "ok"}.get(p["stufe"], "info"))
+            for paare in (e["gleich"], e["aehnlich"]):
+                for a, b in paare[:200]:
+                    print(f"     {os.path.relpath(a, ordner)}  =  {os.path.relpath(b, ordner)}")
+            for o, n in e["ohne_ort_ordner"][:200] if len(e["ohne_ort_ordner"]) > 1 else ():
+                print(f"     {_sp_text('dieser') if o == '.' else o}: {ft_zahlen.zahl(n)}")
+            ft_ausgabe.zeile(ft_pruefung.pruefung_empfehlung(punkte)[0] if e["fotos"] else punkte[0]["titel"], art="ergebnis",
+                             fehler=0)
+
+        def danach():
+            self.pruefung_ergebnis = dict(ergebnis["wert"], zeit=time.strftime("%H:%M")) if "wert" in ergebnis else \
+                {"abgebrochen": True}
+            self.pruefung_zeigen()
+            self.pruefung_ordner_neu()                   # Schritt 441: Bilderordner während der Prüfung gewechselt
+            # Das Ergebnis steht oben - das Protokoll geht zu (und von selbst wieder auf, wenn der Platz reicht)
+            self.protokoll_durch_aufgabe.pop("pruefen", None)
+            self.protokoll_manuell.discard("pruefen")
+            self.protokoll_ergebnis.pop("pruefen", None)
+            self.protokoll_umschalten("pruefen", False, manuell=False)
+            self.root.after(150, lambda: self._werkzeug_platz("pruefen"))
+        self.pruefung_ergebnis = {"laeuft": True}
+        self.pruefung_zeigen()
+        self._starte_aufgabe(arbeit, _sp_text("lauf", "aufgabe"), nach_ende=danach, ausgabe="pruefen")
+        self.stopp_knopf.configure(state="normal")
+
+    def pruefung_veraltet(self, ordner_neu=False):
+        """Etwas hat sich geändert (Aufgabe beendet, Ordner-Angaben gespeichert): Ergebnis stehen lassen, aber sagen, dass
+        neu zu prüfen ist. Anderer Bilderordner: Ergebnis weg."""
+        e = getattr(self, "pruefung_ergebnis", None)
+        if not e or e.get("laeuft") or not hasattr(self, "pruefung_rahmen"):
+            return
+        if ordner_neu or "ordner" not in e:
+            self.pruefung_ergebnis = None
+            w = self.ausgaben["pruefen"]                 # das Protokoll gehörte zum anderen Ordner
+            w.configure(state="normal")
+            w.delete("1.0", "end")
+            w.configure(state="disabled")
+            self.status_je_ausgabe.pop("pruefen", None)
+        elif e.get("veraltet"):
+            return
+        else:
+            self.pruefung_ergebnis = dict(e, veraltet=True)
+        self.pruefung_zeigen()
+
+    def pruefung_ordner_neu(self):
+        """Bilderordner geändert: ein Ergebnis für einen anderen Ordner verschwindet."""
+        alt = (getattr(self, "pruefung_ergebnis", None) or {}).get("ordner")
+        neu = self._ordner()
+        if alt and os.path.normcase(os.path.abspath(neu or ".")) != os.path.normcase(os.path.abspath(alt)):
+            self.pruefung_veraltet(ordner_neu=True)
+
+    # ---------- Anzeigen
+    def _pruefung_start_zeigen(self, schl, art, laeuft=False):
+        """Start- bzw. Stopp-Knopf neu setzen (Text und Art wechseln mit dem Stand)."""
+        for w in self.pruefung_reihe.winfo_children():
+            w.destroy()
+        self.pruefung_start_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", schl), self.pruefung_starten, art=art)
+        self.pruefung_start_knopf.sperren(laeuft)
+        self.pruefung_start_knopf.pack(side="left")
+        if laeuft:
+            self.pruefung_stopp_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", "stopp"), self.stoppen, art="stopp")
+            self.pruefung_stopp_knopf.pack(side="left", padx=(gui_stil.px(10), 0))
+
+    def pruefung_zeigen(self):
+        S = gui_stil
+        r, e = self.pruefung_rahmen, self.pruefung_ergebnis or {}
+        laeuft = bool(e.get("laeuft"))
+        for w in r.winfo_children():
+            w.destroy()
+        fertig = "ordner" in e
+        if fertig:
+            self.pruefung_erklaerung.pack_forget()
+        elif not self.pruefung_erklaerung.winfo_manager():
+            self.pruefung_erklaerung.pack(fill="x", before=self.pruefung_reihe)
+        if not fertig:
+            self._pruefung_start_zeigen("start", "primaer", laeuft)
+            tk.Label(r, text=_sp_text("ergebnis", "laeuft" if laeuft else "abgebrochen" if e else "leer"),
+                     font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w")
+            self.setze_nav_zahl("pruefen", 0)
+            return
+        punkte = ft_pruefung.pruefung_punkte(e, ohne_ki=self.ki_aus())
+        text, art = ft_pruefung.pruefung_empfehlung(punkte)
+        veraltet = bool(e.get("veraltet"))
+        offen = sum(p["stufe"] == "offen" for p in punkte)
+        self.setze_nav_zahl("pruefen", 0 if veraltet else offen, erledigt=not veraltet and not offen and bool(e["fotos"]))
+        # blau ist immer nur der nächste Schritt (Regel: Schritt 338)
+        naechster = None if veraltet else next((p["schl"] for p in punkte if p["stufe"] == "offen" and p["aktion"]), None) or \
+            next((p["schl"] for p in punkte if p["schl"] == "tags" and p["aktion"]), None)
+        self._pruefung_start_zeigen("nochmal", "primaer" if veraltet or not naechster else "sekundaer")
+        tk.Label(r, text=_sp_text("ergebnis", "geprueft", zeit=e["zeit"], fotos=_sp_text("ergebnis", "fotos", anzahl=e["fotos"])),
+                 font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w", pady=(0, S.px(6)))
+        if e["fotos"]:
+            fg, bg = (S.GELB_SCHRIFT, S.GELB_HELL) if veraltet or art == "offen" else (S.GRUEN, S.GRUEN_HELL)
+            tk.Label(r, text=_sp_text("ergebnis", "veraltet") if veraltet else text, font=(S.SCHRIFT, 10, "bold"),
+                     fg=S.TEXT if bg == S.GELB_HELL else fg, bg=bg, padx=S.px(12), pady=S.px(6), justify="left", anchor="w",
+                     wraplength=S.px(760)).pack(anchor="w", pady=(0, S.px(8)))
+        tabelle = tk.Frame(r, bg=S.KARTE)
+        tabelle.pack(fill="x")
+        # Schritt 431 (Nutzer 17.12.2026: „die Buttons ganz rechts sind fehlplaziert“): direkt neben dem Text, bündig
+        tabelle.columnconfigure(1, minsize=S.px(330))
+        tabelle.columnconfigure(3, weight=1)
+        self.pruefung_knoepfe = {}
+        for z, p in enumerate(punkte):
+            farbe = S.GRAU if veraltet else {"offen": S.GELB, "ok": S.GRUEN}.get(p["stufe"], S.AKZENT)
+            tk.Label(tabelle, text="✓" if p["stufe"] == "ok" else "●", font=(S.SCHRIFT, 11, "bold"), fg=farbe, bg=S.KARTE,
+                     width=2).grid(row=z, column=0, sticky="n", pady=S.px(3))
+            t = tk.Frame(tabelle, bg=S.KARTE)
+            t.grid(row=z, column=1, sticky="ew", pady=S.px(4))
+            tk.Label(t, text=p["titel"], font=(S.SCHRIFT, 10, "bold" if p["stufe"] == "offen" else "normal"), fg=S.TEXT,
+                     bg=S.KARTE, justify="left", anchor="w", wraplength=S.px(620)).pack(anchor="w")
+            if p["text"]:
+                tk.Label(t, text=p["text"], font=(S.SCHRIFT, 8), fg=S.GRAU, bg=S.KARTE, justify="left", anchor="w",
+                         wraplength=S.px(620)).pack(anchor="w")
+            if p["aktion"]:
+                kn = gui_stil.Knopf(tabelle, _sp_text("knoepfe", p["aktion"]),
+                                    lambda a=p["aktion"], ziel=p["ziel"]: self.pruefung_aktion(a, ziel),
+                                    art="primaer" if p["schl"] == naechster else "sekundaer")
+                kn.grid(row=z, column=2, sticky="nw", padx=(S.px(24), 0), pady=S.px(2))
+                self.pruefung_knoepfe[p["schl"]] = kn
+            if p.get("zweite"):                              # Schritt 446
+                a2, ziel2 = p["zweite"]
+                gui_stil.Knopf(tabelle, _sp_text("knoepfe", a2), lambda a=a2, z2=ziel2: self.pruefung_aktion(a, z2),
+                               art="sekundaer").grid(row=z, column=3, sticky="nw", padx=(S.px(8), 0), pady=S.px(2))
+
+    def _pruefung_geloescht_beobachten(self):
+        """Schritt 445 (Nutzer 17.12.2026: „Seitdem wurde etwas geändert“ nach einem Klick auf „Ordner öffnen“, ohne dass etwas
+        geändert war): erst wenn man zu Fotiqueta zurückkommt und eines der genannten Fotos fehlt, gilt das Ergebnis als
+        veraltet."""
+        if getattr(self, "_pruefung_beobachtet", False):
+            return
+        self._pruefung_beobachtet = True
+
+        def zurueck(ereignis=None):
+            e = self.pruefung_ergebnis or {}
+            if e.get("veraltet") or "aehnlich" not in e:
+                return
+            if any(not os.path.isfile(p) for paar in e["aehnlich"][:50] for p in paar):
+                self.pruefung_veraltet()
+        self.root.bind("<FocusIn>", lambda ev: ev.widget is self.root and zurueck(), add="+")
+        self.pruefung_zurueck = zurueck
+
+    def pruefung_aktion(self, aktion, ziel=None):
+        """Knopf einer Zeile: dorthin führen, wo es erledigt wird."""
+        if aktion == "duplikate":
+            self.zeige_seite("bereinigen")
+            self.duplikate_suchen()
+        elif aktion == "bereinigen":
+            self.zeige_seite("bereinigen")
+        elif aktion == "angaben":
+            self.zeige_seite("ordnerangaben")
+            self.ordner_angaben_oeffnen(ziel)
+        elif aktion == "paar_ansehen":
+            da = [p for p in ziel if os.path.isfile(p)]
+            if da:
+                self._pruefung_geloescht_beobachten()
+                self.tageditor_oeffnen(ft_pruefung.gemeinsamer_ordner(da), auswahl=da, nur=True)
+            else:
+                self.pruefung_veraltet()
+        elif aktion == "ordner_oeffnen":
+            gui_system.oeffne(ziel)
+            self._pruefung_geloescht_beobachten()    # dort wird von Hand gelöscht
+        else:
+            self.zeige_seite("taggen", "durchlauf")

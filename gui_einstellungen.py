@@ -48,6 +48,8 @@ FELDER = [_feld(k, typ, reiter) for k, typ, reiter in (
     ("VERGLEICH_NAME", "text", "Fotos taggen"),
     ("PROBELAUF_AKTIV", "bool", "Fotos taggen"),
     ("PROBELAUF_ANZAHL", "int", "Fotos taggen"),
+    ("UEBERSICHT_ERSTELLEN", "bool", "Fotos taggen"),       # Schritt 328
+    ("INHALTSVERZEICHNIS_ERSTELLEN", "bool", "Fotos taggen"),   # Schritt 333
     ("BEREITS_GETAGGTE_UEBERSPRINGEN", "bool", "Fotos taggen"),
     ("EXIFTOOL_MARKER_UEBERSPRINGEN", "bool", "Fotos taggen"),
     ("GLEICHES_MODELL_UEBERSPRINGEN", "bool", "Fotos taggen"),
@@ -55,6 +57,7 @@ FELDER = [_feld(k, typ, reiter) for k, typ, reiter in (
     ("UNSCHAERFE_HINWEIS", "bool", "Fotos taggen"),
     ("UNSCHAERFE_GRENZE", "int", "Fotos taggen"),
     ("GPS_ZU_ORT_AUFLOESEN", "bool", "Fotos taggen"),
+    ("GPS_ORT_AN_KI", "bool", "Fotos taggen"),               # Schritt 418: Ort vor/nach der KI abfragen
     ("GEO_MAX_FEHLER", "int", "Fotos taggen"),
     ("ORTSNAMEN_VORSILBEN_ENTFERNEN", "liste", "Fotos taggen"),
     ("SICHERUNG_ORDNER", "pfad", "Sicherungen"),
@@ -121,7 +124,7 @@ FELDER = [_feld(k, typ, reiter) for k, typ, reiter in (
 
 
 REITER = ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen",
-          "Sicherungen", "Ordner bereinigen"]  # Schritt 188: „Haustiere“                        # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
+          "Ordner prüfen", "Sicherungen", "Ordner bereinigen"]  # Schritt 188: „Haustiere“                        # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
 
 
                                                          # Schritt 63, vorher "Dateinamen bereinigen"; "Gesichter" 71,
@@ -373,7 +376,10 @@ def uebernehme_einstellungen(werte, pruefe=None):
         else:
             neu.pop("TIERE_ELTERNTAG", None)
     if neu.get("EXIFTOOL_ORDNER") and not os.path.isdir(neu["EXIFTOOL_ORDNER"]):
-        fehler.append(_ei_text("fehler", "exiftool", ordner=neu["EXIFTOOL_ORDNER"]))
+        if zaehlt("EXIFTOOL_ORDNER"):       # externe Prüfung 15.12.2026: wie die anderen Felder nur, wenn geprüft
+            fehler.append(_ei_text("fehler", "exiftool", ordner=neu["EXIFTOOL_ORDNER"]))
+        else:
+            neu.pop("EXIFTOOL_ORDNER", None)
     if fehler:
         return fehler
     for k, wert in neu.items():

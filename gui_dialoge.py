@@ -5,6 +5,7 @@ als gui_modul.NAME angesprochen (jeder Name steht in genau einem Modul), damit �
 Startdatei (gui.NAME = ...) überall ankommen.
 """
 import os
+import re
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -48,6 +49,14 @@ def _ampel_symbol(eltern, stufe):
     return c
 
 
+ABSCHNITT_HOECHSTENS = 1500              # Zeichen je Abschnitt einer Rückfrage
+
+
+def abschnitt_kurz(text):
+    """Schritt 436: sehr lange Texte (versehentlich eingefügte Webseite) in Rückfragen kürzen."""
+    return text[:ABSCHNITT_HOECHSTENS].rstrip() + " …" if isinstance(text, str) and len(text) > ABSCHNITT_HOECHSTENS else text
+
+
 def _abschnitte_zeigen(rahmen, abschnitte):
     """Zusammenfassung gegliedert statt einfarbig (Nutzer 27.11.2026): Ergebnis groß und fett, Fehler/Abbruch und
     „Bitte ansehen“ als farbiger Kasten, Sicherung grün, CSV klein und grau. Schritt 279 (Nutzer 07.12.2026:
@@ -72,6 +81,7 @@ def _abschnitte_zeigen(rahmen, abschnitte):
     }
     schmal = ("ok", "rechtschreibung")          # Schild nur so breit wie der Text; die übrigen als Kasten
     for art, text in abschnitte:
+        text = abschnitt_kurz(text)
         # Schritt 284 (Nutzer 07.12.2026: Start-Rückfrage „zuviel an Informationen“ - „eine einfache Liste mit kleinen
         # Haken“): Ordner gekürzt mit vollem Pfad als Hinweis, Optionen als Liste ✓ an / – aus
         if art == "ordner":
@@ -118,14 +128,19 @@ def _abschnitte_zeigen(rahmen, abschnitte):
 
 
 def waehle_knopf(eltern, text, optionen, kopf=None, kopf_farbe=None, symbol="warning", fokus=0, gefahr=(),
-                 abschnitte=None, primaer=None):
+                 abschnitte=None, primaer=None, oeffnen=None, vorbei=None, auffrischen=None):
     """Rückfrage mit beschrifteten Knöpfen statt Ja/Nein - wenn die Antworten keine Ja/Nein-Antworten sind.
     optionen: [(Beschriftung, Rückgabewert)]; der letzte Eintrag gilt auch für Esc und das Schließen-Kreuz.
     kopf: fette, farbige Überschrift mit Symbol ('warning', 'question', 'information'), z. B. rot "SICHERUNG IST
     AUS!" oder grün "SICHERUNG IST AN"; fokus: Index des vorausgewählten Knopfs (Enter); gefahr: Indizes der Knöpfe
     mit roter Schrift. abschnitte: [(art, text)] statt text - gegliederte Darstellung (Zusammenfassung am Laufende);
-    primaer: Index des blau hervorgehobenen Hauptknopfs. Gibt den Rückgabewert des gedrückten Knopfs zurück."""
-    warnung = kopf
+    primaer: Index des blau hervorgehobenen Hauptknopfs. Gibt den Rückgabewert des gedrückten Knopfs zurück.
+    oeffnen (Schritt 401, Nutzer 16.12.2026: „Bitte nur bei ‚OK‘-Klick das Fenster schließen lassen“): {Rückgabewert:
+    Funktion} - diese Knöpfe zeigen nur etwas, die Meldung bleibt. Gibt die Funktion ein eigenes Fenster zurück (mit
+    .fenster), tritt die Meldung zurück, solange es offen ist, und kommt danach wieder. vorbei(): True = Meldung
+    überholt (inzwischen neuer Lauf), sie schließt sich dann von selbst. auffrischen(Rückgabewert) (Schritt 429): kommt
+    die Meldung nach einem eigenen Fenster wieder, liefert es die neuen Angaben (optionen, kopf_farbe, symbol, abschnitte,
+    fokus, primaer als dict) oder None = unverändert."""
     abbruch = optionen[-1][1]
     ergebnis = {"wert": abbruch}
     d = tk.Toplevel(eltern)
@@ -134,32 +149,54 @@ def waehle_knopf(eltern, text, optionen, kopf=None, kopf_farbe=None, symbol="war
     d.resizable(False, False)
     rahmen = ttk.Frame(d, padding=(18, 16, 18, 12))
     rahmen.pack(fill="both", expand=True)
-    if warnung:
-        kopf = ttk.Frame(rahmen)
-        kopf.pack(anchor="w", fill="x", pady=(0, 10))
-        _ampel_symbol(kopf, symbol_stufe(symbol, kopf_farbe)).pack(side="left", padx=(0, 10))
-        schrift = tkfont.nametofont("TkDefaultFont").copy()
-        schrift.configure(weight="bold", size=schrift.cget("size") + 2)
-        ttk.Label(kopf, text=warnung, foreground=kopf_farbe or gui_system.WARN_ROT, font=schrift, wraplength=440,
-                  justify="left").pack(side="left")
-    if abschnitte:
-        _abschnitte_zeigen(rahmen, abschnitte)
-    else:
-        ttk.Label(rahmen, text=text, wraplength=480, justify="left").pack(anchor="w")
-    leiste = ttk.Frame(rahmen)
-    leiste.pack(anchor="e", pady=(16, 0))
+    knoepfe = []
     # Stile „Gefahr.TButton“ und „Primaer.TButton“ legt gui_stil.richte_neuen_stil_ein an
 
     def waehle(wert):
         ergebnis["wert"] = wert
         d.destroy()
 
-    knoepfe = []
-    for i, (beschriftung, wert) in enumerate(optionen):
-        k = ttk.Button(leiste, text=beschriftung, command=lambda w=wert: waehle(w),
-                       style="Gefahr.TButton" if i in gefahr else "Primaer.TButton" if i == primaer else "TButton")
-        k.pack(side="left", padx=(8, 0))
-        knoepfe.append(k)
+    def zeige(wert):
+        f = oeffnen[wert]()
+        if getattr(f, "fenster", None) is not None:
+            dialog_zuruecktreten(d, eltern, vorbei=vorbei, schliessen=lambda: waehle(abbruch),
+                                 wieder=lambda: nachziehen(wert))
+
+    def nachziehen(wert):
+        neu = auffrischen(wert) if auffrischen else None
+        if neu:
+            for w in rahmen.winfo_children():
+                w.destroy()
+            knoepfe.clear()
+            baue(**neu)
+            d.update_idletasks()
+            knoepfe[neu["fokus"]].focus_set()
+
+    def baue(optionen, kopf_farbe, symbol, abschnitte, primaer, fokus):
+        # Schritt 436 (Nutzer 17.12.2026: Fenster „Ordner-Angaben“ reagierte nicht mehr - die Rückfrage war 4.785 Pixel hoch,
+        # ihre Knöpfe lagen unter dem Bildschirmrand): die Knöpfe bekommen ihren Platz zuerst, unten
+        leiste = ttk.Frame(rahmen)
+        leiste.pack(side="bottom", anchor="e", pady=(16, 0))
+        if kopf:
+            zeile = ttk.Frame(rahmen)
+            zeile.pack(anchor="w", fill="x", pady=(0, 10))
+            _ampel_symbol(zeile, symbol_stufe(symbol, kopf_farbe)).pack(side="left", padx=(0, 10))
+            schrift = tkfont.nametofont("TkDefaultFont").copy()
+            schrift.configure(weight="bold", size=schrift.cget("size") + 2)
+            ttk.Label(zeile, text=kopf, foreground=kopf_farbe or gui_system.WARN_ROT, font=schrift, wraplength=440,
+                      justify="left").pack(side="left")
+        if abschnitte:
+            _abschnitte_zeigen(rahmen, abschnitte)
+        elif text:
+            ttk.Label(rahmen, text=abschnitt_kurz(text), wraplength=480, justify="left").pack(anchor="w")
+        for i, (beschriftung, wert) in enumerate(optionen):
+            k = ttk.Button(leiste, text=beschriftung,
+                           command=(lambda w=wert: zeige(w)) if oeffnen and wert in oeffnen
+                           else (lambda w=wert: waehle(w)),
+                           style="Gefahr.TButton" if i in gefahr else "Primaer.TButton" if i == primaer else "TButton")
+            k.pack(side="left", padx=(8, 0))
+            knoepfe.append(k)
+    baue(optionen, kopf_farbe, symbol, abschnitte, primaer, fokus)
     d.protocol("WM_DELETE_WINDOW", lambda: waehle(abbruch))
     d.bind("<Escape>", lambda e: waehle(abbruch))
     dialog_platzieren(d, eltern)
@@ -226,6 +263,92 @@ def dreifach_frage(eltern, kopf, abschnitte, ja, nein, farbe=None, symbol="quest
                         abschnitte=abschnitte, primaer=0)
 
 
+# ---------- Schritt 420 (Nutzer 16.12.2026: „nicht unser Design!“): einfache Meldungen im Stil der Rückfragen
+KOPF_HOECHSTENS = 110                      # Zeichen - längere erste Sätze bleiben Text unter einer allgemeinen Überschrift
+
+
+ABKUERZUNGEN = (" bzw", " usw", " evtl", " inkl", " ca", " etc", " nr", " vgl", " sog", " aprox", " ej", " approx", " incl")
+
+
+def meldung_teilen(text):
+    """Text einer einfachen Meldung in (Überschrift, Rest) teilen: erster Satz bzw. der Teil vor „ – “ oder „: “. Nie
+    innerhalb von Anführungszeichen oder Pfaden. Überschrift None = erster Satz zu lang (dann gilt die allgemeine)."""
+    text = str(text or "").strip()
+    absatz, _, rest = text.partition("\n")             # rest behält eine Leerzeile am Anfang
+    absatz = absatz.strip()
+    if rest[:1] not in ("", "\n") and absatz[-1:] not in ".!?:":     # Satz läuft in der nächsten Zeile weiter
+        return None, text
+
+    def ganz(t):
+        return (t.count("„") == t.count("“") and t.count("«") == t.count("»") and t.count("(") == t.count(")")
+                and t.count("'") % 2 == 0 and "\\" not in t)
+    # Satzende: kein einzelner Buchstabe davor („z. B.“), danach Großbuchstabe; Gedankenstrich/Doppelpunkt mit Leerzeichen
+    for m in re.finditer(r"(?<=[\w)“»]{2})[.](?=\s+[A-ZÄÖÜÁÉÍÓÚÑ¿¡„«“])|[!?](?=\s)|\s[–-](?=\s)|:(?=\s)", absatz):
+        if m.group() == "." and absatz[:m.start()].lower().endswith(ABKUERZUNGEN):
+            continue
+        strich = m.group().strip() in ("–", "-", ":")
+        kopf = absatz[:m.start() if strich or m.group() == "." else m.end()].strip()
+        if len(kopf) > KOPF_HOECHSTENS:
+            break
+        if len(kopf) >= 4 and ganz(kopf):
+            danach = absatz[m.end():].strip()
+            if strich and danach[:1].islower():
+                danach = danach[0].upper() + danach[1:]
+            return kopf, (danach + "\n" + rest).strip("\n")
+    if len(absatz) <= KOPF_HOECHSTENS:
+        return absatz.rstrip(".:").rstrip(), rest.strip("\n")
+    return None, text
+
+
+def _eltern_fenster(parent=None):
+    """Fenster, über dem eine Meldung erscheint: das angegebene, sonst das gerade benutzte, sonst das Hauptfenster.
+    Schritt 425: nicht das angegebene, wenn es zurückgetreten (versteckt) oder schon geschlossen ist - die Meldung wäre
+    unsichtbar und das Programm wartete auf ihren Knopf."""
+    if parent is not None:
+        try:
+            if parent.winfo_toplevel().state() != "withdrawn":
+                return parent
+        except (tk.TclError, AttributeError):
+            pass
+    wurzel = tk._default_root
+    try:
+        f = wurzel.focus_get()
+        oben = f.winfo_toplevel() if f is not None else None
+        if oben is not None and oben.winfo_viewable():
+            return oben
+    except (tk.TclError, KeyError, AttributeError):
+        pass
+    return wurzel
+
+
+def _meldung_fenster(text, art, parent, optionen, fokus=0):
+    import gui_stil as S                        # erst hier: gui_stil importiert dieses Modul
+    kopf, rest = meldung_teilen(text)
+    symbol, farbe = {"info": ("information", REITER_FARBE), "frage": ("question", REITER_FARBE),
+                     "warnung": ("ampel_gelb", S.TEXT), "fehler": ("warning", gui_system.WARN_ROT)}[art]
+    return waehle_knopf(_eltern_fenster(parent), rest, optionen, kopf=kopf or ft_sprache.text("allgemein", "meldung", art),
+                        kopf_farbe=farbe, symbol=symbol, fokus=fokus, primaer=0 if fokus == 0 else None)
+
+
+def meldungen_im_stil():
+    """Schritt 420: messagebox.showinfo/showwarning/showerror/askyesno für das laufende Programm durch Fenster im Stil der
+    Rückfragen ersetzen - eine Stelle statt gut 150. Ruft nur Fotiqueta.starte_gui auf; Tests setzen eigene Attrappen."""
+    global _ASKYESNO
+
+    def zeiger(art):
+        def zeige(title=None, message=None, parent=None, **_):
+            _meldung_fenster(message, art, parent, [(ft_sprache.text("allgemein", "ok"), "ok")])
+            return "ok"
+        return zeige
+
+    def frage(title=None, message=None, parent=None, icon=None, default=None, **_):
+        return _meldung_fenster(message, "fehler" if icon in ("warning", "error") else "frage", parent,
+                                [(ft_sprache.text("allgemein", "ja"), True), (ft_sprache.text("allgemein", "nein"), False)],
+                                fokus=1 if default == "no" else 0) is True
+    messagebox.showinfo, messagebox.showwarning, messagebox.showerror = zeiger("info"), zeiger("warnung"), zeiger("fehler")
+    messagebox.askyesno = _ASKYESNO = frage
+
+
 def _sichtbar_normal(w):
     """Ist das Fenster von w sichtbar und weder minimiert noch versteckt? (Minimiert meldet Windows Platzhalter-
     Koordinaten um -32000 - daran ausgerichtete Fenster landen weit außerhalb des Bildschirms.)"""
@@ -268,6 +391,8 @@ def dialog_platzieren(d, eltern):
         x, y = links + (rechts - links - w - rand_b) // 2, oben + (unten - oben - h - rand_h) // 3
     x = max(links, min(x, rechts - w - rand_b))
     y = max(oben, min(y, unten - h - rand_h))
+    if h > unten - oben - rand_h:                  # Schritt 436: nie höher als der Bildschirm
+        d.geometry(f"{w}x{unten - oben - rand_h}")
     d.geometry(f"+{x}+{y}")
     return x, y
 
@@ -375,13 +500,61 @@ def dialog_vorne_halten(d, eltern, takt=400):
             if not d.winfo_exists():
                 return
             sperre_anpassen()
-            if user32 is not None and user32.GetForegroundWindow() == h:   # Hauptfenster vorne -> Rückfrage darüber
+            if user32 is not None and not getattr(d, "_fq_pause", False) and user32.GetForegroundWindow() == h:   # Hauptfenster vorne -> Rückfrage darüber
                 nach_vorne()
             d.after(takt, pruefen)
         except tk.TclError:
             pass
     d.after(takt, pruefen)
     return blinkt
+
+
+def _anderes_fenster_offen(d, eltern):
+    """Ist außer dem Fenster eltern und seiner Meldung d noch ein Fenster des Programms zu sehen (ohne Hilfetexte)?"""
+    haupt = d._root()
+    ebenen = [haupt] + [w for w in haupt.winfo_children() if isinstance(w, tk.Toplevel)]
+    for w in (c for e in ebenen for c in e.winfo_children() if isinstance(c, tk.Toplevel)):
+        if w not in (d, eltern.winfo_toplevel()) and w.winfo_viewable() and not w.overrideredirect():
+            return w
+    return None
+
+
+def dialog_zuruecktreten(d, eltern, vorbei=None, schliessen=None, takt=300, wieder=None):
+    """Schritt 401: Meldung verstecken, solange ein eigenes Fenster (Problemfotos, Lauf-Übersicht) offen ist - mit ihrer
+    Sperre (grab) ließe es sich nicht bedienen. Danach kommt sie wieder; vorbei() = True: gleich schließen.
+    wieder() (Schritt 429): unmittelbar davor aufgerufen, um den Inhalt nachzuziehen."""
+    d._fq_pause = True
+    try:
+        if d.grab_current() == d:
+            d.grab_release()
+    except tk.TclError:
+        pass
+    d.withdraw()
+
+    def pruefen():
+        try:
+            if not d.winfo_exists():
+                return
+            if vorbei and vorbei():
+                if schliessen:
+                    schliessen()
+                return
+            if _anderes_fenster_offen(d, eltern) or not _sichtbar_normal(eltern):
+                d.after(takt, pruefen)
+                return
+            if wieder:
+                try:
+                    wieder()
+                finally:                              # die Meldung kommt in jedem Fall zurück
+                    d._fq_pause = False
+                    d.deiconify()
+            d._fq_pause = False
+            d.deiconify()
+            d.lift()
+            d.focus_force()                        # die Sperre setzt dialog_vorne_halten wieder
+        except tk.TclError:
+            pass
+    d.after(takt, pruefen)
 
 
 LETZTER_DIALOG = None
@@ -409,7 +582,7 @@ class Hinweis:
 
     def zeige(self, _=None):
         self._plan = None
-        if self.fenster:
+        if self.fenster or not self.text:                # Schritt 402: Text kann später geleert werden (Seitenleiste)
             return
         w = self.widget
         maus_x = getattr(self, "_maus_x", None)
@@ -471,6 +644,47 @@ def fenster_mittig(fenster, ueber=None, breite=None, hoehe=None):
     x = max(links, min(x, rechts - w - rand_b))
     y = max(oben, min(y, unten - h - rand_h))
     fenster.geometry((f"{w}x{h}" if breite and hoehe else "") + f"+{x}+{y}")
+
+
+def werkzeug_vorne(fenster, sofort=True):
+    """Schritt 443 (Nutzer 17.12.2026: „Das Fenster ‚Nacharbeiten‘ kam nicht in den Vordergrund“): Öffnet sich ein
+    Werkzeug-Fenster gleich nach einer Rückfrage, aktiviert Windows danach noch einmal das Hauptfenster und verdeckt es.
+    Deshalb kurz darauf nachsehen und es wieder nach vorne holen - außer inzwischen ist eine Rückfrage oder ein anderes
+    Fenster des Programms an der Reihe. sofort=False: das Fenster wird gerade erst aufgebaut."""
+    def nachsehen():
+        try:
+            if not _sichtbar_normal(fenster) or fenster.grab_current() is not None:
+                return
+            f = fenster.focus_get()
+            oben = f.winfo_toplevel() if f is not None else None
+            if oben is None or oben is fenster.winfo_toplevel().master:
+                fenster_nach_vorne(fenster)
+        except (tk.TclError, KeyError, AttributeError):       # Fenster schon zu; KeyError: Fokus in einer Auswahlliste
+            pass
+    if sofort:
+        fenster_nach_vorne(fenster)
+    for ms in (80, 300):
+        fenster.after(ms, nachsehen)
+
+
+def ueber_hauptfenster(fenster, haupt, breite=None, hoehe=None):
+    """Schritt 309 (Nutzer 11.12.2026, Regel für alle Werkzeug-Fenster): genau über dem Hauptfenster öffnen - gleiche
+    Stelle, gleiche Größe, maximiert, wenn das Hauptfenster maximiert ist. Man wechselt wie zwischen Seiten, auf dem
+    Bildschirm liegt nichts verstreut. Ist das Hauptfenster nicht sichtbar (minimiert, versteckt): wie bisher mittig."""
+    try:
+        if haupt is not None and _sichtbar_normal(haupt):
+            haupt.update_idletasks()
+            if haupt.state() == "zoomed":
+                fenster.geometry(f"+{haupt.winfo_x()}+{haupt.winfo_y()}")      # gleicher Bildschirm
+                fenster.state("zoomed")
+            else:
+                fenster.geometry(haupt.geometry())
+                fenster_im_arbeitsbereich(fenster)                  # Mindestgröße größer als das Hauptfenster
+            werkzeug_vorne(fenster, sofort=False)                   # Schritt 443
+            return
+    except tk.TclError:
+        pass
+    fenster_mittig(fenster, None, breite, hoehe)
 
 
 def fenster_im_arbeitsbereich(fenster):

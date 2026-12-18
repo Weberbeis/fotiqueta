@@ -1,10 +1,10 @@
 """
-Fotiqueta V26.12.08 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
+Fotiqueta V26.12.18 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.12.08, freigegeben am 08.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294).
-Release-Notes: Release_Notes_Fotiqueta_V26.12.08.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
+Version V26.12.18, freigegeben am 18.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461).
+Release-Notes: Release_Notes_Fotiqueta_V26.12.18.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
@@ -22,7 +22,7 @@ from datetime import datetime
 import gc
 import types
 
-VERSION = "26.12.08"
+VERSION = "26.12.18"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -40,7 +40,8 @@ if _HIER not in sys.path:
 _MODULNAMEN = ('ft_einstellungen', 'ft_exiftool', 'ft_sicherung', 'ft_protokoll', 'ft_bibliotheken', 'ft_tags', 'ft_ort', 'ft_ki',
                'ft_bildpruefung', 'ft_zahlen', 'ft_problemfotos', 'ft_rechtschreibung', 'ft_gesichter',
                'ft_verknuepfung', 'ft_ordnerangaben', 'ft_tageditor', 'ft_tiere', 'ft_sprache', 'ft_nacharbeiten',
-               'ft_ausgabe', 'ft_inhalt')
+               'ft_ausgabe', 'ft_inhalt', 'ft_beispielfotos', 'ft_uebersicht', 'ft_alben',
+               'ft_verzeichnis', 'ft_pruefung')
 for _n in _MODULNAMEN:
     sys.modules.pop(_n, None)
 # Schritt 229, Nachtrag (EXE-Test: „Die Sprache ändert sich nicht“): die Programmsprache GLEICH NACH dem Neuladen
@@ -72,6 +73,10 @@ import ft_tiere   # Schritt 186: bewusst NICHT in _MODULE - seine Namen spiegeln
 import ft_sprache        # Schritt 205: Texte aus sprachen\<kürzel>\<modul>.json - nur als ft_sprache.NAME
 import ft_ausgabe       # Schritt 211: Ausgabezeilen mit Kennung - nur als ft_ausgabe.NAME (nicht in _MODULE)
 import ft_nacharbeiten   # Schritt 205: ebenso nicht in _MODULE (Namen wie GRUPPEN gibt es schon) - ft_nacharbeiten.NAME
+import ft_beispielfotos  # Schritt 296: Beispielfotos holen/löschen - nicht in _MODULE, nur ft_beispielfotos.NAME
+import ft_uebersicht    # Schritt 328: Lauf-Übersicht (HTML) - nicht in _MODULE, nur ft_uebersicht.NAME
+import ft_verzeichnis   # Schritt 333: Inhaltsverzeichnis (HTML je Ordner) - nicht in _MODULE
+import ft_alben         # Schritt 329: Alben als Tags („Album/Name“) - nicht in _MODULE, nur ft_alben.NAME
 _MODULE = (E, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki, ft_bildpruefung,
            ft_zahlen, ft_problemfotos, ft_rechtschreibung, ft_gesichter, ft_verknuepfung, ft_ordnerangaben,
            ft_tageditor)
@@ -131,7 +136,167 @@ def status_anzeige(status):
     return ft_sprache.text("kern", "status", status, ersatz=status)
 
 
-def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
+def ordner_angaben_fehlen(meta, angaben, gps_str):
+    """Schritt 360: Fehlt dem Foto etwas aus den Ordner-Angaben? (fester Tag, Album, bei Fotos ohne GPS der Ort)"""
+    angaben = angaben or {}
+    da = {t.lower() for t in ft_tags.extrahiere_vorhandene_tags(meta)}
+    if any(str(t).lower() not in da for t in angaben.get("tags", [])):
+        return True
+    alben = {str(k).lower() for k in ft_alben.alben_von(meta)}
+    if any(ft_alben.album_schluessel(n).lower() not in alben for n in angaben.get("alben", [])):
+        return True
+    # Schritt 369: herausgenommenes Album noch drin
+    if ft_alben.alben_weg_im_foto(meta, angaben.get("alben_weg"), angaben.get("alben")):
+        return True
+    ort = ft_ordnerangaben.ordner_angaben_ort(angaben)
+    if ort and not gps_str:
+        datei = ft_tags.ort_aus_datei(meta)
+        return any(ort.get(f) and ft_tags.text_aus(ort[f]) != datei[f] for f in ("ort", "bundesland", "land"))
+    return False
+
+
+def ordner_angaben_offen_nach_ruecknahme(pfade):
+    """Schritt 428 (Nutzer 17.12.2026): nach „Rückgängig“ bzw. „Wiederherstellen“ die Fotos lesen - fehlen ihnen jetzt die
+    Ordner-Angaben, beim Ordner, von dem sie stammen, als offen merken (gelbes „!“). Es zählt, was wirklich im Foto steht:
+    nimmt man nur Namen aus „Gesichter“ zurück, bleibt alles erledigt. -> Anzahl Ordner, in denen etwas offen ist."""
+    ft_ordnerangaben.ordner_angaben_cache_leeren()
+    gefunden = {}                                              # Ordner -> Felder
+
+    def zu_pruefen(p):
+        """[(Feld, Ordner der Angabe, nur diese Angabe)] - ohne das, was schon als offen feststeht."""
+        a = ft_ordnerangaben.ordner_angaben_fuer_foto(p)
+        erg = [("alben", o, {"alben": [n]}) for n, o in zip(a["alben"], a["quelle_alben"])]
+        if a["tags"]:
+            erg.append(("tags", a["quelle_tags"], {"tags": a["tags"]}))
+        if ft_ordnerangaben.ordner_angaben_ort(a):
+            erg.append(("ort", a["quelle_ort"], {k: a[k] for k in ft_ordnerangaben.ORDNER_ANGABEN_FELDER}))
+        return [(f, o, d) for f, o, d in erg if f not in gefunden.get(o, ())]
+    offen = sorted({os.path.normpath(p) for p in pfade if os.path.isfile(p)})
+    while offen:                                               # in Paketen: meist steht nach dem ersten alles fest
+        offen = [p for p in offen if zu_pruefen(p)]
+        paket, offen = offen[:200], offen[200:]
+        for p, info in (ft_tageditor.editor_lies_dateien(paket, paket=200) if paket else {}).items():
+            meta = info["meta"]
+            for feld, ordner, angaben in zu_pruefen(p):
+                if ordner_angaben_fehlen(meta, angaben, _gps_vorhanden(meta)):
+                    gefunden.setdefault(ordner, set()).add(feld)
+    for ordner, felder in gefunden.items():
+        try:
+            ft_ordnerangaben.ordner_angaben_als_offen_merken(ordner, felder)
+        except OSError:                                        # Ordner nicht beschreibbar: dann ohne Merkmal
+            pass
+    return len(gefunden)
+
+
+def nur_ordner_angaben_im_foto(meta, angaben):
+    """Schritt 425 (Code-Durchsicht): Hat das Foto außer festen Tags und Ort der Ordner-Angaben nichts, was als getaggt
+    zählt? Seit Schritt 424 bekommen auch Fotos die Angaben, die die KI nicht taggen konnte, und „In die Fotos schreiben …“
+    geht schon vor dem ersten Lauf - mit „Alle bereits getaggten Bilder überspringen“ hätte die KI sie nie (mehr) gesehen."""
+    namen = [str(t) for t in (angaben or {}).get("tags", [])]
+    namen += [angaben[k] for k in ft_ordnerangaben.ORDNER_ANGABEN_FELDER if (angaben or {}).get(k)]
+    if not namen or ft_tags.text_aus(meta.get("Description") or meta.get("Caption-Abstract")):
+        return False
+    erlaubt = {v.lower() for n in namen for v in (n, n.replace("/", "-").replace("|", "-"),
+                                                  ft_exiftool.kuerze_bytes(n, E.IPTC_GRENZEN["Keywords"]))}
+    return all(t.lower() in erlaubt for t in ft_tags.extrahiere_vorhandene_tags(meta, nur_sach_tags=True))
+
+
+def _gps_vorhanden(meta):
+    """Hat das Foto brauchbare GPS-Daten? (0, 0 ist ein Platzhalter) - dann gilt der Ort der Ordner-Angaben nicht."""
+    lat, lon = meta.get("GPSLatitude"), meta.get("GPSLongitude")
+    return lat is not None and lon is not None and not ft_ort.ist_gps_platzhalter(lat, lon)
+
+
+def _schon_getaggt(pfad, meta):
+    """Schritt 433: zählt das Foto unter „Mit Tags“? Nur der Ort bzw. feste Tags aus den Ordner-Angaben zählen nicht - wie
+    beim Überspringen (425) und in „Ordner prüfen“ (430)."""
+    return bool(ft_tags.hat_sach_tags_oder_beschreibung(meta)
+                and not nur_ordner_angaben_im_foto(meta, ft_ordnerangaben.ordner_angaben_fuer_foto(pfad)))
+
+
+def _angaben_wie_beim_start(start, ordner, angaben, ohne):
+    """Schritt 402: Sind die Angaben noch die vom Start des Laufs? ohne = Merkliste, die der Lauf selbst pflegt."""
+    if start is None:
+        return True
+    alt = start.get(ordner)
+    return alt is not None and {k: v for k, v in alt.items() if k != ohne} == {k: v for k, v in angaben.items() if k != ohne}
+
+
+def _geschrieben_im_lauf(zeile):
+    """Hat der Lauf dieses Foto geschrieben - getaggt oder (ohne KI) mit den Ordner-Angaben?"""
+    return zeile.get("Status") == "Aktualisiert" or ft_ordnerangaben.ordner_angaben_nachgetragen(zeile)
+
+
+def _fotos_nach_lauf(alle_meta, zeilen):
+    """Schritt 425: [(Pfad, normierter Pfad, Metadaten vor dem Lauf, im Lauf geschrieben?)] - einmal für alle Ordner (bei
+    17.000 Fotos und vielen Ordnern mit Angaben dauerte das Normieren je Ordner Sekunden)."""
+    def norm(p):
+        return os.path.normcase(os.path.abspath(p))
+    fertig = {norm(z["Vollstaendiger_Pfad"]) for z in zeilen if z.get("Vollstaendiger_Pfad") and _geschrieben_im_lauf(z)}
+    return [(p, pn, m, pn in fertig) for p, pn, m in ((p, norm(p), m) for p, m in alle_meta.items())]
+
+
+def ordner_angaben_offen_nach_lauf(alle_meta, zeilen, start=None):
+    """Schritt 402: Nach dem Lauf das Merkmal „noch nicht in den Fotos“ eines Ordners löschen, wenn jedem Foto darunter
+    vorher nichts fehlte oder der Lauf es geschrieben hat. start: siehe ordner_angaben_entfernt_nach_lauf."""
+    basis = os.path.normcase(os.path.abspath(E.BILD_ORDNER))
+    fotos = None
+    for o, a in ft_ordnerangaben.ordner_angaben_liste(E.BILD_ORDNER):
+        on = os.path.normcase(os.path.abspath(o))
+        if not (a.get("offen") or ft_ordnerangaben.ordner_angaben_stand(o) is False) \
+                or not ft_ordnerangaben.ordner_angaben_liegt_unter(on, basis) \
+                or not _angaben_wie_beim_start(start, on, a, "alben_entfernt"):
+            continue
+        fotos = _fotos_nach_lauf(alle_meta, zeilen) if fotos is None else fotos
+        offen = False
+        for p, pn, m, geschrieben in fotos:
+            if geschrieben or not ft_ordnerangaben.ordner_angaben_liegt_unter(pn, on):
+                continue
+            if ordner_angaben_fehlen(m, ft_ordnerangaben.ordner_angaben_fuer_foto(p), _gps_vorhanden(m)):
+                offen = True
+                break
+        if not offen:
+            try:
+                ft_ordnerangaben.ordner_angaben_offen_erledigt(o)
+            except OSError:
+                pass
+
+
+def ordner_angaben_entfernt_nach_lauf(alle_meta, zeilen, start=None):
+    """Schritt 369: Nach dem Lauf die Merkliste „herausgenommene Alben“ eines Ordners leeren, wenn kein Foto darunter
+    sie mehr trägt - jedes Foto, das eines hatte, wurde in diesem Lauf geschrieben. Nur für Ordner im Bilderordner
+    (der Lauf sah alle ihre Fotos); sonst bleibt die Liste für den nächsten Lauf bzw. „In die Fotos schreiben …“.
+    Schritt 402: start = {Ordner: Angaben beim Start des Laufs} - was während des Laufs geändert wurde, bleibt offen:
+    die schon vorher geschriebenen Fotos haben es nicht bekommen."""
+    basis = os.path.normcase(os.path.abspath(E.BILD_ORDNER))
+    fotos = None
+    for o, a in ft_ordnerangaben.ordner_angaben_liste(E.BILD_ORDNER):
+        on = os.path.normcase(os.path.abspath(o))
+        if not a.get("alben_entfernt") or not ft_ordnerangaben.ordner_angaben_liegt_unter(on, basis):   # Schritt 375
+            continue
+        if not _angaben_wie_beim_start(start, on, a, "offen"):
+            continue
+        weg = {k.lower() for k in a["alben_entfernt"]}
+        fotos = _fotos_nach_lauf(alle_meta, zeilen) if fotos is None else fotos
+        offen = False
+        for p, pn, m, geschrieben in fotos:
+            if geschrieben or pn == on or not ft_ordnerangaben.ordner_angaben_liegt_unter(pn, on):
+                continue
+            wirksam = ft_ordnerangaben.ordner_angaben_fuer_foto(p)
+            noch = [w for w in wirksam.get("alben_weg", []) if w.lower() in weg]
+            if ft_alben.alben_weg_im_foto(m, noch, wirksam.get("alben")):
+                offen = True
+                break
+        if not offen:
+            try:
+                ft_ordnerangaben.ordner_angaben_entfernt_erledigt(o)
+            except OSError:
+                pass
+
+
+def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt, ausgelassen=None):
+    """Ein Foto des Laufs bearbeiten -> CSV-Zeile. ausgelassen (Schritt 424): (Status, Ausgabetext, Stufe) eines Fotos, das die
+    KI nicht taggen konnte - es bekommt dann nur noch die Ordner-Angaben (zweiter Durchgang, siehe auslassen)."""
     vokabular_map = kontext["vokabular_map"]
     rel_pfad = os.path.relpath(pfad, E.BILD_ORDNER)
     schluessel = ft_protokoll.protokoll_schluessel(pfad)
@@ -177,6 +342,34 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         zeile.update(extra)
         return zeile
 
+    def ort_aus_gps():
+        """Ort zu den Koordinaten (None, wenn aus oder nicht gefunden); Grund in Ortsdaten_Status (Schritt 83)."""
+        daten = ft_ort.ermittle_ortsdaten(lat, lon) if E.GPS_ZU_ORT_AUFLOESEN else None
+        zeile["Ortsdaten_Status"] = ("Ortsauflösung aus" if not E.GPS_ZU_ORT_AUFLOESEN else "Ort ermittelt" if daten
+                                     else "abgeschaltet nach Fehlern" if ft_ort.geo_abgeschaltet
+                                     else "kein Ort gefunden" if ft_ort.letzte_ursache == "kein Ort"   # Schritt 139
+                                     else "ohne Ergebnis")
+        return daten
+
+    def auslassen(status, text, stufe="warnung", **extra):
+        """Schritt 424 (Nutzertest 16.12.2026: Album „November“ fehlte in 3 von 145 Fotos, das gelbe „!“ blieb auch nach dem
+        nächsten Lauf): die KI kann dieses Foto nicht taggen (unscharf, zu wenige Tags) - Album, feste Tags und Ort aus den
+        Ordner-Angaben gelten aber für den ganzen Ordner und werden trotzdem geschrieben, ohne KI-Tags und Beschreibung."""
+        if E.NUR_VERGLEICHEN or not ordner_angaben_fehlen(meta, angaben, gps_str):
+            bild_zeile(_kt_text("bild", "bleibt", grund=text), stufe=stufe)
+            return fertig(status, ortsdaten, **extra)        # Schritt 425: mit „vor der KI“ ist der Ort schon ermittelt
+        z = verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt, ausgelassen=(status, text, stufe))
+        hinweise = [h for t in (extra.get("Hinweis", zeile["Hinweis"]), z["Hinweis"]) for h in t.split("; ") if h]
+        z["Hinweis"] = "; ".join(dict.fromkeys(hinweise))               # Schritt 425: nichts doppelt („GPS 0, 0 …“)
+        z["KI_Antwort_Tags"], z["Modell"] = zeile["KI_Antwort_Tags"], zeile["Modell"]
+        # Schritt 425: was die KI gesagt hat, bleibt im Bericht und in „Problemfotos“ zu sehen (wie ohne Ordner-Angaben)
+        if extra.get("Neu_Beschreibung"):
+            z["Neu_Beschreibung"] = extra["Neu_Beschreibung"]
+        if ortsdaten and not z["Ermittelter_Ort"]:
+            z.update(Ortsdaten_Status=zeile["Ortsdaten_Status"], Ermittelter_Ort=ortsdaten["ort"],
+                     Ermitteltes_Bundesland=ortsdaten["bundesland"], Ermitteltes_Land=ortsdaten["land"])
+        return z
+
     hat_inhalt = ft_tags.hat_sach_tags_oder_beschreibung(meta)   # Gesichter/Personen allein zählen nicht
 
     if E.NUR_ANALYSIEREN:
@@ -184,167 +377,231 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         bild_zeile(_kt_text("bild", "analyse_vorhanden" if hat_inhalt else "analyse_leer", marker=et_status, pfad=rel_pfad))
         return fertig(status)
 
-    if E.EXIFTOOL_MARKER_UEBERSPRINGEN and et_status == "Ja":
+    if angaben.get("unlesbar") and not E.NUR_VERGLEICHEN:
+        # Schritt 425 (Code-Durchsicht): die Datei mit den Ordner-Angaben ist da, aber (z. B. während OneDrive/Nextcloud sie
+        # festhält) nicht zu lesen. Als „keine Angaben“ nahm der Lauf die festen Tags heraus - lieber dieses Foto auslassen
+        datei = os.path.join(os.path.basename(os.path.dirname(angaben["unlesbar"])), os.path.basename(angaben["unlesbar"]))
+        bild_zeile(_kt_text("bild", "angaben_unlesbar", pfad=rel_pfad, datei=datei), stufe="fehler")
+        return fertig(f"Fehler Bild: Ordner-Angaben nicht lesbar ({datei})")
+
+    if E.EXIFTOOL_MARKER_UEBERSPRINGEN and not ausgelassen and et_status == "Ja":
         bild_zeile(_kt_text("bild", "marker", pfad=rel_pfad), stufe="warnung")
         return fertig("Übersprungen (ExifTool-Marker vorhanden)")
 
-    if E.BEREITS_GETAGGTE_UEBERSPRINGEN and hat_inhalt:
-        bild_zeile(_kt_text("bild", "getaggt", pfad=rel_pfad), stufe="warnung")
-        return fertig("Übersprungen (bereits getaggt / digiKam)")
+    # Schritt 360 (Nutzer 13.12.2026, Variante A: „Gilt ab dem nächsten Lauf“ soll stimmen): übersprungene Fotos
+    # bekommen trotzdem die Ordner-Angaben (feste Tags, Alben, Ort ohne GPS) - ohne KI, nur wenn etwas fehlt; die
+    # KI-Tags und die Beschreibung bleiben, wie sie sind. Ohne fehlende Angaben bleibt das Foto unberührt.
+    oa_nachtragen, ortsdaten = None, None
+    if ausgelassen:
+        oa_nachtragen, oa_text, oa_stufe = ausgelassen
+    elif E.BEREITS_GETAGGTE_UEBERSPRINGEN and hat_inhalt and not nur_ordner_angaben_im_foto(meta, angaben):
+        if E.NUR_VERGLEICHEN or not ordner_angaben_fehlen(meta, angaben, gps_str):
+            bild_zeile(_kt_text("bild", "getaggt", pfad=rel_pfad), stufe="warnung")
+            return fertig("Übersprungen (bereits getaggt / digiKam)")
+        oa_nachtragen, oa_text, oa_stufe = ("Übersprungen (bereits getaggt / digiKam)",
+                                            _kt_text("bild", "getaggt", pfad=rel_pfad), "warnung")
 
-    if E.GLEICHES_MODELL_UEBERSPRINGEN and not E.NUR_VERGLEICHEN and modell:
+    if oa_nachtragen is None and E.GLEICHES_MODELL_UEBERSPRINGEN and not E.NUR_VERGLEICHEN and modell:
         eintrag = kontext["protokoll"].get(schluessel)
         if isinstance(eintrag, dict) and eintrag.get("status") == "done" and \
                 str(eintrag.get("modell") or "").lower() == str(modell).lower():
-            bild_zeile(_kt_text("bild", "modell", pfad=rel_pfad), stufe="warnung")
-            return fertig("Übersprungen (schon mit diesem Modell getaggt)")
+            if not ordner_angaben_fehlen(meta, angaben, gps_str):
+                bild_zeile(_kt_text("bild", "modell", pfad=rel_pfad), stufe="warnung")
+                return fertig("Übersprungen (schon mit diesem Modell getaggt)")
+            oa_nachtragen, oa_text, oa_stufe = ("Übersprungen (schon mit diesem Modell getaggt)",
+                                                _kt_text("bild", "modell", pfad=rel_pfad), "warnung")
 
-    # Problembild-Erkennung vor der KI (Schritt 49): fast schwarz/weiß/einfarbig -> ohne KI überspringen (zählt nicht
-    # als KI-Fehler); möglicherweise unscharf -> trotzdem taggen, nur Hinweis (und Liste am Laufende)
-    pruefung = ft_bildpruefung.pruefe_bild(pfad) if (E.PROBLEMBILDER_UEBERSPRINGEN or E.UNSCHAERFE_HINWEIS) else None
-    if pruefung and pruefung["art"] and E.PROBLEMBILDER_UEBERSPRINGEN:
-        grund = ft_bildpruefung.GRUND[pruefung["art"]]
-        bild_zeile(_kt_text("bild", "problem", grund=ft_bildpruefung.grund_text(pruefung["art"]), pfad=rel_pfad), stufe="warnung")
-        return fertig(f"Übersprungen ({grund})", Hinweis=ft_bildpruefung.messwerte_text(pruefung))
-    if pruefung and pruefung["unscharf"] and E.UNSCHAERFE_HINWEIS:
-        zeile["Hinweis"] = "; ".join(h for h in (ft_bildpruefung.unscharf_hinweis(pruefung), zeile["Hinweis"]) if h)
+    if oa_nachtragen:                     # Schritt 360: ohne KI - bisherige KI-Tags bleiben, keine neue Beschreibung
+        beschreibung = ""
+        # Schritt 375 (externe Prüfung K2): nur die früheren KI-Tags, die noch im Foto stehen - ein inzwischen von Hand
+        # gelöschter KI-Tag käme sonst beim Nachtragen zurück
+        im_foto = {str(t).strip().lower() for t in ft_tags.als_liste(meta.get("Subject")) + ft_tags.als_liste(meta.get("Keywords"))}
+        ki_tags = [str(t) for t in ft_protokoll.hole_alte_ki(kontext, schluessel, meta)["subject"]
+                   if str(t).strip().lower() in im_foto]
+        alt = kontext["protokoll"].get(schluessel)
+        modell = alt.get("modell") if isinstance(alt, dict) else None      # nie als „mit diesem Modell getaggt“ merken
+    else:
+        # Problembild-Erkennung vor der KI (Schritt 49): fast schwarz/weiß/einfarbig -> ohne KI überspringen (zählt nicht
+        # als KI-Fehler); möglicherweise unscharf -> trotzdem taggen, nur Hinweis (und Liste am Laufende)
+        pruefung = ft_bildpruefung.pruefe_bild(pfad) if (E.PROBLEMBILDER_UEBERSPRINGEN or E.UNSCHAERFE_HINWEIS) else None
+        if pruefung and pruefung["art"] and E.PROBLEMBILDER_UEBERSPRINGEN:
+            grund = ft_bildpruefung.GRUND[pruefung["art"]]
+            return auslassen(f"Übersprungen ({grund})",
+                             _kt_text("bild", "problem", grund=ft_bildpruefung.grund_text(pruefung["art"]), pfad=rel_pfad),
+                             Hinweis=ft_bildpruefung.messwerte_text(pruefung))
+        if pruefung and pruefung["unscharf"] and E.UNSCHAERFE_HINWEIS:
+            zeile["Hinweis"] = "; ".join(h for h in (ft_bildpruefung.unscharf_hinweis(pruefung), zeile["Hinweis"]) if h)
 
-    ft_ki.LETZTES_ANTWORT_MODELL = None
-    try:
-        zusatz = (ft_ki.ordner_hinweis(pfad) + ft_ki.aufnahmezeit_hinweis(meta)          # Ordnername: Schritt 60
-                  + ft_ki.kontext_hinweis(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta)["subject"])
-                  + ft_ordnerangaben.ordner_angaben_hinweis(angaben, mit_ort=not gps_str))   # Schritt 114
-        beschreibung, ki_tags = ft_ki.analysiere_bild(pfad, modell, prompt_text + zusatz, vokabular_map)
-    except ft_ki.BildFehler as e:
-        bild_zeile(_kt_text("bild", "bild_fehler", pfad=rel_pfad, fehler=e), stufe="fehler")
-        return fertig(f"Fehler Bild: {ft_sprache.deutsch(e)}")
-    except Exception as e:
-        bild_zeile(_kt_text("bild", "ki_fehler", pfad=rel_pfad, fehler=e), stufe="fehler")
-        # Schritt 235 (Code-Prüfung, Regel 8): im CSV-Status/Problemfotos-Grund immer die deutsche Fassung
-        return fertig(f"Fehler KI: {ft_sprache.deutsch(e)}")
+        # Schritt 418 (Nutzer 16.12.2026): Ort VOR der KI-Anfrage - er geht als Hinweis mit (Umschalter „Ort abfragen“)
+        if gps_str and E.GPS_ORT_AN_KI:
+            ortsdaten = ort_aus_gps()
 
-    # Schritt 67: Hat die KI nur die Hauptkategorien-Liste abgeschrieben, einmal nachfragen - OHNE die Liste in der
-    # Anfrage (sonst schreibt sie sie bei Temperatur 0 wieder ab). Besser ist die zweite Antwort nur, wenn sie keine
-    # Schablone mehr ist; die ersten Oberbegriffe der ersten Antwort kommen hinten dazu. Sonst gilt die erste Antwort.
-    if E.KATEGORIEN_NACHFRAGE and ft_tags.ist_kategorien_schablone(ki_tags):
-        erste_angleichungen = list(ft_tags.LETZTE_ANGLEICHUNGEN)
-        erstes_modell = ft_ki.LETZTES_ANTWORT_MODELL
+        ft_ki.LETZTES_ANTWORT_MODELL = None
         try:
-            beschreibung2, ki_tags2 = ft_ki.analysiere_bild(pfad, modell, ft_ki.nachfrage_prompt(prompt_text + zusatz),
-                                                            vokabular_map)
-        except Exception:
-            ki_tags2 = None                       # Nachfrage gescheitert: die erste Antwort gilt
-        if ki_tags2 and not ft_tags.ist_kategorien_schablone(ki_tags2):
-            oberbegriffe, _ = ft_tags.begrenze_hauptkategorien(
-                [t for t in ki_tags if t.lower() in {str(k).lower() for k in ft_inhalt.hauptkategorien()}])
-            beschreibung = beschreibung2
-            ki_tags = list(dict.fromkeys(ki_tags2 + oberbegriffe))
-            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_ki.KATEGORIEN_HINWEIS_OK) if h)
-        else:
-            ft_tags.LETZTE_ANGLEICHUNGEN[:] = erste_angleichungen
-            ft_ki.LETZTES_ANTWORT_MODELL = erstes_modell
-            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_ki.KATEGORIEN_HINWEIS_BLEIBT) if h)
+            zusatz = (ft_ki.ordner_hinweis(pfad) + ft_ki.gps_ort_hinweis(ortsdaten)          # Ordnername: Schritt 60
+                      + ft_ki.aufnahmezeit_hinweis(meta)
+                      + ft_ki.kontext_hinweis(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta)["subject"])
+                      + ft_ordnerangaben.ordner_angaben_hinweis(angaben, mit_ort=not gps_str))   # Schritt 114
+            beschreibung, ki_tags = ft_ki.analysiere_bild(pfad, modell, prompt_text + zusatz, vokabular_map)
+        except ft_ki.BildFehler as e:
+            bild_zeile(_kt_text("bild", "bild_fehler", pfad=rel_pfad, fehler=e), stufe="fehler")
+            return fertig(f"Fehler Bild: {ft_sprache.deutsch(e)}", ortsdaten)
+        except Exception as e:
+            bild_zeile(_kt_text("bild", "ki_fehler", pfad=rel_pfad, fehler=e), stufe="fehler")
+            # Schritt 235 (Code-Prüfung, Regel 8): im CSV-Status/Problemfotos-Grund immer die deutsche Fassung
+            return fertig(f"Fehler KI: {ft_sprache.deutsch(e)}", ortsdaten)
 
-    # Ins Protokoll und in die CSV kommt das Modell, das laut LM Studio TATSÄCHLICH geantwortet hat - LM Studio
-    # leitet Anfragen an ein nicht passendes Modell (z. B. Embedding) still an ein anderes geladenes weiter.
-    geantwortet = ft_ki.LETZTES_ANTWORT_MODELL
-    if geantwortet and modell and geantwortet.lower() != str(modell).lower():
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], f"Geantwortet hat {geantwortet} (gewählt: {modell})") if h)
-        if (modell, geantwortet) not in ft_ki.MODELL_ABWEICHUNG_GEMELDET:
-            ft_ki.MODELL_ABWEICHUNG_GEMELDET.add((modell, geantwortet))
-            ft_ausgabe.zeile(_kt_text("modell_warnung", gewaehlt=modell, server=ft_ki.ki_server_name(), antwort=geantwortet),
-                             stufe="warnung")
-        modell = geantwortet
-        zeile["Modell"] = geantwortet
+        # Schritt 67: Hat die KI nur die Hauptkategorien-Liste abgeschrieben, einmal nachfragen - OHNE die Liste in der
+        # Anfrage (sonst schreibt sie sie bei Temperatur 0 wieder ab). Besser ist die zweite Antwort nur, wenn sie keine
+        # Schablone mehr ist; die ersten Oberbegriffe der ersten Antwort kommen hinten dazu. Sonst gilt die erste Antwort.
+        if E.KATEGORIEN_NACHFRAGE and ft_tags.ist_kategorien_schablone(ki_tags):
+            erste_angleichungen = list(ft_tags.LETZTE_ANGLEICHUNGEN)
+            erstes_modell = ft_ki.LETZTES_ANTWORT_MODELL
+            try:
+                beschreibung2, ki_tags2 = ft_ki.analysiere_bild(pfad, modell, ft_ki.nachfrage_prompt(prompt_text + zusatz),
+                                                                vokabular_map)
+            except Exception:
+                ki_tags2 = None                       # Nachfrage gescheitert: die erste Antwort gilt
+            if ki_tags2 and not ft_tags.ist_kategorien_schablone(ki_tags2):
+                oberbegriffe, _ = ft_tags.begrenze_hauptkategorien(
+                    [t for t in ki_tags if t.lower() in {str(k).lower() for k in ft_inhalt.hauptkategorien()}])
+                beschreibung = beschreibung2
+                ki_tags = list(dict.fromkeys(ki_tags2 + oberbegriffe))
+                zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_ki.KATEGORIEN_HINWEIS_OK) if h)
+            else:
+                ft_tags.LETZTE_ANGLEICHUNGEN[:] = erste_angleichungen
+                ft_ki.LETZTES_ANTWORT_MODELL = erstes_modell
+                zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_ki.KATEGORIEN_HINWEIS_BLEIBT) if h)
 
-    angeglichen = list(dict.fromkeys(ft_tags.LETZTE_ANGLEICHUNGEN))     # aus bereinige_ki_tags dieses Bildes
-    ki_tags, zeit_hinweis = ft_ki.pruefe_tageszeit(ki_tags, meta)
-    if zeit_hinweis:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], zeit_hinweis) if h)
-    ki_tags, ordner_hinweis = ft_ki.pruefe_ordner_tags(ki_tags, pfad)           # Schritt 61
-    if ordner_hinweis:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ordner_hinweis) if h)
-    # Schritt 62: Die Mindestzahl misst, ob die KI eine brauchbare Antwort gab - darum zählen die wegen der Grenze
-    # weggelassenen Hauptkategorien dafür mit (sonst blieben Fotos mit guter Beschreibung ganz ungetaggt)
-    ki_tags, zu_viele = ft_tags.begrenze_hauptkategorien(ki_tags)
-    if zu_viele:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
-                                     f"Hauptkategorien begrenzt (weggelassen: {', '.join(zu_viele)})") if h)
-    # Zu wenige brauchbare Tags = unbrauchbare Antwort: NICHTS schreiben (sonst würden frühere KI-Tags gelöscht)
-    if E.KI_MAX_TAGS and len(ki_tags) > E.KI_MAX_TAGS:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
-                                     f"{len(ki_tags) - E.KI_MAX_TAGS} weitere KI-Tags abgeschnitten (KI_MAX_TAGS)") if h)
-        ki_tags = ki_tags[:E.KI_MAX_TAGS]
-    # Schritt 261 (Lauf 05.12.2026): nur Angleichungen nennen, deren Tag auch bleibt - „Personen -> Person“ stand im
-    # Hinweis, obwohl „Person“ als unerwünschter Tag gar nicht ins Foto kam. Schritt 269 (Code-Prüfung): erst NACH dem
-    # Abschneiden auf KI_MAX_TAGS (sonst nannte der Hinweis auch abgeschnittene Tags)
-    bleibt = {t.lower() for t in ki_tags}
-    angeglichen = [a for a in angeglichen if a.rsplit(" -> ", 1)[-1].lower() in bleibt]
-    if angeglichen:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "An Bestand angeglichen: " + ", ".join(angeglichen)) if h)
-    zeile["KI_Antwort_Tags"] = ", ".join(ki_tags)
-    if not ki_tags:
-        # Gar nichts Brauchbares: das Modell arbeitet nicht richtig -> zählt für den Abbruch nach KI_MAX_FEHLER_FOLGE
-        bild_zeile(_kt_text("bild", "keine_tags", pfad=rel_pfad), stufe="fehler")
-        return fertig("Fehler KI: keine brauchbaren Tags", Neu_Beschreibung=beschreibung)
-    if len(ki_tags) + len(zu_viele) < E.KI_MIN_TAGS:
-        # Wenige, aber vorhandene Tags: oft ein schlichtes Motiv oder Dokument - Bild bleibt unverändert, Lauf geht weiter
-        bild_zeile(_kt_text("bild", "zu_wenige", pfad=rel_pfad, anzahl=len(ki_tags), mindestens=E.KI_MIN_TAGS,
-                            tags=", ".join(ki_tags)), stufe="warnung")
-        return fertig(f"Übersprungen (zu wenige KI-Tags: {len(ki_tags)}, mindestens {E.KI_MIN_TAGS})",
-                      Neu_Beschreibung=beschreibung)
+        # Schritt 330 (Nutzer 13.12.2026): zu wenige Tags (aber nicht keine) - einmal nachfragen; neue Tags kommen hinten
+        # dazu, die erste Beschreibung bleibt (sie war meist gut)
+        if E.WENIGE_TAGS_NACHFRAGE and E.KI_MIN_TAGS and 0 < len(ki_tags) < E.KI_MIN_TAGS:
+            erste_angleichungen = list(ft_tags.LETZTE_ANGLEICHUNGEN)
+            erstes_modell = ft_ki.LETZTES_ANTWORT_MODELL
+            try:
+                beschreibung2, ki_tags2 = ft_ki.analysiere_bild(pfad, modell, ft_ki.wenige_nachfrage_prompt(prompt_text + zusatz),
+                                                                vokabular_map)
+            except Exception:
+                beschreibung2, ki_tags2 = "", None               # Nachfrage gescheitert: die erste Antwort gilt
+            dazu = [t for t in (ki_tags2 or []) if t.lower() not in {x.lower() for x in ki_tags}]
+            ft_tags.LETZTE_ANGLEICHUNGEN[:] = erste_angleichungen + [a for a in ft_tags.LETZTE_ANGLEICHUNGEN
+                                                                     if a not in erste_angleichungen] if dazu \
+                else erste_angleichungen
+            ft_ki.LETZTES_ANTWORT_MODELL = ft_ki.LETZTES_ANTWORT_MODELL if dazu else erstes_modell
+            if dazu:
+                ki_tags = ki_tags + dazu
+                beschreibung = beschreibung or beschreibung2
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_ki.WENIGE_HINWEIS_OK if len(ki_tags) >= E.KI_MIN_TAGS
+                                                     else ft_ki.WENIGE_HINWEIS_BLEIBT) if h)
 
-    # Schritt 70: Anlass aus dem Ordnernamen ("Firmung_Max" -> "Firmung") als Tag für JEDES Foto des Ordners -
-    # die KI nannte ihn sonst nur bei einem Teil der Fotos und griff zu "Ausflug"/"Fest". Zählt nicht für die Mindestzahl.
-    ki_tags, anlass = ft_ki.anlass_aus_ordner(ki_tags, pfad)
-    if anlass:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], f"Anlass aus Ordnername: {anlass}") if h)
-    # Schritt 70: Rechtschreibung neuer Tags (Windows-Prüfung); bekannte Begriffe werden nicht geprüft
-    bekannt = set(vokabular_map) | set(ft_tags.BESTAND) | {h.lower() for h in ft_inhalt.hauptkategorien()} | \
-        ft_bibliotheken.bekannte_woerter() | \
-        {v.lower() for v in ft_bibliotheken.synonyme().values()}   # Schritt 79: eigene Liste; Schritt 244: Ziele der
-    #                                                                Synonyme/Marken (auch Marken.txt) gelten als richtig
-    ki_tags, rs_hinweis = ft_rechtschreibung.pruefe_tags(ki_tags, beschreibung, bekannt)
-    # Schritt 231 (Optimierung 1, Nutzer 30.11.2026): ein eindeutig korrigierter Tag („Waler“ -> „Waller“) wird auch in
-    # der Beschreibung ersetzt (ganzes Wort) - vorher blieb dort „hält einen riesigen Waler“ stehen
-    beschreibung, rs_beschr = ft_rechtschreibung.korrigiere_beschreibung(beschreibung)
-    if rs_beschr:
-        rs_hinweis = "; ".join(h for h in (rs_hinweis, "Beschreibung korrigiert: " + ", ".join(rs_beschr)) if h)
-    if rs_hinweis:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], rs_hinweis) if h)
-    # Schritt 200 (externe Prüfung): „Unbekannte weglassen“ kann KI-Tags entfernen - die Mindestzahl gilt auch danach,
-    # sonst wurden frühere KI-Tags ersetzt, ohne dass genug neue kamen (bei 0 sogar ganz ohne Ersatz gelöscht)
-    rest = [t for t in ki_tags if not anlass or t.lower() != anlass.lower()]
-    if not rest or len(rest) + len(zu_viele) < E.KI_MIN_TAGS:
-        bild_zeile(_kt_text("bild", "zu_wenige_rs", pfad=rel_pfad, anzahl=len(rest), mindestens=E.KI_MIN_TAGS),
-                   stufe="warnung")
-        return fertig(f"Übersprungen (zu wenige KI-Tags: {len(rest)}, mindestens {E.KI_MIN_TAGS})",
-                      Neu_Beschreibung=beschreibung)
+        # Ins Protokoll und in die CSV kommt das Modell, das laut LM Studio TATSÄCHLICH geantwortet hat - LM Studio
+        # leitet Anfragen an ein nicht passendes Modell (z. B. Embedding) still an ein anderes geladenes weiter.
+        geantwortet = ft_ki.LETZTES_ANTWORT_MODELL
+        if geantwortet and modell and geantwortet.lower() != str(modell).lower():
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], f"Geantwortet hat {geantwortet} (gewählt: {modell})") if h)
+            if (modell, geantwortet) not in ft_ki.MODELL_ABWEICHUNG_GEMELDET:
+                ft_ki.MODELL_ABWEICHUNG_GEMELDET.add((modell, geantwortet))
+                ft_ausgabe.zeile(_kt_text("modell_warnung", gewaehlt=modell, server=ft_ki.ki_server_name(), antwort=geantwortet),
+                                 stufe="warnung")
+            modell = geantwortet
+            zeile["Modell"] = geantwortet
 
-    # Allgemeine Begriffe weglassen, wenn ein genauerer schon da ist ("Fahrzeug" neben "Lkw") - vor den Ortstags
-    # Verglichen wird nur mit Tags, die bleiben - nicht mit alten KI-Tags, die gleich ersetzt werden
-    eigene_sach_tags = ft_tags.bleibende_eigene_tags(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta))
-    ki_tags, weggelassen = ft_tags.entferne_oberbegriffe(ki_tags, eigene_sach_tags)
-    if weggelassen:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
-                                     "Allgemeine Begriffe weggelassen: " + ", ".join(weggelassen)) if h)
-    # Schritt 139: keine Einzahl neben der Mehrzahl im selben Foto ('Fels' neben eigenem 'Felsen')
-    ki_tags, doppelt = ft_tags.entferne_formen_dubletten(ki_tags, eigene_sach_tags)
-    if doppelt:
-        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
-                                     "Doppelt (Einzahl/Mehrzahl) weggelassen: " + ", ".join(doppelt)) if h)
-    if not [t for t in ki_tags if not anlass or t.lower() != anlass.lower()]:
-        # Schritt 200: alle KI-Tags fielen als Oberbegriff/Doppelung weg - nichts ersetzen (frühere KI-Tags bleiben)
-        bild_zeile(_kt_text("bild", "zu_wenige_abgleich", pfad=rel_pfad), stufe="warnung")
-        return fertig(f"Übersprungen (zu wenige KI-Tags: 0, mindestens {E.KI_MIN_TAGS})", Neu_Beschreibung=beschreibung)
+        angeglichen = list(dict.fromkeys(ft_tags.LETZTE_ANGLEICHUNGEN))     # aus bereinige_ki_tags dieses Bildes
+        ki_tags, zeit_hinweis = ft_ki.pruefe_tageszeit(ki_tags, meta)
+        if zeit_hinweis:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], zeit_hinweis) if h)
+        ki_tags, ordner_hinweis = ft_ki.pruefe_ordner_tags(ki_tags, pfad)           # Schritt 61
+        if ordner_hinweis:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ordner_hinweis) if h)
+        # Schritt 62: Die Mindestzahl misst, ob die KI eine brauchbare Antwort gab - darum zählen die wegen der Grenze
+        # weggelassenen Hauptkategorien dafür mit (sonst blieben Fotos mit guter Beschreibung ganz ungetaggt)
+        ki_tags, zu_viele = ft_tags.begrenze_hauptkategorien(ki_tags)
+        if zu_viele:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
+                                         f"Hauptkategorien begrenzt (weggelassen: {', '.join(zu_viele)})") if h)
+        # Zu wenige brauchbare Tags = unbrauchbare Antwort: NICHTS schreiben (sonst würden frühere KI-Tags gelöscht)
+        if E.KI_MAX_TAGS and len(ki_tags) > E.KI_MAX_TAGS:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
+                                         f"{len(ki_tags) - E.KI_MAX_TAGS} weitere KI-Tags abgeschnitten (KI_MAX_TAGS)") if h)
+            ki_tags = ki_tags[:E.KI_MAX_TAGS]
+        # Schritt 261 (Lauf 05.12.2026): nur Angleichungen nennen, deren Tag auch bleibt - „Personen -> Person“ stand im
+        # Hinweis, obwohl „Person“ als unerwünschter Tag gar nicht ins Foto kam. Schritt 269 (Code-Prüfung): erst NACH dem
+        # Abschneiden auf KI_MAX_TAGS (sonst nannte der Hinweis auch abgeschnittene Tags)
+        bleibt = {t.lower() for t in ki_tags}
+        angeglichen = [a for a in angeglichen if a.rsplit(" -> ", 1)[-1].lower() in bleibt]
+        if angeglichen:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "An Bestand angeglichen: " + ", ".join(angeglichen)) if h)
+        zeile["KI_Antwort_Tags"] = ", ".join(ki_tags)
+        if not ki_tags:
+            # Gar nichts Brauchbares: das Modell arbeitet nicht richtig -> zählt für den Abbruch nach KI_MAX_FEHLER_FOLGE
+            return auslassen("Fehler KI: keine brauchbaren Tags", _kt_text("bild", "keine_tags", pfad=rel_pfad), "fehler",
+                             Neu_Beschreibung=beschreibung)
+        # Schritt 330: zu wenige, aber vorhandene Tags trotzdem schreiben (Problemfoto) - nur ohne frühere KI-Tags, die sonst
+        # durch weniger neue ersetzt würden
+        wenige_schreiben = E.WENIGE_TAGS_SCHREIBEN and not ft_protokoll.hole_alte_ki(kontext, schluessel, meta)["subject"]
+        if len(ki_tags) + len(zu_viele) < E.KI_MIN_TAGS and wenige_schreiben:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_bildpruefung.wenige_hinweis(
+                len(ki_tags) + len(zu_viele), E.KI_MIN_TAGS)) if h)
+        elif len(ki_tags) + len(zu_viele) < E.KI_MIN_TAGS:
+            # Wenige, aber vorhandene Tags: oft ein schlichtes Motiv oder Dokument - Bild bleibt unverändert, Lauf geht weiter
+            return auslassen(f"Übersprungen (zu wenige KI-Tags: {len(ki_tags)}, mindestens {E.KI_MIN_TAGS})",
+                             _kt_text("bild", "zu_wenige", pfad=rel_pfad, anzahl=len(ki_tags), mindestens=E.KI_MIN_TAGS,
+                                      tags=", ".join(ki_tags)), Neu_Beschreibung=beschreibung)
 
-    # Ort erst nach erfolgreicher KI-Antwort abfragen (keine Anfragen für Bilder, die ohnehin scheitern)
-    ortsdaten = ft_ort.ermittle_ortsdaten(lat, lon) if (E.GPS_ZU_ORT_AUFLOESEN and gps_str) else None
-    if gps_str:                                                                  # Schritt 83
-        zeile["Ortsdaten_Status"] = ("Ortsauflösung aus" if not E.GPS_ZU_ORT_AUFLOESEN else "Ort ermittelt" if ortsdaten
-                                     else "abgeschaltet nach Fehlern" if ft_ort.geo_abgeschaltet
-                                     else "kein Ort gefunden" if ft_ort.letzte_ursache == "kein Ort"   # Schritt 139
-                                     else "ohne Ergebnis")
+        # Schritt 70: Anlass aus dem Ordnernamen ("Firmung_Max" -> "Firmung") als Tag für JEDES Foto des Ordners -
+        # die KI nannte ihn sonst nur bei einem Teil der Fotos und griff zu "Ausflug"/"Fest". Zählt nicht für die Mindestzahl.
+        ki_tags, anlass = ft_ki.anlass_aus_ordner(ki_tags, pfad)
+        # Schritt 412 (externe Prüfung): es können mehrere sein („Firmung, Messe“) - keiner zählt als KI-Tag
+        anlaesse = {a.strip().lower() for a in anlass.split(",") if a.strip()}
+        if anlass:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], f"Anlass aus Ordnername: {anlass}") if h)
+        # Schritt 70: Rechtschreibung neuer Tags (Windows-Prüfung); bekannte Begriffe werden nicht geprüft
+        bekannt = set(vokabular_map) | set(ft_tags.BESTAND) | {h.lower() for h in ft_inhalt.hauptkategorien()} | \
+            ft_bibliotheken.bekannte_woerter() | \
+            {v.lower() for v in ft_bibliotheken.synonyme().values()}   # Schritt 79: eigene Liste; Schritt 244: Ziele der
+        #                                                                Synonyme/Marken (auch Marken.txt) gelten als richtig
+        ki_tags, rs_hinweis = ft_rechtschreibung.pruefe_tags(ki_tags, beschreibung, bekannt)
+        # Schritt 231 (Optimierung 1, Nutzer 30.11.2026): ein eindeutig korrigierter Tag („Thunfich“ -> „Thunfisch“) wird auch in
+        # der Beschreibung ersetzt (ganzes Wort) - vorher blieb dort „hält einen riesigen Thunfich“ stehen
+        beschreibung, rs_beschr = ft_rechtschreibung.korrigiere_beschreibung(beschreibung)
+        if rs_beschr:
+            rs_hinweis = "; ".join(h for h in (rs_hinweis, "Beschreibung korrigiert: " + ", ".join(rs_beschr)) if h)
+        if rs_hinweis:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], rs_hinweis) if h)
+        # Schritt 200 (externe Prüfung): „Unbekannte weglassen“ kann KI-Tags entfernen - die Mindestzahl gilt auch danach,
+        # sonst wurden frühere KI-Tags ersetzt, ohne dass genug neue kamen (bei 0 sogar ganz ohne Ersatz gelöscht)
+        rest = [t for t in ki_tags if t.lower() not in anlaesse]
+        if rest and len(rest) + len(zu_viele) < E.KI_MIN_TAGS and wenige_schreiben:
+            if ft_bildpruefung.WENIGE_TEXT not in zeile["Hinweis"]:                  # Schritt 330
+                zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_bildpruefung.wenige_hinweis(
+                    len(rest) + len(zu_viele), E.KI_MIN_TAGS)) if h)
+        elif not rest or len(rest) + len(zu_viele) < E.KI_MIN_TAGS:
+            return auslassen(f"Übersprungen (zu wenige KI-Tags: {len(rest)}, mindestens {E.KI_MIN_TAGS})",
+                             _kt_text("bild", "zu_wenige_rs", pfad=rel_pfad, anzahl=len(rest), mindestens=E.KI_MIN_TAGS),
+                             Neu_Beschreibung=beschreibung)
+
+        # Allgemeine Begriffe weglassen, wenn ein genauerer schon da ist ("Fahrzeug" neben "Lkw") - vor den Ortstags
+        # Verglichen wird nur mit Tags, die bleiben - nicht mit alten KI-Tags, die gleich ersetzt werden
+        eigene_sach_tags = ft_tags.bleibende_eigene_tags(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta))
+        ki_tags, weggelassen = ft_tags.entferne_oberbegriffe(ki_tags, eigene_sach_tags)
+        if weggelassen:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
+                                         "Allgemeine Begriffe weggelassen: " + ", ".join(weggelassen)) if h)
+        # Schritt 139: keine Einzahl neben der Mehrzahl im selben Foto ('Fels' neben eigenem 'Felsen')
+        ki_tags, doppelt = ft_tags.entferne_formen_dubletten(ki_tags, eigene_sach_tags)
+        if doppelt:
+            zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"],
+                                         "Doppelt (Einzahl/Mehrzahl) weggelassen: " + ", ".join(doppelt)) if h)
+        if not [t for t in ki_tags if t.lower() not in anlaesse]:
+            # Schritt 200: alle KI-Tags fielen als Oberbegriff/Doppelung weg - nichts ersetzen (frühere KI-Tags bleiben)
+            return auslassen(f"Übersprungen (zu wenige KI-Tags: 0, mindestens {E.KI_MIN_TAGS})",
+                             _kt_text("bild", "zu_wenige_abgleich", pfad=rel_pfad), Neu_Beschreibung=beschreibung)
+
+    # „nach der KI“: erst nach erfolgreicher Antwort fragen (keine Anfragen für Bilder, die ohnehin scheitern). Beim
+    # Nachtragen ohne KI (Schritt 360) gar nicht - vorhandene Ortstags bleiben (unten), kein Hinweis
+    if gps_str:
+        if not E.GPS_ORT_AN_KI and not oa_nachtragen:
+            ortsdaten = ort_aus_gps()
     elif ft_ordnerangaben.ordner_angaben_ort(angaben):
         # Schritt 114: Foto ohne GPS, aber der Ort steht in den Ordner-Angaben - geht nicht ins Internet, gilt daher
         # auch bei abgeschalteter Ortsauflösung. Echte Koordinaten haben immer Vorrang.
@@ -353,13 +610,17 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
 
     sach_ki = {t.lower() for t in ki_tags}                       # Schritt 291: ohne die Ortstags, die gleich dazukommen
     if ortsdaten:
-        ki_tags += ft_tags.ort_tags(ortsdaten, vokabular_map)
+        orte = ft_tags.ort_tags(ortsdaten, vokabular_map)
+        sach_ki -= {t.lower() for t in orte}         # Schritt 425: seit Schritt 418 kennt die KI den Ort und nennt ihn selbst
+        ki_tags += orte
     else:
         # Keine (neuen) Ortsdaten: früher gesetzte Ortstags nicht mit den alten KI-Tags wegwerfen
         behalten = ft_tags.behalte_ort_tags(meta, ft_protokoll.hole_alte_ki(kontext, schluessel, meta)["subject"], vokabular_map)
         ki_tags += behalten
         ort_hinweis = ""
-        if E.GPS_ZU_ORT_AUFLOESEN and gps_str:
+        if oa_nachtragen:
+            pass                                                         # Schritt 360: Ort wurde nicht gefragt
+        elif E.GPS_ZU_ORT_AUFLOESEN and gps_str:
             ort_hinweis = ("Ortsauflösung: kein Ort gefunden" if zeile["Ortsdaten_Status"] == "kein Ort gefunden"
                            else "Ortsauflösung ohne Ergebnis") + (" - vorhandene Ortstags beibehalten" if behalten else "")
         elif behalten:
@@ -367,7 +628,22 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         if ort_hinweis:
             zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ort_hinweis) if h)
 
-    plan = ft_tags.plane_tags(meta, ki_tags, kontext, schluessel, feste=angaben["tags"])
+    plan = ft_tags.plane_tags(meta, ki_tags, kontext, schluessel, feste=angaben["tags"],
+                              nur_ordner_angaben=bool(oa_nachtragen))      # Schritt 375 (K2): Vorhandenes bleibt
+    # Schritt 329: Alben aus den Ordner-Angaben („Album/Name“) - wie feste Tags eigene, geschützte Tags
+    # Schritt 369: aus den Ordner-Angaben genommene Alben kommen heraus (nur, was keine Angabe weiter verlangt)
+    alben_raus = ft_alben.alben_weg_im_foto(meta, angaben.get("alben_weg"), angaben.get("alben"))
+    vor_alben = list(plan["subject"])
+    alben_neu = ft_alben.plan_ergaenzen(plan, meta, angaben.get("alben"), weg=angaben.get("alben_weg"))
+    if alben_neu:
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "Album aus Ordner-Angaben: "
+                                                 + ", ".join(alben_neu)) if h)
+    if alben_raus:
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], "Album entfernt (nicht mehr in den Ordner-Angaben): "
+                                                 + ", ".join(alben_raus)) if h)
+    # Schritt 425: Schlagwörter herausgenommener Alben - für die Spalte „entfernt“ (Lauf-Übersicht: rot durchgestrichen)
+    danach = {t.lower() for t in plan["subject"]}
+    entfernt_csv = ", ".join(dict.fromkeys(plan["entfernt"] + [t for t in vor_alben if t.lower() not in danach]))
     # Schritt 289: spätere Fotos gleichen daran an. Schritt 291 (Code-Prüfung): nur Sach-Tags der KI - ein Ortsname
     # wie „Linden“ würde sonst einen späteren KI-Tag „Linde“ zu „Linden“ machen
     ft_tags.merke_lauf_formen([t for t in plan["ki_subject"] if t.lower() in sach_ki])
@@ -409,19 +685,22 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
             Neu_Beschreibung=beschreibung,
             Gesamte_Bereinigte_Tags=tags_anzeige,
             KI_Tags_neu=", ".join(plan["ki_subject"]),
-            KI_Tags_entfernt=", ".join(plan["entfernt"]),
+            KI_Tags_entfernt=entfernt_csv,
             digiKam_TagsList_neu=", ".join(plan["ki_tagslist"]),
         )
 
     # Nichts zu ändern? Dann Datei nicht anfassen (kein MetadataDate, kein OneDrive-Upload). Schritt 287: feste Regel,
     # keine Einstellung mehr (Nutzer 07.12.2026)
     if ft_tags.ist_unveraendert(plan, meta, beschreibung, vorhanden_fuer_schreiben,
-                                                          ortsdaten, et_status):
+                                ortsdaten, "Ja" if oa_nachtragen else et_status):   # Schritt 375: Marker kommt nicht
         try:
             ft_protokoll.merke_ki_eintrag(kontext, schluessel, ft_protokoll.endgueltiger_eintrag(vorher_subject, vorher_tagslist, plan,
                                                                        beschr_danach, modell))
         except OSError as e:   # unkritisch: die Datei bleibt ja unverändert, das alte Protokoll stimmt weiter
             bild_zeile(_kt_text("bild", "protokoll_warnung", fehler=e), stufe="warnung")
+        if oa_nachtragen:                   # Schritt 360: nichts geändert - bleibt einfach übersprungen
+            bild_zeile(_kt_text("bild", "bleibt", grund=oa_text) if ausgelassen else oa_text, stufe=oa_stufe)
+            return fertig(oa_nachtragen)
         bild_zeile(_kt_text("bild", "unveraendert", pfad=rel_pfad, zusatz=ort_anzeige), stufe="info")
         return fertig(
             "Unverändert", ortsdaten,
@@ -463,11 +742,13 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         if ft_sicherung.LAUF is not None:
             ft_sicherung.verwirf_lauf_sicherung(pfad)
         bild_zeile(_kt_text("bild", "fehler_protokoll", pfad=rel_pfad, fehler=e), stufe="fehler")
-        return fertig(f"Fehler Protokoll: {e}", ortsdaten)
+        return fertig(f"Fehler Protokoll: {ft_sprache.deutsch(e)}", ortsdaten)
 
     try:
+        # Schritt 375 (K2): Ordner-Angaben ohne KI nachgetragen - kein Fotiqueta-Marker (die KI lief nicht; mit Marker
+        # und ohne Protokoll hielte ein späterer Lauf die eigenen Tags für KI-Tags), wie Tag-Editor/Gesichter/Tiere
         ft_exiftool.schreibe_metadaten(pfad, beschreibung, plan, vorhanden_fuer_schreiben, ortsdaten,
-                           marker_vorhanden=(et_status == "Ja"))
+                           marker_vorhanden=(et_status == "Ja") or bool(oa_nachtragen))
     except Exception as e:
         # Der pending-Eintrag bleibt absichtlich stehen (Obermenge, ungefährlich).
         # Die Lauf-Sicherung bleibt ebenfalls (Schritt 29): Nach einem Schreibfehler - vor allem nach einem
@@ -484,6 +765,13 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         kontext["protokoll"][schluessel] = fertig_eintrag
         bild_zeile(_kt_text("bild", "journal_warnung", fehler=e), stufe="warnung")
 
+    if oa_nachtragen:                       # Schritt 360: Status bleibt „Übersprungen (…)“, Hinweis sagt, was dazukam
+        bild_zeile(_kt_text("bild", "oa_nachgetragen", grund=oa_text), stufe="ok" if not ausgelassen else "warnung")
+        zeile["Hinweis"] = "; ".join(h for h in (zeile["Hinweis"], ft_ordnerangaben.ORDNER_ANGABEN_NACHGETRAGEN
+                                                 + " (ohne KI)") if h)
+        return fertig(oa_nachtragen, ortsdaten, ExifTool_Marker_Details=et_details,       # Schritt 375: kein Marker
+                      Neu_Beschreibung="(unverändert)", Gesamte_Bereinigte_Tags=tags_anzeige,
+                      KI_Tags_entfernt=entfernt_csv)
     entfernt_info = _kt_text("bild", "ersetzt", tags=", ".join(plan["entfernt"])) if plan["entfernt"] else ""
     bild_zeile(_kt_text("bild", "fertig", pfad=rel_pfad, beschreibung=beschreibung, tags=tags_anzeige,
                         zusatz=entfernt_info + angepasst_info + ort_anzeige), stufe="ok", bearbeitet=True)
@@ -493,25 +781,47 @@ def verarbeite_bild(pfad, meta, modell, prompt_text, kontext, nr, gesamt):
         Neu_Beschreibung=beschreibung if schreibt_beschr else "(unverändert)",
         Gesamte_Bereinigte_Tags=tags_anzeige,
         KI_Tags_neu=", ".join(plan["ki_subject"]),
-        KI_Tags_entfernt=", ".join(plan["entfernt"]),
+        KI_Tags_entfernt=entfernt_csv,
         digiKam_TagsList_neu=", ".join(plan["ki_tagslist"]),
     )
 
 
 def speichere_csv_bericht(zeilen, ordner):
+    """CSV-Bericht des Laufs schreiben; gibt den Pfad zurück (None ohne Zeilen oder wenn es nicht ging)."""
     if not zeilen:
-        return
+        return None
     art = "Vergleich" if E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN else "Auswertung"
     zusatz = ""
     if art == "Vergleich" and E.VERGLEICH_NAME:
         zusatz = "_" + re.sub(r'[\\/:*?"<>|\s]+', "_", E.VERGLEICH_NAME).strip("_")[:40]
     pfad = os.path.join(ordner, f"{E.BERICHT_VORSILBE}Tagging_{art}_{datetime.now():%Y-%m-%d_%H-%M-%S}{zusatz}.csv")
-    with open(pfad, mode="w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=E.SPALTEN, delimiter=";")
-        writer.writeheader()
-        writer.writerows(ft_zahlen.csv_schutz(z) for z in zeilen)     # Schritt 255: keine Formeln
+    # Schritt 412 (externe Prüfung): über eine Zwischendatei (kein halber Bericht), und ein Fehler (NAS kurz weg, Platte
+    # voll) bricht das Laufende nicht ab - Inhaltsverzeichnis und Vergleichsübersicht kommen danach noch
+    tmp = pfad + ".tmp"
+    try:
+        with open(tmp, mode="w", encoding="utf-8-sig", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=E.SPALTEN, delimiter=";")
+            writer.writeheader()
+            writer.writerows(ft_zahlen.csv_schutz(z) for z in zeilen)     # Schritt 255: keine Formeln
+        ft_zahlen.ersetze_sicher(tmp, pfad)
+    except OSError as e:
+        ft_zahlen._entferne_still(tmp)
+        ft_ausgabe.zeile(_kt_text("csv_fehler", fehler=e), stufe="warnung")
+        return None
     print("-" * 70)
     ft_ausgabe.zeile(_kt_text("csv", pfad=pfad), art="csv", pfad=pfad)
+    return pfad
+
+
+def speichere_uebersicht(csv_pfad):
+    """Schritt 328: Lauf-Übersicht (HTML) neben den CSV-Bericht - ein Fehler hier stört den Lauf nicht."""
+    try:
+        pfad = ft_uebersicht.uebersicht_nach_lauf(csv_pfad)
+    except Exception as e:
+        ft_ausgabe.zeile(_kt_text("uebersicht_fehler", fehler=e), stufe="warnung")
+        return None
+    ft_ausgabe.zeile(_kt_text("uebersicht", pfad=pfad), art="uebersicht", pfad=pfad, csv=csv_pfad)
+    return pfad
 
 
 def vergleich_pfad(ordner):
@@ -575,18 +885,22 @@ def aktualisiere_vergleich(zeilen, ordner, modell):
             eintrag[spalte_tags] = f"({z['Status'][:80]})"
             eintrag[spalte_beschr] = ""
     tmp = pfad + ".tmp"
-    with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
-        schreiber = csv.DictWriter(f, fieldnames=spalten, delimiter=";", extrasaction="ignore")
-        # Schritt 258 (Code-Prüfung): Kopfzeile geschützt - ein Modellname wie „=…“ wäre sonst eine Formelzelle
-        schreiber.writerow(ft_zahlen.csv_schutz({s: s for s in spalten}))
-        for datei in sorted(zeilen_alt):
-            schreiber.writerow(ft_zahlen.csv_schutz(zeilen_alt[datei]))
+    try:
+        with open(tmp, "w", encoding="utf-8-sig", newline="") as f:
+            schreiber = csv.DictWriter(f, fieldnames=spalten, delimiter=";", extrasaction="ignore")
+            # Schritt 258 (Code-Prüfung): Kopfzeile geschützt - ein Modellname wie „=…“ wäre sonst eine Formelzelle
+            schreiber.writerow(ft_zahlen.csv_schutz({s: s for s in spalten}))
+            for datei in sorted(zeilen_alt):
+                schreiber.writerow(ft_zahlen.csv_schutz(zeilen_alt[datei]))
+    except OSError:
+        ft_zahlen._entferne_still(tmp)                       # Schritt 412: keine .tmp im Bilderordner zurücklassen
+        raise
     try:
         os.replace(tmp, pfad)
         print(_kt_text("vergleich_ok", pfad=pfad))
     except OSError:
-        ersatz = pfad.replace(".csv", f"_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv")
-        os.replace(tmp, ersatz)
+        ersatz = os.path.splitext(pfad)[0] + f"_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"   # externe Prüfung 15.12.2026
+        ft_zahlen.ersetze_sicher(tmp, ersatz)                # Schritt 412: räumt die .tmp auf, wenn auch das scheitert
         ft_ausgabe.zeile(_kt_text("vergleich_gesperrt", datei=os.path.basename(pfad), ausweich=ersatz), stufe="warnung")
 
 
@@ -662,7 +976,7 @@ def _suche_dauer(sekunden):
     return _kt_text("suche", "etwa", zeit=ft_zahlen.minuten_text(max(1, round(sekunden * 1.2 / 60))))
 
 
-def gesichter_nach_lauf(zeilen):
+def gesichter_nach_lauf(zeilen, phase=(0, 1)):
     """Schritt 71: nach einem schreibenden Lauf die Gesichter der bearbeiteten Fotos suchen (Fenster „Gesichter“).
     Fehler hier stören den Lauf nie - die Tags sind schon geschrieben (im Vergleichsmodus wird nichts geschrieben)."""
     ok, grund = ft_gesichter.verfuegbar()
@@ -679,7 +993,7 @@ def gesichter_nach_lauf(zeilen):
         dauer = len(pfade) * 0.3
         # Schritt 235 (Code-Prüfung): als Aufgabe gekennzeichnet - sonst blieb die Fortschrittszeile beim letzten Bild
         ft_ausgabe.zeile(_kt_text("suche", "gesichter_start", anzahl=len(pfade), dauer=_suche_dauer(dauer)),
-                         art="aufgabe", was="gesichter_suchen", teil="start")
+                         art="aufgabe", was="gesichter_suchen", teil="start", phase=phase)
         od = ft_gesichter.OrdnerDaten(E.BILD_ORDNER)
         n = od.suche(dateien=pfade, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
         offen, fotos = ft_gesichter.Vorschlaege(od).offen_zahl()
@@ -703,7 +1017,7 @@ def tiere_im_lauf_suchen():
     return bool(E.TIERE_IM_VERGLEICH and E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN)
 
 
-def tiere_nach_lauf(zeilen):
+def tiere_nach_lauf(zeilen, phase=(0, 1)):
     """Schritt 187: nach einem schreibenden Lauf die Tiere der bearbeiteten Fotos suchen (Seite „Haustiere“).
     Fehler hier stören den Lauf nie - die Tags sind schon geschrieben."""
     ok, grund = ft_tiere.verfuegbar()
@@ -718,7 +1032,7 @@ def tiere_nach_lauf(zeilen):
         z = ft_zahlen.zahl
         dauer = len(pfade) * 0.12
         ft_ausgabe.zeile(_kt_text("suche", "tiere_start", anzahl=len(pfade), dauer=_suche_dauer(dauer)),
-                         art="aufgabe", was="tiere_suchen", teil="start")
+                         art="aufgabe", was="tiere_suchen", teil="start", phase=phase)
         od = ft_tiere.TierDaten(E.BILD_ORDNER)
         n = od.suche(dateien=pfade, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
         offen, fotos = ft_tiere.TierVorschlaege(od).offen_zahl()
@@ -783,12 +1097,31 @@ ERZWUNGEN_AUS = ("EXIFTOOL_MARKER_UEBERSPRINGEN", "BEREITS_GETAGGTE_UEBERSPRINGE
 def _lauf():
     print(_kt_text("start", "scanne", ordner=E.BILD_ORDNER))
     ft_ordnerangaben.ordner_angaben_cache_leeren()                        # Schritt 114: Angaben frisch lesen
+    angaben_start = {}                                                    # Schritt 402: Stand beim Start
     for o, a in ft_ordnerangaben.ordner_angaben_liste(E.BILD_ORDNER):
+        if a.get("unlesbar"):
+            # Schritt 425: wie bei der Schutzliste (Schritt 259) - ein schreibender Lauf startet dann nicht
+            schreibt = E.schreibt_dateien()
+            ft_ausgabe.zeile(_kt_text("start", "angaben_unlesbar" if schreibt else "angaben_unlesbar_vergleich",
+                                      ordner=os.path.basename(o.rstrip("\\/")) or o, fehler=a["unlesbar"]),
+                             art="abbruch" if schreibt else None, stufe="fehler" if schreibt else "warnung")
+            if schreibt:
+                return
+            continue
+        angaben_start[os.path.normcase(os.path.abspath(o))] = a
+        # Schritt 361 (Nutzer 13.12.2026: „Ordner-Angaben 12:“ ohne Inhalt – „fehlt hier was?“): auch die Alben
         teile = ([_kt_text("start", "angaben_tags", tags=", ".join(a["tags"]))] if a["tags"] else []) + \
+            ([_kt_text("start", "angaben_alben", alben=", ".join(ft_alben.album_anzeige_lang(k) for k in a["alben"]))]
+             if a.get("alben") else []) + \
             ([_kt_text("start", "angaben_ort", ort=ft_ordnerangaben.ordner_angaben_ort_text(a))]
-             if ft_ordnerangaben.ordner_angaben_ort(a) else [])
-        innen = os.path.normcase(os.path.abspath(o)).startswith(os.path.normcase(os.path.abspath(E.BILD_ORDNER)))
-        print(_kt_text("start", "angaben", ordner=os.path.relpath(o, E.BILD_ORDNER) if innen else o, teile=" | ".join(teile)))
+             if ft_ordnerangaben.ordner_angaben_ort(a) else []) + \
+            ([_kt_text("start", "angaben_entfernt", alben=", ".join(ft_alben.album_anzeige_lang(k)
+                                                                   for k in a["alben_entfernt"]))]
+             if a.get("alben_entfernt") else [])                 # Schritt 369
+        innen = liegt_in(o, E.BILD_ORDNER)                   # Schritt 412: „Fotos_alt“ liegt nicht in „Fotos“
+        rel = os.path.relpath(o, E.BILD_ORDNER) if innen else o
+        print(_kt_text("start", "angaben", ordner=_kt_text("start", "angaben_bilderordner") if rel == "." else rel,
+                       teile=" | ".join(teile)))
     try:
         alle_meta = ft_exiftool.lese_alle_metadaten(E.BILD_ORDNER)
     except RuntimeError as e:
@@ -843,7 +1176,7 @@ def _lauf():
         print(_kt_text("start", "ort_an", quelle=ft_sprache.text("meldungen", "osm")))
 
     marker = sum(1 for m in alle_meta.values() if ft_exiftool.pruefe_exiftool_marker(m)[0] == "Ja")
-    getaggt = sum(1 for m in alle_meta.values() if ft_tags.hat_sach_tags_oder_beschreibung(m))
+    getaggt = sum(1 for p, m in alle_meta.items() if _schon_getaggt(p, m))
     vokabular_liste = ft_tags.sammle_vokabular_aus_bestand(alle_meta)
 
     # Nachschlage-Map für exakte Schreibweise aus Hauptkategorien + bestehendem Bestand
@@ -966,6 +1299,10 @@ def _lauf():
                 continue
             zeilen.append(zeile)
             status = zeile["Status"]
+            if ft_sicherung.LAUF is not None and ft_sicherung.LAUF.get("platz_fehlt"):
+                # Schritt 393: kein Platz mehr für Sicherungen - aufhören, statt die KI umsonst weiterrechnen zu lassen
+                ft_ausgabe.zeile(ft_sicherung.LAUF["platz_fehlt"], art="abbruch", stufe="fehler")
+                break
             if status.startswith("Fehler KI"):
                 ki_fehler_folge += 1
                 if E.KI_MAX_FEHLER_FOLGE and ki_fehler_folge >= E.KI_MAX_FEHLER_FOLGE:
@@ -998,17 +1335,27 @@ def _lauf():
             # Schritt 225: angezeigt wird der Status in der Programmsprache (status_anzeige), gezählt nach CSV-Status
             inhalt = ", ".join(_kt_text("ergebnis_teil", status=status_anzeige(k), anzahl=z(v))
                                for k, v in status_zaehler.most_common())
-            ft_ausgabe.zeile(_kt_text("ergebnis", inhalt=inhalt), art="ergebnis", inhalt=inhalt, zaehler=dict(status_zaehler),
+            # Schritt 405: reiner Vergleichslauf - „Verglichen: 10 Fotos“ statt „Ergebnis: Vergleich: 10“
+            nur_verglichen = set(status_zaehler) == {"Vergleich"}
+            text = _kt_text("ergebnis", inhalt=inhalt)
+            if nur_verglichen:
+                inhalt = text = _kt_text("ergebnis_verglichen", anzahl=status_zaehler["Vergleich"])
+            ft_ausgabe.zeile(text, art="ergebnis", inhalt=inhalt, ganz=nur_verglichen, zaehler=dict(status_zaehler),
                              fehler=sum(v for k, v in status_zaehler.items() if k.startswith("Fehler")),
-                             aktualisiert=status_zaehler.get("Aktualisiert", 0))
+                             aktualisiert=status_zaehler.get("Aktualisiert", 0),
+                             nachgetragen=sum(1 for zl in zeilen if ft_ordnerangaben.ordner_angaben_nachgetragen(zl)))
             if E.schreibt_dateien():
                 # Schritt 54: Bestand nach dem Lauf ohne erneutes Einlesen - jedes "Aktualisiert" hat KI-Tags
                 # geschrieben; neu getaggt sind die Bilder, die vorher weder Sach-Tags noch Beschreibung hatten.
-                neu = sum(1 for z in zeilen if z["Status"] == "Aktualisiert"
-                          and not ft_tags.hat_sach_tags_oder_beschreibung(alle_meta.get(z["Vollstaendiger_Pfad"]) or {}))
+                # Schritt 433: Fotos, die ohne KI nur die Ordner-Angaben bekamen, bleiben „ohne Tags“ (anders als 425)
+                neu = sum(1 for zl in zeilen if zl["Status"] == "Aktualisiert" and not _schon_getaggt(
+                    zl["Vollstaendiger_Pfad"], alle_meta.get(zl["Vollstaendiger_Pfad"]) or {}))
                 ft_ausgabe.zeile(_kt_text("lauf", "bestand_nach", gesamt=z(gesamt), getaggt=z(getaggt + neu),
                                           offen=z(gesamt - getaggt - neu)), art="bestand",
                                  nach_lauf=True, gesamt=gesamt, getaggt=getaggt + neu, offen=gesamt - getaggt - neu)
+            if E.schreibt_dateien() and not E.ABBRUCH_ANGEFORDERT:
+                ordner_angaben_offen_nach_lauf(alle_meta, zeilen, angaben_start)         # Schritt 402
+                ordner_angaben_entfernt_nach_lauf(alle_meta, zeilen, angaben_start)      # Schritt 369
             # Schritt 69: Befunde schreibender Läufe für das Fenster "Problemfotos" merken; dort abgehakte Fotos
             # (gleicher Grund) erscheinen nicht mehr in der Liste
             # Schritt 126: auch Vergleichsläufe (sonst meldete die Ausgabe „Bitte ansehen (1)“, das Fenster aber nichts)
@@ -1034,11 +1381,18 @@ def _lauf():
             if weggelassen:
                 print(_kt_text("lauf", "abgehakt", anzahl=weggelassen))
             if gesichter_im_lauf_suchen() and not E.ABBRUCH_ANGEFORDERT:
-                gesichter_nach_lauf(zeilen)                    # Schritt 71
+                # Schritt 426: beide Suchen teilen sich EINEN Durchgang des Balkens
+                gesichter_nach_lauf(zeilen, (0, 2 if tiere_im_lauf_suchen() else 1))     # Schritt 71
             if tiere_im_lauf_suchen() and not E.ABBRUCH_ANGEFORDERT:
-                tiere_nach_lauf(zeilen)                        # Schritt 187
+                tiere_nach_lauf(zeilen, (1, 2) if gesichter_im_lauf_suchen() else (0, 1))      # Schritt 187
         if E.CSV_EXPORTIEREN:
-            speichere_csv_bericht(zeilen, E.BILD_ORDNER)
+            csv_pfad = speichere_csv_bericht(zeilen, E.BILD_ORDNER)
+            if csv_pfad and E.UEBERSICHT_ERSTELLEN and not E.NUR_ANALYSIEREN:
+                speichere_uebersicht(csv_pfad)
+        # Schritt 333 (Nutzer 13.12.2026): Inhaltsverzeichnis „was steht jetzt in den Fotos“ - in allen Modi, liest die Fotos
+        # des Laufs frisch (auch Änderungen außerhalb des Laufs); nach einem Abbruch nicht
+        if zeilen and E.INHALTSVERZEICHNIS_ERSTELLEN and not E.ABBRUCH_ANGEFORDERT:
+            ft_verzeichnis.verzeichnis_nach_lauf(sorted(alle_meta), E.BILD_ORDNER, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
         if E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN and zeilen and modell:
             try:
                 aktualisiere_vergleich(zeilen, E.BILD_ORDNER, modell)

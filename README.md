@@ -19,16 +19,17 @@ pets, tag editor, problem photos, folder clean-up and undo for every run.
 
 ## Quick start (Windows)
 
-1. Under **Releases** download the file `Fotiqueta_V26.12.08_Windows.zip` and unpack it. `Fotiqueta.exe` and the
+1. Under **Releases** download the file `Fotiqueta_V26.12.18_Windows.zip` and unpack it. `Fotiqueta.exe` and the
    folders `exiftool` and `modelle` must stay next to each other.
 2. Install [LM Studio](https://lmstudio.ai), load a vision model (eye icon), e.g. *qwen3-vl-8b-nsfw-caption-v4.5*, and
    start the local server.
 3. Start `Fotiqueta.exe` (the first start asks for the language – choose **English**), choose picture folder and
-   model, **Clean up folder**, then first do a **trial run in comparison mode**.
+   model, **Clean up folder**, then first do a **trial run in comparison mode**. For trying things out there are
+   **sample photos** (42 photos without people): **Technology & system › Program › Sample photos: Download …**
 
-Recommended procedure: clean up folder → fixed tags & place for folders whose occasion or place you know → comparison
-run on a small folder → normal run → problem photos and tag editor → assign faces and animals → re-read the metadata
-in your photo manager (if you use one).
+Recommended procedure (like the sidebar): check folder → clean up folder → folder details for folders whose occasion or place you
+know → comparison run on a small folder → normal run → assign faces and animals → problem photos and edit tags →
+re-read the metadata in your photo manager (if you use one).
 
 What Fotiqueta is and can do: **[Introduction](Anleitung/en/00_Einleitung.md)**
 ([PDF](Anleitung/en/00_Einleitung.pdf)) ·
@@ -36,7 +37,7 @@ First steps: **[Quick start](Anleitung/en/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/en/02_Schnelleinstieg.pdf)) ·
 In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
 ([PDF](Anleitung/en/00_Uebersicht.pdf)) ·
-**[Release notes (text, German)](Release_Notes_Fotiqueta_V26.12.08.txt)**
+**[Release notes (text, German)](Release_Notes_Fotiqueta_V26.12.18.txt)**
 
 > The manual is available in English, German and Spanish; the German manual is the original, the release notes are
 > currently only in German.
@@ -67,15 +68,23 @@ In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
 - **Your own tags stay untouched:** only earlier AI tags are replaced in a new run; people, your own tags and your own
   descriptions stay. If you explicitly want it, **all** tags can be replaced – a **protection list** keeps occasion tags
   the AI cannot see.
-- **Tag editor:** edit tags, description and place of many photos at once – folder tree, tiles with multiple selection,
-  replace in all selected photos, fixed tags & place per folder.
+- **Tag editor:** edit tags, description and place of many photos at once – folder tree with photo counts, tiles with
+  multiple selection, tags as chips, replace in all selected photos.
+- **Folder details:** fixed tags, albums and place of capture per folder – apply to all subfolders, go to the AI as a
+  hint and can be written into the existing photos with one click.
+- **Albums that last:** an album is a tag “Album/name” in the file – every photo manager sees it, even after switching
+  programs. Sort single photos in the tag editor, whole folders via the folder details, sub-albums, rename and export
+  as a copy (e.g. for a photo book).
+- **Run overview and table of contents:** after every run, tags and description per photo before/after (new in green,
+  removed in red) – and a table of contents of what is in the photos now (albums, people, pets, places, photos without
+  tags). Both as HTML for any browser.
 - **Face recognition (local):** learns from faces that are already named (e.g. in digiKam), suggests the same people in
   new photos and writes confirmed names in the usual standard – with the whole photo in view, no graphics card needed.
 - **Recognising pets (local):** finds dogs and cats, learns your own animals the first time you name them and suggests
   them in the other photos; confirmed names go into the photos as the tag “Haustiere/Name”. Other people's animals can
   be ignored with one key press.
 - **Good hints instead of guessing:** fixed tags and place of capture per folder, folder name and existing tags as a hint
-  to the AI (“wels catfish” instead of “carp”).
+  to the AI (“tuna” instead of “carp”).
 - **Consistent vocabulary:** libraries per tag language for synonyms, brands (about 600 per language), unwanted words,
   known words, protected tags and rules for the AI – as editable text files. Spell check of new tags with the Windows
   dictionary; singular/plural and spelling are matched to your own tags.
@@ -83,9 +92,12 @@ In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
 - **Trial run and comparison mode:** test models and settings without changing photos; a CSV report for every run.
 - **Problem photos:** skip almost black, white or completely blurred shots without AI, report possibly blurred ones – in
   the window “Problem photos” with preview, tag again, tick off and recycle bin.
-- **Clean up folder:** remove “(1)” and spaces from file names, rename camera names by capture date, build a folder
-  structure `YYYY`, `YYYY\MM` or `YYYY\MM\DD` (and rearrange it later) – all with a plan and undo. Whatever is left (sync conflict copies, burst photos …) is handled in
+- **Check folder:** says what needs doing before tagging – duplicate photos, file names, missing place, tags. It only reads.
+- **Clean up folder:** remove “(1)” and spaces from file names, rename camera names by capture date, optionally
+  move videos into a separate folder outside the photos, build a folder structure `YYYY`, `YYYY\MM` or `YYYY\MM\DD` (and rearrange it later) – all with a plan and undo. Whatever is left (sync conflict copies, burst photos …) is handled in
   the window “Follow-up” with preview, comparison copy ↔ original and a recommendation.
+- **Nextcloud albums:** the separate program [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums) matches the album tags with the
+  albums in Nextcloud (not affiliated with Nextcloud GmbH).
 - **Moving to a new computer** with a single export file.
 - **Help in the app:** “Help for this page” and F1 open the matching part of the manual in the app language; “Check for
   updates” (only on click).
@@ -104,11 +116,13 @@ In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
 |---|---|
 | ![Assign faces](docs/bilder/fenster_gesichter_en.png) | ![Assign animals](docs/bilder/fenster_tiere_en.png) |
 | ![Faces](docs/bilder/seite_gesichter_en.png) | ![Pets](docs/bilder/seite_haustiere_en.png) |
-| ![Tag editor](docs/bilder/fenster_tageditor_en.png) | ![Tag editor page](docs/bilder/seite_tageditor_en.png) |
+| ![Tag editor](docs/bilder/fenster_tageditor_en.png) | ![Folder details](docs/bilder/fenster_ordnerangaben_en.png) |
 | ![Problem photos](docs/bilder/fenster_problemfotos_en.png) | ![AI & context](docs/bilder/seite_ki_kontext_en.png) |
 | ![Keywords](docs/bilder/seite_schlagwoerter_en.png) | ![Metadata](docs/bilder/seite_metadaten_en.png) |
 | ![Clean up folder](docs/bilder/seite_ordner_bereinigen_en.png) | ![Backups](docs/bilder/seite_sicherungen_en.png) |
+| ![Check folder](docs/bilder/seite_pruefen_en.png) | ![Window Albums](docs/bilder/fenster_alben_en.png) |
 | ![Follow-up](docs/bilder/fenster_nacharbeiten_en.png) | ![Technology & system](docs/bilder/seite_technik_en.png) |
+| ![Run overview](docs/bilder/fenster_uebersicht_en.png) | ![Albums](docs/bilder/seite_alben_en.png) |
 
 ## Feedback
 

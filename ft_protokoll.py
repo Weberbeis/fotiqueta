@@ -17,6 +17,7 @@ import ft_einstellungen as E
 import ft_exiftool
 import ft_zahlen
 import ft_tags
+import ft_ordnerangaben               # Schritt 425: ordner_angaben_nachgetragen
 
 
 # ----------------------------------------------------------------------------
@@ -97,7 +98,16 @@ def kompaktiere_ki_protokoll(daten, pfad):
         if _VERWORFEN.pop(os.path.normcase(os.path.abspath(pfad)), None):
             os.replace(journal_pfad(pfad), journal_pfad(pfad) + ".defekt")
         else:
-            os.remove(journal_pfad(pfad))
+            # externe Prüfung 15.12.2026: kurz gesperrt (Sync/Virenscanner) -> erneut; bleibt es liegen, wird es beim
+            # nächsten Laden nur noch einmal (harmlos) abgespielt
+            for versuch in range(ft_zahlen.ERSETZEN_VERSUCHE):
+                try:
+                    os.remove(journal_pfad(pfad))
+                    break
+                except PermissionError:
+                    if versuch == ft_zahlen.ERSETZEN_VERSUCHE - 1:
+                        break
+                    time.sleep(ft_zahlen.ERSETZEN_PAUSE)
     except FileNotFoundError:
         pass
 
@@ -185,6 +195,27 @@ def alte_feste(kontext, schluessel):
     return list(kontext.get("alt_feste", {}).get(schluessel, [])), []
 
 
+def _csv_foto_pfad(z, csv_ordner):
+    """Schritt 375 (externe Prüfung H5, wie Schritt 257 für Protokolle): Pfad eines Fotos aus einem früheren Bericht -
+    nur INNERHALB des Ordners, in dem der Bericht liegt. Ein Bericht in einem (geteilten) Unterordner konnte sonst über
+    „Vollstaendiger_Pfad“ Fotos in Nachbarordnern als „früher von der KI getaggt“ ausgeben - ihre eigenen Tags wären
+    beim nächsten Lauf herausgefallen. Steht der volle Pfad woanders (Ordner umgezogen), gilt „Ordner“ + „Dateiname“
+    relativ zum Bericht. None = unbrauchbar."""
+    basis = os.path.normcase(os.path.abspath(csv_ordner)).rstrip("\\/") + os.sep
+    voll = z.get("Vollstaendiger_Pfad")
+    if isinstance(voll, str) and voll and "\0" not in voll:
+        try:
+            if os.path.normcase(os.path.abspath(voll)).startswith(basis):
+                return voll
+        except (ValueError, OSError):
+            pass
+    datei = z.get("Dateiname")
+    if not isinstance(datei, str) or not datei:
+        return None
+    rel = _im_ordner(os.path.join(z.get("Ordner") or ".", datei), ".")
+    return os.path.join(csv_ordner, rel) if rel else None
+
+
 def rekonstruiere_alte_feste(ordner):
     """Schritt 117: feste Tags je Foto aus dem CSV-Hinweis „Feste Tags aus Ordner-Angaben: …“ früherer Berichte."""
     ergebnis = defaultdict(set)
@@ -197,11 +228,13 @@ def rekonstruiere_alte_feste(ordner):
                 trenner = ";" if kopf.count(";") >= kopf.count(",") else ","
                 for z in ft_zahlen.csv_zeilen(csv.DictReader(f, delimiter=trenner)):
                     hinweis = z.get("Hinweis") or ""
-                    if FESTE_HINWEIS not in hinweis or (z.get("Status") or "").strip() not in ("Aktualisiert",
-                                                                                              "Unverändert"):
+                    if FESTE_HINWEIS not in hinweis:
                         continue
-                    pfad = z.get("Vollstaendiger_Pfad") or (
-                        os.path.join(csv_ordner, z.get("Ordner") or ".", z["Dateiname"]) if z.get("Dateiname") else "")
+                    # Schritt 425: auch übersprungene/ausgelassene Fotos, die nur die Ordner-Angaben bekamen (360/424)
+                    if (z.get("Status") or "").strip() not in ("Aktualisiert", "Unverändert") \
+                            and not ft_ordnerangaben.ordner_angaben_nachgetragen(z):
+                        continue
+                    pfad = _csv_foto_pfad(z, csv_ordner)                  # Schritt 375
                     if not pfad:
                         continue
                     try:
@@ -220,7 +253,8 @@ def endgueltiger_eintrag(vorher_subject, vorher_tagslist, plan, beschreibungen=N
     beschreibungen = von Fotiqueta geschriebene Beschreibung(en), die jetzt in der Datei stehen (für
     KI_BESCHREIBUNG_ERSETZEN); leer = die Beschreibung im Bild ist eine eigene oder es gibt keine."""
     if E.KI_TAGS_ERSETZEN:
-        subject, tagslist = plan["ki_subject"], plan["ki_tagslist"]
+        subject, tagslist = plan["ki_subject"], ft_tags.vereinige_liste(plan["ki_tagslist"],
+                                                                       plan.get("ki_tagslist_behalten") or [])
     else:  # nichts wird entfernt -> alte KI-Tags bleiben in der Datei und müssen weiter bekannt sein
         subject = ft_tags.vereinige_liste(vorher_subject, plan["ki_subject"])
         tagslist = ft_tags.vereinige_liste(vorher_tagslist, plan["ki_tagslist"])
@@ -285,7 +319,10 @@ def lade_weitere_protokolle(protokoll, protokoll_pfad):
     eigenes = os.path.normcase(os.path.abspath(protokoll_pfad))
     gefunden = []   # (pfad, umrechnung)
 
-    for wurzel, _, dateien in os.walk(basis):
+    for wurzel, unter, dateien in os.walk(basis):
+        # externe Prüfung 15.12.2026: keine Verknüpfungen/Junctions auf andere Ordner (wie Schritt 269/375)
+        unter[:] = [u for u in unter if not os.path.islink(os.path.join(wurzel, u))
+                    and not (hasattr(os.path, "isjunction") and os.path.isjunction(os.path.join(wurzel, u)))]
         if E.KI_PROTOKOLL_DATEI in dateien or os.path.basename(journal_pfad(E.KI_PROTOKOLL_DATEI)) in dateien:
             pfad = os.path.join(wurzel, E.KI_PROTOKOLL_DATEI)
             if os.path.normcase(os.path.abspath(pfad)) == eigenes:
@@ -357,9 +394,7 @@ def rekonstruiere_alte_ki_tags(ordner):
                     nur_neu = z.get("Neu_Hinzugefuegte_Tags")
                     if not gesamt and not nur_neu:
                         continue
-                    pfad = z.get("Vollstaendiger_Pfad")
-                    if not pfad and z.get("Dateiname"):
-                        pfad = os.path.join(csv_ordner, z.get("Ordner") or ".", z["Dateiname"])
+                    pfad = _csv_foto_pfad(z, csv_ordner)                  # Schritt 375
                     if not pfad:
                         continue
                     try:
@@ -395,9 +430,9 @@ def rekonstruiere_alte_ki_beschreibungen(ordner):
                     b = (z.get("Neu_Beschreibung") or "").strip()
                     if (z.get("Status") or "").strip() != "Aktualisiert" or not b or b == "(unverändert)":
                         continue
-                    pfad = z.get("Vollstaendiger_Pfad")
-                    if not pfad and z.get("Dateiname"):
-                        pfad = os.path.join(csv_ordner, z.get("Ordner") or ".", z["Dateiname"])
+                    pfad = _csv_foto_pfad(z, csv_ordner)                  # Schritt 375
+                    if not pfad:
+                        continue
                     try:
                         ergebnis[protokoll_schluessel(pfad)].add(b)
                     except (ValueError, TypeError):

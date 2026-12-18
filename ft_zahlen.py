@@ -23,11 +23,33 @@ def _entferne_still(pfad):
         pass
 
 
+def datei_gesperrt(pfad, versuche=3, pause=0.15):
+    """Schritt 454: True, wenn die Datei da ist, sich aber gerade nicht öffnen lässt (Virenscanner, Abgleich). Wer eine Datei
+    liest, ergänzt und wieder schreibt, darf „gesperrt“ nicht wie „leer“ behandeln - der übrige Inhalt wäre weg."""
+    for versuch in range(versuche):
+        try:
+            with open(pfad, "rb"):
+                return False
+        except FileNotFoundError:
+            return False
+        except OSError:
+            if versuch < versuche - 1:
+                time.sleep(pause)
+    return True
+
+
 def ersetze_sicher(tmp, ziel, versuche=None, pause=None):
     """Zwischendatei atomar an ihren Platz schieben; wiederholt kurz bei PermissionError (OneDrive/Virenscanner)
     und räumt die Zwischendatei im Fehlerfall auf (keine verwaiste .tmp im Fotoordner). Der Fehler wird weitergereicht."""
     versuche = ERSETZEN_VERSUCHE if versuche is None else versuche
     pause = ERSETZEN_PAUSE if pause is None else pause
+    # externe Prüfung 15.12.2026: Inhalt erst auf die Platte bringen, dann ersetzen - bei Stromausfall/Absturz direkt
+    # nach dem Ersetzen stand sonst womöglich eine leere Datei an der Stelle des Protokolls
+    try:
+        with open(tmp, "rb+") as f:
+            os.fsync(f.fileno())
+    except OSError:
+        pass
     for i in range(versuche):
         try:
             os.replace(tmp, ziel)
@@ -58,7 +80,9 @@ def lies_zahl(text):
 # Programm selbst). Reine Zahlen („-12.3, 45.6“) bleiben, wie sie sind.
 # Schritt 259 (Code-Prüfung): auch mit Leerzeichen davor („ =1+1“) - manche Programme kürzen sie vor dem Auswerten
 _CSV_FORMEL = re.compile(r"'*[  ]*[=+\-@\t\r]")
-_CSV_ZAHL = re.compile(r"[-+]?[\d.,\s]+(?:[-+][\d.,\s]+)?\Z")
+# externe Prüfung 15.12.2026: nur echte Zahlen bzw. Zahlenpaare (GPS „-12.3, -45.6“) - „+1+1“ oder „-10+20“ rechnete
+# die Tabellenkalkulation sonst als Formel aus
+_CSV_ZAHL = re.compile(r"\s*[-+]?\d+(?:[.,]\d+)?(?:\s*,\s*[-+]?\d+(?:[.,]\d+)?)?\s*\Z")
 # Schritt 257: auch nach einem Komma - die Dateien trennen mit „;“, ein Text mit Komma steht darum ohne Anführungszeichen
 # in der Datei; eine Tabellenkalkulation, die an Kommas trennt, machte aus „Hund,=HYPERLINK(…)“ eine Formelzelle.
 # Umkehrbar wie am Anfang: vor jede Folge von „'“ + Formelzeichen nach einem Komma kommt genau ein „'“ dazu.

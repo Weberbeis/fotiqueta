@@ -19,15 +19,17 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Fotiqueta_V26.12.08_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Fotiqueta_V26.12.18_Windows.zip` herunterladen und entpacken.
    `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
    *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
 3. `Fotiqueta.exe` starten (der erste Start fragt nach der Sprache), Bilderordner und Modell wählen, **Ordner bereinigen**, dann erst einen **Probelauf im
-   Vergleichsmodus** machen.
+   Vergleichsmodus** machen. Zum Ausprobieren gibt es **Beispielfotos** (42 Fotos ohne Personen): **Technik & System ›
+   Programm › Beispielfotos: Herunterladen …**
 
-Empfohlener Ablauf: Ordner bereinigen → feste Tags & Ort für Ordner, deren Anlass oder Ort Sie kennen → Vergleichslauf
-an einem kleinen Ordner → normaler Durchlauf → Problemfotos und Tag-Editor → Gesichter und Tiere zuordnen → in der
+Empfohlener Ablauf (wie die Seitenleiste): Ordner prüfen → Ordner bereinigen → Ordner-Angaben für Ordner, deren Anlass oder Ort Sie
+kennen → Vergleichslauf an einem kleinen Ordner → normaler Durchlauf → Gesichter und Tiere zuordnen → Problemfotos
+und Tags bearbeiten → in der
 Fotoverwaltung (falls genutzt) die Metadaten neu einlesen.
 
 Was Fotiqueta ist und kann: **[Einleitung](Anleitung/de/00_Einleitung.md)**
@@ -36,7 +38,7 @@ Erste Schritte: **[Schnelleinstieg](Anleitung/de/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/de/02_Schnelleinstieg.pdf)) ·
 Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/de/00_Uebersicht.md)**
 ([PDF](Anleitung/de/00_Uebersicht.pdf)) ·
-**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.12.08.txt)** ·
+**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.12.18.txt)** ·
 Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anleitung/es/00_Uebersicht.md)
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
@@ -68,8 +70,16 @@ Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anle
 - **Eigene Tags bleiben unangetastet:** Nur frühere KI-Tags werden bei einem neuen Lauf ersetzt; Personen, eigene
   Tags und eigene Beschreibungen bleiben. Auf ausdrücklichen Wunsch lassen sich auch **alle** Tags ersetzen – eine
   **Schutzliste** hält dabei Anlass-Tags fest, die die KI nicht sehen kann.
-- **Tag-Editor:** Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten – Ordnerbaum, Kacheln mit
-  Mehrfachauswahl, Ersetzen in allen markierten Fotos, feste Tags & Ort je Ordner.
+- **Tag-Editor:** Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten – Ordnerbaum mit Fotozahlen, Kacheln
+  mit Mehrfachauswahl, Tags als Chips, Ersetzen in allen markierten Fotos.
+- **Ordner-Angaben:** feste Tags, Alben und Aufnahmeort je Ordner – gelten für alle Unterordner, gehen als Hinweis an
+  die KI und lassen sich mit einem Klick in die vorhandenen Fotos schreiben.
+- **Alben, die bleiben:** Ein Album ist ein Tag „Album/Name“ in der Datei – jede Fotoverwaltung sieht es, auch nach
+  einem Programmwechsel. Einzelne Fotos im Tag-Editor einordnen, ganze Ordner über die Ordner-Angaben, Unteralben,
+  umbenennen und als Kopie exportieren (z. B. für ein Fotobuch).
+- **Lauf-Übersicht und Inhaltsverzeichnis:** nach jedem Lauf je Foto Tags und Beschreibung vorher/nachher (neu grün,
+  entfernt rot) – und ein Inhaltsverzeichnis, was jetzt in den Fotos steht (Alben, Personen, Haustiere, Orte, Fotos
+  ohne Tags). Beides als HTML für jeden Browser.
 - **Gesichtserkennung (lokal):** lernt aus schon benannten Gesichtern (z. B. aus digiKam), schlägt dieselben Personen
   in neuen Fotos vor und schreibt bestätigte Namen im üblichen Standard – mit dem ganzen Foto im Blick, ohne
   Grafikkarte.
@@ -77,7 +87,7 @@ Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anle
   schlägt sie in den übrigen Fotos vor; bestätigte Namen kommen als Tag „Haustiere/Name“ in die Fotos. Fremde Tiere
   lassen sich mit einem Tastendruck ignorieren.
 - **Gute Vorgaben statt Raten:** feste Tags und Aufnahmeort je Ordner, Ordnername und vorhandene Tags als Hinweis an
-  die KI („Waller“ statt „Karpfen“).
+  die KI („Thunfisch“ statt „Karpfen“).
 - **Einheitliches Vokabular:** Bibliotheken für Synonyme, Marken, unerwünschte Wörter, bekannte Wörter, geschützte
   Tags und Regeln für die KI – als bearbeitbare Textdateien. Rechtschreibprüfung neuer Tags mit dem
   Windows-Wörterbuch; Einzahl/Mehrzahl und Schreibweise werden an die eigenen Tags angeglichen.
@@ -86,9 +96,12 @@ Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anle
   Lauf.
 - **Problemfotos:** fast schwarze, weiße oder völlig unscharfe Aufnahmen ohne KI überspringen, möglicherweise
   unscharfe melden – im Fenster „Problemfotos“ mit Vorschau, Neu taggen, Abhaken und Papierkorb.
+- **Ordner prüfen:** sagt vor dem Taggen, was zu tun ist – doppelte Fotos, Dateinamen, fehlender Ort, Tags. Es wird nur gelesen.
 - **Ordner bereinigen:** „(1)“ und Leerzeichen aus Dateinamen entfernen, Kameranamen nach Aufnahmedatum benennen,
-  Ordnerstruktur `JJJJ`, `JJJJ\MM` oder `JJJJ\MM\TT` bauen (auch später umbauen) – alles mit Plan und Rückgängig. Was übrig bleibt (Sync-Konfliktkopien,
+  Videos auf Wunsch in einen eigenen Ordner außerhalb der Fotos legen, Ordnerstruktur `JJJJ`, `JJJJ\MM` oder `JJJJ\MM\TT` bauen (auch später umbauen) – alles mit Plan und Rückgängig. Was übrig bleibt (Sync-Konfliktkopien,
   Serienbilder …), erledigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung.
+- **Nextcloud-Alben:** Das eigenständige Programm [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums) gleicht die Album-Tags mit
+  den Alben in Nextcloud ab (nicht mit der Nextcloud GmbH verbunden).
 - **Umzug auf einen neuen Rechner** mit einer einzigen Export-Datei.
 - **Hilfe im Programm:** „Hilfe zu dieser Seite“ und F1 öffnen den passenden Teil der Anleitung; „Nach Updates
   suchen“ (nur auf Klick).
@@ -107,11 +120,13 @@ Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anle
 |---|---|
 | ![Gesichter zuordnen](docs/bilder/fenster_gesichter.png) | ![Tiere zuordnen](docs/bilder/fenster_tiere.png) |
 | ![Gesichter](docs/bilder/seite_gesichter.png) | ![Haustiere](docs/bilder/seite_haustiere.png) |
-| ![Tag-Editor](docs/bilder/fenster_tageditor.png) | ![Tag-Editor-Seite](docs/bilder/seite_tageditor.png) |
+| ![Tag-Editor](docs/bilder/fenster_tageditor.png) | ![Ordner-Angaben](docs/bilder/fenster_ordnerangaben.png) |
 | ![Problemfotos](docs/bilder/fenster_problemfotos.png) | ![KI & Kontext](docs/bilder/seite_ki_kontext.png) |
 | ![Schlagwörter](docs/bilder/seite_schlagwoerter.png) | ![Metadaten](docs/bilder/seite_metadaten.png) |
 | ![Ordner bereinigen](docs/bilder/seite_ordner_bereinigen.png) | ![Sicherungen](docs/bilder/seite_sicherungen.png) |
+| ![Ordner prüfen](docs/bilder/seite_pruefen.png) | ![Fenster Alben](docs/bilder/fenster_alben.png) |
 | ![Nacharbeiten](docs/bilder/fenster_nacharbeiten.png) | ![Technik & System](docs/bilder/seite_technik.png) |
+| ![Lauf-Übersicht](docs/bilder/fenster_uebersicht.png) | ![Alben](docs/bilder/seite_alben.png) |
 
 ## Feedback
 

@@ -69,6 +69,14 @@ def unscharf_hinweis(pruefung):
     return f"{UNSCHARF_TEXT} (Schärfe {pruefung['schaerfe']:.0f}, Grenze {E.UNSCHAERFE_GRENZE})"
 
 
+# Schritt 330: Foto mit zu wenigen KI-Tags, trotzdem geschrieben (Hinweis im CSV, fest deutsch)
+WENIGE_TEXT = "zu wenige KI-Tags geschrieben"
+
+
+def wenige_hinweis(anzahl, mindestens):
+    return f"{WENIGE_TEXT} ({anzahl}, mindestens {mindestens})"
+
+
 def grund_zum_ansehen(zeile):
     """Grund, warum man sich das Foto ansehen sollte - oder None. zeile = CSV-Zeile eines Fotos."""
     status = zeile.get("Status") or ""
@@ -77,6 +85,8 @@ def grund_zum_ansehen(zeile):
     if status.startswith("Übersprungen (zu wenige KI-Tags") or \
             any(status == f"Übersprungen ({g})" for g in GRUND.values()):
         return status
+    if WENIGE_TEXT in (zeile.get("Hinweis") or ""):                 # Schritt 330: vor „unscharf“ (der wichtigere Grund)
+        return WENIGE_TEXT
     if UNSCHARF_TEXT in (zeile.get("Hinweis") or ""):
         return UNSCHARF_TEXT
     if "fast nur Hauptkategorien (auch nach Nachfrage)" in (zeile.get("Hinweis") or ""):   # Schritt 67
@@ -103,6 +113,8 @@ def grund_anzeige(grund):
             return grund_text(art)
     if grund == UNSCHARF_TEXT:
         return _bp_text("unscharf")
+    if grund == WENIGE_TEXT:
+        return _bp_text("wenige_geschrieben")
     if grund == "KI nennt fast nur Hauptkategorien":
         return _bp_text("nur_kategorien")
     m = re.match(r"(Fehler [^:]+): (.*)", grund, re.S)

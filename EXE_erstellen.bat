@@ -5,18 +5,18 @@ rem selben Ordner wie diese Datei. Dazu kommen ExifTool und die Gesichtserkennun
 rem Voraussetzung: Python 3.10 oder neuer von python.org (mit tkinter, "Add python.exe to PATH" angehakt).
 setlocal
 cd /d "%~dp0"
-title Fotiqueta V26.12.08 - EXE erstellen
+title Fotiqueta V26.12.18 - EXE erstellen
 
 if not exist "Fotiqueta.py" (echo FEHLER: Fotiqueta.py fehlt in %CD% & goto ende)
 if not exist "Fotiqueta_kern.py" (echo FEHLER: Fotiqueta_kern.py fehlt in %CD% & goto ende)
 if not exist "dateinamen_bereinigen.py" (echo FEHLER: dateinamen_bereinigen.py fehlt in %CD% & goto ende)
 if not exist "foto_backups.py" (echo FEHLER: foto_backups.py fehlt in %CD% & goto ende)
-for %%m in (einstellungen exiftool sicherung protokoll bibliotheken tags ort ki bildpruefung zahlen problemfotos rechtschreibung gesichter verknuepfung ordnerangaben tageditor tiere sprache nacharbeiten ausgabe inhalt) do if not exist "ft_%%m.py" (echo FEHLER: ft_%%m.py fehlt in %CD% & goto ende)
-for %%m in (einstellungen system dialoge texte stil problemfotos nacharbeiten gesichter tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen tiere seite_taggen seite_system lauf datenpflege haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
+for %%m in (einstellungen exiftool sicherung protokoll bibliotheken tags ort ki bildpruefung zahlen problemfotos rechtschreibung gesichter verknuepfung ordnerangaben tageditor tiere sprache nacharbeiten ausgabe inhalt beispielfotos uebersicht alben verzeichnis pruefung) do if not exist "ft_%%m.py" (echo FEHLER: ft_%%m.py fehlt in %CD% & goto ende)
+for %%m in (einstellungen system dialoge texte stil problemfotos nacharbeiten gesichter alben tageditor seite_einstellungen seite_gesichter seite_sicherungen seite_bereinigen tiere seite_taggen seite_system lauf datenpflege uebersicht seite_alben seite_pruefen haupt) do if not exist "gui_%%m.py" (echo FEHLER: gui_%%m.py fehlt in %CD% & goto ende)
 rem Schritt 205/210: Texte und Erkennungsmuster in sprachen\<kuerzel>\<modul>.json - kommen in die EXE (--add-data)
-if not exist "sprachen\de\allgemein.json" (echo FEHLER: sprachen\de\allgemein.json fehlt in %CD% & goto ende)
+for %%s in (de en es) do if not exist "sprachen\%%s\allgemein.json" (echo FEHLER: sprachen\%%s\allgemein.json fehlt in %CD% & goto ende)
 rem Schritt 236: Sprache der Tags (Bibliotheksnamen je Sprache) in inhalt\<kuerzel>\*.json - ebenfalls per --add-data
-if not exist "inhalt\de\bibliotheken.json" (echo FEHLER: inhalt\de\bibliotheken.json fehlt in %CD% & goto ende)
+for %%s in (de en es) do if not exist "inhalt\%%s\bibliotheken.json" (echo FEHLER: inhalt\%%s\bibliotheken.json fehlt in %CD% & goto ende)
 if not exist "requirements-build.txt" (echo FEHLER: requirements-build.txt fehlt in %CD% & goto ende)
 rem Programmsymbol (Schritt 74): wird in die EXE eingebettet (Explorer/Taskleiste) und fuer die Fenster mitgegeben.
 set "SYMBOL="
@@ -119,5 +119,9 @@ endlocal
 exit /b 0
 
 :ende
+rem Externe Pruefung 15.12.2026: Fehlercode 1 zurueckgeben - vorher meldete die Datei auch nach einem Fehler 0
+rem (ein aufrufendes Skript hielt den Bau dann fuer gelungen)
 echo.
 pause
+endlocal
+exit /b 1

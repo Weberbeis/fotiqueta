@@ -209,9 +209,9 @@ LETZTE_KORREKTUREN = []        # Schritt 231: [(falsch, richtig)] der letzten pr
 
 
 def korrigiere_beschreibung(beschreibung, korrekturen=None):
-    """Schritt 231 (Optimierung 1, Nutzer 30.11.2026): die eindeutigen Tag-Korrekturen („Waler“ -> „Waller“) auch in der
+    """Schritt 231 (Optimierung 1, Nutzer 30.11.2026): die eindeutigen Tag-Korrekturen („Thunfich“ -> „Thunfisch“) auch in der
     Beschreibung anwenden - nur ganze Wörter, Groß-/Kleinschreibung am Wortanfang bleibt wie im Text. Gibt
-    (beschreibung, ["Waler -> Waller", …]) zurück; ohne Korrekturen unverändert."""
+    (beschreibung, ["Thunfich -> Thunfisch", …]) zurück; ohne Korrekturen unverändert."""
     korrekturen = LETZTE_KORREKTUREN if korrekturen is None else korrekturen
     if not beschreibung or not korrekturen:
         return beschreibung, []

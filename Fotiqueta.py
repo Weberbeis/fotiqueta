@@ -114,7 +114,7 @@ except ImportError:                    # pragma: no cover
 _HIER = os.path.dirname(os.path.abspath(__file__))
 if _HIER not in sys.path:
     sys.path.insert(0, _HIER)
-_MODULNAMEN = ('gui_einstellungen', 'gui_system', 'gui_dialoge', 'gui_texte', 'gui_stil', 'gui_problemfotos', 'gui_nacharbeiten', 'gui_gesichter', 'gui_tageditor', 'gui_seite_einstellungen', 'gui_seite_gesichter', 'gui_seite_sicherungen', 'gui_seite_bereinigen', 'gui_tiere', 'gui_seite_taggen', 'gui_seite_system', 'gui_lauf', 'gui_datenpflege', 'gui_haupt')
+_MODULNAMEN = ('gui_einstellungen', 'gui_system', 'gui_dialoge', 'gui_texte', 'gui_stil', 'gui_problemfotos', 'gui_nacharbeiten', 'gui_gesichter', 'gui_alben', 'gui_tageditor', 'gui_seite_einstellungen', 'gui_seite_gesichter', 'gui_seite_sicherungen', 'gui_seite_bereinigen', 'gui_tiere', 'gui_seite_taggen', 'gui_seite_system', 'gui_lauf', 'gui_datenpflege', 'gui_uebersicht', 'gui_seite_alben', 'gui_seite_pruefen', 'gui_haupt')
 for _n in _MODULNAMEN:
     sys.modules.pop(_n, None)
 import gui_einstellungen
@@ -125,6 +125,7 @@ import gui_stil
 import gui_problemfotos
 import gui_nacharbeiten
 import gui_gesichter
+import gui_alben
 import gui_tageditor
 import gui_seite_einstellungen
 import gui_seite_gesichter
@@ -135,8 +136,11 @@ import gui_seite_taggen               # Schritt 275: Teile des Hauptfensters
 import gui_seite_system
 import gui_lauf
 import gui_datenpflege
+import gui_uebersicht
+import gui_seite_alben
+import gui_seite_pruefen
 import gui_haupt
-_MODULE = (gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_nacharbeiten, gui_gesichter, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_tiere, gui_seite_taggen, gui_seite_system, gui_lauf, gui_datenpflege, gui_haupt)
+_MODULE = (gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_nacharbeiten, gui_gesichter, gui_alben, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_tiere, gui_seite_taggen, gui_seite_system, gui_lauf, gui_datenpflege, gui_uebersicht, gui_seite_alben, gui_seite_pruefen, gui_haupt)
 
 
 def __getattr__(name):
@@ -277,8 +281,13 @@ def starte_gui():
         return
     root = tk.Tk()
     gui_haupt.App(root)
+    gui_dialoge.meldungen_im_stil()                            # Schritt 420: auch einfache Meldungen in unserem Stil
     root.mainloop()
     programm_beenden()
+
+
+SCHREIB_THREAD = "fotiqueta_schreibt"       # Namensanfang der Threads, auf die beim Beenden gewartet wird
+SCHREIB_THREAD_WARTEN = 60                  # Sekunden je Thread
 
 
 def programm_beenden():
@@ -286,6 +295,25 @@ def programm_beenden():
     wird“): noch laufende ExifTool-Prozesse beenden, die Programm-Sperre freigeben und den Prozess sicher beenden -
     auch wenn ein Hintergrund-Thread (Anfrage an LM Studio, Einlesen, Vorschaubilder) noch arbeitet. Einstellungen
     und Fenster-Lage sind zu diesem Zeitpunkt schon gespeichert."""
+    # Schritt 425 (Code-Durchsicht, gemessen): Reste der Fenster jetzt hier aufräumen. Räumte sonst ein noch schreibender
+    # Thread sie auf, wartete er je Tk-Schrift 1 s auf die beendete Fensterschleife - der Export konnte so über die 60 s
+    # unten hinaus dauern und wäre mitten im Schreiben beendet worden
+    try:
+        import gc
+        gc.collect()
+        gc.disable()
+    except Exception:
+        pass
+    # externe Prüfung 15.12.2026: Album-Export, Inhaltsverzeichnis und HTML-Übersicht schreiben in eigenen Threads -
+    # os._exit beendete sie mitten im Kopieren (halbe Dateien/.tmp im Zielordner). Erst auf sie warten (sie
+    # brauchen evtl. noch ExifTool), dann ExifTool beenden und die Sperre freigeben.
+    try:
+        import threading
+        for t in threading.enumerate():
+            if t.name.startswith(SCHREIB_THREAD) and t.is_alive():
+                t.join(timeout=SCHREIB_THREAD_WARTEN)
+    except Exception:
+        pass
     try:
         ft.beende_alle()
     except Exception:

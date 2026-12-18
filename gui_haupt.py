@@ -15,6 +15,9 @@ import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 
 import ft_verknuepfung                 # Desktop-Verknüpfung (Schritt 75)
 import ft_sprache                      # Schritt 206: Texte der Meldung „Neue Vorgaben“ (sprachen\<kürzel>\einstellungen.json)
 import ft_inhalt                       # Schritt 239: Felder je Sprache der Tags
+import ft_ordnerangaben                # Schritt 308: Stand „Ordner-Angaben“ in der Seitenleiste
+import ft_alben                        # Schritt 340: Alben für ganze Ordner (Seite „Alben“)
+import ft_verzeichnis                  # Schritt 371: Inhaltsverzeichnis öffnen (Hauptfenster, Laufende, Alben)
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -37,6 +40,9 @@ import gui_seite_taggen                # Schritt 275: Teile des Hauptfensters (v
 import gui_seite_system
 import gui_lauf
 import gui_datenpflege
+import gui_uebersicht                  # Schritt 328: Fenster „Lauf-Übersicht“
+import gui_seite_alben                 # Schritt 340: Seite „Alben“ (NACHARBEIT)
+import gui_seite_pruefen               # Schritt 430: Seite „Ordner prüfen“ (ORDNUNG)
 
 
 KOPF_FELD_MINDESTBREITE = 240          # Schritt 278: Bilderordner/KI-Modell im Kopf nie schmaler (bei 100 %)
@@ -51,7 +57,7 @@ def _hp_text(*pfad, **werte):
 class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteGesichter,
           gui_tiere.SeiteHaustiere, gui_seite_sicherungen.SeiteSicherungen, gui_seite_bereinigen.SeiteBereinigen,
           gui_seite_taggen.SeiteTaggen, gui_seite_system.SeiteSystem, gui_lauf.LaufSteuerung,
-          gui_datenpflege.Datenpflege):          # Schritt 275: vier Teile aus gui_haupt.py ausgelagert
+          gui_datenpflege.Datenpflege, gui_seite_alben.SeiteAlben, gui_seite_pruefen.SeitePruefen):   # Schritt 275: Teile ausgelagert; 340: Alben
     def __init__(self, root, einstellungs_pfad=None):
         self.root = root
         self.einstellungs_pfad = einstellungs_pfad
@@ -80,15 +86,19 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         gui_stil.richte_neuen_stil_ein(root)
         gui_stil.richte_lauf_knoepfe_ein()
         self.ansichten, self.nav, self.nav_zahl, self.aktive_seite = {}, {}, {}, None
+        self.nav_stand, self.nav_arbeit = {}, None             # Schritt 442: Stand je Eintrag; wo gerade gearbeitet wird
         self.kopf_symbole = {}                                 # Schritt 164: Symbol im Seitenkopf
         self.ablagen, self.protokoll_offen, self.protokoll_kopf = {}, {}, {}
         self.werkzeug_teile, self.protokoll_manuell = {}, set()          # Schritt 159
+        self.protokoll_durch_aufgabe = {}                                # Schritt 396: {Seite: vorher von Hand zu?}
+        self.protokoll_ergebnis = {}                                     # Schritt 397: {Seite: Ergebnis neben „Protokoll anzeigen“}
         self.seiten, self.roll_seiten, self.bibliothek_infos = {}, {}, []
         self.hilfe_links, self.feld_widgets, self._baut_unter = {}, {}, None
         root.bind("<F1>", self.hilfe_oeffnen)            # Schritt 152: Hilfe zur sichtbaren Seite
         self.automatisch_eingeklappt = False
         self.gesichter_fenster = self.tageditor_fenster = self.problem_fenster = self.tiere_fenster = None
         self.nacharbeiten_fenster = None                    # Schritt 205
+        self.uebersicht_fenster = None                      # Schritt 328
         self.kopf(werte)
         haupt = tk.Frame(root, bg=gui_stil.BG)
         haupt.pack(fill="both", expand=True)
@@ -97,10 +107,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.seiten_flaeche = tk.Frame(haupt, bg=gui_stil.BG)
         self.seiten_flaeche.pack(side="left", fill="both", expand=True)
         self.baue_ausgabe()                    # Fortschritt + Ausgaben: EIN Satz, wandert zur sichtbaren Seite
+        self.baue_seite_pruefen(self.werkzeug_seite("pruefen", "Ordner prüfen"))            # Schritt 430
+        self.baue_seite_ordnerangaben()                                                    # Schritt 307
         self.baue_seite_taggen(werte)
         self.baue_reiter_gesichter(self.werkzeug_seite("gesichter", "Gesichter"), werte)
         self.baue_seite_haustiere(self.werkzeug_seite("haustiere", "Haustiere"), werte)     # Schritt 188
         self.baue_seite_tageditor()
+        self.baue_seite_alben()                                                            # Schritt 340
         self.baue_reiter_sicherungen(self.werkzeug_seite("sicherungen", "Sicherungen"), werte)
         self.baue_seite_bereinigen(self.werkzeug_seite("bereinigen", "Ordner bereinigen"))   # Schritt 158
         self.baue_seite_system(werte)
@@ -108,22 +121,34 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self._sicherung_schild_verbinden()
         # Umbau-Schritt 4: „ALLE Tags ersetzen“ folgt dem Sicherungsordner (ausgrauen, Hinweis)
         self.vars["SICHERUNG_ORDNER"].trace_add("write", lambda *_: self.root.after_idle(self._modus_zeigen))
+        self.vars["GPS_ZU_ORT_AUFLOESEN"].trace_add("write", lambda *_: self.root.after_idle(self._modus_zeigen))   # 418
         self._modus_zeigen()
         # Schritt 176: KI-Server (auch beim Laden/Importieren von Einstellungen)
         self.vars["KI_SERVER"].trace_add("write", lambda *_: self.root.after_idle(self._ki_server_zeigen))
+        self.vars["KI_SERVER"].trace_add("write", lambda *_: self.root.after_idle(self.taggen_stand_zeigen))  # 308
+        self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self.workflow_stand_pruefen())             # 308
+        self.workflow_stand_pruefen()
         # Schritt 288, Nachtrag 2: anderer Bilderordner - Zahlen und Ausgabe des letzten Laufs gelten nicht mehr
         self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self.root.after_idle(self.ordner_gewechselt))
+        self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self.root.after_idle(self.pruefung_ordner_neu))   # 430
         self._ki_server_zeigen()
-        for k in ("GESICHTER_IM_LAUF", "GESICHTER_IM_VERGLEICH"):      # Schritt 155: Statuszeile unter „Durchlauf“
+        for k in ("GESICHTER_IM_LAUF", "GESICHTER_IM_VERGLEICH", "TIERE_IM_LAUF", "TIERE_IM_VERGLEICH"):   # Schritt 155/405
             self.vars[k].trace_add("write", lambda *_: self.gesichter_zeile_zeigen())
         self.gesichter_zeile_zeigen()
         self.zeige_seite("taggen")
         self.passe_fenstergroesse(haupt)
         self.fenster_platzieren()                        # Schritt 82: ganz sichtbar, letzte Ansicht
+        # externe Prüfung 15.12.2026: gespeicherte Einstellungen gleich im Kern gelten lassen (ohne Fehlermeldung) -
+        # bis zum ersten Lauf standen dort sonst die Standardwerte (Sicherungen, Rückfragen nannten falsche Ordner)
+        try:
+            gui_einstellungen.uebernehme_einstellungen(self.werte(), pruefe=())
+        except Exception:
+            pass
         self.root.after(200, self.pruefe_programme)
         self.root.after(100, self.lese_queue)
         self.root.after(1500, self.verknuepfung_beim_start)
         self.root.after(800, self.sicherungen_zahl_zeigen)   # Schritt 158: Zahl-Schild „Sicherungen“
+        self.root.after(2500, self.nacht_lauf_melden)        # Schritt 332: Lauf vor dem Herunterfahren
         # Zahl-Schild „Gesichter“ beim Start (Schritt 162): ermittelt baue_reiter_gesichter nach 0,5 s - Schritt 169:
         # kein zweiter Aufruf hier (beide rechneten parallel denselben Stand)
 
@@ -167,13 +192,22 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # erst nach „Prüfen“ oder einem Neustart)
         self.modell_box = ttk.Combobox(mitte, textvariable=self.vars["MODELL"], postcommand=self.modelle_auffrischen)
         self.modell_box.grid(row=1, column=1, sticky="ew", padx=6, pady=3)
+        # Schritt 317 (Nutzer 11.12.2026: „Ich habe ‚keine KI‘ gewählt! Was sehen wir?“): ohne KI statt des Modellnamens
+        # ein grauer Hinweis an derselben Stelle - das gewählte Modell bleibt gemerkt, falls die KI wieder an geht
+        self.modell_aus_hinweis = tk.Label(mitte, text=_hp_text("kopf", "ohne_ki"), font=(S.SCHRIFT, 10), fg=S.GRAU,
+                                           bg=S.KARTE, anchor="w")
+        self.modell_aus_hinweis.grid(row=1, column=1, sticky="ew", padx=8, pady=3)
+        self.modell_aus_hinweis.grid_remove()
         gui_dialoge.Hinweis(self.modell_box, next(f[3] for f in gui_einstellungen.FELDER if f[0] == "MODELL"))
         # Nutzer 27.11.2026: Klick ins Feld öffnet die Liste (vorher nur der kleine Pfeil); Tippen geht weiter, nach
         # Esc bzw. dem Schließen der Liste. Nach der Auswahl keine Markierung (blieb grau stehen).
         self.modell_box.bind("<ButtonRelease-1>", self._modell_klick, add="+")
         self.modell_box.bind("<<ComboboxSelected>>", lambda e: (self.modell_box.selection_clear(),
                                                                 self.modell_box.icursor("end")), add="+")
-        ttk.Button(mitte, text=_hp_text("kopf", "pruefen"), command=self.pruefe_programme).grid(row=1, column=2, sticky="ew", pady=3)
+        # Schritt 313 (Nutzer 11.12.2026: „nicht ‚Prüfen‘ sondern ‚Auswählen‘ und dann gibt es ‚Ohne lokale KI verwenden‘“):
+        # kleine Auswahl LM Studio / Ollama / ohne KI mit Modell; „Übernehmen“ prüft neu wie früher „Prüfen“
+        ttk.Button(mitte, text=_hp_text("kopf", "auswaehlen"), command=self.ki_auswaehlen).grid(row=1, column=2, sticky="ew",
+                                                                                               pady=3)
         self.lm_status = tk.Label(mitte, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
         self.lm_status.grid(row=0, column=3, columnspan=2, sticky="w", padx=(S.px(12), 0), pady=3)
         self.et_status = tk.Label(mitte, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
@@ -248,14 +282,26 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         t = tk.Label(z, text=titel, font=(S.SCHRIFT, 10), fg=S.SEITE_TEXT, bg=S.SEITE, anchor="w")
         t.pack(side="left", fill="x", expand=True)
         zahl = tk.Label(z, font=(S.SCHRIFT, 8, "bold"), fg=S.AKZENT, bg="white", padx=6)   # Zahl-Schild (später)
+        zahl.hinweis = gui_dialoge.Hinweis(zahl, " ")                     # Schritt 402: sagt, was noch offen ist
+        zahl.hinweis.text = ""
+        zahl.bind("<Button-1>", lambda e, k=schl: self.nav_geklickt(k), add="+")
         for w in (z, s, t):
-            w.bind("<Button-1>", lambda e, k=schl: self.zeige_seite(k))
+            w.bind("<Button-1>", lambda e, k=schl: self.nav_geklickt(k))
             w.bind("<Enter>", lambda e, k=schl: self.nav_farbe(k, hover=True))
             w.bind("<Leave>", lambda e, k=schl: self.nav_farbe(k))
-        z.bind("<Return>", lambda e, k=schl: self.zeige_seite(k))
-        z.bind("<space>", lambda e, k=schl: self.zeige_seite(k))
+        z.bind("<Return>", lambda e, k=schl: self.nav_geklickt(k))
+        z.bind("<space>", lambda e, k=schl: self.nav_geklickt(k))
         self.nav[schl] = (z, s, t)
         self.nav_zahl[schl] = zahl
+
+    def nav_geklickt(self, schl):
+        """Klick in der Seitenleiste: Seite zeigen; „Ordner-Angaben“ öffnet dazu gleich ihr Fenster (Schritt 307,
+        Nutzer 11.12.2026: „Der Eintrag ‚Ordner-Angaben‘ in der Seitenleiste würde nur dieses Fenster öffnen“)."""
+        self.zeige_seite(schl)
+        if schl == "ordnerangaben":
+            self.ordner_angaben_oeffnen()
+        elif schl == "tageditor":               # Schritt 312 (Nutzer 11.12.2026: „Bitte direkt öffnen“)
+            self.tageditor_oeffnen()
 
     def nav_farbe(self, schl, hover=False):
         S = gui_stil
@@ -265,20 +311,151 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         for w in (z, s, t):
             w.configure(bg=bg)
         z.configure(highlightbackground=bg)
-        s.configure(fg="white" if aktiv else S.SEITE_TEXT)
-        t.configure(fg="white" if aktiv else S.SEITE_TEXT, font=(S.SCHRIFT, 10, "bold" if aktiv else "normal"))
+        # Schritt 308 (Nutzer: „Natürlich ‚ohne KI‘ berücksichtigt“): ohne KI wirkt „Fotos taggen“ nur eingeschränkt
+        # (nur analysieren) - Eintrag ausgegraut wie alles, was im gewählten Modus nicht wirkt (Designregel 9)
+        aus = schl == "taggen" and hasattr(self, "ki_aus") and "KI_SERVER" in getattr(self, "vars", {}) and self.ki_aus()
+        farbe = "white" if aktiv else (S.HELLGRAU if aus else S.SEITE_TEXT)
+        s.configure(fg=farbe)
+        t.configure(fg=farbe, font=(S.SCHRIFT, 10, "bold" if aktiv else "normal"))
 
-    def setze_nav_zahl(self, schl, zahl):
-        """Kleines Zahl-Schild in der Seitenleiste (z. B. Anzahl gesicherter Läufe); 0/None = ausblenden."""
+    def setze_nav_zahl(self, schl, zahl, erledigt=False, offen=""):
+        """Kleines Zahl-Schild in der Seitenleiste (z. B. Anzahl gesicherter Läufe); 0/None = ausblenden.
+        Schritt 308 (Nutzer 11.12.2026: „im Workflow sollte auch angezeigt werden, wo man sich befindet“ – Stand je
+        Schritt): erledigt=True und keine Zahl -> grünes „✓“.
+        Schritt 402 (Nutzer 16.12.2026: „sehen, dass hier noch Änderungen ‚offen‘ sind. So ähnlich wie die grünen Haken“):
+        offen = Satz, was noch in die Fotos zu schreiben ist -> gelbes „!“ mit dem Satz als Hinweis.
+        Schritt 442: Wird dort gerade gearbeitet, steht ein blaues „…“ - der Stand kommt danach wieder."""
         l = self.nav_zahl.get(schl)
         if l is None:
             return
-        if zahl:
-            l.configure(text=ft_zahlen.zahl(zahl))
-            if not l.winfo_manager():
-                l.pack(side="right", padx=(0, gui_stil.px(10)))
+        self.nav_stand[schl] = (zahl, erledigt, offen)
+        S = gui_stil
+        arbeit = schl == self.nav_arbeit
+        l.hinweis.text = _hp_text("nav_arbeit") if arbeit else offen
+        if zahl or erledigt or offen or arbeit:
+            if arbeit:
+                l.configure(text="…", fg=S.AKZENT, bg=S.AKZENT_HELL, width=2)
+            elif offen:
+                l.configure(text="!", fg=S.GELB_SCHRIFT, bg=S.GELB_HELL, width=2)   # Schritt 404: so groß wie ✓
+            elif zahl:
+                l.configure(text=ft_zahlen.zahl(zahl), fg=S.AKZENT, bg="white", width=0)
+            else:
+                l.configure(text="✓", fg=S.GRUEN, bg=S.GRUEN_HELL, width=2)
+            l.pack(side="right", padx=(0, self._nav_zahl_abstand(schl, l)))
         elif l.winfo_manager():
             l.pack_forget()
+
+    def nav_arbeit_zeigen(self, schl=None):
+        """Schritt 442 (Nutzer 17.12.2026: grüner Haken, während geschrieben wird - „eher etwas, was ‚Bearbeitung‘
+        verdeutlicht“): blaues „…“ beim Eintrag, auf dessen Seite gerade gearbeitet wird; None = fertig."""
+        alt, self.nav_arbeit = self.nav_arbeit, schl
+        for k in {alt, schl} - {None}:
+            self.setze_nav_zahl(k, *self.nav_stand.get(k, (0, False, "")))
+
+    def _nav_zahl_abstand(self, schl, l):
+        """Schritt 427 (Windows-Test 17.12.2026: „19“ neben «Copias de seguridad» abgeschnitten): reicht der Platz neben
+        einem langen Titel nicht, wird das Zahl-Schild schmaler. Gerechnet mit fettem Titel (aktive Seite), damit es beim
+        Seitenwechsel nicht springt. -> Abstand zum rechten Rand."""
+        S = gui_stil
+        z, s, t = self.nav[schl]
+        titel = tkfont.Font(root=z, font=(S.SCHRIFT, 10, "bold")).measure(t.cget("text")) + t.winfo_reqwidth() \
+            - tkfont.Font(root=z, font=t.cget("font")).measure(t.cget("text"))
+        platz = S.px(S.SEITENLEISTE_BREITE) - 2 * S.px(12) - 2 - s.winfo_reqwidth() - titel
+        # Schritt 428: fünfstellige Zahlen („34.527“ bei „Ordner bereinigen“) - zuletzt auch ohne Rand und kleiner
+        for innen, rand, groesse in ((6, S.px(10), 8), (3, S.px(4), 8), (1, S.px(2), 8), (0, S.px(2), 7)):
+            l.configure(padx=innen, font=(S.SCHRIFT, groesse, "bold"), borderwidth=1 if groesse == 8 else 0)
+            if l.winfo_reqwidth() + rand <= platz:
+                break
+        return rand
+
+    # ---------- Schritt 308: Stand der Workflow-Schritte in der Seitenleiste
+    def workflow_stand_pruefen(self, _e=None):
+        """Im Hintergrund für den Bilderordner prüfen: Dateinamen noch zu bereinigen (+ Übriggebliebenes) und ob es
+        Ordner-Angaben gibt. Ergebnis holt workflow_stand_holen im Hauptthread ab (tk nur dort)."""
+        if getattr(self, "_wf_warten", None):
+            try:
+                self.root.after_cancel(self._wf_warten)
+            except tk.TclError:
+                pass
+        try:
+            self._wf_warten = self.root.after(600, self._workflow_stand_starten)
+        except tk.TclError:
+            pass
+
+    def _workflow_stand_starten(self):
+        self._wf_warten = None
+        # Schritt 321 (Code-Prüfung): nie zwei Durchsuchungen des Archivs zugleich - läuft schon eine, wird danach
+        # einmal neu geprüft (vorher startete jeder Seitenwechsel eine weitere; bei großen Archiven auf OneDrive/NAS
+        # liefen mehrere komplette Durchläufe parallel, und eine veraltete Antwort konnte die neue verdrängen)
+        if getattr(self, "_wf_laeuft", False):
+            self._wf_nochmal = True
+            return
+        ordner = self.vars["BILD_ORDNER"].get().strip()
+        if not ordner or not os.path.isdir(ordner):
+            self.setze_nav_zahl("bereinigen", 0)
+            self.setze_nav_zahl("ordnerangaben", 0)
+            self.alben_liste_zeigen([])                         # Schritt 340
+            if hasattr(self, "ordner_angaben_info_zeigen"):
+                self.ordner_angaben_info_zeigen(anzahl=0)       # Schritt 375
+            return
+        self._wf_laeuft, self._wf_nochmal = True, False
+        ergebnis = {}
+
+        def arbeit():
+            try:
+                namen = gui_texte.bereinigen_vorschlag(ordner)
+                liste = ft_ordnerangaben.ordner_angaben_liste(ordner)
+                # Schritt 340: Alben für ganze Ordner gleich mit (Seite „Alben“, Zahl-Schild) - kein zweiter Durchlauf
+                # Schritt 402: was davon noch nicht in den Fotos steht (Ordner mit offenen Angaben, offene Alben)
+                offen = [o for o, a in liste if ft_ordnerangaben.ordner_angaben_offen(o, a)]
+                ergebnis["erg"] = (ordner, namen, len(liste), ft_alben.alben_aus_angaben(liste, ordner), offen,
+                                   ft_alben.alben_offen_aus_angaben(liste, ordner))
+            except Exception:
+                ergebnis["erg"] = None
+        th = threading.Thread(target=arbeit, daemon=True)
+        th.start()
+        self.root.after(200, lambda: self._workflow_stand_holen(th, ergebnis))
+
+    def _workflow_stand_holen(self, th=None, ergebnis=None):
+        if th is not None and th.is_alive():
+            try:
+                self.root.after(200, lambda: self._workflow_stand_holen(th, ergebnis))
+            except tk.TclError:
+                pass
+            return
+        self._wf_laeuft = False
+        if getattr(self, "_wf_nochmal", False):              # inzwischen erneut angefordert: jetzt nachholen
+            self._wf_nochmal = False
+            self._workflow_stand_starten()
+            return
+        erg = (ergebnis or {}).get("erg")
+        if erg is None:
+            return
+        ordner, namen, angaben, alben, angaben_offen, alben_offen = erg
+        if os.path.normcase(os.path.normpath(ordner)) != os.path.normcase(os.path.normpath(
+                self.vars["BILD_ORDNER"].get().strip() or ".")):
+            return                                            # Bilderordner inzwischen gewechselt (neue Prüfung folgt)
+        uebrig = self.uebrig_stand() if hasattr(self, "uebrig_stand") else None
+        offen = namen + (uebrig[0] if uebrig else 0)
+        self.setze_nav_zahl("bereinigen", offen, erledigt=not offen)
+        # freiwillig: nur ✓, wenn es Angaben gibt; Schritt 402: gelbes „!“, solange etwas davon in den Fotos fehlt
+        self.setze_nav_zahl("ordnerangaben", 0, erledigt=bool(angaben), offen=_hp_text(
+            "stand_offen", liste=", ".join(os.path.basename(o.rstrip("\\/")) or o for o in angaben_offen[:3])
+            + (" …" if len(angaben_offen) > 3 else "")) if angaben_offen else "")
+        if hasattr(self, "ordner_angaben_info_zeigen"):                 # Schritt 375: Zahl neben dem Knopf, ohne
+            self.ordner_angaben_info_zeigen(anzahl=angaben)             # eigenen Durchlauf im Vordergrund
+        self.alben_liste_zeigen(alben, alben_offen)                                   # Schritt 340: Seite „Alben“ + Zahl-Schild
+
+    def taggen_stand_zeigen(self, offen=None, gesamt=None):
+        """Schritt 308: „Fotos taggen“ – offene Fotos als Zahl, ✓ wenn alle getaggt; ohne KI nichts (ausgegraut)."""
+        if offen is not None:
+            self._taggen_stand = (offen, gesamt)
+        offen, gesamt = getattr(self, "_taggen_stand", (None, None))
+        if self.ki_aus() or offen is None:
+            self.setze_nav_zahl("taggen", 0)
+        else:
+            self.setze_nav_zahl("taggen", offen, erledigt=bool(gesamt) and not offen)
+        self.nav_farbe("taggen")
 
     def ansicht(self, schl):
         """Rahmen einer Seite mit Titel und Untertitel."""
@@ -356,14 +533,46 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         offen = (not self.protokoll_offen[schl]) if offen is None else offen
         if manuell:                              # die Wahl gilt, die Automatik hält sich dann raus
             self.protokoll_manuell.add(schl)
+            self.protokoll_durch_aufgabe.pop(schl, None)
         self.protokoll_offen[schl] = offen
         ablage = self.ablagen[schl]
         if offen:
             ablage.pack(fill="both", expand=True)
         else:
             ablage.pack_forget()
-        self.protokoll_kopf[schl].configure(text=_hp_text("protokoll", "ausblenden" if offen else "anzeigen"))
+        if offen:
+            self.protokoll_ergebnis.pop(schl, None)
+        ergebnis = self.protokoll_ergebnis.get(schl)         # Schritt 397: zugeklappt bleibt das Ergebnis lesbar
+        self.protokoll_kopf[schl].configure(text=_hp_text("protokoll", "ausblenden" if offen else "anzeigen")
+                                            + (f"   ·   {ergebnis}" if ergebnis else ""),
+                                            fg=gui_stil.TEXT if ergebnis else gui_stil.GRAU)
         self._werkzeug_anordnen(schl)
+
+    def protokoll_fuer_aufgabe(self, schl):
+        """Schritt 396: Eine startende Aufgabe klappt das Protokoll auf - gemerkt, damit es danach wieder zugeht."""
+        if self.protokoll_offen.get(schl) is not False:
+            return
+        war_manuell = schl in self.protokoll_manuell
+        self.protokoll_umschalten(schl, True)
+        self.protokoll_durch_aufgabe[schl] = war_manuell
+
+    def protokoll_nach_aufgabe(self, mit_fehlern=False, ergebnis=""):
+        """Schritt 396 (Nutzertest 16.12.2026: in „Ordner bereinigen“ war unten die Knopfreihe abgeschnitten): blieb das
+        Protokoll nach einer Aufgabe offen, fehlte der Seite der Platz und sie rollte. Jetzt gilt danach wieder, was vorher
+        galt - zu, wenn der Nutzer es zugeklappt hatte, sonst entscheidet der Platz. Nach Fehlern bleibt es offen.
+        ergebnis (Schritt 397): steht dann neben „Protokoll anzeigen“ - „Rückgängig“, „Ordnerstruktur bauen“ oder „lernen“
+        melden sich am Ende nur im Protokoll."""
+        if mit_fehlern:
+            return
+        ergebnis = ergebnis if len(ergebnis) <= 150 else ergebnis[:149].rstrip() + "…"
+        for schl, war_manuell in list(self.protokoll_durch_aufgabe.items()):
+            self.protokoll_ergebnis[schl] = ergebnis
+            if war_manuell:
+                self.protokoll_umschalten(schl, False)
+                continue
+            self.protokoll_durch_aufgabe.pop(schl, None)
+            self.protokoll_manuell.discard(schl)
+            self._werkzeug_platz(schl)                   # andere Seite sichtbar: zeige_seite prüft beim Wechsel
 
     def _werkzeug_masse(self, schl):
         """(Platz für Inhalt + Protokoll, Höhe des Inhalts, Höhe der Leiste „Protokoll …“, Mindesthöhe eines offenen
@@ -448,7 +657,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # bereinigen, Sicherungen). Sichtbar ist die zur Seite passende; self.log ist die der laufenden Aufgabe.
         self.ausgaben = {}
         self.status_je_ausgabe, self.status_besitzer = {}, "lauf"
-        for art in ("lauf", "gesichter", "tiere", "werkzeuge"):   # Schritt 199: „Haustiere“ mit eigenem Protokoll
+        for art in ("lauf", "gesichter", "tiere", "werkzeuge", "pruefen"):   # Schritt 199: „Haustiere“ mit eigenem Protokoll
             w = tk.Text(ausgabe, wrap="word", font=log_schrift, state="disabled", height=5, spacing3=2,
                         bg=S.LOG_GRUND, fg=S.TEXT, relief="flat", highlightthickness=1, highlightbackground=S.RAND,
                         padx=8, pady=5)
@@ -494,11 +703,28 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self._reiter_gewechselt()
         if schl in self.werkzeug_teile:                        # Schritt 159: freien Platz dem Protokoll geben
             self.root.after_idle(lambda: self._werkzeug_platz(schl))
+        if schl in ("bereinigen", "ordnerangaben", "taggen", "alben"):   # Schritt 308/340: Stand neu prüfen
+            self.workflow_stand_pruefen()
 
     def zeige_reiter(self, name):
         """Mit den bisherigen Reiternamen navigieren („Schlagwörter“ -> Fotos taggen › Schlagwörter)."""
         seite, unter = gui_stil.REITER_ORT.get(name, (name, None))
         self.zeige_seite(seite, unter)
+
+    def baue_seite_ordnerangaben(self):
+        """Seite „Ordner-Angaben“ (Schritt 307): kurze Erklärung und der Knopf für das Fenster „Feste Tags & Ort je
+        Ordner“ (wie „Tags bearbeiten“ mit „Tag-Editor öffnen“). Ein Klick in der Seitenleiste öffnet das Fenster gleich."""
+        S = gui_stil
+        a = self.ansicht("ordnerangaben")
+        rb = gui_stil.Rollbereich(a)
+        rb.pack(fill="both", expand=True, padx=(S.px(24), S.px(16)), pady=(0, S.px(10)))
+        k = gui_stil.karte(rb.inhalt, _hp_text("tageditor_seite", "feste_titel"), hilfe=gui_texte.FESTE_TAGS_HINWEIS,
+                           untertitel=_hp_text("tageditor_seite", "feste_untertitel"))
+        k.pack(fill="x", pady=(0, S.px(12)))
+        self.feste_tags_knopf = gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "feste_knopf"),
+                                               self.ordner_angaben_oeffnen, art="sekundaer",
+                                               hinweis=gui_texte.FESTE_TAGS_HINWEIS)
+        self.feste_tags_knopf.pack(anchor="w")
 
     def baue_seite_tageditor(self):
         """Seite „Tag-Editor“ (Schritt 3a: Einstieg; der Ablauf in Schritten folgt in 3c)."""
@@ -506,27 +732,23 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         a = self.ansicht("tageditor")
         rb = gui_stil.Rollbereich(a)
         rb.pack(fill="both", expand=True, padx=(S.px(24), S.px(16)), pady=(0, S.px(10)))
+        # Schritt 305: Anleitung als schlichte Liste mit grauen Zahlen (blaue Zahlen-Kästchen = Arbeitsschritte mit eigenen
+        # Knöpfen), Knopf grau. Schritt 307: „Feste Tags & Ort je Ordner“ hat eine eigene Seite „Ordner-Angaben“.
         # Schritt 151, Nachtrag 2 (Nutzer 27.11.2026: „Hier wäre genug Platz, um das deutlicher zu formulieren“)
         k = gui_stil.karte(rb.inhalt, _hp_text("tageditor_seite", "titel"),
                            untertitel=_hp_text("tageditor_seite", "untertitel"))
         k.pack(fill="x", pady=(0, S.px(12)))
         for nr, text in ((n, _hp_text("tageditor_seite", f"schritt{n}")) for n in (1, 2, 3)):
             z = tk.Frame(k.innen, bg=S.KARTE)
-            z.pack(fill="x", pady=(0, S.px(6)))
-            tk.Label(z, text=str(nr), font=(S.SCHRIFT, 9, "bold"), fg="white", bg=S.AKZENT, width=2).pack(
-                side="left", anchor="n", padx=(0, S.px(10)))
+            z.pack(fill="x", pady=(0, S.px(4)))
+            tk.Label(z, text=f"{nr}.", font=(S.SCHRIFT, 9, "bold"), fg=S.GRAU, bg=S.KARTE, width=2, anchor="e").pack(
+                side="left", anchor="n", padx=(0, S.px(8)))
             tk.Label(z, text=text, font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE, justify="left", anchor="w",
                      wraplength=S.px(720)).pack(side="left", fill="x")
-        gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "oeffnen"), self.tageditor_oeffnen, art="primaer").pack(
-            anchor="w", pady=(S.px(6), 0))
+        gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "oeffnen"), self.tageditor_oeffnen, art="sekundaer").pack(
+            anchor="w", pady=(S.px(8), 0))
         tk.Label(k.innen, text=_hp_text("tageditor_seite", "personen"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE,
                  justify="left", wraplength=S.px(760)).pack(anchor="w", pady=(S.px(10), 0))
-        k = gui_stil.karte(rb.inhalt, _hp_text("tageditor_seite", "feste_titel"), hilfe=gui_texte.FESTE_TAGS_HINWEIS,
-                           untertitel=_hp_text("tageditor_seite", "feste_untertitel"))
-        k.pack(fill="x", pady=(0, S.px(12)))
-        self.feste_tags_knopf = gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "feste_knopf"), self.ordner_angaben_oeffnen,
-                                               hinweis=gui_texte.FESTE_TAGS_HINWEIS)
-        self.feste_tags_knopf.pack(anchor="w")
 
     # ---------- Desktop-Verknüpfung (Schritt 75) ----------
     def fenster_merker(self):
@@ -589,24 +811,35 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         return os.path.join(os.path.dirname(self.einstellungs_pfad or gui_einstellungen.einstellungs_datei()), "desktop_verknuepfung.json")
 
     def verknuepfung_beim_start(self):
-        """Nur in der EXE: einmal fragen, ob eine Desktop-Verknüpfung angelegt werden soll; zeigt eine vorhandene auf
-        einen anderen Ort (neue Version in neuem Ordner, Ordner verschoben), Umstellen anbieten - je EXE nur einmal."""
+        """Nur in der EXE: einmal fragen, ob Fotiqueta ins Startmenü (Schritt 450) und auf den Desktop soll; zeigt eine
+        vorhandene Verknüpfung auf einen anderen Ort (neue Version in neuem Ordner, Ordner verschoben), Umstellen anbieten -
+        je EXE nur einmal."""
         self.bereinigen_hinweis()                    # Schritt 94: der Tipp „Dateinamen bereinigen“ kommt als ERSTES
         exe = gui_system.programm_exe()
-        lnk = ft_verknuepfung.verknuepfung_pfad()
-        if not exe or not lnk:
+        if not exe:
             return
-        merker = ft_verknuepfung.lies_merker(self.verknuepfung_merker())
-        stand = ft_verknuepfung.zustand(exe, lnk)
-        if stand == "fehlt" and not merker.get("gefragt"):
-            ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), gefragt=True)
-            if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("verknuepfung", "frage")):
-                self.verknuepfung_anlegen(still=True)
-        elif stand == "veraltet" and not ft_verknuepfung.gleicher_pfad(merker.get("nicht_umstellen", ""), exe):
-            ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), nicht_umstellen=exe)
-            alt = ft_verknuepfung.ziel_von(lnk)
+        datei = self.verknuepfung_merker()
+        fehlt, veraltet = ft_verknuepfung.verknuepfungen_offen(exe, ft_verknuepfung.lies_merker(datei))
+        if veraltet:
+            ft_verknuepfung.schreibe_merker(datei, **{ft_verknuepfung.MERKER_JE_ORT[o][1]: exe for o, _ in veraltet})
+            alt = "\n".join(f"{_hp_text('verknuepfung', o)}: {ziel}" for o, ziel in veraltet)
             if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("verknuepfung", "umstellen", alt=alt, exe=exe)):
-                self.verknuepfung_anlegen(still=True)
+                for o, _ in veraltet:
+                    self.verknuepfung_anlegen(ort=o)
+        if fehlt:
+            ft_verknuepfung.schreibe_merker(datei, **{ft_verknuepfung.MERKER_JE_ORT[o][0]: True for o in fehlt})
+            for o in self.verknuepfung_frage(fehlt):
+                self.verknuepfung_anlegen(ort=o)
+
+    def verknuepfung_frage(self, fehlt):
+        """Schritt 450: eine Rückfrage für beide Orte. Gibt die gewählten Orte zurück."""
+        optionen = [(_hp_text("verknuepfung", "nur", o), (o,)) for o in fehlt]
+        if len(fehlt) > 1:
+            optionen.insert(0, (_hp_text("verknuepfung", "beides"), tuple(fehlt)))
+        optionen.append((_hp_text("verknuepfung", "nicht"), ()))
+        kopf = _hp_text("verknuepfung", "frage", "beide" if len(fehlt) > 1 else fehlt[0])
+        return gui_dialoge.waehle_knopf(self.root, _hp_text("verknuepfung", "spaeter"), optionen, kopf=kopf,
+                                        kopf_farbe=gui_dialoge.REITER_FARBE, symbol="question", fokus=0, primaer=0)
 
     def bereinigen_hinweis(self):
         """Schritt 91: Nach der Installation (erster Start der EXE) EINMAL fragen, ob die Dateinamen vor dem ersten
@@ -622,25 +855,55 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return True
         return False
 
-    def verknuepfung_anlegen(self, still=False):
+    def verknuepfung_anlegen(self, ort="desktop"):
         exe = gui_system.programm_exe()
-        lnk = ft_verknuepfung.verknuepfung_pfad()
+        lnk = ft_verknuepfung.verknuepfung_pfad(ort=ort)
         if not exe:
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("verknuepfung", "nur_exe"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("verknuepfung", "nur_exe"))
             return None
         if not lnk:
-            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("verknuepfung", "kein_desktop"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("verknuepfung", "kein_ordner", ort=_hp_text("verknuepfung", ort)))
             return None
         try:
             ft_verknuepfung.lege_an(exe, lnk)
         except OSError as e:
             messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("verknuepfung", "fehler", fehler=e))
             return None
-        ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), gefragt=True)
-        if not still:
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("verknuepfung", "angelegt", pfad=lnk))
+        ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), **{ft_verknuepfung.MERKER_JE_ORT[ort][0]: True})
         self.schreibe(_hp_text("verknuepfung", "angelegt_zeile", pfad=lnk))
+        self.verknuepfung_knoepfe_zeigen()
         return lnk
+
+    def verknuepfung_entfernen(self, ort="desktop"):
+        """Schritt 451: Gegenstück zum Anlegen."""
+        lnk = ft_verknuepfung.verknuepfung_pfad(ort=ort)
+        if ft_verknuepfung.zustand(gui_system.programm_exe(), lnk) == "veraltet":     # Schritt 454: inzwischen für eine andere EXE
+            self.verknuepfung_knoepfe_zeigen()
+            return None
+        try:
+            ft_verknuepfung.loesche_verknuepfung(lnk)
+        except OSError as e:
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("verknuepfung", "fehler_entfernen", fehler=e))
+            return None
+        ft_verknuepfung.schreibe_merker(self.verknuepfung_merker(), **{ft_verknuepfung.MERKER_JE_ORT[ort][0]: True})
+        self.schreibe(_hp_text("verknuepfung", "entfernt_zeile", pfad=lnk))
+        self.verknuepfung_knoepfe_zeigen()
+        return lnk
+
+    def verknuepfung_knopf(self, ort):
+        """Schritt 451 (Nutzer 17.12.2026: „erstellen und entfernen mit einem Button“): tut, was auf dem Knopf steht."""
+        return (self.verknuepfung_entfernen if ort in self.verknuepfung_da else self.verknuepfung_anlegen)(ort=ort)
+
+    def verknuepfung_knoepfe_zeigen(self):
+        """„… anlegen“ oder „… entfernen“, je nachdem, ob die Verknüpfung da ist und dieses Programm startet. Zeigt sie auf
+        eine andere EXE, bleibt es bei „anlegen“ (stellt sie um)."""
+        exe = gui_system.programm_exe()
+        self.verknuepfung_da = {o for o in ft_verknuepfung.MERKER_JE_ORT if exe and ft_verknuepfung.zustand(
+            exe, ft_verknuepfung.verknuepfung_pfad(ort=o)) == "passt"}
+        for o in ft_verknuepfung.MERKER_JE_ORT:
+            knopf = getattr(self, "programm_knoepfe", {}).get("verknuepfung_" + o)
+            if knopf is not None:
+                knopf.configure(text=_hp_text("verknuepfung", "knopf_weg" if o in self.verknuepfung_da else "knopf", o))
 
     # ---------- Aufbau der Reiter (Schritt 51) ----------
     def gruppe(self, seite, titel, zeile, spalte):
@@ -741,7 +1004,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         _, typ, beschriftung, hilfe, _ = next(f for f in gui_einstellungen.FELDER if f[0] == k)
         teile = []
         if typ == "bool":
-            self.vars[k] = tk.BooleanVar(value=werte[k])
+            if k not in self.vars:                          # Schritt 403: steht das Häkchen schon woanders, dasselbe
+                self.vars[k] = tk.BooleanVar(value=werte[k])
             w = ttk.Checkbutton(leiste, text=text or beschriftung, variable=self.vars[k])
             w.pack(side="left")
         else:
@@ -795,6 +1059,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             for schluessel in ("gesamt", "offen", "getaggt"):
                 if kennung.get(schluessel) is not None and schluessel in self.status_werte:
                     self.status_werte[schluessel].configure(text=ft_zahlen.zahl(kennung[schluessel]))
+            if kennung.get("offen") is not None:                 # Schritt 308: Stand in der Seitenleiste
+                self.taggen_stand_zeigen(kennung["offen"], kennung.get("gesamt"))
         elif kennung.get("art") == "modell" and "modell" in self.status_werte:
             self.status_werte["modell"].configure(text=str(kennung.get("modell", "")))
 
@@ -915,6 +1181,9 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         """Alle Einstellungen in der Form der Datei. Schritt 239: die Felder aus JE_TAG_SPRACHE gehören zur gewählten
         Sprache der Tags, die übrigen Sprachen kommen aus self.sprach_werte."""
         feld = {k: (v.get("1.0", "end").strip() if isinstance(v, tk.Text) else v.get()) for k, v in self.vars.items()}
+        if getattr(self, "_modell_geleert", False) and not str(feld.get("MODELL") or "").strip():
+            # Schritt 394: nur die Anzeige ist leer - gespeichert bleibt die Wahl des Nutzers
+            feld["MODELL"] = getattr(self, "_modell_frueher", "")
         if not hasattr(self, "sprach_werte"):
             return feld
         erg = gui_einstellungen.mit_sprach_werten(feld, self.sprach_werte)
@@ -980,29 +1249,56 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         server = self.ki_server()                              # Schritt 176
         if not self.lauf.laeuft():
             ft.KI_SERVER = server
+        # Schritt 321 (Code-Prüfung): nur das Ergebnis der NEUESTEN Prüfung zeigen (zwei schnelle Prüfungen desselben
+        # Servers: die ältere konnte zuletzt ankommen und das neue Ergebnis überschreiben)
+        self._pruef_nr = nr = getattr(self, "_pruef_nr", 0) + 1
+
+        ergebnis = {}
+        laeuft = self.lauf.laeuft()
 
         def arbeit():
-            et = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")))
+            # Code-Review 390: Ergebnis IMMER ablegen - sonst fragte abholen() nach einem unerwarteten Fehler ewig nach
+            try:
+                ergebnis["wert"] = pruefen()
+            except Exception as e:
+                ergebnis["wert"] = ((None, str(e)), [], e)
+
+        def pruefen():
+            et = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad", werte.get("EXIFTOOL_ORDNER", "")),
+                                           setzen=not laeuft)
             if server == "aus":                                # ohne KI: nicht fragen, keine Fehlermeldung
                 modelle, fehler = [], None
             else:
                 try:
-                    modelle, fehler = gui_system.lade_modelle(werte.get("LM_STUDIO_URL") or ft.LM_STUDIO_URL), None
+                    # externe Prüfung 15.12.2026: mit dem Server-Typ der Oberfläche (während eines Laufs bleibt
+                    # ft.KI_SERVER absichtlich der des Laufs)
+                    modelle, fehler = gui_system.lade_modelle(werte.get("LM_STUDIO_URL") or ft.LM_STUDIO_URL,
+                                                              server=server), None
                 except Exception as e:
                     modelle, fehler = [], e
+            return et, modelle, fehler
+
+        # externe Prüfung 15.12.2026: kein root.after aus dem Hintergrund-Thread (unter Tk 9 nicht sicher) - der
+        # Hauptthread holt das Ergebnis ab
+        def abholen():
             try:
-                self.root.after(0, lambda: self.zeige_status(et, modelle, fehler, server))
+                if "wert" not in ergebnis:
+                    self.root.after(100, abholen)
+                    return
             except (RuntimeError, tk.TclError):
-                pass                      # Fenster inzwischen geschlossen - Ergebnis wird nicht mehr gebraucht
+                return
+            if nr == self._pruef_nr:
+                self.zeige_status(*ergebnis["wert"], server)
         if server == "aus":
             self._schild(self.lm_status, _hp_text("schild", "ki_aus"), "grau")
         else:
             self._schild(self.lm_status, _hp_text("schild", "server_wird_geprueft", server=ft.ki_server_name(server)), "grau")
         threading.Thread(target=arbeit, daemon=True).start()
+        self.root.after(100, abholen)
 
     def modelle_auffrischen(self):
         """Schritt 127: beim Aufklappen der Modellauswahl kurz bei LM Studio nachfragen (lokal: Millisekunden). Ist
-        LM Studio nicht erreichbar, bleibt die bisherige Liste stehen - kein Fehlerfenster, die Auswahl bleibt."""
+        LM Studio nicht erreichbar, sind Liste und Feld leer (Schritt 407) - kein Fehlerfenster, die Wahl bleibt gemerkt."""
         # Schritt 130: NICHT mehr im Klick selbst fragen – „localhost“ kostet unter Windows je Verbindung
         # ca. 2 s (erst IPv6, dann IPv4), zusammen ~4 s; so lange hing das Programm und die Liste klappte nicht auf
         # (Nutzer). Jetzt klappt die bisherige Liste sofort auf, die Antwort kommt im Hintergrund nach.
@@ -1010,13 +1306,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return
         url = self.vars["LM_STUDIO_URL"].get() if "LM_STUDIO_URL" in self.vars else ft.LM_STUDIO_URL
         server = self.ki_server()
-        self._modelle_holen, self._modelle_antwort = True, None
+        self._modelle_holen, self._modelle_antwort, self._modelle_server = True, None, server
 
         def arbeit():
             try:
                 self._modelle_antwort = ft.modell_liste(timeout=5, versuche=0, url=url, server=server)
             except Exception:
-                self._modelle_antwort = []
+                self._modelle_antwort = None
             finally:
                 self._modelle_holen = False
         threading.Thread(target=arbeit, daemon=True).start()
@@ -1040,8 +1336,14 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             self.root.after(100, self._modelle_abholen)
             return
         modelle = self._modelle_antwort
-        if not modelle:
-            return                                             # LM Studio nicht erreichbar: Liste bleibt, wie sie ist
+        if getattr(self, "_modelle_server", None) != self.ki_server():
+            return                                             # inzwischen anderer KI-Server gewählt: veraltet
+        if modelle is None:                                    # Schritt 407: nicht erreichbar - kein Modell zeigen
+            try:
+                self._ki_nicht_erreichbar(ft.ki_server_name(self.ki_server()))
+            except tk.TclError:
+                pass
+            return
         try:
             if list(self.modell_box["values"]) != list(modelle):
                 self.modell_box["values"] = modelle
@@ -1051,9 +1353,42 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                     self.root.tk.call(liste, "delete", 0, "end")
                     self.root.tk.call(liste, "insert", "end", *modelle)
             self._schild(self.lm_status, _hp_text("schild", "modelle", server=ft.ki_server_name(self.ki_server()),
-                                                  anzahl=len(modelle)), "ok")
+                                                  anzahl=len(modelle)), "ok" if modelle else "warn")
+            # Schritt 394: erreichbar, aber ohne Modell. Schritt 397: danach sind wieder Modelle da - das Feld blieb sonst
+            # leer, obwohl der Lauf mit der gemerkten Wahl gestartet wäre
+            if not modelle or getattr(self, "_modell_geleert", False):
+                self._modell_abgleichen(modelle)
         except tk.TclError:
             pass
+
+    def _ki_nicht_erreichbar(self, name):
+        """Schritt 407 (Nutzer 16.12.2026, Ollama gewählt und nicht gestartet, im Feld stand das Modell von LM Studio:
+        „Ohne Verbindung - kein Modell!“): rotes Schild, Feld und Liste leer. Gespeichert bleibt die Wahl des Nutzers,
+        sie kommt mit der nächsten Antwort des Servers zurück."""
+        self._schild(self.lm_status, _hp_text("schild", "nicht_erreichbar", server=name), "fehler")
+        self.modell_box["values"] = []
+        self._modell_abgleichen([])
+
+    def modell_nach_pruefung(self):
+        """Schritt 407: Server inzwischen gestartet und gleich „Start“ gedrückt - die Prüfung war erfolgreich, also das
+        gemerkte Modell wieder zeigen (der Lauf benutzt es)."""
+        gemerkt = getattr(self, "_modell_frueher", "")
+        if getattr(self, "_modell_geleert", False) and gemerkt and not self.vars["MODELL"].get().strip():
+            self.vars["MODELL"].set(gemerkt)
+            self._modell_geleert = False
+            self._schild(self.lm_status, _hp_text("schild", "verbunden", server=ft.ki_server_name(self.ki_server())), "ok")
+
+    def _modell_abgleichen(self, modelle):
+        """Schritt 394 (Nutzer 16.12.2026: bei „0 Modelle“ stand das alte Modell noch im Feld): nach einer ANTWORT des
+        Servers zeigt das Feld nur ein Modell, das er hat - ohne Modelle ist es leer. Das verdrängte wird gemerkt und
+        kommt zurück, sobald ein Server es wieder anbietet. Nicht erreichbar (Schritt 407): wie ohne Modelle."""
+        jetzt = self.vars["MODELL"].get()
+        neu = ft.passendes_modell(jetzt, getattr(self, "_modell_frueher", ""), modelle)
+        if neu != jetzt:
+            if jetzt.strip():
+                self._modell_frueher = jetzt
+            self.vars["MODELL"].set(neu)
+        self._modell_geleert = not modelle
 
     def zeige_status(self, et, modelle, fehler, server=None):
         pfad, info = et
@@ -1067,11 +1402,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return
         name = ft.ki_server_name(server)
         if fehler is not None:
-            self._schild(self.lm_status, _hp_text("schild", "nicht_erreichbar", server=name), "fehler")
+            self._ki_nicht_erreichbar(name)
             return
         self.modell_box["values"] = modelle
-        if modelle and self.vars["MODELL"].get().lower() not in [m.lower() for m in modelle]:
-            self.vars["MODELL"].set(modelle[0])
+        self._modell_abgleichen(modelle)
         self._schild(self.lm_status, _hp_text("schild", "modelle", server=name, anzahl=len(modelle)),
                      "ok" if modelle else "warn")
 
@@ -1081,6 +1415,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # Schritt 199 (Code-Prüfung): „Haustiere“ hat ein eigenes Protokoll - vorher teilte es sich eins mit „Gesichter“,
         # und eine Aufgabe auf der einen Seite löschte das Protokoll der anderen
         art = ("gesichter" if name == "Gesichter" else "tiere" if name == "Haustiere" else
+               # Schritt 432: „Ordner prüfen“ mit eigenem Protokoll (nach einem Seitenwechsel stand dort das des Laufs)
+               "pruefen" if name == "Ordner prüfen" else
                "werkzeuge" if name in ("Ordner bereinigen", "Sicherungen") else "lauf")
         # Schritt 115: Solange etwas läuft, zeigt JEDER Reiter die Ausgabe der laufenden Aufgabe - im Reiter
         # „Gesichter“ stand sonst während eines Laufs noch das alte „Gesichter lernen“ (Nutzer, 24.11.2026)
@@ -1104,6 +1440,34 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
     def _ordner(self):
         return gui_einstellungen.einlesen("BILD_ORDNER", "pfad", self.vars["BILD_ORDNER"].get())
 
+    def inhaltsverzeichnis_pfad(self, ordner=None):
+        """Schritt 371: Pfad von „Fotiqueta_Inhaltsverzeichnis.html“ im (Bilder-)Ordner - leer ohne Ordner."""
+        o = ordner or self._ordner()
+        return os.path.join(o, ft_verzeichnis.VERZEICHNIS_DATEI) if o else ""
+
+    def inhaltsverzeichnis_oeffnen(self, ordner=None):
+        """Schritt 371 (Nutzer 13.12.2026: „Gibt es eine kurze Variante, das Inhaltsverzeichnis zu öffnen?“): die
+        vorhandene Datei gleich im Browser öffnen - ohne neu einzulesen (das macht der Tag-Editor)."""
+        p = self.inhaltsverzeichnis_pfad(ordner)
+        if p and os.path.isfile(p):
+            gui_system.oeffne(p)
+            return True
+        messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("verzeichnis", "fehlt"))
+        return False
+
+    def verzeichnis_knopf_schalten(self, *_):
+        """Schritt 371: Knöpfe „Inhaltsverzeichnis“ grau, solange es im Bilderordner noch keines gibt."""
+        try:
+            da = os.path.isfile(self.inhaltsverzeichnis_pfad())
+        except (TypeError, ValueError, OSError):
+            da = False
+        for k in (getattr(self, "verzeichnis_knopf", None), getattr(self, "alben_verzeichnis_knopf", None)):
+            if k is not None:
+                try:
+                    k.sperren(not da)
+                except tk.TclError:
+                    pass
+
     def bericht_oeffnen(self):
         ordner = self._ordner()
         bericht = (gui_system.neueste_datei(ordner, ("_Tagging_*.csv", "Tagging_*.csv"))   # neuer und alter Name (Schritt 56)
@@ -1113,8 +1477,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         else:
             messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bericht"))
 
-    def vergleich_oeffnen(self):
-        pfad = ft.vergleich_pfad(self._ordner())
+    def vergleich_oeffnen(self, ordner=None):
+        pfad = ft.vergleich_pfad(ordner or self._ordner())        # Schritt 336: ordner = Lauf vor dem Herunterfahren
         if os.path.isfile(pfad):
             gui_system.oeffne(pfad)
         else:
@@ -1124,29 +1488,50 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if os.path.isdir(self._ordner()):
             gui_system.oeffne(self._ordner())
 
-    def problemfotos_oeffnen(self):
+    def problemfotos_oeffnen(self, ordner=None):
         """Fenster „Problemfotos“ für den eingestellten Bilderordner (Schritt 69); ist es schon offen, nach vorne
-        holen und neu einlesen."""
-        ordner = self._ordner()
+        holen und neu einlesen. Schritt 336: ordner = Ordner eines früheren Laufs (Zusammenfassung nach dem
+        Herunterfahren)."""
+        ordner = ordner or self._ordner()
         if not ordner or not os.path.isdir(ordner):
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bilderordner",
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bilderordner",
                                                                   ordner=ordner or _hp_text("oeffnen", "nicht_eingestellt")))
             return None
         f = self.problem_fenster
         if f and f.fenster.winfo_exists():
             f.neu_laden(ordner)
-            f.fenster.deiconify()
-            f.fenster.lift()
-            f.fenster.focus_set()
+            gui_dialoge.werkzeug_vorne(f.fenster)               # Schritt 443
             return f
         self.problem_fenster = gui_problemfotos.ProblemFenster(self, ordner)
         return self.problem_fenster
 
+    def lauf_uebersicht_oeffnen(self, csv_pfad=None):
+        """Schritt 328: Fenster „Lauf-Übersicht“ für den Bilderordner - csv_pfad = dieser Lauf, sonst der neueste. Ist
+        es schon offen, nach vorne holen und neu einlesen."""
+        ordner = self._ordner()
+        if csv_pfad:
+            ordner = os.path.dirname(csv_pfad)
+        if not ordner or not os.path.isdir(ordner):
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bilderordner",
+                                                                  ordner=ordner or _hp_text("oeffnen", "nicht_eingestellt")))
+            return None
+        f = self.uebersicht_fenster
+        try:
+            if f and f.fenster.winfo_exists():
+                f.neu_laden(ordner, csv_pfad)
+                gui_dialoge.werkzeug_vorne(f.fenster)               # Schritt 443
+                return f
+        except tk.TclError:
+            pass
+        self.uebersicht_fenster = gui_uebersicht.UebersichtFenster(self, ordner, csv_pfad)
+        return self.uebersicht_fenster
+
     # ---------- Tag-Editor (Schritt 129) ----------
-    def tageditor_oeffnen(self, ordner=None, auswahl=None):
-        """Fenster „Tag-Editor“ für den Bilderordner; ist es schon offen, nach vorne holen."""
+    def tageditor_oeffnen(self, ordner=None, auswahl=None, nur=False):
+        """Fenster „Tag-Editor“ für den Bilderordner; ist es schon offen, nach vorne holen. nur (Schritt 446): nur die Fotos
+        aus auswahl zeigen (Esc zeigt alle)."""
         if self.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("lauf", "laeuft_schon"))
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("lauf", "laeuft_schon"))
             return None
         werte = self.werte()
         # Schritt 200 (externe Prüfung): wie beim Schreiben im Tag-Editor nur prüfen, was er braucht - ungültige
@@ -1159,21 +1544,21 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if not pfad:
             messagebox.showerror(gui_einstellungen.TITEL, _hp_text("oeffnen", "exiftool", info=info))
             return None
+        if not self.ordner_angaben_schliessen():                  # Schritt 366: nur EIN Fenster bearbeitet
+            return None
         ordner_vorgegeben = bool(ordner)
         ordner = ordner or self._ordner()
         if not ordner or not os.path.isdir(ordner):
-            messagebox.showinfo(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bilderordner",
+            messagebox.showwarning(gui_einstellungen.TITEL, _hp_text("oeffnen", "kein_bilderordner",
                                                                   ordner=ordner or _hp_text("oeffnen", "nicht_eingestellt")))
             return None
         f = self.tageditor_fenster
         if f and not f.geschlossen and f.fenster.winfo_exists():
-            f.fenster.deiconify()
-            f.fenster.lift()
-            f.fenster.focus_set()
+            gui_dialoge.werkzeug_vorne(f.fenster)               # Schritt 443
             if ordner_vorgegeben or auswahl:                     # Schritt 235: Ordner/Auswahl nicht verwerfen
-                f.zeige_ordner(ordner, auswahl)
+                f.zeige_ordner(ordner, auswahl, nur=nur)
             return f
-        self.tageditor_fenster = gui_tageditor.TagEditorFenster(self, ordner, auswahl=auswahl)   # Schritt 233
+        self.tageditor_fenster = gui_tageditor.TagEditorFenster(self, ordner, auswahl=auswahl, nur=nur)   # Schritt 233
         return self.tageditor_fenster
 
     def tageditor_aufgabe(self, funktion, titel, nach_ende=None):
@@ -1195,6 +1580,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                 if t.schreiben(alle=True, bestaetigt=True, danach_schliessen=True):
                     self.schliessen_nach_ende = True
                 return
+        # Schritt 375 (externe Prüfung M3): ungespeicherte Eingaben im Fenster „Ordner-Angaben“ erst erfragen - vorher
+        # gingen sie beim Beenden still verloren
+        if not self.lauf.laeuft() and hasattr(self, "ordner_angaben_schliessen") and not self.ordner_angaben_schliessen():
+            return
         # Schritt 88: offenes Fenster „Gesichter“ mit bestätigten, noch nicht geschriebenen Namen - erst fragen
         # (Schritt 188: ebenso „Tiere zuordnen“)
         fenster = [getattr(self, "gesichter_fenster", None), getattr(self, "tiere_fenster", None)]
@@ -1213,6 +1602,11 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                     return
         if self.lauf.laeuft():
             if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("schliessen_lauf")):
+                # Schritt 425 (Code-Durchsicht): der Lauf ist fertig geworden, während die Frage offen war - gleich
+                # schließen (vorher blieb das Programm offen und beendete sich erst nach der NÄCHSTEN Aufgabe von selbst)
+                if not self.lauf.laeuft():
+                    self.root.after(50, self.beim_schliessen)
+                    return
                 self.schliessen_nach_ende = True
                 self.stoppen()
             return

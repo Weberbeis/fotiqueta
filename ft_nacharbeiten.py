@@ -22,12 +22,16 @@ import dateinamen_bereinigen as db
 import ft_exiftool
 import ft_sprache
 import ft_zahlen                      # Schritt 268: ersetze_sicher
+import ft_ausgabe                     # Schritt 386: Fortschritt der Duplikat-Suche
+import time
+import foto_backups                    # Schritt 411: Größe lesbar (KB/MB/GB)
 try:
     from PIL import Image
 except ImportError:                    # pragma: no cover
     Image = None
 
-GRUPPEN = ("konflikt", "serie", "ohne_datum", "live", "anderes")     # Reihenfolge in der Liste
+GRUPPEN = ("konflikt", "duplikat", "serie", "ohne_datum", "live", "anderes")     # Reihenfolge in der Liste
+DUPLIKATE_DATEI = "Duplikate.csv"     # Schritt 386: Ergebnis von „Duplikate suchen“ (im Protokollordner)
 GEPRUEFT_DATEI = "Nacharbeiten_geprueft.json"                       # im Protokollordner des Bilderordners
 UNWICHTIG = ("System:", "File:", "ExifTool:", "Composite:")
 # Kennungen, die Sync-Programme und Apps beim Speichern neu setzen - sagen nichts über Foto oder Tags
@@ -93,12 +97,22 @@ def grund_anzeige(eintrag):
     m = re.fullmatch(r"Kopie \(Original (.+) wird nicht umbenannt\)", grund)
     if m:
         return ft_sprache.text("dateinamen_bereinigen", "uebrig", "kopie_original", original=m.group(1), ersatz=grund)
+    original = duplikat_von(grund) if art == "duplikat" else ""
+    if original:                                     # Schritt 382: „Duplikat – gleich wie 2026\11\IMG_1.jpg“
+        return ft_sprache.text("dateinamen_bereinigen", "uebrig", "duplikat_von", original=original, ersatz=grund)
     if art:
         text = ft_sprache.text("dateinamen_bereinigen", "uebrig", "arten", art, ersatz=grund)
         datum = datum_aus_grund(grund)
         # Schritt 269 (Code-Prüfung): das Aufnahmedatum steht nur im (deutschen) Grund - in der Anzeige mitnennen
         return f"{text} ({datum})" if art == "datum_ordner" and datum and datum not in text else text
     return grund
+
+
+def duplikat_von(grund):
+    """Schritt 382: Pfad der gleichen Datei aus „Duplikat: identisch mit <Pfad>“ (relativ zum Bilderordner oder - im
+    eigenen Video-Ordner - vollständig); sonst leer."""
+    m = re.fullmatch(r"Duplikat: identisch mit (.+)", grund or "")
+    return m.group(1) if m else ""
 
 
 def datum_aus_grund(grund):
@@ -137,7 +151,8 @@ def _art_aus_grund(grund):
 
 
 def gruppe_von(art):
-    return art if art in ("serie", "ohne_datum", "live") else "anderes"
+    # Schritt 386: Duplikate (Struktur-Plan, „Duplikate suchen“) als eigene Gruppe - vorher unter „Sonstige“
+    return art if art in ("serie", "ohne_datum", "live", "duplikat") else "anderes"
 
 
 def lies_csv(pfad):
@@ -160,6 +175,16 @@ def lade_geprueft(wurzel):
         return set()
 
 
+def lade_geprueft_sicher(wurzel):
+    """Schritt 454: wie lade_geprueft, aber OSError, wenn die Datei da und gerade nicht lesbar ist (kurz gesperrt) - das
+    nächste „Geprüft“ hätte sonst alle früheren Häkchen überschrieben."""
+    pfad = geprueft_pfad(wurzel)
+    if ft_zahlen.datei_gesperrt(pfad):
+        with open(pfad, "rb"):                              # wirft den eigentlichen Grund
+            pass
+    return lade_geprueft(wurzel)
+
+
 def speichere_geprueft(wurzel, menge):
     pfad = geprueft_pfad(wurzel)
     tmp = pfad + ".tmp"
@@ -176,13 +201,15 @@ def stand(wurzel):
     """Für das Schild auf der Seite (ohne ExifTool, schnell): {"offen": n, "abgehakt": n, "gruppen": {gruppe: n}}
     nur noch vorhandener Dateien - oder None, wenn es noch keine Listen gibt."""
     ablage = db.ablage(wurzel, anlegen=False)
-    if not any(os.path.isfile(os.path.join(ablage, n)) for n in ("Konfliktkopien.csv", "Nicht_umbenannt.csv")):
+    if not any(os.path.isfile(os.path.join(ablage, n)) for n in ("Konfliktkopien.csv", "Nicht_umbenannt.csv",
+                                                                 DUPLIKATE_DATEI)):
         return None
     paare = [("konflikt", os.path.join(z["Ordner"], z["Datei"]))
              for z in lies_csv(os.path.join(ablage, "Konfliktkopien.csv"))
              if z.get("Art") != "bericht" and not (not z.get("Art") and z.get("Ergebnis", "").startswith("Bericht"))]
     paare += [(gruppe_von(z.get("Art") or _art_aus_grund(z.get("Grund", ""))), os.path.join(z["Ordner"], z["Datei"]))
               for z in lies_csv(os.path.join(ablage, "Nicht_umbenannt.csv"))]
+    paare += [("duplikat", e["pfad"]) for e in _duplikat_eintraege(wurzel, ablage)]      # Schritt 386
     geprueft = lade_geprueft(wurzel)
     erg, gesehen = {"offen": 0, "abgehakt": 0, "gruppen": {}}, set()
     for gruppe, pfad in paare:
@@ -214,6 +241,13 @@ def lade_eintraege(wurzel):
         art = z.get("Art") or _art_aus_grund(z.get("Grund", ""))
         eintraege.append({"gruppe": gruppe_von(art), "art": art, "ordner": z["Ordner"], "datei": z["Datei"],
                           "pfad": os.path.join(z["Ordner"], z["Datei"]), "grund": z.get("Grund", "")})
+        if art == "duplikat" and duplikat_von(z.get("Grund", "")):              # Schritt 382: die gleiche Datei
+            eintraege[-1]["original"] = os.path.join(os.path.abspath(wurzel), duplikat_von(z.get("Grund", "")))
+            # Code-Review 386: ohne Gegenstück kein Duplikat mehr (wie bei Duplikate.csv) - sonst bot das Fenster an,
+            # auch die letzte Fassung zu löschen
+            if not os.path.isfile(eintraege[-1]["original"]):
+                eintraege.pop()
+    eintraege += _duplikat_eintraege(wurzel, ablage)                                # Schritt 386
     gesehen, erg = set(), []
     for e in eintraege:
         k = schluessel(e["pfad"])
@@ -277,6 +311,15 @@ def _md5(pfad):
     return h.hexdigest()
 
 
+def _pixel_md5(bild, zeilen=256):
+    """MD5 der Bildpunkte, streifenweise (wenig zusätzlicher Speicher)."""
+    h = hashlib.md5()
+    breite, hoehe = bild.size
+    for y in range(0, hoehe, zeilen):
+        h.update(bild.crop((0, y, breite, min(hoehe, y + zeilen))).tobytes())
+    return h.digest()
+
+
 def vergleiche(a_pfad, b_pfad):
     """Befund a (Kopie) <-> b (Original):
     art        identisch | technisch (nur interne Kennungen anders) | metadaten | groesse | bild
@@ -293,7 +336,9 @@ def vergleiche(a_pfad, b_pfad):
             with Image.open(a_pfad) as a, Image.open(b_pfad) as b:
                 masse = (a.size, b.size)
                 if not bytegleich:
-                    pixel = a.size == b.size and hashlib.md5(a.tobytes()).digest() == hashlib.md5(b.tobytes()).digest()
+                    # externe Prüfung 15.12.2026: gleiche Farbart vorausgesetzt und in Streifen gehasht - tobytes() des
+                    # ganzen Bildes kostete bei zwei 200-MP-Fotos zusätzlich über 1 GB Speicher
+                    pixel = a.size == b.size and a.mode == b.mode and _pixel_md5(a) == _pixel_md5(b)
         except Exception:
             pass
     erg["art"] = ("identisch" if bytegleich else "metadaten" if pixel
@@ -403,6 +448,28 @@ def papierkorb(pfade, papierkorb_funktion=None):
     return erledigt, fehler
 
 
+def papierkorb_eintraege(eintraege, papierkorb_funktion=None):
+    """Code-Review 386: Papierkorb für markierte Einträge des Fensters. Ein Duplikat wird nur gelöscht, wenn sein
+    Gegenstück JETZT noch da und Byte für Byte gleich ist - der Reihe nach geprüft. Sonst konnte eine Mehrfachauswahl
+    beide Fassungen löschen (Struktur-Plan meldet X als Duplikat von Y, „Duplikate suchen … über Ordner hinweg“ Y als
+    Duplikat von X) oder eine inzwischen bearbeitete Datei. Rückgabe (erledigt, fehler)."""
+    erledigt, fehler = [], []
+    for e in eintraege:
+        orig = e.get("original") if e.get("art") == "duplikat" else None
+        if orig:
+            try:
+                gleich = os.path.isfile(orig) and os.path.isfile(e["pfad"]) and db.gleich(e["pfad"], orig)
+            except OSError:
+                gleich = False
+            if not gleich:
+                fehler.append(_fehler_text("duplikat_nicht_mehr", datei=e["datei"]))
+                continue
+        er, fe = papierkorb([e["pfad"]], papierkorb_funktion)
+        erledigt += er
+        fehler += fe
+    return erledigt, fehler
+
+
 def kopie_behalten(wurzel, eintrag, papierkorb_funktion=None):
     """Original in den Papierkorb, Konfliktkopie bekommt seinen Namen. Fehlt das Original, nur umbenennen."""
     orig = eintrag.get("original")
@@ -442,3 +509,264 @@ def serie_umbenennen(wurzel, eintrag):
     serien_vorbereiten(gruppe)
     liste = [(x["ordner"], x["datei"], x["vorschlag"]) for x in gruppe if x.get("vorschlag") and x["vorschlag"] != x["datei"]]
     return umbenennen(wurzel, liste)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Schritt 383: „In den Datumsordner verschieben“ (Befund „Aufnahmedatum passt nicht zum Ordner“)
+# ---------------------------------------------------------------------------------------------------------------
+# Datum im Dateinamen: JJJJMMTT (IMG_20200413_133031, IMG-20180313-WA0001, WP_20160206_004) - nur 19xx/20xx mit
+# gültigem Monat und Tag, nicht Teil einer längeren Zahl
+NAME_DATUM = re.compile(r"(?<!\d)((?:19|20)\d\d)(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?!\d)")
+_TIEFE_NACH_TEILEN = {1: "jahr", 2: "monat", 3: "tag"}
+
+
+def name_datum(datei):
+    """„2020-04-13“ aus dem Dateinamen - oder ''."""
+    m = NAME_DATUM.search(os.path.splitext(os.path.basename(datei))[0])
+    if not m:
+        return ""
+    try:                               # externe Prüfung 15.12.2026: nur Tage, die es gibt (kein 31.02.)
+        datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return ""
+    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+
+
+def datumsziele(wurzel, eintrag):
+    """Mögliche Zielordner eines Fotos mit Befund „Aufnahmedatum passt nicht zum Ordner“: nach Aufnahmedatum und -
+    falls der Dateiname ein anderes Datum trägt - nach Dateiname. Der Aufbau (JJJJ / JJJJ\\MM / JJJJ\\MM\\TT, ggf.
+    „…\\Videos“) folgt dem Ordner, in dem das Foto liegt. Schritt 398: ist der Bilderordner selbst „2026\\12“, nur Ziele
+    darin (außerhalb des Bilderordners wird nichts verschoben). Rückgabe (ziele, widerspruch); jedes Ziel
+    {"quelle": "aufnahme"|"name", "datum": "JJJJ-MM-TT", "rel": relativer Ordner, "ordner": absolut, "hier": bool}."""
+    wurzel = os.path.abspath(wurzel)
+    ordner = os.path.abspath(eintrag["ordner"])
+    teile = [t for t in os.path.relpath(ordner, wurzel).split(os.sep) if t not in ("", ".")]
+    video = bool(teile) and teile[-1].lower() == db.VIDEO_ORDNER.lower()
+    datumsteile = teile[:-1] if video else teile
+    vor = db.wurzel_datum(wurzel)
+    if vor and all(t.isdigit() and len(t) == 2 for t in datumsteile):
+        datumsteile = list(vor) + datumsteile
+    tiefe = (_TIEFE_NACH_TEILEN.get(len(datumsteile)) if datumsteile and all(t.isdigit() for t in datumsteile)
+             else None) or db.EINSORTIEREN_TIEFE
+
+    def ziel(datum):
+        rel = db.einsortier_teil(datum.replace("-", ":") + " 00:00:00", tiefe)
+        if vor:
+            rel = db.teil_in_wurzel(rel, vor)
+            if rel is None:
+                return None
+        return os.path.join(rel, db.VIDEO_ORDNER) if video else rel
+    ziele = []
+    for quelle, datum in (("aufnahme", datum_aus_grund(eintrag.get("grund", ""))), ("name", name_datum(eintrag["datei"]))):
+        if datum:
+            rel = ziel(datum)
+            if rel is None:
+                continue
+            voll = os.path.join(wurzel, rel) if rel else wurzel
+            # Schritt 425: derselbe Ordner ist kein Widerspruch - verglichen wurde mit der Anzeige („2026\\12“), die vom
+            # Ziel abweicht, wenn der Bilderordner selbst der Datumsordner ist
+            if ziele and os.path.normcase(voll) == os.path.normcase(ziele[0]["ordner"]):
+                continue
+            ziele.append({"quelle": quelle, "datum": datum, "rel": rel or os.path.join(*vor), "ordner": voll,
+                          "hier": os.path.normcase(voll) == os.path.normcase(ordner)})
+    widerspruch = len(ziele) > 1
+    return ziele, widerspruch
+
+
+def eindeutiges_ziel(wurzel, eintrag):
+    """Zielordner (absolut), wenn ohne Rückfrage klar: nur das Aufnahmedatum zählt (Dateiname ohne Datum oder mit
+    demselben Ordner) und das Foto liegt noch nicht dort - sonst None."""
+    ziele, widerspruch = datumsziele(wurzel, eintrag)
+    if widerspruch or not ziele or ziele[0]["quelle"] != "aufnahme" or ziele[0]["hier"]:
+        return None
+    return ziele[0]["ordner"]
+
+
+def in_datumsordner(wurzel, auftraege):
+    """Verschiebt [(eintrag, zielordner)] - mit dem Video eines Live-Fotos (gleicher Name daneben) - in den Zielordner
+    (wird angelegt). Gleicher Name am Ziel: ist die Datei dort Byte für Byte gleich, wird nicht verschoben (Rückgabe
+    „doppelt“ - die Oberfläche bietet den Papierkorb an), sonst „_1“. Protokoll wie beim Umbenennen (Rückgängig,
+    KI-Protokoll und Problemfotos werden umgestellt). Rückgabe (erledigt, fehler, doppelt)."""
+    wurzel = os.path.abspath(wurzel)
+    liste, fehler, doppelt, belegt = [], [], [], {}
+    for e, zielordner in auftraege:
+        quelle = e["pfad"]
+        basis, ext = os.path.splitext(e["datei"])
+        if zielordner not in belegt:
+            try:
+                belegt[zielordner] = {n.lower(): n for n in os.listdir(zielordner)}
+            except OSError:
+                belegt[zielordner] = {}
+        da = belegt[zielordner]
+        gleichnamig = da.get((basis + ext).lower())
+        if gleichnamig and os.path.isfile(os.path.join(zielordner, gleichnamig)) \
+                and db.gleich(quelle, os.path.join(zielordner, gleichnamig)):
+            # Code-Review 387: als Duplikat mit Gegenstück - der Papierkorb prüft vor dem Löschen noch einmal
+            doppelt.append(dict(e, art="duplikat", original=os.path.join(zielordner, gleichnamig)))
+            continue
+        neu = db.naechster_name(basis, ext, set(da)) if (basis + ext).lower() in da else basis + ext
+        da[neu.lower()] = neu
+        try:
+            os.makedirs(zielordner, exist_ok=True)
+        except OSError as ex:
+            fehler.append(f"{e['datei']}: {ex.strerror or ex}")
+            continue
+        liste.append((wurzel, os.path.relpath(quelle, wurzel), os.path.relpath(os.path.join(zielordner, neu), wurzel)))
+        try:                                                # Live-Foto: das Video geht mit (gleicher Name)
+            # Code-Review 387: nur zu einem FOTO gehört ein Live-Video - ein Video nahm sonst ein anderes Video
+            # gleichen Namens mit (clip.mp4 + clip.mov)
+            partner = [] if ext.lower() in db.VIDEO else [
+                d for d in os.listdir(e["ordner"]) if os.path.splitext(d)[0].lower() == basis.lower()
+                and os.path.splitext(d)[1].lower() in db.VIDEO and d.lower() != e["datei"].lower()]
+        except OSError:
+            partner = []
+        for v in partner:
+            vneu = os.path.splitext(neu)[0] + os.path.splitext(v)[1]
+            if vneu.lower() in da:
+                fehler.append(_fehler_text("gibt_es_schon", name=vneu))
+                continue
+            da[vneu.lower()] = vneu
+            liste.append((wurzel, os.path.relpath(os.path.join(e["ordner"], v), wurzel),
+                          os.path.relpath(os.path.join(zielordner, vneu), wurzel)))
+    erledigt, f2 = umbenennen(wurzel, liste) if liste else ([], [])
+    return erledigt, fehler + f2, doppelt
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Schritt 386: „Duplikate suchen“ (Nutzer 15.12.2026: in Stadl_Sanierung lagen 8 Paare X.jpg / X_1.jpg, Byte für Byte
+# gleich - Fotiqueta fand Duplikate bisher nur beim Einsortieren)
+# ---------------------------------------------------------------------------------------------------------------
+# Zähler/Kopie-Zusatz am Namensende: „_1“, „ 2“, „-3“, „ (1)“, „_Kopie“, „ - Kopie (2)“, „ copy“, „ copia“ … - wer ihn
+# trägt, gilt in einer Gruppe gleicher Dateien als die Kopie
+_ZUSATZ = re.compile(r"(?:[ _-]\d{1,3}|\s?\(\d{1,3}\)|[ _-]?(?:-\s)?(?:kopie|copy|copia)(?:\s?\(?\d{0,3}\)?)?)$",
+                     re.IGNORECASE)
+LETZTE_DUPLIKAT_SUCHE = None          # {"gruppen", "dateien", "bytes", "ueber_ordner", "gesucht", "nur_online"}
+
+
+def _hat_zusatz(datei):
+    return bool(_ZUSATZ.search(os.path.splitext(datei)[0]))
+
+
+def _behalten_reihenfolge(pfad):
+    """Welche Datei einer Gruppe bleibt (die kleinste): ohne Zähler/Kopie-Zusatz, kürzerer Name, weniger tief, dann
+    alphabetisch - so bleibt „IMG_1.jpg“ vor „IMG_1_1.jpg“, „Foto.jpg“ vor „Foto - Kopie.jpg“."""
+    datei = os.path.basename(pfad)
+    return (_hat_zusatz(datei), len(os.path.splitext(datei)[0]), pfad.count(os.sep), pfad.lower())
+
+
+# Windows: Datei liegt nur in der Cloud (OneDrive/Nextcloud „nur online“) - Lesen würde sie erst herunterladen
+_NUR_ONLINE = 0x00400000 | 0x00040000 | 0x00001000      # RECALL_ON_DATA_ACCESS | RECALL_ON_OPEN | OFFLINE
+
+
+def _nur_online(st):
+    return bool(getattr(st, "st_file_attributes", 0) & _NUR_ONLINE)
+
+
+def _medien_dateien(wurzel):
+    """Alle Fotos/Videos unter wurzel (ohne Papierkorb, Systemordner, versteckte Ordner, Verknüpfungen; ohne
+    Sync-Konfliktkopien - die klärt die eigene Gruppe „Konfliktkopien“)."""
+    for ordner, unter, dateien in os.walk(wurzel):
+        unter[:] = sorted(u for u in unter if not u.startswith(("$RECYCLE", "System Volume Information", "."))
+                          and not os.path.islink(os.path.join(ordner, u))
+                          and not (hasattr(os.path, "isjunction") and os.path.isjunction(os.path.join(ordner, u))))
+        for d in sorted(dateien):
+            if os.path.splitext(d)[1].lower() in db.BILD_VIDEO and not db.SYNC_KONFLIKT.search(d):
+                pfad = os.path.join(ordner, d)
+                if not os.path.islink(pfad):
+                    yield pfad
+
+
+def suche_duplikate(wurzel, ueber_ordner=False, abbruch=None):
+    """Sucht Fotos/Videos, die gleich sind (die Schreibzeit der Tags zählt nicht, Schritt 447) - nur im selben Ordner oder (ueber_ordner) im ganzen
+    Bilderordner. Erst nach Größe vorsortiert, nur gleich große werden gelesen (MD5). Je Gruppe bleibt eine Datei (siehe
+    _behalten_reihenfolge), die anderen kommen nach Duplikate.csv (Art „duplikat“, Grund „Duplikat: identisch mit
+    <Pfad relativ zum Bilderordner>“) und erscheinen in „Nacharbeiten“ mit der gleichen Datei daneben. Löscht nichts.
+    abbruch: Funktion, die True liefert, wenn gestoppt werden soll. Rückgabe wie LETZTE_DUPLIKAT_SUCHE."""
+    global LETZTE_DUPLIKAT_SUCHE
+    LETZTE_DUPLIKAT_SUCHE = None
+    wurzel = os.path.abspath(wurzel)
+    z = ft_zahlen.zahl
+    ft_ausgabe.zeile(_fehler_text_d("ordner", ordner=wurzel))
+    nach_groesse = defaultdict(list)
+    gesucht = online = 0
+    for pfad in _medien_dateien(wurzel):
+        try:
+            st = os.stat(pfad)
+        except OSError:
+            continue
+        groesse = st.st_size
+        gesucht += 1
+        if _nur_online(st):
+            online += 1                  # Code-Review 386: nicht herunterladen (2.186 Platzhalter im Nextcloud-Ordner)
+            continue
+        if groesse:
+            nach_groesse[(os.path.dirname(pfad) if not ueber_ordner else "", groesse)].append(pfad)
+    kandidaten = [p for liste in nach_groesse.values() if len(liste) > 1 for p in liste]
+    gesamt_bytes = sum(k[1] * len(v) for k, v in nach_groesse.items() if len(v) > 1)
+    nach_inhalt, fertig_bytes, start, uhr = defaultdict(list), 0, time.time(), ft_zahlen.Restzeit()
+    letzte = 0.0                                          # Zeit der letzten Fortschrittszeile (höchstens 2 je Sekunde)
+    for nr, pfad in enumerate(kandidaten, 1):
+        if abbruch and abbruch():
+            ft_ausgabe.zeile(_fehler_text_d("abgebrochen"), stufe="warnung")
+            LETZTE_DUPLIKAT_SUCHE = None
+            return None
+        try:
+            groesse = os.path.getsize(pfad)
+            inhalt = db.inhalt_md5(pfad)                  # Schritt 447: ohne die Schreibzeit der Tags
+        except OSError:
+            continue
+        nach_inhalt[(os.path.dirname(pfad) if not ueber_ordner else "", groesse, inhalt)].append(pfad)
+        fertig_bytes += groesse
+        text = _fehler_text_d("fortschritt", nr=z(nr), gesamt=z(len(kandidaten)))
+        if nr < len(kandidaten) and gesamt_bytes:
+            text += " · " + ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, fertig_bytes, gesamt_bytes))
+        if nr < len(kandidaten) and time.time() - letzte >= 0.5:
+            letzte = time.time()
+            ft_ausgabe.zeile(text, art="aufgabe", was="duplikate", teil="vergleichen", nr=nr, gesamt=len(kandidaten))
+    if kandidaten:                       # Code-Review 386: Schlusszeile auch, wenn die letzte Datei nicht lesbar war
+        ft_ausgabe.zeile(_fehler_text_d("fortschritt", nr=z(len(kandidaten)), gesamt=z(len(kandidaten))), art="aufgabe",
+                         was="duplikate", teil="vergleichen", nr=len(kandidaten), gesamt=len(kandidaten))
+    zeilen, gruppen, frei = [], 0, 0
+    for (_, groesse, _), liste in sorted(nach_inhalt.items(), key=lambda kv: min(kv[1]).lower()):
+        if len(liste) < 2:
+            continue
+        liste.sort(key=_behalten_reihenfolge)
+        behalten, rest = liste[0], liste[1:]
+        gruppen += 1
+        frei += groesse * len(rest)
+        for p in rest:
+            zeilen.append({"Ordner": os.path.dirname(p), "Datei": os.path.basename(p),
+                           "Original": os.path.relpath(behalten, wurzel),
+                           "Grund": f"Duplikat: identisch mit {os.path.relpath(behalten, wurzel)}", "Art": "duplikat"})
+    db.schreibe(os.path.join(db.ablage(wurzel), DUPLIKATE_DATEI), zeilen, ["Ordner", "Datei", "Original", "Grund", "Art"])
+    LETZTE_DUPLIKAT_SUCHE = {"gruppen": gruppen, "dateien": len(zeilen), "bytes": frei, "ueber_ordner": ueber_ordner,
+                             "gesucht": gesucht, "nur_online": online}
+    ft_ausgabe.zeile(_fehler_text_d("ergebnis", anzahl=len(zeilen), gruppen=z(gruppen), gesucht=z(gesucht),
+                                    groesse=foto_backups.groesse_text(frei)), art="ergebnis")
+    for zl in zeilen[:200]:
+        ft_ausgabe.zeile(f"  {os.path.relpath(os.path.join(zl['Ordner'], zl['Datei']), wurzel)}  =  {zl['Original']}")
+    if len(zeilen) > 200:
+        ft_ausgabe.zeile(_fehler_text_d("weitere", anzahl=z(len(zeilen) - 200)))
+    if online:
+        ft_ausgabe.zeile(_fehler_text_d("nur_online", anzahl=online), stufe="warnung")
+    return LETZTE_DUPLIKAT_SUCHE
+
+
+def _fehler_text_d(*pfad, **werte):
+    """Texte der Duplikat-Suche (Abschnitt „duplikate“ in nacharbeiten.json)."""
+    return ft_sprache.text("nacharbeiten", "duplikate", *pfad, **werte)
+
+
+def _duplikat_eintraege(wurzel, ablage):
+    """Einträge aus Duplikate.csv - nur solange die Datei UND ihr Gegenstück noch da sind (sonst ist es kein Duplikat
+    mehr: wer das Gegenstück löscht, behält die Kopie als einzige Fassung)."""
+    erg = []
+    for z in lies_csv(os.path.join(ablage, DUPLIKATE_DATEI)):
+        if not z.get("Ordner") or not z.get("Datei") or not z.get("Original"):
+            continue
+        original = os.path.join(os.path.abspath(wurzel), z["Original"])
+        if not os.path.isfile(original):
+            continue
+        erg.append({"gruppe": "duplikat", "art": "duplikat", "ordner": z["Ordner"], "datei": z["Datei"],
+                    "pfad": os.path.join(z["Ordner"], z["Datei"]), "grund": z.get("Grund", ""), "original": original})
+    return erg

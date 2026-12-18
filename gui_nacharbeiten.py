@@ -15,9 +15,9 @@ import dateinamen_bereinigen as db
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
-    from tkinter import ttk, messagebox, simpledialog
+    from tkinter import ttk, messagebox
 except ImportError:                    # pragma: no cover
-    tk = tkfont = ttk = messagebox = simpledialog = None
+    tk = tkfont = ttk = messagebox = None
 import gui_einstellungen
 import gui_system
 import gui_dialoge
@@ -64,12 +64,12 @@ class NacharbeitenFenster:
         self.eintraege, self.nach_id, self.bilder, self.vergleich, self.geprueft = [], {}, {}, {}, set()
         self.seiten = [None, None]
         # Schritt 279 (Ampel, Nutzer 07.12.2026): „orange“ war bräunlich - jetzt gelbe Fläche mit dunkler Schrift
-        NacharbeitenFenster.FARBEN = {"orange": (S.TEXT, S.GELB_HELL), "gruen": (S.GRUEN, S.GRUEN_HELL),
+        NacharbeitenFenster.FARBEN = {"gelb": (S.TEXT, S.GELB_HELL), "gruen": (S.GRUEN, S.GRUEN_HELL),
                                       "blau": (S.AKZENT_DUNKEL, S.AKZENT_HELL), "rot": (S.ROT, S.ROT_HELL)}
         self.fenster = w = tk.Toplevel(app.root)
         w.title(_fw("titel", ordner=ordner))
-        gui_dialoge.fenster_mittig(w, None, S.px(1320), S.px(800))
         w.minsize(1000, 600)
+        gui_dialoge.ueber_hauptfenster(w, app.root, S.px(1320), S.px(800))                    # Schritt 309
         S.karten_stil(w)
         _, mitte, _ = S.fenster_kopf(w, _fw("kopf"), gui_system.symbol_pfad())
         self.info = tk.Label(mitte, font=(S.SCHRIFT, 10, "bold"), fg=S.AKZENT_DUNKEL, bg=S.KARTE, anchor="w")
@@ -86,13 +86,11 @@ class NacharbeitenFenster:
         leiste.grid(row=0, column=0, sticky="ew", pady=(0, S.px(8)))
         self.filter = tk.StringVar(value="alle")
         self.filter_knoepfe = {}
-        st = ttk.Style()
-        st.configure("Filter.Toolbutton", padding=(10, 4))
-        st.map("Filter.Toolbutton", foreground=[("selected", S.AKZENT_DUNKEL), ("disabled", "#999999")],
-               font=[("selected", (S.SCHRIFT, 9, "bold"))])
+        seg = gui_stil.segment_leiste(leiste)                  # Schritt 331: wie der Modus-Umschalter
+        seg.pack(side="left")
         for schl in ("alle",) + N.GRUPPEN:
-            fk = ttk.Radiobutton(leiste, variable=self.filter, value=schl, style="Filter.Toolbutton", command=self.fuelle)
-            fk.pack(side="left", padx=(0, 4))
+            fk = ttk.Radiobutton(seg, variable=self.filter, value=schl, style="Filter.Toolbutton", command=self.fuelle)
+            fk.pack(side="left", padx=2, pady=2)
             self.filter_knoepfe[schl] = fk
         self.wieder = tk.BooleanVar(value=False)
         ttk.Checkbutton(leiste, text=_fw("wieder"), variable=self.wieder,
@@ -107,6 +105,7 @@ class NacharbeitenFenster:
         tk.Label(links, text=_fw("liste"), font=(S.SCHRIFT, 11, "bold"), fg=S.AKZENT_DUNKEL,
                  bg=S.KARTE, anchor="w").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, S.px(6)))
         schrift = tkfont.Font(w, family=S.SCHRIFT, size=10)
+        st = ttk.Style()
         st.configure("Nach.Treeview", font=(S.SCHRIFT, 10), rowheight=schrift.metrics("linespace") + S.px(8),
                      background=S.KARTE, fieldbackground=S.KARTE)
         st.map("Nach.Treeview", background=[("selected", S.AKZENT_HELL)], foreground=[("selected", S.AKZENT_DUNKEL)])
@@ -210,7 +209,11 @@ class NacharbeitenFenster:
         self.fenster.update_idletasks()
         try:
             self.eintraege = N.lade_eintraege(self.ordner)
-            self.geprueft = N.lade_geprueft(self.ordner)
+            self.geprueft_fehler = None
+            try:
+                self.geprueft = N.lade_geprueft_sicher(self.ordner)
+            except OSError as ex:                      # Schritt 454: gesperrt - dann auch nicht überschreiben
+                self.geprueft, self.geprueft_fehler = set(), ex
         finally:
             self.fenster.configure(cursor="")
         self.vergleich.clear()
@@ -449,6 +452,8 @@ class NacharbeitenFenster:
         m = self.markierte()
         d = self.details
         d.configure(state="normal")
+        for c in d.winfo_children():           # Schritt 299: eingebettete Tag-Chips freigeben
+            c.destroy()
         d.delete("1.0", "end")
         for k in self.aktionen.winfo_children():
             k.destroy()
@@ -467,7 +472,11 @@ class NacharbeitenFenster:
             self.zeige_serie(e, d)
         else:
             self.setze_seite(0, _fw("foto"), e["pfad"], self.datei_info(e["pfad"]))
-            self.setze_seite(1, "", None)
+            orig = e.get("original") if e["art"] == "duplikat" else None
+            if orig and os.path.isfile(orig):                               # Schritt 382: die gleiche Datei daneben
+                self.setze_seite(1, _fw("original"), orig, self.datei_info(orig), farbe="gruen")
+            else:
+                self.setze_seite(1, "", None)
             self.schild(d, N.grund_anzeige(e), "gelb")                       # Schritt 235: übersetzt
             d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
             d.insert("end", (N.warum(e["art"] if e["gruppe"] == "anderes" else e["gruppe"],
@@ -475,6 +484,9 @@ class NacharbeitenFenster:
                              or N.warum("anderes")) + "\n", "grau")
             liste = ([(_fw("umbenennen", "text"), self.umbenennen, "primaer", _fw("umbenennen", "hinweis"))]
                      if e["gruppe"] == "ohne_datum" else [])
+            if e["art"] == "datum_ordner":                                   # Schritt 383: Ziel nennen + Knopf
+                liste = [(_fw("datumsordner", "text"), self.in_datumsordner, "primaer", _fw("datumsordner", "hinweis"),
+                          not self.zeige_datumsziele(d, e))]
             self.knoepfe(liste + [(_fw("papierkorb"), self.papierkorb, "gefahr", _fw("papierkorb_dateien"))])
         if len(m) > 1:
             d.insert("end", _fw("markiert", anzahl=len(m)), "abschnitt")
@@ -520,10 +532,12 @@ class NacharbeitenFenster:
             if gleich or not werte_zeigen:
                 continue
             if name == "tags":                      # nur die abweichenden Tags nennen
+                # Schritt 299 (Nutzer 11.12.2026): als Chips wie im Tag-Editor - hellblau, je Seite eine Zeile
                 for titel, liste in zip(tags_namen, (v["nur_a"], v["nur_b"])):
                     if liste:
-                        d.insert("end", f"      {titel}:\t", "titel")
-                        d.insert("end", ", ".join(liste[:20]) + "\n", "wert")
+                        d.insert("end", f"      {titel}:\n", "titel")
+                        gui_stil.chips_im_text(d, liste[:20], einzug=gui_stil.px(24))
+                        d.insert("end", "\n")
             elif name in v["werte"]:
                 for titel, w in zip((_fw("kopie"), _fw("original")), v["werte"][name]):
                     d.insert("end", f"      {titel}:\t", "titel")
@@ -536,7 +550,7 @@ class NacharbeitenFenster:
         info = self.datei_info(e["pfad"], N.ohne_zusatz(e["datei"]))
         erstes = (ft_sprache.eintrag("konfliktkopien") or [{}])[0].get("programm", "")
         titel = _fw("konfliktkopie") + (f" ({w[0]})" if w and w[0] != erstes else "")
-        self.setze_seite(0, titel, e["pfad"], info, _fw("zusatz", zusatz=w[2]) if w else "", farbe="orange")
+        self.setze_seite(0, titel, e["pfad"], info, _fw("zusatz", zusatz=w[2]) if w else "", farbe="gelb")
         self.setze_seite(1, _fw("original") if da else _fw("original_fehlt"), orig if da else None,
                          self.datei_info(orig) if da else os.path.basename(orig or ""), farbe="gruen" if da else "rot")
         d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
@@ -613,8 +627,11 @@ class NacharbeitenFenster:
 
     def knoepfe(self, liste):
         S = gui_stil
-        for text, befehl, art, hinweis in liste:
-            S.Knopf(self.aktionen, text, befehl, art=art, hinweis=hinweis).pack(side="left", padx=(0, 8))
+        for text, befehl, art, hinweis, *gesperrt in liste:
+            k = S.Knopf(self.aktionen, text, befehl, art=art, hinweis=hinweis)
+            k.pack(side="left", padx=(0, 8))
+            if gesperrt and gesperrt[0]:                    # Schritt 383 (Regel 9): nicht möglich -> ausgegraut
+                k.sperren(True)
         for schl, befehl in (("oeffnen", lambda: self.oeffne_seite(0)), ("im_explorer", self.explorer),
                              ("abhaken", self.abhaken)):
             text, hinweis = _fw(schl, "text"), _fw(schl, "hinweis")
@@ -641,7 +658,12 @@ class NacharbeitenFenster:
         alle = all(self.ist_geprueft(e) for e in m)
         for e in m:
             (self.geprueft.discard if alle else self.geprueft.add)(N.schluessel(e["pfad"]))
+        self.abhaken_speichern()
+
+    def abhaken_speichern(self):
         try:
+            if getattr(self, "geprueft_fehler", None):
+                raise self.geprueft_fehler
             N.speichere_geprueft(self.ordner, self.geprueft)
         except OSError as ex:
             messagebox.showerror(gui_einstellungen.TITEL, _fw("speichern_fehler", fehler=ex), parent=self.fenster)
@@ -650,7 +672,7 @@ class NacharbeitenFenster:
 
     def _darf(self):
         if getattr(self.app, "lauf", None) and self.app.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _fw("vorgang_laeuft"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _fw("vorgang_laeuft"), parent=self.fenster)
             return False
         return True
 
@@ -663,6 +685,8 @@ class NacharbeitenFenster:
                                  parent=self.fenster)
         self.neu_laden()
         self._seite_auffrischen()
+        if hasattr(self.app, "pruefung_veraltet"):               # Schritt 441: „Ordner prüfen“ gilt nicht mehr
+            self.app.pruefung_veraltet()
 
     def _seite_auffrischen(self):
         if hasattr(self.app, "uebrig_zeigen"):
@@ -710,11 +734,12 @@ class NacharbeitenFenster:
         if not e or not self._darf():
             return
         basis, ext = os.path.splitext(e["datei"])
-        neu = simpledialog.askstring(gui_einstellungen.TITEL, _fw("neuer_name", datei=e["datei"], endung=ext),
-                                     initialvalue=db.neuer_basisname(basis)[0], parent=self.fenster)
+        # Schritt 425: im Programmstil statt des Windows-Fensters mit „OK/Cancel“ (wie Schritt 367)
+        neu = gui_stil.namen_fragen(self.fenster, _fw("umbenennen", "text").rstrip(" …"),
+                                    _fw("neuer_name", datei=e["datei"], endung=ext), "", db.neuer_basisname(basis)[0],
+                                    _fw("umbenennen", "text").rstrip(" …"), lambda t: t.strip() or None)
         if not neu:
             return
-        neu = neu.strip()
         if neu.lower().endswith(ext.lower()):
             neu = neu[:-len(ext)]
         fehler = N.name_pruefen(neu)
@@ -723,15 +748,81 @@ class NacharbeitenFenster:
             return
         self._fertig(*N.umbenennen(self.ordner, [(e["ordner"], e["datei"], neu + ext)]))
 
+    # ---------- Schritt 383: In den Datumsordner verschieben ----------
+    def zeige_datumsziele(self, d, e):
+        """Zielordner unter dem Befund nennen („Ziel: 2020\\02 (nach Aufnahmedatum …)“) - bei widersprechendem
+        Datum im Dateinamen beide. True, wenn verschoben werden kann."""
+        ziele, widerspruch = N.datumsziele(self.ordner, e)
+        moeglich = [z for z in ziele if not z["hier"]]
+        d.insert("end", "\n" + _fw("ziel_titel") + "  ", "abschnitt")
+        if not moeglich:
+            d.insert("end", _fw("ziel_keins") + "\n", "grau")
+            return False
+        for i, z in enumerate(ziele):
+            d.insert("end", ("" if i == 0 else "\t") + z["rel"], "wert")
+            d.insert("end", "  " + _fw("ziel_" + z["quelle"], datum=z["datum"])
+                     + ("  " + _fw("ziel_hier") if z["hier"] else "") + "\n", "grau")
+        if widerspruch:
+            d.insert("end", _fw("ziel_widerspruch") + "\n", "empf")
+        return True
+
+    def in_datumsordner(self):
+        m = [e for e in self.markierte() if e["art"] == "datum_ordner"]
+        if not m or not self._darf():
+            return
+        auftraege, offen = [], []
+        if len(m) == 1:
+            ziele, widerspruch = N.datumsziele(self.ordner, m[0])
+            if widerspruch:                                  # nie blind: der Nutzer wählt
+                aufnahme, name = ziele[0], ziele[1]
+                wahl = gui_dialoge.dreifach_frage(
+                    self.fenster, _fw("wahl_kopf", datei=m[0]["datei"]), [("text", _fw("ziel_widerspruch"))],
+                    _fw("wahl_aufnahme", ordner=aufnahme["rel"]),
+                    _fw("wahl_hier" if name["hier"] else "wahl_name", ordner=name["rel"]))
+                if wahl is None:
+                    return
+                if not wahl and name["hier"]:                # Dateiname passt zum Ordner -> bleibt, gilt als geprüft
+                    self.geprueft.add(N.schluessel(m[0]["pfad"]))
+                    self.abhaken_speichern()
+                    return
+                auftraege = [(m[0], (aufnahme if wahl else name)["ordner"])]
+            elif ziele and not ziele[0]["hier"]:
+                auftraege = [(m[0], ziele[0]["ordner"])]
+        else:
+            for e in m:
+                ziel = N.eindeutiges_ziel(self.ordner, e)
+                (auftraege.append((e, ziel)) if ziel else offen.append(e))
+            if not auftraege:
+                messagebox.showwarning(gui_einstellungen.TITEL, _fw("verschieben_keins"), parent=self.fenster)
+                return
+            zeilen = "\n".join(f"{e['datei']}  →  {os.path.relpath(z, self.ordner)}" for e, z in auftraege[:8]) \
+                + ("\n…" if len(auftraege) > 8 else "")
+            abschnitte = [("text", zeilen)] + ([("text", _fw("verschieben_bleiben", anzahl=len(offen)))] if offen else [])
+            if not gui_dialoge.rueckfrage(self.fenster, _fw("verschieben_kopf", anzahl=len(auftraege)), abschnitte,
+                                          _fw("verschieben_ja")):
+                return
+        if not auftraege:
+            return
+        erledigt, fehler, doppelt = N.in_datumsordner(self.ordner, auftraege)
+        if doppelt:
+            namen = "\n".join(e["datei"] for e in doppelt[:8]) + ("\n…" if len(doppelt) > 8 else "")
+            if gui_dialoge.rueckfrage(self.fenster, _fw("doppelt_kopf", anzahl=len(doppelt)), [("text", namen)],
+                                      _fw("papierkorb"), symbol="warning"):
+                _, f2 = N.papierkorb_eintraege(doppelt)         # Code-Review 387: Gegenstück noch einmal prüfen
+                fehler = list(fehler) + list(f2)
+        self._fertig(erledigt, fehler)
+
     def papierkorb(self):
         m = self.markierte()
         if not m or not self._darf():
             return
         namen = "\n".join(e["datei"] for e in m[:8]) + ("\n…" if len(m) > 8 else "")
         if self._fragen(_fw("papierkorb_frage", anzahl=len(m), namen=namen)):
-            self._fertig(*N.papierkorb([e["pfad"] for e in m]))
+            # Code-Review 386: Duplikate nur, solange die gleiche Datei noch da ist (nie beide Fassungen)
+            self._fertig(*N.papierkorb_eintraege(m))
 
     def schliessen(self):
         self.fenster.destroy()
         if getattr(self.app, "nacharbeiten_fenster", None) is self:
             self.app.nacharbeiten_fenster = None
+        gui_dialoge.hauptfenster_zeigen(self.app)               # Schritt 309: zurück zum Hauptfenster

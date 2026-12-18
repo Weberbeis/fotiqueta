@@ -19,6 +19,7 @@ from datetime import datetime
 
 import ft_einstellungen as E
 import ft_bildpruefung
+import ft_ordnerangaben       # Schritt 425: ordner_angaben_nachgetragen
 import ft_zahlen
 import ft_ausgabe            # Schritt 235: Hinweise mit Kennung (Farbe)
 import ft_sprache            # Schritt 213: Anzeigetexte aus sprachen\<kürzel>\problemfotos.json
@@ -74,9 +75,12 @@ def eintrag_aus_zeile(zeile, zeit):
     beschreibung = (zeile.get("Neu_Beschreibung") or "").strip()
     if not beschreibung or beschreibung == UNVERAENDERT:      # Beschreibung blieb: die vorhandene zeigen
         beschreibung = (zeile.get("Vorher_Beschreibung") or "").strip()
+    # Schritt 425: hat die KI das Foto ausgelassen und es bekam nur die Ordner-Angaben, interessiert hier weiter ihre
+    # Antwort (seit Schritt 424 stand dort nur noch das Album)
+    tags = (zeile.get("KI_Antwort_Tags") if ft_ordnerangaben.ordner_angaben_nachgetragen(zeile) else "") \
+        or zeile.get("Gesamte_Bereinigte_Tags") or zeile.get("KI_Antwort_Tags") or ""
     return {"rel": rel_aus_zeile(zeile), "grund": grund, "schaerfe": int(m.group(1)) if m else None,
-            "zeit": zeit, "beschreibung": beschreibung,
-            "tags": zeile.get("Gesamte_Bereinigte_Tags") or zeile.get("KI_Antwort_Tags") or "",
+            "zeit": zeit, "beschreibung": beschreibung, "tags": tags,
             "modell": zeile.get("Modell") or ""}
 
 
@@ -180,7 +184,7 @@ def foto_im_ordner(ordner, rel):
     """Schritt 255 (Sicherheit): voller Pfad eines Eintrags - None, wenn er kein Foto INNERHALB des Bilderordners nennt.
     Die Datei liegt im Fotoordner und kann von Fremden stammen: ein Eintrag wie „\\\\server\\x.exe“ oder „..\\x.exe“ ließ
     sich sonst per Doppelklick starten (und schon das Nachsehen hätte Kontakt zum fremden Server aufgenommen)."""
-    if not isinstance(rel, str) or not rel or ":" in rel or rel[0] in "\\/":
+    if not isinstance(rel, str) or not rel or ":" in rel or "\0" in rel or rel[0] in "\\/":   # \0: externe Prüfung
         return None
     teile = re.split(r"[\\/]+", rel)
     if any(t.strip(" .") == "" and t != "." for t in teile) or not rel.lower().endswith(E.ENDUNGEN):
@@ -263,6 +267,19 @@ def eintraege(daten, ordner):
         liste.append(dict(e, **texte, schaerfe=schaerfe, schluessel=k, pfad=pfad, gruppe=gruppe_von(e["grund"]),
                           abgehakt=ist_abgehakt(daten, k, e["grund"])))
     return liste
+
+
+def offene_vom_letzten_lauf(ordner, nur=None):
+    """Schritt 429: Schlüssel der Fotos, die der letzte Lauf über diesen Ordner gemeldet hat und die noch offen sind (nicht
+    abgehakt, nicht gelöscht). nur: von diesen Schlüsseln die noch offenen. None, wenn die Datei nicht lesbar ist."""
+    try:
+        offen = [e for e in eintraege(lade(ordner), ordner) if not e["abgehakt"]]
+    except (OSError, ValueError):
+        return None
+    if nur is None:
+        letzte = max((e["zeit"] for e in offen), default="")
+        return {e["schluessel"] for e in offen if e["zeit"] == letzte}
+    return {e["schluessel"] for e in offen} & set(nur)
 
 
 def abhaken(daten, schluessel_liste, an=True):

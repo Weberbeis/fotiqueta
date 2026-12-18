@@ -9,6 +9,7 @@ import os
 import re
 import queue
 import threading
+import time
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import ft_ordnerangaben                # Ordner-Angaben: feste Tags + Ort je Ordner (Schritt 114)
@@ -16,6 +17,8 @@ import ft_tageditor                    # Tag-Editor: Tags, Beschreibung, Ort vie
 import ft_bibliotheken                 # Schutzliste im Tag-Editor (Schritt 140)
 import ft_inhalt                       # Schritt 237: Hauptkategorien in der Sprache der Tags
 import ft_sprache                      # Schritt 214: Anzeigetexte aus sprachen\<kürzel>\tageditor.json
+import ft_alben                        # Schritt 329: Alben und Unteralben
+import ft_verzeichnis                  # Schritt 333: Inhaltsverzeichnis des Ordners (HTML)
 try:
     from PIL import Image, ImageTk, ImageOps   # Fenster „Gesichter“ (Ausschnitte, Vorschau), Tag-Editor (Drehung)
 except ImportError:                    # pragma: no cover
@@ -31,6 +34,8 @@ import gui_system
 import gui_dialoge
 import gui_texte
 import gui_stil
+import gui_alben                       # Schritt 329: Fenster „Alben“ (Album/Name als Tag)
+import gui_uebersicht                  # Schritt 333: Dateigröße lesbar (groesse_text)
 
 
 def _te_text(*pfad, **werte):
@@ -76,7 +81,7 @@ def tageditor_eingabe(eltern, frage, vorgabe="", vorschlaege=()):
     d.transient(eltern)
     ttk.Label(d, text=frage).pack(padx=12, pady=(12, 4), anchor="w")
     v = tk.StringVar(value=vorgabe)
-    e = ttk.Combobox(d, textvariable=v, width=46, values=list(vorschlaege)[:200])
+    e = ttk.Combobox(d, textvariable=v, width=46, values=list(vorschlaege)[:200], style="Eingabe.TCombobox")
     e.pack(padx=12, fill="x")
     tageditor_vorschlaege_binden(e, vorschlaege)
     erg = {"w": None}
@@ -95,7 +100,7 @@ def tageditor_eingabe(eltern, frage, vorgabe="", vorschlaege=()):
     e.focus_set()
     e.select_range(0, "end")
     try:
-        d.grab_set()
+        gui_dialoge.dialog_vorne_halten(d, eltern)  # externe Prüfung 15.12.2026: Schritt-145-Schutz
     except tk.TclError:
         pass
     eltern.wait_window(d)
@@ -114,17 +119,21 @@ class TagEditorFenster:
     # Schritt 152: Farben der neuen Oberfläche (Logo-Blau, Grau aus gui_stil)
     BLAU, GRUEN, ROT, GRAU = gui_stil.AKZENT, gui_stil.GRUEN, gui_stil.ROT, gui_stil.GRAU     # Designregel 9
 
-    def __init__(self, app, ordner, auswahl=None):
+    def __init__(self, app, ordner, auswahl=None, nur=False):
         self.app = app
         # Schritt 233: Fotos, die nach dem ersten Einlesen ausgewählt sein sollen (Knopf „Tag-Editor“ in „Problemfotos“)
         self.vorauswahl = {os.path.normcase(os.path.normpath(p)) for p in (auswahl or ())}
+        self.nur_fotos, self._nur_start = set(), set(self.vorauswahl) if nur else set()     # Schritt 446: nur diese zeigen
         self.start = os.path.normpath(ordner)
         self.ordner = None
         self.fotos, self.aenderung, self.reihenfolge = {}, {}, []
         self.auswahl, self.anker, self.tag_filter = set(), None, None
+        self.alben_fenster = None                                 # Schritt 329
+        self.verzeichnis_arbeit = None                            # Schritt 333: Inhaltsverzeichnis wird geschrieben
         self.kachel_pos, self.kachel_items, self.gefaerbt, self.bilder = {}, {}, {}, {}
-        self.thumb_q, self.lese_q = queue.Queue(), queue.Queue()
+        self.thumb_q, self.lese_q, self.zaehl_q = queue.Queue(), queue.Queue(), queue.Queue()
         self.thumb_gen = self.lese_nr = 0
+        self._thumb_lock, self._thumb_warte = threading.Lock(), None          # Schritt 321: ein Lader beim Einlesen
         self.liest = self.geschlossen = False
         self.gross = self.zug = None
         self.spalten, self.hierarchie, self.vokabular = 1, {}, []
@@ -140,7 +149,7 @@ class TagEditorFenster:
         f = max(1.0, top.winfo_fpixels("1i") / 96)
         b = min(int(1500 * f), top.winfo_screenwidth() - 60)
         h = min(int(900 * f), top.winfo_screenheight() - 100)
-        gui_dialoge.fenster_mittig(top, None, b, h)
+        gui_dialoge.ueber_hauptfenster(top, app.root, b, h)        # Schritt 309: genau über dem Hauptfenster
         top.deiconify()
         self.baum_fuellen()
         top.after(80, self.abholen)
@@ -161,6 +170,9 @@ class TagEditorFenster:
                 hinweis=_te_text("anderer_ordner", "hinweis")).pack(side="right")
         S.Knopf(knoepfe, _te_text("explorer"), lambda: gui_system.oeffne(self.ordner or self.start),
                 hinweis=_te_text("explorer_hinweis")).pack(side="right", padx=6)
+        # Schritt 333: Inhaltsverzeichnis des Ordners - im Kopf, weil es den ganzen Ordner betrifft (nicht die Auswahl)
+        S.Knopf(knoepfe, _te_text("verzeichnis", "text"), self.verzeichnis_erstellen,
+                hinweis=_te_text("verzeichnis", "hinweis")).pack(side="right")
         pw = ttk.PanedWindow(top, orient="horizontal")
         pw.pack(fill="both", expand=True, padx=S.px(10), pady=S.px(10))
         links, mitte, rechts = S.karte_bereich(pw), S.karte_bereich(pw), S.karte_bereich(pw)
@@ -180,32 +192,34 @@ class TagEditorFenster:
         g = ttk.LabelFrame(links, text=_te_text("rahmen_ordner"), style="Gruppe.TLabelframe", padding=4)
         g.pack(fill="both", expand=True)
         self.ordner_bild = S.ordner_symbol()
-        self.baum = ttk.Treeview(g, show="tree", selectmode="browse", style="Ordner.Treeview")
+        # Schritt 303: rechts die Zahl der Fotos je Ordner (samt Unterordnern) - nach dem Zählen mit Unterordnern
+        self.baum = ttk.Treeview(g, show="tree", selectmode="browse", style="Ordner.Treeview", columns=("anzahl",))
+        # Breite für höchstens „999.999“ Fotos je Ordner (Nutzer 11.12.2026: mehr braucht es nicht) - gemessen
+        _zb = tkfont.Font(top, family=gui_stil.SCHRIFT, size=10).measure(ft_zahlen.zahl(999999)) + gui_stil.px(12)
+        self.baum.column("anzahl", width=_zb, minwidth=_zb, anchor="e", stretch=False)
+        # Nachtrag (Nutzer-Bild: Ordnernamen neben der Zahl abgeschnitten): Namensspalte so breit wie vorher der Baum
+        self.baum.column("#0", width=gui_stil.px(220), minwidth=gui_stil.px(120), stretch=True)
+        self.baum.tag_configure("anzahl", foreground=gui_stil.GRAU)
         sb = ttk.Scrollbar(g, orient="vertical", command=self.baum.yview, style="Duenn.Vertical.TScrollbar")
-        self.baum.configure(yscrollcommand=sb.set)
+        self.baum.configure(yscrollcommand=gui_stil.rollbalken_bei_bedarf(sb, vor=self.baum))   # Schritt 399
+        # Schritt 356: unter dem Baum erklären, was die farbigen Punkte heißen
+        S.ordner_punkte_legende(g).pack(side="bottom", fill="x", pady=(S.px(6), 0))
         self.baum.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
         self.baum.bind("<<TreeviewOpen>>", lambda e: self.unter_einfuegen(self.baum.focus()))
         self.baum.bind("<<TreeviewSelect>>", self.ordner_gewaehlt)
+        # Schritt 342 (Nutzer 13.12.2026: „Ordner-Angaben aus dem Tag-Editor entfernen und nur mehr anzeigen, was
+        # eingetragen ist – dafür einen Button“): bearbeitet wird nur noch im Fenster „Ordner-Angaben“; hier steht, was
+        # für den gewählten Ordner gilt (eigene und geerbte Angaben), darunter der Knopf dorthin
         oa = ttk.LabelFrame(links, text=_te_text("rahmen_oa"), style="Gruppe.TLabelframe", padding=4)
         gui_dialoge.Hinweis(oa, gui_texte.FESTE_TAGS_HINWEIS)
         oa.pack(fill="x", pady=(6, 0))
-        self.oa_vars = {k: tk.StringVar() for k in ("tags", "ort", "bundesland", "land")}
-        for z, k in enumerate(("tags", "ort", "bundesland", "land")):
-            ttk.Label(oa, text=_te_text("feld", name=_te_text("ort_namen", k))).grid(row=z, column=0, sticky="w", padx=4,
-                                                                          pady=1)
-            ttk.Entry(oa, textvariable=self.oa_vars[k]).grid(row=z, column=1, sticky="ew", padx=4, pady=1)
-        oa.columnconfigure(1, weight=1)
-        self.oa_info = ttk.Label(oa, text="", foreground=self.GRAU, wraplength=300, justify="left")
-        self.oa_info.grid(row=4, column=0, columnspan=2, sticky="w", padx=4)
-        kz = ttk.Frame(oa)
-        kz.grid(row=5, column=0, columnspan=2, sticky="ew", pady=4)
-        b = ttk.Button(kz, text=_te_text("oa_speichern", "text"), command=self.oa_speichern)
-        b.pack(side="left", padx=4)
-        gui_dialoge.Hinweis(b, _te_text("oa_speichern", "hinweis"))
-        b = ttk.Button(kz, text=_te_text("oa_in_fotos", "text"), command=self.oa_in_fotos)
-        b.pack(side="left", padx=4)
-        gui_dialoge.Hinweis(b, _te_text("oa_in_fotos", "hinweis"))
+        self.oa_anzeige = tk.Frame(oa, bg=gui_stil.KARTE)
+        self.oa_anzeige.pack(fill="x", padx=2)
+        b = ttk.Button(oa, text=_te_text("oa_anzeige", "knopf", "text"), command=self.oa_bearbeiten)
+        b.pack(anchor="w", padx=2, pady=(6, 2))
+        gui_dialoge.Hinweis(b, _te_text("oa_anzeige", "knopf", "hinweis"))
+        self.b_oa_bearbeiten = b
 
         # --- Mitte: Kacheln
         kopf = ttk.Frame(mitte)
@@ -220,20 +234,26 @@ class TagEditorFenster:
         # zweite Zeile: Filter links, Anzahl rechts (in der ersten Zeile wurde „4 Fotos“ abgeschnitten)
         zeile2 = ttk.Frame(mitte)
         zeile2.pack(fill="x", pady=(2, 0))
+        # Schritt 301: während des Einlesens rechts „Einlesen abbrechen“ (die Fotos erscheinen schon paketweise)
+        self.b_lese_abbrechen = gui_stil.Knopf(zeile2, _te_text("lese_abbrechen"), self.lesen_abbrechen, art="leise",
+                                               grund=gui_stil.KARTE)
         self.status = ttk.Label(zeile2, text="", foreground=self.GRAU)
         self.status.pack(side="right")
+        # Schritt 353 (Nutzer 13.12.2026: „das Einlesen sollte etwas Feedback geben – was jetzt passiert und wie lange
+        # man noch warten muss“): schmaler Balken neben dem Stand, auch wenn schon Kacheln die Mitte füllen
+        self.lese_balken_kopf = ttk.Progressbar(zeile2, length=gui_stil.px(150), mode="determinate")
         self.filter_info = ttk.Label(zeile2, text="", foreground=self.BLAU)
         self.filter_info.pack(side="left", fill="x")
         rahmen = ttk.Frame(mitte)
         rahmen.pack(fill="both", expand=True, pady=(2, 0))
         self.cv = tk.Canvas(rahmen, bg="white", highlightthickness=0)
         sb2 = ttk.Scrollbar(rahmen, orient="vertical", command=self.cv.yview, style="Duenn.Vertical.TScrollbar")
+        self.sb_kacheln = sb2                    # Schritt 346: bei leerer Fläche ausgeblendet (kacheln_zeichnen)
         self.cv.configure(yscrollcommand=sb2.set)
         sb2.pack(side="right", fill="y")
         self.cv.pack(side="left", fill="both", expand=True)
-        self.cv.bind("<Configure>", lambda e: self.kacheln_zeichnen() if e.width != getattr(self, "_cv_breite", 0)
-                     else None)
-        self.cv.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(-e.delta // 120, "units"))
+        self.cv.bind("<Configure>", self._breite_geaendert)
+        self.cv.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(gui_stil.rad_schritte(e), "units"))
         self.cv.bind("<ButtonPress-1>", self.maus_runter)
         self.cv.bind("<B1-Motion>", self.maus_zieht)
         self.cv.bind("<ButtonRelease-1>", self.maus_hoch)
@@ -269,67 +289,102 @@ class TagEditorFenster:
         self.vorschau_text.pack(fill="x")
 
         tg = ttk.LabelFrame(rechts, text=_te_text("rahmen_tags"), style="Gruppe.TLabelframe", padding=4)
-        self.tags_rahmen = tg                 # gepackt erst unten: bei wenig Höhe schrumpft die Tagliste, nicht der Ort
+        self.tags_rahmen = tg                 # gepackt erst unten: bei wenig Höhe schrumpfen die Tags, nicht der Ort
+        # Schritt 298 (Nutzer 11.12.2026: „Mir gefällt das Design im Video“): Tags als Chips statt Tabelle - dunkel =
+        # in allen markierten Fotos, hell mit „2/3“ = nur in einigen, × entfernt, Klick markiert (für „Ersetzen …“)
+        self.legende = ttk.Label(tg, text="", foreground=gui_stil.GRAU, font=(gui_stil.SCHRIFT, 8))
+        self.legende.pack(side="bottom", anchor="w", pady=(4, 0))
         tz = ttk.Frame(tg)
-        tz.pack(side="bottom", fill="x")
+        tz.pack(side="bottom", fill="x", pady=(4, 0))
         nz = ttk.Frame(tg)
-        nz.pack(side="bottom", fill="x", pady=(4, 0))
-        ttk.Label(nz, text=_te_text("tag_label")).pack(side="left")      # Nutzer 27.11.2026: „Hinzufügen“ steht schon rechts
+        nz.pack(side="bottom", fill="x", pady=(6, 0))
+        # Nutzer 11.12.2026: Stift direkt vor dem Eingabefeld, Feld hellblau wie die Beschreibung (sonst „geht es
+        # komplett unter, hier etwas eingeben zu können“)
+        tk.Label(nz, text="✎ " + _te_text("tag_label"), font=(gui_stil.SCHRIFT, 9), fg=gui_stil.AKZENT_DUNKEL,
+                 bg=str(ttk.Style().lookup("TFrame", "background")) or gui_stil.KARTE).pack(side="left")   # Stift wie überall
         self.neu_var = tk.StringVar()
-        self.neu_box = ttk.Combobox(nz, textvariable=self.neu_var)
+        self.neu_box = ttk.Combobox(nz, textvariable=self.neu_var, style="Eingabe.TCombobox")
+        self.neu_box.einfuege_trenner = ", "    # Schritt 439: kopierte Liste (je Zeile ein Tag) wird zu einzelnen Tags
         self.neu_box.pack(side="left", fill="x", expand=True, padx=4)
         tageditor_vorschlaege_binden(self.neu_box, lambda: self.vokabular)
         self.neu_box.bind("<Return>", lambda ev: self.tag_hinzufuegen())
         gui_dialoge.Hinweis(self.neu_box, _te_text("neu_hinweis"))
-        ttk.Button(nz, text=_te_text("hinzufuegen"), command=self.tag_hinzufuegen).pack(side="left")
-        ttk.Button(tz, text=_te_text("entfernen"), command=self.tags_entfernen).pack(side="left")
-        ttk.Button(tz, text=_te_text("ersetzen"), command=self.tag_ersetzen).pack(side="left", padx=4)
+        ttk.Button(nz, text=_te_text("hinzufuegen"), command=self.tag_hinzufuegen, style="Primaer.TButton").pack(
+            side="left")
+        ttk.Button(tz, text=_te_text("ersetzen"), command=self.tag_ersetzen).pack(side="left")
         b = ttk.Button(tz, text=_te_text("mit_tag", "text"), command=self.fotos_mit_tag)
         self.b_mit_tag = b
-        b.pack(side="left")
+        b.pack(side="left", padx=4)
         gui_dialoge.Hinweis(b, _te_text("mit_tag", "hinweis"))
-        self.tagliste = ttk.Treeview(tg, columns=("anzahl",), show="tree headings", height=8, selectmode="extended",
-                                     style="Ordner.Treeview")
-        self.tagliste.heading("#0", text=_te_text("spalte_tag"))
-        self.tagliste.heading("anzahl", text=_te_text("spalte_anzahl"))
-        self.tagliste.column("anzahl", width=110, anchor="center", stretch=False)
-        self.tagliste.tag_configure("neu", foreground=self.GRUEN)
-        self.tagliste.tag_configure("weg", foreground=self.ROT)
-        self.tagliste.tag_configure("person", foreground=self.GRAU)
-        self.tagliste.tag_configure("geschuetzt", font=("Segoe UI", 9, "bold"))       # Schritt 140: Schutzliste
-        self.tagliste.pack(fill="both", expand=True, pady=(0, 4))
-        self.tagliste.bind("<Delete>", lambda e: self.tags_entfernen())
+        b = ttk.Button(tz, text=_te_text("alben_knopf", "text"), command=self.alben_oeffnen)       # Schritt 329
+        b.pack(side="left")
+        gui_dialoge.Hinweis(b, _te_text("alben_knopf", "hinweis"))
         # Nutzer 27.11.2026: gewählte Tags stehen gleich im Feld „Tag:“ - „Hinzufügen“ ergänzt sie in allen markierten
         # Fotos, ein im Feld verbesserter Text ist die Vorgabe für „Ersetzen …“
-        self.tagliste.bind("<<TreeviewSelect>>", self.tag_ins_feld, add="+")
-        self.tagliste.bind("<Double-1>", lambda e: self.fotos_mit_tag())
-        self.tagliste.bind("<Button-3>", self.tag_rechtsklick)
-        gui_dialoge.Hinweis(self.tagliste, _te_text("tagliste_hinweis"))
+        # Nachtrag (Nutzer 11.12.2026: „Tags in einen sichtbaren Rahmen setzen? … die Beschreibung geht unter“):
+        # Tags und Beschreibung je in einem deutlich sichtbaren Rahmen (gleiche Randfarbe wie die Knöpfe)
+        self.chips_rahmen = chips_rahmen = tk.Frame(tg, bg="white", highlightthickness=1, highlightbackground=gui_stil.KNOPF_RAND,
+                                padx=gui_stil.px(6), pady=gui_stil.px(6))
+        chips_rahmen.pack(fill="both", expand=True)
+        self.tag_chips = gui_stil.TagChips(chips_rahmen, bei_auswahl=self.tag_ins_feld,
+                                           bei_entfernen=self.chips_entfernen,
+                                           bei_doppelklick=lambda _s: self.fotos_mit_tag(),
+                                           bei_rechtsklick=self.tag_rechtsklick, min_zeilen=3, grund="white")
+        self.tag_chips.pack(fill="both", expand=True)
+        gui_dialoge.Hinweis(self.tag_chips.cv, _te_text("tagliste_hinweis"))
 
-        bg = ttk.LabelFrame(rechts, text=_te_text("rahmen_beschr"), style="Gruppe.TLabelframe", padding=4)
+        # Nachtrag 3 (Nutzer 11.12.2026: Stift mit „hier ändern“ in der Zeile der Überschrift, kleiner): eigene
+        # Überschrift aus zwei Teilen - „Beschreibung“ wie die anderen Rahmen, daneben klein „✎ hier ändern“
+        kopf = tk.Frame(rechts, bg=gui_stil.KARTE)
+        tk.Label(kopf, text=_te_text("rahmen_beschr"), font=(gui_stil.SCHRIFT, 10, "bold"), fg=gui_stil.AKZENT_DUNKEL,
+                 bg=gui_stil.KARTE).pack(side="left")          # wie „Gruppe.TLabelframe.Label“ (gui_stil)
+        self.beschr_hinweis = tk.Label(kopf, text="✎ " + _te_text("beschr_bearbeiten"), font=(gui_stil.SCHRIFT, 8),
+                                       fg=gui_stil.AKZENT, bg=gui_stil.KARTE, cursor="hand2")
+        bg = ttk.LabelFrame(rechts, labelwidget=kopf, style="Gruppe.TLabelframe", padding=4)
+        self.beschr_hinweis.bind("<Button-1>", self.beschreibung_bearbeiten)
         # width klein: ohne Angabe fordert ein Text-Feld 80 Zeichen an - die rechte Spalte war dadurch viel zu breit
         # (Nutzer 27.11.2026, maximiert); das Feld dehnt sich mit der Spalte (fill="x")
-        self.beschr = tk.Text(bg, height=3, width=30, wrap="word", font=("Segoe UI", 9), relief="flat", highlightthickness=1,
-                              highlightbackground=gui_stil.RAND, highlightcolor=gui_stil.AKZENT, padx=6, pady=4)
-        self.beschr.pack(fill="x")
+        # Schritt 303, Nachtrag (Nutzer 11.12.2026: „die Beschreibung ist auch sehr blass … es geht genau um diese
+        # Inhalte“): größer und in voller Textfarbe wie die Chips - 11 pt statt 9 pt
+        # Nachtrag 2 („ich sehe keinen Unterschied“): hellblau hinterlegt mit blauem Rand und halbfett - die Beschreibung
+        # steht damit gleichwertig neben den blauen Chips
+        self.beschr = tk.Text(bg, height=3, width=30, wrap="word", font=(gui_stil.SCHRIFT + " Semibold", 11),
+                              relief="flat", highlightthickness=2, fg=gui_stil.TEXT, bg=gui_stil.AKZENT_HELL,
+                              insertbackground=gui_stil.TEXT, spacing2=3, highlightbackground=gui_stil.EINGABE_RAND,
+                              highlightcolor=gui_stil.AKZENT, padx=10, pady=8)
         self.beschr.bind("<KeyRelease>", self.beschreibung_geaendert)
+        # beim Darüberfahren blauer Rand und Textzeiger (Nutzer: Hinweis, dass man schreiben kann)
+        self.beschr.bind("<Enter>", lambda e: self.beschr.configure(highlightbackground=gui_stil.AKZENT), add="+")
+        self.beschr.bind("<Leave>", lambda e: self.beschr.configure(highlightbackground=gui_stil.EINGABE_RAND), add="+")
+        self.beschr.configure(cursor="xterm")
+        # Schritt 298 (Nutzer 11.12.2026: der graue Hinweis „geht etwas unter“): bei mehreren/keinem Foto statt des
+        # gesperrten Feldes ein blauer Info-Kasten mit klarer Handlung
+        self.beschr_kasten = gui_stil.info_kasten(bg, "")
+        self.beschr_kasten.pack(fill="x")
 
         og = ttk.LabelFrame(rechts, text=_te_text("rahmen_ort"), style="Gruppe.TLabelframe", padding=4)
         self.ort_rahmen = og
+        # Schritt 298: Ort als eine Zeile wie im Vorstellungsvideo; die drei Felder erst mit „Ort ändern …“
+        self.ort_zeile = ttk.Label(og, text="", foreground=gui_stil.AKZENT_DUNKEL, font=(gui_stil.SCHRIFT, 10, "bold"),
+                                   wraplength=420, justify="left")
+        self.ort_zeile.pack(anchor="w")
+        self.ort_info = ttk.Label(og, text="", foreground=self.GRAU, wraplength=420, justify="left")
+        self.ort_info.pack(anchor="w")
+        self.ort_aendern_knopf = ttk.Button(og, text=_te_text("ort_aendern"), command=self.ort_felder_umschalten)
+        self.ort_aendern_knopf.pack(anchor="w", pady=(4, 0))
+        self.ort_felder = ttk.Frame(og)
         self.ort_vars = {k: tk.StringVar() for k in ft_tageditor.EDITOR_ORT_FELDER}
         self.ort_boxen = {}
         for z, k in enumerate(ft_tageditor.EDITOR_ORT_FELDER):    # untereinander, volle Breite (Nutzer)
-            ttk.Label(og, text=_te_text("feld", name=TAGEDITOR_ORT_NAMEN[k])).grid(row=z, column=0, sticky="w", padx=(0, 4),
-                                                                          pady=2)
-            cb = ttk.Combobox(og, textvariable=self.ort_vars[k])
+            ttk.Label(self.ort_felder, text=_te_text("feld", name=TAGEDITOR_ORT_NAMEN[k])).grid(
+                row=z, column=0, sticky="w", padx=(0, 4), pady=2)
+            cb = ttk.Combobox(self.ort_felder, textvariable=self.ort_vars[k], style="Eingabe.TCombobox")
             cb.grid(row=z, column=1, sticky="ew", pady=2)
             cb.bind("<<ComboboxSelected>>", lambda e, k=k: self.ort_gewaehlt(k))
             self.ort_boxen[k] = cb
-        og.columnconfigure(1, weight=1)
-        self.ort_info = ttk.Label(og, text="", foreground=self.GRAU, wraplength=420, justify="left")
-        self.ort_info.grid(row=3, column=0, columnspan=2, sticky="w")
-        b = ttk.Button(og, text=_te_text("ort_uebernehmen", "text"), command=self.ort_setzen)
-        b.grid(row=4, column=0, columnspan=2, sticky="w", pady=(2, 0))
+        self.ort_felder.columnconfigure(1, weight=1)
+        b = ttk.Button(self.ort_felder, text=_te_text("ort_uebernehmen", "text"), command=self.ort_setzen)
+        b.grid(row=3, column=0, columnspan=2, sticky="w", pady=(2, 0))
         gui_dialoge.Hinweis(b, _te_text("ort_uebernehmen", "hinweis"))
         # Schritt 285, Nachtrag (Nutzer 07.12.2026: Ort auf „Kirchham am Inn“ geändert, „Schreiben“ meldete „nichts
         # geändert“ - „Ort übernehmen“ war nicht gedrückt): der Knopf wird blau, solange ein geänderter Ort noch nicht
@@ -358,7 +413,7 @@ class TagEditorFenster:
         self.baum.delete(*self.baum.get_children())
         self.baum_fuellen()
 
-    def zeige_ordner(self, ordner, auswahl=None):
+    def zeige_ordner(self, ordner, auswahl=None, nur=False):
         """Schritt 235 (Code-Prüfung): ein schon offener Tag-Editor übernimmt Ordner und Auswahl (Knopf „Tag-Editor“
         im Fenster „Problemfotos“). Sind alle gewünschten Fotos schon eingelesen, wird nur die Auswahl gesetzt; sonst
         wird – nach der Rückfrage zu ungeschriebenen Änderungen – der Ordner gewechselt. False = abgelehnt."""
@@ -366,6 +421,11 @@ class TagEditorFenster:
         da = {os.path.normcase(os.path.normpath(p)): p for p in self.fotos}
         if vor and not self.liest and vor <= set(da):
             self.auswahl = {da[k] for k in vor}
+            if nur or getattr(self, "nur_fotos", None):                            # Schritt 446
+                self.nur_fotos = vor if nur else set()
+                self.tag_filter = None
+                self.nur_hinweis_zeigen()
+                self.kacheln_zeichnen()
             self.auswahl_geaendert()
             return True
         if not self.verwerfen_fragen():
@@ -373,23 +433,113 @@ class TagEditorFenster:
         self.aenderung = {}
         self._knoten = None
         self.start = os.path.normpath(ordner)
-        self.vorauswahl = vor
+        self.vorauswahl, self._nur_start = vor, set(vor) if nur else set()
         self.baum.delete(*self.baum.get_children())
         self.baum_fuellen()
         return True
 
+    def ordner_ansteuern(self, pfad):
+        """Schritt 366: einen Unterordner im Baum aufklappen und wählen (nach dem Wiederöffnen)."""
+        try:
+            ziel = os.path.normcase(os.path.abspath(pfad))
+            knoten = next((k for k, p in self.pfad_von.items() if os.path.normcase(p) == os.path.normcase(self.start)),
+                          None)
+            while knoten is not None:
+                p = os.path.normcase(os.path.abspath(self.pfad_von[knoten]))
+                if p == ziel:
+                    self.baum.see(knoten)
+                    self.baum.selection_set(knoten)
+                    self.baum.focus(knoten)
+                    return True
+                if not ft_ordnerangaben.ordner_angaben_liegt_unter(ziel, p):     # Schritt 375: auch „F:\\“
+                    return False
+                self.unter_einfuegen(knoten)
+                self.baum.item(knoten, open=True)
+                knoten = next((k for k in self.baum.get_children(knoten) if k in self.pfad_von and (
+                    ft_ordnerangaben.ordner_angaben_liegt_unter(ziel, os.path.normcase(os.path.abspath(self.pfad_von[k]))))),
+                    None)
+        except (tk.TclError, AttributeError):
+            pass
+        return False
+
     def baum_fuellen(self):
+        bild = self.knoten_bild(self.start)
         wurzel = self.baum.insert("", "end", text=self.knoten_text(self.start, os.path.basename(self.start) or
                                                                    self.start), open=True,
-                                  **({"image": self.ordner_bild} if self.ordner_bild else {}))
+                                  **({"image": bild} if bild else {}))
         self.pfad_von = {wurzel: self.start}
         self.unter_einfuegen(wurzel)
         self.baum.selection_set(wurzel)
         self.baum.focus(wurzel)
+        self.alle_zaehlen()
+
+    def alle_zaehlen(self):
+        """Schritt 303, Nachtrag (Nutzer-Bild 11.12.2026: Zahl erst nach dem Anklicken, „Bilder 3“): beim Öffnen im
+        Hintergrund ALLE Ordner unter dem obersten zählen (ohne ExifTool, schnell) - die Zahlen stehen gleich im Baum,
+        immer samt Unterordnern."""
+        start = self.start
+        self.zaehl_nr = getattr(self, "zaehl_nr", 0) + 1
+        nr = self.zaehl_nr
+
+        def arbeit():
+            try:
+                pfade = ft_tageditor.editor_dateien(start, True,
+                                                    abbruch=lambda: self.geschlossen or nr != self.zaehl_nr)
+                self.zaehl_q.put((nr, ft_tageditor.editor_anzahl_je_ordner(pfade, start)))
+            except Exception:
+                pass
+        threading.Thread(target=arbeit, daemon=True).start()
 
     @staticmethod
     def knoten_text(pfad, name):
-        return name + ("  ●" if os.path.isfile(os.path.join(pfad, ft_ordnerangaben.ORDNER_ANGABEN_DATEI)) else "")
+        return name
+
+    @staticmethod
+    def knoten_bild(pfad):
+        """Schritt 352 (Nutzer 13.12.2026: „die Punkte neben dem Ordnernamen farblich anpassen, dass es zum Status
+        passt“): Ordner mit eigenen Ordner-Angaben bekommen einen Punkt - grün: stehen in allen Fotos, gelb: fehlen
+        noch in Fotos, grau: noch nicht geprüft. Schritt 355: gleiches Bild im Fenster „Ordner-Angaben“
+        (`gui_stil.ordner_symbol_stand`)."""
+        return gui_stil.ordner_symbol_stand(pfad)
+
+    def knoten_bilder_setzen(self):
+        for k, p in getattr(self, "pfad_von", {}).items():
+            bild = self.knoten_bild(p)
+            if bild:
+                try:
+                    self.baum.item(k, image=bild)
+                except tk.TclError:
+                    pass
+
+    def oa_stand_merken(self, betroffen):
+        """Schritt 352: nach dem Einlesen - wenn ALLE Fotos des Ordners samt Unterordnern angezeigt sind - je Ordner mit
+        eigenen Ordner-Angaben merken, ob in allen seinen Fotos schon alles steht (sonst bleibt der Stand ungeprüft).
+        Schritt 355: gemerkt in ft_ordnerangaben (gilt auch für das Fenster „Ordner-Angaben“)."""
+        basis = os.path.normcase(os.path.abspath(self.ordner))
+        gezaehlt = getattr(self, "ordner_anzahl", {}).get(basis)
+        # Schritt 425 (Code-Durchsicht): es zählen nur Fotos DIESES Ordners, ganz gelesen. Beim Wechsel in einen Ordner mit
+        # weniger Fotos standen noch die des vorigen da - der neue Ordner galt ungelesen als erledigt (gelbes „!“ weg)
+        fotos = [p for p in self.reihenfolge
+                 if ft_ordnerangaben.ordner_angaben_liegt_unter(os.path.normcase(os.path.abspath(p)), basis)]
+        ganz = self.tag_filter is None and not getattr(self, "_lese_abgebrochen", False) and (
+            len(fotos) >= gezaehlt if gezaehlt else (self.mit_unter.get() or not self.hat_unterordner(self.ordner)))
+        if ganz and fotos:
+            vorher = ft_ordnerangaben.ordner_angaben_staende()
+            ft_ordnerangaben.ordner_angaben_stand_merken(self.ordner, fotos, betroffen)
+            self.app_ordnerbaum_auffrischen()
+            if vorher != ft_ordnerangaben.ordner_angaben_staende():        # Schritt 425: auch Unterordner
+                f = getattr(self.app, "workflow_stand_pruefen", None)      # Schritt 402: „!“ in der Seitenleiste
+                if f:
+                    f()
+
+    def app_ordnerbaum_auffrischen(self):
+        """Schritt 355: Punkte im Baum des Fensters „Ordner-Angaben“ nachziehen, wenn es offen ist."""
+        f = getattr(self.app, "ordner_angaben_baum_auffrischen", None)
+        if f:
+            try:
+                f()
+            except (tk.TclError, AttributeError):
+                pass
 
     def unter_einfuegen(self, knoten):
         if not knoten:
@@ -407,13 +557,31 @@ class TagEditorFenster:
             namen = []
         for n in namen:
             p = os.path.join(self.pfad_von[knoten], n)
-            k = self.baum.insert(knoten, "end", text=self.knoten_text(p, n),
-                                 **({"image": self.ordner_bild} if self.ordner_bild else {}))
+            bild = self.knoten_bild(p)
+            k = self.baum.insert(knoten, "end", text=self.knoten_text(p, n), values=(self.anzahl_text(p),),
+                                 **({"image": bild} if bild else {}))
             self.pfad_von[k] = p
             try:
                 if any(os.path.isdir(os.path.join(p, x)) for x in os.listdir(p)):
                     self.baum.insert(k, "end", text="…")
             except OSError:
+                pass
+
+    def anzahl_text(self, pfad):
+        """Schritt 303: „1.234“ für den Ordnerbaum, wenn der Ordner gezählt ist (sonst leer)."""
+        n = getattr(self, "ordner_anzahl", {}).get(os.path.normcase(os.path.abspath(pfad)))
+        return ft_zahlen.zahl(n) if n else ""
+
+    def anzahlen_setzen(self, zahlen):
+        """Schritt 303 (Nutzer 11.12.2026: „Wie viele gesamt und wie viele in welchen Ordnern?“): Fotos je Ordner
+        (samt Unterordnern) rechts im Baum zeigen."""
+        self.ordner_anzahl = dict(zahlen)
+        if not self.reihenfolge and self.unter_hinweis_noetig():   # Schritt 346: Hinweis jetzt mit Zahl
+            self.kacheln_zeichnen()
+        for k, p in getattr(self, "pfad_von", {}).items():
+            try:
+                self.baum.set(k, "anzahl", self.anzahl_text(p))
+            except tk.TclError:
                 pass
 
     def verwerfen_fragen(self):
@@ -436,26 +604,102 @@ class TagEditorFenster:
         self.ordner = self.pfad_von[sel[0]]
         self.pfad_label.configure(text=self.ordner)
         self.fenster.title(_te_text("titel_ordner", ordner=self.ordner))
+        self.fotos, self.reihenfolge = {}, []          # Schritt 425: die des vorigen Ordners sagen nichts über diesen
         self.oa_laden()
         self.auswahl, self.tag_filter = set(), None
+        self.nur_fotos, self._nur_start = getattr(self, "_nur_start", set()), set()     # Schritt 446: gilt nur für diesen Aufruf
+        if any(os.path.normcase(os.path.dirname(p)) != os.path.normcase(self.ordner) for p in self.nur_fotos):
+            self.mit_unter.set(True)                   # liegen in Unterordnern (Einstellung selbst bleibt)
+        self.nur_hinweis_zeigen()
         self.thumb_gen += 1                            # Schritt 200: laufendes Laden der alten Vorschaubilder beenden
         self.bilder.clear()                            # … und sie freigeben (vorher wuchs der Speicher je Ordner)
         self.neu_laden()
 
     def oa_laden(self):
+        """Schritt 342: was für den gewählten Ordner gilt - feste Tags und Alben als Chips (eigene blau, geerbte weiß
+        umrandet „von „Ordner““), Ort als Zeile; nichts eingetragen: ein grauer Satz. Nur Anzeige."""
+        S = gui_stil
+        try:
+            for w in self.oa_anzeige.winfo_children():
+                w.destroy()
+        except (AttributeError, tk.TclError):
+            return
+        if not self.ordner:
+            return
         ft_ordnerangaben.ordner_angaben_cache_leeren()
-        a = ft_ordnerangaben.ordner_angaben_lesen(self.ordner)
-        self.oa_vars["tags"].set(", ".join(a["tags"]))
-        for k in ft_tageditor.EDITOR_ORT_FELDER:
-            self.oa_vars[k].set(a.get(k, ""))
         w = ft_ordnerangaben.ordner_angaben_fuer_foto(os.path.join(self.ordner, "x.jpg"))
-        geerbt, eigen = [], os.path.normcase(self.ordner)
-        if w.get("tags") and w.get("quelle_tags") and os.path.normcase(w["quelle_tags"]) != eigen:
-            geerbt.append(_te_text("geerbt_tags", tags=", ".join(w["tags"]), ordner=os.path.basename(w["quelle_tags"])))
-        if ft_ordnerangaben.ordner_angaben_ort(w) and w.get("quelle_ort") and os.path.normcase(w["quelle_ort"]) != eigen:
-            geerbt.append(_te_text("geerbt_ort", ort=ft_ordnerangaben.ordner_angaben_ort_text(w),
-                                   ordner=os.path.basename(w["quelle_ort"])))
-        self.oa_info.configure(text=_te_text("geerbt", liste="; ".join(geerbt)) if geerbt else "")
+        eigen = os.path.normcase(os.path.abspath(self.ordner))
+
+        def von(quelle):
+            return "" if not quelle or os.path.normcase(os.path.abspath(quelle)) == eigen else os.path.basename(quelle)
+
+        herkunft = []                    # Ordner, von denen geerbt wird (für die Zeile darunter)
+
+        def chip(text, quelle, schl):
+            # Nutzer-Bild 13.12.2026 („sieht nicht sauber aus“): im schmalen Rahmen ohne „von „Ordner““ im Chip (wurde
+            # abgeschnitten) - geerbte nur umrandet, woher steht einmal klein darunter
+            o = von(quelle)
+            if o and o not in herkunft:
+                herkunft.append(o)
+            return {"schl": schl, "text": text, "art": "geerbt" if o else "voll"}
+        zeilen = []
+        if w.get("tags"):
+            zeilen.append(("tags", [chip(t, w.get("quelle_tags"), f"t{i}") for i, t in enumerate(w["tags"])]))
+        if w.get("alben"):
+            zeilen.append(("alben", [chip(ft_alben.album_anzeige_lang(n), q, f"a{i}")
+                                     for i, (n, q) in enumerate(zip(w["alben"], w.get("quelle_alben", [])))]))
+        ort = ft_ordnerangaben.ordner_angaben_ort_text(w) if ft_ordnerangaben.ordner_angaben_ort(w) else ""
+        z = 0
+        for k, eintraege in zeilen:
+            tk.Label(self.oa_anzeige, text=_te_text("oa_anzeige", k), font=(S.SCHRIFT, 9), fg=S.TEXT,
+                     bg=S.KARTE).grid(row=z, column=0, sticky="nw", padx=(2, 6), pady=(S.px(7), 0))
+            c = gui_stil.TagChips(self.oa_anzeige, waehlbar=False, min_zeilen=1, max_zeilen=None, grund=S.KARTE)
+            c.zeige(eintraege)
+            c.grid(row=z, column=1, sticky="ew", pady=(0, 2))
+            z += 1
+        if ort:
+            tk.Label(self.oa_anzeige, text=_te_text("oa_anzeige", "ort"), font=(S.SCHRIFT, 9), fg=S.TEXT,
+                     bg=S.KARTE).grid(row=z, column=0, sticky="nw", padx=(2, 6), pady=(2, 0))
+            o = von(w.get("quelle_ort"))
+            tk.Label(self.oa_anzeige, text=ort + (_te_text("oa_anzeige", "geerbt", ordner=o) if o else ""),
+                     font=(S.SCHRIFT, 9), fg=S.AKZENT_DUNKEL, bg=S.KARTE, justify="left", anchor="w",
+                     wraplength=S.px(260)).grid(row=z, column=1, sticky="w", pady=(2, 0))
+            z += 1
+        if herkunft and zeilen:
+            tk.Label(self.oa_anzeige, text=_te_text("oa_anzeige", "umrandet", ordner=", ".join(
+                _te_text("oa_anzeige", "ordner_name", ordner=o) for o in herkunft)), font=(S.SCHRIFT, 8), fg=S.GRAU,
+                bg=S.KARTE, justify="left", anchor="w", wraplength=S.px(260)).grid(row=z, column=0, columnspan=2,
+                                                                                   sticky="w", padx=2, pady=(0, 2))
+            z += 1
+        if self.fotos and not self.liest:
+            wirksam = ft_tageditor.editor_oa_wirksam(self.sichtbare(), self.ordner,
+                                                     ft_ordnerangaben.ordner_angaben_lesen(self.ordner))
+            betroffen = ft_tageditor.editor_oa_betroffen(self.fotos, self.aenderung, wirksam)
+            # Schritt 352: Punkte im Ordnerbaum. Schritt 425: gemerkt wird, was in den Dateien steht - nur Vorgemerktes
+            # (noch nicht geschrieben) machte den Ordner sonst zu früh „erledigt“
+            self.oa_stand_merken(ft_tageditor.editor_oa_betroffen(self.fotos, {}, wirksam) if self.aenderung
+                                 else betroffen)
+        self.knoten_bilder_setzen()
+        if z and self.fotos and not self.liest:
+            # Schritt 351 (Nutzer 13.12.2026: „das widerspricht sich jetzt aber – oder?“): Soll (Ordner-Angaben) und Ist
+            # (die angezeigten Fotos) unterscheiden - sagen, ob die Angaben schon in den Fotos stehen
+            fehlt = len(betroffen)
+            tk.Label(self.oa_anzeige, text=_te_text("oa_anzeige", "fehlt", anzahl=fehlt, gesamt=ft_zahlen.zahl(len(wirksam)))
+                     if fehlt else _te_text("oa_anzeige", "drin"), font=(S.SCHRIFT, 8, "bold"),
+                     fg=S.TEXT if fehlt else S.GRUEN, bg=S.GELB_HELL if fehlt else S.GRUEN_HELL, justify="left",
+                     anchor="w", wraplength=S.px(270), padx=S.px(6), pady=S.px(3)).grid(
+                row=z, column=0, columnspan=2, sticky="ew", padx=2, pady=(2, 2))
+            z += 1
+        if not z:
+            tk.Label(self.oa_anzeige, text=_te_text("oa_anzeige", "keine"), font=(S.SCHRIFT, 9), fg=S.GRAU,
+                     bg=S.KARTE, justify="left", wraplength=S.px(280)).grid(row=0, column=0, columnspan=2, sticky="w")
+        self.oa_anzeige.columnconfigure(1, weight=1)
+
+    def oa_bearbeiten(self):
+        """Fenster „Ordner-Angaben“ für den gewählten Ordner öffnen (Schritt 342)."""
+        # Schritt 345: danach zurück hierher. Schritt 366: dieses Fenster schließt dafür (nur EIN Fenster bearbeitet) -
+        # gemerkt werden oberster und gewählter Ordner, damit es beim selben Ordner wieder aufgeht
+        self.app.ordner_angaben_oeffnen(ordner=self.ordner, zurueck=(self.start, self.ordner))
 
     # ---------- Einlesen (im Hintergrund – sonst „Keine Rückmeldung“ bei großen Ordnern)
     def unter_umschalten(self):
@@ -479,38 +723,255 @@ class TagEditorFenster:
         self.fotos, self.reihenfolge = {}, []
         self.auswahl = set()
         self.status.configure(text=_te_text("lese"))
+        # Schritt 301 (Nutzer 11.12.2026: „ich warte und warte“ - es fehlt das Zeichen, dass gearbeitet wird): erst
+        # zählen, dann in Paketen lesen; in der Mitte Zahl, Balken und „Einlesen abbrechen“
+        self._lese_abgebrochen = False
+        self.b_lese_abbrechen.pack(side="right", padx=(8, 0), before=self.status)
+        self.lese_balken_kopf.pack(side="right", padx=(8, 0), before=self.status)
+        self.status.configure(foreground=gui_stil.TEXT)
+        self._lese_start = None
+        self.lese_anzeige(_te_text("lese_zaehlen", anzahl=ft_zahlen.zahl(0)), None)
         self.kacheln_zeichnen()
         self.rechts_aktualisieren()
+        ab = lambda: self.geschlossen or nr != self.lese_nr
+        nur = set(getattr(self, "nur_fotos", ()))
 
         def arbeit():
             try:
-                erg = ft_tageditor.editor_lies_ordner(ordner, unter,
-                                                      abbruch=lambda: self.geschlossen or nr != self.lese_nr)
+                pfade = ft_tageditor.editor_dateien(ordner, unter, abbruch=ab,
+                                                    fortschritt=lambda k: self.lese_q.put((nr, ("zaehlt", k))))
+                if nur:                                   # Schritt 446: die gesuchten Fotos zuerst lesen und zeigen
+                    pfade.sort(key=lambda p: os.path.normcase(os.path.normpath(p)) not in nur)
+                self.lese_q.put((nr, ("gezaehlt", pfade)))
+            except Exception as e:
+                self.lese_q.put((nr, e))
+        threading.Thread(target=arbeit, daemon=True).start()
+
+    # Schritt 301: ab so vielen Fotos mit Unterordnern erst fragen (Nutzer: ganzes Archiv dauerte ohne Rückmeldung)
+    TAGEDITOR_FRAGE_AB = 2000
+
+    def gezaehlt(self, pfade):
+        """Fotos sind gezählt: bei sehr vielen (nur mit Unterordnern) fragen, dann in Paketen lesen."""
+        nr, n = self.lese_nr, len(pfade)
+        if n > self.TAGEDITOR_FRAGE_AB and self.mit_unter.get():
+            kurz = os.path.basename(self.ordner.rstrip("\\/")) or self.ordner
+            if not gui_dialoge.rueckfrage(self.fenster, _te_text("viele_kopf", anzahl=ft_zahlen.zahl(n)),
+                                          [("ordner", (kurz, self.ordner)), ("text", _te_text("viele_text"))],
+                                          _te_text("viele_ja"), _te_text("viele_nein")):
+                # nur die Fotos direkt in diesem Ordner. Schritt 321 (Code-Prüfung): ungeschriebene Änderungen werden
+                # wie beim Abwählen von „mit Unterordnern“ erst nach Rückfrage verworfen - will man sie behalten, wird
+                # das Einlesen beendet (vorher blieb „Fotos werden gelesen“ stehen und es geschah nichts mehr)
+                if self.aenderung and not self.verwerfen_fragen():
+                    self.lesen_abbrechen()
+                    return
+                self.aenderung = {}
+                self.mit_unter.set(False)
+                ft_tageditor.editor_einstellung_setzen("mit_unterordnern", False)
+                self.neu_laden()
+                return
+            if nr != self.lese_nr:                        # inzwischen ein anderer Ordner gewählt
+                return
+        self.lese_anzeige(_te_text("lese_stand", anzahl=ft_zahlen.zahl(0), gesamt=ft_zahlen.zahl(n)), (0, n))
+        self._lese_start = time.monotonic()               # Schritt 353: für „noch ~ 19 s“
+        ab = lambda: self.geschlossen or nr != self.lese_nr
+
+        def arbeit():
+            try:
+                erg = ft_tageditor.editor_lies_dateien(
+                    pfade, abbruch=ab, fortschritt=lambda k, g, teil: self.lese_q.put((nr, ("stand", k, g, teil))))
             except Exception as e:
                 erg = e
             self.lese_q.put((nr, erg))
         threading.Thread(target=arbeit, daemon=True).start()
 
+    def lese_anzeige(self, text, stand):
+        """Schritt 301: Anzeige in der Mitte, solange gelesen wird - Text, Balken (None = läuft ohne Zahl), Hinweis,
+        dass das Programm arbeitet, und „Einlesen abbrechen“. Wird in kacheln_zeichnen auf den Canvas gesetzt."""
+        if not getattr(self, "lese_rahmen", None):
+            S = gui_stil
+            r = self.lese_rahmen = tk.Frame(self.cv, bg="white")
+            tk.Label(r, text=_te_text("werden_gelesen"), font=(S.SCHRIFT, 12, "bold"), fg=S.AKZENT_DUNKEL,
+                     bg="white").pack(pady=(0, S.px(6)))
+            self.lese_zahl = tk.Label(r, text="", font=(S.SCHRIFT, 11), fg=S.TEXT, bg="white")
+            self.lese_zahl.pack()
+            self.lese_balken = ttk.Progressbar(r, length=S.px(360), mode="determinate")
+            self.lese_balken.pack(pady=S.px(8))
+            tk.Label(r, text=_te_text("lese_hinweis"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg="white",
+                     wraplength=S.px(420), justify="center").pack()
+            S.Knopf(r, _te_text("lese_abbrechen"), self.lesen_abbrechen).pack(pady=(S.px(10), 0))
+        self.lese_zahl.configure(text=text)
+        self.status.configure(text=text)
+        for balken in (self.lese_balken, self.lese_balken_kopf):
+            if stand is None:
+                if str(balken.cget("mode")) != "indeterminate":
+                    balken.configure(mode="indeterminate")
+                    balken.start(15)
+            else:
+                if str(balken.cget("mode")) != "determinate":
+                    balken.stop()
+                    balken.configure(mode="determinate")
+                balken.configure(maximum=max(stand[1], 1), value=stand[0])
+
+    def lese_stand_text(self, k, g):
+        """Schritt 353: „Tags werden gelesen: 120 von 580 Fotos · noch ~ 19 s“ - die Restzeit erst, wenn die Schätzung
+        trägt (ab 3 s Lesezeit; das erste kleine Paket enthält den Start von ExifTool)."""
+        z = ft_zahlen.zahl
+        stand = _te_text("lese_stand", anzahl=z(k), gesamt=z(g))
+        start = getattr(self, "_lese_start", None)
+        if start is None or not 0 < k < g:
+            return stand
+        vergangen = time.monotonic() - start
+        if vergangen < 3:
+            return stand
+        rest = vergangen / k * (g - k)
+        return _te_text("lese_rest", stand=stand, zeit=gui_texte.zeit_text(max(1, rest)))
+
+    def lese_kopf_aus(self, gelesen=None):
+        """Schritt 353: Balken oben weg, Stand wieder grau; nach dem Lesen kurz „580 Fotos – eingelesen in 12 s“."""
+        try:
+            self.lese_balken_kopf.stop()
+            self.lese_balken_kopf.pack_forget()
+            self.status.configure(foreground=self.GRAU)
+        except (AttributeError, tk.TclError):
+            return
+        start = getattr(self, "_lese_start", None)
+        if gelesen and start is not None:
+            self.status.configure(text=_te_text("lese_fertig", fotos=_te_text("anzahl_fotos", anzahl=gelesen),
+                                                zeit=gui_texte.zeit_text(max(1, time.monotonic() - start))))
+        self._lese_start = None
+
+    def lesen_abbrechen(self):
+        """Schritt 301: laufendes Zählen/Einlesen beenden (ExifTool wird beendet); die Mitte sagt, was jetzt geht."""
+        self.lese_nr += 1
+        self.liest = False
+        self._lese_abgebrochen = True
+        try:
+            self.lese_balken.stop()
+        except (AttributeError, tk.TclError):
+            pass
+        self.status.configure(text=_te_text("anzahl_fotos", anzahl=len(self.reihenfolge)) if self.reihenfolge else "")
+        self.b_lese_abbrechen.pack_forget()
+        self.lese_kopf_aus()
+        self.lese_rahmen_entfernen()
+        # Schritt 321 (Code-Prüfung): Vorschläge aus den schon gelesenen Fotos (sonst galten die des vorigen Ordners)
+        self.hierarchie = ft_tageditor.editor_hierarchie(self.fotos)
+        self.vokabular_bauen()
+        self.kacheln_zeichnen()
+        self.rechts_aktualisieren()
+
+    @staticmethod
+    def natur_schluessel(rel):
+        """natürliche Reihenfolge wie im Explorer („Thunfisch-2“ vor „Thunfisch-10“)."""
+        return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", rel.lower())]
+
+    def teil_eingelesen(self, teil):
+        """Schritt 301 (Nutzer 11.12.2026: „es war einfach noch keine Ansicht verfügbar, nur laden“): die Fotos eines
+        gelesenen Pakets gleich zeigen - hinten angehängt, ohne die vorhandenen Kacheln neu zu zeichnen. Am Ende
+        sortiert eingelesen() alles in die natürliche Reihenfolge."""
+        neu = sorted((p for p in teil if p not in self.fotos),
+                     key=lambda p: self.natur_schluessel(os.path.relpath(p, self.ordner)))
+        self.fotos.update(teil)
+        self.reihenfolge.extend(neu)
+        if self.alben_fenster:                           # Schritt 350: Auswahlliste „Album“ füllt sich beim Einlesen
+            try:
+                self.alben_fenster.aktualisieren()
+            except tk.TclError:
+                self.alben_fenster = None
+        neu = [p for p in neu if self.in_auswahl_nur(p)]         # Schritt 446
+        if neu and getattr(self, "nur_fotos", None):             # … gleich markieren, nicht erst am Ende des Lesens
+            self.auswahl |= set(neu)
+            self.rechts_aktualisieren()
+        if self.tag_filter is not None or not neu:
+            return
+        if not self.kachel_pos:                          # erste Fotos: Lese-Anzeige in der Mitte weg, Kacheln her
+            self.kacheln_zeichnen()
+        else:
+            self.kacheln_anhaengen(neu)
+
+    def kacheln_anhaengen(self, neu):
+        """Kacheln hinten anfügen (gleiche Größe und Spalten wie kacheln_zeichnen), Vorschaubilder nachladen."""
+        cv, K, sp = self.cv, self.kgr.get(), self.spalten
+        kw, kh = max(K, 90) + 16, K + 46
+        fehlen = []
+        for p in neu:
+            if self._kachel_malen(p, len(self.kachel_pos), K, kw, kh, sp):
+                fehlen.append(p)
+        reihen = (len(self.kachel_pos) + sp - 1) // sp
+        breite = max(1, cv.winfo_width() - 10)
+        cv.configure(scrollregion=(0, 0, breite, max(reihen * kh + 10, cv.winfo_height())))
+        if fehlen and Image is not None:
+            self._thumbs_dazu(fehlen, K)
+
+    def _thumbs_dazu(self, pfade, K):
+        """Schritt 321 (Code-Prüfung): Vorschaubilder der paketweise eingelesenen Fotos über EINEN Lader nachladen -
+        vorher startete jedes Paket einen eigenen (bei 17.502 Fotos rund 70 gleichzeitig, OneDrive lud parallel)."""
+        gen = self.thumb_gen
+        if not hasattr(self, "_thumb_lock"):
+            self._thumb_lock, self._thumb_warte = threading.Lock(), None
+        with self._thumb_lock:
+            w = self._thumb_warte
+            if w is not None and w["laeuft"] and w["gen"] == gen and w["K"] == K:
+                w["liste"].extend(pfade)                 # der laufende Lader nimmt sie mit
+                return
+            w = self._thumb_warte = {"gen": gen, "K": K, "liste": collections.deque(pfade), "laeuft": True}
+        threading.Thread(target=self._thumbs_warte_laden, args=(w,), daemon=True).start()
+
+    def _thumbs_warte_laden(self, w):
+        while True:
+            with self._thumb_lock:
+                if not w["liste"] or w["gen"] != self.thumb_gen or self.geschlossen:
+                    w["laeuft"] = False
+                    return
+                p = w["liste"].popleft()
+            self._thumbs_laden([p], w["K"], w["gen"])
+
+    def lese_rahmen_entfernen(self):
+        """Schritt 318: die Lese-Anzeige ist ein Fenster auf dem Canvas - nach dem Lesen wieder weg, damit auf dem
+        Canvas nur Kacheln (Zeichenelemente) stehen. Beim nächsten Lesen baut lese_anzeige sie neu."""
+        r = getattr(self, "lese_rahmen", None)
+        if r is not None:
+            try:
+                self.lese_balken.stop()
+                r.destroy()
+            except (AttributeError, tk.TclError):
+                pass
+            self.lese_rahmen = None
+
     def eingelesen(self, erg):
         self.liest = False
+        self.b_lese_abbrechen.pack_forget()
+        waehrend = set(self.auswahl)                     # Schritt 301: schon während des Lesens markierte Fotos
+        try:
+            self.lese_balken.stop()
+        except (AttributeError, tk.TclError):
+            pass
         if isinstance(erg, Exception):
             self.status.configure(text="")
             if not isinstance(erg, ft.ExifToolAbgebrochen):
                 messagebox.showerror(gui_einstellungen.TITEL, _te_text("lesefehler", fehler=erg), parent=self.fenster)
             erg = {}
         self.fotos = erg
-        # natürliche Reihenfolge wie im Explorer („Waller-2“ vor „Waller-10“)
-        self.reihenfolge = sorted(erg, key=lambda p: [int(t) if t.isdigit() else t for t in
-                                                      re.split(r"(\d+)", os.path.relpath(p, self.ordner).lower())])
+        # natürliche Reihenfolge wie im Explorer („Thunfisch-2“ vor „Thunfisch-10“)
+        self.reihenfolge = sorted(erg, key=lambda p: self.natur_schluessel(os.path.relpath(p, self.ordner)))
         vor = getattr(self, "_vorauswahl_jetzt", set())
-        self.auswahl = {p for p in erg if p in self._auswahl_nach_laden or os.path.normcase(os.path.normpath(p)) in vor}
+        self.auswahl = {p for p in erg if p in self._auswahl_nach_laden or p in waehrend
+                        or os.path.normcase(os.path.normpath(p)) in vor}
         self._vorauswahl_jetzt = set()
         self.aenderung = {p: a for p, a in self.aenderung.items() if p in erg}
         self.hierarchie = ft_tageditor.editor_hierarchie(erg)
         self.vokabular_bauen()
         self.status.configure(text=_te_text("anzahl_fotos", anzahl=len(self.reihenfolge)))
+        self.lese_kopf_aus(gelesen=len(self.reihenfolge))   # Schritt 353
+        self.lese_rahmen_entfernen()
         self.kacheln_zeichnen()
         self.rechts_aktualisieren()
+        self.oa_laden()                                   # Schritt 351: „steht schon in den Fotos?“ neu bewerten
+        self.alben_hinweis_zeigen()                       # Schritt 354: „Fotos markieren – dann …“
+        if self.alben_fenster:                            # Schritt 340: Fenster „Alben“ schon offen (von der Seite)
+            try:
+                self.alben_fenster.aktualisieren()
+            except tk.TclError:
+                self.alben_fenster = None
 
     def vokabular_bauen(self):
         """Vorschläge: Tags dieses Ordners (häufigste zuerst), dann Vokabular (Synonym-Ziele, Hauptkategorien)."""
@@ -540,8 +1001,26 @@ class TagEditorFenster:
         try:
             while True:
                 nr, erg = self.lese_q.get_nowait()
-                if nr == self.lese_nr:
-                    self.eingelesen(erg)
+                if nr != self.lese_nr:
+                    continue
+                if isinstance(erg, tuple):                # Schritt 301: Zwischenstände des Zählens/Einlesens
+                    z = ft_zahlen.zahl
+                    if erg[0] == "zaehlt":
+                        self.lese_anzeige(_te_text("lese_zaehlen", anzahl=z(erg[1])), None)
+                    elif erg[0] == "stand":
+                        self.lese_anzeige(self.lese_stand_text(erg[1], erg[2]), erg[1:3])
+                        self.teil_eingelesen(erg[3])
+                    elif erg[0] == "gezaehlt":
+                        self.gezaehlt(erg[1])
+                    continue
+                self.eingelesen(erg)
+        except queue.Empty:
+            pass
+        try:                                             # Schritt 303: Zahlen je Ordner (Hintergrund-Zählung)
+            while True:
+                nr, zahlen = self.zaehl_q.get_nowait()
+                if nr == getattr(self, "zaehl_nr", 0):
+                    self.anzahlen_setzen(zahlen)
         except queue.Empty:
             pass
         n = 0
@@ -564,15 +1043,57 @@ class TagEditorFenster:
 
     # ---------- Kacheln (EIN Canvas wie im Fenster „Gesichter“ – Widgets je Foto wurden ab ~800 Fotos träge)
     def sichtbare(self):
-        return [p for p in self.reihenfolge if self.tag_filter is None or self.hat_tag(p, self.tag_filter)]
+        return [p for p in self.reihenfolge if self.in_auswahl_nur(p)
+                and (self.tag_filter is None or self.hat_tag(p, self.tag_filter))]
+
+    def in_auswahl_nur(self, p):
+        """Schritt 446 (Nutzer 17.12.2026: „Ich möchte den Tag-Editor mit den beiden Fotos“): zeigt der Tag-Editor gerade nur
+        bestimmte Fotos (Knopf in „Ordner prüfen“), gehört p dazu?"""
+        nur = getattr(self, "nur_fotos", None)
+        return not nur or os.path.normcase(os.path.normpath(p)) in nur
+
+    def nur_hinweis_zeigen(self):
+        n = len(getattr(self, "nur_fotos", ()))
+        try:
+            self.filter_info.configure(text=_te_text("filter_nur", anzahl=n) if n else "")
+        except (AttributeError, tk.TclError):
+            pass
+
+    def _breite_geaendert(self, e):
+        """Externe Prüfung 15.12.2026: beim Ziehen am Fensterrand erst zeichnen, wenn die Breite kurz stehen bleibt -
+        vorher wurde bei jedem Pixel alles neu gezeichnet und ein neuer Lade-Thread gestartet."""
+        if e.width == getattr(self, "_cv_breite", 0):
+            return
+        alt = getattr(self, "_zeichnen_spaeter", None)
+        if alt:
+            try:
+                self.fenster.after_cancel(alt)
+            except tk.TclError:
+                pass
+        self._zeichnen_spaeter = self.fenster.after(120, self._zeichnen_jetzt)
+
+    def _zeichnen_jetzt(self):
+        self._zeichnen_spaeter = None
+        if not self.geschlossen:
+            self.kacheln_zeichnen()
 
     def groesse_gewaehlt(self):
         ft_tageditor.editor_einstellung_setzen("kachel", self.kgr.get())
+        # externe Prüfung 15.12.2026: Vorschaubilder der anderen Größen freigeben (vorher blieben alle im Speicher)
+        K = self.kgr.get()
+        self.bilder = {k: v for k, v in self.bilder.items() if k[1] == K}
         self.kacheln_zeichnen()
 
     def kacheln_zeichnen(self):
         cv = self.cv
         cv.delete("all")
+        alt = getattr(self, "_unter_rahmen", None)            # Hinweis „mit Unterordnern“ vom letzten Zeichnen
+        if alt is not None:
+            try:
+                alt.destroy()
+            except tk.TclError:
+                pass
+            self._unter_rahmen = None
         self._cv_breite = cv.winfo_width()
         K = self.kgr.get()
         kw, kh = max(K, 90) + 16, K + 46
@@ -580,30 +1101,57 @@ class TagEditorFenster:
         self.spalten = sp = max(1, breite // kw)
         self.kachel_pos, self.kachel_items, self.gefaerbt = {}, {}, {}
         sicht = self.sichtbare()
+        # Schritt 346 (Nutzer 13.12.2026): ohne Fotos kein (voller grauer) Rollbalken - nur bei leerer Fläche, damit die
+        # Breite beim Rollen nicht hin und her springt
+        sb = getattr(self, "sb_kacheln", None)
+        if sb is not None:
+            if not sicht and sb.winfo_manager():
+                sb.pack_forget()
+            elif sicht and not sb.winfo_manager():
+                sb.pack(side="right", fill="y", before=cv)
         fehlen = []
         for n, p in enumerate(sicht):
-            x, y = 6 + (n % sp) * kw, 6 + (n // sp) * kh
-            r = cv.create_rectangle(x, y, x + kw - 6, y + kh - 6, outline=gui_stil.RAND, fill="white")
-            bild = self.bilder.get((p, K))
-            i = cv.create_image(x + (kw - 6) // 2, y + 4 + K // 2, **({"image": bild} if bild else {}))
-            if not bild:
+            if self._kachel_malen(p, n, K, kw, kh, sp):
                 fehlen.append(p)
-            # Name auf die Kachelbreite gekürzt (vorher liefen lange Namen ineinander – Nutzer: „unleserlich“)
-            cv.create_text(x + (kw - 6) // 2, y + K + 9, text=self.kurz_px(os.path.relpath(p, self.ordner), kw - 16),
-                           fill="#444", font=self.namen_schrift, anchor="n")
-            m = cv.create_text(x + 12, y + 11, text="", fill=self.GRUEN, font=("Segoe UI", 10, "bold"))
-            self.kachel_items[p] = (r, i, m)
-            self.kachel_pos[p] = (x, y, x + kw - 6, y + kh - 6)
         reihen = (len(sicht) + sp - 1) // sp
         cv.configure(scrollregion=(0, 0, breite, max(reihen * kh + 10, cv.winfo_height())))
-        if not sicht:
-            cv.create_text(max(breite // 2, 150), 60, fill="#888", font=("Segoe UI", 11),
-                           text=_te_text("werden_gelesen") if self.liest else _te_text("keine_fotos"))
+        if not sicht and self.liest and getattr(self, "lese_rahmen", None):
+            cv.create_window(max(breite // 2, 150), 40, window=self.lese_rahmen, anchor="n")     # Schritt 301
+        elif not sicht and self.unter_hinweis_noetig():
+            # Nutzer 13.12.2026 („Es verwirrt, wenn hier gar nichts erscheint, wenn die Unterordner deaktiviert sind –
+            # die Option muss man erst mal finden“): leerer Ordner mit Fotos in Unterordnern -> sagen und Knopf
+            n = getattr(self, "ordner_anzahl", {}).get(os.path.normcase(os.path.abspath(self.ordner or ".")))
+            rahmen = self._unter_rahmen = tk.Frame(cv, bg="white")
+            tk.Label(rahmen, text=_te_text("unter_hinweis", "mit_zahl", anzahl=n) if n else _te_text("unter_hinweis", "text"),
+                     fg="#666", bg="white", font=("Segoe UI", 11), justify="center",
+                     wraplength=max(breite - 60, 200)).pack()
+            ttk.Button(rahmen, text=_te_text("unter_hinweis", "knopf"), style="Primaer.TButton",
+                       command=self.unter_einschalten).pack(pady=(10, 0))
+            cv.create_window(max(breite // 2, 150), 50, window=rahmen, anchor="n")
+        elif not sicht:
+            cv.create_text(max(breite // 2, 150), 60, fill="#888", font=("Segoe UI", 11), width=max(breite - 40, 200),
+                           justify="center", text=_te_text("lese_abgebrochen") if getattr(self, "_lese_abgebrochen", False)
+                           else (_te_text("werden_gelesen") if self.liest else _te_text("keine_fotos")))
         self.farben()
         # Vorschaubilder im Hintergrund nachladen (alte Ladung bricht ab)
         self.thumb_gen += 1
         if fehlen and Image is not None:
             threading.Thread(target=self._thumbs_laden, args=(fehlen, K, self.thumb_gen), daemon=True).start()
+
+    def _kachel_malen(self, p, n, K, kw, kh, sp):
+        """Eine Kachel an Stelle n zeichnen. True = Vorschaubild fehlt noch."""
+        cv = self.cv
+        x, y = 6 + (n % sp) * kw, 6 + (n // sp) * kh
+        r = cv.create_rectangle(x, y, x + kw - 6, y + kh - 6, outline=gui_stil.RAND, fill="white")
+        bild = self.bilder.get((p, K))
+        i = cv.create_image(x + (kw - 6) // 2, y + 4 + K // 2, **({"image": bild} if bild else {}))
+        # Name auf die Kachelbreite gekürzt (vorher liefen lange Namen ineinander – Nutzer: „unleserlich“)
+        cv.create_text(x + (kw - 6) // 2, y + K + 9, text=self.kurz_px(os.path.relpath(p, self.ordner), kw - 16),
+                       fill="#444", font=self.namen_schrift, anchor="n")
+        m = cv.create_text(x + 12, y + 11, text="", fill=self.GRUEN, font=("Segoe UI", 10, "bold"))
+        self.kachel_items[p] = (r, i, m)
+        self.kachel_pos[p] = (x, y, x + kw - 6, y + kh - 6)
+        return not bild
 
     def _thumbs_laden(self, pfade, K, gen):
         for p in pfade:
@@ -714,8 +1262,8 @@ class TagEditorFenster:
         self.auswahl_geaendert()
 
     def keine(self):
-        neu_zeichnen = self.tag_filter is not None
-        self.auswahl, self.tag_filter = set(), None
+        neu_zeichnen = self.tag_filter is not None or bool(getattr(self, "nur_fotos", None))
+        self.auswahl, self.tag_filter, self.nur_fotos = set(), None, set()
         self.filter_info.configure(text="")
         if neu_zeichnen:
             self.kacheln_zeichnen()
@@ -724,6 +1272,19 @@ class TagEditorFenster:
     def auswahl_geaendert(self):
         self.farben()
         self.rechts_aktualisieren()
+        if getattr(self, "alben_bei_markierung", False):          # Schritt 354: erstes Markieren -> Fenster „Alben“
+            if self.auswahl:
+                self.alben_bei_markierung = False
+                if self.tag_filter is None:
+                    self.filter_info.configure(text="")
+                self.fenster.after_idle(self.alben_oeffnen)
+            else:
+                self.alben_hinweis_zeigen()
+        if self.alben_fenster:                                   # Schritt 329: Zahlen im Fenster „Alben“
+            try:
+                self.alben_fenster.zeige_stand()
+            except tk.TclError:
+                self.alben_fenster = None
 
     # ---------- Großansicht (Doppelklick auf Kachel oder Vorschau)
     def gross_zeigen(self, p):
@@ -788,7 +1349,160 @@ class TagEditorFenster:
         return ft_tageditor.editor_tags(self.fotos[p], self.aenderung.get(p))
 
     def hat_tag(self, p, tag):
+        if isinstance(tag, tuple):                               # Schritt 329: ("album", Schlüssel) - auch Unteralben
+            return ft_alben.ist_im_album(ft_tageditor.editor_alben(self.fotos[p], self.aenderung.get(p)), tag[1])
         return tag.lower() in {x.lower() for x in self.tags_von(p)}
+
+    # ---------- Alben (Schritt 329)
+    def alben_oeffnen(self):
+        """Fenster „Alben“: markierte Fotos einem Album hinzufügen/herausnehmen, Album zeigen, exportieren."""
+        if getattr(self, "alben_bei_markierung", False):          # Schritt 354: selbst geöffnet - Hinweis weg
+            self.alben_bei_markierung = False
+            if self.tag_filter is None:
+                self.filter_info.configure(text="")
+        f = self.alben_fenster
+        try:
+            if f and f.fenster.winfo_exists():
+                f.aktualisieren()
+                f.fenster.lift()
+                return f
+        except tk.TclError:
+            pass
+        self.alben_fenster = gui_alben.AlbenFenster(self)
+        return self.alben_fenster
+
+    def unter_hinweis_noetig(self):
+        """Leer, weil „mit Unterordnern“ aus ist, die Fotos aber in Unterordnern liegen?"""
+        if self.liest or self.mit_unter.get() or not self.ordner or self.tag_filter is not None \
+                or getattr(self, "_lese_abgebrochen", False):
+            return False
+        n = getattr(self, "ordner_anzahl", {}).get(os.path.normcase(os.path.abspath(self.ordner)))
+        return bool(n) if getattr(self, "ordner_anzahl", None) else self.hat_unterordner(self.ordner)
+
+    def unter_einschalten(self):
+        """Knopf im leeren Ordner: „mit Unterordnern“ an und neu einlesen (wie das Häkchen)."""
+        self.mit_unter.set(True)
+        self.unter_umschalten()
+
+    @staticmethod
+    def hat_unterordner(ordner):
+        """Gibt es sichtbare Unterordner? (für den Hinweis „ohne Unterordner“ beim Inhaltsverzeichnis)"""
+        try:
+            return any(e.is_dir() and not e.name.startswith(".") for e in os.scandir(ordner))
+        except OSError:
+            return False
+
+    def verzeichnis_erstellen(self):
+        """Schritt 333 (Nutzer 13.12.2026): Inhaltsverzeichnis des Ordners aus den eingelesenen Fotos (kein neues
+        Lesen) - Rückfrage mit/ohne Vorschaubilder, im Hintergrund schreiben, dann im Browser öffnen. Rückmeldung in
+        der Zeile über den Fotos (Sanduhr, Fortschritt der Vorschaubilder, „wird im Browser geöffnet“)."""
+        if self.verzeichnis_arbeit:
+            return
+        if self.liest:
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("verzeichnis", "liest"), parent=self.fenster)
+            return
+        if not self.fotos or not self.ordner:
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("verzeichnis", "keine"), parent=self.fenster)
+            return
+        kopf = _te_text("verzeichnis", "kopf")
+        abschnitte = [("ordner", (self.ordner, self.ordner)),
+                      ("info", _te_text("verzeichnis", "info", anzahl=len(self.fotos)))]
+        if not self.mit_unter.get() and self.hat_unterordner(self.ordner):
+            abschnitte.append(("klein", _te_text("verzeichnis", "ohne_unter")))
+        offen = sum(1 for a in self.aenderung.values() if not ft_tageditor.editor_leer(a))
+        if offen:
+            abschnitte.append(("ansehen", _te_text("verzeichnis", "offen", anzahl=offen)))
+        abschnitte.append(("klein", _te_text("verzeichnis", "datei")))
+        wahl = gui_dialoge.waehle_knopf(self.fenster, gui_dialoge.abschnitte_text(kopf, abschnitte),
+                                        [(_te_text("verzeichnis", "erstellen"), "ohne"),
+                                         (_te_text("verzeichnis", "mit_vorschau"), "mit"),
+                                         (ft_sprache.text("allgemein", "abbrechen"), None)],
+                                        kopf=kopf, kopf_farbe=gui_dialoge.REITER_FARBE, symbol="question",
+                                        abschnitte=abschnitte, primaer=0)
+        if not wahl:
+            return
+        mit = wahl == "mit"
+        daten = ft_verzeichnis.verzeichnis_daten(self.fotos, self.ordner)
+        stand = {"nr": 0, "gesamt": len(daten["fotos"]), "pfad": None, "fehler": None}
+        z = ft_zahlen.zahl
+
+        def arbeit():
+            try:
+                stand["pfad"] = ft_verzeichnis.verzeichnis_schreiben(
+                    daten, mit_vorschau=mit, fortschritt=lambda nr, gesamt: stand.update(nr=nr))
+            except Exception as e:
+                stand["fehler"] = e
+
+        def status_zurueck():
+            try:
+                if not self.verzeichnis_arbeit:
+                    self.status.configure(text=_te_text("anzahl_fotos", anzahl=len(self.reihenfolge)))
+            except tk.TclError:
+                pass
+
+        def abholen():
+            try:
+                if not self.fenster.winfo_exists():
+                    return
+            except tk.TclError:
+                return
+            if self.verzeichnis_arbeit.is_alive():
+                self.status.configure(text=_te_text("verzeichnis", "vorschau", nr=z(stand["nr"]), gesamt=z(stand["gesamt"]))
+                                      if mit and stand["nr"] else _te_text("verzeichnis", "laeuft"))
+                self.fenster.after(200, abholen)
+                return
+            self.verzeichnis_arbeit = None
+            self.fenster.configure(cursor="")
+            if stand["fehler"]:
+                status_zurueck()
+                messagebox.showerror(gui_einstellungen.TITEL, _te_text("verzeichnis", "fehler", fehler=stand["fehler"]),
+                                     parent=self.fenster)
+                return
+            try:
+                groesse = gui_uebersicht.groesse_text(os.path.getsize(stand["pfad"]))
+            except OSError:
+                groesse = "?"
+            self.status.configure(text=_te_text("verzeichnis", "oeffnet", groesse=groesse))
+            gui_system.oeffne(stand["pfad"])
+            try:
+                self.app.verzeichnis_knopf_schalten()          # Schritt 371: Knöpfe im Hauptfenster jetzt frei
+            except (AttributeError, tk.TclError):
+                pass
+            self.fenster.after(8000, status_zurueck)
+
+        self.fenster.configure(cursor="watch")
+        self.status.configure(text=_te_text("verzeichnis", "laeuft"))
+        self.verzeichnis_arbeit = threading.Thread(target=arbeit, daemon=True, name="fotiqueta_schreibt_verzeichnis")
+        self.verzeichnis_arbeit.start()
+        self.fenster.after(100, abholen)
+
+    def alben_oeffnen_wenn_fotos(self):
+        """Seite „Alben“ → „Fotos in Alben einordnen …“. Schritt 349: nicht über einem leeren Tag-Editor. Schritt 354
+        (Nutzer-Bild 13.12.2026: nach dem Einlesen lag das Fenster mitten über den Fotos, die man erst markieren muss –
+        „A ist gut, dann weiß man, was man tun muss“): über den Kacheln steht blau „Fotos markieren (Strg+A: alle) –
+        dann öffnet sich das Fenster „Alben““; es öffnet sich beim ersten Markieren, mit den markierten Fotos."""
+        if self.auswahl:
+            self.alben_bei_markierung = False
+            return self.alben_oeffnen()
+        self.alben_bei_markierung = True
+        self.alben_hinweis_zeigen()
+        return None
+
+    def alben_hinweis_zeigen(self):
+        """Schritt 354: Hinweis über den Kacheln, solange auf das erste Markieren gewartet wird (sonst nichts)."""
+        if getattr(self, "alben_bei_markierung", False) and not self.auswahl and self.tag_filter is None:
+            try:
+                self.filter_info.configure(text=_te_text("alben_markieren"))
+            except tk.TclError:
+                pass
+
+    def album_filter(self, name):
+        """Nur die Fotos eines Albums zeigen (Esc zeigt wieder alle) - wie „Fotos mit Tag“."""
+        self.tag_filter, self.nur_fotos = ("album", name), set()
+        self.filter_info.configure(text=_te_text("filter_album", album=ft_alben.album_anzeige_lang(name)))
+        self.kacheln_zeichnen()
+        self.auswahl = set(self.sichtbare())
+        self.auswahl_geaendert()
 
     def aend(self, p):
         return self.aenderung.setdefault(p, ft_tageditor.editor_aenderung_neu())
@@ -820,10 +1534,10 @@ class TagEditorFenster:
         return 0 if frei < S.px(90) else int(min(self.VORSCHAU[1], frei))
 
     def tagliste_min_hoehe(self):
-        """Platz für den Rahmen „Tags der Auswahl“ mit Kopf, ~4 Tagzeilen, Feld „Tag:“ und Knopfzeile."""
-        zeile = int(ttk.Style().lookup("Ordner.Treeview", "rowheight") or 24)
-        return 6 * zeile + sum(w.winfo_reqheight() for w in self.tags_rahmen.pack_slaves()
-                               if w is not self.tagliste) + gui_stil.px(30)
+        """Platz für den Rahmen „Tags der Auswahl“ mit Kopf, drei Zeilen Chips, Feld „Tag:“, Knöpfen und Legende."""
+        # Schritt 318: + Rahmen um die Chips (Schritt 304, Rand und Innenabstand)
+        return self.tag_chips._hoehe_fuer(3) + gui_stil.px(30) + sum(
+            w.winfo_reqheight() for w in self.tags_rahmen.pack_slaves() if w is not self.chips_rahmen) + gui_stil.px(30)
 
     def _vorschau_laden(self, p):
         self._vorschau_bild = None
@@ -889,39 +1603,31 @@ class TagEditorFenster:
         else:
             self.vorschau_text.configure(text=_te_text("ausgewaehlt", anzahl=z(n)) if n else _te_text("anklicken"))
         self.vorschau.configure(image=self._vorschau_bild or "")
-        # Tags mit Anzahl
-        self.tagliste.delete(*self.tagliste.get_children())
-        zaehl, schreib = collections.Counter(), {}
-        for p in sel:
-            for t in self.tags_von(p):
-                zaehl[t.lower()] += 1
-                schreib.setdefault(t.lower(), t)
-        neu_low = {t.lower() for p in sel for t in self.aenderung.get(p, {}).get("neu", [])}
-        weg_low = {t for p in sel for t in self.aenderung.get(p, {}).get("weg", set())}
-        schutz = ft_bibliotheken.geschuetzte_tags()                   # Schritt 140: geschützte Tags kennzeichnen
-        for k in sorted(zaehl, key=lambda k: (-zaehl[k], k)):
-            self.tagliste.insert("", "end", iid="t:" + k, text=schreib[k],
-                                 values=(_te_text("von", anzahl=z(zaehl[k]), gesamt=z(n)) if n > 1 else "",),
-                                 tags=(("neu",) if k in neu_low else ()) + (("geschuetzt",) if k in schutz else ()))
-        original = {t.lower(): t for p in sel for t in self.fotos[p]["tags"]}
-        for k in sorted(weg_low - set(zaehl)):
-            self.tagliste.insert("", "end", iid="w:" + k, text=_te_text("wird_entfernt", tag=original.get(k, k)), values=("",),
-                                 tags=("weg",))
-        for x in sorted({x for p in sel for x in self.fotos[p]["personen"]}, key=str.lower):
-            if not self.tagliste.exists("p:" + x.lower()):
-                self.tagliste.insert("", "end", iid="p:" + x.lower(), text=_te_text("person", name=x),
-                                     values=("",), tags=("person",))
-        # Beschreibung
+        # Tags als Chips (Schritt 298: Logik in ft_tageditor.editor_chips)
+        paare = [(self.fotos[p], self.aenderung.get(p)) for p in sel]
+        # Nutzer 11.12.2026 (leerer Rahmen „Tags der Auswahl“): sagen, was hier hinkommt bzw. wie man Tags hinzufügt
+        self.tag_chips.leer_text = _te_text("chips_leer_ohne") if n else _te_text("chips_leer_keins")
+        self.tag_chips.zeige(ft_tageditor.editor_chips(paare, ft_bibliotheken.geschuetzte_tags())
+                             + ft_tageditor.editor_alben_chips(paare))          # Schritt 329: Alben als Chips
+        self.legende.configure(text=_te_text("chips_legende") if n > 1 else "")
+        # Beschreibung: ein Foto -> Feld; sonst blauer Kasten (Schritt 298)
         self.beschr.configure(state="normal")
         self.beschr.delete("1.0", "end")
         if n == 1:
             a = self.aenderung.get(sel[0]) or {}
             self.beschr.insert("1.0", a.get("beschreibung") if a.get("beschreibung") is not None
                                else self.fotos[sel[0]]["beschreibung"])
+            self.beschr_kasten.pack_forget()
+            self.beschr.pack(fill="x")
+            self.beschr_hinweis.pack(side="left", padx=(8, 0), pady=(2, 0))
         else:
-            self.beschr.insert("1.0", "" if not n else _te_text("beschr_mehrere", anzahl=z(n)))
-            self.beschr.configure(state="disabled")
-        # Ort: gleicher Wert -> anzeigen, sonst „(verschieden)“; Liste mit Anzahl je Wert („Musterdorf (76)“)
+            self.beschr.pack_forget()
+            self.beschr_hinweis.pack_forget()
+            self.beschr_kasten.setzen(_te_text("beschr_info_titel", anzahl=z(n)) if n else _te_text("beschr_keins"),
+                                      _te_text("beschr_info_text"))
+            self.beschr_kasten.pack(fill="x")
+        # Ort: eine Zeile; Felder: gleicher Wert -> anzeigen, sonst „(verschieden)“; Liste mit Anzahl je Wert
+        # („Musterdorf (76)“)
         info = []
         for k in ft_tageditor.EDITOR_ORT_FELDER:
             zw = collections.Counter(ft_tageditor.editor_ort(self.fotos[p], self.aenderung.get(p)).get(k, "")
@@ -932,19 +1638,33 @@ class TagEditorFenster:
             self.ort_vars[k].set(reihe[0] if len(reihe) == 1 else ("" if not reihe else TAGEDITOR_VERSCHIEDEN))
             if len(reihe) > 1:
                 info.append(", ".join(_te_text("ort_info_wert", wert=v or TAGEDITOR_LEER, anzahl=z(zw[v])) for v in reihe))
+        zeile, verschieden = ft_tageditor.editor_ort_zeile(paare)
+        self.ort_zeile.configure(text=zeile if zeile else (_te_text("ort_verschieden") if verschieden
+                                                           else (_te_text("ort_keiner") if n else "")),
+                                 foreground=gui_stil.AKZENT_DUNKEL if zeile else self.GRAU)
         mit_gps = sum(1 for p in sel if self.fotos[p]["gps"])
         teile = ([_te_text("verschieden_info", liste=" | ".join(info))] if info else []) + \
             ([_te_text("mit_gps", anzahl=z(mit_gps))] if mit_gps else [])
         self.ort_info.configure(text="\n".join(teile), foreground=self.GRAU)
+        if not n and self.ort_felder.winfo_manager():
+            self.ort_felder_umschalten()
+
+    def ort_felder_umschalten(self):
+        """Schritt 298: Felder Ort/Bundesland/Land zeigen bzw. wieder ausblenden („Ort ändern …“)."""
+        if self.ort_felder.winfo_manager():
+            self.ort_felder.pack_forget()
+            self.ort_aendern_knopf.configure(text=_te_text("ort_aendern"))
+        else:
+            self.ort_felder.pack(fill="x", pady=(4, 0))
+            self.ort_aendern_knopf.configure(text=_te_text("ort_ausblenden"))
+            self.ort_boxen[ft_tageditor.EDITOR_ORT_FELDER[0]].focus_set()
 
     # ---------- Schutzliste (Schritt 140)
-    def tag_rechtsklick(self, event):
-        iid = self.tagliste.identify_row(event.y)
-        if not iid or not iid.startswith("t:"):
+    def tag_rechtsklick(self, event, schl):
+        """Rechtsklick auf einen Chip (der Chip ist dann markiert): Tag schützen / Schutz aufheben."""
+        if not schl.startswith("t:"):
             return
-        if iid not in self.tagliste.selection():
-            self.tagliste.selection_set(iid)
-        tag = self.tagliste.item(iid, "text")
+        tag = self.tag_chips.eintrag(schl)["text"]
         menue = tk.Menu(self.fenster, tearoff=0)
         if tag.lower() in ft_bibliotheken.geschuetzte_tags():
             menue.add_command(label=_te_text("schutz_aufheben", tag=tag), command=lambda: self.tag_schutz(tag, False))
@@ -960,7 +1680,7 @@ class TagEditorFenster:
     def tag_schutz(self, tag, schuetzen):
         """Tag in die Bibliothek „Geschuetzte_Tags.txt“ eintragen bzw. dort abschalten (nichts in die Fotos)."""
         if not ft.BIBLIOTHEK_ORDNER:
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("kein_bibliotheksordner"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("kein_bibliotheksordner"), parent=self.fenster)
             return
         try:
             geaendert = ft_bibliotheken.setze_schutz(ft.BIBLIOTHEK_ORDNER, tag, schuetzen)
@@ -968,9 +1688,9 @@ class TagEditorFenster:
             messagebox.showerror(gui_einstellungen.TITEL, _te_text("schutz_fehler", fehler=e), parent=self.fenster)
             return
         if not schuetzen and not geaendert and tag.lower() in {t.lower() for t in (ft.GESCHUETZTE_TAGS or ())}:
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("im_feld", tag=tag), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("im_feld", tag=tag), parent=self.fenster)
         if schuetzen and not ft.SCHUTZLISTE_AKTIV:
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("schutz_aus", tag=tag), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("schutz_aus", tag=tag), parent=self.fenster)
         self.rechts_aktualisieren()
         try:
             self.app.bibliothek_aktualisieren()
@@ -986,7 +1706,20 @@ class TagEditorFenster:
             self._feld_aus_auswahl = self.neu_var.get()
 
     def gewaehlte_tags(self):
-        return [self.tagliste.item(i, "text") for i in self.tagliste.selection() if i.startswith("t:")]
+        return [self.tag_chips.eintrag(s)["text"] for s in self.tag_chips.auswahl() if s.startswith("t:")]
+
+    def chips_entfernen(self, schl):
+        """× an einem Chip bzw. Entf: Tags aus allen markierten Fotos nehmen (vorgemerkt). Personen und „wird entfernt“
+        haben kein ×."""
+        tags = [self.tag_chips.eintrag(s)["text"] for s in schl if s.startswith("t:") and self.tag_chips.eintrag(s)]
+        if tags:
+            self.tags_entfernen(tags)
+        alben = [s[2:] for s in schl if s.startswith("a:")]          # Schritt 329: × an einem Album-Chip
+        if alben and self.auswahl:
+            for p in self.auswahl:
+                for n in alben:
+                    ft_tageditor.editor_album_entfernen(self.fotos[p], self.aend(p), n)
+            self.geaendert()
 
     def tags_entfernen(self, tags=None):
         tags = tags or self.gewaehlte_tags()
@@ -1002,7 +1735,7 @@ class TagEditorFenster:
         if not tags:
             return
         if not self.auswahl:
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("zuerst_markieren"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("zuerst_markieren"), parent=self.fenster)
             return
         for p in self.auswahl:
             for t in tags:
@@ -1013,7 +1746,7 @@ class TagEditorFenster:
     def tag_ersetzen(self, neu=None):
         tags = self.gewaehlte_tags()
         if len(tags) != 1:
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("genau_einen"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("genau_einen"), parent=self.fenster)
             return
         alt = tags[0]
         betroffen = [p for p in self.auswahl if self.hat_tag(p, alt)]
@@ -1031,13 +1764,30 @@ class TagEditorFenster:
 
     def fotos_mit_tag(self):
         tags = self.gewaehlte_tags()
+        alben = [s[2:] for s in self.tag_chips.auswahl() if s.startswith("a:")]
+        if alben and not tags:                                   # Schritt 329: Doppelklick auf einen Album-Chip
+            name = next((n for p in self.fotos.values() for n in p.get("alben", []) if n.lower() == alben[0]),
+                        None) or next((n for a in self.aenderung.values() for n in a.get("alben_neu", [])
+                                       if n.lower() == alben[0]), alben[0])
+            self.album_filter(name)
+            return
         if not tags:
             return
-        self.tag_filter = tags[0]
+        self.tag_filter, self.nur_fotos = tags[0], set()
         self.filter_info.configure(text=_te_text("filter", tag=tags[0]))
         self.kacheln_zeichnen()
         self.auswahl = set(self.sichtbare())
         self.auswahl_geaendert()
+
+    def beschreibung_bearbeiten(self, _e=None):
+        """„✎ hier ändern“: Cursor ans Ende der Beschreibung, Feld hat den Fokus (blauer Rand) - sofort weiterschreiben."""
+        try:
+            self.beschr.focus_force()
+            self.beschr.mark_set("insert", "end-1c")
+            self.beschr.see("insert")
+        except tk.TclError:
+            pass
+        return "break"
 
     def beschreibung_geaendert(self, _=None):
         sel = self.gewaehlt()
@@ -1060,6 +1810,14 @@ class TagEditorFenster:
                                    activebackground="#14532d" if schreibbar else "#e9edf3",
                                    activeforeground="white" if schreibbar else S.HELLGRAU,
                                    cursor="hand2" if schreibbar else "arrow")
+        # Schritt 374 (Knopf-Regel): „Verwerfen“ nur, solange es ungeschriebene Änderungen gibt (vorher immer
+        # bedienbar - der Klick tat dann nichts)
+        v = getattr(self, "b_verwerfen", None)
+        if v is not None:
+            try:
+                v.configure(state="normal" if self.aenderung else "disabled")
+            except tk.TclError:
+                pass
 
     def ort_gewaehlt(self, k):
         """„Musterdorf (76)“ -> „Musterdorf“; „✎ eintragen …“ -> Feld leeren und zum Tippen bereit."""
@@ -1100,7 +1858,7 @@ class TagEditorFenster:
     def ort_setzen(self, auswahl=None, werte=None):
         auswahl = self.gewaehlt() if auswahl is None else auswahl
         if not auswahl:
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("zuerst_markieren"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("zuerst_markieren"), parent=self.fenster)
             return
         werte = werte or self.ort_werte()
         for p in auswahl:
@@ -1116,51 +1874,13 @@ class TagEditorFenster:
             self.auswahl_geaendert()
 
     # ---------- Ordner-Angaben
-    def oa_speichern(self):
-        if not self.ordner:
-            return
-        try:
-            ft_ordnerangaben.ordner_angaben_speichern(self.ordner, self.oa_vars["tags"].get(),
-                                                     *(self.oa_vars[k].get() for k in ft_tageditor.EDITOR_ORT_FELDER))
-        except OSError as e:
-            messagebox.showerror(gui_einstellungen.TITEL, _te_text("speichern_fehler", fehler=e), parent=self.fenster)
-            return
-        if self._knoten:
-            self.baum.item(self._knoten, text=self.knoten_text(self.ordner, os.path.basename(self.ordner) or self.ordner))
-        self.oa_laden()
-        try:
-            self.app.ordner_angaben_info_zeigen()
-        except Exception:
-            pass
-        messagebox.showinfo(gui_einstellungen.TITEL, _te_text("oa_gespeichert"), parent=self.fenster)
-
-    def oa_in_fotos(self, bestaetigt=False):
-        tags = [t.strip() for t in self.oa_vars["tags"].get().split(",") if t.strip()]
-        ort = {k: self.oa_vars[k].get().strip() for k in ft_tageditor.EDITOR_ORT_FELDER}
-        if not tags and not any(ort.values()):
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("keine_angaben"), parent=self.fenster)
-            return
-        ziel = self.sichtbare()
-        ohne_gps = [p for p in ziel if not self.fotos[p]["gps"]]
-        z = ft_zahlen.zahl
-        if not bestaetigt and not messagebox.askyesno(
-                gui_einstellungen.TITEL, _te_text("oa_frage", tags=", ".join(tags) or "–",
-                                              ort=", ".join(v for v in ort.values() if v) or "–",
-                                              anzahl=z(len(ziel)), ohne_gps=z(len(ohne_gps))), parent=self.fenster):
-            return
-        for p in ziel:
-            for t in tags:
-                ft_tageditor.editor_tag_hinzufuegen(self.fotos[p], self.aend(p), t)
-        if any(ort.values()) and ohne_gps:
-            self.ort_setzen(ohne_gps, {k: (v or None) for k, v in ort.items()})
-        self.auswahl = set(ziel)
-        self.geaendert()
-
     # ---------- Schreiben
-    def schreiben(self, alle=False, bestaetigt=False, danach_schliessen=False):
+    def schreiben(self, alle=False, bestaetigt=False, danach_schliessen=False, pfade=None):
         if self.ort_offen():                     # Schritt 285, Nachtrag: geänderten Ort nicht verlieren
             self.ort_setzen()
-        pfade = [p for p in self.reihenfolge if p in self.aenderung and (alle or p in self.auswahl)]
+        nur = set(pfade) if pfade is not None else None        # Schritt 364: nur diese Fotos (Album umbenennen)
+        pfade = [p for p in self.reihenfolge if p in self.aenderung
+                 and (p in nur if nur is not None else (alle or p in self.auswahl))]
         z = ft_zahlen.zahl
         if not pfade:
             rest = len(self.aenderung)
@@ -1168,7 +1888,7 @@ class TagEditorFenster:
                                 (_te_text("andere_geaendert", anzahl=rest) if rest else ""), parent=self.fenster)
             return False
         if self.app.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _te_text("lauf_laeuft"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _te_text("lauf_laeuft"), parent=self.fenster)
             return False
         # Schritt 137: nur prüfen, was das Schreiben braucht - ein ungültiger Bilderordner im Hauptfenster blockiert
         # den Tag-Editor (eigener Ordner) nicht mehr
@@ -1186,7 +1906,11 @@ class TagEditorFenster:
         if not bestaetigt and not gui_dialoge.rueckfrage(
                 self.fenster, _te_text("frage_kopf", anzahl=len(pfade)),
                 [("info", sicherung), ("aenderungen", zeilen),
-                 ("klein", _te_text("eigene") + " " + ft_sprache.text("dialoge", "neu_einlesen"))],
+                 # Schritt 369, Nachtrag (Nutzer-Bild 13.12.2026, nur Album herausgenommen): „gelten danach als Ihre
+                 # eigenen“ nur, wenn sich Tags ändern - Alben allein lassen frühere KI-Tags KI-Tags (Schritt 329)
+                 ("klein", (_te_text("eigene") + " " if any(self.aenderung[p]["neu"] or self.aenderung[p]["weg"]
+                                                            or self.aenderung[p]["umbenannt"] for p in pfade) else "")
+                  + ft_sprache.text("dialoge", "neu_einlesen"))],
                 ft_sprache.text("dialoge", "schreiben"), farbe=farbe):
             return False
         aend = {p: self.aenderung[p] for p in pfade}
@@ -1215,10 +1939,20 @@ class TagEditorFenster:
                 self.fenster.lift()
                 self.neu_laden(auswahl_behalten=True)
                 if self._ergebnis:
+                    # Schritt 348 (Nutzer 13.12.2026: Ampelfarben wie die übrigen Rückfragen statt Windows-Meldung):
+                    # grün ohne Fehler, rot mit Fehlern
                     ok, fehler_ = self._ergebnis
-                    messagebox.showinfo(gui_einstellungen.TITEL, _te_text("geschrieben", anzahl=ok)
-                                        + (_te_text("geschrieben_fehler", anzahl=fehler_) if fehler_ else "")
-                                        + _te_text("geschrieben_digikam"), parent=self.fenster)
+                    abschnitte = [("ergebnis", _te_text("geschrieben", anzahl=ok) + ".")]
+                    if fehler_:
+                        abschnitte.append(("fehler", _te_text("fertig", "fehler", anzahl=fehler_)))
+                    abschnitte += [("klein", ft_sprache.text("dialoge", "neu_einlesen")),
+                                   ("klein", _te_text("fertig", "rueckgaengig"))]
+                    kopf = _te_text("fertig", "kopf_fehler" if fehler_ else "kopf")
+                    gui_dialoge.waehle_knopf(self.fenster, gui_dialoge.abschnitte_text(kopf, abschnitte),
+                                             [(ft_sprache.text("allgemein", "ok"), None)], kopf=kopf,
+                                             kopf_farbe=gui_stil.ROT if fehler_ else gui_stil.GRUEN,
+                                             symbol="ampel_rot" if fehler_ else "ampel_gruen",
+                                             abschnitte=abschnitte, primaer=0)
             except tk.TclError:
                 pass
         self.app.tageditor_aufgabe(arbeit, _te_text("aufgabe"), nach_ende=nachher)
@@ -1249,6 +1983,8 @@ class TagEditorFenster:
 
     def zerstoeren(self):
         self.geschlossen = True
+        if self.alben_fenster:                                   # Schritt 329
+            self.alben_fenster.schliessen()
         self.thumb_gen += 1
         self.lese_nr += 1                                      # laufendes Einlesen abbrechen
         try:

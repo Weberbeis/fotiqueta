@@ -10,7 +10,11 @@ try:                                   # tkinter wird nur für das Fenster gebra
     from tkinter import ttk, filedialog, messagebox
 except ImportError:                    # pragma: no cover
     tk = tkfont = ttk = filedialog = messagebox = None
+import os
 import gui_dialoge
+import gui_einstellungen
+import ft_zahlen                       # Schritt 435: Tausenderpunkt
+import ft_ordnerangaben               # Schritt 355: Punkt im Ordnersymbol (Stand der Ordner-Angaben)
 import ft_sprache                      # Schritt 212: Anzeigetexte aus sprachen\<kürzel>\stil.json
 
 
@@ -80,10 +84,18 @@ class RollSeite(ttk.Frame):
             return
         selbst_rollend = w is not None and w.winfo_class() in ("Text", "Treeview", "Listbox", "TCombobox")
         while w is not None and not isinstance(w, RollSeite):
+            if getattr(w, "_eigenes_rollen", False):    # rollt selbst (z. B. Liste „Gespeicherte Angaben“)
+                return
             w = w.master
         if w is None or selbst_rollend or not w.rollbar():
             return
         w.canvas.yview_scroll(-1 if e.delta > 0 else 1, "units")
+
+
+def rad_schritte(e):
+    """Externe Prüfung 15.12.2026: Mausrad-Schritte auch für Touchpads mit kleinen Werten (|delta| < 120) - mit
+    „-delta // 120“ rollte es in eine Richtung gar nicht und in die andere sprunghaft."""
+    return int(-e.delta / 120) or (-1 if e.delta > 0 else 1)
 
 
 FENSTER_BREITE = 1200                    # Startbreite (wird auf kleinen Bildschirmen begrenzt)
@@ -101,10 +113,11 @@ REITER_SCHRIFT = ("Segoe UI", 9)         # wie die übrige Oberfläche (vorher 1
 REITER_ABSTAND = (12, 5)                 # Innenabstand der Reiter (waagrecht, senkrecht)
 
 
-def _stil_text(*pfad):
+def _stil_text(*pfad, **werte):
     """Schritt 212 (Regel 8): Anzeigetext aus sprachen\\<sprache>\\stil.json - beim Laden des Moduls gelesen,
-    eine andere Sprache gilt also nach einem Neustart (Phase 3)."""
-    return ft_sprache.text("stil", *pfad)
+    eine andere Sprache gilt also nach einem Neustart (Phase 3). Schritt 341: auch mit Platzhaltern (vorher ohne -
+    „von „{ordner}““ der geerbten Chips warf einen TypeError, die Chips blieben auf dem alten Stand stehen)."""
+    return ft_sprache.text("stil", *pfad, **werte)
 
 
 LAUF_STATUS_UNVOLLSTAENDIG = _stil_text("lauf_unvollstaendig")
@@ -155,15 +168,15 @@ def richte_lauf_knoepfe_ein():
         st.element_create("Farbknopf.border", "from", "default")
     except tk.TclError:                # schon vorhanden (zweites Fenster im selben Programm)
         pass
-    for stil, farbe, maus in (("Start.TButton", START_BLAU, START_BLAU_MAUS),
-                              ("Stopp.TButton", STOPP_ROT, STOPP_ROT_MAUS)):
+    for stil, farbe, maus, gedrueckt in (("Start.TButton", START_BLAU, START_BLAU_MAUS, PRIMAER_GEDRUECKT),
+                                         ("Stopp.TButton", STOPP_ROT, STOPP_ROT_MAUS, "#e05a5a")):
         st.layout(stil, [("Farbknopf.border", {"sticky": "nswe", "border": "1", "children": [
             ("Button.focus", {"sticky": "nswe", "children": [
                 ("Button.padding", {"sticky": "nswe", "children": [
                     ("Button.label", {"sticky": "nswe"})]})]})]})])
         st.configure(stil, font=("Segoe UI", 10, "bold"), padding=(18, 5), anchor="center", relief="flat",
                      borderwidth=1, background=farbe, foreground="white")
-        st.map(stil, background=[("disabled", KNOPF_GESPERRT), ("active", maus)],
+        st.map(stil, background=[("disabled", KNOPF_GESPERRT), ("pressed", gedrueckt), ("active", maus)],
                foreground=[("disabled", KNOPF_GESPERRT_TEXT)], relief=[("pressed", "sunken")])
 
 
@@ -193,6 +206,8 @@ SEITE_LINIE = "#d3d9e3"
 AKZENT = "#2a5ea8"                     # Logo-Blau
 AKZENT_DUNKEL = "#204b87"
 AKZENT_HELL = "#e7eefa"
+EINGABE_RAND = "#9fb6d9"                 # Rand der hellblauen Inhalts-Eingabefelder (Tag, Beschreibung)
+CHIP_MARKIERT = "#cfdcf3"                # Schritt 298: markierter Tag-Chip - dezent dunkler als AKZENT_HELL
 AKZENT_RGB = (42, 94, 168)
 TITEL_BLAU = "#1f4b8f"                 # tiefes Blau wie Logo/aktiver Eintrag: Name im Kopf, Seitentitel
 REITER_TEXT = "#3b4659"                # Unterreiter/Umschalter ohne Auswahl (dunkler als GRAU: Kontrast)
@@ -201,11 +216,16 @@ SEG_HOVER = "#cdd6e5"
 SEG_RAND = "#c9d1df"
 GRUEN, GRUEN_HELL = "#166534", "#e7f6ec"   # Schilder mit Kontrast über 4,5:1 (externe Prüfung 27.11.2026)
 ROT, ROT_HELL = "#c62828", "#fde8e8"       # Farbsinn: ROT = Fehler/Gefahr/offen, WARN = Warnung/veraltet
-WARN, WARN_HELL = "#b45309", "#fff7e0"
+GELB_SCHRIFT = "#6b5200"   # Schritt 404: dunkles Gelb auf GELB_HELL (Schild „!“, Kontrast über 6:1)
 GELB, GELB_HELL = "#d4a106", "#fdf6d3"   # Schritt 279: Ampel (rot/gelb/grün) - gelb nur Punkt + Fläche, Schrift dunkel
+WARN, WARN_HELL = GELB_SCHRIFT, GELB_HELL   # Schritt 457: Warnung/Hinweis gelb wie die Schilder (vorher Orange #b45309)
 KNOPF_GRUND, KNOPF_RAND = "#f1f4f9", "#b6c0cf"      # normale Knöpfe mit Kontrast (Nutzer 27.11.2026)
 KNOPF_HOVER = "#d5deeb"
+KNOPF_GEDRUECKT = "#bccfee"              # Schritt 300: Rückmeldung beim Klick - tieferes Blau als beim Darüberfahren
+PRIMAER_GEDRUECKT = "#5b86c6"            # … dunkle Knöpfe hellen beim Klick dagegen auf (Nutzer 11.12.2026)
 KPI_GRUND = "#f7f9fc"
+KPI_LAUF_GRUND, KPI_LAUF_RAND = "#d6e4fa", "#2a5ea8"      # Schritt 416: Statuswerte, die sich im Lauf ändern
+KPI_FOTO_GRUND, KPI_FOTO_RAND, KPI_FOTO_MS = "#a9e3bd", "#166534", 450    # Schritt 417: kurz grün bei jedem Foto
 LOG_GRUND = "#fbfcfe"
 NUR_LESEN_GRUND = "#e9edf3"         # Schritt 172: schreibgeschützte Felder (nur Anzeige) grau hinterlegt
 SEITENLEISTE_BREITE = 220              # Pixel bei 100 %; mal FAKTOR (Schritt 278: 205 -> 220, spanisch „Copias de
@@ -276,10 +296,70 @@ def zeichne_bedienbilder(groesse):
         BILDER[name] = ImageTk.PhotoImage(b.resize((breite, hoehe), Image.LANCZOS))
 
 
+EINFUEGEN_HOECHSTENS = 1000              # Zeichen je Einfügen in ein einzeiliges Feld (Ordnerpfade, Listen)
+EINTRAG_HOECHSTENS = 100                 # Schritt 439: ein Tag, Ort, Album oder Name (Nutzer: „Tausend sind doch auch zu viel“)
+
+
+def text_fuer_feld(text, trenner=" "):
+    """Schritt 435: Text aus der Zwischenablage für ein EINZEILIGES Feld - Zeilen mit trenner verbunden, Tabs und doppelte
+    Leerzeichen weg. None = zu lang (versehentlich eine ganze Webseite kopiert)."""
+    text = str(text or "")
+    if len(text) > 20 * EINFUEGEN_HOECHSTENS:          # nicht erst aufräumen
+        return None
+    if not any(z in text for z in "\r\n\t\0"):
+        return text if len(text) <= EINFUEGEN_HOECHSTENS else None
+    zeilen = [" ".join(z.replace("\0", "").split()) for z in text.splitlines()]
+    text = trenner.join(z for z in zeilen if z)
+    return text if len(text) <= EINFUEGEN_HOECHSTENS else None
+
+
+def einfuegen_grenze(w, text):
+    """Schritt 439: (Länge, Grenze), wenn der Text für das Feld w zu lang ist, sonst None. Hellblaue Eingabefelder nehmen
+    EINEN Eintrag; Felder mit einfuege_trenner eine Liste, dort gilt die Grenze je Eintrag; die übrigen (Ordnerpfade,
+    Einstellungen) nur die allgemeine Grenze."""
+    if getattr(w, "einfuege_trenner", None):
+        laengster = max((len(t.strip()) for t in text.split(",")), default=0)
+        return (laengster, EINTRAG_HOECHSTENS) if laengster > EINTRAG_HOECHSTENS else None
+    if str(w.cget("style")).startswith("Eingabe.") and len(text.strip()) > EINTRAG_HOECHSTENS:
+        return len(text.strip()), EINTRAG_HOECHSTENS
+    return None
+
+
+def feld_einfuegen(e):
+    """Schritt 435 (Nutzer 17.12.2026: „mit Copy/paste Fotiqueta zum hängen gebracht“ - eine ganze Webseite im Feld „Ort“;
+    die Rückfrage danach war höher als der Bildschirm, Schritt 436): ersetzt das Einfügen aller einzeiligen Felder."""
+    w = e.widget
+    try:
+        if w.instate(["disabled"]) or w.instate(["readonly"]):
+            return "break"
+        roh = w.clipboard_get()
+        if getattr(w, "einfuege_trenner", None):
+            roh = roh.replace(";", ",")                # Schritt 441: so trennt der Windows-Explorer („Markierungen“)
+        text = text_fuer_feld(roh, getattr(w, "einfuege_trenner", " "))
+        zu_lang = einfuegen_grenze(w, ",".join(roh.splitlines()) if text is None else text)
+        if text is None and not zu_lang:
+            zu_lang = (len(roh), EINFUEGEN_HOECHSTENS)
+        if zu_lang:
+            w.after_idle(lambda: gui_dialoge.messagebox.showwarning(gui_einstellungen.TITEL, _stil_text(
+                "einfuegen_zu_lang", zeichen=ft_zahlen.zahl(zu_lang[0]), hoechstens=ft_zahlen.zahl(zu_lang[1])),
+                parent=w.winfo_toplevel()))
+            return "break"
+        if w.selection_present():
+            w.icursor("sel.first")
+            w.delete("sel.first", "sel.last")
+        w.insert("insert", text)
+        w.xview("insert")
+    except tk.TclError:                                # Zwischenablage leer oder ohne Text (z. B. ein Bild)
+        pass
+    return "break"
+
+
 def richte_neuen_stil_ein(root):
     """ttk-Thema „clam“ mit den Farben der neuen Oberfläche. Häkchen und Auswahlknöpfe ALLER ttk-Elemente bekommen
     die gezeichneten Bilder - so sehen auch die übernommenen Inhalte der alten Reiter gleich modern aus."""
     skalierung(root)
+    for klasse in ("TEntry", "TCombobox", "TSpinbox"):       # Schritt 435
+        root.bind_class(klasse, "<<Paste>>", feld_einfuegen)
     zeichne_bedienbilder(px(16))
     st = ttk.Style()
     try:
@@ -323,6 +403,18 @@ def richte_neuen_stil_ein(root):
            # nach der Auswahl blieb der Name grau markiert (Nutzer 27.11.2026, Screenshot): ohne Fokus keine Markierung
            selectbackground=[("!focus", "white"), ("focus", AKZENT_HELL)],
            selectforeground=[("!focus", TEXT), ("focus", TEXT)])
+    # Nutzer 11.12.2026 („bei ‚Tag‘ geht es komplett unter, hier etwas eingeben zu können“): Eingabefelder für Inhalte
+    # (Tag, Beschreibung) hellblau mit blauem Rand - wie die Beschreibung im Tag-Editor
+    st.configure("Eingabe.TEntry", fieldbackground=AKZENT_HELL, bordercolor=EINGABE_RAND, lightcolor=EINGABE_RAND,
+                 darkcolor=EINGABE_RAND)
+    st.map("Eingabe.TEntry", bordercolor=[("focus", AKZENT), ("hover", AKZENT)],
+           lightcolor=[("focus", AKZENT), ("hover", AKZENT)], darkcolor=[("focus", AKZENT), ("hover", AKZENT)])
+    st.configure("Eingabe.TCombobox", fieldbackground=AKZENT_HELL, bordercolor=EINGABE_RAND, lightcolor=EINGABE_RAND,
+                 darkcolor=EINGABE_RAND)
+    st.map("Eingabe.TCombobox", bordercolor=[("focus", AKZENT), ("active", AKZENT)],
+           lightcolor=[("focus", AKZENT), ("active", AKZENT)], darkcolor=[("focus", AKZENT), ("active", AKZENT)],
+           selectbackground=[("!focus", AKZENT_HELL), ("focus", "#c3d3ee")],
+           selectforeground=[("!focus", TEXT), ("focus", TEXT)])
     # Schritt 250: wichtige Auswahl (Sprache der Tags) - Wert dunkelblau wie Abschnittsüberschriften, gesperrt grau
     st.configure("Wert.TCombobox", foreground=AKZENT_DUNKEL)
     st.map("Wert.TCombobox", foreground=[("disabled", GRAU)],
@@ -343,20 +435,26 @@ def richte_neuen_stil_ein(root):
                 ("Combobox.textarea", {"sticky": "nswe"})]})]})])
     st.configure("TButton", background=KNOPF_GRUND, bordercolor=KNOPF_RAND, lightcolor=KNOPF_GRUND,
                  darkcolor=KNOPF_GRUND, foreground=TEXT, padding=(10, 4), relief="solid", borderwidth=1)
-    st.map("TButton", background=[("disabled", "#f3f4f6"), ("pressed", SEG_HOVER), ("active", KNOPF_HOVER)],
-           bordercolor=[("active", AKZENT), ("focus", AKZENT)], foreground=[("disabled", HELLGRAU),
-                                                                           ("active", AKZENT_DUNKEL)],
-           lightcolor=[("active", KNOPF_HOVER)], darkcolor=[("active", KNOPF_HOVER)])
+    # Schritt 300 (Nutzer 11.12.2026): blauer Rand nur beim Darüberfahren - nach dem Klick blieb er stehen (Fokus);
+    # beim Klick als Rückmeldung ein tieferes Blau (gedrückt steht vor „active“, sonst gewinnt das Darüberfahren)
+    st.map("TButton", background=[("disabled", "#f3f4f6"), ("pressed", KNOPF_GEDRUECKT), ("active", KNOPF_HOVER)],
+           bordercolor=[("pressed", AKZENT_DUNKEL), ("active", AKZENT)],
+           foreground=[("disabled", HELLGRAU), ("pressed", AKZENT_DUNKEL), ("active", AKZENT_DUNKEL)],
+           lightcolor=[("pressed", KNOPF_GEDRUECKT), ("active", KNOPF_HOVER)],
+           darkcolor=[("pressed", KNOPF_GEDRUECKT), ("active", KNOPF_HOVER)])
     # Hauptknopf (blau) und Gefahren-Knopf (rote Schrift) für ttk-Knöpfe, die gesperrt werden können (state) - 3c, Prototyp
     st.configure("Primaer.TButton", background=AKZENT, foreground="white", bordercolor=AKZENT, lightcolor=AKZENT,
                  darkcolor=AKZENT, font=(SCHRIFT, 9, "bold"))
-    st.map("Primaer.TButton", background=[("disabled", "#c9d3e3"), ("active", AKZENT_DUNKEL), ("pressed", AKZENT_DUNKEL)],
+    st.map("Primaer.TButton", background=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT),
+                                          ("active", AKZENT_DUNKEL)],
            foreground=[("disabled", "white"), ("active", "white")],
-           bordercolor=[("disabled", "#c9d3e3"), ("active", AKZENT_DUNKEL), ("focus", AKZENT_DUNKEL)],
-           lightcolor=[("disabled", "#c9d3e3"), ("active", AKZENT_DUNKEL)],
-           darkcolor=[("disabled", "#c9d3e3"), ("active", AKZENT_DUNKEL)])
+           bordercolor=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)],
+           lightcolor=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)],
+           darkcolor=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)])
     st.configure("Gefahr.TButton", foreground=ROT)
-    st.map("Gefahr.TButton", foreground=[("disabled", HELLGRAU), ("active", ROT)], bordercolor=[("active", ROT)])
+    st.map("Gefahr.TButton", foreground=[("disabled", HELLGRAU), ("active", ROT)],
+           background=[("disabled", "#f3f4f6"), ("pressed", ROT_HELL), ("active", KNOPF_HOVER)],
+           bordercolor=[("pressed", ROT), ("active", ROT)])
     # beschriftete Rahmen der übernommenen Reiterinhalte: EINE weiße Karte (Rand unsichtbar, sonst stand die
     # Überschrift über einer zweiten Umrandung), Überschrift innen links, dunkel und fett
     st.configure("Gruppe.TLabelframe", background=KARTE, bordercolor=KARTE, lightcolor=KARTE, darkcolor=KARTE,
@@ -364,6 +462,22 @@ def richte_neuen_stil_ein(root):
                  labelmargins=(px(14), px(8), px(14), px(3)))         # enger: „ohne scrollen“ (Nutzer 27.11.2026)
     # Rahmentitel im dunkleren Akzent-Blau (Nutzer 27.11.2026), Seitentitel und Name im tiefen Blau (TITEL_BLAU)
     st.configure("Gruppe.TLabelframe.Label", background=KARTE, foreground=AKZENT_DUNKEL, font=(SCHRIFT, 10, "bold"))
+    # Schritt 331 (Nutzer 13.12.2026: der aktive Filter „entspricht nicht unserem Design“): Filter-Leisten (Lauf-Übersicht,
+    # Problemfotos, Nacharbeiten) wie der Modus-Umschalter auf „Fotos taggen“ - gewählt blau mit weißer, fetter Schrift,
+    # sonst hellgrau, beim Darüberfahren etwas dunkler; in segment_leiste() mit Rand. Vorher je Fenster anders (grau)
+    for k in ("background", "lightcolor", "darkcolor", "bordercolor", "focuscolor"):
+        st.configure("Filter.Toolbutton", **{k: SEG_GRUND})
+    st.configure("Filter.Toolbutton", foreground=REITER_TEXT, padding=(px(12), px(5)), relief="flat", borderwidth=0,
+                 font=(SCHRIFT, 9))
+    st.map("Filter.Toolbutton",
+           # Schritt 419: „disabled“ zuerst - gesperrt darf auch die gewählte Seite nicht mehr blau sein
+           background=[("disabled", SEG_GRUND), ("selected", AKZENT), ("active", SEG_HOVER)],
+           lightcolor=[("disabled", SEG_GRUND), ("selected", AKZENT), ("active", SEG_HOVER)],
+           darkcolor=[("disabled", SEG_GRUND), ("selected", AKZENT), ("active", SEG_HOVER)],
+           bordercolor=[("disabled", SEG_GRUND), ("selected", AKZENT), ("active", SEG_HOVER)],
+           foreground=[("disabled", HELLGRAU), ("selected", "white")],
+           font=[("selected", (SCHRIFT, 9, "bold"))])
+    st.configure("Flach.Filter.Toolbutton", padding=(px(12), px(3)), anchor="center")      # Schritt 419: in einer Zeile mit Eingabefeldern
     _regler_stil(st)
     # dünner Balken ohne Rahmen (Nutzer 27.11.2026: „fetter grauer Balken“) - eigene Anordnung, damit „thickness“ wirkt
     st.layout("Fort.Horizontal.TProgressbar", [("Horizontal.Progressbar.trough", {"sticky": "nswe", "children": [
@@ -470,13 +584,20 @@ def teiler_mitlaufend(teiler, anteil, links_min, rechts_min):
     return zustand
 
 
-def rollbalken_bei_bedarf(balken):
+def rollbalken_bei_bedarf(balken, vor=None):
     """yscrollcommand für Listen/Textfelder: der Rollbalken erscheint nur, wenn der Inhalt nicht ganz hineinpasst
-    (Nutzer 27.11.2026: Rollbalken bei einer einzigen Zeile). Der Balken muss mit grid gesetzt sein."""
+    (Nutzer 27.11.2026: Rollbalken bei einer einzigen Zeile). Mit grid gesetzt; ist der Balken mit pack
+    gesetzt, ist vor das Element daneben (Liste) - Schritt 399: sonst blieb er in „Ordner-Angaben“ immer stehen."""
     def setzen(erst, letzt):
         balken.set(erst, letzt)
         try:
-            if float(erst) <= 0.0 and float(letzt) >= 1.0:
+            alles = float(erst) <= 0.0 and float(letzt) >= 1.0
+            if vor is not None:
+                if alles:
+                    balken.pack_forget()
+                elif not balken.winfo_manager():
+                    balken.pack(side="right", fill="y", before=vor)
+            elif alles:
                 balken.grid_remove()
             else:
                 balken.grid()
@@ -485,21 +606,71 @@ def rollbalken_bei_bedarf(balken):
     return setzen
 
 
-def ordner_symbol(groesse=None):
-    """Kleines Ordnersymbol in Logo-Blau für Ordnerbäume (Nutzer 27.11.2026: „Die Ordner sind auch sehr blass“)."""
+ORDNER_PUNKT_FARBEN = {"gruen": (22, 101, 52), "gelb": (212, 161, 6), "offen": (110, 120, 136)}
+
+
+def ordner_symbol(groesse=None, punkt=None):
+    """Kleines Ordnersymbol in Logo-Blau für Ordnerbäume (Nutzer 27.11.2026: „Die Ordner sind auch sehr blass“).
+    Schritt 352: punkt = "gruen"/"gelb"/"offen" setzt rechts neben den Ordner einen farbigen Punkt (Ordner-Angaben:
+    stehen in allen Fotos / fehlen noch / nicht geprüft), punkt = "leer" gibt dasselbe breite Bild ohne Punkt (damit
+    die Namen im Baum bündig bleiben)."""
     groesse = groesse or px(16)
-    schluessel = f"ordner_{groesse}"
+    schluessel = f"ordner_{groesse}" + (f"_{punkt}" if punkt else "")
     if schluessel in BILDER or Image is None:
         return BILDER.get(schluessel)
     s = groesse * 4
-    luft = int(s * 0.45)                       # rechts etwas Abstand zum Namen (Symbol klebte sonst am Text)
+    luft = int(s * (0.95 if punkt else 0.45))   # rechts etwas Abstand zum Namen (Symbol klebte sonst am Text)
     b = Image.new("RGBA", (s + luft, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(b)
     d.rounded_rectangle([s * 0.06, s * 0.18, s * 0.46, s * 0.36], radius=s // 14, fill=(32, 75, 135, 255))  # Lasche
     d.rounded_rectangle([s * 0.06, s * 0.28, s * 0.94, s * 0.84], radius=s // 10, fill=AKZENT_RGB + (255,))
     d.rounded_rectangle([s * 0.06, s * 0.40, s * 0.94, s * 0.84], radius=s // 10, fill=(84, 133, 201, 255))
+    if punkt in ORDNER_PUNKT_FARBEN:
+        mx, my, r = s * 1.36, s * 0.56, s * 0.2
+        d.ellipse([mx - r, my - r, mx + r, my + r], fill=ORDNER_PUNKT_FARBEN[punkt] + (255,))
     BILDER[schluessel] = ImageTk.PhotoImage(b.resize(((s + luft) // 4, groesse), Image.LANCZOS))
     return BILDER[schluessel]
+
+
+def ordner_symbol_stand(pfad):
+    """Schritt 352/355: Ordnersymbol für die Ordnerbäume von Tag-Editor und „Ordner-Angaben“ - Ordner mit eigenen
+    Ordner-Angaben mit Punkt in Ampelfarbe (grün: stehen in allen Fotos, gelb: fehlen noch, grau: nicht geprüft)."""
+    if not os.path.isfile(os.path.join(pfad, ft_ordnerangaben.ORDNER_ANGABEN_DATEI)):
+        return ordner_symbol(punkt="leer")
+    stand = ft_ordnerangaben.ordner_angaben_stand(pfad)
+    if ft_ordnerangaben.ordner_angaben_offen(pfad):             # Schritt 402: noch in die Fotos zu schreiben
+        return ordner_symbol(punkt="gelb")
+    return ordner_symbol(punkt="offen" if stand is None else ("gruen" if stand else "gelb"))
+
+
+def ordner_punkte_legende(eltern, grund=None):
+    """Schritt 356 (Nutzer 13.12.2026; gelb „eher ‚nicht im Foto gespeichert‘“): kleine Erklärung der Punkte unter den
+    Ordnerbäumen von Tag-Editor und „Ordner-Angaben“ - Punkt in Ampelfarbe, daneben grau, was er bedeutet."""
+    grund = grund or KARTE
+    f = tk.Frame(eltern, bg=grund)
+    tk.Label(f, text=_stil_text("ordner_punkte", "titel"), font=(SCHRIFT, 8), fg=GRAU, bg=grund, anchor="w").grid(
+        row=0, column=0, columnspan=2, sticky="w")
+    for z, schl in enumerate(("gruen", "gelb", "offen"), start=1):
+        tk.Label(f, text="●", font=(SCHRIFT, 9), fg="#%02x%02x%02x" % ORDNER_PUNKT_FARBEN[schl], bg=grund).grid(
+            row=z, column=0, sticky="nw", padx=(px(4), px(4)))
+        tk.Label(f, text=_stil_text("ordner_punkte", schl), font=(SCHRIFT, 8), fg=GRAU, bg=grund, anchor="w",
+                 justify="left", wraplength=px(240)).grid(row=z, column=1, sticky="w")
+    return f
+
+
+def segment_breite_fest(knoepfe):
+    """Schritt 422 (Nutzer-Bild 16.12.2026: „nach der K“): der gewählte Knopf ist fett und damit breiter, ttk behält aber die
+    Breite von vorher - der Text war abgeschnitten. Jeder Knopf bekommt gleich die Breite für die fette Schrift."""
+    fett = tkfont.Font(font=(SCHRIFT, 9, "bold"))
+    null = max(1, tkfont.Font(font=(SCHRIFT, 9)).measure("0"))
+    for k in knoepfe:
+        k.configure(width=-(-fett.measure(str(k.cget("text"))) // null))
+
+
+def segment_leiste(eltern):
+    """Schritt 331: Rahmen für eine Filter-Leiste (ttk.Radiobutton mit style="Filter.Toolbutton", je pack(side="left",
+    padx=2, pady=2)) - hellgrau mit feinem Rand wie der Modus-Umschalter auf „Fotos taggen“."""
+    return tk.Frame(eltern, bg=SEG_GRUND, highlightthickness=1, highlightbackground=SEG_RAND)
 
 
 def fenster_kopf(fenster, titel, logo_pfad=None):
@@ -539,7 +710,8 @@ def karten_stil(fenster):
 
 def karte_bereich(eltern):
     """Weiße Karte als Bereich eines PanedWindow."""
-    return tk.Frame(eltern, bg=KARTE, highlightthickness=1, highlightbackground=RAND, padx=px(10), pady=px(8))
+    return tk.Frame(eltern, bg=KARTE, highlightthickness=1, highlightbackground=RAND, highlightcolor=RAND, padx=px(10),
+                    pady=px(8))
 
 
 def regler(eltern, var, von=-2, bis=2, laenge=140, hinweis=None):
@@ -587,7 +759,7 @@ class Knopf(tk.Label):
         self._hover_fg = {"sekundaer": AKZENT_DUNKEL}.get(art, fg)
         self.bind("<Enter>", self._rein)
         self.bind("<Leave>", self._raus)
-        self.bind("<Button-1>", lambda e: self.invoke())
+        self.bind("<Button-1>", self._gedrueckt)
         self.bind("<Return>", lambda e: self.invoke())
         self.bind("<space>", lambda e: self.invoke())
         self.bind("<FocusIn>", lambda e: self.configure(highlightthickness=2, highlightbackground=AKZENT))
@@ -595,6 +767,31 @@ class Knopf(tk.Label):
                                                          highlightbackground=self.rand))
         if hinweis:
             gui_dialoge.Hinweis(self, hinweis)
+
+    # helle Knöpfe werden beim Klick tiefer blau, dunkle (blau, grün, rot) hellen auf (Nutzer 11.12.2026)
+    GEDRUECKT = {"primaer": "#5b86c6", "sekundaer": "#bccfee", "gefahr": "#f6c9c9", "leise": "#d5deeb",
+                 "erfolg": "#3f8f5c", "stopp": "#e05a5a"}
+
+    def _gedrueckt(self, _e=None):
+        """Schritt 300 (Nutzer 11.12.2026: „Feedback für den Klick an allen Buttons“): kurz ein tieferes Blau, dann
+        ausführen (die Farbe kehrt danach zum Darüberfahren bzw. normal zurück)."""
+        if not self.aktiv:
+            return
+        self.configure(bg=self.GEDRUECKT.get(self.art, self.hover))
+        self.update_idletasks()
+        try:
+            self.after(140, lambda: self.winfo_exists() and self._raus_oder_rein())
+        except tk.TclError:
+            pass
+        return self.invoke()
+
+    def _raus_oder_rein(self):
+        try:
+            x, y = self.winfo_pointerxy()
+            drin = self.winfo_containing(x, y) is self
+        except (tk.TclError, KeyError):
+            drin = False
+        (self._rein if drin else self._raus)()
 
     def _rein(self, _e=None):
         if self.aktiv:
@@ -632,7 +829,8 @@ def frage(eltern, text, grund=KARTE):
 
 def karte(eltern, titel=None, hilfe=None, untertitel=None):
     """Weiße Karte mit dünnem Rand und fetter Überschrift. Inhalt in .innen."""
-    rahmen = tk.Frame(eltern, bg=KARTE, highlightthickness=1, highlightbackground=RAND)
+    # Schritt 399: highlightcolor - sonst wurde der Rand schwarz, sobald der Cursor in einem Feld der Karte stand
+    rahmen = tk.Frame(eltern, bg=KARTE, highlightthickness=1, highlightbackground=RAND, highlightcolor=RAND)
     innen = tk.Frame(rahmen, bg=KARTE)
     innen.pack(fill="both", expand=True, padx=px(16), pady=(px(12), px(14)))
     if titel:
@@ -707,9 +905,484 @@ class Rollbereich(tk.Frame):
         if w is not None and w.winfo_class() in ("Text", "Treeview", "Listbox", "TCombobox"):
             return
         while w is not None and not isinstance(w, Rollbereich):
+            if getattr(w, "_eigenes_rollen", False):    # rollt selbst (z. B. Liste „Gespeicherte Angaben“)
+                return
             w = w.master
         if w is not None and w.rollbar() and w.cv.winfo_ismapped():
             w.cv.yview_scroll(-1 if e.delta > 0 else 1, "units")
+
+
+def _runde_flaeche(cv, x0, y0, x1, y1, r, **kw):
+    """Abgerundetes Rechteck auf einem Canvas (Polygon mit smooth) - Grundform der Tag-Chips."""
+    r = min(r, (x1 - x0) / 2, (y1 - y0) / 2)
+    punkte = (x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1, x0, y1,
+              x0, y1 - r, x0, y0 + r, x0, y0)
+    return cv.create_polygon(punkte, smooth=True, **kw)
+
+
+class TagChips(tk.Frame):
+    """Schritt 298 (Nutzer 11.12.2026: „Mir gefällt das Design im Video“): Tags als Chips in Zeilen, die umbrechen -
+    EIN Canvas wie die Kacheln im Tag-Editor. Wiederverwendbar (Tag-Editor, Nacharbeiten, Ordner-Angaben, Problemfotos).
+
+    Einträge: dict mit schl (eindeutig), text, zusatz (z. B. „2/3“), art und fett (geschützter Tag).
+    Arten: voll (in allen Fotos, dunkelblau), teil (nur in einigen, hellblau), neu (grün), weg (rot durchgestrichen,
+    wird entfernt), person (grau), dazu (nur in einer Seite eines Vergleichs, grün umrandet), fehlt (rot umrandet),
+    geerbt (weiß, blau umrandet: gilt vom übergeordneten Ordner - Schritt 337, nicht entfernbar).
+    Mit × entfernen (bei_entfernen(liste der schl)), Klick markiert (Strg: dazu, Umschalt: Bereich), Doppelklick
+    (bei_doppelklick(schl)), Rechtsklick (bei_rechtsklick(event, schl)), Entf entfernt die markierten.
+    waehlbar=False: nur Anzeige (kein ×, keine Auswahl). max_zeilen=None: so hoch wie der Inhalt (ohne Rollbalken),
+    sonst Rollbalken, wenn mehr Zeilen da sind; min_zeilen = angeforderte Höhe."""
+    ENTFERNBAR = ("voll", "teil", "neu", "dazu")
+
+    def __init__(self, eltern, bei_auswahl=None, bei_entfernen=None, bei_doppelklick=None, bei_rechtsklick=None,
+                 waehlbar=True, min_zeilen=3, max_zeilen=4, grund=None, leer_text=""):
+        grund = grund or KARTE
+        super().__init__(eltern, bg=grund)
+        self.grund, self.waehlbar, self.min_zeilen, self.max_zeilen = grund, waehlbar, min_zeilen, max_zeilen
+        self.bei_auswahl, self.bei_entfernen = bei_auswahl, bei_entfernen
+        self.bei_doppelklick, self.bei_rechtsklick = bei_doppelklick, bei_rechtsklick
+        self.leer_text = leer_text
+        self._eintraege, self._auswahl, self._flaechen, self._anker = [], [], [], None
+        self.schrift = tkfont.Font(self, family=SCHRIFT, size=10)
+        self.schrift_fett = tkfont.Font(self, family=SCHRIFT, size=10, weight="bold")
+        self.schrift_weg = tkfont.Font(self, family=SCHRIFT, size=10, overstrike=1)
+        self.schrift_klein = tkfont.Font(self, family=SCHRIFT, size=9)
+        # markierter Chip: dezent kräftiger (Nutzer 11.12.2026) - Halbfett, wo vorhanden
+        self.schrift_markiert = tkfont.Font(self, family=SCHRIFT + " Semibold", size=10)
+        self.zeile = self.schrift.metrics("linespace") + px(10)          # Höhe eines Chips
+        self.abstand = px(6)
+        self.rand = px(2)
+        # width klein: sonst fordert ein Canvas 10 cm an und macht die Spalte breiter (die Chips füllen die Breite)
+        self.cv = tk.Canvas(self, bg=grund, highlightthickness=0, bd=0, takefocus=1 if waehlbar else 0,
+                            height=self._hoehe_fuer(min_zeilen), width=px(160))
+        self.sb = ttk.Scrollbar(self, orient="vertical", command=self.cv.yview, style="Duenn.Vertical.TScrollbar")
+        self.cv.configure(yscrollcommand=self.sb.set)
+        self._sb_sichtbar = False
+        self.cv.pack(side="left", fill="both", expand=True)
+        self.cv.bind("<Configure>", lambda e: (e.width, e.height) != getattr(self, "_groesse", None) and self._zeichnen())
+        self.cv.bind("<MouseWheel>", self._rad)
+        if waehlbar:
+            self.cv.bind("<ButtonPress-1>", self._klick)
+            self.cv.bind("<Double-Button-1>", self._doppel)
+            self.cv.bind("<Button-3>", self._rechts)
+            self.cv.bind("<Delete>", lambda e: self._entfernen(self.auswahl()))
+            self.cv.bind("<Motion>", self._zeiger)
+
+    # ---------- Daten
+    def zeige(self, eintraege):
+        """Neue Einträge zeigen; markierte bleiben markiert, soweit es sie noch gibt."""
+        self._eintraege = [dict(e) for e in eintraege]
+        da = {e["schl"] for e in self._eintraege}
+        self._auswahl = [s for s in self._auswahl if s in da]
+        self._zeichnen()
+
+    def eintraege(self):
+        return [dict(e) for e in self._eintraege]
+
+    def eintrag(self, schl):
+        return next((dict(e) for e in self._eintraege if e["schl"] == schl), None)
+
+    def auswahl(self):
+        """Markierte Schlüssel in der Reihenfolge der Anzeige."""
+        return [e["schl"] for e in self._eintraege if e["schl"] in self._auswahl]
+
+    def auswahl_setzen(self, *schl):
+        """Markieren (wie Treeview.selection_set) und bei_auswahl melden."""
+        da = {e["schl"] for e in self._eintraege}
+        self._auswahl = [s for s in schl if s in da]
+        self._anker = self._auswahl[-1] if self._auswahl else None
+        self._zeichnen()
+        if self.bei_auswahl:
+            self.bei_auswahl()
+
+    # ---------- Zeichnen
+    def _hoehe_fuer(self, zeilen):
+        return int(zeilen * self.zeile + max(zeilen - 1, 0) * self.abstand + 2 * self.rand)
+
+    def _farben(self, art):
+        """(Grund, Schrift, Zusatz/×, Rand) je Art - Ampel: grün neu, rot entfernt, blau Tag."""
+        return {"voll": (AKZENT, "white", "#c9d8f0", None),
+                "teil": (AKZENT_HELL, AKZENT_DUNKEL, GRAU, None),
+                "neu": (GRUEN, "white", "#cfe9d8", None),
+                "weg": (ROT_HELL, ROT, ROT, None),
+                "person": (SEITE, GRAU, HELLGRAU, None),
+                "dazu": (GRUEN_HELL, GRUEN, GRUEN, GRUEN),
+                "fehlt": (ROT_HELL, ROT, ROT, ROT),
+                "geerbt": (KARTE, AKZENT_DUNKEL, GRAU, AKZENT)}.get(art, (AKZENT_HELL, AKZENT_DUNKEL, GRAU, None))
+
+    def _masse(self, e):
+        f = self.schrift_weg if e.get("art") == "weg" else (self.schrift_fett if e.get("fett") else self.schrift)
+        if e["schl"] in self._auswahl and e.get("art") != "weg" and not e.get("fett"):
+            f = self.schrift_markiert
+        b = px(12) + f.measure(e["text"]) + px(12)
+        if e["schl"] in self._auswahl:                      # Häkchen vor dem Namen (Nutzer 11.12.2026)
+            b += self.schrift_fett.measure("✓") + px(5)
+        if e.get("zusatz"):
+            b += px(6) + self.schrift_klein.measure(e["zusatz"])
+        mit_x = self.waehlbar and e.get("art") in self.ENTFERNBAR and self.bei_entfernen is not None
+        if mit_x:
+            b += px(4) + self.schrift_fett.measure("×") + px(4)
+        return f, b, mit_x
+
+    def _zeichnen(self):
+        cv = self.cv
+        try:
+            breite = cv.winfo_width()
+        except tk.TclError:
+            return
+
+        self._groesse = (breite, cv.winfo_height())
+        if breite <= 1:
+            breite = cv.winfo_reqwidth() if cv.winfo_reqwidth() > 1 else px(400)   # cget("width") kann „10c“ sein
+        cv.delete("all")
+        self._flaechen = []
+        x = y = self.rand
+        rechts = breite - self.rand
+        if not self._eintraege and self.leer_text:
+            cv.create_text(px(6), px(6), text=self.leer_text, anchor="nw", fill=GRAU, font=self.schrift,
+                           width=max(breite - px(12), 50))
+        for e in self._eintraege:
+            f, b, mit_x = self._masse(e)
+            if x > self.rand and x + b > rechts:
+                x, y = self.rand, y + self.zeile + self.abstand
+            grund, schrift, zusatz, rand = self._farben(e.get("art"))
+            gewaehlt = e["schl"] in self._auswahl
+            if gewaehlt:     # Nutzer 11.12.2026 („Tag und markierter Tag fast nicht zu unterscheiden“): wie die
+                # markierten Kacheln hellblau mit blauem Rand, dazu ein Häkchen vor dem Namen
+                grund, schrift, zusatz, rand = CHIP_MARKIERT, AKZENT_DUNKEL, AKZENT_DUNKEL, AKZENT
+            _runde_flaeche(cv, x, y, x + b, y + self.zeile, self.zeile / 2, fill=grund,
+                           outline=rand or grund, width=2 if rand else 1)
+            tx = x + px(12)
+            if gewaehlt:
+                cv.create_text(tx, y + self.zeile / 2, text="✓", anchor="w", fill=AKZENT, font=self.schrift_fett)
+                tx += self.schrift_fett.measure("✓") + px(5)
+            cv.create_text(tx, y + self.zeile / 2, text=e["text"], anchor="w", fill=schrift, font=f)
+            tx += f.measure(e["text"])
+            if e.get("zusatz"):
+                cv.create_text(tx + px(6), y + self.zeile / 2, text=e["zusatz"], anchor="w", fill=zusatz,
+                               font=self.schrift_klein)
+                tx += px(6) + self.schrift_klein.measure(e["zusatz"])
+            x_bereich = None
+            if mit_x:
+                cv.create_text(tx + px(4), y + self.zeile / 2, text="×", anchor="w", fill=zusatz,
+                               font=self.schrift_fett)
+                x_bereich = tx                              # ab hier: Klick = entfernen
+            self._flaechen.append((e["schl"], x, y, x + b, y + self.zeile, x_bereich))
+            x += b + self.abstand
+        hoehe = (y + self.zeile + self.rand) if self._eintraege else self._hoehe_fuer(1)
+        cv.configure(scrollregion=(0, 0, breite, hoehe))
+        if self.max_zeilen is None:                          # so hoch wie der Inhalt
+            soll = max(hoehe, self._hoehe_fuer(self.min_zeilen))
+            if cv.winfo_reqheight() != soll:
+                cv.configure(height=soll)
+            return
+        zuviel = cv.winfo_height() > 1 and hoehe > cv.winfo_height() + 1
+        if zuviel and not self._sb_sichtbar:
+            self.sb.pack(side="right", fill="y", before=cv)
+            self._sb_sichtbar = True
+        elif not zuviel and self._sb_sichtbar:
+            self.sb.pack_forget()
+            self._sb_sichtbar = False
+            cv.yview_moveto(0)
+
+    # ---------- Maus und Tastatur
+    def _bei(self, e):
+        x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
+        for f in self._flaechen:
+            if f[1] <= x <= f[3] and f[2] <= y <= f[4]:
+                return f, x
+        return None, x
+
+    def _zeiger(self, e):
+        f, x = self._bei(e)
+        self.cv.configure(cursor="hand2" if f else "")
+
+    def _klick(self, e):
+        self.cv.focus_set()
+        f, x = self._bei(e)
+        if not f:
+            return
+        schl = f[0]
+        if f[5] is not None and x >= f[5]:
+            self._entfernen([schl])
+            return
+        if e.state & 0x0004:                                  # Strg: dazu/weg
+            neu = [s for s in self._auswahl if s != schl] if schl in self._auswahl else self._auswahl + [schl]
+        elif e.state & 0x0001 and self._anker:               # Umschalt: Bereich
+            reihe = [x["schl"] for x in self._eintraege]
+            a, b = sorted((reihe.index(self._anker), reihe.index(schl))) if self._anker in reihe else (0, 0)
+            neu = reihe[a:b + 1]
+        else:
+            neu = [schl]
+        anker = self._anker if e.state & 0x0001 else schl
+        self.auswahl_setzen(*neu)
+        self._anker = anker
+
+    def _doppel(self, e):
+        f, x = self._bei(e)
+        if f and self.bei_doppelklick and (f[5] is None or x < f[5]):
+            self.bei_doppelklick(f[0])
+
+    def _rechts(self, e):
+        f, _x = self._bei(e)
+        if not f:
+            return
+        if f[0] not in self._auswahl:
+            self.auswahl_setzen(f[0])
+        if self.bei_rechtsklick:
+            self.bei_rechtsklick(e, f[0])
+
+    def _entfernen(self, schl):
+        if schl and self.bei_entfernen:
+            self.bei_entfernen(list(schl))
+
+    def _rad(self, e):
+        """Mausrad: selbst rollen, wenn mehr Zeilen da sind; in einem Textfeld eingebettet rollt das Textfeld."""
+        schritt = -1 if e.delta > 0 else 1
+        if self._sb_sichtbar:
+            self.cv.yview_scroll(schritt, "units")
+        elif isinstance(self.master, tk.Text):
+            self.master.yview_scroll(schritt * 2, "units")
+        else:
+            return None                                      # Rollbereich darunter rollt (bind_all)
+        return "break"
+
+
+class TagEingabe(tk.Frame):
+    """Schritt 299 (Nutzer 11.12.2026: Chips auch bei „Feste Tags & Ort je Ordner“): Tags als Chips mit × und darunter
+    ein Feld für neue Tags (Enter oder Komma fügt hinzu). Die Variable var bleibt die Quelle (Text „A, B, C“) - wer sie
+    setzt, sieht die Chips gleich; vor dem Lesen uebernehmen() aufrufen (noch getippter Text kommt dazu)."""
+
+    def __init__(self, eltern, var, grund=None, umbenennen=None):
+        grund = grund or KARTE
+        super().__init__(eltern, bg=grund)
+        self.var = var
+        self.umbenennen = umbenennen     # Schritt 368: Doppelklick auf einen eigenen Chip -> umbenennen(text)
+        self.geerbt = []                 # Schritt 337: [(Text, Ordnername)] - vom übergeordneten Ordner, nur Anzeige
+        self.basis = None                # Schritt 357: gespeicherter Stand - Entferntes bleibt rot sichtbar
+        self.chips = TagChips(self, bei_entfernen=self._weg, bei_doppelklick=self._zurueck, min_zeilen=1,
+                              max_zeilen=None, grund=grund)
+        if umbenennen:                   # Schritt 368: ein Hinweis für beides (Umbenennen, geerbte Einträge)
+            self._geerbt_hinweis = gui_dialoge.Hinweis(self.chips.cv, _stil_text("umbenennen_hinweis") + " "
+                                                       + _stil_text("geerbt_hinweis"))
+        self.feld_var = tk.StringVar()
+        self.feld = ttk.Entry(self, textvariable=self.feld_var, style="Eingabe.TEntry")    # hellblau = hier eintippen
+        self.feld.einfuege_trenner = ", "       # Schritt 435: eine kopierte Liste (je Zeile ein Tag) wird zu einzelnen Tags
+        self.feld.pack(fill="x")
+        self.feld.bind("<Return>", lambda e: self.uebernehmen())
+        # Schritt 406 (Nutzer 16.12.2026: „12“ getippt, „Speichern“ gedrückt, trotzdem „noch nicht gespeichert“): der Klick
+        # nimmt dem Feld den Fokus; wurde der Text sofort zum Chip, rutschte der Knopf unter der gedrückten Maus weg und
+        # der Klick ging verloren. Ist die Maustaste gedrückt, erst nach dem Loslassen übernehmen.
+        self._maus_unten = False
+        self.feld.bind("<FocusOut>", self._fokus_weg, add="+")
+        fenster = self.winfo_toplevel()
+        fenster.bind("<ButtonPress-1>", lambda e: setattr(self, "_maus_unten", True), add="+")
+        fenster.bind("<ButtonRelease-1>", self._maus_los, add="+")
+        self.feld_var.trace_add("write", lambda *_: "," in self.feld_var.get() and self.uebernehmen())
+        gui_dialoge.Hinweis(self.feld, _stil_text("tag_eingabe_hinweis"))
+        self.weg_zeile = tk.Label(self, text=_stil_text("weg_hinweis"), font=(SCHRIFT, 8), fg=ROT, bg=grund,
+                                  anchor="w", justify="left", wraplength=px(420))
+        self._spur = var.trace_add("write", lambda *_: self._zeigen())
+        self.bind("<Destroy>", lambda e: e.widget is self and self._spur_weg(), add="+")
+        self._zeigen()
+
+    def _fokus_weg(self, _=None):
+        """Feld verlassen: Getipptes übernehmen - bei gedrückter Maustaste erst nach dem Loslassen (Schritt 406)."""
+        # after_idle: die Meldung „Fokus weg“ kann vor der Bindung des Fensters für denselben Klick kommen
+        self.after_idle(self._uebernehmen_wenn_los)
+
+    def _uebernehmen_wenn_los(self):
+        try:
+            if not self._maus_unten and self.winfo_exists() and self.focus_get() is not self.feld:
+                self.uebernehmen()
+        except (tk.TclError, KeyError):                  # Fenster zu; KeyError: Fokus in einer Auswahlliste (Tk)
+            pass
+
+    def _maus_los(self, _=None):
+        self._maus_unten = False
+        try:
+            if self.winfo_exists():
+                self.after_idle(self._uebernehmen_wenn_los)      # nach dem Befehl des Knopfes
+        except tk.TclError:
+            pass
+
+    def _spur_weg(self):
+        try:
+            self.var.trace_remove("write", self._spur)
+        except (tk.TclError, ValueError):
+            pass
+
+    def tags(self):
+        return [t.strip() for t in self.var.get().split(",") if t.strip()]
+
+    def geerbt_setzen(self, eintraege):
+        """Schritt 337 (Nutzer 13.12.2026: „Sollte in den Unterordnern nicht der übergeordnete Album-Tag auch erscheinen
+        - wenn er doch für alle Fotos gilt?“): geerbte Einträge [(Text, Ordnername)] vor den eigenen zeigen - umrandet,
+        „von „Ordner““, ohne ×. Sie gehören nicht zur Variable (gespeichert wird nur, was der Ordner selbst hat)."""
+        self.geerbt = [(str(t), str(o)) for t, o in eintraege or ()]
+        if self.geerbt and not getattr(self, "_geerbt_hinweis", None):
+            self._geerbt_hinweis = gui_dialoge.Hinweis(self.chips.cv, _stil_text("geerbt_hinweis"))
+        self._zeigen()
+
+    def basis_setzen(self, liste):
+        """Schritt 357 (Nutzer 13.12.2026: „sollte der Chip „Dezember“ nicht rot markiert werden und nicht einfach
+        verschwinden, bevor es gespeichert oder geschrieben wird?“): der gespeicherte Stand - was davon entfernt wird,
+        bleibt bis zum Speichern rot durchgestrichen stehen (Doppelklick holt es zurück)."""
+        self.basis = [str(t) for t in liste or []]
+        self._zeigen()
+
+    def entfernte(self):
+        eigen = {t.lower() for t in self.tags()}
+        return [t for t in (self.basis or []) if t.lower() not in eigen]
+
+    def _zurueck(self, schl):
+        if str(schl).startswith("weg:"):
+            t = next((t for t in self.entfernte() if "weg:" + t.lower() == schl), None)
+            if t:
+                self.var.set(", ".join(self.tags() + [t]))
+        elif self.umbenennen and not str(schl).startswith("geerbt:"):
+            t = next((t for t in self.tags() if t.lower() == schl), None)
+            if t:
+                self.umbenennen(t)
+
+    def _zeigen(self):
+        tags = self.tags()
+        eigen = {t.lower() for t in tags}
+        geerbt = [{"schl": "geerbt:" + t.lower(), "text": t, "art": "geerbt",
+                   "zusatz": _stil_text("geerbt_von", ordner=o)} for t, o in self.geerbt if t.lower() not in eigen]
+        weg = [{"schl": "weg:" + t.lower(), "text": t, "art": "weg"} for t in self.entfernte()]
+        self.chips.zeige(geerbt + [{"schl": t.lower(), "text": t, "art": "voll"} for t in tags] + weg)
+        # ohne Tags keine leere Chip-Zeile (Nutzer-Bild 11.12.2026: Lücke zwischen „Feste Tags:“ und dem Feld)
+        if (tags or geerbt or weg) and not self.chips.winfo_manager():
+            self.chips.pack(fill="x", pady=(0, px(4)), before=self.feld)
+        elif not (tags or geerbt or weg) and self.chips.winfo_manager():
+            self.chips.pack_forget()
+        if weg and not self.weg_zeile.winfo_manager():
+            self.weg_zeile.pack(fill="x", pady=(px(2), 0))
+        elif not weg and self.weg_zeile.winfo_manager():
+            self.weg_zeile.pack_forget()
+
+    def _weg(self, schl):
+        weg = set(schl)
+        self.var.set(", ".join(t for t in self.tags() if t.lower() not in weg))
+
+    def uebernehmen(self):
+        """Getippte Tags (auch mehrere mit Komma) übernehmen - doppelte (ohne Groß-/Kleinschreibung) nicht."""
+        neu = [" ".join(t.split()) for t in self.feld_var.get().split(",") if t.strip()]
+        if not neu:
+            if self.feld_var.get():
+                self.feld_var.set("")
+            return
+        tags = self.tags()
+        da = {t.lower() for t in tags}
+        for t in neu:
+            if t.lower() not in da:
+                tags.append(t)
+                da.add(t.lower())
+        self.feld_var.set("")
+        self.var.set(", ".join(tags))
+
+
+def namen_fragen(eltern, titel, bisher, label, wert, weiter, pruefen, hinweis=None):
+    """Schritt 367/368: kleines Eingabefenster im Programmstil (statt des Windows-Fensters mit „OK/Cancel“) -
+    Überschrift, bisheriger Name klein, hellblaues Feld mit ✎, „Weiter“ (grau, solange pruefen(text) None liefert)
+    und „Abbrechen“; Enter/Esc. Gibt pruefen(text) zurück oder None."""
+    w = tk.Toplevel(eltern)
+    w.withdraw()
+    w.title(titel)
+    w.transient(eltern)
+    w.resizable(False, False)
+    karten_stil(w)
+    r = ttk.Frame(w, padding=(16, 14, 16, 12))
+    r.pack(fill="both", expand=True)
+    grund = str(ttk.Style().lookup("TFrame", "background")) or KARTE
+    tk.Label(r, text=titel, font=(SCHRIFT, 13, "bold"), fg=TITEL_BLAU, bg=grund).pack(anchor="w", pady=(0, 2 if bisher else 10))
+    if bisher:
+        ttk.Label(r, text=bisher, foreground=GRAU).pack(anchor="w", pady=(0, 10))
+    zeile = ttk.Frame(r)
+    zeile.pack(fill="x")
+    ttk.Label(zeile, text=("✎ " + label).strip()).pack(side="left", padx=(0, 6))
+    var = tk.StringVar(value=wert)
+    feld = ttk.Entry(zeile, textvariable=var, width=36, style="Eingabe.TEntry")
+    feld.pack(side="left", fill="x", expand=True)
+    if hinweis:
+        gui_dialoge.Hinweis(feld, hinweis)
+    knoepfe = ttk.Frame(r)
+    knoepfe.pack(anchor="e", pady=(14, 0))
+    erg = {"wert": None}
+
+    def ok(_=None):
+        n = pruefen(var.get())
+        if n:
+            erg["wert"] = n
+            w.destroy()
+    b_weiter = ttk.Button(knoepfe, text=weiter, command=ok)
+    b_weiter.pack(side="left", padx=(0, 8))
+    ttk.Button(knoepfe, text=ft_sprache.text("allgemein", "abbrechen"), command=w.destroy).pack(side="left")
+
+    def schalten(*_):
+        an = bool(pruefen(var.get()))
+        b_weiter.configure(state="normal" if an else "disabled", style="Primaer.TButton" if an else "TButton")
+    var.trace_add("write", schalten)
+    schalten()
+    w.bind("<Return>", ok)
+    w.bind("<Escape>", lambda e: w.destroy())
+    gui_dialoge.fenster_mittig(w, eltern)
+    w.deiconify()
+    feld.focus_set()
+    feld.select_range(0, "end")
+    try:
+        gui_dialoge.dialog_vorne_halten(w, eltern)  # externe Prüfung 15.12.2026: Schritt-145-Schutz
+    except tk.TclError:
+        pass
+    w.wait_window()
+    return erg["wert"]
+
+
+def chips_im_text(textfeld, tags, art="teil", einzug=0):
+    """Schritt 299: Tags als Chips IN einem Textfeld (Nacharbeiten, Problemfotos) - als eingebettetes Element, nur
+    Anzeige. Gibt den Baustein zurück (das Textfeld hält ihn; beim Leeren des Feldes wird er zerstört)."""
+    try:
+        breite = textfeld.winfo_width()
+    except tk.TclError:
+        breite = 1
+    breite = max((breite if breite > 1 else px(420)) - px(30) - einzug, px(200))
+    c = TagChips(textfeld, waehlbar=False, min_zeilen=1, max_zeilen=None, grund=textfeld.cget("bg"))
+    c.cv.configure(width=breite)
+    c.zeige([{"schl": f"{i}:{t.lower()}", "text": t, "art": art} for i, t in enumerate(tags)])
+    textfeld.window_create("end", window=c, padx=einzug, pady=px(2))
+    return c
+
+
+def info_kasten(eltern, titel, text="", grund=None):
+    """Schritt 298 (Nutzer 11.12.2026: grauer Hinweis „geht etwas unter“): blauer Info-Kasten mit gezeichnetem „i“
+    (Blau = Info/Empfehlung, Designregel 9), fetter Satz + kleiner Handlungssatz. Texte später mit .setzen()."""
+    k = tk.Frame(eltern, bg=AKZENT_HELL, highlightthickness=1, highlightbackground="#b9cdea", padx=px(10),
+                 pady=px(7))
+    d = px(20)
+    c = tk.Canvas(k, width=d, height=d, highlightthickness=0, bd=0, bg=AKZENT_HELL)
+    c.create_oval(1, 1, d - 1, d - 1, fill=AKZENT, outline=AKZENT)
+    c.create_text(d / 2, d / 2, text="i", fill="white", font=(SCHRIFT, 10, "bold"))
+    c.pack(side="left", anchor="n", pady=(1, 0))
+    rechts = tk.Frame(k, bg=AKZENT_HELL)
+    rechts.pack(side="left", fill="x", expand=True, padx=(px(8), 0))
+    k.titel = tk.Label(rechts, text=titel, font=(SCHRIFT, 9, "bold"), fg=TEXT, bg=AKZENT_HELL, anchor="w",
+                       justify="left")
+    k.titel.pack(anchor="w")
+    k.text = tk.Label(rechts, text=text, font=(SCHRIFT, 9), fg=GRAU, bg=AKZENT_HELL, anchor="w", justify="left",
+                      wraplength=px(360))
+    if text:
+        k.text.pack(anchor="w")
+
+    def setzen(titel, text=""):
+        k.titel.configure(text=titel)
+        k.text.configure(text=text)
+        if text:
+            k.text.pack(anchor="w")
+        else:
+            k.text.pack_forget()
+    k.setzen = setzen
+    return k
 
 
 def lade_logo(pfad, groesse):
@@ -732,11 +1405,20 @@ def lade_logo(pfad, groesse):
 # Seiten der neuen Oberfläche: Schlüssel, Symbol, Titel, Untertitel, Gruppe in der Seitenleiste (Schlüssel)
 # Schritt 212: Titel/Untertitel aus der Sprachdatei; die Gruppe ist ein Schlüssel, ihr Anzeigetext steht in GRUPPEN
 SEITEN = tuple((schl, symbol, _stil_text("seiten", schl, "titel"), _stil_text("seiten", schl, "untertitel"), gruppe)
-               for schl, symbol, gruppe in (("taggen", "🏷", "workflow"), ("gesichter", "☺", "workflow"),
+               # Schritt 307 (Nutzer 11.12.2026): Workflow in der Reihenfolge der Arbeit - erst „Ordner bereinigen“,
+               # dann „Ordner-Angaben“ (feste Tags & Ort je Ordner, vorher Dialog), dann taggen; Werkzeuge: Sicherungen
+               # Schritt 311 (Nutzer 11.12.2026): Bereinigen und Ordner-Angaben sind Vorarbeit -> eigene Gruppe
+               for schl, symbol, gruppe in (("pruefen", "🔍", "vorarbeit"),          # Schritt 430
+                                            ("bereinigen", "🗂", "vorarbeit"), ("ordnerangaben", "📌", "vorarbeit"),
+                                            ("taggen", "🏷", "workflow"), ("gesichter", "☺", "workflow"),
                                             ("haustiere", "🐾", "workflow"),        # Schritt 188
-                                            ("tageditor", "✎", "workflow"), ("sicherungen", "⟲", "werkzeuge"),
-                                            ("bereinigen", "🗂", "werkzeuge"), ("system", "⚙", "system")))
-GRUPPEN = {g: _stil_text("gruppen", g) for g in ("workflow", "werkzeuge", "system")}
+                                            # Schritt 310 (Nutzer 11.12.2026): „Tags bearbeiten“ ist Nacharbeit, kein
+                                            # Workflow-Schritt -> eigene Gruppe
+                                            ("tageditor", "✎", "nacharbeit"),
+                                            ("alben", "🖼", "nacharbeit"),           # Schritt 340
+                                            ("sicherungen", "⟲", "werkzeuge"),
+                                            ("system", "⚙", "system")))
+GRUPPEN = {g: _stil_text("gruppen", g) for g in ("vorarbeit", "workflow", "nacharbeit", "werkzeuge", "system")}
 # Schritt 163 (Nutzer 28.11.2026: „sieht doch zu sehr nach einer Blume aus“): „⚙“ aus Segoe UI hat runde Zacken -
 # das Zahnrad der Windows-Symbolschrift (wie in den Windows-Einstellungen) ist eindeutig. „⚙“ bleibt der Rückfall.
 ZAHNRAD = ""
@@ -774,8 +1456,12 @@ def symbol_breite(widget, schrift, zeichen=3):
 
 UNTERREITER = tuple((s, _stil_text("unterreiter", s)) for s in ("durchlauf", "ki", "tags", "meta"))
 MODI = tuple((m, _stil_text("modi", m, "titel"), _stil_text("modi", m, "text")) for m in ("normal", "vergleich", "analyse"))
-KPI = tuple((s, _stil_text("kpi", s), farbe) for s, farbe in (("gesamt", TEXT), ("offen", AKZENT), ("getaggt", GRUEN),
-                                                    ("rest", TEXT), ("je", TEXT)))
+# Schritt 363 (Nutzer 13.12.2026: „eine weitere Zahl neben 580 einfügen und runterzählen … der Fortschritt muss derzeit
+# gesucht werden“): „Noch zu tun“ zählt herunter (blau); „Ohne Tags“ ist Bestand und darum dunkel statt blau
+# Schritt 421 (Nutzer 16.12.2026: „Alle / was fehlt / Restzeit / alle Getaggten / alle anderen / Sek. pro Bild“)
+KPI_IM_LAUF = ("noch", "rest", "je")
+KPI = tuple((s, _stil_text("kpi", s), farbe) for s, farbe in (("gesamt", TEXT), ("noch", AKZENT), ("rest", AKZENT),
+                                                    ("getaggt", GRUEN), ("offen", TEXT), ("je", AKZENT)))    # Schritt 415: was sich im Lauf ändert, blau
 EINKLAPPEN_TEXT_NEU = {True: _stil_text("einklappen"), False: _stil_text("ausklappen")}    # eingeklappt: Knopf hervorgehoben
 # Schritt 152: im Modus ausgegraut (zusätzlich: „Vergleichsmodus: Bezeichnung“ außerhalb des Vergleichsmodus und bei
 # „Nur analysieren“ alles unter KI & Kontext, Schlagwörter, Metadaten außer dem CSV-Bericht - gui_haupt.gesperrte_felder)
@@ -786,7 +1472,7 @@ MODUS_AUS = {"vergleich": ("IPTC_NORMGERECHT",
              # Prüfungen und der Bildprüfung ab, Orte löst er nicht auf
              "analyse": ("PROBELAUF_AKTIV", "PROBELAUF_ANZAHL", "BEREITS_GETAGGTE_UEBERSPRINGEN",
                          "EXIFTOOL_MARKER_UEBERSPRINGEN", "GLEICHES_MODELL_UEBERSPRINGEN", "PROBLEMBILDER_UEBERSPRINGEN",
-                         "UNSCHAERFE_HINWEIS", "UNSCHAERFE_GRENZE", "GPS_ZU_ORT_AUFLOESEN", "GEO_MAX_FEHLER",
+                         "UNSCHAERFE_HINWEIS", "UNSCHAERFE_GRENZE", "GPS_ZU_ORT_AUFLOESEN", "GPS_ORT_AN_KI", "GEO_MAX_FEHLER",
                          "ORTSNAMEN_VORSILBEN_ENTFERNEN")}
 # Bisherige Reiternamen -> Seite und Unterreiter der neuen Oberfläche (Fenster-Merker, Hinweise, Tests).
 # Schritt 212: interne Namen (gespeichert im Fenster-Merker), werden NICHT übersetzt und nicht angezeigt.
@@ -794,4 +1480,7 @@ REITER_ORT = {"Fotos taggen": ("taggen", "durchlauf"), "KI-Einstellungen": ("tag
               "Schlagwörter": ("taggen", "tags"), "Metadaten schreiben": ("taggen", "meta"),
               "Gesichter": ("gesichter", None), "Haustiere": ("haustiere", None), "Tag-Editor": ("tageditor", None),
               "Sicherungen": ("sicherungen", None), "Ordner bereinigen": ("bereinigen", None),
+              "Ordner-Angaben": ("ordnerangaben", None),                                       # Schritt 307
+              "Ordner prüfen": ("pruefen", None),                                               # Schritt 430
+              "Alben": ("alben", None),                                                         # Schritt 340
               "Technik & System": ("system", None)}

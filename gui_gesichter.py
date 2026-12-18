@@ -69,8 +69,8 @@ class GesichterFenster:
     Nach jeder Entscheidung werden die Vorschläge neu berechnet; die offene Gruppe bleibt stehen („neu“-Markierung)."""
     VH = 290
     GROESSEN = ((_gf_text("groessen", "klein"), 80), (_gf_text("groessen", "mittel"), 120), (_gf_text("groessen", "gross"), 160))
-    # Designregel 9 (Nutzer 30.11.2026): Farbsinn aus gui_stil (vorher eigene Grün-/Orange-/Grautöne)
-    BLAU, AKTIV, GRUEN, ORANGE, GRAU = (gui_stil.AKZENT_DUNKEL, "#1e88e5", gui_stil.GRUEN, gui_stil.WARN,
+    # Designregel 9 (Nutzer 30.11.2026): Farbsinn aus gui_stil (vorher eigene Grün-/Orange-/Grautöne); Schritt 457: gelb statt Orange
+    BLAU, AKTIV, GRUEN, WARNFARBE, GRAU = (gui_stil.AKZENT_DUNKEL, "#1e88e5", gui_stil.GRUEN, gui_stil.WARN,
                                         gui_stil.GRAU)
     # Schritt 188: alles, was das Tier-Fenster (gui_tiere.TiereFenster) anders macht, steht hier an EINER Stelle
     SEITE = "gesichter"
@@ -107,7 +107,7 @@ class GesichterFenster:
         top.title(f"{self.T['titel']} – {os.path.basename(od.ordner)}")
         # Startgröße mit der Bildschirmskalierung (feste 1380 x 860 Pixel waren bei 150 % zu klein)
         # im Arbeitsbereich mittig (nicht hinter der Taskleiste - Nutzer 27.11.2026)
-        gui_dialoge.fenster_mittig(top, None, gui_stil.px(1380), gui_stil.px(860))
+        gui_dialoge.ueber_hauptfenster(top, app.root, gui_stil.px(1380), gui_stil.px(860))   # Schritt 309
         top.protocol("WM_DELETE_WINDOW", self.schliessen)          # Schritt 88: Rückfrage bei offenen Namen
         top.bind("<Destroy>", self._bei_zerstoeren, add="+")
         st = ttk.Style(top)
@@ -186,7 +186,7 @@ class GesichterFenster:
         self.cv.configure(yscrollcommand=sb.set)
         sb.pack(side="right", fill="y"); self.cv.pack(side="left", fill="both", expand=True)
         self.cv.bind("<Configure>", lambda e: self.zeichne_kacheln())
-        self.cv.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(-e.delta // 120, "units"))
+        self.cv.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(gui_stil.rad_schritte(e), "units"))
         self.cv.bind("<ButtonPress-1>", self.maus_runter)
         self.cv.bind("<B1-Motion>", self.maus_zieht)
         self.cv.bind("<ButtonRelease-1>", self.maus_hoch)
@@ -393,7 +393,10 @@ class GesichterFenster:
             menue.add_command(label=_gf_text("menue", "erst_name", bild=self.T["bild"]), state="disabled")
         menue.add_command(label=_gf_text("menue", "foto_oeffnen"), command=lambda: gui_system.oeffne(self.od.voll(self.vs.foto[k])))
         menue.add_command(label=_gf_text("menue", "explorer"), command=lambda: gui_problemfotos.im_explorer_zeigen([self.od.voll(self.vs.foto[k])]))
-        menue.tk_popup(e.x_root, e.y_root)
+        try:
+            menue.tk_popup(e.x_root, e.y_root)
+        finally:
+            menue.grab_release()             # externe Prüfung 15.12.2026
 
     def bild_setzen(self, k, name):
         os.makedirs(os.path.dirname(self.bild_pfad(name)), exist_ok=True)
@@ -406,7 +409,7 @@ class GesichterFenster:
     # ---------- Kacheln
     def wort(self, k):
         st = self.vs.stufe(k)
-        return {"hoch": (_gf_text("wort", "sicher"), self.GRUEN), "mittel": (_gf_text("wort", "pruefen"), self.ORANGE)}.get(
+        return {"hoch": (_gf_text("wort", "sicher"), self.GRUEN), "mittel": (_gf_text("wort", "pruefen"), self.WARNFARBE)}.get(
             st, (_gf_text("wort", "unbekannt"), self.GRAU))
 
     def kachel_texte(self, k):
@@ -415,14 +418,14 @@ class GesichterFenster:
         komma = ft_sprache.dezimal                     # Schritt 215: Dezimalzeichen der Sprache
         if g == "pruefen":
             _, wer, s, eigen = vs.verdacht(k)
-            return f"{kurzname(wer)}?", self.ORANGE, f"{self.T['quelle']}: {kurzname(str(vs.vorh[k]), 13)}"
+            return f"{kurzname(wer)}?", self.WARNFARBE, f"{self.T['quelle']}: {kurzname(str(vs.vorh[k]), 13)}"
         if st == "name":
             return kurzname(self.od.entsch[vs.ids[k]]["n"]), self.GRUEN, _gf_text("bestaetigt")
         if st in ("vorhanden", "behalten"):
             return kurzname(str(vs.vorh[k])), self.GRUEN, self.T["aus_quelle"]
         doppelt = getattr(vs, "doppelt", {}).get(k)            # Schritt 194
         if doppelt and st in (None, "spaeter"):
-            return _gf_text("doppelt"), self.ORANGE, _gf_text("wie", name=kurzname(doppelt[0], 12), wert=komma(doppelt[1]))
+            return _gf_text("doppelt"), self.WARNFARBE, _gf_text("wie", name=kurzname(doppelt[0], 12), wert=komma(doppelt[1]))
         if vs.stufe(k) == "keine":
             return _gf_text("wort", "unbekannt"), self.GRAU, komma(vs.s1[k]) if vs.s1[k] > -1 else ""
         wort, farbe = self.wort(k)
@@ -746,7 +749,11 @@ class GesichterFenster:
         if k is None:
             top.title(_gf_text("gruppe_erledigt")); return
         rel = str(self.vs.foto[k])
-        bild = self.foto_laden(self.od.voll(rel))
+        try:
+            bild = self.foto_laden(self.od.voll(rel))
+        except (OSError, ValueError):        # externe Prüfung 15.12.2026: Foto inzwischen gelöscht/unlesbar
+            top.title(rel)
+            return
         W, H = max(cv.winfo_width(), 100), max(cv.winfo_height(), 100)
         f = min(W / bild.width, H / bild.height)
         gross = bild.resize((max(1, int(bild.width * f)), max(1, int(bild.height * f))))
@@ -777,7 +784,8 @@ class GesichterFenster:
         """Namensauswahl: oben die ähnlichsten Personen, darunter alle (Suche), je Zeile Bild + „Zuweisen“."""
         eltern = self.gross if self.gross and self.gross.winfo_exists() else self.fenster
         dlg = tk.Toplevel(eltern)
-        dlg.title(_gf_text("name_zuweisen")); dlg.transient(eltern); dlg.grab_set()
+        dlg.title(_gf_text("name_zuweisen")); dlg.transient(eltern)
+        gui_dialoge.dialog_vorne_halten(dlg, eltern)  # externe Prüfung 15.12.2026: Schritt-145-Schutz
         # Schritt 97: Größe mit der Windows-Skalierung (125/150 %) mitwachsen lassen - sonst war der Knopf abgeschnitten
         f = max(1.0, dlg.winfo_fpixels("1i") / 96)
         # Schritt 179: über dem Fenster, aber immer im sichtbaren Arbeitsbereich (nie an einem minimierten Fenster)
@@ -822,7 +830,7 @@ class GesichterFenster:
         sb.pack(side="right", fill="y"); cv.pack(side="left", fill="both", expand=True)
         innen.bind("<Configure>", lambda e: cv.configure(scrollregion=cv.bbox("all")))
         cv.bind("<Configure>", lambda e: cv.itemconfigure("innen", width=e.width))
-        dlg.bind("<MouseWheel>", lambda e: cv.yview_scroll(-e.delta // 120, "units"))
+        dlg.bind("<MouseWheel>", lambda e: cv.yview_scroll(gui_stil.rad_schritte(e), "units"))
         alle, sichtbar = self.vs.personen(), []
 
         def neuer_name():
@@ -890,11 +898,14 @@ class GesichterFenster:
                 return
             vs.setze(ks, "name", n)
         elif art == "neu":
-            from tkinter import simpledialog
-            n = simpledialog.askstring(_gf_text("neuer_name"), self.T["wer_ist"], parent=self.gross or self.fenster)
-            if not n or not n.strip():
+            # Schritt 425: im Programmstil statt des Windows-Fensters mit „OK/Cancel“ (wie Schritt 367)
+            n = gui_stil.namen_fragen(self.gross if self.gross and self.gross.winfo_exists() else self.fenster,
+                                      _gf_text("neuer_name"), "", self.T["wer_ist"], "", _gf_text("zuweisen"),
+                                      lambda t: " ".join(t.split()) or None)
+            if not n:
                 return
-            vs.setze(ks, "name", n.strip())
+            # denselben Namen, nur anders geschrieben („luna“), nicht als zweite Person anlegen (wie in der Namensauswahl)
+            vs.setze(ks, "name", next((p for p in vs.personen() if p.lower() == n.lower()), n))
         elif art == "offen":
             if g not in ("spaeter", "name", "ignoriert", "kein"):
                 return
@@ -943,9 +954,17 @@ class GesichterFenster:
     def schreiben(self, bestaetigt=False, danach_schliessen=False):
         ids = self.vs.zu_schreiben()
         if not ids:
-            messagebox.showinfo(gui_einstellungen.TITEL, _gf_text("keine_bestaetigten"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _gf_text("keine_bestaetigten"), parent=self.fenster)
             return False
         fotos = {self.od.g[i]["rel"] for i in ids}
+        # externe Prüfung 15.12.2026: aktuelle Sicherungs-/ExifTool-Ordner übernehmen (wie der Tag-Editor) - vorher
+        # schrieb ein offenes Fenster nach einer Änderung dieser Ordner weiter mit den alten
+        if not self.app.lauf.laeuft():
+            fehler = gui_einstellungen.uebernehme_einstellungen(self.app.werte(), pruefe=gui_einstellungen.TAGEDITOR_PRUEFT)
+            if fehler:
+                messagebox.showerror(gui_einstellungen.TITEL, _gf_text("korrigieren", liste="\n- ".join(fehler)),
+                                     parent=self.fenster)
+                return False
         # Schritt 107: gilt unabhängig vom Modus im Reiter „Fotos taggen“ (Namen werden immer geschrieben)
         # Schritt 285: Rückfrage im Stil der Start-Rückfrage, Knopf „Schreiben“ statt „Ja“
         sicherung, farbe = gui_dialoge.sicherung_teil(ft.SICHERUNG_ERSTELLEN, ft.SICHERUNG_ORDNER)
@@ -956,7 +975,7 @@ class GesichterFenster:
                 ft_sprache.text("dialoge", "schreiben"), farbe=farbe):
             return False
         if self.app.lauf.laeuft():
-            messagebox.showinfo(gui_einstellungen.TITEL, _gf_text("lauf_laeuft"), parent=self.fenster)
+            messagebox.showwarning(gui_einstellungen.TITEL, _gf_text("lauf_laeuft"), parent=self.fenster)
             return False
         od, vs = self.od, self.vs
         self.fenster.withdraw()                                 # während des Schreibens nichts ändern

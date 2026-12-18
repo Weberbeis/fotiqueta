@@ -20,16 +20,17 @@ carpetas y deshacer para cada pasada.
 
 ## Inicio rápido (Windows)
 
-1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.08_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
+1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.18_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
    carpetas `exiftool` y `modelle` deben quedarse juntas.
 2. Instale [LM Studio](https://lmstudio.ai), cargue un modelo de visión (icono del ojo), p. ej.
    *qwen3-vl-8b-nsfw-caption-v4.5*, e inicie el servidor local.
 3. Inicie `Fotiqueta.exe` (el primer inicio pregunta por el idioma: elija **Español**), elija la carpeta de imágenes y
-   el modelo, **Limpiar carpeta** y haga primero una **pasada de prueba en modo comparación**.
+   el modelo, **Limpiar carpeta** y haga primero una **pasada de prueba en modo comparación**. Para probar hay **fotos
+   de ejemplo** (42 fotos sin personas): **Técnica y sistema › Programa › Fotos de ejemplo: Descargar …**
 
-Procedimiento recomendado: limpiar carpeta → etiquetas fijas y lugar para las carpetas cuya ocasión o lugar conoce →
-pasada de comparación con una carpeta pequeña → pasada normal → fotos problemáticas y editor de etiquetas → asignar caras
-y animales → volver a leer los metadatos en su gestor de fotos (si usa uno).
+Procedimiento recomendado (como la barra lateral): comprobar carpeta → limpiar carpeta → datos de carpeta para las carpetas cuya ocasión o
+lugar conoce → pasada de comparación con una carpeta pequeña → pasada normal → asignar caras y animales → fotos
+problemáticas y editar etiquetas → volver a leer los metadatos en su gestor de fotos (si usa uno).
 
 Qué es y qué puede hacer Fotiqueta: **[Introducción](Anleitung/es/00_Einleitung.md)**
 ([PDF](Anleitung/es/00_Einleitung.pdf)) ·
@@ -37,7 +38,7 @@ Primeros pasos: **[Inicio rápido](Anleitung/es/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/es/02_Schnelleinstieg.pdf)) ·
 En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersicht.md)**
 ([PDF](Anleitung/es/00_Uebersicht.pdf)) ·
-**[Notas de la versión (texto, en alemán)](Release_Notes_Fotiqueta_V26.12.08.txt)**
+**[Notas de la versión (texto, en alemán)](Release_Notes_Fotiqueta_V26.12.18.txt)**
 
 > El manual está disponible en español, alemán e inglés; el original es el manual alemán y las notas de la versión, por
 > ahora, solo están en alemán.
@@ -71,15 +72,23 @@ En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersich
 - **Sus propias etiquetas no se tocan:** en una pasada nueva solo se reemplazan las etiquetas de IA anteriores; las
   personas, sus etiquetas y sus descripciones se quedan. Si lo pide expresamente, se pueden reemplazar **todas** las
   etiquetas; una **lista de protección** conserva las etiquetas de ocasión que la IA no puede ver.
-- **Editor de etiquetas:** editar etiquetas, descripción y lugar de muchas fotos a la vez: árbol de carpetas, miniaturas
-  con selección múltiple, reemplazar en todas las fotos seleccionadas, etiquetas fijas y lugar por carpeta.
+- **Editor de etiquetas:** editar etiquetas, descripción y lugar de muchas fotos a la vez: árbol de carpetas con número
+  de fotos, miniaturas con selección múltiple, etiquetas como fichas, reemplazar en todas las fotos seleccionadas.
+- **Datos de carpeta:** etiquetas fijas, álbumes y lugar de la toma por carpeta; valen para todas las subcarpetas, van
+  a la IA como pista y se pueden escribir con un clic en las fotos existentes.
+- **Álbumes que perduran:** un álbum es una etiqueta «Álbum/nombre» en el archivo; cualquier gestor de fotos la ve,
+  también tras cambiar de programa. Fotos sueltas en el editor de etiquetas, carpetas enteras con los datos de carpeta,
+  subálbumes, renombrar y exportar como copia (p. ej. para un álbum impreso).
+- **Resumen de la pasada e índice de contenido:** tras cada pasada, etiquetas y descripción de cada foto antes/después
+  (lo nuevo en verde, lo quitado en rojo) y un índice de lo que hay ahora en las fotos (álbumes, personas, mascotas,
+  lugares, fotos sin etiquetas). Ambos en HTML para cualquier navegador.
 - **Reconocimiento facial (local):** aprende de caras ya nombradas (p. ej. en digiKam), propone las mismas personas en
   fotos nuevas y escribe los nombres confirmados con el estándar habitual, viendo la foto entera y sin tarjeta gráfica.
 - **Reconocer mascotas (local):** encuentra perros y gatos, aprende sus propios animales la primera vez que los nombra y
   los propone en las demás fotos; los nombres confirmados pasan a las fotos como etiqueta «Haustiere/Nombre». Los
   animales ajenos se ignoran con una tecla.
 - **Buenas pistas en vez de adivinar:** etiquetas fijas y lugar de la toma por carpeta, nombre de carpeta y etiquetas
-  existentes como pista para la IA («siluro» en vez de «carpa»).
+  existentes como pista para la IA («atún» en vez de «carpa»).
 - **Vocabulario uniforme:** bibliotecas por idioma de las etiquetas para sinónimos, marcas (unas 600 por idioma),
   palabras no deseadas, palabras conocidas, etiquetas protegidas y reglas para la IA, como archivos de texto editables.
   Corrección ortográfica de las etiquetas nuevas con el diccionario de Windows; el singular/plural y la grafía se ajustan
@@ -90,10 +99,14 @@ En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersich
 - **Fotos problemáticas:** omitir sin IA las tomas casi negras, blancas o totalmente desenfocadas y avisar de las
   posiblemente desenfocadas, en la ventana «Fotos problemáticas» con vista previa, volver a etiquetar, marcar como
   revisada y papelera.
+- **Comprobar carpeta:** dice qué hay que hacer antes de etiquetar: fotos duplicadas, nombres de archivo, lugar que falta, etiquetas.
+  Solo lee.
 - **Limpiar carpeta:** quitar «(1)» y espacios de los nombres de archivo, renombrar nombres de cámara por fecha de
-  captura, crear la estructura de carpetas `AAAA`, `AAAA\MM` o `AAAA\MM\DD` (y reorganizarla más tarde), todo con plan y deshacer. Lo que queda (copias en conflicto de
+  captura, llevar si se desea los vídeos a una carpeta propia fuera de las fotos, crear la estructura de carpetas `AAAA`, `AAAA\MM` o `AAAA\MM\DD` (y reorganizarla más tarde), todo con plan y deshacer. Lo que queda (copias en conflicto de
   sincronización, ráfagas …) se resuelve en la ventana «Revisión posterior», con vista previa, comparación copia ↔
   original y recomendación.
+- **Álbumes de Nextcloud:** el programa independiente [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums) compara las etiquetas de
+  álbum con los álbumes de Nextcloud (no vinculado a Nextcloud GmbH).
 - **Traslado a un ordenador nuevo** con un único archivo de exportación.
 - **Ayuda en el programa:** «Ayuda sobre esta página» y F1 abren la parte correspondiente del manual en el idioma del
   programa; «Buscar actualizaciones» (solo al hacer clic).
@@ -112,11 +125,13 @@ En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersich
 |---|---|
 | ![Asignar caras](docs/bilder/fenster_gesichter_es.png) | ![Asignar animales](docs/bilder/fenster_tiere_es.png) |
 | ![Caras](docs/bilder/seite_gesichter_es.png) | ![Mascotas](docs/bilder/seite_haustiere_es.png) |
-| ![Editor de etiquetas](docs/bilder/fenster_tageditor_es.png) | ![Página del editor de etiquetas](docs/bilder/seite_tageditor_es.png) |
+| ![Editor de etiquetas](docs/bilder/fenster_tageditor_es.png) | ![Datos de carpeta](docs/bilder/fenster_ordnerangaben_es.png) |
 | ![Fotos problemáticas](docs/bilder/fenster_problemfotos_es.png) | ![IA y contexto](docs/bilder/seite_ki_kontext_es.png) |
 | ![Palabras clave](docs/bilder/seite_schlagwoerter_es.png) | ![Metadatos](docs/bilder/seite_metadaten_es.png) |
 | ![Limpiar carpeta](docs/bilder/seite_ordner_bereinigen_es.png) | ![Copias de seguridad](docs/bilder/seite_sicherungen_es.png) |
+| ![Comprobar carpeta](docs/bilder/seite_pruefen_es.png) | ![Ventana Álbumes](docs/bilder/fenster_alben_es.png) |
 | ![Revisión posterior](docs/bilder/fenster_nacharbeiten_es.png) | ![Técnica y sistema](docs/bilder/seite_technik_es.png) |
+| ![Resumen de la pasada](docs/bilder/fenster_uebersicht_es.png) | ![Álbumes](docs/bilder/seite_alben_es.png) |
 
 ## Comentarios
 

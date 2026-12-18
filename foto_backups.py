@@ -120,7 +120,7 @@ def _server(pfad):
     return os.path.normcase(d) if d.startswith("\\\\") else ""
 
 
-def darf_nachsehen(pfad, sicherungs_ordner=None):
+def darf_nachsehen(pfad, sicherungs_ordner=None, bild_ordner=None):
     """Schritt 255 (Sicherheit): ein Foto auf einem Netzwerkpfad nur nachsehen, wenn es auf demselben Server liegt wie
     Bilderordner, Foto-Bibliothek oder Sicherungsordner - schon das Nachsehen auf einem fremden Server kann Windows
     dazu bringen, Anmeldedaten dorthin zu schicken (ein Eintrag im Sicherungsordner genügte dafür beim Start)."""
@@ -128,14 +128,16 @@ def darf_nachsehen(pfad, sicherungs_ordner=None):
         s = _server(pfad)
         if not s:
             return True
+        # Externe Prüfung 15.12.2026: auch der Bilderordner der Seite (bild_ordner) - bis zum ersten Lauf stehen in
+        # E noch die Standardwerte, ein Foto auf \\NAS galt dann als „fehlt“/„Ordner fehlt“
         bekannt = {_server(x) for x in (E.BILD_ORDNER, getattr(E, "FOTO_BIBLIOTHEK", ""), E.SICHERUNG_ORDNER,
-                                        sicherungs_ordner) if x}
+                                        sicherungs_ordner, bild_ordner) if x}
     except (ValueError, TypeError):
         return False
     return s in bekannt
 
 
-def _eintrag(sicherung, original, lauf=ALTE_SICHERUNG, ki=None, sicherungs_ordner=None, ordnung=None):
+def _eintrag(sicherung, original, lauf=ALTE_SICHERUNG, ki=None, sicherungs_ordner=None, ordnung=None, bild_ordner=None):
     try:
         st = os.stat(_lp(sicherung))
         groesse, zeit = st.st_size, datetime.fromtimestamp(st.st_mtime)
@@ -144,7 +146,7 @@ def _eintrag(sicherung, original, lauf=ALTE_SICHERUNG, ki=None, sicherungs_ordne
     if original is None:
         status = STATUS_UNBEKANNT
     else:
-        status = (STATUS_DA if darf_nachsehen(original, sicherungs_ordner) and os.path.isfile(_lp(original))
+        status = (STATUS_DA if darf_nachsehen(original, sicherungs_ordner, bild_ordner) and os.path.isfile(_lp(original))
                   else STATUS_FEHLT)
     return {"sicherung": sicherung, "original": original, "groesse": groesse, "zeit": zeit, "status": status,
             "lauf": lauf, "ki": ki, "ordnung": ordnung or lauf}
@@ -204,11 +206,18 @@ _LAUF_CACHE = {}           # Schritt 255: Ordner -> (Stand der Dateien, Kopf, Bi
 
 
 def _lies_lauf_datei(lauf_ordner):
-    kopf = {}
+    """Schritt 453: Im selben Ordner liegen auch Läufe anderer Programme („Nextcloud-Alben“: im Kopf zusätzlich „vorgang“ und
+    „angaben“, je Foto „ohne_protokoll“). Unbekannte Angaben werden mitgelesen und beim Zurücknehmen wieder mitgeschrieben.
+    Ist eine der Dateien da, aber gerade nicht lesbar (gesperrt), steht der Grund in kopf["_unlesbar"]."""
+    kopf, unlesbar = {}, None
     try:
         with open(os.path.join(lauf_ordner, "lauf.json"), encoding="utf-8-sig", errors="replace") as f:   # 259: BOM
             kopf = json.load(f)
-    except (OSError, ValueError, RecursionError):
+    except FileNotFoundError:
+        pass
+    except OSError as e:
+        unlesbar = e
+    except (ValueError, RecursionError):
         pass
     if not isinstance(kopf, dict):
         kopf = {}
@@ -242,14 +251,18 @@ def _lies_lauf_datei(lauf_ordner):
                         bilder[k] = d
                     else:
                         bilder[k] = dict(d, protokoll=None, ohne_protokoll=True)
-    except OSError:
+    except FileNotFoundError:
         pass
+    except OSError as e:
+        unlesbar = e
     # Schritt 255 (Sicherheit): Kennung = Ordnername, nie der Text aus der Datei („..\\..\\Bilder“ löschte fremde Ordner);
     # die Reihenfolge folgt aber der gespeicherten Kennung (umbenannte oder kopierte Lauf-Ordner bleiben an ihrem Platz)
     gespeichert = kopf.get("id")
     kopf["id"] = os.path.basename(os.path.abspath(lauf_ordner))
     kopf["ordnung"] = gespeichert if isinstance(gespeichert, str) and LAUF_KENNUNG.match(gespeichert) else kopf["id"]
     kopf["_ungueltig"] = ungueltig
+    if unlesbar:
+        kopf["_unlesbar"] = str(unlesbar)
     return kopf, list(bilder.values())
 
 
@@ -268,7 +281,8 @@ def lies_lauf(lauf_ordner):
     treffer = _LAUF_CACHE.get(schluessel)
     if not treffer or treffer[0] != stand:
         treffer = (stand,) + _lies_lauf_datei(lauf_ordner)
-        _LAUF_CACHE[schluessel] = treffer
+        if not treffer[1].get("_unlesbar"):       # Schritt 453: kurz gesperrt - beim nächsten Mal neu lesen
+            _LAUF_CACHE[schluessel] = treffer
     return dict(treffer[1]), [dict(b) for b in treffer[2]]
 
 
@@ -294,13 +308,13 @@ def liste(sicherungs_ordner, bild_ordner=None, nur_bilderordner=True):
                 if o is not None and not ist_bild(o):       # Schritt 255: nie über andere Dateien zurückschreiben
                     o = None
                 if passt(o):
-                    ergebnis.append(_eintrag(s, o, sicherungs_ordner=sicherungs_ordner))
+                    ergebnis.append(_eintrag(s, o, sicherungs_ordner=sicherungs_ordner, bild_ordner=bild_ordner))
         for kopf, lauf_ordner, bilder in alle_laeufe(sicherungs_ordner):  # Sicherungen je Lauf
             for b in bilder:
                 if passt(b["original"]):
                     ergebnis.append(_eintrag(os.path.join(lauf_ordner, b["sicherung"]), b["original"],
                                              lauf=kopf["id"], ki=b, sicherungs_ordner=sicherungs_ordner,
-                                             ordnung=kopf["ordnung"]))
+                                             ordnung=kopf["ordnung"], bild_ordner=bild_ordner))
     elif bild_ordner and os.path.isdir(bild_ordner):
         for wurzel, _ordner, dateien in _walk(bild_ordner):
             for d in dateien:
@@ -340,7 +354,7 @@ def laeufe(sicherungs_ordner, bild_ordner=None, nur_bilderordner=True):
                 groesse += os.path.getsize(_lp(os.path.join(ordner, b["sicherung"])))
             except (OSError, ValueError):
                 pass
-        fehlen = sum(1 for b in bilder if not (darf_nachsehen(b["original"], sicherungs_ordner)
+        fehlen = sum(1 for b in bilder if not (darf_nachsehen(b["original"], sicherungs_ordner, bild_ordner)
                                                and os.path.isfile(_lp(b["original"]))))
         ergebnis.append({"id": kopf["id"], "ordner": ordner, "kopf": kopf, "bilder": bilder, "art": lauf_art(kopf),
                          "anzahl": len(bilder), "groesse": groesse, "fehlen": fehlen,
@@ -364,6 +378,26 @@ def lauf_art(kopf):
     if modell == ft_sicherung.MODELL_TIERE:
         return ft_sicherung.ART_TIERE
     return ft_sicherung.ART_TAGGEN
+
+
+# Schritt 456 (Nutzer 18.12.2026): Hat „Fotiqueta Albums“ beim Umbenennen eines Albums auch den Namen in Nextcloud oder in den
+# Ordner-Angaben geändert (im Kopf „nextcloud“ bzw. „angaben“), nimmt nur dieses Programm den Lauf ganz zurück - hier gingen
+# allein die Fotos zurück, Nextcloud und Ordner-Angaben behielten den neuen Namen.
+NUR_DORT_ANGABEN = ("nextcloud", "angaben")
+PROGRAMM_NAMEN = {ft_sicherung.ART_ALBUMS: "Fotiqueta Albums"}
+
+
+def nur_dort_zuruecknehmen(kopf):
+    """Schritt 456: Name des Programms, in dem dieser Lauf zurückzunehmen ist - oder None (Fotiqueta nimmt ihn selbst zurück)."""
+    if not any(isinstance(kopf.get(k), dict) and kopf[k] for k in NUR_DORT_ANGABEN):
+        return None
+    art = kopf.get("art")
+    return PROGRAMM_NAMEN.get(art) or (art if isinstance(art, str) and art.strip() else PROGRAMM_NAMEN[ft_sicherung.ART_ALBUMS])
+
+
+def nur_dort_laeufe(sicherungs_ordner):
+    """Schritt 456: {Kennung: Programm} der Läufe, die nur ihr eigenes Programm ganz zurücknimmt."""
+    return {k["id"]: p for k, _o, _b in alle_laeufe(sicherungs_ordner) if (p := nur_dort_zuruecknehmen(k))}
 
 
 def lauf_zeit_text(lauf_id):
@@ -615,7 +649,7 @@ def _erkennung_neu_untersuchen(pfade):
 LETZTE_FEHLER = {"fotos": 0, "protokoll": 0, "laeufe": 0}   # Schritt 235: Fehler des letzten Vorgangs nach Art
 
 
-def wiederherstellen(eintraege, leise=False):
+def wiederherstellen(eintraege, leise=False, sicherungs_ordner=None, bild_ordner=None):
     """Sicherungen über die Bilder kopieren und das KI-Protokoll passend zurücksetzen.
     Gibt (ok, fehler) zurück und schreibt einen Bericht in die Ausgabe. leise=True: nur Fehlerzeilen, keine
     Zusammenfassung (für das Zurücknehmen ganzer Läufe)."""
@@ -629,7 +663,7 @@ def wiederherstellen(eintraege, leise=False):
                              gesamt=gesamt, stufe="warnung")
             fehler += 1
             continue
-        if not (darf_nachsehen(o) and os.path.isdir(_lp(os.path.dirname(o)))):
+        if not (darf_nachsehen(o, sicherungs_ordner, bild_ordner) and os.path.isdir(_lp(os.path.dirname(o)))):
             ft_ausgabe.zeile(_fb_text("bild", "ordner_fehlt", nr=Z(nr), gesamt=Z(gesamt), pfad=o), art="bild", nr=nr,
                              gesamt=gesamt, stufe="fehler")
             fehler += 1
@@ -676,15 +710,18 @@ def wiederherstellen(eintraege, leise=False):
 def markiere_zurueckgenommen(lauf_ordner):
     p = os.path.join(lauf_ordner, "lauf.json")
     kopf, _ = lies_lauf(lauf_ordner)
+    if kopf.get("_unlesbar"):                         # Schritt 453: sonst überschriebe ein fast leerer Kopf alle Angaben
+        raise OSError(kopf["_unlesbar"])
     kopf.pop("_ungueltig", None)
     kopf["id"] = kopf.pop("ordnung", kopf["id"])      # gespeicherte Kennung bleibt erhalten
     kopf["zurueckgenommen"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with open(p + ".tmp", "w", encoding="utf-8") as f:
         json.dump(kopf, f, ensure_ascii=False, indent=1)
-    os.replace(p + ".tmp", p)
+    # externe Prüfung 15.12.2026: kurz gesperrt (Sync/Virenscanner) -> erneut versuchen, .tmp nie liegen lassen
+    ft_zahlen.ersetze_sicher(p + ".tmp", p)
 
 
-def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
+def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids, bild_ordner=None):
     """Läufe exakt zurücknehmen (neuester zuerst): Bilder auf den Stand VOR dem Lauf, KI-Protokoll ebenso.
     Ein Lauf wird nur zurückgenommen, wenn kein neuerer, noch gültiger Lauf dieselben Fotos geändert hat."""
     global LETZTE_FEHLER
@@ -695,8 +732,28 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
                           reverse=True):
         ordner = os.path.join(laeufe_basis(sicherungs_ordner), lauf_id)
         kopf, bilder = lies_lauf(ordner)
+        if kopf.get("_unlesbar"):                     # Schritt 453: ohne Bilderliste gälte der Lauf sonst als zurückgenommen
+            ft_ausgabe.zeile(_fb_text("fehler_zeile", pfad=ordner, fehler=kopf["_unlesbar"]), stufe="fehler")
+            gesamt_fehler += 1
+            teile["laeufe"] += 1
+            continue
         if kopf.get("zurueckgenommen"):
             print(_fb_text("schon_zurueck", zeit=lauf_zeit_text(lauf_id)))
+            continue
+        programm = nur_dort_zuruecknehmen(kopf)
+        if programm:                                  # Schritt 456: nur dort ganz zurück (auch Nextcloud/Ordner-Angaben)
+            ft_ausgabe.zeile(_fb_text("nur_dort", zeit=lauf_zeit_text(lauf_id), programm=programm), stufe="fehler")
+            gesamt_fehler += 1
+            teile["laeufe"] += 1
+            continue
+        # Schritt 454: ein neuerer Lauf, der gerade nicht lesbar ist, könnte dieselben Fotos geändert haben - dann nicht
+        # daran vorbei zurücknehmen (die Fotos landeten sonst am Ende auf dem falschen Stand)
+        gesperrt = next(((o, k) for k, o, _b in alle_laeufe(sicherungs_ordner)
+                         if k.get("_unlesbar") and k["ordnung"] > kopf["ordnung"]), None)
+        if gesperrt:
+            ft_ausgabe.zeile(_fb_text("fehler_zeile", pfad=gesperrt[0], fehler=gesperrt[1]["_unlesbar"]), stufe="fehler")
+            gesamt_fehler += 1
+            teile["laeufe"] += 1
             continue
         spaeter = spaetere_laeufe_mit_denselben_fotos(sicherungs_ordner, lauf_id)
         if spaeter:
@@ -712,13 +769,13 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
         if kopf.get("_ungueltig"):
             ft_ausgabe.zeile(_fb_text("ungueltig", anzahl=kopf["_ungueltig"]), stufe="warnung")
         for b in bilder:
-            if not (darf_nachsehen(b["original"], sicherungs_ordner) and os.path.isfile(_lp(b["original"]))):
+            if not (darf_nachsehen(b["original"], sicherungs_ordner, bild_ordner) and os.path.isfile(_lp(b["original"]))):
                 ft_ausgabe.zeile(_fb_text("nicht_am_ort", pfad=b["original"]), stufe="warnung")
                 fehlend += 1
                 continue
             eintraege.append({"original": b["original"], "sicherung": os.path.join(ordner, b["sicherung"]), "ki": b})
         LETZTE_FEHLER = {"fotos": 0, "protokoll": 0, "laeufe": 0}
-        ok, fehler = wiederherstellen(eintraege, leise=True)
+        ok, fehler = wiederherstellen(eintraege, leise=True, sicherungs_ordner=sicherungs_ordner, bild_ordner=bild_ordner)
         teile["fotos"] += LETZTE_FEHLER["fotos"] + fehlend
         teile["protokoll"] += LETZTE_FEHLER["protokoll"]
         fehler += fehlend                         # Schritt 43: übersprungene Fotos zählen für die Markierung mit
@@ -729,8 +786,13 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids):
         # Nur vollständig zurückgenommene Läufe markieren - sonst gälten übersprungene Fotos als zurückgesetzt
         # und ältere Läufe derselben Fotos würden freigegeben.
         if not fehler:
-            markiere_zurueckgenommen(ordner)
-            zurueck += 1
+            try:
+                markiere_zurueckgenommen(ordner)
+                zurueck += 1
+            except OSError as ex:            # externe Prüfung 15.12.2026: nicht alle weiteren Läufe abbrechen
+                ft_ausgabe.zeile(_fb_text("fehler_zeile", pfad=os.path.join(ordner, "lauf.json"), fehler=ex), stufe="fehler")
+                gesamt_fehler += 1
+                teile["laeufe"] += 1
     LETZTE_FEHLER = teile
     rest = _fb_text("laeufe_zurueck", anzahl=Z(zurueck))
     ft_ausgabe.zeile("\n" + _vorgang_zeile("wiederherstellen", gesamt_ok, gesamt_fehler, rest),
@@ -755,9 +817,14 @@ def in_papierkorb(pfade):
         _fields_ = [("hwnd", ctypes.c_void_p), ("wFunc", ctypes.c_uint), ("pFrom", ctypes.c_wchar_p),
                     ("pTo", ctypes.c_wchar_p), ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", ctypes.c_int),
                     ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", ctypes.c_wchar_p)]
-    FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI = 3, 0x4, 0x10, 0x40, 0x400
+    # Schritt 321 (Code-Prüfung): FOF_WANTNUKEWARNING - ohne löschte Windows auf Laufwerken ohne Papierkorb (z. B.
+    # Netzwerkfreigabe) still endgültig und meldete Erfolg; die versprochene Rückfrage („Papierkorb geht nicht -
+    # endgültig löschen?“) kam nie. Jetzt fragt Windows; Nein = abgebrochen -> papierkorb_ging_nicht wie gedacht
+    FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI, FOF_WANTNUKEWARNING = \
+        3, 0x4, 0x10, 0x40, 0x400, 0x4000
     op = SHFILEOPSTRUCTW(None, FO_DELETE, "\0".join(os.path.abspath(p) for p in pfade) + "\0\0", None,
-                         FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, 0, None, None)
+                         FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI | FOF_WANTNUKEWARNING,
+                         0, None, None)
     ergebnis = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
     return ergebnis == 0 and not op.fAnyOperationsAborted and not any(os.path.exists(_lp(p)) for p in pfade)
 

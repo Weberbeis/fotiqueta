@@ -250,7 +250,12 @@ def lies_tiernamen(dateien, abbruch=None, fortschritt=None, wofuer=None, was="ti
         # Schritt 193: JSONQ - zahlenartige Tags („2023“) kommen als Text, nicht als Zahl
         args = ["-j", "-api", "StructFormat=JSONQ", "-q", "-q", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject"] + teil
         res = ft_exiftool.run_exiftool(args, abbruch=abbruch) if abbruch else ft_exiftool.run_exiftool(args)
-        for f in json.loads(res.stdout) if (res.stdout or "").strip() else []:
+        try:
+            daten = json.loads(res.stdout) if (res.stdout or "").strip() else []
+        except ValueError as e:
+            # Schritt 375 (externe Prüfung, wie ft_gesichter seit Schritt 200): verständliche Meldung statt JSONDecodeError
+            raise RuntimeError(_er_text("unvollstaendig", fehler=e))
+        for f in daten:
             p = os.path.normpath(f["SourceFile"])
             erg[os.path.normcase(p)] = {"pfad": p, "namen": namen_aus_tags(f.get("TagsList"),
                                                                            f.get("HierarchicalSubject"))}
@@ -320,8 +325,7 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
     genau einem Tiernamen). Nur neue/geänderte Fotos. -> (gelesen, zu_lernen, tiere_gesamt, namen); zu_lernen None,
     wenn beim Einlesen gestoppt."""
     s = lade_sammlung()
-    dateien = [os.path.join(w, n) for w, _, ns in os.walk(bibliothek) for n in ns
-               if n.lower().endswith(E.ENDUNGEN) and not n.startswith("_")]
+    dateien = ft_gesichter.bilder_unter(bibliothek)          # externe Prüfung 15.12.2026: ohne .dtrash u. Ä.
     ft_ausgabe.melde(fortschritt, _er_text("lernen_start", "tiere", ordner=bibliothek),
                      art="aufgabe", was="tiere_lernen", teil="start")
     try:
@@ -379,6 +383,9 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
                 text += _er_text("restzeit", zeit=ft_zahlen.restzeit_text(uhr.schaetze(time.time() - start, nr, len(zu_tun))))
             ft_ausgabe.melde(fortschritt, text, art="aufgabe", was="tiere_lernen", teil=None, nr=nr,
                              gesamt=len(zu_tun))
+        if nr % 500 == 0 and nr < len(zu_tun):         # Schritt 413: wie bei den Gesichtern (Absturz, Stromausfall)
+            ft_gesichter.zwischenspeichern(
+                lambda: speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand}))
     speichere_sammlung({"v": v, "name": name, "pfad": pfad, "stand": stand})
     return gelesen, len(zu_tun), len(v), len(set(name))
 
@@ -591,6 +598,9 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
                 ft_ausgabe.melde(fortschritt, ft_sprache.text("erkennung", "schreibzeile", "fehler", nr=z(nr),
                                  gesamt=z(len(nach_foto)), pfad=rel, fehler=e),
                                  art="bild", nr=nr, gesamt=len(nach_foto), stufe="fehler")
+                if isinstance(e, ft_sicherung.SicherungPlatzFehlt):      # Schritt 393: die übrigen gar nicht versuchen
+                    fehler += len(nach_foto) - nr
+                    break
     finally:
         ft_sicherung.beende_lauf_sicherung()
         od.rueck = []
@@ -611,7 +621,10 @@ def _schreibe_foto(pfad, neu, stand=None, bleiben=()):
     res = ft_exiftool.run_exiftool(["-j", "-api", "StructFormat=JSONQ", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
                                     "-XMP-microsoft:LastKeywordXMP", "-XMP-mediapro:CatalogSets", "-XMP:Subject",
                                     "-IPTC:Keywords", pfad])
-    meta = json.loads(res.stdout)[0]
+    try:
+        meta = json.loads(res.stdout)[0]
+    except (ValueError, IndexError, TypeError) as e:     # Schritt 375 (externe Prüfung): leere/abgeschnittene Antwort
+        raise RuntimeError(_er_text("unvollstaendig", fehler=e))
 
     def liste_von(feld):
         w = meta.get(feld)
@@ -629,6 +642,8 @@ def _schreibe_foto(pfad, neu, stand=None, bleiben=()):
     fremd = {p.split(tr)[-1].strip() for f, tr in (("TagsList", "/"), ("HierarchicalSubject", "|"))
              for p in liste_von(f) if not ft_tags.ist_tiere_pfad([x.strip() for x in p.split(tr)])}
     weg_flach = weg - fremd
+    # Schritt 449: auch was nur in IPTC steht - sonst fehlte es in den neu angelegten XMP-Feldern (digiKam, Windows)
+    alle_schlagwoerter = ft_tags.schlagwoerter_aus(liste_von("Subject"), liste_von("Keywords"))
 
     def pfade(feld, trenner):
         # Schritt 193: vorhandener Zweig ohne Groß-/Kleinschreibung erkannt (vorhandene Schreibweise bleibt), ein
@@ -640,13 +655,14 @@ def _schreibe_foto(pfad, neu, stand=None, bleiben=()):
         if not vorhanden:
             # Schritt 199 (Code-Prüfung): fehlt das Feld, mit den vorhandenen Schlagwörtern anlegen - digiKam liest die
             # TagsList zuerst; stand dort NUR der Tiername, zeigte es die übrigen Tags des Fotos nicht mehr
-            vorhanden = [t for t in liste_von("Subject") if t not in weg and t not in neue]
+            vorhanden = [t for t in alle_schlagwoerter if t not in weg and t not in neue]
         alt = [p for p in vorhanden if not (p.lower().startswith(praefix)
                                             and p.split(trenner)[-1].strip() in weg)]
         schon = {x.lower() for x in alt}
         return alt + [f"{w}{trenner}{n}" for n in neue if f"{w}{trenner}{n}".lower() not in schon]
-    subject = [t for t in liste_von("Subject") if t not in weg_flach] + [n for n in neue
-                                                                        if n not in liste_von("Subject")]
+    # externe Prüfung 15.12.2026: ohne Groß-/Kleinschreibung („luna“ im Foto -> kein zweites „Luna“)
+    subj_klein = {x.lower() for x in alle_schlagwoerter}
+    subject = [t for t in alle_schlagwoerter if t not in weg_flach] + [n for n in neue if n.lower() not in subj_klein]
     args = ["-m", "-charset", "iptc=UTF8", "-codedcharacterset=utf8"]
     if not (E.SICHERUNG_ERSTELLEN and not E.SICHERUNG_ORDNER):
         args.append("-overwrite_original")
@@ -657,8 +673,8 @@ def _schreibe_foto(pfad, neu, stand=None, bleiben=()):
     args += ft_exiftool.listen_args("XMP-mediapro:CatalogSets", pfade("CatalogSets", "|"))
     args += ft_exiftool.listen_args("XMP:Subject", subject)
     if ft_exiftool.iptc_moeglich(pfad):
-        kw = [t for t in liste_von("Keywords") if t not in weg_flach] + [n for n in neue
-                                                                         if n not in liste_von("Keywords")]
+        kw_klein = {x.lower() for x in liste_von("Keywords")}
+        kw = [t for t in liste_von("Keywords") if t not in weg_flach] + [n for n in neue if n.lower() not in kw_klein]
         args += ft_exiftool.listen_args("IPTC:Keywords", ft_exiftool.iptc_liste(kw))
     # Schritt 193 (Code-Prüfung): KEIN Fotiqueta-Marker (wie der Tag-Editor) - in Ordnern ohne Vorgeschichte galten
     # sonst beim nächsten Lauf alle eigenen Tags des Fotos als frühere KI-Tags und wurden ersetzt

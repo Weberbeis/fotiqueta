@@ -24,6 +24,8 @@ def programm_kennung():
 
 
 geolocator = Nominatim(user_agent=programm_kennung(), timeout=10)
+_letzte_anfrage = [0.0]          # externe Prüfung 15.12.2026: Zeitpunkt der letzten OSM-Anfrage (monotone Uhr)
+OSM_ABSTAND = 1.1                # Sekunden zwischen zwei Anfragen (OSM: höchstens 1 je Sekunde)
 
 
 geo_cache = {}
@@ -83,7 +85,12 @@ def ermittle_ortsdaten(lat, lon):
 
     for versuch in range(3):
         try:
-            time.sleep(1.1)  # OSM-Limit: max. 1 Anfrage/Sekunde
+            # OSM-Limit: max. 1 Anfrage/Sekunde - externe Prüfung 15.12.2026: nur die Restzeit warten (vorher immer
+            # 1,1 s, auch wenn die KI dazwischen schon Sekunden brauchte - bei 500 GPS-Fotos ~10 min verschenkt)
+            rest = OSM_ABSTAND - (time.monotonic() - _letzte_anfrage[0])
+            if rest > 0:
+                time.sleep(rest)
+            _letzte_anfrage[0] = time.monotonic()
             location = geolocator.reverse((lat, lon), language=sprache, exactly_one=True)
             geo_fehler_folge = 0   # Dienst hat geantwortet
             if not location:

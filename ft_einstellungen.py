@@ -59,6 +59,11 @@ VERGLEICH_NAME = ""                      # optionale Bezeichnung eines Vergleich
 
                                          #   Spalten der Übersicht angehängt (gleiches Modell, andere Einstellung)
 CSV_EXPORTIEREN = True                   # True = Auswertungs-CSV im BILD_ORDNER speichern
+# Schritt 328 (Nutzer 13.12.2026): am Laufende die Lauf-Übersicht als HTML neben den CSV-Bericht (braucht den Bericht)
+UEBERSICHT_ERSTELLEN = True
+# Schritt 333: am Laufende das Inhaltsverzeichnis (Fotiqueta_Inhaltsverzeichnis.html) im Ordner aktualisieren -
+# in allen Modi (liest nur die Fotos)
+INHALTSVERZEICHNIS_ERSTELLEN = True
 
 
 PROBELAUF_ANZAHL = 0                     # >0 = nach N tatsächlich getaggten Bildern stoppen (zum Testen)
@@ -217,6 +222,11 @@ TAG_ANZAHL = "4-6"                       # gewünschte Tag-Anzahl (weniger = wen
 
 
 KI_MIN_TAGS = 3                          # weniger brauchbare Tags = "Übersprungen", gar keine = "Fehler KI"; Bild bleibt
+# Schritt 330 (Nutzer 13.12.2026, Lauf mit 18 übersprungenen Fotos - meist Szenen mit Personen, 1-2 Tags, gute
+# Beschreibung): bei zu wenigen Tags einmal nachfragen; bringt das nichts, Beschreibung und Tags trotzdem schreiben und
+# das Foto als Problemfoto melden - aber nur, wenn das Foto noch keine früheren KI-Tags hat (die blieben sonst nicht)
+WENIGE_TAGS_NACHFRAGE = True
+WENIGE_TAGS_SCHREIBEN = True
 
 
                                          #   in beiden Fällen unverändert (0 = Prüfung aus)
@@ -231,7 +241,7 @@ VORHANDENE_TAGS_ALS_KONTEXT = True       # True = die vorhandenen eigenen Tags d
 
 
                                          #   KI-Tags) gehen als "gelten als richtig" an die KI - sie ergänzt nur noch
-                                         #   und widerspricht nicht (im Test: kein "Aal" mehr neben "Wels")
+                                         #   und widerspricht nicht (im Test: kein "Aal" mehr neben "Thunfisch")
 MAX_KONTEXT_TAGS = 30                    # Höchstzahl dieser Tags pro Bild in der Anfrage
 MAX_HAUPTKATEGORIEN = 2                  # Schritt 62: höchstens so viele Hauptkategorien je Foto unter den KI-Tags (die
                                          #   ersten zählen; die Anfrage verlangt "1-2", manche Modelle nehmen alle;
@@ -239,6 +249,8 @@ MAX_HAUPTKATEGORIEN = 2                  # Schritt 62: höchstens so viele Haupt
 KATEGORIEN_NACHFRAGE = True             # Schritt 67: True = nennt die KI fast nur Hauptkategorien (mindestens 4, dazu
                                          #   höchstens 1 anderer Tag - sie schreibt die Liste ab), wird einmal mit dem
                                          #   Hinweis "konkrete Dinge nennen" nachgefragt; bleibt es so: "Bitte ansehen"
+GPS_ORT_AN_KI = True                    # Schritt 418: True = Ort aus den GPS-Daten VOR der KI abfragen und ihr als Hinweis geben
+                                         #   (genauer benennen, nichts dazudichten); False = erst nach der KI-Antwort
 ORDNERNAME_AN_KI = True                 # Schritt 60: True = die Ordnernamen vom Bilderordner bis zum Foto (bereinigt,
                                          #   z. B. "Kinder Firmung 2019 / Messe") gehen als Hinweis auf Anlass und Ort an
                                          #   die KI; Personennamen daraus sollen weder Tag noch Beschreibung werden
@@ -341,7 +353,7 @@ UNERWUENSCHTE_AUS_VORHANDENEN = False
 
 
 # Schritt 113: True = EIGENE Synonyme (Feld + Eigene_Synonyme.txt, nicht die eingebaute Bibliothek) auch auf die
-# VORHANDENEN Tags anwenden („waller = Waller“ ändert ein altes „waller“). Personen nie. Standard aus.
+# VORHANDENEN Tags anwenden („thunfisch = Thunfisch“ ändert ein altes „thunfisch“). Personen nie. Standard aus.
 SYNONYME_AUF_VORHANDENE = False
 
 
