@@ -1,9 +1,9 @@
 {
-  "_info": "Sub-tabs of “Tag photos” (Run, AI & context, Keywords, Metadata), page “Technology & system” and dialog “Fixed tags & place per folder” (gui_seite_einstellungen). The labels of the individual settings are in einstellungen.json.",
+  "_info": "Sub-tabs of “Tag photos” (Run, AI & context, Keywords, Metadata), page “Technology & system” and window “Folder details” (gui_seite_einstellungen). The labels of the individual settings are in einstellungen.json.",
   "gruppen": {
     "ablauf": "Procedure",
     "ueberspringen": "Which pictures to skip?",
-    "feste_tags": "Fixed tags & place per folder (also applies to subfolders)",
+    "feste_tags": "Folder details (also apply to subfolders)",
     "ortsdaten": "Location data (GPS & OpenStreetMap)",
     "vorhandene": "Existing metadata",
     "datei": "File, standard & report",
@@ -19,13 +19,16 @@
     "pfade": "Paths"
   },
   "beschriftung": {
+    "am_ende": "Save at the end:",
+    "uebersicht_kurz": "Run overview",
+    "verzeichnis_kurz": "Table of contents",
     "vergleich_name": "Comparison mode: label (optional)",
     "probelauf": "Trial run: stop after",
     "probelauf_rest": "processed pictures",
     "bereits_getaggte": "Skip all already tagged pictures",
     "marker": "Skip all pictures edited by Fotiqueta",
     "unschaerfe_grenze": "Limit for “possibly blurred”:",
-    "gps": "Convert GPS coordinates into place names",
+    "gps": "Use GPS:",
     "vorsilben": "Remove prefixes:",
     "geo_fehler": "Switch off after errors in a row:",
     "iptc": "Shorten IPTC values to the standard (XMP keeps the full text)",
@@ -48,15 +51,14 @@
     "text": "Shut down the computer at the end",
     "hinweis": "Only for the next run (not saved). The computer only shuts down after a run that ended normally - not when you press 'Stop' yourself - with {minuten} minutes warning and a button 'Cancel shutdown'. Result and CSV report are saved."
   },
-  "aendern": "change …",
-  "feste_tags_knopf": "Fixed tags & place …",
+  "feste_tags_knopf": "Folder details …",
   "tageditor": {
     "text": "Tag editor …",
     "hinweis": "Opens the tag editor for the picture folder: edit fixed tags & place per folder and write them right into the existing photos, correct tags and place of single or many photos."
   },
   "ordner_angaben_info": {
-    "eins": "1 folder with fixed tags/place",
-    "mehr": "{anzahl} folders with fixed tags/place"
+    "eins": "1 folder with details",
+    "mehr": "{anzahl} folders with details"
   },
   "tag_sprache": {
     "gewechselt": "Tag language: {sprache}.\n\nYour libraries (synonyms, unwanted tags, rules for the AI …) for this language are in the folder:\n{ordner}\n\nThe fields “Main categories”, “Own synonyms”, “Unwanted tags”, “Protected tags” and “Own rules” now show the entries for this language. The tags already in the photos stay as they are.",
@@ -64,12 +66,22 @@
     "folgt_hinweis": "The tag language follows the app language. Change it under “Technology & system › Program” (click).",
     "waehrend_lauf": "The tag language cannot be changed during a run – otherwise the remaining photos would get tags in a different language.\n\nPlease choose it again after the run."
   },
+  "ort_wann": {
+    "vorher": {
+      "text": "before the AI",
+      "hinweis": "First OpenStreetMap, then the AI: it is told the place (e.g. “Sampletown, Austria”) and can name buildings, animals, plants or dishes more precisely."
+    },
+    "nachher": {
+      "text": "after the AI",
+      "hinweis": "First the AI, then OpenStreetMap: the AI only describes what it sees and knows nothing about the place."
+    }
+  },
   "ki_erklaerung": "Everything that goes to the AI in addition to the picture. More hints = more fitting tags, but also more repetition of existing tags.",
   "ki_hinweis": {
     "vor": "ℹ  ",
-    "link": "Fixed tags & place per folder",
+    "link": "Folder details",
     "nach": " also go to the AI as a hint.",
-    "link_hinweis": "Switches to the sub-tab “Run”, card “Fixed tags & place per folder”."
+    "link_hinweis": "Switches to the sub-tab “Run”, card “Folder details”."
   },
   "ki_server": {
     "lmstudio": "LM Studio",
@@ -87,7 +99,7 @@
   "standard": {
     "text": "Default",
     "exiftool": "Clear the field: use the ExifTool next to the program (or in the Windows search path).",
-    "sicherung": "Enter the default: {wert}\n(outside OneDrive - backups are not uploaded). Existing backups stay where they are."
+    "sicherung": "Enter the default: {wert}\n(local, not synced - backups are not uploaded). Existing backups stay where they are."
   },
   "uebernehmen": {
     "text": "Move to library",
@@ -117,10 +129,25 @@
     "nicht_lesbar": "cannot be read  ⓘ"
   },
   "dialog": {
-    "titel": "Fixed tags & place per folder",
+    "titel": "Folder details",
+    "untertitel": "Applies to the folder and all subfolders – also in later runs.",
+    "karte_angaben": "Details for this folder",
+    "karte_liste": "Saved details",
+    "karte_baum": "Folders",
+    "geerbt": "Inherited: {liste}",
+    "geerbt_tags": "tags {tags} from “{ordner}”",
+    "geerbt_ort": "place {ort} from “{ordner}”",
+    "tags_titel": "Fixed tags",
+    "ort_titel": "Place – only for photos without GPS",
+    "liste_hinweis": "Click an entry to edit it.",
+    "liste_leer": "No details saved yet.",
     "bilderordner_fehlt": "Please choose a picture folder at the top first.",
     "erklaerung": "Applies to the chosen folder and all subfolders – also in later runs. A subfolder can have its own details, which then take precedence. Fixed tags go into every photo (as your own tags). The place only applies to photos WITHOUT GPS. The AI also gets both as a hint.\nOnly what is in the list below takes effect – apply entries with “Save” first.",
-    "nicht_gespeichert": "The entries for “{ordner}” have not been saved yet.\n\nSave now?",
+    "nicht_gespeichert": {
+      "kopf": "Folder details not saved yet",
+      "text": "Without saving, the new entries for this folder are lost.",
+      "verwerfen": "Don't save"
+    },
     "ordner_waehlen": "Choose folder",
     "ordner": "Folder:",
     "durchsuchen": "Browse …",
@@ -132,12 +159,102 @@
     },
     "vorhandene": "Existing details in the picture folder (click to edit):",
     "bilderordner": "(picture folder)",
+    "unlesbar": "(not readable)",
     "speichern_fehler": "Could not save: {fehler}",
     "entfernen_frage": "Remove the details for “{ordner}”?\n\nPhotos already tagged keep the fixed tags for now. They are removed again at the next run over these photos (your own tags stay).",
     "speichern": "Save",
     "entfernen": "Remove selected details",
     "entfernen_hinweis": "First select an entry in the list below.",
-    "schliessen": "Close"
+    "schliessen": "Close",
+    "alben_titel": "Albums",
+    "alben_hinweis": "Every photo in this folder and in all subfolders goes into these albums – as the tag “Album/Name” in the file, readable by any photo manager. Written during the next AI run or here with “Write into photos …”. Albums further up apply as well. Sub-albums with “/”, e.g. “Venezuela/2019” (at most three levels).",
+    "liste_alben": "Albums: {alben}",
+    "schreiben": {
+      "kopf": "Write folder details into the photos",
+      "tags": "Fixed tags: {tags}",
+      "album": "Album: {album}",
+      "ort": "Place: {ort}",
+      "geerbt": " – inherited from “{ordner}”",
+      "fotos": {
+        "eins": "1 of {gesamt} photos (with subfolders) gets something added.",
+        "mehr": "{anzahl} of {gesamt} photos (with subfolders) get something added."
+      },
+      "ort_gps": "Only photos without GPS get the place.",
+      "unterordner": "Photos in subfolders with their own folder details get those details.",
+      "knopf_speichern": {
+        "eins": "Save and write to 1 photo",
+        "mehr": "Save and write to {anzahl} photos"
+      },
+      "knopf": {
+        "eins": "Write to 1 photo",
+        "mehr": "Write to {anzahl} photos"
+      },
+      "nichts": "The photos of this folder and its subfolders already contain everything the folder details require.",
+      "gespeichert_kopf": "Folder details saved",
+      "gilt_ab": "Applies from the next run on.",
+      "jetzt": "Write them into the existing photos now? Fotiqueta reads the photos of the folder and its subfolders for this.",
+      "spaeter": "Later",
+      "lesen_start": "Reading photos …",
+      "lesen": "Reading photos … {nr} of {gesamt}",
+      "lesefehler": "The photos could not be read:\n{fehler}",
+      "lauf_laeuft": "A run or task is in progress – please wait until it has finished.",
+      "korrigieren": "Please correct this in the settings first:\n\n- {liste}",
+      "was": "Folder details",
+      "aufgabe": "Folder details: write into photos",
+      "ergebnis": {
+        "eins": "Folder details written into 1 photo.",
+        "mehr": "Folder details written into {anzahl} photos."
+      },
+      "ergebnis_fehler": {
+        "eins": "1 photo could not be written – see the log.",
+        "mehr": "{anzahl} photos could not be written – see the log."
+      },
+      "fertig": "Folder details written",
+      "fertig_fehler": "Folder details – not everything written",
+      "rueckgaengig": "Undo under “Backups” (run “Folder details”).",
+      "nichts_kopf": "Nothing to write",
+      "heraus": {
+        "eins": "Will be removed from 1 photo: {liste}",
+        "mehr": "Will be removed from {anzahl} photos: {liste}"
+      },
+      "heraus_album": "album “{album}” (with sub-albums)",
+      "heraus_tag": "fixed tag “{tag}”",
+      "fotos_aendern": {
+        "eins": "1 of {gesamt} photos (with subfolders) will be changed.",
+        "mehr": "{anzahl} of {gesamt} photos (with subfolders) will be changed."
+      },
+      "nichts_gespeichert": "The changed folder details are saved.",
+      "entfernt_noch": "Removed from the folder details: {liste}.",
+      "entfernt_lauf": "If it is still in any photos, Fotiqueta removes it in the next run – or right now.",
+      "entfernt_nirgends": "No photo contains this any more: {liste}. The entry “Being removed” is done.",
+      "entfernt_jetzt": "Remove from the photos now …",
+      "entfernt_spaeter": "In the next run"
+    },
+    "fotos": {
+      "text": "Write into photos …",
+      "hinweis": "Writes the details that apply to this folder – its own and those inherited from the parent folder – into all photos of the folder and its subfolders: Fotiqueta reads the photos, asks and writes with backup. The place only into photos without GPS. Changed details are saved at the same time."
+    },
+    "liste_zeile": {
+      "tags": "Fixed tags:",
+      "alben": "Albums:",
+      "ort": "Place:",
+      "entfernt": "Being removed:"
+    },
+    "extern": {
+      "kopf": "Changed elsewhere in the meantime",
+      "jetzt": "Saved now: {angaben}",
+      "hier": "Your entries in this window would overwrite that.",
+      "uebernehmen": "Use the saved ones",
+      "ueberschreiben": "Save my entries",
+      "keine": "no details"
+    },
+    "umbenennen": {
+      "kopf_alben": "Rename album",
+      "kopf_tags": "Rename fixed tag",
+      "bisher": "So far: “{name}”",
+      "neu": "New name:",
+      "weiter": "Next"
+    }
   },
   "synonyme": {
     "leer": "There is nothing to move in the field “Own synonyms”.\n\nEdit entries in the library “{bib_eigene}”: “Open file”.",

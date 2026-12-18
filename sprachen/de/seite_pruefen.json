@@ -1,0 +1,137 @@
+{
+  "_info": "Seite „Ordner prüfen“ unter ORDNUNG (Schritt 430, gui_seite_pruefen, ft_pruefung)",
+  "was": {
+    "titel": "Was ist vor dem Taggen zu tun?",
+    "untertitel": "Fotiqueta sieht sich den Bilderordner samt Unterordnern an und schlägt vor, was Sie zuerst erledigen sollten. Es wird nur gelesen – kein Foto ändert sich, die KI wird nicht gebraucht.",
+    "punkt1": "Doppelte Fotos: gleiche Dateien – und gleiche Bilder, bei denen nur Tags oder andere Angaben verschieden sind.",
+    "punkt2": "Dateinamen: Namen wie „IMG_1234 (1).jpg“, die „Ordner bereinigen“ aufräumt.",
+    "punkt3": "Ort: Fotos ohne GPS, für die auch kein Ort eingetragen ist. Vor dem Lauf eingetragen, kennt ihn die KI schon beim Beschreiben.",
+    "punkt4": "Tags: wie viele Fotos noch keine Tags und keine Beschreibung haben."
+  },
+  "knoepfe": {
+    "start": "▶ Prüfung starten",
+    "nochmal": "▶ Erneut prüfen",
+    "stopp": "■ Stoppen",
+    "duplikate": "Duplikate suchen …",
+    "paar_ansehen": "Im Tag-Editor ansehen",
+    "ordner_oeffnen": "Ordner öffnen",
+    "bereinigen": "Ordner bereinigen",
+    "angaben": "Ort eintragen …",
+    "taggen": "Fotos taggen"
+  },
+  "ergebnis": {
+    "titel": "Ergebnis",
+    "leer": "Noch nicht geprüft.",
+    "laeuft": "Wird geprüft …",
+    "geprueft": "Geprüft um {zeit} · {fotos}",
+    "fotos": {
+      "eins": "1 Foto",
+      "mehr": "{anzahl} Fotos"
+    },
+    "veraltet": "Seitdem wurde etwas geändert – bitte erneut prüfen.",
+    "abgebrochen": "Die Prüfung wurde nicht fertig."
+  },
+  "lauf": {
+    "aufgabe": "Ordner prüfen",
+    "dateien": "Dateien ansehen …",
+    "dateien_stand": "Dateien ansehen: {nr}/{gesamt}",
+    "doppelte": "Doppelte Fotos suchen …",
+    "doppelte_stand": "Doppelte Fotos suchen: {nr}/{gesamt} Dateien verglichen",
+    "fotos": "Fotos lesen: GPS, Ort und Tags …",
+    "fotos_stand": "Fotos lesen: {nr}/{gesamt}"
+  },
+  "gestoppt": "Prüfung gestoppt.",
+  "namen_dazu": {
+    "eins": "dazu 1 bei einem schon getaggten Foto",
+    "mehr": "dazu {anzahl} bei schon getaggten Fotos"
+  },
+  "verschieden": "verschieden: {liste}",
+  "unterschied": {
+    "tags": "Tags",
+    "alben": "Alben",
+    "personen": "Personen",
+    "beschreibung": "Beschreibung",
+    "ort": "Ort",
+    "gps": "GPS",
+    "sonstiges": "technische oder andere Angaben"
+  },
+  "weitere": {
+    "eins": "und 1 weiteres (siehe Protokoll)",
+    "mehr": "und {anzahl} weitere (siehe Protokoll)"
+  },
+  "weitere_ordner": {
+    "eins": "und 1 weiterer Ordner",
+    "mehr": "und {anzahl} weitere Ordner"
+  },
+  "dieser": "(Bilderordner)",
+  "ort_hinweis": "Der eingetragene Ort gilt nur für diese Fotos – vorhandene GPS-Daten bleiben unverändert.",
+  "fehler": {
+    "laeuft": "Es läuft gerade ein Vorgang. Bitte warten, bis er fertig ist.",
+    "ordner": "Bilderordner nicht gefunden:\n{ordner}",
+    "exiftool": "ExifTool fehlt: {info}",
+    "korrigieren": "Bitte zuerst korrigieren:"
+  },
+  "punkte": {
+    "fotos": {
+      "info": "Keine Fotos in diesem Ordner gefunden."
+    },
+    "doppelt": {
+      "offen": {
+        "eins": "1 Datei ist doppelt",
+        "mehr": "{anzahl} Dateien sind doppelt"
+      },
+      "ok": "Keine doppelten Fotos"
+    },
+    "aehnlich": {
+      "offen": {
+        "eins": "1 Foto: gleiches Bild, andere Angaben – bitte von Hand löschen",
+        "mehr": "{anzahl} Fotos: gleiches Bild, andere Angaben – bitte von Hand löschen"
+      }
+    },
+    "namen": {
+      "offen": {
+        "eins": "1 Dateiname ist zu bereinigen",
+        "mehr": "{anzahl} Dateinamen sind zu bereinigen"
+      },
+      "info": {
+        "eins": "1 Dateiname eines schon getaggten Fotos ließe sich noch bereinigen",
+        "mehr": "{anzahl} Dateinamen schon getaggter Fotos ließen sich noch bereinigen"
+      },
+      "ok": "Dateinamen sind in Ordnung"
+    },
+    "ort": {
+      "offen": {
+        "eins": "1 von {gesamt} Fotos ohne GPS und ohne Ort",
+        "mehr": "{anzahl} von {gesamt} Fotos ohne GPS und ohne Ort"
+      },
+      "ok": "Für alle Fotos gibt es GPS oder einen Ort"
+    },
+    "tags": {
+      "info": {
+        "eins": "1 von {gesamt} Fotos noch ohne Tags",
+        "mehr": "{anzahl} von {gesamt} Fotos noch ohne Tags"
+      },
+      "ok": "Alle Fotos haben schon Tags"
+    },
+    "online": {
+      "info": {
+        "eins": "1 Foto liegt nur in der Cloud und wurde nicht geprüft",
+        "mehr": "{anzahl} Fotos liegen nur in der Cloud und wurden nicht geprüft"
+      }
+    }
+  },
+  "empfehlung": {
+    "taggen": "Alles bereit – Sie können die Fotos taggen.",
+    "fertig": "Alles erledigt – hier ist nichts mehr zu tun.",
+    "allein": "Empfehlung: {a}.",
+    "kette": "Empfehlung: zuerst {a}, dann {rest}.",
+    "dann": ", dann ",
+    "schritt": {
+      "doppelt": "Doppelte löschen",
+      "aehnlich": "Doppelte löschen",
+      "namen": "Dateinamen bereinigen",
+      "ort": "den Ort eintragen",
+      "tags": "taggen"
+    }
+  }
+}

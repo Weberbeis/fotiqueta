@@ -10,8 +10,28 @@
     "hinweis": "Solo fotos sueltas (jpg, jpeg, heic) cuyo nombre ENTERO es un nombre de cámara (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Los nombres propios («Vacaciones_Creta_12»), nombres con fecha, ráfagas, fotos Live y fotos sin fecha de captura no cambian – aparecen en el paso 2 para revisar. Se deshace como cualquier cambio de nombre."
   },
   "videos_verschieben": {
-    "text": "Mover los vídeos a una subcarpeta «{videos}» junto a sus fotos",
-    "hinweis": "Cada vídeo (mp4, mov, avi, mpg …) va a una subcarpeta «{videos}» de su carpeta: «Vacaciones\\Película 1.mp4» pasa a «Vacaciones\\{videos}\\Película_1.mp4». Los vídeos que ya están en una carpeta «{videos}» y el vídeo de una foto Live (IMG_4201.HEIC + IMG_4201.MOV) se quedan. Aparece antes en el plan; se recupera con «Deshacer el último cambio». Las fotos se quedan donde están."
+    "text": "Mover vídeos:",
+    "hinweis": "Los vídeos (mp4, mov, avi, mpg …) salen de sus carpetas; elija a la derecha adónde. El vídeo de una foto Live (IMG_4201.HEIC + IMG_4201.MOV) se queda con la foto. Aparece antes en el plan; se recupera con «Deshacer el último cambio». Las fotos se quedan donde están."
+  },
+  "videos_wohin": {
+    "neben": {
+      "text": "junto a sus fotos (subcarpeta «{videos}»)",
+      "hinweis": "Cada vídeo va a una subcarpeta «{videos}» de su carpeta: «Vacaciones\\Película 1.mp4» pasa a «Vacaciones\\{videos}\\Película_1.mp4». Los vídeos que ya están en una carpeta «{videos}» se quedan."
+    },
+    "eigener": {
+      "text": "a una carpeta propia fuera",
+      "hinweis": "Todos los vídeos van a una carpeta propia fuera de la carpeta de imágenes, con las mismas subcarpetas: «Vacaciones\\Película 1.mp4» pasa a «<carpeta de vídeos>\\Vacaciones\\Película_1.mp4»; los vídeos de una subcarpeta «{videos}», sin esa carpeta intermedia. Así ya no se copian, respaldan ni sincronizan junto con las fotos. La carpeta puede estar en otra unidad."
+    }
+  },
+  "video_ziel": {
+    "leer": "todavía no se ha elegido ninguna carpeta",
+    "waehlen": {
+      "text": "Elegir carpeta …",
+      "hinweis": "Elija una carpeta propia para los vídeos. Sugerencia: la carpeta «{videos}» junto a la carpeta de imágenes. Debe estar fuera de la carpeta de imágenes y se crea al ejecutar el plan. La misma carpeta vale para «Crear estructura de carpetas» (paso 3, «en la carpeta de vídeos propia»); se puede elegir aquí o allí."
+    },
+    "dialog_titel": "Elegir una carpeta para los vídeos",
+    "schritt3": "Carpeta de vídeos propia (la misma que en el paso 1):\n{ziel}",
+    "waehlen3": "Elija una carpeta propia para los vídeos. Es la misma carpeta que en el paso 1 («Mover vídeos»); un cambio aquí vale también allí y viceversa. Debe estar fuera de la carpeta de imágenes y se crea al ejecutar el plan."
   },
   "knoepfe": {
     "plan": {
@@ -28,11 +48,15 @@
     },
     "nacharbeiten": {
       "text": "Revisar …",
-      "hinweis": "Abre la ventana «Revisar»: comparar copias en conflicto con el original, ver ráfagas y fotos restantes y resolverlas con un clic (papelera, renombrar – se deshace como cualquier cambio de nombre)."
+      "hinweis": "Abre la ventana «Revisión posterior»: comparar copias en conflicto con el original, ver ráfagas y fotos restantes y resolverlas con un clic (papelera, renombrar – se deshace como cualquier cambio de nombre)."
     },
     "liste": {
       "text": "Abrir lista",
       "hinweis": "Abre «Nicht_umbenannt.csv» con el programa configurado en Windows."
+    },
+    "duplikate": {
+      "text": "Buscar duplicados …",
+      "hinweis": "Busca en la carpeta de imágenes fotos y vídeos idénticos (p. ej. «IMG_1234.jpg» e «IMG_1234_1.jpg»), solo dentro de la misma carpeta o en todas las subcarpetas, según elija. No cambia nada; lo encontrado aparece aquí en el paso 2 y en la ventana «Revisión posterior» con el mismo archivo al lado."
     },
     "struktur_plan": {
       "text": "Crear plan de estructura",
@@ -52,13 +76,13 @@
     },
     "berichte": {
       "text": "Limpiar informes antiguos …",
-      "hinweis": "Mueve los informes CSV antiguos de Fotiqueta a la papelera de Windows – en la carpeta de imágenes y todas sus subcarpetas. En cada carpeta se queda el informe de evaluación más reciente, así como el resumen comparativo y el registro de IA. Fotiqueta guarda antes las fotos problemáticas de los informes antiguos (ventana «Fotos problemáticas»). Un informe antiguo también se queda mientras Fotiqueta lo necesite. Primero muestra todos los archivos con su motivo y después pregunta."
+      "hinweis": "Mueve los informes antiguos de Fotiqueta a la papelera de Windows, en la carpeta de imágenes y todas sus subcarpetas. Informes CSV: en cada carpeta se queda el informe de evaluación más reciente, así como el resumen comparativo y el registro de IA; un informe antiguo también se queda mientras Fotiqueta lo necesite. Fotiqueta guarda antes las fotos problemáticas de los informes antiguos (ventana «Fotos problemáticas»). Resúmenes de pasada (HTML): usted elige en la pregunta, solo los antiguos (en cada carpeta se queda el más reciente) o todos. Primero muestra todos los archivos y después pregunta."
     }
   },
   "schritt2": {
     "titel": "Ver lo que queda",
-    "hilfe": "Lo que no se renombró ni se ordenó automáticamente (Konfliktkopien.csv, Nicht_umbenannt.csv en la carpeta de registros) se muestra en la ventana «Revisar» con vista previa, comparación copia ↔ original y recomendación – para borrar, conservar o renombrar con un clic. Las listas se crean con «Crear plan» (paso 1) o «Crear plan de estructura» (paso 3).",
-    "text": "Copias en conflicto, ráfagas, fotos Live, fotos sin fecha de captura."
+    "hilfe": "Lo que no se renombró ni se ordenó automáticamente (Konfliktkopien.csv, Nicht_umbenannt.csv en la carpeta de registros) y lo que encontró «Buscar duplicados …» (Duplikate.csv) se muestra en la ventana «Revisión posterior» con vista previa, comparación copia ↔ original y recomendación – para borrar, conservar o renombrar con un clic. Las listas se crean con «Crear plan» (paso 1), «Crear plan de estructura» (paso 3) o «Buscar duplicados …».",
+    "text": "Copias en conflicto, duplicados, ráfagas, fotos Live, fotos sin fecha de captura."
   },
   "schritt3": {
     "titel": "Crear estructura de carpetas",
@@ -84,6 +108,10 @@
   "videos_monat": {
     "text": "con las fotos (…\\{videos})",
     "hinweis": "Los vídeos sueltos van a la subcarpeta «Videos» de su carpeta de fecha – junto a las fotos del mismo año, mes o día."
+  },
+  "videos_eigener": {
+    "text": "en la carpeta de vídeos propia",
+    "hinweis": "Los vídeos sueltos van a la carpeta de vídeos propia fuera de la carpeta de imágenes, allí con la misma estructura que las fotos (p. ej. «<carpeta de vídeos>\\2023\\03\\clip.mp4»). Es la misma carpeta que en el paso 1; se elige con «Elegir carpeta …» aquí o allí. El vídeo de una foto Live se queda con la foto."
   },
   "videos_nicht": {
     "text": "no tocar",
@@ -117,47 +145,70 @@
     "umbenennen": "Nombres de archivo: renombrando",
     "rueckgaengig": "Limpiar carpeta: deshacer",
     "berichte_plan": "Informes antiguos: creando plan",
-    "berichte": "Informes antiguos: papelera"
+    "berichte": "Informes antiguos: papelera",
+    "duplikate": "Buscar duplicados"
   },
   "nichts_einzusortieren": {
+    "ist_datumsordner": "Nada que ordenar: la carpeta de imágenes ya es la carpeta de fecha «{ordner}». Las fotos sin fecha de captura o con otra fecha aparecen en «Revisión posterior».\n\nPara ordenar una colección entera, elija como carpeta de imágenes la carpeta que está por encima del año.",
     "keine_losen": "Nada que ordenar: directamente en la carpeta de imágenes no hay fotos ni vídeos.",
     "lose": {
-      "eins": "Nada que ordenar: directamente en la carpeta de imágenes hay 1 foto/vídeo que no se puede ordenar (sin fecha de captura o vídeos en «no tocar»). Se queda donde está; la lista aparece en la salida.",
-      "mehr": "Nada que ordenar: directamente en la carpeta de imágenes hay {anzahl} fotos/vídeos que no se pueden ordenar (sin fecha de captura o vídeos en «no tocar»). Se quedan donde están; la lista aparece en la salida."
+      "eins": "Nada que ordenar: directamente en la carpeta de imágenes hay 1 foto/vídeo que no se puede ordenar (sin fecha de captura o vídeos en «no tocar»). Se queda donde está; la lista aparece en el registro.",
+      "mehr": "Nada que ordenar: directamente en la carpeta de imágenes hay {anzahl} fotos/vídeos que no se pueden ordenar (sin fecha de captura o vídeos en «no tocar»). Se quedan donde están; la lista aparece en el registro."
     },
     "unterordner": {
       "eins": "La 1 foto/vídeo de una carpeta con nombre propio ({ordner}) no se modifica: «Crear estructura de carpetas» solo ordena los archivos sueltos de la carpeta de imágenes y las carpetas de fecha (AAAA, AAAA\\MM, AAAA\\MM\\DD). Elija esa carpeta como carpeta de imágenes si quiere ordenar sus fotos.",
       "mehr": "Las {anzahl} fotos/vídeos de carpetas con nombre propio ({ordner}) no se modifican: «Crear estructura de carpetas» solo ordena los archivos sueltos de la carpeta de imágenes y las carpetas de fecha (AAAA, AAAA\\MM, AAAA\\MM\\DD). Elija una de esas carpetas como carpeta de imágenes si quiere ordenar sus fotos."
     },
     "datumsordner": {
-      "eins": "La 1 foto/vídeo de las carpetas de fecha ya está de acuerdo con «{aufbau}», o el nombre de la carpeta y la fecha de captura no coinciden (ver la salida).",
-      "mehr": "Las {anzahl} fotos/vídeos de las carpetas de fecha ya están de acuerdo con «{aufbau}», o el nombre de la carpeta y la fecha de captura no coinciden (ver la salida)."
+      "eins": "La 1 foto/vídeo de las carpetas de fecha ya está de acuerdo con «{aufbau}», o el nombre de la carpeta y la fecha de captura no coinciden (ver el registro).",
+      "mehr": "Las {anzahl} fotos/vídeos de las carpetas de fecha ya están de acuerdo con «{aufbau}», o el nombre de la carpeta y la fecha de captura no coinciden (ver el registro)."
     }
   },
   "einsortieren_text": {
     "eins": "1 archivo se mueve a carpetas por «{aufbau}» ({jahre}).",
     "mehr": "{anzahl} archivos se mueven a carpetas por «{aufbau}» ({jahre})."
   },
-  "struktur_erstellt": "Plan de estructura creado: {text}\n\nDetalles en la ventana de salida de abajo o con «Abrir plan». Aún no se ha cambiado nada.",
+  "einsortieren_unter": {
+    "eins": "1 archivo va a la subcarpeta {liste} de «{ordner}».",
+    "mehr": "{anzahl} archivos van a subcarpetas de «{ordner}» ({unter}): {liste}"
+  },
+  "einsortieren_direkt": {
+    "eins": "1 archivo va directamente a «{ordner}».",
+    "mehr": "{anzahl} archivos van directamente a «{ordner}»."
+  },
+  "struktur_erstellt": {
+    "kopf": "Plan de estructura creado",
+    "nichts_geaendert": "Aún no se ha movido nada.",
+    "einzelheiten": "Detalles con «Abrir plan» o en el registro de abajo."
+  },
   "struktur_umgeordnet_alle": "\n\nTodos vienen de carpetas de fecha existentes (otra profundidad de carpetas): estas carpetas se reorganizan.",
   "struktur_umgeordnet": {
     "eins": "\n\nDe ellos, 1 archivo viene de una carpeta de fecha existente (otra profundidad de carpetas).",
     "mehr": "\n\nDe ellos, {anzahl} archivos vienen de carpetas de fecha existentes (otra profundidad de carpetas): estas carpetas se reorganizan."
   },
-  "plan_erstellt": "Plan creado: {umfang}\n\nLos detalles están en la ventana de salida de abajo o con «Abrir plan».\nAún no se ha cambiado nada - eso ocurre con «Ejecutar plan».",
+  "struktur_videos_extern": {
+    "eins": "\n\nDe ellos, 1 vídeo a la carpeta de vídeos propia «{ziel}» (misma estructura que las fotos).",
+    "mehr": "\n\nDe ellos, {anzahl} vídeos a la carpeta de vídeos propia «{ziel}» (misma estructura que las fotos)."
+  },
+  "plan_veraltet": "Selección cambiada: vuelva a crear el plan",
+  "plan_gescheitert": "No se ha podido crear el plan. No se ha cambiado nada.\n\n¿Sigue abierto un plan anterior en otro programa, p. ej. en una hoja de cálculo? Entonces ciérrelo allí e inténtelo de nuevo.\n\nLos detalles están en el registro.",
+  "plan_fehlt": "Aún no hay ningún plan para la selección actual: cree primero el plan.",
+  "plan_erstellt": "Plan creado: {umfang}\n\nLos detalles están en el registro de abajo o con «Abrir plan».\nAún no se ha cambiado nada - eso ocurre con «Ejecutar plan».",
   "nichts_umzubenennen": "Nada que renombrar - todos los nombres de imágenes y vídeos ya están limpios.",
   "videos_wo_einer": "a la subcarpeta «{videos}»:\n{ziel}",
   "videos_wo_viele": "a {anzahl} subcarpetas «{videos}» – cada una junto a sus fotos.",
+  "videos_wo_extern": "a la carpeta de vídeos propia (mismas subcarpetas que en la carpeta de imágenes):\n{ziel}",
   "videos_meldung": {
     "eins": "Se movió 1 vídeo {wo}\n\nRecuperar: «Deshacer el último cambio».",
     "mehr": "Se movieron {anzahl} vídeos {wo}\n\nRecuperar: «Deshacer el último cambio»."
   },
   "videos_ordner_oeffnen": "Abrir la carpeta «{videos}»",
+  "video_ziel_oeffnen": "Abrir la carpeta de vídeos",
   "bilderordner_oeffnen": "Abrir la carpeta de imágenes",
   "videos_kopf": "VÍDEOS MOVIDOS",
   "kein_rueckgaengig": "Para esta carpeta no hay ningún cambio que se pueda deshacer.",
   "kein_plan": "Para esta carpeta aún no hay plan. Pulse primero «Crear plan».",
-  "keine_berichte": "No hay informes antiguos que limpiar – cada carpeta solo tiene el más reciente o informes aún necesarios.",
+  "keine_berichte": "No hay informes antiguos ni resúmenes de pasada que limpiar: cada carpeta solo tiene el más reciente o informes aún necesarios.",
   "keine_protokolle_ordner": "Para esta carpeta de imágenes aún no hay registros. Se abre la carpeta con los registros de todas las carpetas de imágenes:\n{ordner}",
   "keine_protokolle": "Aún no hay registros. Se crean con «Crear plan».",
   "fragen": {
@@ -180,10 +231,46 @@
       "kopf": "¿Limpiar informes antiguos?",
       "knopf": "Mover a la papelera",
       "text": {
-        "eins": "1 informe antiguo va a la papelera. La lista con los motivos está en la ventana de salida.",
-        "mehr": "{anzahl} informes antiguos van a la papelera. La lista con los motivos está en la ventana de salida."
+        "eins": "1 informe antiguo va a la papelera. La lista con los motivos está en el registro.",
+        "mehr": "{anzahl} informes antiguos van a la papelera. La lista con los motivos está en el registro."
       },
-      "sicher": "Todo se puede restaurar desde la papelera."
+      "sicher": "Todo se puede restaurar desde la papelera.",
+      "kopf_uebersichten": "¿Limpiar informes y resúmenes antiguos?",
+      "uebersichten": {
+        "eins": "Resúmenes de pasada (HTML): 1 encontrado.",
+        "mehr": "Resúmenes de pasada (HTML): {anzahl} encontrados."
+      },
+      "uebersichten_aeltere": {
+        "eins": "«Limpiar los antiguos»: 1 resumen va a la papelera; en cada carpeta se queda el más reciente.",
+        "mehr": "«Limpiar los antiguos»: {anzahl} resúmenes van a la papelera; en cada carpeta se queda el más reciente."
+      },
+      "keine_aelteren": "No hay resúmenes antiguos: en cada carpeta solo está el más reciente.",
+      "knopf_aeltere": "Limpiar los antiguos",
+      "knopf_alle": "Borrar todos los resúmenes"
+    }
+  },
+  "duplikate_frage": {
+    "kopf": "Buscar duplicados",
+    "text": "Encuentra archivos con contenido idéntico.",
+    "nur_suche": "Solo se busca, no se borra nada",
+    "treffer": "Los resultados aparecen en «Revisión posterior»",
+    "kopien": "Entre carpetas: también copias hechas a propósito, p. ej. en álbumes",
+    "selber": "Solo en la misma carpeta",
+    "ueber": "También entre carpetas"
+  },
+  "duplikate_ergebnis": {
+    "keine": "No se han encontrado duplicados ({gesucht} fotos/vídeos revisados).",
+    "gefunden": {
+      "eins": "1 duplicado encontrado ({gruppen} grupo, {groesse}).",
+      "mehr": "{anzahl} duplicados encontrados ({gruppen} grupos, {groesse})."
+    },
+    "nur_online": {
+      "eins": "\n\n1 archivo solo está en la nube y no se ha comparado (si no, Windows lo habría descargado).",
+      "mehr": "\n\n{anzahl} archivos solo están en la nube y no se han comparado (si no, Windows los habría descargado)."
+    },
+    "ansehen": {
+      "eins": "\n\n¿Verlo ahora en la ventana «Revisión posterior»?",
+      "mehr": "\n\n¿Verlos ahora en la ventana «Revisión posterior»?"
     }
   }
 }

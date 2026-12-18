@@ -1,5 +1,6 @@
 {
   "_info": "Ventana principal (gui_haupt): cabecera, iniciar/detener, barra de acciones, avisos de modo, páginas «Editor de etiquetas» y «Técnica y sistema» (programa), pregunta de inicio, progreso, resumen, apagado, acceso directo, guardar/cargar/restablecer ajustes, exportar/importar todo.",
+  "nav_arbeit": "Aquí se está trabajando ahora.",
   "abbruch": "[Interrupción] Programa o archivo no encontrado: {fehler}\n          ¿Está instalado ExifTool? Indique la carpeta de ExifTool en «Técnica y sistema».",
   "start_hinweis": "Iniciar: pasada con las opciones elegidas. Durante una pasada: detener tras la imagen actual (se guardan el registro y el CSV).",
   "start": "▶  Iniciar",
@@ -8,23 +9,45 @@
   "kopf": {
     "bilderordner": "Carpeta de imágenes",
     "ki_modell": "Modelo de IA",
-    "pruefen": "Comprobar"
+    "auswaehlen": "Elegir …",
+    "ohne_ki": "Sin IA – no hace falta modelo"
   },
   "schild": {
-    "ki_hinweis": "Servidor de IA (LM Studio u Ollama, se elige en «Técnica y sistema») – «Comprobar» vuelve a preguntar.",
+    "verbunden": "{server} conectado",
+    "ki_hinweis": "Servidor de IA (LM Studio, Ollama o sin IA) – «Elegir …» cambia y vuelve a preguntar.",
     "exiftool_hinweis": "ExifTool lee y escribe los metadatos.",
     "ki_wird_geprueft": "Comprobando el servidor de IA …",
     "exiftool_wird_geprueft": "Comprobando ExifTool …",
-    "ki_aus": "IA desactivada – activar en «Técnica y sistema»",
+    "ki_aus": "Sin IA – activar con «Elegir …»",
     "server_wird_geprueft": "Comprobando {server} …",
     "exiftool": "ExifTool {info}",
     "exiftool_fehlt": "ExifTool {info} – ver «Técnica y sistema»",
-    "nicht_erreichbar": "{server} no responde – inicie el servidor y luego «Comprobar»",
+    "nicht_erreichbar": "{server} no responde – inicie el servidor y luego «Elegir …»",
     "modelle": {
       "eins": "{server} · 1 modelo",
       "mehr": "{server} · {anzahl} modelos"
     }
   },
+  "ki_wahl": {
+    "titel": "Elegir la IA",
+    "satz": "¿Qué IA debe describir sus fotos?",
+    "server": {
+      "lmstudio": "LM Studio",
+      "ollama": "Ollama",
+      "aus": "Sin IA"
+    },
+    "aus_hinweis": "Sin IA están disponibles el reconocimiento de caras y de mascotas y muchas otras funciones.",
+    "modell": "Modelo",
+    "laedt": "Obteniendo modelos …",
+    "modelle": {
+      "eins": "1 modelo encontrado",
+      "mehr": "{anzahl} modelos encontrados"
+    },
+    "keine": "No se encontró ningún modelo de imagen – cargue uno en el servidor de IA",
+    "nicht_erreichbar": "No responde – inicie el servidor",
+    "uebernehmen": "Aplicar"
+  },
+  "stand_offen": "Datos de carpeta aún no en todas las fotos: {liste}. Escríbalos con «Escribir en las fotos …» en la ventana «Datos de carpeta»; si no, lo hará la próxima pasada.",
   "links": {
     "auf_github": " (si falta junto al programa: en el navegador en GitHub)",
     "oeffnen": "Abrir {titel}{github}",
@@ -61,17 +84,20 @@
     },
     "vergleich": "Abrir comparación",
     "bericht": "Abrir informe",
-    "ordner": "Abrir carpeta"
+    "uebersicht": "Ver resumen",
+    "ordner": "Abrir carpeta",
+    "verzeichnis": {
+      "text": "Índice",
+      "hinweis": "Abre «Fotiqueta_Inhaltsverzeichnis.html» de la carpeta de imágenes en el navegador: lo que hay ahora en las fotos (álbumes, personas, mascotas, lugares, contenido). Se vuelve a escribir tras cada pasada y en el editor de etiquetas."
+    }
   },
   "modus": {
     "ki_aus": "IA desactivada (Técnica y sistema › Servidor de IA) – sin IA solo funciona el inventario.",
     "ausgegraut": " – las opciones en gris no tienen efecto en este modo"
   },
-  "gesichter_zeile": {
-    "analyse": "Con «Solo analizar» nunca se buscan caras",
-    "mit": "Las caras se buscan después de la última foto",
-    "schreibt_nichts": " (no escribe nada)",
-    "nicht": "No se buscan caras"
+  "mitsuchen_vergleich": {
+    "GESICHTER_IM_LAUF": "– no en modo comparación (véase «Caras»)",
+    "TIERE_IM_LAUF": "– no en modo comparación (véase «Mascotas»)"
   },
   "alle_tags": {
     "tipp": "Consejo: ver antes en modo comparación qué se perdería – y poner antes las etiquetas de ocasión en la lista de protección (subpestaña «Palabras clave»). Solo empieza con carpeta de copias.",
@@ -85,31 +111,60 @@
     "schritt3": "«Escribir en las fotos seleccionadas» – solo entonces cambia algo, siempre con copia de seguridad (deshacer en «Copias de seguridad»).",
     "oeffnen": "Abrir el editor de etiquetas",
     "personen": "Las personas se editan en «Caras». Después, en su gestor de fotos, volver a leer los metadatos de los archivos para que vea los cambios.",
-    "feste_titel": "Etiquetas fijas y lugar por carpeta",
-    "feste_untertitel": "Para una carpeta – y todas sus subcarpetas – fijar lo que va en CADA foto: etiquetas fijas (p. ej. «siluro») y el lugar de captura para fotos sin GPS. Vale en cada pasada posterior y ayuda a la IA (siluro en vez de «carpa»). Se trata de la carpeta de imágenes de arriba o de una de sus subcarpetas – no se elige otra carpeta. También se puede en el editor de etiquetas (abajo a la izquierda).",
-    "feste_knopf": "Etiquetas fijas y lugar …"
+    "feste_titel": "Editar datos de carpeta",
+    "feste_untertitel": "Para una carpeta – y todas sus subcarpetas – fijar lo que va en CADA foto: etiquetas fijas (p. ej. «atún») y el lugar de captura para fotos sin GPS. Vale en cada pasada posterior y ayuda a la IA (atún en vez de «carpa»). Se trata de la carpeta de imágenes de arriba o de una de sus subcarpetas – no se elige otra carpeta. El editor de etiquetas muestra abajo a la izquierda lo que vale para la carpeta elegida.",
+    "feste_knopf": "Datos de carpeta …"
   },
   "programm": {
     "titel": "Programa",
-    "hinweis": "«Exportar todo»: ajustes, todas las bibliotecas, editor de etiquetas, datos de mascotas y, si se desea, los datos de caras en UN archivo ZIP – importarlo en un ordenador nuevo con «Importar todo» y seguir. «Guardar/cargar ajustes»: solo los ajustes (JSON). Antes de importar y de restablecer se hace una copia automática.",
-    "export": "Exportar todo (para un ordenador nuevo) …",
+    "hinweis": "«Exportar todo»: ajustes, todas las bibliotecas, editor de etiquetas, datos de mascotas y, si se desea, los datos de caras en UN archivo ZIP – importarlo en un ordenador nuevo con «Importar todo» y seguir. «Ajustes: Guardar/Cargar»: solo los ajustes (JSON). Antes de importar y de restablecer se hace una copia automática.",
+    "gruppe_umzug": "Ordenador nuevo:",
+    "gruppe_einstellungen": "Ajustes:",
+    "gruppe_beispielfotos": "Fotos de ejemplo:",
+    "gruppe_sonstiges": "Otros:",
+    "export": "Exportar todo …",
     "import": "Importar todo …",
-    "sichern": "Guardar ajustes …",
-    "laden": "Cargar ajustes …",
+    "sichern": "Guardar …",
+    "laden": "Cargar …",
     "auto": "Abrir copias automáticas",
     "bibliotheken": "Abrir bibliotecas",
-    "verknuepfung": "Crear acceso directo",
     "zuruecksetzen": "Restablecer todos los ajustes …",
+    "beispiel_holen": "Descargar …",
+    "beispiel_loeschen": "Eliminar …",
+    "beispiel_holen_hinweis": "{anzahl} fotos sin personas y sin etiquetas para probar sin riesgo (aprox. {groesse} MB desde GitHub). Se guardan en la carpeta «Documentos».",
+    "beispiel_loeschen_hinweis": "Mover la carpeta con las fotos de ejemplo a la papelera de reciclaje.",
     "ein_fenster": "Solo puede haber una ventana de Fotiqueta abierta – un segundo inicio trae la abierta al frente."
   },
   "verknuepfung": {
-    "frage": "¿Crear un acceso directo a Fotiqueta en el escritorio?\n\nTambién se puede más tarde con «Técnica y sistema → Crear acceso directo».",
-    "umstellen": "El acceso directo del escritorio todavía inicia Fotiqueta aquí:\n{alt}\n\n¿Cambiarlo a este programa?\n{exe}",
-    "nur_exe": "El acceso directo solo se puede crear desde el programa terminado (Fotiqueta.exe).",
-    "kein_desktop": "No se encontró la carpeta del escritorio.",
+    "startmenue": "Menú Inicio",
+    "desktop": "Escritorio",
+    "frage": {
+      "beide": "¿Añadir Fotiqueta al menú Inicio y al escritorio?",
+      "startmenue": "¿Añadir Fotiqueta al menú Inicio?",
+      "desktop": "¿Crear un acceso directo en el escritorio?"
+    },
+    "spaeter": "También se puede más tarde en «Técnica y sistema».",
+    "beides": "Añadir ambos",
+    "nur": {
+      "startmenue": "Solo menú Inicio",
+      "desktop": "Solo escritorio"
+    },
+    "nicht": "No añadir",
+    "umstellen": "Estos accesos directos todavía inician otro Fotiqueta:\n{alt}\n\n¿Cambiarlos a este programa?\n{exe}",
+    "nur_exe": "Los accesos directos solo se pueden crear desde el programa terminado (Fotiqueta.exe).",
+    "kein_ordner": "No se encontró la carpeta «{ort}».",
     "fehler": "No se pudo crear el acceso directo:\n{fehler}",
-    "angelegt": "Acceso directo creado:\n{pfad}",
-    "angelegt_zeile": "Acceso directo creado: {pfad}"
+    "angelegt_zeile": "Acceso directo creado: {pfad}",
+    "knopf": {
+      "startmenue": "Crear entrada en Inicio",
+      "desktop": "Crear acceso directo"
+    },
+    "knopf_weg": {
+      "startmenue": "Quitar entrada de Inicio",
+      "desktop": "Quitar acceso directo"
+    },
+    "fehler_entfernen": "No se pudo quitar el acceso directo:\n{fehler}",
+    "entfernt_zeile": "Acceso directo quitado: {pfad}"
   },
   "bereinigen_tipp": "Consejo antes del primer etiquetado: conviene limpiar antes los nombres de archivo de sus fotos.\n\n«Limpiar carpeta» quita «(1)», «(2)» … y sustituye los espacios en nombres de imágenes y vídeos por «_» – con un plan para revisar antes y «Deshacer». Ahora, antes de la primera pasada, es el mejor momento: así los informes y el registro de IA encajan desde el principio con los nombres nuevos.\n\n¿Ir ahora a «Limpiar carpeta»?",
   "lauf": {
@@ -119,11 +174,11 @@
     "exiftool": "ExifTool {info}.\n\nInstale ExifTool (ver manual) o indique la carpeta de ExifTool en «Técnica y sistema».",
     "ki_pruefen": "Comprobando {server} …",
     "ki_nicht_erreichbar_kopf": "Modelo de IA no accesible",
-    "ki_nicht_erreichbar": "{server} no responde ({adresse}).\n\n{hilfe}\nDespués «Comprobar de nuevo» – o cancele la ejecución ahora mismo.\n\nError: {fehler}",
+    "ki_nicht_erreichbar": "{server} no responde ({adresse}).\n\n{hilfe}\nDespués «Comprobar de nuevo» – o cancele la pasada ahora mismo.\n\nError: {fehler}",
     "ki_modell_kopf": "Modelo de IA no disponible",
-    "ki_modell": "{fehler}\n\nDespués «Comprobar de nuevo» – o cancele la ejecución ahora mismo.",
+    "ki_modell": "{fehler}\n\nDespués «Comprobar de nuevo» – o cancele la pasada ahora mismo.",
     "erneut_pruefen": "Comprobar de nuevo",
-    "abbrechen": "Cancelar ejecución",
+    "abbrechen": "Cancelar pasada",
     "alle_tags": "«Reemplazar TODAS las etiquetas existentes» está activado («Etiquetar fotos › Metadatos»). Quita también sus propias etiquetas y por eso solo funciona con carpeta de copias – así toda la pasada se puede deshacer en «Copias de seguridad».\n\n¿Ir ahora a «Copias de seguridad» e indicar una carpeta de copias?",
     "neu_taggen": {
       "eins": "Volver a etiquetar: 1 foto seleccionada – aunque ya esté etiquetada.",
@@ -140,6 +195,7 @@
     "stoppt": "Se detiene tras la imagen actual ..."
   },
   "fortschritt": {
+    "rest_kachel": "aprox. {zeit}",
     "probelauf": "Pasada de prueba: {fertig} de {ziel} imágenes  (imagen {nr} de {gesamt} en la carpeta)",
     "zeit": "  -  aprox. {je} por imagen  -  aprox. {rest} restantes",
     "foto": "Foto {nr} de {gesamt}",
@@ -150,8 +206,10 @@
   "abschluss": {
     "problemfotos": "Ver fotos problemáticas ({anzahl})",
     "bericht": "Abrir informe",
+    "uebersicht": "Ver resumen",
     "bericht_fehlt": "No se encontró el informe:\n{pfad}",
-    "vergleich": "Abrir comparación"
+    "vergleich": "Abrir comparación",
+    "verzeichnis": "Ver índice"
   },
   "herunterfahren": {
     "fehler_zeile": "[Aviso] No es posible apagar: {fehler}",
@@ -173,7 +231,7 @@
   "zuruecksetzen": {
     "frage": "¿Restablecer TODOS los ajustes a los valores por defecto?\n\nEsto incluye la lista de sinónimos, las etiquetas no deseadas y las reglas para la IA. Los ajustes actuales se guardan antes automáticamente y se pueden recuperar con «Cargar ajustes».\n\nLa carpeta de imágenes y el modelo de IA se mantienen.",
     "sicherung_fehler": "La copia automática ha fallado ({fehler}).\n\n¿Restablecer de todos modos? Las entradas propias se perderán.",
-    "fertig": "Restablecido. Los ajustes anteriores están guardados en:\n\n{pfad}\n\nRecuperar: Ajustes ▾ → Cargar ajustes …"
+    "fertig": "Restablecido. Los ajustes anteriores están guardados en:\n\n{pfad}\n\nRecuperar: «Técnica y sistema» › Ajustes › «Cargar …»"
   },
   "dateitypen": {
     "einstellungen": "Ajustes de Fotiqueta",
@@ -187,7 +245,7 @@
   },
   "laden": {
     "titel": "Cargar ajustes guardados",
-    "frage": "¿Tomar los ajustes de\n{pfad}\n?\n\nSe reemplazan los ajustes actuales de todas las páginas (la carpeta de imágenes y el modelo de IA se mantienen).",
+    "frage": "¿Tomar los ajustes de este archivo?\n\n{pfad}\n\nSe reemplazan los ajustes actuales de todas las páginas (la carpeta de imágenes y el modelo de IA se mantienen).",
     "fertig": "Ajustes cargados y aplicados."
   },
   "aufgabe_laeuft": "Hay una tarea en curso. Espere a que termine.",
@@ -246,11 +304,73 @@
     "vorher": "El estado anterior está guardado en:\n{pfad}"
   },
   "updates_fehler": "GitHub no está disponible ahora ({fehler}).\n\n¿Abrir la página de versiones en el navegador?",
+  "beispielfotos": {
+    "_info": "Paso 296: descargar/eliminar fotos de ejemplo (gui_datenpflege, lógica en ft_beispielfotos)",
+    "frage_kopf": "¿Descargar fotos de ejemplo?",
+    "frage_text": "{anzahl} fotos sin personas y sin etiquetas, para probar Fotiqueta sin riesgo.",
+    "punkt_quelle": "desde GitHub (página del proyecto Fotiqueta), aprox. {groesse} MB",
+    "punkt_pruefung": "se comprueba la suma de verificación antes de descomprimir",
+    "ordner": "Destino: {ordner}",
+    "ja": "Descargar",
+    "warten": "Descargando y comprobando las fotos de ejemplo …",
+    "fertig_kopf": "Las fotos de ejemplo están listas",
+    "fertig_text": {
+      "eins": "{anzahl} foto en {ordner}.",
+      "mehr": "{anzahl} fotos en {ordner}."
+    },
+    "fertig_tipp": "Consejo: primero «Limpiar carpeta», luego «Etiquetar fotos». Encontrará más en el archivo LEAME de la carpeta.",
+    "als_bilderordner": "Usar como carpeta de imágenes",
+    "ordner_oeffnen": "Abrir carpeta",
+    "schliessen": "Cerrar",
+    "vorhanden_kopf": "Las fotos de ejemplo ya están descargadas",
+    "vorhanden_text": "«Descargar de nuevo» mueve la carpeta existente, con sus cambios, a la papelera de reciclaje.",
+    "neu": "Descargar de nuevo",
+    "loeschen_kopf": "¿Eliminar las fotos de ejemplo?",
+    "loeschen_text": "La carpeta con las fotos de ejemplo se mueve a la papelera de reciclaje.",
+    "loeschen_sicherung": "Las copias de seguridad de las pasadas con las fotos de ejemplo permanecen en la carpeta de copias de seguridad.",
+    "loeschen_ja": "Mover a la papelera",
+    "loeschen_warten": "Moviendo las fotos de ejemplo a la papelera de reciclaje …",
+    "geloescht": "Las fotos de ejemplo están en la papelera de reciclaje.",
+    "keine": "No hay fotos de ejemplo.",
+    "fehler": {
+      "verbindung": "No se puede acceder a GitHub ({fehler}). Compruebe la conexión a Internet y vuelva a intentarlo más tarde.",
+      "adresse": "Dirección de descarga inesperada ({adresse}): cancelado.",
+      "zu_gross": "El archivo es más grande de lo esperado: cancelado, no se ha guardado nada.",
+      "pruefsumme": "La suma de verificación no coincide: se ha descartado el archivo, no se ha guardado nada.",
+      "zip_inhalt": "Contenido inesperado en el ZIP ({name}): cancelado, no se ha guardado nada.",
+      "vorhanden": "La carpeta ya existe: {ordner}",
+      "nicht_beispielordner": "No es una carpeta de fotos de ejemplo de Fotiqueta; no se ha eliminado nada: {ordner}",
+      "papierkorb": "No se pudo mover a la papelera de reciclaje ({fehler}).",
+      "nicht_geloescht": "La carpeta sigue ahí: {ordner}",
+      "allgemein": "Fotos de ejemplo: {fehler}"
+    }
+  },
   "schliessen_lauf": "Hay una pasada activa. ¿Detener tras la imagen actual y cerrar?\n(Se guardan el registro y el CSV.)",
   "sprache": {
     "text": "Idioma:",
     "zusatz": "tiene efecto tras reiniciar",
     "neustart": "El idioma «{sprache}» se usará a partir del próximo inicio de Fotiqueta.\n\nCierre Fotiqueta y vuelva a iniciarlo.",
     "neustart_tags": "El idioma «{sprache}» se usará a partir del próximo inicio de Fotiqueta, también como idioma de las etiquetas.\n\nLas etiquetas y descripciones nuevas estarán entonces en este idioma; las etiquetas que ya tienen las fotos se quedan como están.\n\nCierre Fotiqueta y vuelva a iniciarlo."
+  },
+  "nacht": {
+    "kopf": "Pasada nocturna terminada",
+    "text": "La última pasada terminó {wann}; después se apagó el equipo.",
+    "ordner": "Carpeta: {ordner}",
+    "ansehen": "Ver resumen",
+    "spaeter": "Más tarde"
+  },
+  "platz": {
+    "kopf": "No hay espacio suficiente para la copia",
+    "bedarf": "La copia de seguridad necesita hasta {braucht}; hay {frei} libres.",
+    "bedarf_mindestens": "La copia de seguridad necesita más de {braucht}; hay {frei} libres.",
+    "stoppt": "Si falta espacio, la pasada se detiene sola. Las fotos ya escritas siguen siendo válidas.",
+    "wechsel": "Las copias anteriores se quedan en la carpeta de antes.",
+    "anderer": "Elegir otra carpeta de copias …",
+    "weiter": "Continuar de todos modos",
+    "waehlen": "Elegir carpeta de copias",
+    "pruefen": "Comprobando el espacio para la copia …"
+  },
+  "verzeichnis": {
+    "fehlt": "En la carpeta de imágenes aún no hay índice. Se crea en la próxima pasada (casilla «Índice de contenido» en «Guardar al final») o en el editor de etiquetas con «Índice de contenido …»."
   }
 }

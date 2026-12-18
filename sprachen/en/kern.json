@@ -3,7 +3,7 @@
   "status": {
     "Aktualisiert": "Updated",
     "Unverändert": "Unchanged",
-    "Vergleich": "Comparison",
+    "Vergleich": "Compared",
     "Übersprungen": "Skipped",
     "Vorhanden": "Present",
     "Leer": "Empty",
@@ -16,19 +16,23 @@
   },
   "ergebnis_teil": "{status}: {anzahl}",
   "ergebnis": "Result: {inhalt}",
+  "ergebnis_verglichen": {
+    "eins": "Compared: 1 photo",
+    "mehr": "Compared: {anzahl} photos"
+  },
   "bild": {
     "analyse_vorhanden": "[Present (analysis) | ExifTool: {marker}] {pfad}",
     "analyse_leer": "[Empty (analysis) | ExifTool: {marker}] {pfad}",
     "marker": "[Skipped (marker)] {pfad}",
     "getaggt": "[Skipped (already tagged)] {pfad}",
     "modell": "[Skipped (same model)] {pfad}",
-    "problem": "[Skipped ({grund})] {pfad} - without AI, picture stays unchanged",
+    "problem": "[Skipped ({grund})] {pfad} - without AI",
     "bild_fehler": "[Picture not readable] {pfad}: {fehler}",
     "ki_fehler": "[Error in AI analysis] {pfad}: {fehler}",
-    "keine_tags": "[Error in AI analysis] {pfad}: no usable tags - picture stays unchanged",
-    "zu_wenige": "[Skipped (too few AI tags)] {pfad}: {anzahl} of at least {mindestens} ({tags}) - picture stays unchanged",
-    "zu_wenige_rs": "[Skipped (too few AI tags)] {pfad}: after the spell check {anzahl} of at least {mindestens} - picture stays unchanged",
-    "zu_wenige_abgleich": "[Skipped (too few AI tags)] {pfad}: after matching with the existing tags no new AI tag is left - picture stays unchanged",
+    "keine_tags": "[Error in AI analysis] {pfad}: no usable tags",
+    "zu_wenige": "[Skipped (too few AI tags)] {pfad}: {anzahl} of at least {mindestens} ({tags})",
+    "zu_wenige_rs": "[Skipped (too few AI tags)] {pfad}: after the spell check {anzahl} of at least {mindestens}",
+    "zu_wenige_abgleich": "[Skipped (too few AI tags)] {pfad}: after matching with the existing tags no new AI tag is left",
     "vergleich": "[Comparison] {pfad} -> {beschreibung} [{tags}]{zusatz}",
     "protokoll_warnung": "[Warning] Log not updated ({fehler})",
     "unveraendert": "[Unchanged] {pfad}{zusatz}",
@@ -39,10 +43,16 @@
     "fertig": "[Done] {pfad} -> {beschreibung} [{tags}]{zusatz}",
     "ersetzt": " (replaced: {tags})",
     "angepasst": " (adjusted: {tags})",
-    "unerwartet": "[{nr}/{gesamt}] [Unexpected error] {pfad}: {fehler}"
+    "unerwartet": "[{nr}/{gesamt}] [Unexpected error] {pfad}: {fehler}",
+    "bleibt": "{grund} - picture stays unchanged",
+    "oa_nachgetragen": "{grund} – folder details added (without AI)",
+    "angaben_unlesbar": "[Error] {pfad}: folder details not readable ({datei}) - picture is not written"
   },
   "modell_warnung": "[Warning] '{gewaehlt}' is chosen, but {server} answered with '{antwort}' - log and CSV record '{antwort}'.",
   "csv": "CSV evaluation saved at: {pfad}",
+  "uebersicht": "Run overview saved at: {pfad}",
+  "csv_fehler": "[Note] CSV report could not be saved ({fehler}). The photos are not affected.",
+  "uebersicht_fehler": "[Note] Run overview could not be saved ({fehler}). The results are in the CSV report.",
   "vergleich_unlesbar": "[Note] Comparison overview not readable ({fehler}) - it is created anew.",
   "vergleich_ok": "Comparison overview updated: {pfad}",
   "vergleich_gesperrt": "[Note] {datei} is locked (open in another program?) - saved as {ausweich}",
@@ -110,7 +120,7 @@
     "bibliotheken_fehler": "[Note] Libraries not readable ({fehler}) - the built-in lists apply.",
     "schutzliste_unlesbar": "The protection list {name} is not readable ({fehler}). Without it, protected tags could be removed - the run does not start. Please save the file as UTF-8 (Notepad: “Save as” › Encoding UTF-8) or switch off the protection list under Tag photos › Keywords.",
     "ort_an": "Place lookup on - {quelle}",
-    "bestand": "Inventory: {gesamt} pictures | Already tagged (any program): {getaggt} | Fotiqueta marker: {marker} | Open: {offen}",
+    "bestand": "Inventory: {gesamt} pictures | With tags (any program): {getaggt} | Fotiqueta marker: {marker} | Without tags: {offen}",
     "tag_sprache": "Tag language: {sprache}",
     "vokabular": "Vocabulary template from the existing tags: {anzahl} terms taken over.",
     "gemerkt": "Remembered AI tags: {protokoll} pictures (log) + {csv} (rebuilt from old CSVs).",
@@ -139,7 +149,12 @@
     "nicht_mehr_da": {
       "eins": "[Note] 1 selected photo is not (any longer) in the picture folder.",
       "mehr": "[Note] {anzahl} selected photos are not (any longer) in the picture folder."
-    }
+    },
+    "angaben_alben": "Albums: {alben}",
+    "angaben_bilderordner": "(picture folder)",
+    "angaben_entfernt": "Being removed: {alben}",
+    "angaben_unlesbar": "The folder details of “{ordner}” are not readable ({fehler}). Without them, fixed tags could be removed from the photos - the run does not start. Please enter and save them again in the window “Folder details”.",
+    "angaben_unlesbar_vergleich": "[Note] The folder details of “{ordner}” are not readable ({fehler}) - the comparison runs without them."
   },
   "lauf": {
     "abbruch_angefordert": "Stop requested - run is ending, the state so far is saved.",
@@ -155,7 +170,7 @@
       "mehr": "Run backup: {anzahl} pictures in {ordner}"
     },
     "kompaktieren": "[Note] Log could not be merged ({fehler}). The journal is kept and taken over at the next start.",
-    "bestand_nach": "Inventory after the run: {gesamt} pictures | Already tagged (any program): {getaggt} | Open: {offen}",
+    "bestand_nach": "Inventory after the run: {gesamt} pictures | With tags (any program): {getaggt} | Without tags: {offen}",
     "ansehen": "Please check ({anzahl}):",
     "abgehakt": {
       "eins": "(1 photo already ticked off not listed - window “Problem photos”)",

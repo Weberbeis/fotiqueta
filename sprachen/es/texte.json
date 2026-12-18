@@ -21,11 +21,13 @@
   },
   "ordner_angaben": {
     "tags": "etiquetas fijas {tags}",
+    "alben": "álbumes {alben}",
+    "entfernt": "quitar álbum: {alben}",
     "ort": "lugar {ort}",
-    "einer": "\nEtiquetas fijas y lugar por carpeta: {teile}",
-    "mehrere": "\nEtiquetas fijas y lugar por carpeta: {anzahl} carpetas con etiquetas fijas/lugar (botón «Etiquetas fijas y lugar …»)"
+    "einer": "\nDatos de carpeta: {teile}",
+    "mehrere": "\nDatos de carpeta: {anzahl} carpetas con etiquetas fijas, álbumes o lugar (página «Datos de carpeta»)"
   },
-  "feste_tags_hinweis": "Para una carpeta – y todas sus subcarpetas – fijar lo que va en CADA foto: etiquetas fijas (p. ej. «siluro», «boda de Ana») y el lugar de captura para fotos sin GPS (lugar, región, país). Ambos valen en cada pasada posterior y van también a la IA como pista – así reconoce p. ej. el siluro en vez de «carpa». NO se elige otra carpeta: se trata de la carpeta de imágenes de arriba o de una de sus subcarpetas. Se guarda como un pequeño archivo «_Fotiqueta_Ordner.json» en la carpeta correspondiente.",
+  "feste_tags_hinweis": "Para una carpeta – y todas sus subcarpetas – fijar lo que va en CADA foto: etiquetas fijas (p. ej. «atún», «boda de Ana») y el lugar de captura para fotos sin GPS (lugar, región, país). Ambos valen en cada pasada posterior y van también a la IA como pista – así reconoce p. ej. el atún en vez de «carpa». NO se elige otra carpeta: se trata de la carpeta de imágenes de arriba o de una de sus subcarpetas. Se guarda como un pequeño archivo «_Fotiqueta_Ordner.json» en la carpeta correspondiente.",
   "alle_tags_start": "\n\nATENCIÓN – se reemplazan TODAS las etiquetas existentes: también las suyas y las de otros programas. Solo se mantienen las personas y las etiquetas de lugar. Después, en el gestor de fotos, volver a leer los metadatos de los archivos.",
   "suche_frage": {
     "fotos": {
@@ -92,6 +94,10 @@
     "analyse": "Solo analizado – no se ha cambiado ninguna foto.",
     "vergleich": "Modo comparación: no se cambió ninguna foto.",
     "nichts": "No se ha cambiado ninguna foto.",
+    "nachgetragen": {
+      "eins": "1 foto sin etiquetas nuevas de IA recibió los datos de carpeta.",
+      "mehr": "{anzahl} fotos sin etiquetas nuevas de IA recibieron los datos de carpeta."
+    },
     "gesichert": {
       "eins": "Copia de seguridad: 1 foto guardada. La pasada se puede deshacer en «Copias de seguridad».",
       "mehr": "Copia de seguridad: {anzahl} fotos guardadas. La pasada se puede deshacer en «Copias de seguridad»."

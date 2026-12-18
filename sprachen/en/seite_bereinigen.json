@@ -10,8 +10,28 @@
     "hinweis": "Only single photos (jpg, jpeg, heic) whose WHOLE name is a camera name (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Own names (“Holiday_Crete_12”), names with a date, burst photos, live photos and photos without a capture date stay unchanged – they appear in step 2 for follow-up. Undo like any renaming."
   },
   "videos_verschieben": {
-    "text": "Move videos into a subfolder “{videos}” next to their photos",
-    "hinweis": "Every video (mp4, mov, avi, mpg …) goes into a subfolder “{videos}” in its folder: “Holiday\\Film 1.mp4” becomes “Holiday\\{videos}\\Film_1.mp4”. Videos already in a folder “{videos}” and the video of a live photo (IMG_4201.HEIC + IMG_4201.MOV) stay. Shown in the plan first; bring back with “Undo last change”. Photos stay where they are."
+    "text": "Move videos:",
+    "hinweis": "Videos (mp4, mov, avi, mpg …) are taken out of their folders – choose where to on the right. The video of a live photo (IMG_4201.HEIC + IMG_4201.MOV) stays with the photo. Shown in the plan first; bring back with “Undo last change”. Photos stay where they are."
+  },
+  "videos_wohin": {
+    "neben": {
+      "text": "next to their photos (subfolder “{videos}”)",
+      "hinweis": "Every video goes into a subfolder “{videos}” in its folder: “Holiday\\Film 1.mp4” becomes “Holiday\\{videos}\\Film_1.mp4”. Videos already in a folder “{videos}” stay."
+    },
+    "eigener": {
+      "text": "into a separate folder outside",
+      "hinweis": "All videos go into a separate folder outside the picture folder, with the same subfolders: “Holiday\\Film 1.mp4” becomes “<video folder>\\Holiday\\Film_1.mp4”, videos from a subfolder “{videos}” without that intermediate folder. That way they no longer travel along when the photos are copied, backed up or synchronised. The folder may be on another drive."
+    }
+  },
+  "video_ziel": {
+    "leer": "no folder chosen yet",
+    "waehlen": {
+      "text": "Choose folder …",
+      "hinweis": "Choose a separate folder for the videos. Suggestion: folder “{videos}” next to the picture folder. It must be outside the picture folder and is created when the plan is carried out. The same folder is used by “Build folder structure” (step 3, “in the separate video folder”) – choose it here or there."
+    },
+    "dialog_titel": "Choose a folder for the videos",
+    "schritt3": "Separate video folder (the same as in step 1):\n{ziel}",
+    "waehlen3": "Choose a separate folder for the videos. It is the same folder as in step 1 (“Move videos”) – a change here also applies there and vice versa. It must be outside the picture folder and is created when the plan is carried out."
   },
   "knoepfe": {
     "plan": {
@@ -34,6 +54,10 @@
       "text": "Open list",
       "hinweis": "Opens “Nicht_umbenannt.csv” with the program set in Windows."
     },
+    "duplikate": {
+      "text": "Find duplicates …",
+      "hinweis": "Searches the picture folder for photos and videos that are exactly the same (e.g. “IMG_1234.jpg” and “IMG_1234_1.jpg”) – either only within the same folder or across all subfolders. Changes nothing; what is found appears here in step 2 and in the “Follow-up” window with the same file next to it."
+    },
     "struktur_plan": {
       "text": "Create structure plan",
       "hinweis": "Shows which photos/videos (loose in the picture folder and from matching date folders) would go into which date folders (layout as chosen under “Folders”, videos into the subfolder “Videos”) - changes nothing yet."
@@ -52,13 +76,13 @@
     },
     "berichte": {
       "text": "Clean up old reports …",
-      "hinweis": "Moves old CSV reports of Fotiqueta to the Windows recycle bin – in the picture folder and all subfolders. Per folder the newest evaluation report stays, as do the comparison overview and the AI log. Fotiqueta remembers the problem photos from the old reports beforehand (window “Problem photos”). An older report also stays as long as Fotiqueta still needs it. First shows all files with a reason and then asks."
+      "hinweis": "Moves old reports of Fotiqueta to the Windows recycle bin – in the picture folder and all subfolders. CSV reports: per folder the newest evaluation report stays, as do the comparison overview and the AI log; an older one also stays as long as Fotiqueta still needs it. Fotiqueta remembers the problem photos from the old reports beforehand (window “Problem photos”). Run overviews (HTML): you choose when asked – only older ones (the newest per folder stays) or all. First shows all files and then asks."
     }
   },
   "schritt2": {
     "titel": "Look at what is left",
-    "hilfe": "What was not renamed or sorted automatically (Konfliktkopien.csv, Nicht_umbenannt.csv in the log folder) is shown in the window “Follow-up” with preview, comparison copy ↔ original and recommendation – to delete, keep or rename with one click. The lists are created with “Create plan” (step 1) or “Create structure plan” (step 3).",
-    "text": "Conflict copies, burst photos, live photos, photos without capture date."
+    "hilfe": "What was not renamed or sorted automatically (Konfliktkopien.csv, Nicht_umbenannt.csv in the log folder) and what “Find duplicates …” found (Duplikate.csv) is shown in the window “Follow-up” with preview, comparison copy ↔ original and recommendation – to delete, keep or rename with one click. The lists are created with “Create plan” (step 1), “Create structure plan” (step 3) or “Find duplicates …”.",
+    "text": "Conflict copies, duplicates, burst photos, live photos, photos without capture date."
   },
   "schritt3": {
     "titel": "Build folder structure",
@@ -84,6 +108,10 @@
   "videos_monat": {
     "text": "with the photos (…\\{videos})",
     "hinweis": "Loose videos go into the subfolder “Videos” of their date folder – next to the photos of the same year, month or day."
+  },
+  "videos_eigener": {
+    "text": "in the separate video folder",
+    "hinweis": "Loose videos go into the separate video folder outside the picture folder, there in the same layout as the photos (e.g. “<video folder>\\2023\\03\\clip.mp4”). It is the same folder as in step 1 – choose it with “Choose folder …” here or there. The video of a live photo stays with the photo."
   },
   "videos_nicht": {
     "text": "leave alone",
@@ -117,47 +145,70 @@
     "umbenennen": "File names: renaming",
     "rueckgaengig": "Clean up folder: undo",
     "berichte_plan": "Old reports: creating plan",
-    "berichte": "Old reports: recycle bin"
+    "berichte": "Old reports: recycle bin",
+    "duplikate": "Find duplicates"
   },
   "nichts_einzusortieren": {
+    "ist_datumsordner": "Nothing to sort – the picture folder itself already is the date folder “{ordner}”. Photos without a capture date or with a different date are listed under “Follow-up”.\n\nTo sort a whole collection, choose the folder above the year as picture folder.",
     "keine_losen": "Nothing to sort – there are no photos or videos directly in the picture folder.",
     "lose": {
-      "eins": "Nothing to sort – directly in the picture folder there is 1 photo/video that cannot be sorted (no capture date, or videos set to “leave alone”). It stays where it is; the list is in the output.",
-      "mehr": "Nothing to sort – directly in the picture folder there are {anzahl} photos/videos that cannot be sorted (no capture date, or videos set to “leave alone”). They stay where they are; the list is in the output."
+      "eins": "Nothing to sort – directly in the picture folder there is 1 photo/video that cannot be sorted (no capture date, or videos set to “leave alone”). It stays where it is; the list is in the log.",
+      "mehr": "Nothing to sort – directly in the picture folder there are {anzahl} photos/videos that cannot be sorted (no capture date, or videos set to “leave alone”). They stay where they are; the list is in the log."
     },
     "unterordner": {
       "eins": "The 1 photo/video in a folder with its own name ({ordner}) stays unchanged: “Build folder structure” only sorts loose files in the picture folder and date folders (YYYY, YYYY\\MM, YYYY\\MM\\DD). Choose the folder as picture folder if its photos should be sorted.",
       "mehr": "The {anzahl} photos/videos in folders with their own names ({ordner}) stay unchanged: “Build folder structure” only sorts loose files in the picture folder and date folders (YYYY, YYYY\\MM, YYYY\\MM\\DD). Choose one of these folders as picture folder if its photos should be sorted."
     },
     "datumsordner": {
-      "eins": "The 1 photo/video in the date folders already fits “{aufbau}” – or folder name and capture date do not match (see output).",
-      "mehr": "The {anzahl} photos/videos in the date folders already fit “{aufbau}” – or folder name and capture date do not match (see output)."
+      "eins": "The 1 photo/video in the date folders already fits “{aufbau}” – or folder name and capture date do not match (see log).",
+      "mehr": "The {anzahl} photos/videos in the date folders already fit “{aufbau}” – or folder name and capture date do not match (see log)."
     }
   },
   "einsortieren_text": {
     "eins": "1 file is moved into folders by “{aufbau}” ({jahre}).",
     "mehr": "{anzahl} files are moved into folders by “{aufbau}” ({jahre})."
   },
-  "struktur_erstellt": "Structure plan created: {text}\n\nDetails in the output window below or via “Open plan”. Nothing has been changed yet.",
+  "einsortieren_unter": {
+    "eins": "1 file goes to the subfolder {liste} of “{ordner}”.",
+    "mehr": "{anzahl} files go to subfolders of “{ordner}” ({unter}): {liste}"
+  },
+  "einsortieren_direkt": {
+    "eins": "1 file goes directly to “{ordner}”.",
+    "mehr": "{anzahl} files go directly to “{ordner}”."
+  },
+  "struktur_erstellt": {
+    "kopf": "Structure plan created",
+    "nichts_geaendert": "Nothing has been moved yet.",
+    "einzelheiten": "Details via “Open plan” or in the log below."
+  },
   "struktur_umgeordnet_alle": "\n\nAll of them come from existing date folders (different folder depth) – these folders are rearranged.",
   "struktur_umgeordnet": {
     "eins": "\n\nOf these, 1 file comes from an existing date folder (different folder depth).",
     "mehr": "\n\nOf these, {anzahl} files come from existing date folders (different folder depth) – these folders are rearranged."
   },
-  "plan_erstellt": "Plan created: {umfang}\n\nDetails are in the output window below or via “Open plan”.\nNothing has been changed yet - that only happens with “Run plan”.",
+  "struktur_videos_extern": {
+    "eins": "\n\nOf which 1 video into the separate video folder “{ziel}” (same layout as the photos).",
+    "mehr": "\n\nOf which {anzahl} videos into the separate video folder “{ziel}” (same layout as the photos)."
+  },
+  "plan_veraltet": "Selection changed – please create the plan again",
+  "plan_gescheitert": "The plan could not be created. Nothing was changed.\n\nIs an earlier plan still open in another program, e.g. a spreadsheet? Then close it there and try again.\n\nDetails are in the log.",
+  "plan_fehlt": "There is no plan for the current selection yet – create the plan first.",
+  "plan_erstellt": "Plan created: {umfang}\n\nDetails are in the log below or via “Open plan”.\nNothing has been changed yet - that only happens with “Run plan”.",
   "nichts_umzubenennen": "Nothing to rename - all picture and video names are already clean.",
   "videos_wo_einer": "into the subfolder “{videos}”:\n{ziel}",
   "videos_wo_viele": "into {anzahl} subfolders “{videos}” – each next to their photos.",
+  "videos_wo_extern": "into the separate video folder (same subfolders as in the picture folder):\n{ziel}",
   "videos_meldung": {
     "eins": "1 video was moved {wo}\n\nBring back: “Undo last change”.",
     "mehr": "{anzahl} videos were moved {wo}\n\nBring back: “Undo last change”."
   },
   "videos_ordner_oeffnen": "Open folder “{videos}”",
+  "video_ziel_oeffnen": "Open video folder",
   "bilderordner_oeffnen": "Open picture folder",
   "videos_kopf": "VIDEOS MOVED",
   "kein_rueckgaengig": "There is no change for this folder that can be undone.",
   "kein_plan": "There is no plan for this folder yet. Click “Create plan” first.",
-  "keine_berichte": "No old reports to clean up – each folder only has the newest or still needed reports.",
+  "keine_berichte": "No old reports and no run overviews to clean up – each folder only has the newest or still needed reports.",
   "keine_protokolle_ordner": "There are no logs for this picture folder yet. The folder with the logs of all picture folders is opened:\n{ordner}",
   "keine_protokolle": "There are no logs yet. They are created with “Create plan”.",
   "fragen": {
@@ -180,10 +231,46 @@
       "kopf": "Clean up old reports?",
       "knopf": "Move to recycle bin",
       "text": {
-        "eins": "1 old report goes to the recycle bin. The list with reasons is in the output window.",
-        "mehr": "{anzahl} old reports go to the recycle bin. The list with reasons is in the output window."
+        "eins": "1 old report goes to the recycle bin. The list with reasons is in the log.",
+        "mehr": "{anzahl} old reports go to the recycle bin. The list with reasons is in the log."
       },
-      "sicher": "Everything can be restored from the recycle bin."
+      "sicher": "Everything can be restored from the recycle bin.",
+      "kopf_uebersichten": "Clean up old reports and overviews?",
+      "uebersichten": {
+        "eins": "Run overviews (HTML): 1 found.",
+        "mehr": "Run overviews (HTML): {anzahl} found."
+      },
+      "uebersichten_aeltere": {
+        "eins": "“Clean up older”: 1 overview goes to the recycle bin, the newest per folder stays.",
+        "mehr": "“Clean up older”: {anzahl} overviews go to the recycle bin, the newest per folder stays."
+      },
+      "keine_aelteren": "There are no older overviews – only the newest one per folder.",
+      "knopf_aeltere": "Clean up older",
+      "knopf_alle": "Delete all overviews"
+    }
+  },
+  "duplikate_frage": {
+    "kopf": "Find duplicates",
+    "text": "Finds files with exactly the same content.",
+    "nur_suche": "Only searches, nothing is deleted",
+    "treffer": "Results appear in “Follow-up”",
+    "kopien": "Across folders: also finds deliberate copies, e.g. in albums",
+    "selber": "Only within the same folder",
+    "ueber": "Also across folders"
+  },
+  "duplikate_ergebnis": {
+    "keine": "No duplicates found ({gesucht} photos/videos searched).",
+    "gefunden": {
+      "eins": "1 duplicate found ({gruppen} group, {groesse}).",
+      "mehr": "{anzahl} duplicates found ({gruppen} groups, {groesse})."
+    },
+    "nur_online": {
+      "eins": "\n\n1 file is cloud-only and was not compared (Windows would otherwise have downloaded it).",
+      "mehr": "\n\n{anzahl} files are cloud-only and were not compared (Windows would otherwise have downloaded them)."
+    },
+    "ansehen": {
+      "eins": "\n\nLook at it now in the “Follow-up” window?",
+      "mehr": "\n\nLook at them now in the “Follow-up” window?"
     }
   }
 }

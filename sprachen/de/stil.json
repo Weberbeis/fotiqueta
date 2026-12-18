@@ -7,11 +7,18 @@
   "einklappen": "▴ Einklappen",
   "ausklappen": "▾ Ausklappen",
   "gruppen": {
-    "workflow": "WORKFLOW",
+    "vorarbeit": "ORDNUNG",
+    "workflow": "ERKENNEN",
+    "nacharbeit": "NACHARBEIT",
     "werkzeuge": "WERKZEUGE",
     "system": "SYSTEM"
   },
+  "einfuegen_zu_lang": "Nicht eingefügt: Der kopierte Text ist zu lang: {zeichen} Zeichen, erlaubt sind {hoechstens}.\n\nVielleicht haben Sie eine ganze Seite kopiert.",
   "seiten": {
+    "ordnerangaben": {
+      "titel": "Ordner-Angaben",
+      "untertitel": "Feste Tags und Ort je Ordner – gelten für alle Unterordner und bei jedem Lauf."
+    },
     "taggen": {
       "titel": "Fotos taggen",
       "untertitel": "Modus wählen, Optionen prüfen, Start. Fotos werden nur im normalen Durchlauf verändert."
@@ -25,12 +32,20 @@
       "untertitel": "Hunde und Katzen finden, die eigenen Tiere wiedererkennen und benennen – alles lokal."
     },
     "tageditor": {
-      "titel": "Tag-Editor",
+      "titel": "Tags bearbeiten",
       "untertitel": "Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten – mit Sicherung und Rückgängig."
+    },
+    "alben": {
+      "titel": "Alben",
+      "untertitel": "Fotos in Alben sortieren – als Tag in der Datei, sichtbar in jeder Fotoverwaltung."
     },
     "sicherungen": {
       "titel": "Sicherungen",
       "untertitel": "Läufe und einzelne Fotos auf den Stand vor dem Taggen zurückholen."
+    },
+    "pruefen": {
+      "titel": "Ordner prüfen",
+      "untertitel": "Vor dem Taggen: doppelte Fotos, Dateinamen, Ort und Tags ansehen. Ändert nichts."
     },
     "bereinigen": {
       "titel": "Ordner bereinigen",
@@ -63,9 +78,21 @@
   },
   "kpi": {
     "gesamt": "Bilder gesamt",
-    "offen": "Offen",
-    "getaggt": "Getaggt (alle Programme)",
+    "noch": "Noch zu tun",
+    "offen": "Ohne Tags",
+    "getaggt": "Mit Tags (alle Programme)",
     "rest": "Restzeit",
     "je": "je Bild"
-  }
+  },
+  "geerbt_von": "von „{ordner}“",
+  "geerbt_hinweis": "Umrandet = geerbt vom übergeordneten Ordner: gilt auch hier. Ändern oder entfernen kann man es nur dort.",
+  "tag_eingabe_hinweis": "Tag eintippen, Enter fügt ihn hinzu (mehrere mit Komma). × an einem Tag entfernt ihn.",
+  "ordner_punkte": {
+    "titel": "Punkt am Ordner = Ordner-Angaben:",
+    "gruen": "in allen Fotos gespeichert",
+    "gelb": "nicht in allen Fotos gespeichert",
+    "offen": "noch nicht geprüft – wird beim Einlesen der Fotos geprüft"
+  },
+  "weg_hinweis": "Rot durchgestrichen = wird beim Speichern entfernt (und mit „In die Fotos schreiben …“ aus den Fotos genommen). Doppelklick holt es zurück.",
+  "umbenennen_hinweis": "Doppelklick auf einen Eintrag: umbenennen."
 }

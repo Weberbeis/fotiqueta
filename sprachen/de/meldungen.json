@@ -31,7 +31,8 @@
     "unsicher": "Sicherungsziel unsicher ({ziel}) - Bild wird nicht geschrieben",
     "teilkopie": "   [Hinweis] Unvollständige Sicherung gefunden und ersetzt: {ziel}",
     "unvollstaendig": "Sicherung unvollständig ({kopiert} von {gesamt} Bytes)",
-    "geaendert": "Das Foto hat sich beim Sichern mehrmals geändert (anderes Programm, z. B. OneDrive?) - es wird nicht geschrieben: {pfad}"
+    "geaendert": "Das Foto hat sich beim Sichern mehrmals geändert (anderes Programm, z. B. ein Sync-Programm?) - es wird nicht geschrieben: {pfad}",
+    "kein_platz": "Kein Platz mehr für die Sicherung: Im Sicherungsordner sind nur noch {frei} frei, {reserve} bleiben als Reserve. Gestoppt – bereits geschriebene Fotos bleiben gültig, die übrigen sind unverändert. Platz schaffen oder einen anderen Sicherungsordner wählen ({ordner}), dann neu starten."
   },
   "protokoll": {
     "alte_auswertung": "   [Hinweis] Alte Auswertung nicht lesbar ({datei}): {fehler}",

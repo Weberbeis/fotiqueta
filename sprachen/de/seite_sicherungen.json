@@ -73,7 +73,9 @@
     "neu_taggen": "Problemfotos neu taggen",
     "gesichter": "Gesichter zuordnen",
     "tageditor": "Tag-Editor",
-    "tiere": "Tiere zuordnen"
+    "ordnerangaben": "Ordner-Angaben",
+    "tiere": "Tiere zuordnen",
+    "albums": "Fotiqueta Albums"
   },
   "status": {
     "da": "Original vorhanden",
@@ -94,7 +96,9 @@
   "info": {
     "kein_ordner": "Kein Sicherungsordner eingestellt - Läufe werden nur mit Sicherungsordner einzeln gesichert.",
     "fehlt": "Sicherungsordner gibt es noch nicht: {ordner}",
-    "laeufe": "{laeufe}, {groesse} - im Sicherungsordner {ordner}",
+    "laeufe": "{laeufe}: {groesse} - Sicherungsordner {ordner}",
+    "belegt": "{groesse} belegt",
+    "frei": ", {groesse} frei auf dem Laufwerk",
     "alte": {
       "eins": "   |   dazu 1 Einmal-Sicherung aus älteren Versionen (Ansicht „Einzelne Fotos“)",
       "mehr": "   |   dazu {anzahl} Einmal-Sicherungen aus älteren Versionen (Ansicht „Einzelne Fotos“)"
@@ -118,7 +122,12 @@
   "vorgang_laeuft": "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.",
   "laeufe_markieren": "Bitte zuerst einen oder mehrere Läufe markieren, die noch nicht zurückgenommen sind.",
   "neuere_zuerst": "Neuere Läufe haben dieselben Fotos danach noch einmal geändert. Bitte diese zuerst zurücknehmen (oder mit markieren):\n\n{liste}",
-  "lauf_zeile": "  • {zeit}  ({fotos})",
+  "nur_dort": {
+    "eins": "Dieser Lauf stammt aus {programm}: Dort wurde ein Album umbenannt, auch in Nextcloud bzw. in den Ordner-Angaben. Bitte nehmen Sie ihn dort zurück. Hier gingen nur die Fotos zurück.\n\n{liste}",
+    "mehr": "Diese Läufe stammen aus {programm}: Dort wurden Alben umbenannt, auch in Nextcloud bzw. in den Ordner-Angaben. Bitte nehmen Sie sie dort zurück. Hier gingen nur die Fotos zurück.\n\n{liste}"
+  },
+  "nur_dort_hinweis": "\n\nDarunter sind Fotos aus einem Umbenennen in {programm}. Nextcloud und die Ordner-Angaben behalten dabei den neuen Namen – ganz zurück geht es nur in {programm}.",
+  "lauf_zeile": "  • {zeit} – {art}  ({fotos})",
   "anzahl_fotos": {
     "eins": "{anzahl} Foto",
     "mehr": "{anzahl} Fotos"
@@ -185,6 +194,14 @@
     },
     "bleibt": "Nicht vollständig zurückgenommene Läufe bleiben „rückgängig möglich“ und lassen sich später erneut zurücknehmen.",
     "tipp": "In Ihrer Fotoverwaltung die Metadaten aus den Dateien neu einlesen, damit sie den alten Stand sieht. Die Sicherungen bleiben erhalten.",
+    "angaben": "Die Ordner-Angaben bleiben gespeichert ({angaben}). Der nächste Lauf schreibt sie wieder in die Fotos.",
+    "angaben_offen": "Bis dahin erinnert das gelbe „!“ in der Seitenleiste daran.",
+    "angaben_alben": {
+      "eins": "Album: {liste}",
+      "mehr": "Alben: {liste}"
+    },
+    "angaben_tags": "Feste Tags: {liste}",
+    "angaben_ort": "Ort: {liste}",
     "geloescht_laeufe": {
       "eins": "Gelöscht: 1 Lauf (in den Papierkorb)",
       "mehr": "Gelöscht: {anzahl} Läufe (in den Papierkorb)"

@@ -7,11 +7,18 @@
   "einklappen": "▴ Collapse",
   "ausklappen": "▾ Expand",
   "gruppen": {
-    "workflow": "WORKFLOW",
+    "vorarbeit": "ORGANIZING",
+    "workflow": "RECOGNITION",
+    "nacharbeit": "FOLLOW-UP",
     "werkzeuge": "TOOLS",
     "system": "SYSTEM"
   },
+  "einfuegen_zu_lang": "Not pasted: the copied text is too long: {zeichen} characters, the limit is {hoechstens}.\n\nYou may have copied a whole page.",
   "seiten": {
+    "ordnerangaben": {
+      "titel": "Folder details",
+      "untertitel": "Fixed tags and place per folder – apply to all subfolders and in every run."
+    },
     "taggen": {
       "titel": "Tag photos",
       "untertitel": "Choose a mode, check the options, start. Photos are only changed in a normal run."
@@ -25,12 +32,20 @@
       "untertitel": "Find dogs and cats, recognise and name your own animals – all locally."
     },
     "tageditor": {
-      "titel": "Tag editor",
+      "titel": "Edit tags",
       "untertitel": "Edit tags, description and location of many photos at once – with backup and undo."
+    },
+    "alben": {
+      "titel": "Albums",
+      "untertitel": "Sort photos into albums – as a tag in the file, visible in every photo manager."
     },
     "sicherungen": {
       "titel": "Backups",
       "untertitel": "Restore runs and single photos to their state before tagging."
+    },
+    "pruefen": {
+      "titel": "Check folder",
+      "untertitel": "Before tagging: look at duplicate photos, file names, place and tags. Changes nothing."
     },
     "bereinigen": {
       "titel": "Clean up folder",
@@ -63,9 +78,21 @@
   },
   "kpi": {
     "gesamt": "Pictures total",
-    "offen": "Open",
-    "getaggt": "Tagged (any program)",
+    "noch": "Still to do",
+    "offen": "Without tags",
+    "getaggt": "With tags (any program)",
     "rest": "Time left",
     "je": "per picture"
-  }
+  },
+  "geerbt_von": "from “{ordner}”",
+  "geerbt_hinweis": "Outlined = inherited from the parent folder: applies here too. It can only be changed or removed there.",
+  "tag_eingabe_hinweis": "Type a tag, Enter adds it (several separated by commas). × on a tag removes it.",
+  "ordner_punkte": {
+    "titel": "Dot next to folder = folder details:",
+    "gruen": "saved in all photos",
+    "gelb": "not saved in all photos",
+    "offen": "not checked yet – checked when the photos are read"
+  },
+  "weg_hinweis": "Red, struck through = removed when saving (and taken out of the photos with “Write into photos …”). Double-click brings it back.",
+  "umbenennen_hinweis": "Double-click an entry: rename."
 }

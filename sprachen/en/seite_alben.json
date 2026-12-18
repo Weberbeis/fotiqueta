@@ -1,0 +1,37 @@
+{
+  "_info": "Page “Albums” under FOLLOW-UP (step 340, gui_seite_alben)",
+  "was": {
+    "titel": "Albums that last",
+    "untertitel": "An album is a tag in the file – not a folder and not a program's database.",
+    "punkt1": "Each photo gets the tag “Album/Name”. digiKam, Lightroom and every photo manager that reads keywords see it – even after switching programs.",
+    "punkt2": "A photo can be in several albums. Sub-albums: “Venezuela/2019” becomes “Venezuela › Venezuela 2019” (at most 3 levels).",
+    "punkt3": "In the tag editor, select individual photos and add them to an album, show an album or export it as a copy – the originals stay where they are."
+  },
+  "ordner": {
+    "titel": "Albums for whole folders",
+    "untertitel": "From the folder details: they apply to all photos of the folder and its subfolders – with every run and with “Write into photos …” in the window “Folder details”.",
+    "laeuft": "Checking …",
+    "keine": "None yet – an album for a whole folder is set in the folder details (field “Albums”).",
+    "dieser": "(picture folder)",
+    "offen": "Not yet in all photos – done with the next run, or right away with “Write into photos …”.",
+    "offen_hinweis": "Album changes not yet in all photos – click here.",
+    "weitere": {
+      "eins": "and 1 more folder",
+      "mehr": "and {anzahl} more folders"
+    }
+  },
+  "knoepfe": {
+    "editor": {
+      "text": "Sort photos into albums …",
+      "hinweis": "Opens the tag editor with the window “Albums”: add selected photos to an album or remove them, show the photos of an album, export an album. Albums for whole folders: below at “Set albums for whole folders …”."
+    },
+    "ordner": {
+      "text": "Set albums for whole folders …",
+      "hinweis": "Opens the folder details – enter in the field “Albums” what applies to all photos of a folder and its subfolders, and put it into the photos right away with “Write into photos …”."
+    },
+    "verzeichnis": {
+      "text": "Open table of contents ↗",
+      "hinweis": "Contains “Photos per album”: which photos are in which album – as last written in the photos."
+    }
+  }
+}

@@ -29,9 +29,17 @@
       "text": "Número de imágenes en la pasada de prueba",
       "hinweis": "La pasada de prueba procesa tantas imágenes y luego se detiene. Se cuentan las imágenes cambiadas (o analizadas en modo comparación) – las omitidas no cuentan. Solo funciona con la casilla «Pasada de prueba»."
     },
+    "UEBERSICHT_ERSTELLEN": {
+      "text": "Guardar resumen de la pasada en HTML",
+      "hinweis": "Al final de cada pasada, guarda un resumen fácil de leer como archivo HTML junto al informe CSV (mismo nombre, extensión .html): resumen, fotos problemáticas y, por foto, etiquetas y descripción antes/después. Se abre en cualquier navegador y se puede imprimir o guardar como PDF. Necesita el informe CSV (pestaña «Metadatos»). La ventana «Resumen de la pasada» funciona también sin este archivo."
+    },
+    "INHALTSVERZEICHNIS_ERSTELLEN": {
+      "text": "Actualizar el índice de contenido en HTML",
+      "hinweis": "Al final de cada pasada – también con «Solo analizar» y en la pasada de comparación – volver a leer las fotos de la pasada y escribir en la carpeta el archivo «Fotiqueta_Inhaltsverzeichnis.html»: lo que hay ahora en las fotos (etiquetas, descripción, personas, mascotas, álbumes, lugar), además de las fotos sin etiquetas y las fotos por álbum. Un archivo por carpeta, que se sustituye cada vez que se crea. También en cualquier momento en el editor de etiquetas con «Índice de contenido …». La lectura tarda de unos segundos a pocos minutos, según la carpeta. Lo que cambió una pasada lo muestra, en cambio, el resumen de la pasada."
+    },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Omitir imágenes ya etiquetadas",
-      "hinweis": "Se omiten las imágenes con etiquetas de contenido o descripción (también de otros programas). Las caras/personas solas no cuentan como etiquetado. Activar para añadir solo fotos nuevas."
+      "hinweis": "Se omiten las imágenes con etiquetas de contenido o descripción (también de otros programas). Las caras/personas solas o los datos de carpeta solos no cuentan como etiquetado. Activar para añadir solo fotos nuevas."
     },
     "EXIFTOOL_MARKER_UEBERSPRINGEN": {
       "text": "Omitir imágenes editadas por Fotiqueta",
@@ -55,7 +63,7 @@
     },
     "GPS_ZU_ORT_AUFLOESEN": {
       "text": "Convertir GPS en nombres de lugar (OpenStreetMap)",
-      "hinweis": "ATENCIÓN: envía las coordenadas GPS a OpenStreetMap (Nominatim). Las imágenes se quedan en local. Datos de lugar © colaboradores de OpenStreetMap (openstreetmap.org/copyright)."
+      "hinweis": "Convierte coordenadas GPS en nombres de lugar (lugar, región y país como etiquetas). Sin la casilla: ningún nombre de lugar, no se envía nada.\n\nATENCIÓN: envía las coordenadas GPS a OpenStreetMap (Nominatim). Las imágenes se quedan en local. Datos de lugar © colaboradores de OpenStreetMap (openstreetmap.org/copyright)."
     },
     "GEO_MAX_FEHLER": {
       "text": "Desactivar la búsqueda de lugar tras errores seguidos",
@@ -67,7 +75,7 @@
     },
     "SICHERUNG_ORDNER": {
       "text": "Carpeta de copias",
-      "hinweis": "Fuera de OneDrive y fuera de la carpeta de imágenes. Vacío = 'bild.jpg_original' junto a la imagen (se sube con OneDrive y bloquea volver a etiquetar)."
+      "hinweis": "Fuera de la carpeta de imágenes y fuera de carpetas sincronizadas (NAS, nube). Vacío = 'bild.jpg_original' junto a la imagen (se sincroniza también y bloquea volver a etiquetar)."
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Reemplazar etiquetas de IA anteriores en vez de acumularlas",
@@ -75,7 +83,7 @@
     },
     "ALLE_TAGS_ERSETZEN": {
       "text": "Reemplazar TODAS las etiquetas existentes (también las propias)",
-      "hinweis": "Cuidado: todas las etiquetas de contenido de una foto se reemplazan por las nuevas de la IA – también las puestas por usted y la jerarquía de etiquetas. Solo se mantienen las personas (también «Personen/…») y las etiquetas de lugar (lugar, región, país, rama «Orte/…»); las etiquetas fijas (Etiquetas fijas y lugar por carpeta) se vuelven a poner. Las etiquetas existentes no van entonces a la IA como contexto. Solo empieza con copia de seguridad. Consejo: ver antes en modo comparación qué se perdería y desactivar «Omitir imágenes ya etiquetadas». Descripciones: casilla propia debajo. Gestor de fotos: después volver a leer los metadatos de los archivos. Por defecto desactivado."
+      "hinweis": "Cuidado: todas las etiquetas de contenido de una foto se reemplazan por las nuevas de la IA – también las puestas por usted y la jerarquía de etiquetas. Solo se mantienen las personas (también «Personen/…») y las etiquetas de lugar (lugar, región, país, rama «Orte/…»); las etiquetas fijas (de los datos de carpeta) se vuelven a poner. Las etiquetas existentes no van entonces a la IA como contexto. Solo empieza con copia de seguridad. Consejo: ver antes en modo comparación qué se perdería y desactivar «Omitir imágenes ya etiquetadas». Descripciones: casilla propia debajo. Gestor de fotos: después volver a leer los metadatos de los archivos. Por defecto desactivado."
     },
     "KI_BESCHREIBUNG_ERSETZEN": {
       "text": "Reemplazar descripciones escritas por Fotiqueta",
@@ -161,9 +169,13 @@
       "text": "Dar la hora de captura a la IA",
       "hinweis": "Se envían la fecha y la hora de los datos de la imagen - ayuda con amanecer/atardecer y día/noche. A propósito no se deduce de ello una estación del año."
     },
+    "GPS_ORT_AN_KI": {
+      "text": "Consultar el lugar antes de la IA",
+      "hinweis": "Decide si la IA conoce el lugar de los datos GPS. Fotiqueta escribe las etiquetas de lugar igual en los dos casos."
+    },
     "VORHANDENE_TAGS_ALS_KONTEXT": {
       "text": "Dar las etiquetas existentes de la imagen a la IA como contexto",
-      "hinweis": "Las etiquetas propias (sin personas ni etiquetas de IA anteriores) se consideran correctas - la IA solo añade términos que faltan y no contradice (p. ej. ninguna 'anguila' junto a 'siluro')."
+      "hinweis": "Las etiquetas propias (sin personas ni etiquetas de IA anteriores) se consideran correctas - la IA solo añade términos que faltan y no contradice (p. ej. ninguna 'anguila' junto a 'atún')."
     },
     "TAG_SPRACHE": {
       "text": "Idioma de las etiquetas",
@@ -231,7 +243,7 @@
     },
     "SYNONYME_AUF_VORHANDENE": {
       "text": "Aplicar los sinónimos propios también a las etiquetas existentes",
-      "hinweis": "Si no, los sinónimos solo valen para etiquetas nuevas de la IA. Activado = sus sinónimos propios (campo «Sinónimos propios» y «{bib_eigene}») cambian también etiquetas que ya están en la foto – p. ej. «waller = Waller» convierte un antiguo «waller» en «Waller» (también en la jerarquía de etiquetas). Nunca nombres de personas, no la biblioteca integrada. Con copia de seguridad como todo cambio."
+      "hinweis": "Si no, los sinónimos solo valen para etiquetas nuevas de la IA. Activado = sus sinónimos propios (campo «Sinónimos propios» y «{bib_eigene}») cambian también etiquetas que ya están en la foto – p. ej. «atún = Atún» convierte un antiguo «atún» en «Atún» (también en la jerarquía de etiquetas). Nunca nombres de personas, no la biblioteca integrada. Con copia de seguridad como todo cambio."
     },
     "MARKER_OHNE_PROTOKOLL_ALS_KI": {
       "text": "Carpetas copiadas: tratar contenido anterior de Fotiqueta como contenido de IA",
@@ -324,7 +336,7 @@
   "laden": {
     "aufbewahrt": "El archivo se ha conservado como:\n{pfad}",
     "liegt": "El archivo está en:\n{pfad}",
-    "nicht_lesbar": "No se pudieron leer los ajustes guardados ({fehler}). Se usan los valores por defecto.\n\n{wo}\n\nCon «Ajustes ▾ → Abrir copias automáticas» se puede recuperar un estado anterior mediante «Cargar ajustes …».",
+    "nicht_lesbar": "No se pudieron leer los ajustes guardados ({fehler}). Se usan los valores por defecto.\n\n{wo}\n\nEn «Técnica y sistema», «Abrir copias automáticas» muestra los estados anteriores; puede recuperar uno con «Cargar …» (fila «Ajustes»).",
     "umstellung": "Ajustes cargados, pero la conversión desde una versión anterior no fue del todo posible ({fehler}). Revise brevemente los ajustes.",
     "datei_nicht_lesbar": "No se puede leer el archivo ({fehler}).",
     "keine_einstellungen": "El archivo no contiene ajustes de Fotiqueta."
@@ -345,7 +357,7 @@
     "uebernommen": "Esta versión trae mejores valores predeterminados. Aplicados porque usted nunca había cambiado estos ajustes:",
     "frage": "Hay nuevos valores predeterminados para estos ajustes. Usted los había cambiado: ¿deben aplicarse los nuevos?",
     "zeile": "• {feld}:  «{alt}»  →  «{neu}»",
-    "sicherung": "Sus ajustes anteriores están guardados (Ajustes ▾ → Cargar ajustes …).",
+    "sicherung": "Sus ajustes anteriores están guardados (recuperar: «Técnica y sistema» › Ajustes › «Cargar …»).",
     "ja": "Aplicar los nuevos valores",
     "nein": "Conservar mis valores",
     "ok": "Aceptar"

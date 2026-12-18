@@ -1,0 +1,46 @@
+{
+  "_info": "Inhaltsverzeichnis (Schritt 333): HTML-Datei Fotiqueta_Inhaltsverzeichnis.html je Ordner – was jetzt in den Fotos steht (ft_verzeichnis)",
+  "titel": "Inhaltsverzeichnis – {ordner}",
+  "ordner": "Ordner: {ordner}",
+  "stand": "Stand: {zeit} – so standen die Tags beim Erstellen in den Fotos",
+  "zusammenfassung": "Zusammenfassung",
+  "zf": {
+    "fotos": "Fotos",
+    "mit_tags": "mit Tags",
+    "ohne_tags": "ohne Tags",
+    "ohne_beschreibung": "ohne Beschreibung",
+    "tags": "Verschiedene Tags",
+    "personen": "Personen",
+    "haustiere": "Haustiere",
+    "alben": "Alben",
+    "orte": "Orte"
+  },
+  "abschnitt": {
+    "alben": "Alben ({anzahl})",
+    "personen": "Personen ({anzahl})",
+    "haustiere": "Haustiere ({anzahl})",
+    "orte": "Orte ({anzahl})",
+    "tags": "Häufigste Tags ({anzahl})",
+    "alle_tags": "Alle {anzahl} Tags anzeigen"
+  },
+  "alben_fotos": "Fotos je Album",
+  "ohne_tags": "Fotos ohne Tags ({anzahl})",
+  "alle_mit_tags": "Alle Fotos haben Tags.",
+  "je_foto": "Fotos je Ordner",
+  "hauptordner": "(dieser Ordner)",
+  "spalte_foto": "Foto",
+  "spalte_inhalt": "Tags und Beschreibung",
+  "zeile": {
+    "personen": "Personen:",
+    "haustiere": "Haustiere:",
+    "alben": "Alben:",
+    "ort": "Ort:"
+  },
+  "fuss": "Erstellt mit Fotiqueta. Zum Aktualisieren neu erstellen – am Ende eines Laufs oder im Tag-Editor mit „Inhaltsverzeichnis …“. Was ein Lauf geändert hat, zeigt die Lauf-Übersicht.",
+  "lauf": {
+    "erstellt": "Inhaltsverzeichnis wird erstellt ({anzahl} Fotos lesen) …",
+    "gespeichert": "Inhaltsverzeichnis gespeichert: {pfad}",
+    "fehler": "Inhaltsverzeichnis nicht erstellt: {fehler}",
+    "nichts_gelesen": "Inhaltsverzeichnis nicht erstellt – aus den Fotos war nichts zu lesen."
+  }
+}

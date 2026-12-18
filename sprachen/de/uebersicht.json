@@ -1,0 +1,137 @@
+{
+  "_info": "Lauf-Übersicht (Schritt 328): Fenster „Lauf-Übersicht“ (gui_uebersicht) und HTML-Übersicht neben dem CSV-Bericht (ft_uebersicht)",
+  "uebersprungen_gruende": {
+    "ExifTool-Marker vorhanden": "ExifTool-Markierung vorhanden",
+    "bereits getaggt / digiKam": "bereits getaggt",
+    "schon mit diesem Modell getaggt": "schon mit diesem Modell getaggt"
+  },
+  "uebersprungen_mit": "Übersprungen ({grund})",
+  "arten": {
+    "geaendert": "geändert",
+    "vorschlag": "Vorschlag",
+    "unveraendert": "unverändert",
+    "uebersprungen": "übersprungen",
+    "fehler": "Fehler",
+    "analyse": "nur angesehen"
+  },
+  "nachgetragen": "Ordner-Angaben nachgetragen",
+  "zf": {
+    "fotos": "Fotos",
+    "tags": "Tags",
+    "tags_wert": "{neu} neu, {weg} entfernt",
+    "beschreibungen": "Neue Beschreibungen",
+    "problemfotos": "Problemfotos",
+    "modell": "Modell",
+    "dauer": "Dauer"
+  },
+  "ort": "Ort: {ort}",
+  "html": {
+    "titel": "Lauf-Übersicht vom {zeit}",
+    "ordner": "Ordner: {ordner}",
+    "vergleich_hinweis": "Vergleichslauf – in die Fotos wurde nichts geschrieben. Die Spalte „Vorschlag“ zeigt, was geschrieben würde.",
+    "zusammenfassung": "Zusammenfassung",
+    "haeufigste": {
+      "eins": "Neuer Tag zum Inhalt",
+      "mehr": "Neue Tags zum Inhalt ({anzahl} verschiedene), häufigste zuerst"
+    },
+    "alle_tags": "Alle {anzahl} Tags zeigen",
+    "problemfotos": "Problemfotos ({anzahl})",
+    "keine_problemfotos": "Keine Problemfotos in diesem Lauf.",
+    "je_foto": "Vorher / Nachher je Foto",
+    "hauptordner": "Lauf-Ordner",
+    "spalte_foto": "Foto",
+    "spalte_vorher": "Vorher",
+    "spalte_nachher": "Nachher",
+    "spalte_vorschlag": "Vorschlag",
+    "fuss": "Erstellt von Fotiqueta aus dem Bericht {bericht}. Grün = neu, rot durchgestrichen = entfernt.",
+    "orte": "Neue Ortstags ({anzahl} verschiedene)"
+  },
+  "fenster": {
+    "titel": "Lauf-Übersicht – {ordner}",
+    "kopf": "Lauf-Übersicht",
+    "lauf_label": "Lauf:",
+    "lauf_hinweis": "Alle Läufe, deren CSV-Bericht im Bilderordner liegt – der neueste steht oben.",
+    "lauf_eintrag": "{zeit} – {art}",
+    "art_namen": {
+      "Auswertung": "Lauf",
+      "Vergleich": "Vergleichslauf"
+    },
+    "lauf_vom": "Lauf vom {zeit}",
+    "vergleich_kurz": "Vergleichslauf – nichts geschrieben",
+    "kein_lauf": "In diesem Ordner gibt es noch keinen Lauf-Bericht. Er entsteht bei jedem Lauf, wenn „CSV-Bericht im Bilderordner speichern“ (Reiter „Metadaten“) angehakt ist.",
+    "nicht_lesbar": "Der Bericht lässt sich nicht lesen: {fehler}",
+    "problem_schild": {
+      "eins": "1 Problemfoto",
+      "mehr": "{anzahl} Problemfotos"
+    },
+    "problem_hinweis": "Klick: nur die Problemfotos dieses Laufs zeigen.",
+    "filter_alle": "Alle",
+    "filter_problem": "Problemfotos",
+    "filter": "{name} ({anzahl})",
+    "liste": "Fotos des Laufs",
+    "spalte_foto": "Foto",
+    "spalte_status": "Ergebnis",
+    "vorher_nachher": "Vorher / Nachher",
+    "neu_kurz": "+{anzahl} neu",
+    "weg_kurz": "−{anzahl} entfernt",
+    "problem": "Ansehen: {grund}",
+    "tags_vorher": "Tags vorher",
+    "tags_nachher": "Tags nachher (grün = neu, rot durchgestrichen = entfernt)",
+    "tags_vorschlag": "Vorschlag (grün = neu, rot durchgestrichen = entfernt)",
+    "beschr_vorher": "Beschreibung vorher",
+    "beschr_nachher": "Beschreibung nachher",
+    "beschr_vorschlag": "Beschreibung (Vorschlag)",
+    "beschr_gleich": "unverändert",
+    "modell": "Modell: {modell}",
+    "mehrere": "{anzahl} Fotos markiert – angezeigt wird das erste.",
+    "keine_vorschau": "Keine Vorschau",
+    "foto_fehlt": "Das Foto gibt es nicht mehr:\n{pfad}",
+    "tasten": "Doppelklick: Foto öffnen · Enter: im Tag-Editor öffnen",
+    "html_erstellen": "⏳ Übersicht wird erstellt … {nr} / {gesamt} Vorschaubilder",
+    "html_gespeichert": "Übersicht gespeichert ({groesse}): {datei}",
+    "html_fehler": "Die Übersicht konnte nicht gespeichert werden:\n{fehler}",
+    "orte_kurz": "Orte: {liste}",
+    "html_bitte_warten": "⏳ Übersicht wird erstellt – das kann eine Weile dauern …",
+    "html_oeffnet": "⏳ Wird im Browser geöffnet ({groesse}) – bitte um etwas Geduld …"
+  },
+  "knoepfe": {
+    "tageditor": {
+      "text": "Im Tag-Editor öffnen",
+      "hinweis": "Öffnet den Tag-Editor für den Ordner des Fotos – die markierten Fotos sind dort gleich ausgewählt (auch mit Enter)."
+    },
+    "oeffnen": {
+      "text": "Foto öffnen",
+      "hinweis": "Foto im Standard-Bildprogramm öffnen (auch per Doppelklick)."
+    },
+    "explorer": {
+      "text": "Im Explorer zeigen",
+      "hinweis": "Ordner öffnen und das Foto darin markieren."
+    },
+    "browser": {
+      "text": "Im Browser öffnen",
+      "hinweis": "Speichert die Übersicht als HTML-Datei neben dem CSV-Bericht (gleicher Name) und öffnet sie im Browser – zum Aufheben, Drucken oder als PDF speichern.",
+      "laeuft": "Wird erstellt …"
+    },
+    "vorschau": {
+      "text": "mit Vorschaubildern",
+      "hinweis": "Die HTML-Datei enthält dann kleine Vorschaubilder (etwa 10–15 KB je Foto). Das Erstellen dauert bei vielen Fotos etwas."
+    },
+    "csv": {
+      "text": "CSV-Bericht öffnen",
+      "hinweis": "Den vollständigen Bericht des Laufs (alle Spalten) mit dem in Windows eingestellten Programm öffnen."
+    },
+    "neu_einlesen": {
+      "text": "Neu einlesen"
+    },
+    "schliessen": {
+      "text": "Schließen"
+    }
+  },
+  "plan_uebersichten": "Lauf-Übersichten (HTML): {anzahl}, davon älter als die neueste ihres Ordners: {aeltere}",
+  "nacht": {
+    "heute_nacht": "heute Nacht um {uhr}",
+    "heute": "heute um {uhr}",
+    "gestern": "gestern um {uhr}",
+    "am": "am {datum}"
+  }
+}

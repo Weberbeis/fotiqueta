@@ -10,5 +10,6 @@
   "zu_wenige": "Übersprungen (zu wenige KI-Tags: {anzahl}, mindestens {mindestens})",
   "unscharf": "möglicherweise unscharf",
   "nur_kategorien": "KI nennt fast nur Hauptkategorien",
-  "fehler": "{status}: {text}"
+  "fehler": "{status}: {text}",
+  "wenige_geschrieben": "nur wenige KI-Tags – trotzdem geschrieben"
 }

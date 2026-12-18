@@ -1,0 +1,87 @@
+{
+  "_info": "Álbumes (paso 329): ventana «Álbumes» en el editor de etiquetas (gui_alben). Un álbum es una etiqueta en el archivo («Álbum/Nombre», ft_alben).",
+  "titel": "Álbumes",
+  "kopf": "Álbumes",
+  "erklaerung": "Un álbum es una etiqueta en el archivo («{zweig}/Nombre»): cualquier gestor de fotos la ve, también después de cambiar de programa. Una foto puede estar en muchos álbumes y sigue en su sitio. Subálbumes con «/», p. ej. «Venezuela/2019».",
+  "album_label": "Álbum:",
+  "album_hinweis": "Elija un álbum existente o escriba un nombre nuevo. Subálbum con «/»: «Venezuela/2019» se convierte en «Venezuela › Venezuela 2019»; así la palabra clave también es inequívoca por sí sola. Como máximo tres niveles.",
+  "stand_leer": "Elija un álbum o escriba uno nuevo – {markiert} fotos marcadas.",
+  "stand": {
+    "eins": "«{album}»: 1 foto en el editor de etiquetas · {markiert} fotos marcadas",
+    "mehr": "«{album}»: {anzahl} fotos en el editor de etiquetas · {markiert} fotos marcadas"
+  },
+  "kein_name": "Elija primero un álbum o escriba un nombre.",
+  "knoepfe": {
+    "hinzufuegen": {
+      "text": "Añadir las marcadas",
+      "hinweis": "Las fotos marcadas entran en este álbum (anotado). Se escribe con «Escribir en las fotos seleccionadas»."
+    },
+    "entfernen": {
+      "text": "Quitar las marcadas",
+      "hinweis": "Quitar las fotos marcadas de este álbum (anotado). Las fotos se conservan."
+    },
+    "zeigen": {
+      "text": "Mostrar fotos del álbum",
+      "hinweis": "Muestra solo las fotos de este álbum y las marca (Esc vuelve a mostrar todas). Con «con subcarpetas», en todo el árbol de carpetas."
+    },
+    "exportieren": {
+      "text": "Exportar álbum …",
+      "hinweis": "Copia las fotos del álbum en una carpeta propia (p. ej., para un álbum impreso o para compartirlas). Los originales se quedan donde están. Pregunta cada vez por el destino; se propone la carpeta Descargas."
+    },
+    "schliessen": {
+      "text": "Cerrar"
+    },
+    "umbenennen": {
+      "text": "Renombrar …",
+      "hinweis": "Da un nombre nuevo al álbum (con sus subálbumes): en todas las fotos leídas (se escribe enseguida, con copia de seguridad) y en los datos de carpeta que lo contienen."
+    }
+  },
+  "export_nichts": "En el editor de etiquetas todavía no hay fotos en el álbum «{album}» (cuentan los álbumes ya escritos). Consejo: active «con subcarpetas» o escriba primero las fotos anotadas.",
+  "export_ziel_titel": "¿Dónde desea exportar el álbum «{album}»?",
+  "export_kopf": "¿Exportar el álbum «{album}»?",
+  "export_ziel": "Destino: {ordner}",
+  "export_info": {
+    "eins": "Se copia 1 foto en esta carpeta (con la fecha del archivo y los archivos adjuntos).",
+    "mehr": "Se copian {anzahl} fotos en esta carpeta (con la fecha del archivo y los archivos adjuntos)."
+  },
+  "export_offen": {
+    "eins": "1 foto más solo está anotada y no se incluye: escríbala primero.",
+    "mehr": "{anzahl} fotos más solo están anotadas y no se incluyen: escríbalas primero."
+  },
+  "export_im_archiv": "El destino está dentro de la carpeta de imágenes: las fotos estarían dos veces en el archivo y el gestor de fotos y las pasadas de IA las verían dos veces. Es mejor elegir un destino fuera.",
+  "export_sicher": "Los originales no se modifican. No se sobrescribe nada.",
+  "export_knopf": "Exportar",
+  "export_laeuft": "Exportando… {nr} / {gesamt}",
+  "export_fehler": "La exportación ha fallado:\n{fehler}",
+  "export_fertig": "Álbum exportado",
+  "export_ergebnis": "Copiadas: {kopiert} · ya existentes: {schon}",
+  "export_fehlerliste": {
+    "eins": "No se ha podido copiar 1 foto:\n{liste}",
+    "mehr": "No se han podido copiar {anzahl} fotos:\n{liste}"
+  },
+  "export_oeffnen": "Abrir carpeta",
+  "stand_keine_markiert": "Primero marque fotos en el centro (Ctrl+A: todas) – después elija un álbum o escriba un nombre nuevo.",
+  "nur_angabe": "{album} – dato de carpeta, aún en ninguna de las fotos mostradas",
+  "umbenennen": {
+    "titel": "Renombrar álbum",
+    "kopf": "Renombrar álbum",
+    "von_nach": "«{alt}» → «{neu}»",
+    "fotos": {
+      "eins": "1 foto del editor de etiquetas recibe el nombre nuevo.",
+      "mehr": "{anzahl} fotos del editor de etiquetas reciben el nombre nuevo."
+    },
+    "angaben": "También se cambian los datos de carpeta: {liste}",
+    "nur_eingelesen": "Solo las fotos leídas: las fotos con este álbum fuera de ellas conservan el nombre antiguo (léalas con «con subcarpetas»).",
+    "knopf_fotos": {
+      "eins": "Renombrar y escribir en 1 foto",
+      "mehr": "Renombrar y escribir en {anzahl} fotos"
+    },
+    "knopf": "Renombrar",
+    "fehler": "No se pudieron cambiar los datos de carpeta:\n{fehler}",
+    "bisher": "Hasta ahora: «{album}»",
+    "neu_label": "Nombre nuevo:",
+    "weiter": "Continuar",
+    "lauf_laeuft": "Hay una pasada o tarea en curso – espere, por favor, hasta que termine.",
+    "korrigieren": "Corrija primero en la configuración, por favor:\n\n- {liste}"
+  }
+}

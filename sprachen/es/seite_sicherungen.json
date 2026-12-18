@@ -73,7 +73,9 @@
     "neu_taggen": "Volver a etiquetar fotos problemáticas",
     "gesichter": "Asignar caras",
     "tageditor": "Editor de etiquetas",
-    "tiere": "Asignar animales"
+    "ordnerangaben": "Datos de carpeta",
+    "tiere": "Asignar animales",
+    "albums": "Fotiqueta Albums"
   },
   "status": {
     "da": "Original presente",
@@ -94,7 +96,9 @@
   "info": {
     "kein_ordner": "No hay carpeta de copias - las pasadas solo se guardan por separado con carpeta de copias.",
     "fehlt": "La carpeta de copias aún no existe: {ordner}",
-    "laeufe": "{laeufe}, {groesse} - en la carpeta de copias {ordner}",
+    "laeufe": "{laeufe}: {groesse} - carpeta de copias {ordner}",
+    "belegt": "{groesse} ocupados",
+    "frei": ", {groesse} libres en la unidad",
     "alte": {
       "eins": "   |   además 1 copia única de versiones anteriores (vista «Fotos sueltas»)",
       "mehr": "   |   además {anzahl} copias únicas de versiones anteriores (vista «Fotos sueltas»)"
@@ -118,7 +122,12 @@
   "vorgang_laeuft": "Hay una tarea en curso. Espere a que termine, por favor.",
   "laeufe_markieren": "Seleccione primero una o varias pasadas que aún no se hayan deshecho.",
   "neuere_zuerst": "Pasadas más recientes volvieron a cambiar las mismas fotos. Deshaga primero esas (o selecciónelas también):\n\n{liste}",
-  "lauf_zeile": "  • {zeit}  ({fotos})",
+  "nur_dort": {
+    "eins": "Esta pasada viene de {programm}: allí se cambió el nombre de un álbum, también en Nextcloud o en los datos de carpeta. Deshágala allí, por favor. Aquí solo volverían las fotos.\n\n{liste}",
+    "mehr": "Estas pasadas vienen de {programm}: allí se cambió el nombre de varios álbumes, también en Nextcloud o en los datos de carpeta. Deshágalas allí, por favor. Aquí solo volverían las fotos.\n\n{liste}"
+  },
+  "nur_dort_hinweis": "\n\nAlgunas de estas fotos proceden de un cambio de nombre en {programm}. Nextcloud y los datos de carpeta conservan el nombre nuevo: solo {programm} lo deshace por completo.",
+  "lauf_zeile": "  • {zeit} – {art}  ({fotos})",
   "anzahl_fotos": {
     "eins": "{anzahl} foto",
     "mehr": "{anzahl} fotos"
@@ -185,6 +194,14 @@
     },
     "bleibt": "Las pasadas que no se deshicieron por completo siguen como «se puede deshacer» y se pueden volver a deshacer más tarde.",
     "tipp": "En su gestor de fotos, volver a leer los metadatos de los archivos para que vea el estado anterior. Las copias de seguridad se mantienen.",
+    "angaben": "Los datos de carpeta siguen guardados ({angaben}). La próxima pasada los vuelve a escribir en las fotos.",
+    "angaben_offen": "Hasta entonces se lo recuerda el «!» amarillo de la barra lateral.",
+    "angaben_alben": {
+      "eins": "Álbum: {liste}",
+      "mehr": "Álbumes: {liste}"
+    },
+    "angaben_tags": "Etiquetas fijas: {liste}",
+    "angaben_ort": "Lugar: {liste}",
     "geloescht_laeufe": {
       "eins": "Borrado: 1 pasada (a la papelera)",
       "mehr": "Borradas: {anzahl} pasadas (a la papelera)"

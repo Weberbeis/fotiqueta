@@ -1,0 +1,87 @@
+{
+  "_info": "Alben (Schritt 329): Fenster „Alben“ im Tag-Editor (gui_alben). Ein Album ist ein Tag in der Datei („Album/Name“, ft_alben).",
+  "titel": "Alben",
+  "kopf": "Alben",
+  "erklaerung": "Ein Album ist ein Tag in der Datei („{zweig}/Name“) – jede Fotoverwaltung sieht es, auch nach einem Programmwechsel. Ein Foto kann in vielen Alben sein und bleibt dabei an seinem Ort. Unteralben mit „/“, z. B. „Venezuela/2019“.",
+  "album_label": "Album:",
+  "album_hinweis": "Vorhandenes Album wählen oder einen neuen Namen eingeben. Unteralbum mit „/“: „Venezuela/2019“ wird zu „Venezuela › Venezuela 2019“ – so ist auch das Schlagwort allein eindeutig. Höchstens drei Ebenen.",
+  "stand_leer": "Album wählen oder neu eingeben – {markiert} Fotos markiert.",
+  "stand": {
+    "eins": "„{album}“: 1 Foto im Tag-Editor · {markiert} Fotos markiert",
+    "mehr": "„{album}“: {anzahl} Fotos im Tag-Editor · {markiert} Fotos markiert"
+  },
+  "kein_name": "Bitte zuerst ein Album wählen oder einen Namen eingeben.",
+  "knoepfe": {
+    "hinzufuegen": {
+      "text": "Markierte hinzufügen",
+      "hinweis": "Die markierten Fotos kommen in dieses Album (vorgemerkt). Geschrieben wird mit „In ausgewählte Fotos schreiben“."
+    },
+    "entfernen": {
+      "text": "Markierte herausnehmen",
+      "hinweis": "Die markierten Fotos aus diesem Album nehmen (vorgemerkt). Die Fotos selbst bleiben."
+    },
+    "zeigen": {
+      "text": "Fotos des Albums zeigen",
+      "hinweis": "Zeigt nur die Fotos dieses Albums und markiert sie (Esc zeigt wieder alle). Mit „mit Unterordnern“ über den ganzen Ordnerbaum."
+    },
+    "exportieren": {
+      "text": "Album exportieren …",
+      "hinweis": "Kopiert die Fotos des Albums in einen eigenen Ordner (z. B. für ein Fotobuch oder zum Weitergeben). Die Originale bleiben, wo sie sind. Fragt jedes Mal nach dem Ziel – vorgeschlagen ist der Download-Ordner."
+    },
+    "schliessen": {
+      "text": "Schließen"
+    },
+    "umbenennen": {
+      "text": "Umbenennen …",
+      "hinweis": "Gibt dem Album (samt Unteralben) einen neuen Namen – in allen eingelesenen Fotos (gleich geschrieben, mit Sicherung) und in den Ordner-Angaben, die es enthalten."
+    }
+  },
+  "export_nichts": "Im Tag-Editor gibt es noch keine Fotos im Album „{album}“ (geschriebene Alben zählen). Tipp: „mit Unterordnern“ einschalten oder die vorgemerkten Fotos zuerst schreiben.",
+  "export_ziel_titel": "Wohin soll das Album „{album}“ exportiert werden?",
+  "export_kopf": "Album „{album}“ exportieren?",
+  "export_ziel": "Ziel: {ordner}",
+  "export_info": {
+    "eins": "1 Foto wird in diesen Ordner kopiert (mit Dateidatum und Begleitdateien).",
+    "mehr": "{anzahl} Fotos werden in diesen Ordner kopiert (mit Dateidatum und Begleitdateien)."
+  },
+  "export_offen": {
+    "eins": "1 weiteres Foto ist nur vorgemerkt und kommt nicht mit – erst schreiben.",
+    "mehr": "{anzahl} weitere Fotos sind nur vorgemerkt und kommen nicht mit – erst schreiben."
+  },
+  "export_im_archiv": "Das Ziel liegt im Bilderordner: Die Fotos lägen dann doppelt im Archiv – Fotoverwaltung und KI-Läufe sehen sie zweimal. Besser ein Ziel außerhalb wählen.",
+  "export_sicher": "Die Originale bleiben unverändert. Nichts wird überschrieben.",
+  "export_knopf": "Exportieren",
+  "export_laeuft": "Exportiere … {nr} / {gesamt}",
+  "export_fehler": "Der Export ist fehlgeschlagen:\n{fehler}",
+  "export_fertig": "Album exportiert",
+  "export_ergebnis": "Kopiert: {kopiert} · schon vorhanden: {schon}",
+  "export_fehlerliste": {
+    "eins": "1 Foto konnte nicht kopiert werden:\n{liste}",
+    "mehr": "{anzahl} Fotos konnten nicht kopiert werden:\n{liste}"
+  },
+  "export_oeffnen": "Ordner öffnen",
+  "stand_keine_markiert": "Zuerst in der Mitte Fotos markieren (Strg+A: alle) – dann ein Album wählen oder einen neuen Namen eingeben.",
+  "nur_angabe": "{album} – Ordner-Angabe, noch in keinem der angezeigten Fotos",
+  "umbenennen": {
+    "titel": "Album umbenennen",
+    "kopf": "Album umbenennen",
+    "von_nach": "„{alt}“ → „{neu}“",
+    "fotos": {
+      "eins": "1 Foto im Tag-Editor bekommt den neuen Namen.",
+      "mehr": "{anzahl} Fotos im Tag-Editor bekommen den neuen Namen."
+    },
+    "angaben": "Ordner-Angaben werden mit geändert: {liste}",
+    "nur_eingelesen": "Nur die eingelesenen Fotos – Fotos mit diesem Album außerhalb davon behalten den alten Namen (dort „mit Unterordnern“ einlesen).",
+    "knopf_fotos": {
+      "eins": "Umbenennen und in 1 Foto schreiben",
+      "mehr": "Umbenennen und in {anzahl} Fotos schreiben"
+    },
+    "knopf": "Umbenennen",
+    "fehler": "Die Ordner-Angaben konnten nicht geändert werden:\n{fehler}",
+    "bisher": "Bisher: „{album}“",
+    "neu_label": "Neuer Name:",
+    "weiter": "Weiter",
+    "lauf_laeuft": "Gerade läuft ein Lauf oder eine Aufgabe – bitte warten, bis sie fertig ist.",
+    "korrigieren": "Bitte zuerst in den Einstellungen korrigieren:\n\n- {liste}"
+  }
+}

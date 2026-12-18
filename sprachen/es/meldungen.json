@@ -31,7 +31,8 @@
     "unsicher": "Destino de copia no seguro ({ziel}) - la imagen no se escribe",
     "teilkopie": "   [Aviso] Copia incompleta encontrada y reemplazada: {ziel}",
     "unvollstaendig": "Copia incompleta ({kopiert} de {gesamt} bytes)",
-    "geaendert": "La foto cambió varias veces mientras se hacía la copia (¿otro programa, p. ej. OneDrive?) - no se escribe: {pfad}"
+    "geaendert": "La foto cambió varias veces mientras se hacía la copia (¿otro programa, p. ej. uno de sincronización?) - no se escribe: {pfad}",
+    "kein_platz": "No queda espacio para la copia de seguridad: en la carpeta de copias solo quedan {frei} libres; {reserve} se mantienen como reserva. Detenido: las fotos ya escritas siguen siendo válidas y las demás no han cambiado. Libere espacio o elija otra carpeta de copias ({ordner}) y empiece de nuevo."
   },
   "protokoll": {
     "alte_auswertung": "   [Aviso] Evaluación antigua ilegible ({datei}): {fehler}",

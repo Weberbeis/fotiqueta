@@ -10,6 +10,14 @@
   "restzeit": "approx. {zeit} left",
   "sprache_wort": "Language",
   "sprache_spaeter": "You can change it later under “Technology & system”.",
+  "ja": "Yes",
+  "nein": "No",
+  "meldung": {
+    "info": "Note",
+    "frage": "Question",
+    "warnung": "Attention",
+    "fehler": "Error"
+  },
   "durchsuchen": "Browse ...",
   "bereit": "Ready."
 }

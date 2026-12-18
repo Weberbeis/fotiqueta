@@ -7,7 +7,8 @@
     "ort": "Ort",
     "bundesland": "Bundesland",
     "land": "Land",
-    "tags": "Feste Tags"
+    "tags": "Feste Tags",
+    "alben": "Alben"
   },
   "feld": "{name}:",
   "groessen": {
@@ -26,15 +27,7 @@
   "explorer": "Im Explorer zeigen",
   "explorer_hinweis": "Öffnet den gerade gewählten Ordner im Windows-Explorer – der Tag-Editor bleibt, wie er ist.",
   "rahmen_ordner": "Ordner",
-  "rahmen_oa": "Feste Tags & Ort je Ordner",
-  "oa_speichern": {
-    "text": "Angaben speichern",
-    "hinweis": "Speichert die Angaben als „_Fotiqueta_Ordner.json“ in diesem Ordner – sie gelten auch für die Unterordner und bei späteren Läufen (wie im Dialog „Feste Tags & Ort …“)."
-  },
-  "oa_in_fotos": {
-    "text": "In alle Fotos …",
-    "hinweis": "Merkt die festen Tags für alle angezeigten Fotos vor, den Ort nur für Fotos ohne GPS. Geschrieben wird erst mit „In ausgewählte Fotos schreiben“."
-  },
+  "rahmen_oa": "Ordner-Angaben",
   "mit_unter": "mit Unterordnern",
   "alle_markieren": "Alle markieren (Strg+A)",
   "auswahl_aufheben": "Auswahl aufheben",
@@ -52,16 +45,24 @@
   "tag_label": "Tag:",
   "neu_hinweis": "Mehrere Tags mit Komma. Beim Tippen schlägt die Liste Tags aus diesem Ordner und dem Vokabular vor.",
   "hinzufuegen": "Hinzufügen",
-  "entfernen": "Entfernen (Entf)",
   "ersetzen": "Ersetzen …",
   "mit_tag": {
     "text": "Fotos mit diesem Tag",
     "hinweis": "Zeigt nur die Fotos mit dem markierten Tag und markiert sie (auch Doppelklick auf den Tag). Esc zeigt wieder alle."
   },
-  "spalte_tag": "Tag",
-  "spalte_anzahl": "in Fotos",
-  "tagliste_hinweis": "Rechtsklick auf einen Tag: „Tag schützen“ (Schutzliste – fällt beim Ersetzen nie weg) bzw. „Schutz aufheben“. Geschützte Tags sind fett.",
-  "rahmen_beschr": "Beschreibung (nur bei einem Foto)",
+  "tagliste_hinweis": "Klick markiert einen Tag (Strg/Umschalt: mehrere), × entfernt ihn aus allen markierten Fotos. Grün = neu, rot durchgestrichen = wird entfernt, grau = Person (Fenster „Gesichter“). Rechtsklick: „Tag schützen“ (Schutzliste – fällt beim Ersetzen nie weg) bzw. „Schutz aufheben“; geschützte Tags sind fett. Doppelklick: Fotos mit diesem Tag.",
+  "chips_legende": "Dunkel = in allen Fotos · hell = nur in einigen · × entfernt",
+  "chips_leer_keins": "Fotos in der Mitte anklicken – dann stehen hier ihre Tags.",
+  "chips_leer_ohne": "Noch keine Tags. Unten bei „Tag:“ eintippen und „Hinzufügen“ drücken (mehrere mit Komma).",
+  "beschr_info_titel": "Bei {anzahl} Fotos nicht bearbeitbar.",
+  "beschr_keins": "Kein Foto ausgewählt.",
+  "beschr_info_text": "Ein Foto anklicken, um seine Beschreibung zu ändern.",
+  "beschr_bearbeiten": "hier ändern",
+  "ort_aendern": "Ort ändern …",
+  "ort_ausblenden": "Felder ausblenden",
+  "ort_keiner": "Kein Ort eingetragen",
+  "ort_verschieden": "Verschiedene Orte",
+  "rahmen_beschr": "Beschreibung",
   "rahmen_ort": "Ort der Auswahl",
   "ort_uebernehmen": {
     "text": "Ort übernehmen (auch Ortstags tauschen)",
@@ -72,9 +73,6 @@
     "eins": "In 1 Foto gibt es Änderungen, die noch nicht geschrieben sind.\n\nVerwerfen und weiter?",
     "mehr": "In {anzahl} Fotos gibt es Änderungen, die noch nicht geschrieben sind.\n\nVerwerfen und weiter?"
   },
-  "geerbt": "Geerbt: {liste}",
-  "geerbt_tags": "Tags {tags} von „{ordner}“",
-  "geerbt_ort": "Ort {ort} von „{ordner}“",
   "lese": "lese Metadaten …",
   "lesefehler": "Die Fotos konnten nicht gelesen werden: {fehler}",
   "anzahl_fotos": {
@@ -82,6 +80,17 @@
     "mehr": "{anzahl} Fotos"
   },
   "werden_gelesen": "Fotos werden gelesen …",
+  "lese_zaehlen": "Fotos werden gezählt … {anzahl}",
+  "lese_stand": "Tags werden gelesen: {anzahl} von {gesamt} Fotos",
+  "lese_rest": "{stand} · noch ~ {zeit}",
+  "lese_fertig": "{fotos} – eingelesen in {zeit}",
+  "lese_hinweis": "Das Programm arbeitet – ExifTool liest die Tags der Fotos. Bei vielen Fotos, auf einem NAS oder wenn ein Cloud-Speicher Fotos erst herunterlädt, dauert das einige Minuten.",
+  "lese_abbrechen": "Einlesen abbrechen",
+  "lese_abgebrochen": "Einlesen abgebrochen. Links einen Ordner wählen oder „mit Unterordnern“ abwählen.",
+  "viele_kopf": "{anzahl} Fotos einlesen?",
+  "viele_text": "Mit Unterordnern liest der Tag-Editor alle Fotos dieses Ordners ein. Das kann einige Minuten dauern.",
+  "viele_ja": "Alle einlesen",
+  "viele_nein": "Nur diesen Ordner",
   "keine_fotos": "Keine Fotos in diesem Ordner.",
   "gross_titel": "{name} – ←/→ blättern, Esc schließt",
   "nicht_lesbar": "Foto nicht lesbar: {fehler}",
@@ -97,10 +106,6 @@
   },
   "ausgewaehlt": "{anzahl} Fotos ausgewählt",
   "anklicken": "Fotos in der Mitte anklicken (Strg/Umschalt: mehrere, Strg+A: alle)",
-  "von": "{anzahl} von {gesamt}",
-  "wird_entfernt": "{tag}  (wird entfernt)",
-  "person": "{name}  (Person – im Fenster „Gesichter“)",
-  "beschr_mehrere": "({anzahl} Fotos – Beschreibung nur einzeln bearbeitbar)",
   "ort_wert": "{wert} ({anzahl})",
   "ort_info_wert": "{wert} {anzahl}×",
   "verschieden_info": "Verschieden: {liste}",
@@ -113,21 +118,21 @@
   "im_feld": "„{tag}“ steht im Feld „Geschützte Tags“ („Fotos taggen › Schlagwörter“) – bitte dort entfernen.",
   "schutz_aus": "„{tag}“ ist eingetragen. Die Schutzliste ist unter „Fotos taggen › Schlagwörter“ aber abgeschaltet – sie wirkt erst, wenn „Schutzliste aktiv“ an ist.",
   "zuerst_markieren": "Bitte zuerst Fotos markieren.",
-  "genau_einen": "Bitte genau einen Tag in der Liste markieren.",
+  "genau_einen": "Bitte genau einen Tag anklicken.",
   "ersetzen_frage": {
     "eins": "„{alt}“ in 1 Foto ersetzen durch:",
     "mehr": "„{alt}“ in {anzahl} Fotos ersetzen durch:"
   },
   "filter": "Filter: Fotos mit „{tag}“ (Esc zeigt wieder alle)",
+  "filter_nur": {
+    "eins": "Nur dieses Foto (Esc zeigt alle)",
+    "mehr": "Nur diese {anzahl} Fotos (Esc zeigt alle)"
+  },
   "neuer_wert": "Neuen Wert eintippen, dann „Ort übernehmen“.",
   "verwerfen_frage": {
     "eins": "Änderungen an 1 Foto verwerfen?",
     "mehr": "Änderungen an {anzahl} Fotos verwerfen?"
   },
-  "speichern_fehler": "Konnte nicht speichern: {fehler}",
-  "oa_gespeichert": "Feste Tags & Ort gespeichert. Sie gelten für diesen Ordner und seine Unterordner bei den nächsten Läufen.\n\nIn die schon vorhandenen Fotos kommen sie mit „In alle Fotos …“.",
-  "keine_angaben": "Keine festen Tags und kein Ort eingetragen.",
-  "oa_frage": "Feste Tags: {tags}\nOrt: {ort}\n\nFür alle {anzahl} angezeigten Fotos vormerken? Den Ort nur für die {ohne_gps} Fotos ohne GPS.\n\nGeschrieben wird erst mit „In ausgewählte Fotos schreiben“ – die Fotos sind danach markiert.",
   "nichts_geaendert": "In den ausgewählten Fotos ist nichts geändert.",
   "andere_geaendert": {
     "eins": "\n\nUngeschriebene Änderungen gibt es in 1 anderen Foto (grün umrandet).",
@@ -146,7 +151,6 @@
     "eins": ", 1 Fehler (siehe Ausgabe im Hauptfenster)",
     "mehr": ", {anzahl} Fehler (siehe Ausgabe im Hauptfenster)"
   },
-  "geschrieben_digikam": ".\n\nFotoverwaltung: die Metadaten aus den Dateien neu einlesen, sonst zeigt sie noch den alten Stand.",
   "aufgabe": "Tag-Editor: in Fotos schreiben",
   "wer_fenster": "den Tag-Editor",
   "wer_programm": "Fotiqueta",
@@ -164,7 +168,9 @@
     "ort": "Ort {ort}",
     "ort_geloescht": "Ort gelöscht",
     "beschr_neu": "Beschreibung neu",
-    "beschr_geloescht": "Beschreibung gelöscht"
+    "beschr_geloescht": "Beschreibung gelöscht",
+    "album_neu": "Album + {alben}",
+    "album_weg": "Album − {alben}"
   },
   "gestoppt": "Schreiben gestoppt – geschrieben: {ok}, noch vorgemerkt: {rest}.",
   "sicherung_nicht_bereit": "Lauf-Sicherung nicht bereit - Foto nicht geschrieben",
@@ -180,5 +186,69 @@
     "eins": "1 Foto schreiben?",
     "mehr": "{anzahl} Fotos schreiben?"
   },
-  "eigene": "Die Tags dieser Fotos gelten danach als Ihre eigenen (ein späterer Lauf ersetzt sie nicht)."
+  "eigene": "Die Tags dieser Fotos gelten danach als Ihre eigenen (ein späterer Lauf ersetzt sie nicht).",
+  "alben_knopf": {
+    "text": "Alben …",
+    "hinweis": "Fenster „Alben“: markierte Fotos einem Album hinzufügen oder herausnehmen, die Fotos eines Albums zeigen, ein Album exportieren. Ein Album ist ein Tag in der Datei („Album/Name“) – jede Fotoverwaltung sieht ihn."
+  },
+  "verzeichnis": {
+    "text": "Inhaltsverzeichnis …",
+    "hinweis": "Schreibt in diesen Ordner die Datei „Fotiqueta_Inhaltsverzeichnis.html“: was jetzt in den eingelesenen Fotos steht – Tags, Beschreibung, Personen, Haustiere, Alben und Ort, dazu die Fotos ohne Tags und die Fotos je Album. Öffnet sich danach im Browser; eine vorhandene Datei wird ersetzt.",
+    "kopf": "Inhaltsverzeichnis erstellen",
+    "info": {
+      "eins": "1 Foto – so, wie die Tags jetzt in der Datei stehen.",
+      "mehr": "{anzahl} Fotos – so, wie die Tags jetzt in den Dateien stehen."
+    },
+    "ohne_unter": "Ohne Unterordner. Für alle Unterordner zuerst „mit Unterordnern“ ankreuzen.",
+    "offen": {
+      "eins": "1 Foto hat noch nicht geschriebene Änderungen – sie sind nicht enthalten.",
+      "mehr": "{anzahl} Fotos haben noch nicht geschriebene Änderungen – sie sind nicht enthalten."
+    },
+    "datei": "Datei „Fotiqueta_Inhaltsverzeichnis.html“ in diesem Ordner – eine vorhandene wird ersetzt.",
+    "erstellen": "Erstellen",
+    "mit_vorschau": "Mit Vorschaubildern erstellen",
+    "liest": "Bitte warten, bis alle Fotos eingelesen sind.",
+    "keine": "In diesem Ordner sind keine Fotos eingelesen.",
+    "laeuft": "Inhaltsverzeichnis wird erstellt …",
+    "vorschau": "Inhaltsverzeichnis: Vorschaubild {nr} von {gesamt} …",
+    "oeffnet": "Inhaltsverzeichnis gespeichert ({groesse}) – wird im Browser geöffnet …",
+    "fehler": "Das Inhaltsverzeichnis konnte nicht gespeichert werden:\n{fehler}"
+  },
+  "filter_album": "Filter: Fotos im Album „{album}“ (Esc zeigt wieder alle)",
+  "oa_anzeige": {
+    "tags": "Feste Tags:",
+    "alben": "Alben:",
+    "ort": "Ort:",
+    "geerbt": " – geerbt von „{ordner}“",
+    "keine": "Für diesen Ordner ist nichts eingetragen – auch nichts geerbt.",
+    "knopf": {
+      "text": "Ordner-Angaben bearbeiten …",
+      "hinweis": "Öffnet das Fenster „Ordner-Angaben“ mit diesem Ordner: feste Tags, Alben und Ort für den ganzen Ordner festlegen und in die Fotos schreiben."
+    },
+    "umrandet": "Umrandet = geerbt von {ordner}",
+    "ordner_name": "„{ordner}“",
+    "fehlt": {
+      "eins": "Nicht in allen Fotos gespeichert: 1 von {gesamt} angezeigten Fotos – „Ordner-Angaben bearbeiten …“ › „In die Fotos schreiben …“.",
+      "mehr": "Nicht in allen Fotos gespeichert: {anzahl} von {gesamt} angezeigten Fotos – „Ordner-Angaben bearbeiten …“ › „In die Fotos schreiben …“."
+    },
+    "drin": "✓ In allen angezeigten Fotos gespeichert."
+  },
+  "unter_hinweis": {
+    "text": "In diesem Ordner selbst liegen keine Fotos – sie liegen in den Unterordnern.",
+    "mit_zahl": {
+      "eins": "In diesem Ordner selbst liegen keine Fotos – aber 1 Foto in den Unterordnern.",
+      "mehr": "In diesem Ordner selbst liegen keine Fotos – aber {anzahl} in den Unterordnern."
+    },
+    "knopf": "Mit Unterordnern anzeigen"
+  },
+  "fertig": {
+    "kopf": "In die Fotos geschrieben",
+    "kopf_fehler": "Nicht alles geschrieben",
+    "fehler": {
+      "eins": "1 Foto konnte nicht geschrieben werden – siehe Ausgabe im Hauptfenster.",
+      "mehr": "{anzahl} Fotos konnten nicht geschrieben werden – siehe Ausgabe im Hauptfenster."
+    },
+    "rueckgaengig": "Rückgängig unter „Sicherungen“ (Lauf „Tag-Editor“)."
+  },
+  "alben_markieren": "Fotos markieren (Strg+A: alle) – dann öffnet sich das Fenster „Alben“."
 }

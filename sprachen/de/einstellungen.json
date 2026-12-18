@@ -29,9 +29,17 @@
       "text": "Anzahl Bilder im Probelauf",
       "hinweis": "So viele Bilder verarbeitet der Probelauf, dann stoppt er. Gezählt werden Bilder, die geändert (bzw. im Vergleichsmodus analysiert) wurden – übersprungene zählen nicht. Wirkt nur mit dem Häkchen „Probelauf“."
     },
+    "UEBERSICHT_ERSTELLEN": {
+      "text": "Lauf-Übersicht als HTML speichern",
+      "hinweis": "Am Ende jedes Laufs eine gut lesbare Übersicht als HTML-Datei neben den CSV-Bericht legen (gleicher Name, Endung .html): Zusammenfassung, Problemfotos und je Foto Tags und Beschreibung vorher/nachher. Öffnet in jedem Browser, lässt sich drucken oder als PDF speichern. Braucht den CSV-Bericht (Reiter „Metadaten“). Das Fenster „Lauf-Übersicht“ geht auch ohne diese Datei."
+    },
+    "INHALTSVERZEICHNIS_ERSTELLEN": {
+      "text": "Inhaltsverzeichnis als HTML aktualisieren",
+      "hinweis": "Am Ende jedes Laufs – auch bei „Nur analysieren“ und beim Vergleichslauf – die Fotos des Laufs noch einmal lesen und im Ordner die Datei „Fotiqueta_Inhaltsverzeichnis.html“ schreiben: was jetzt in den Fotos steht (Tags, Beschreibung, Personen, Haustiere, Alben, Ort), dazu die Fotos ohne Tags und die Fotos je Album. Eine Datei je Ordner, sie wird bei jedem Erstellen ersetzt. Jederzeit auch im Tag-Editor mit „Inhaltsverzeichnis …“. Das Lesen dauert je nach Ordner Sekunden bis wenige Minuten. Was ein Lauf geändert hat, zeigt dagegen die Lauf-Übersicht."
+    },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Bereits getaggte Bilder überspringen",
-      "hinweis": "Bilder mit Sach-Tags oder Beschreibung (auch aus anderen Programmen) werden ausgelassen. Nur Gesichter/Personen zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten."
+      "hinweis": "Bilder mit Sach-Tags oder Beschreibung (auch aus anderen Programmen) werden ausgelassen. Nur Gesichter/Personen oder nur Ordner-Angaben zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten."
     },
     "EXIFTOOL_MARKER_UEBERSPRINGEN": {
       "text": "Von Fotiqueta bearbeitete Bilder überspringen",
@@ -55,7 +63,7 @@
     },
     "GPS_ZU_ORT_AUFLOESEN": {
       "text": "GPS in Ortsnamen umwandeln (OpenStreetMap)",
-      "hinweis": "ACHTUNG: sendet die GPS-Koordinaten an OpenStreetMap (Nominatim). Die Bilder selbst bleiben lokal. Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright)."
+      "hinweis": "Wandelt GPS-Koordinaten in Ortsnamen um (Ort, Bundesland, Land als Tags). Ohne Häkchen: keine Ortsnamen, nichts wird gesendet.\n\nACHTUNG: sendet die GPS-Koordinaten an OpenStreetMap (Nominatim). Die Bilder selbst bleiben lokal. Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright)."
     },
     "GEO_MAX_FEHLER": {
       "text": "Ortsauflösung abschalten nach Fehlern in Folge",
@@ -67,7 +75,7 @@
     },
     "SICHERUNG_ORDNER": {
       "text": "Sicherungsordner",
-      "hinweis": "Außerhalb von OneDrive und außerhalb des Bilderordners. Leer = 'bild.jpg_original' neben dem Bild (wird mit OneDrive hochgeladen und blockiert wiederholtes Taggen)."
+      "hinweis": "Außerhalb des Bilderordners und außerhalb von synchronisierten Ordnern (NAS, Cloud). Leer = 'bild.jpg_original' neben dem Bild (wird mit synchronisiert und blockiert wiederholtes Taggen)."
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Frühere KI-Tags ersetzen statt anhäufen",
@@ -75,7 +83,7 @@
     },
     "ALLE_TAGS_ERSETZEN": {
       "text": "ALLE vorhandenen Tags ersetzen (auch eigene)",
-      "hinweis": "Vorsicht: Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die Tag-Hierarchie. Es bleiben nur Personen (auch „Personen/…“) und Ortstags (Ort, Bundesland, Land, Zweig „Orte/…“); feste Tags (Feste Tags & Ort je Ordner) kommen wieder hinein. Vorhandene Tags gehen dann nicht als Kontext an die KI. Startet nur mit Sicherung. Tipp: erst im Vergleichsmodus ansehen, was wegfiele, und „Bereits getaggte Bilder überspringen“ ausschalten. Beschreibungen: eigenes Häkchen darunter. Fotoverwaltung: danach die Metadaten aus den Dateien neu einlesen. Standard aus."
+      "hinweis": "Vorsicht: Alle Sach-Tags eines Fotos werden durch die neuen KI-Tags ersetzt – auch selbst vergebene und die Tag-Hierarchie. Es bleiben nur Personen (auch „Personen/…“) und Ortstags (Ort, Bundesland, Land, Zweig „Orte/…“); feste Tags (aus den Ordner-Angaben) kommen wieder hinein. Vorhandene Tags gehen dann nicht als Kontext an die KI. Startet nur mit Sicherung. Tipp: erst im Vergleichsmodus ansehen, was wegfiele, und „Bereits getaggte Bilder überspringen“ ausschalten. Beschreibungen: eigenes Häkchen darunter. Fotoverwaltung: danach die Metadaten aus den Dateien neu einlesen. Standard aus."
     },
     "KI_BESCHREIBUNG_ERSETZEN": {
       "text": "Von Fotiqueta geschriebene Beschreibungen ersetzen",
@@ -161,9 +169,13 @@
       "text": "Aufnahmezeit an die KI geben",
       "hinweis": "Datum und Uhrzeit aus den Bilddaten werden mitgeschickt - hilft bei Sonnenaufgang/-untergang und Tag/Nacht. Eine Jahreszeit wird daraus bewusst nicht abgeleitet."
     },
+    "GPS_ORT_AN_KI": {
+      "text": "Ort vor der KI abfragen",
+      "hinweis": "Bestimmt, ob die KI den Ort aus den GPS-Daten kennt. Die Ortstags schreibt Fotiqueta in beiden Fällen gleich."
+    },
     "VORHANDENE_TAGS_ALS_KONTEXT": {
       "text": "Vorhandene Tags des Bildes als Kontext an die KI geben",
-      "hinweis": "Die eigenen Tags (ohne Personen und frühere KI-Tags) gelten als richtig - die KI ergänzt nur fehlende Begriffe und widerspricht nicht (z. B. kein 'Aal' neben 'Wels')."
+      "hinweis": "Die eigenen Tags (ohne Personen und frühere KI-Tags) gelten als richtig - die KI ergänzt nur fehlende Begriffe und widerspricht nicht (z. B. kein 'Aal' neben 'Thunfisch')."
     },
     "TAG_SPRACHE": {
       "text": "Sprache der Tags",
@@ -231,7 +243,7 @@
     },
     "SYNONYME_AUF_VORHANDENE": {
       "text": "Eigene Synonyme auch auf vorhandene Tags anwenden",
-      "hinweis": "Sonst gelten Synonyme nur für neue KI-Tags. An = Ihre eigenen Synonyme (Feld „Eigene Synonyme“ und „{bib_eigene}“) ändern auch Tags, die schon im Foto stehen – z. B. „waller = Waller“ macht aus einem alten „waller“ ein „Waller“ (auch in der Tag-Hierarchie). Nie Personennamen, nicht die eingebaute Bibliothek. Mit Sicherung wie jede Änderung."
+      "hinweis": "Sonst gelten Synonyme nur für neue KI-Tags. An = Ihre eigenen Synonyme (Feld „Eigene Synonyme“ und „{bib_eigene}“) ändern auch Tags, die schon im Foto stehen – z. B. „thunfisch = Thunfisch“ macht aus einem alten „thunfisch“ ein „Thunfisch“ (auch in der Tag-Hierarchie). Nie Personennamen, nicht die eingebaute Bibliothek. Mit Sicherung wie jede Änderung."
     },
     "MARKER_OHNE_PROTOKOLL_ALS_KI": {
       "text": "Kopierte Ordner: frühere Fotiqueta-Inhalte als KI-Inhalte behandeln",
@@ -324,7 +336,7 @@
   "laden": {
     "aufbewahrt": "Die Datei wurde aufbewahrt als:\n{pfad}",
     "liegt": "Die Datei liegt unter:\n{pfad}",
-    "nicht_lesbar": "Die gespeicherten Einstellungen konnten nicht gelesen werden ({fehler}). Es gelten die Standardwerte.\n\n{wo}\n\nÜber „Einstellungen ▾ → Automatische Sicherungen öffnen“ lässt sich ein früherer Stand mit „Einstellungen laden …“ zurückholen.",
+    "nicht_lesbar": "Die gespeicherten Einstellungen konnten nicht gelesen werden ({fehler}). Es gelten die Standardwerte.\n\n{wo}\n\nUnter „Technik & System“ zeigt „Automatische Sicherungen öffnen“ frühere Stände; zurückholen lässt sich einer mit „Laden …“ (Zeile „Einstellungen“).",
     "umstellung": "Einstellungen geladen, aber die Umstellung von einer älteren Version war nicht ganz möglich ({fehler}). Bitte die Einstellungen kurz prüfen.",
     "datei_nicht_lesbar": "Die Datei kann nicht gelesen werden ({fehler}).",
     "keine_einstellungen": "Die Datei enthält keine Fotiqueta-Einstellungen."
@@ -345,7 +357,7 @@
     "uebernommen": "Diese Version bringt bessere Vorgaben mit. Übernommen, weil Sie diese Einstellungen nie selbst geändert hatten:",
     "frage": "Für diese Einstellungen gibt es neue Vorgaben. Sie hatten sie selbst geändert – sollen die neuen Vorgaben gelten?",
     "zeile": "• {feld}:  „{alt}“  →  „{neu}“",
-    "sicherung": "Ihre bisherigen Einstellungen sind gesichert (Einstellungen ▾ → Einstellungen laden …).",
+    "sicherung": "Ihre bisherigen Einstellungen sind gesichert (zurückholen: „Technik & System“ › Einstellungen › „Laden …“).",
     "ja": "Neue Vorgaben übernehmen",
     "nein": "Meine Werte behalten",
     "ok": "OK"

@@ -37,12 +37,13 @@
     "fehler": "[{nr}/{gesamt}] [Error] {pfad}: {fehler}",
     "geloescht": "[{nr}/{gesamt}] copias borradas"
   },
-  "protokoll_nicht": "[Error] Las fotos están restauradas, pero el registro de IA no - repita la restauración (p. ej. si OneDrive está sincronizando el archivo).",
+  "protokoll_nicht": "[Error] Las fotos están restauradas, pero el registro de IA no - repita la restauración (p. ej. si un programa de sincronización está sincronizando el archivo).",
   "eintraege_angepasst": "Entradas del registro de IA ajustadas: {anzahl}",
   "tipp": "Consejo: en su gestor de fotos, volver a leer los metadatos de estas imágenes. Las copias de seguridad se mantienen.",
   "tipp_laeufe": "Consejo: en su gestor de fotos, volver a leer los metadatos de estas imágenes. Las copias de las pasadas se mantienen.",
   "schon_zurueck": "Pasada {zeit}: ya estaba deshecha - omitida.",
   "neuere": "[Error] Pasada {zeit}: pasadas más recientes cambiaron las mismas fotos - deshaga primero estas: {liste}",
+  "nur_dort": "[Error] Pasada {zeit}: aquí se cambió el nombre de un álbum en {programm}, también en Nextcloud o en los datos de carpeta. Deshágala allí: aquí solo volverían las fotos.",
   "lauf_start": {
     "eins": "Deshaciendo la pasada {zeit} (1 foto) ...",
     "mehr": "Deshaciendo la pasada {zeit} ({anzahl} fotos) ..."

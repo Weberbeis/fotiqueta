@@ -1,0 +1,37 @@
+{
+  "_info": "Seite „Alben“ unter NACHARBEIT (Schritt 340, gui_seite_alben)",
+  "was": {
+    "titel": "Alben, die bleiben",
+    "untertitel": "Ein Album ist ein Tag in der Datei – kein Ordner und keine Datenbank eines Programms.",
+    "punkt1": "Jedes Foto bekommt den Tag „Album/Name“. digiKam, Lightroom und jede Fotoverwaltung, die Schlagwörter liest, sehen ihn – auch nach einem Programmwechsel.",
+    "punkt2": "Ein Foto kann in mehreren Alben sein. Unteralben: „Venezuela/2019“ wird zu „Venezuela › Venezuela 2019“ (höchstens 3 Ebenen).",
+    "punkt3": "Im Tag-Editor einzelne Fotos markieren und einem Album hinzufügen, ein Album zeigen oder als Kopie exportieren – die Originale bleiben, wo sie sind."
+  },
+  "ordner": {
+    "titel": "Alben für ganze Ordner",
+    "untertitel": "Aus den Ordner-Angaben: gelten für alle Fotos des Ordners und seiner Unterordner – bei jedem Lauf und mit „In die Fotos schreiben …“ im Fenster „Ordner-Angaben“.",
+    "laeuft": "Wird ermittelt …",
+    "keine": "Noch keine – ein Album für einen ganzen Ordner legen Sie in den Ordner-Angaben fest (Feld „Alben“).",
+    "dieser": "(Bilderordner)",
+    "offen": "Noch nicht in allen Fotos – kommt mit dem nächsten Lauf oder gleich über „In die Fotos schreiben …“.",
+    "offen_hinweis": "Album-Änderungen noch nicht in allen Fotos – hier klicken.",
+    "weitere": {
+      "eins": "und 1 weiterer Ordner",
+      "mehr": "und {anzahl} weitere Ordner"
+    }
+  },
+  "knoepfe": {
+    "editor": {
+      "text": "Fotos in Alben einordnen …",
+      "hinweis": "Öffnet den Tag-Editor mit dem Fenster „Alben“: einzelne markierte Fotos einem Album hinzufügen oder herausnehmen, die Fotos eines Albums zeigen, ein Album exportieren. Alben für ganze Ordner: unten bei „Alben für ganze Ordner festlegen …“."
+    },
+    "ordner": {
+      "text": "Alben für ganze Ordner festlegen …",
+      "hinweis": "Öffnet die Ordner-Angaben – dort im Feld „Alben“ eintragen, was für alle Fotos eines Ordners und seiner Unterordner gilt, und mit „In die Fotos schreiben …“ gleich in die Fotos übernehmen."
+    },
+    "verzeichnis": {
+      "text": "Inhaltsverzeichnis öffnen ↗",
+      "hinweis": "Darin „Fotos je Album“: welche Fotos in welchem Album sind – so, wie es zuletzt in den Fotos stand."
+    }
+  }
+}

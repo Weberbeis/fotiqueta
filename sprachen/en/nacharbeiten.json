@@ -6,13 +6,18 @@
     "live": "A short video belongs to this photo (Live Photo). Photo and video are deliberately left unchanged so they stay together – usually nothing to do: tick it off.",
     "kopie": "This is a copy of a camera photo. It follows its original – as long as the original is not renamed, the copy stays as well.",
     "konflikt_daneben": "A conflict copy lies next to this photo. It will only be renamed once the copy is resolved – otherwise nobody would know where the copy belongs.",
-    "datum_ordner": "The photo is in a date folder, but its capture date ({datum}) belongs in another one. “Build folder structure” therefore does not move it – please put it into the matching folder by hand (or tick it off if it is right as it is).",
+    "datum_ordner": "The photo is in a date folder, but its capture date ({datum}) belongs in another one. “Build folder structure” therefore does not move it – “Move to date folder” puts it into the matching folder (or tick it off if it is right as it is).",
+    "duplikat": "The same file is already in the folder this photo belongs in (right). “Build folder structure” therefore does not move it, otherwise two identical photos would lie side by side. This copy can go to the recycle bin.",
     "anderes": "Stays unchanged until the reason given is resolved."
   },
   "gruppen": {
     "konflikt": [
       "Conflict copies – compare with the original",
       "Conflict copies"
+    ],
+    "duplikat": [
+      "Duplicates – the same as another file",
+      "Duplicates"
     ],
     "serie": [
       "Burst photos – several photos in the same second",
@@ -196,6 +201,34 @@
     "papierkorb_frage": {
       "eins": "Move 1 file to the recycle bin?\n\n{namen}\n\nIt can be restored from the recycle bin.",
       "mehr": "Move {anzahl} files to the recycle bin?\n\n{namen}\n\nThey can be restored from the recycle bin."
+    },
+    "datumsordner": {
+      "text": "Move to date folder",
+      "hinweis": "Puts the photo into the folder that matches its capture date (created if needed). Undo with “Undo last change”."
+    },
+    "ziel_titel": "Target:",
+    "ziel_aufnahme": "(by capture date {datum})",
+    "ziel_name": "(by file name {datum})",
+    "ziel_hier": "– already there",
+    "ziel_keins": "no other date folder – please file it by hand or tick it off.",
+    "ziel_widerspruch": "File name and capture date name different days – when moving, you choose which folder is right.",
+    "wahl_kopf": "Where should “{datei}” go?",
+    "wahl_aufnahme": "By capture date: {ordner}",
+    "wahl_name": "By file name: {ordner}",
+    "wahl_hier": "Leave it here – file name matches {ordner}",
+    "verschieben_kopf": {
+      "eins": "Move 1 photo to its date folder?",
+      "mehr": "Move {anzahl} photos to their date folders?"
+    },
+    "verschieben_ja": "Move",
+    "verschieben_bleiben": {
+      "eins": "1 photo stays: file name and capture date contradict each other – please select it on its own and choose the target.",
+      "mehr": "{anzahl} photos stay: file name and capture date contradict each other – please select them one by one and choose the target."
+    },
+    "verschieben_keins": "For the selected photos, file name and capture date contradict each other. Please select them one by one and choose the target.",
+    "doppelt_kopf": {
+      "eins": "1 photo is already in the target folder. Move the copy here to the recycle bin?",
+      "mehr": "{anzahl} photos are already in the target folder. Move the copies here to the recycle bin?"
     }
   },
   "fehler": {
@@ -205,6 +238,21 @@
     "datei_fehlt": "File missing",
     "gibt_es_schon": "“{name}” already exists",
     "ki_protokoll": "AI log not updated: {fehler}",
-    "problemfotos": "Problem photos not updated: {fehler}"
+    "problemfotos": "Problem photos not updated: {fehler}",
+    "duplikat_nicht_mehr": "“{datei}” not deleted: the identical file is gone or no longer exactly the same"
+  },
+  "duplikate": {
+    "ordner": "Searching for duplicates in: {ordner}",
+    "fortschritt": "Comparing files: {nr} of {gesamt}",
+    "abgebrochen": "Duplicate search cancelled.",
+    "ergebnis": {
+      "eins": "1 duplicate found ({gruppen} group, {gesucht} photos/videos searched, {groesse} to free up).",
+      "mehr": "{anzahl} duplicates found ({gruppen} groups, {gesucht} photos/videos searched, {groesse} to free up)."
+    },
+    "weitere": "  … and {anzahl} more (all in the “Follow-up” window)",
+    "nur_online": {
+      "eins": "1 file is cloud-only (not downloaded) and was not compared.",
+      "mehr": "{anzahl} files are cloud-only (not downloaded) and were not compared."
+    }
   }
 }

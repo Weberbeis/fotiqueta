@@ -7,11 +7,18 @@
   "einklappen": "▴ Contraer",
   "ausklappen": "▾ Expandir",
   "gruppen": {
-    "workflow": "FLUJO DE TRABAJO",
+    "vorarbeit": "ORGANIZACIÓN",
+    "workflow": "RECONOCIMIENTO",
+    "nacharbeit": "REVISIÓN",
     "werkzeuge": "HERRAMIENTAS",
     "system": "SISTEMA"
   },
+  "einfuegen_zu_lang": "No se ha pegado: el texto copiado es demasiado largo: {zeichen} caracteres; el máximo es {hoechstens}.\n\nQuizá haya copiado una página entera.",
   "seiten": {
+    "ordnerangaben": {
+      "titel": "Datos de carpeta",
+      "untertitel": "Etiquetas fijas y lugar por carpeta: valen para todas las subcarpetas y en cada pasada."
+    },
     "taggen": {
       "titel": "Etiquetar fotos",
       "untertitel": "Elegir modo, revisar opciones, iniciar. Las fotos solo se modifican en una pasada normal."
@@ -25,12 +32,20 @@
       "untertitel": "Encontrar perros y gatos, reconocer y nombrar a sus propios animales – todo en local."
     },
     "tageditor": {
-      "titel": "Editor de etiquetas",
+      "titel": "Editar etiquetas",
       "untertitel": "Editar etiquetas, descripción y lugar de muchas fotos a la vez – con copia de seguridad y deshacer."
+    },
+    "alben": {
+      "titel": "Álbumes",
+      "untertitel": "Ordenar fotos en álbumes – como etiqueta en el archivo, visible en cualquier gestor de fotos."
     },
     "sicherungen": {
       "titel": "Copias de seguridad",
       "untertitel": "Devolver pasadas y fotos sueltas al estado anterior al etiquetado."
+    },
+    "pruefen": {
+      "titel": "Comprobar carpeta",
+      "untertitel": "Antes de etiquetar: ver fotos duplicadas, nombres de archivo, lugar y etiquetas. No cambia nada."
     },
     "bereinigen": {
       "titel": "Limpiar carpeta",
@@ -63,9 +78,21 @@
   },
   "kpi": {
     "gesamt": "Imágenes en total",
-    "offen": "Pendientes",
-    "getaggt": "Etiquetadas (cualquier programa)",
+    "noch": "Pendientes",
+    "offen": "Sin etiquetas",
+    "getaggt": "Con etiquetas (cualquier programa)",
     "rest": "Tiempo restante",
     "je": "por imagen"
-  }
+  },
+  "geerbt_von": "de «{ordner}»",
+  "geerbt_hinweis": "Con borde = heredado de la carpeta superior: también vale aquí. Solo se puede cambiar o quitar allí.",
+  "tag_eingabe_hinweis": "Escriba una etiqueta; Intro la añade (varias separadas por comas). × en una etiqueta la quita.",
+  "ordner_punkte": {
+    "titel": "Punto junto a la carpeta = datos de carpeta:",
+    "gruen": "guardados en todas las fotos",
+    "gelb": "no guardados en todas las fotos",
+    "offen": "aún sin comprobar – se comprueba al leer las fotos"
+  },
+  "weg_hinweis": "En rojo y tachado = se quita al guardar (y se quita de las fotos con «Escribir en las fotos …»). Doble clic lo recupera.",
+  "umbenennen_hinweis": "Doble clic en una entrada: renombrar."
 }

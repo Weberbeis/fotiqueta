@@ -10,5 +10,6 @@
   "zu_wenige": "Skipped (too few AI tags: {anzahl}, at least {mindestens})",
   "unscharf": "possibly blurred",
   "nur_kategorien": "AI names almost only main categories",
-  "fehler": "{status}: {text}"
+  "fehler": "{status}: {text}",
+  "wenige_geschrieben": "only few AI tags – written anyway"
 }

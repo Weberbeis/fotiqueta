@@ -1,0 +1,46 @@
+{
+  "_info": "Índice de contenido (paso 333): archivo HTML Fotiqueta_Inhaltsverzeichnis.html por carpeta – lo que hay ahora en las fotos (ft_verzeichnis)",
+  "titel": "Índice de contenido – {ordner}",
+  "ordner": "Carpeta: {ordner}",
+  "stand": "Estado: {zeit} – las etiquetas tal como estaban en las fotos al crear este archivo",
+  "zusammenfassung": "Resumen",
+  "zf": {
+    "fotos": "Fotos",
+    "mit_tags": "con etiquetas",
+    "ohne_tags": "sin etiquetas",
+    "ohne_beschreibung": "sin descripción",
+    "tags": "Etiquetas distintas",
+    "personen": "Personas",
+    "haustiere": "Mascotas",
+    "alben": "Álbumes",
+    "orte": "Lugares"
+  },
+  "abschnitt": {
+    "alben": "Álbumes ({anzahl})",
+    "personen": "Personas ({anzahl})",
+    "haustiere": "Mascotas ({anzahl})",
+    "orte": "Lugares ({anzahl})",
+    "tags": "Etiquetas más frecuentes ({anzahl})",
+    "alle_tags": "Mostrar las {anzahl} etiquetas"
+  },
+  "alben_fotos": "Fotos por álbum",
+  "ohne_tags": "Fotos sin etiquetas ({anzahl})",
+  "alle_mit_tags": "Todas las fotos tienen etiquetas.",
+  "je_foto": "Fotos por carpeta",
+  "hauptordner": "(esta carpeta)",
+  "spalte_foto": "Foto",
+  "spalte_inhalt": "Etiquetas y descripción",
+  "zeile": {
+    "personen": "Personas:",
+    "haustiere": "Mascotas:",
+    "alben": "Álbumes:",
+    "ort": "Lugar:"
+  },
+  "fuss": "Creado con Fotiqueta. Para actualizarlo, créelo de nuevo: al final de una pasada o en el editor de etiquetas con «Índice de contenido …». Lo que cambió una pasada lo muestra el resumen de la pasada.",
+  "lauf": {
+    "erstellt": "Creando el índice de contenido (leyendo {anzahl} fotos) …",
+    "gespeichert": "Índice de contenido guardado: {pfad}",
+    "fehler": "No se ha creado el índice de contenido: {fehler}",
+    "nichts_gelesen": "No se ha creado el índice de contenido: no se pudo leer nada de las fotos."
+  }
+}

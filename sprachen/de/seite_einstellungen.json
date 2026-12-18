@@ -1,9 +1,9 @@
 {
-  "_info": "Unterreiter von „Fotos taggen“ (Durchlauf, KI & Kontext, Schlagwörter, Metadaten), Seite „Technik & System“ und Dialog „Feste Tags & Ort je Ordner“ (gui_seite_einstellungen). Die Beschriftungen der einzelnen Einstellungen stehen in einstellungen.json.",
+  "_info": "Unterreiter von „Fotos taggen“ (Durchlauf, KI & Kontext, Schlagwörter, Metadaten), Seite „Technik & System“ und Fenster „Ordner-Angaben“ (gui_seite_einstellungen). Die Beschriftungen der einzelnen Einstellungen stehen in einstellungen.json.",
   "gruppen": {
     "ablauf": "Ablauf",
     "ueberspringen": "Welche Bilder überspringen?",
-    "feste_tags": "Feste Tags & Ort je Ordner (gilt auch für Unterordner)",
+    "feste_tags": "Ordner-Angaben (gelten auch für Unterordner)",
     "ortsdaten": "Ortsdaten (GPS & OpenStreetMap)",
     "vorhandene": "Vorhandene Metadaten",
     "datei": "Datei, Norm & Bericht",
@@ -19,13 +19,16 @@
     "pfade": "Pfade"
   },
   "beschriftung": {
+    "am_ende": "Am Ende speichern:",
+    "uebersicht_kurz": "Lauf-Übersicht",
+    "verzeichnis_kurz": "Inhaltsverzeichnis",
     "vergleich_name": "Vergleichsmodus: Bezeichnung (optional)",
     "probelauf": "Probelauf: nach",
     "probelauf_rest": "verarbeiteten Bildern stoppen",
     "bereits_getaggte": "Alle bereits getaggten Bilder überspringen",
     "marker": "Alle von Fotiqueta bearbeiteten Bilder überspringen",
     "unschaerfe_grenze": "Grenze für „möglicherweise unscharf“:",
-    "gps": "GPS-Koordinaten in Ortsnamen umwandeln",
+    "gps": "GPS verwenden:",
     "vorsilben": "Vorsilben entfernen:",
     "geo_fehler": "Abschalten nach Fehlern in Folge:",
     "iptc": "IPTC-Werte normgerecht kürzen (XMP behält den vollen Text)",
@@ -48,15 +51,14 @@
     "text": "Am Ende den Rechner herunterfahren",
     "hinweis": "Nur für den nächsten Lauf (wird nicht gespeichert). Heruntergefahren wird nur nach einem normal beendeten Lauf - nicht, wenn Sie selbst 'Stoppen' drücken - mit {minuten} Minuten Vorwarnung und Knopf 'Herunterfahren abbrechen'. Ergebnis und CSV-Bericht sind gespeichert."
   },
-  "aendern": "ändern …",
-  "feste_tags_knopf": "Feste Tags & Ort …",
+  "feste_tags_knopf": "Ordner-Angaben …",
   "tageditor": {
     "text": "Tag-Editor …",
     "hinweis": "Öffnet den Tag-Editor für den Bilderordner: feste Tags & Ort je Ordner bearbeiten und gleich in die vorhandenen Fotos schreiben, Tags und Ort einzelner oder vieler Fotos korrigieren."
   },
   "ordner_angaben_info": {
-    "eins": "1 Ordner mit festen Tags/Ort",
-    "mehr": "{anzahl} Ordner mit festen Tags/Ort"
+    "eins": "1 Ordner mit Angaben",
+    "mehr": "{anzahl} Ordner mit Angaben"
   },
   "tag_sprache": {
     "gewechselt": "Sprache der Tags: {sprache}.\n\nIhre Bibliotheken (Synonyme, unerwünschte Tags, Regeln für die KI …) liegen für diese Sprache im Ordner:\n{ordner}\n\nDie Felder „Hauptkategorien“, „Eigene Synonyme“, „Unerwünschte Tags“, „Geschützte Tags“ und „Eigene Regeln“ zeigen jetzt die Einträge dieser Sprache. Die Tags, die schon in den Fotos stehen, bleiben, wie sie sind.",
@@ -64,12 +66,22 @@
     "folgt_hinweis": "Die Sprache der Tags folgt der Programmsprache. Ändern unter „Technik & System › Programm“ (Klick).",
     "waehrend_lauf": "Die Sprache der Tags lässt sich während eines Laufs nicht ändern – sonst bekämen die restlichen Fotos Tags in einer anderen Sprache.\n\nBitte nach dem Lauf noch einmal wählen."
   },
+  "ort_wann": {
+    "vorher": {
+      "text": "vor der KI",
+      "hinweis": "Erst OpenStreetMap, dann die KI: Sie erfährt den Ort (z. B. „Musterdorf, Österreich“) und kann Bauwerke, Tiere, Pflanzen oder Speisen genauer benennen."
+    },
+    "nachher": {
+      "text": "nach der KI",
+      "hinweis": "Erst die KI, dann OpenStreetMap: Die KI beschreibt nur, was sie sieht, und weiß nichts vom Ort."
+    }
+  },
   "ki_erklaerung": "Alles, was zusätzlich zum Bild an die KI geht. Mehr Hinweise = passendere Tags, aber auch mehr Wiederholung vorhandener Tags.",
   "ki_hinweis": {
     "vor": "ℹ  Auch ",
-    "link": "Feste Tags & Ort je Ordner",
+    "link": "Ordner-Angaben",
     "nach": " gehen als Hinweis an die KI.",
-    "link_hinweis": "Wechselt zum Unterreiter „Durchlauf“, Karte „Feste Tags & Ort je Ordner“."
+    "link_hinweis": "Wechselt zum Unterreiter „Durchlauf“, Karte „Ordner-Angaben“."
   },
   "ki_server": {
     "lmstudio": "LM Studio",
@@ -87,7 +99,7 @@
   "standard": {
     "text": "Standard",
     "exiftool": "Feld leeren: das ExifTool neben dem Programm (bzw. im Windows-Suchpfad) verwenden.",
-    "sicherung": "Vorgabe eintragen: {wert}\n(außerhalb von OneDrive - Sicherungen werden nicht mit hochgeladen). Bisherige Sicherungen bleiben, wo sie sind."
+    "sicherung": "Vorgabe eintragen: {wert}\n(lokal, nicht synchronisiert - Sicherungen werden nicht mit hochgeladen). Bisherige Sicherungen bleiben, wo sie sind."
   },
   "uebernehmen": {
     "text": "In Bibliothek übernehmen",
@@ -117,10 +129,25 @@
     "nicht_lesbar": "nicht lesbar  ⓘ"
   },
   "dialog": {
-    "titel": "Feste Tags & Ort je Ordner",
+    "titel": "Ordner-Angaben",
+    "untertitel": "Gilt für den Ordner und alle Unterordner – auch bei späteren Läufen.",
+    "karte_angaben": "Angaben für diesen Ordner",
+    "karte_liste": "Gespeicherte Angaben",
+    "karte_baum": "Ordner",
+    "geerbt": "Geerbt: {liste}",
+    "geerbt_tags": "Tags {tags} von „{ordner}“",
+    "geerbt_ort": "Ort {ort} von „{ordner}“",
+    "tags_titel": "Feste Tags",
+    "ort_titel": "Ort – nur für Fotos ohne GPS",
+    "liste_hinweis": "Einen Eintrag anklicken, um ihn zu bearbeiten.",
+    "liste_leer": "Noch keine Angaben gespeichert.",
     "bilderordner_fehlt": "Bitte zuerst oben einen Bilderordner wählen.",
     "erklaerung": "Gilt für den gewählten Ordner und alle Unterordner – auch bei späteren Läufen. Ein Unterordner kann eigene Angaben haben, die dann vorgehen. Feste Tags kommen in jedes Foto (als Ihre eigenen Tags). Der Ort gilt nur für Fotos OHNE GPS. Beides bekommt auch die KI als Hinweis.\nWirksam ist nur, was unten in der Liste steht – Eingaben erst mit „Speichern“ übernehmen.",
-    "nicht_gespeichert": "Die Eingaben für „{ordner}“ sind noch nicht gespeichert.\n\nJetzt speichern?",
+    "nicht_gespeichert": {
+      "kopf": "Ordner-Angaben noch nicht gespeichert",
+      "text": "Ohne Speichern gehen die neuen Eingaben für diesen Ordner verloren.",
+      "verwerfen": "Nicht speichern"
+    },
     "ordner_waehlen": "Ordner wählen",
     "ordner": "Ordner:",
     "durchsuchen": "Durchsuchen …",
@@ -132,12 +159,102 @@
     },
     "vorhandene": "Vorhandene Angaben im Bilderordner (anklicken zum Bearbeiten):",
     "bilderordner": "(Bilderordner)",
+    "unlesbar": "(nicht lesbar)",
     "speichern_fehler": "Konnte nicht speichern: {fehler}",
     "entfernen_frage": "Die Angaben für „{ordner}“ entfernen?\n\nBereits getaggte Fotos behalten die festen Tags zunächst. Beim nächsten Lauf über diese Fotos werden sie wieder entfernt (Ihre eigenen Tags bleiben).",
     "speichern": "Speichern",
     "entfernen": "Markierte Angaben entfernen",
     "entfernen_hinweis": "Erst unten in der Liste einen Eintrag markieren.",
-    "schliessen": "Schließen"
+    "schliessen": "Schließen",
+    "alben_titel": "Alben",
+    "alben_hinweis": "Jedes Foto in diesem Ordner und in allen Unterordnern kommt in diese Alben – als Tag „Album/Name“ in der Datei, für jede Fotoverwaltung lesbar. Geschrieben wird beim nächsten KI-Lauf oder hier mit „In die Fotos schreiben …“. Alben weiter oben gelten zusätzlich. Unteralben mit „/“, z. B. „Venezuela/2019“ (höchstens drei Ebenen).",
+    "liste_alben": "Alben: {alben}",
+    "schreiben": {
+      "kopf": "Ordner-Angaben in die Fotos schreiben",
+      "tags": "Feste Tags: {tags}",
+      "album": "Album: {album}",
+      "ort": "Ort: {ort}",
+      "geerbt": " – geerbt von „{ordner}“",
+      "fotos": {
+        "eins": "1 von {gesamt} Fotos (mit Unterordnern) bekommt etwas dazu.",
+        "mehr": "{anzahl} von {gesamt} Fotos (mit Unterordnern) bekommen etwas dazu."
+      },
+      "ort_gps": "Den Ort bekommen nur Fotos ohne GPS.",
+      "unterordner": "Fotos in Unterordnern mit eigenen Ordner-Angaben bekommen deren Angaben.",
+      "knopf_speichern": {
+        "eins": "Speichern und in 1 Foto schreiben",
+        "mehr": "Speichern und in {anzahl} Fotos schreiben"
+      },
+      "knopf": {
+        "eins": "In 1 Foto schreiben",
+        "mehr": "In {anzahl} Fotos schreiben"
+      },
+      "nichts": "In den Fotos dieses Ordners und seiner Unterordner steht schon alles, was die Ordner-Angaben verlangen.",
+      "gespeichert_kopf": "Ordner-Angaben gespeichert",
+      "gilt_ab": "Gilt ab dem nächsten Lauf.",
+      "jetzt": "Jetzt schon in die vorhandenen Fotos schreiben? Fotiqueta liest dazu die Fotos des Ordners samt Unterordnern.",
+      "spaeter": "Später",
+      "lesen_start": "Fotos werden gelesen …",
+      "lesen": "Fotos werden gelesen … {nr} von {gesamt}",
+      "lesefehler": "Die Fotos konnten nicht gelesen werden:\n{fehler}",
+      "lauf_laeuft": "Gerade läuft ein Lauf oder eine Aufgabe – bitte warten, bis sie fertig ist.",
+      "korrigieren": "Bitte zuerst in den Einstellungen korrigieren:\n\n- {liste}",
+      "was": "Ordner-Angaben",
+      "aufgabe": "Ordner-Angaben: in Fotos schreiben",
+      "ergebnis": {
+        "eins": "Ordner-Angaben in 1 Foto geschrieben.",
+        "mehr": "Ordner-Angaben in {anzahl} Fotos geschrieben."
+      },
+      "ergebnis_fehler": {
+        "eins": "1 Foto konnte nicht geschrieben werden – siehe Protokoll.",
+        "mehr": "{anzahl} Fotos konnten nicht geschrieben werden – siehe Protokoll."
+      },
+      "fertig": "Ordner-Angaben geschrieben",
+      "fertig_fehler": "Ordner-Angaben – nicht alles geschrieben",
+      "rueckgaengig": "Rückgängig unter „Sicherungen“ (Lauf „Ordner-Angaben“).",
+      "nichts_kopf": "Nichts zu schreiben",
+      "heraus": {
+        "eins": "Wird aus 1 Foto genommen: {liste}",
+        "mehr": "Wird aus {anzahl} Fotos genommen: {liste}"
+      },
+      "heraus_album": "Album „{album}“ (samt Unteralben)",
+      "heraus_tag": "fester Tag „{tag}“",
+      "fotos_aendern": {
+        "eins": "1 von {gesamt} Fotos (mit Unterordnern) wird geändert.",
+        "mehr": "{anzahl} von {gesamt} Fotos (mit Unterordnern) werden geändert."
+      },
+      "nichts_gespeichert": "Die geänderten Ordner-Angaben sind gespeichert.",
+      "entfernt_noch": "Aus den Ordner-Angaben genommen: {liste}.",
+      "entfernt_lauf": "Falls es noch in Fotos steht, nimmt Fotiqueta es beim nächsten Lauf heraus – oder jetzt gleich.",
+      "entfernt_nirgends": "In keinem Foto steht noch: {liste}. Der Eintrag „Wird entfernt“ ist erledigt.",
+      "entfernt_jetzt": "Jetzt aus den Fotos nehmen …",
+      "entfernt_spaeter": "Beim nächsten Lauf"
+    },
+    "fotos": {
+      "text": "In die Fotos schreiben …",
+      "hinweis": "Schreibt die Angaben, die für diesen Ordner gelten – eigene und vom übergeordneten Ordner geerbte –, in alle Fotos des Ordners und seiner Unterordner: Fotiqueta liest die Fotos, fragt nach und schreibt mit Sicherung. Den Ort nur in Fotos ohne GPS. Geänderte Angaben werden dabei gespeichert."
+    },
+    "liste_zeile": {
+      "tags": "Feste Tags:",
+      "alben": "Alben:",
+      "ort": "Ort:",
+      "entfernt": "Wird entfernt:"
+    },
+    "extern": {
+      "kopf": "Inzwischen an anderer Stelle geändert",
+      "jetzt": "Gespeichert ist jetzt: {angaben}",
+      "hier": "Ihre Eingaben in diesem Fenster würden das überschreiben.",
+      "uebernehmen": "Gespeicherte übernehmen",
+      "ueberschreiben": "Meine Eingaben speichern",
+      "keine": "keine Angaben"
+    },
+    "umbenennen": {
+      "kopf_alben": "Album umbenennen",
+      "kopf_tags": "Festen Tag umbenennen",
+      "bisher": "Bisher: „{name}“",
+      "neu": "Neuer Name:",
+      "weiter": "Weiter"
+    }
   },
   "synonyme": {
     "leer": "Im Feld „Eigene Synonyme“ steht nichts zum Übernehmen.\n\nEinträge in der Bibliothek „{bib_eigene}“ bearbeiten: „Datei öffnen“.",

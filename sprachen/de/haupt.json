@@ -1,5 +1,6 @@
 {
   "_info": "Hauptfenster (gui_haupt): Kopf, Start/Stopp, Aktionsleiste, Modus-Hinweise, Seiten „Tag-Editor“ und „Technik & System“ (Programm), Start-Rückfrage, Fortschritt, Abschluss, Herunterfahren, Desktop-Verknüpfung, Einstellungen sichern/laden/zurücksetzen, Alles exportieren/importieren.",
+  "nav_arbeit": "Hier wird gerade gearbeitet.",
   "abbruch": "[Abbruch] Programm oder Datei nicht gefunden: {fehler}\n          Ist ExifTool installiert? Unter „Technik & System“ den ExifTool-Ordner angeben.",
   "start_hinweis": "Start: Lauf mit den gewählten Optionen. Während eines Laufs: Stoppen nach dem aktuellen Bild (Protokoll und CSV werden gespeichert).",
   "start": "▶  Start",
@@ -8,23 +9,45 @@
   "kopf": {
     "bilderordner": "Bilderordner",
     "ki_modell": "KI-Modell",
-    "pruefen": "Prüfen"
+    "auswaehlen": "Auswählen …",
+    "ohne_ki": "Ohne KI – kein Modell nötig"
   },
   "schild": {
-    "ki_hinweis": "KI-Server (LM Studio oder Ollama, wählbar unter „Technik & System“) – „Prüfen“ fragt neu nach.",
+    "verbunden": "{server} verbunden",
+    "ki_hinweis": "KI-Server (LM Studio, Ollama oder ohne KI) – „Auswählen …“ wechselt und fragt neu nach.",
     "exiftool_hinweis": "ExifTool liest und schreibt die Metadaten.",
     "ki_wird_geprueft": "KI-Server wird geprüft …",
     "exiftool_wird_geprueft": "ExifTool wird geprüft …",
-    "ki_aus": "KI aus – einschalten unter „Technik & System“",
+    "ki_aus": "Ohne KI – einschalten mit „Auswählen …“",
     "server_wird_geprueft": "{server} wird geprüft …",
     "exiftool": "ExifTool {info}",
     "exiftool_fehlt": "ExifTool {info} – siehe „Technik & System“",
-    "nicht_erreichbar": "{server} nicht erreichbar – Server starten, dann „Prüfen“",
+    "nicht_erreichbar": "{server} nicht erreichbar – Server starten, dann „Auswählen …“",
     "modelle": {
       "eins": "{server} · 1 Modell",
       "mehr": "{server} · {anzahl} Modelle"
     }
   },
+  "ki_wahl": {
+    "titel": "KI auswählen",
+    "satz": "Welche KI soll Ihre Fotos beschreiben?",
+    "server": {
+      "lmstudio": "LM Studio",
+      "ollama": "Ollama",
+      "aus": "Ohne KI"
+    },
+    "aus_hinweis": "Ohne KI sind Gesichts- und Tiererkennung sowie viele weitere Funktionen verfügbar.",
+    "modell": "Modell",
+    "laedt": "Modelle werden geholt …",
+    "modelle": {
+      "eins": "1 Modell gefunden",
+      "mehr": "{anzahl} Modelle gefunden"
+    },
+    "keine": "Kein Bildmodell gefunden – eines im KI-Server laden",
+    "nicht_erreichbar": "Nicht erreichbar – Server starten",
+    "uebernehmen": "Übernehmen"
+  },
+  "stand_offen": "Ordner-Angaben noch nicht in allen Fotos: {liste}. Schreiben mit „In die Fotos schreiben …“ im Fenster „Ordner-Angaben“ – sonst übernimmt es der nächste Lauf.",
   "links": {
     "auf_github": " (fehlt sie neben dem Programm: im Browser auf GitHub)",
     "oeffnen": "{titel} öffnen{github}",
@@ -61,17 +84,20 @@
     },
     "vergleich": "Vergleich öffnen",
     "bericht": "Bericht öffnen",
-    "ordner": "Ordner öffnen"
+    "uebersicht": "Lauf-Übersicht",
+    "ordner": "Ordner öffnen",
+    "verzeichnis": {
+      "text": "Inhalt",
+      "hinweis": "Öffnet „Fotiqueta_Inhaltsverzeichnis.html“ des Bilderordners im Browser – was jetzt in den Fotos steht (Alben, Personen, Haustiere, Orte, Inhalt). Es wird nach jedem Lauf und im Tag-Editor neu geschrieben."
+    }
   },
   "modus": {
     "ki_aus": "KI ausgeschaltet (Technik & System › KI-Server) – ohne KI geht nur die Bestandsaufnahme.",
     "ausgegraut": " – ausgegraute Optionen wirken in diesem Modus nicht"
   },
-  "gesichter_zeile": {
-    "analyse": "Gesichter werden bei „Nur analysieren“ nie gesucht",
-    "mit": "Gesichter werden nach dem letzten Foto mitgesucht",
-    "schreibt_nichts": " (schreibt nichts)",
-    "nicht": "Gesichter werden nicht mitgesucht"
+  "mitsuchen_vergleich": {
+    "GESICHTER_IM_LAUF": "– nicht im Vergleichsmodus (siehe „Gesichter“)",
+    "TIERE_IM_LAUF": "– nicht im Vergleichsmodus (siehe „Haustiere“)"
   },
   "alle_tags": {
     "tipp": "Tipp: erst im Vergleichsmodus ansehen, was wegfiele – und Anlass-Tags vorher in die Schutzliste (Unterreiter „Schlagwörter“). Start nur mit Sicherungsordner.",
@@ -85,31 +111,60 @@
     "schritt3": "„In ausgewählte Fotos schreiben“ – erst dann ändert sich etwas, immer mit Sicherung (rückgängig unter „Sicherungen“).",
     "oeffnen": "Tag-Editor öffnen",
     "personen": "Personen bearbeiten Sie unter „Gesichter“. Danach in Ihrer Fotoverwaltung die Metadaten aus den Dateien neu einlesen, damit sie die Änderungen sieht.",
-    "feste_titel": "Feste Tags & Ort je Ordner",
-    "feste_untertitel": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Wels“) und den Aufnahmeort für Fotos ohne GPS. Gilt bei jedem späteren Lauf und hilft der KI (Wels statt „Karpfen“). Gemeint ist der Bilderordner oben oder einer seiner Unterordner – es wird kein anderer Ordner gewählt. Das geht auch im Tag-Editor (links unten).",
-    "feste_knopf": "Feste Tags & Ort …"
+    "feste_titel": "Ordner-Angaben bearbeiten",
+    "feste_untertitel": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Thunfisch“) und den Aufnahmeort für Fotos ohne GPS. Gilt bei jedem späteren Lauf und hilft der KI (Thunfisch statt „Karpfen“). Gemeint ist der Bilderordner oben oder einer seiner Unterordner – es wird kein anderer Ordner gewählt. Der Tag-Editor zeigt links unten, was für den gewählten Ordner gilt.",
+    "feste_knopf": "Ordner-Angaben …"
   },
   "programm": {
     "titel": "Programm",
-    "hinweis": "„Alles exportieren“: Einstellungen, alle Bibliotheken, Tag-Editor, Tier-Daten und auf Wunsch die Gesichter-Daten in EINE ZIP-Datei – auf einem neuen Rechner mit „Alles importieren“ einspielen und weitermachen. „Einstellungen sichern/laden“: nur die Einstellungen (JSON). Vor Import und Zurücksetzen wird automatisch gesichert.",
-    "export": "Alles exportieren (für neuen Rechner) …",
+    "hinweis": "„Alles exportieren“: Einstellungen, alle Bibliotheken, Tag-Editor, Tier-Daten und auf Wunsch die Gesichter-Daten in EINE ZIP-Datei – auf einem neuen Rechner mit „Alles importieren“ einspielen und weitermachen. „Einstellungen: Sichern/Laden“: nur die Einstellungen (JSON). Vor Import und Zurücksetzen wird automatisch gesichert.",
+    "gruppe_umzug": "Neuer Rechner:",
+    "gruppe_einstellungen": "Einstellungen:",
+    "gruppe_beispielfotos": "Beispielfotos:",
+    "gruppe_sonstiges": "Sonstiges:",
+    "export": "Alles exportieren …",
     "import": "Alles importieren …",
-    "sichern": "Einstellungen sichern …",
-    "laden": "Einstellungen laden …",
+    "sichern": "Sichern …",
+    "laden": "Laden …",
     "auto": "Automatische Sicherungen öffnen",
     "bibliotheken": "Bibliotheken öffnen",
-    "verknuepfung": "Desktop-Verknüpfung anlegen",
     "zuruecksetzen": "Alle Einstellungen zurücksetzen …",
+    "beispiel_holen": "Herunterladen …",
+    "beispiel_loeschen": "Löschen …",
+    "beispiel_holen_hinweis": "{anzahl} Fotos ohne Personen und ohne Tags zum gefahrlosen Ausprobieren (ca. {groesse} MB von GitHub). Sie landen im Ordner „Dokumente“.",
+    "beispiel_loeschen_hinweis": "Den Ordner mit den Beispielfotos in den Papierkorb verschieben.",
     "ein_fenster": "Es kann nur ein Fotiqueta-Fenster geöffnet sein – ein zweiter Start holt das offene nach vorne."
   },
   "verknuepfung": {
-    "frage": "Soll eine Verknüpfung zu Fotiqueta auf dem Desktop angelegt werden?\n\nDas geht auch später über „Technik & System → Desktop-Verknüpfung anlegen“.",
-    "umstellen": "Die Desktop-Verknüpfung startet noch Fotiqueta hier:\n{alt}\n\nSoll sie auf dieses Programm umgestellt werden?\n{exe}",
-    "nur_exe": "Die Desktop-Verknüpfung kann nur aus dem fertigen Programm (Fotiqueta.exe) angelegt werden.",
-    "kein_desktop": "Der Desktop-Ordner wurde nicht gefunden.",
+    "startmenue": "Startmenü",
+    "desktop": "Desktop",
+    "frage": {
+      "beide": "Fotiqueta ins Startmenü und auf den Desktop?",
+      "startmenue": "Fotiqueta ins Startmenü eintragen?",
+      "desktop": "Verknüpfung auf dem Desktop anlegen?"
+    },
+    "spaeter": "Das geht auch später unter „Technik & System“.",
+    "beides": "Beides anlegen",
+    "nur": {
+      "startmenue": "Nur Startmenü",
+      "desktop": "Nur Desktop"
+    },
+    "nicht": "Nicht anlegen",
+    "umstellen": "Diese Verknüpfungen starten noch ein anderes Fotiqueta:\n{alt}\n\nSollen sie auf dieses Programm umgestellt werden?\n{exe}",
+    "nur_exe": "Verknüpfungen lassen sich nur aus dem fertigen Programm (Fotiqueta.exe) anlegen.",
+    "kein_ordner": "Der Ordner „{ort}“ wurde nicht gefunden.",
     "fehler": "Die Verknüpfung konnte nicht angelegt werden:\n{fehler}",
-    "angelegt": "Verknüpfung angelegt:\n{pfad}",
-    "angelegt_zeile": "Desktop-Verknüpfung angelegt: {pfad}"
+    "angelegt_zeile": "Verknüpfung angelegt: {pfad}",
+    "knopf": {
+      "startmenue": "Startmenü-Eintrag anlegen",
+      "desktop": "Desktop-Verknüpfung anlegen"
+    },
+    "knopf_weg": {
+      "startmenue": "Startmenü-Eintrag entfernen",
+      "desktop": "Desktop-Verknüpfung entfernen"
+    },
+    "fehler_entfernen": "Die Verknüpfung konnte nicht entfernt werden:\n{fehler}",
+    "entfernt_zeile": "Verknüpfung entfernt: {pfad}"
   },
   "bereinigen_tipp": "Tipp vor dem ersten Taggen: Sie sollten die Dateinamen Ihrer Fotos vorher bereinigen.\n\n„Ordner bereinigen“ entfernt „(1)“, „(2)“ … und ersetzt Leerzeichen in Bild- und Videonamen durch „_“ – mit einem Plan zum Prüfen vorher und „Rückgängig“. Jetzt, vor dem ersten Lauf, ist der beste Zeitpunkt: Dann passen Berichte und KI-Protokoll gleich zu den neuen Namen.\n\nJetzt zu „Ordner bereinigen“ wechseln?",
   "lauf": {
@@ -140,6 +195,7 @@
     "stoppt": "Wird nach dem aktuellen Bild gestoppt ..."
   },
   "fortschritt": {
+    "rest_kachel": "~ {zeit}",
     "probelauf": "Probelauf: {fertig} von {ziel} Bildern  (Bild {nr} von {gesamt} im Ordner)",
     "zeit": "  -  ca. {je} je Bild  -  ca. {rest} verbleibend",
     "foto": "Foto {nr} von {gesamt}",
@@ -150,8 +206,10 @@
   "abschluss": {
     "problemfotos": "Problemfotos ansehen ({anzahl})",
     "bericht": "Bericht öffnen",
+    "uebersicht": "Übersicht ansehen",
     "bericht_fehlt": "Bericht nicht gefunden:\n{pfad}",
-    "vergleich": "Vergleich öffnen"
+    "vergleich": "Vergleich öffnen",
+    "verzeichnis": "Inhaltsverzeichnis"
   },
   "herunterfahren": {
     "fehler_zeile": "[Hinweis] Herunterfahren nicht möglich: {fehler}",
@@ -173,7 +231,7 @@
   "zuruecksetzen": {
     "frage": "ALLE Einstellungen auf die Standardwerte zurücksetzen?\n\nDazu gehören auch die Synonymliste, die unerwünschten Tags und die Regeln für die KI. Die jetzigen Einstellungen werden vorher automatisch gesichert und lassen sich mit „Einstellungen laden“ zurückholen.\n\nBilderordner und KI-Modell bleiben.",
     "sicherung_fehler": "Die automatische Sicherung ist fehlgeschlagen ({fehler}).\n\nTrotzdem zurücksetzen? Eigene Einträge gehen dann verloren.",
-    "fertig": "Zurückgesetzt. Die vorherigen Einstellungen sind gesichert in:\n\n{pfad}\n\nZurückholen: Einstellungen ▾ → Einstellungen laden …"
+    "fertig": "Zurückgesetzt. Die vorherigen Einstellungen sind gesichert in:\n\n{pfad}\n\nZurückholen: „Technik & System“ › Einstellungen › „Laden …“"
   },
   "dateitypen": {
     "einstellungen": "Fotiqueta-Einstellungen",
@@ -187,7 +245,7 @@
   },
   "laden": {
     "titel": "Gesicherte Einstellungen laden",
-    "frage": "Einstellungen aus\n{pfad}\nübernehmen?\n\nDie jetzigen Einstellungen aller Seiten werden ersetzt (Bilderordner und KI-Modell bleiben).",
+    "frage": "Einstellungen aus dieser Datei übernehmen?\n\n{pfad}\n\nDie jetzigen Einstellungen aller Seiten werden ersetzt (Bilderordner und KI-Modell bleiben).",
     "fertig": "Einstellungen geladen und übernommen."
   },
   "aufgabe_laeuft": "Es läuft gerade eine Aufgabe. Bitte warten Sie, bis sie fertig ist.",
@@ -246,11 +304,73 @@
     "vorher": "Der vorherige Stand ist gesichert in:\n{pfad}"
   },
   "updates_fehler": "GitHub ist gerade nicht erreichbar ({fehler}).\n\nRelease-Seite im Browser öffnen?",
+  "beispielfotos": {
+    "_info": "Schritt 296: Beispielfotos herunterladen/löschen (gui_datenpflege, Logik in ft_beispielfotos)",
+    "frage_kopf": "Beispielfotos herunterladen?",
+    "frage_text": "{anzahl} Fotos ohne Personen und ohne Tags – zum gefahrlosen Ausprobieren von Fotiqueta.",
+    "punkt_quelle": "von GitHub (Projektseite von Fotiqueta), ca. {groesse} MB",
+    "punkt_pruefung": "Prüfsumme wird geprüft, erst dann wird entpackt",
+    "ordner": "Ziel: {ordner}",
+    "ja": "Herunterladen",
+    "warten": "Beispielfotos werden heruntergeladen und geprüft …",
+    "fertig_kopf": "Beispielfotos sind da",
+    "fertig_text": {
+      "eins": "{anzahl} Foto in {ordner}.",
+      "mehr": "{anzahl} Fotos in {ordner}."
+    },
+    "fertig_tipp": "Tipp: zuerst „Ordner bereinigen“, dann „Fotos taggen“. Mehr steht im LIESMICH im Ordner.",
+    "als_bilderordner": "Als Bilderordner wählen",
+    "ordner_oeffnen": "Ordner öffnen",
+    "schliessen": "Schließen",
+    "vorhanden_kopf": "Beispielfotos sind schon da",
+    "vorhanden_text": "„Neu herunterladen“ verschiebt den vorhandenen Ordner samt Ihren Änderungen in den Papierkorb.",
+    "neu": "Neu herunterladen",
+    "loeschen_kopf": "Beispielfotos löschen?",
+    "loeschen_text": "Der Ordner mit den Beispielfotos wandert in den Papierkorb.",
+    "loeschen_sicherung": "Sicherungen aus Läufen mit den Beispielfotos bleiben im Sicherungsordner.",
+    "loeschen_ja": "In den Papierkorb",
+    "loeschen_warten": "Beispielfotos werden in den Papierkorb verschoben …",
+    "geloescht": "Die Beispielfotos sind im Papierkorb.",
+    "keine": "Es sind keine Beispielfotos da.",
+    "fehler": {
+      "verbindung": "GitHub ist nicht erreichbar ({fehler}). Bitte die Internetverbindung prüfen und später noch einmal versuchen.",
+      "adresse": "Unerwartete Download-Adresse ({adresse}) – abgebrochen.",
+      "zu_gross": "Die Datei ist größer als erwartet – abgebrochen, nichts gespeichert.",
+      "pruefsumme": "Die Prüfsumme stimmt nicht – die Datei wurde verworfen, nichts gespeichert.",
+      "zip_inhalt": "Unerwarteter Inhalt im ZIP ({name}) – abgebrochen, nichts gespeichert.",
+      "vorhanden": "Den Ordner gibt es schon: {ordner}",
+      "nicht_beispielordner": "Das ist kein Beispielfoto-Ordner von Fotiqueta – nichts gelöscht: {ordner}",
+      "papierkorb": "Verschieben in den Papierkorb fehlgeschlagen ({fehler}).",
+      "nicht_geloescht": "Der Ordner ist noch da: {ordner}",
+      "allgemein": "Beispielfotos: {fehler}"
+    }
+  },
   "schliessen_lauf": "Ein Lauf ist aktiv. Nach dem aktuellen Bild stoppen und schließen?\n(Protokoll und CSV werden gespeichert.)",
   "sprache": {
     "text": "Sprache:",
     "zusatz": "gilt nach einem Neustart",
     "neustart": "Die Sprache „{sprache}“ wird beim nächsten Start von Fotiqueta übernommen.\n\nBitte Fotiqueta schließen und neu starten.",
     "neustart_tags": "Die Sprache „{sprache}“ wird beim nächsten Start von Fotiqueta übernommen – auch als Sprache der Tags.\n\nNeue Tags und Beschreibungen stehen dann in dieser Sprache; die Tags, die schon in den Fotos stehen, bleiben, wie sie sind.\n\nBitte Fotiqueta schließen und neu starten."
+  },
+  "nacht": {
+    "kopf": "Lauf über Nacht fertig",
+    "text": "Der letzte Lauf ist {wann} fertig geworden – danach wurde der Rechner heruntergefahren.",
+    "ordner": "Ordner: {ordner}",
+    "ansehen": "Übersicht ansehen",
+    "spaeter": "Später"
+  },
+  "platz": {
+    "kopf": "Zu wenig Platz für die Sicherung",
+    "bedarf": "Die Sicherung braucht bis zu {braucht}, frei sind {frei}.",
+    "bedarf_mindestens": "Die Sicherung braucht mehr als {braucht}, frei sind {frei}.",
+    "stoppt": "Wird der Platz knapp, stoppt der Lauf von selbst. Bereits geschriebene Fotos bleiben gültig.",
+    "wechsel": "Frühere Sicherungen bleiben im bisherigen Ordner.",
+    "anderer": "Anderen Sicherungsordner wählen …",
+    "weiter": "Trotzdem weiter",
+    "waehlen": "Sicherungsordner wählen",
+    "pruefen": "Platz für die Sicherung wird geprüft …"
+  },
+  "verzeichnis": {
+    "fehlt": "Im Bilderordner gibt es noch kein Inhaltsverzeichnis. Es entsteht beim nächsten Lauf (Häkchen „Inhaltsverzeichnis“ unter „Am Ende speichern“) oder im Tag-Editor mit „Inhaltsverzeichnis …“."
   }
 }

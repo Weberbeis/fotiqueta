@@ -10,8 +10,28 @@
     "hinweis": "Nur Einzelfotos (jpg, jpeg, heic), deren GANZER Name ein Kameraname ist (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Eigene Namen („Urlaub_Kreta_12“), Namen mit Datum, Serienbilder, Live-Fotos und Fotos ohne Aufnahmedatum bleiben unverändert – sie stehen in Schritt 2 zum Nacharbeiten. Rückgängig wie jede Umbenennung."
   },
   "videos_verschieben": {
-    "text": "Videos in einen Unterordner „{videos}“ neben ihren Fotos verschieben",
-    "hinweis": "Jedes Video (mp4, mov, avi, mpg …) kommt in einen Unterordner „{videos}“ in seinem Ordner: „Urlaub\\Film 1.mp4“ wird zu „Urlaub\\{videos}\\Film_1.mp4“. Videos, die schon in einem Ordner „{videos}“ liegen, und das Video eines Live-Fotos (IMG_4201.HEIC + IMG_4201.MOV) bleiben stehen. Steht vorher im Plan, zurückholen mit „Letzte Änderung rückgängig“. Fotos bleiben, wo sie sind."
+    "text": "Videos verschieben:",
+    "hinweis": "Videos (mp4, mov, avi, mpg …) kommen aus ihren Ordnern heraus – wohin, wählen Sie rechts daneben. Das Video eines Live-Fotos (IMG_4201.HEIC + IMG_4201.MOV) bleibt beim Foto. Steht vorher im Plan, zurückholen mit „Letzte Änderung rückgängig“. Fotos bleiben, wo sie sind."
+  },
+  "videos_wohin": {
+    "neben": {
+      "text": "neben ihre Fotos (Unterordner „{videos}“)",
+      "hinweis": "Jedes Video kommt in einen Unterordner „{videos}“ in seinem Ordner: „Urlaub\\Film 1.mp4“ wird zu „Urlaub\\{videos}\\Film_1.mp4“. Videos, die schon in einem Ordner „{videos}“ liegen, bleiben stehen."
+    },
+    "eigener": {
+      "text": "in einen eigenen Ordner außerhalb",
+      "hinweis": "Alle Videos kommen in einen eigenen Ordner außerhalb des Bilderordners, mit denselben Unterordnern: „Urlaub\\Film 1.mp4“ wird zu „<Video-Ordner>\\Urlaub\\Film_1.mp4“, Videos aus einem Unterordner „{videos}“ ohne diesen Zwischenordner. So wandern sie beim Kopieren, Sichern oder Synchronisieren der Fotos nicht mehr mit. Der Ordner darf auf einem anderen Laufwerk liegen."
+    }
+  },
+  "video_ziel": {
+    "leer": "noch kein Ordner gewählt",
+    "waehlen": {
+      "text": "Ordner wählen …",
+      "hinweis": "Eigenen Ordner für die Videos wählen. Vorschlag: Ordner „{videos}“ neben dem Bilderordner. Er muss außerhalb des Bilderordners liegen und wird beim Ausführen angelegt. Derselbe Ordner gilt für „Ordnerstruktur bauen“ (Schritt 3, „im eigenen Video-Ordner“) – wählbar hier oder dort."
+    },
+    "dialog_titel": "Ordner für die Videos wählen",
+    "schritt3": "Eigener Video-Ordner (derselbe wie in Schritt 1):\n{ziel}",
+    "waehlen3": "Eigenen Ordner für die Videos wählen. Es ist derselbe Ordner wie in Schritt 1 („Videos verschieben“) – eine Änderung hier gilt auch dort und umgekehrt. Er muss außerhalb des Bilderordners liegen und wird beim Ausführen angelegt."
   },
   "knoepfe": {
     "plan": {
@@ -34,6 +54,10 @@
       "text": "Liste öffnen",
       "hinweis": "Öffnet „Nicht_umbenannt.csv“ mit dem in Windows eingestellten Programm."
     },
+    "duplikate": {
+      "text": "Duplikate suchen …",
+      "hinweis": "Sucht im Bilderordner Fotos und Videos, die gleich sind (z. B. „IMG_1234.jpg“ und „IMG_1234_1.jpg“) – wahlweise nur im selben Ordner oder über alle Unterordner. Ändert nichts; die Funde erscheinen hier in Schritt 2 und im Fenster „Nacharbeiten“ mit der gleichen Datei daneben."
+    },
     "struktur_plan": {
       "text": "Struktur-Plan erstellen",
       "hinweis": "Zeigt, welche Fotos/Videos (lose im Bilderordner und aus passenden Datumsordnern) in welche Datumsordner kämen (Aufbau nach der Auswahl „Ordner“, Videos in den Unterordner „Videos“) - ändert noch nichts."
@@ -52,13 +76,13 @@
     },
     "berichte": {
       "text": "Alte Berichte aufräumen …",
-      "hinweis": "Verschiebt alte CSV-Berichte von Fotiqueta in den Windows-Papierkorb – im Bilderordner und allen Unterordnern. Je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das KI-Protokoll. Die Problemfotos aus den alten Berichten merkt sich Fotiqueta vorher (Fenster „Problemfotos“). Ein älterer Bericht bleibt auch, solange Fotiqueta ihn noch braucht. Zeigt zuerst alle Dateien mit Grund und fragt dann nach."
+      "hinweis": "Verschiebt alte Berichte von Fotiqueta in den Windows-Papierkorb – im Bilderordner und allen Unterordnern. CSV-Berichte: je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das KI-Protokoll; ein älterer bleibt auch, solange Fotiqueta ihn noch braucht. Die Problemfotos aus den alten Berichten merkt sich Fotiqueta vorher (Fenster „Problemfotos“). Lauf-Übersichten (HTML): Sie wählen in der Rückfrage – nur ältere (je Ordner bleibt die neueste) oder alle. Zeigt zuerst alle Dateien und fragt dann nach."
     }
   },
   "schritt2": {
-    "titel": "Übrig gebliebene ansehen",
-    "hilfe": "Was nicht automatisch umbenannt bzw. einsortiert wurde (Konfliktkopien.csv, Nicht_umbenannt.csv im Protokollordner), zeigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung – zum Löschen, Behalten oder Umbenennen mit einem Klick. Die Listen entstehen mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
-    "text": "Konfliktkopien, Serienbilder, Live-Fotos, Fotos ohne Aufnahmedatum."
+    "titel": "Übriggebliebene ansehen",
+    "hilfe": "Was nicht automatisch umbenannt bzw. einsortiert wurde (Konfliktkopien.csv, Nicht_umbenannt.csv im Protokollordner) und was „Duplikate suchen …“ gefunden hat (Duplikate.csv), zeigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung – zum Löschen, Behalten oder Umbenennen mit einem Klick. Die Listen entstehen mit „Plan erstellen“ (Schritt 1), „Struktur-Plan erstellen“ (Schritt 3) bzw. „Duplikate suchen …“.",
+    "text": "Konfliktkopien, Duplikate, Serienbilder, Live-Fotos, Fotos ohne Aufnahmedatum."
   },
   "schritt3": {
     "titel": "Ordnerstruktur bauen",
@@ -84,6 +108,10 @@
   "videos_monat": {
     "text": "bei den Fotos (…\\{videos})",
     "hinweis": "Lose Videos kommen in den Unterordner „Videos“ ihres Datumsordners – neben die Fotos desselben Jahres, Monats bzw. Tages."
+  },
+  "videos_eigener": {
+    "text": "im eigenen Video-Ordner",
+    "hinweis": "Lose Videos kommen in den eigenen Video-Ordner außerhalb des Bilderordners, dort nach demselben Aufbau wie die Fotos (z. B. „<Video-Ordner>\\2023\\03\\clip.mp4“). Es ist derselbe Ordner wie in Schritt 1 – wählen mit „Ordner wählen …“ hier oder dort. Das Video eines Live-Fotos bleibt beim Foto."
   },
   "videos_nicht": {
     "text": "nicht anfassen",
@@ -117,47 +145,70 @@
     "umbenennen": "Dateinamen: Umbenennen",
     "rueckgaengig": "Ordner bereinigen: Rückgängig",
     "berichte_plan": "Alte Berichte: Plan wird erstellt",
-    "berichte": "Alte Berichte: Papierkorb"
+    "berichte": "Alte Berichte: Papierkorb",
+    "duplikate": "Duplikate suchen"
   },
   "nichts_einzusortieren": {
+    "ist_datumsordner": "Nichts einzusortieren – der Bilderordner ist selbst schon der Datumsordner „{ordner}“. Fotos ohne Aufnahmedatum oder mit anderem Datum stehen unter „Nacharbeiten“.\n\nUm eine ganze Sammlung zu ordnen, wählen Sie den Ordner über dem Jahr als Bilderordner.",
     "keine_losen": "Nichts einzusortieren – direkt im Bilderordner liegen keine Fotos oder Videos.",
     "lose": {
-      "eins": "Nichts einzusortieren – direkt im Bilderordner liegt 1 Foto/Video, das sich nicht einsortieren lässt (kein Aufnahmedatum oder Videos auf „nicht anfassen“). Es bleibt liegen; die Liste steht in der Ausgabe.",
-      "mehr": "Nichts einzusortieren – direkt im Bilderordner liegen {anzahl} Fotos/Videos, die sich nicht einsortieren lassen (kein Aufnahmedatum oder Videos auf „nicht anfassen“). Sie bleiben liegen; die Liste steht in der Ausgabe."
+      "eins": "Nichts einzusortieren – direkt im Bilderordner liegt 1 Foto/Video, das sich nicht einsortieren lässt (kein Aufnahmedatum oder Videos auf „nicht anfassen“). Es bleibt liegen; die Liste steht im Protokoll.",
+      "mehr": "Nichts einzusortieren – direkt im Bilderordner liegen {anzahl} Fotos/Videos, die sich nicht einsortieren lassen (kein Aufnahmedatum oder Videos auf „nicht anfassen“). Sie bleiben liegen; die Liste steht im Protokoll."
     },
     "unterordner": {
       "eins": "Das 1 Foto/Video in einem Ordner mit eigenem Namen ({ordner}) bleibt unverändert: „Ordnerstruktur bauen“ sortiert nur lose Dateien im Bilderordner und Datumsordner (JJJJ, JJJJ\\MM, JJJJ\\MM\\TT). Wählen Sie den Ordner als Bilderordner, wenn seine Fotos einsortiert werden sollen.",
       "mehr": "Die {anzahl} Fotos/Videos in Ordnern mit eigenem Namen ({ordner}) bleiben unverändert: „Ordnerstruktur bauen“ sortiert nur lose Dateien im Bilderordner und Datumsordner (JJJJ, JJJJ\\MM, JJJJ\\MM\\TT). Wählen Sie einen dieser Ordner als Bilderordner, wenn seine Fotos einsortiert werden sollen."
     },
     "datumsordner": {
-      "eins": "Das 1 Foto/Video in den Datumsordnern liegt schon passend zu „{aufbau}“ – oder Ordnername und Aufnahmedatum passen nicht zusammen (siehe Ausgabe).",
-      "mehr": "Die {anzahl} Fotos/Videos in den Datumsordnern liegen schon passend zu „{aufbau}“ – oder Ordnername und Aufnahmedatum passen nicht zusammen (siehe Ausgabe)."
+      "eins": "Das 1 Foto/Video in den Datumsordnern liegt schon passend zu „{aufbau}“ – oder Ordnername und Aufnahmedatum passen nicht zusammen (siehe Protokoll).",
+      "mehr": "Die {anzahl} Fotos/Videos in den Datumsordnern liegen schon passend zu „{aufbau}“ – oder Ordnername und Aufnahmedatum passen nicht zusammen (siehe Protokoll)."
     }
   },
   "einsortieren_text": {
     "eins": "1 Datei wird in Ordner nach „{aufbau}“ verschoben ({jahre}).",
     "mehr": "{anzahl} Dateien werden in Ordner nach „{aufbau}“ verschoben ({jahre})."
   },
-  "struktur_erstellt": "Struktur-Plan erstellt: {text}\n\nEinzelheiten im Ausgabefenster unten oder über „Plan öffnen“. Es wurde noch nichts geändert.",
+  "einsortieren_unter": {
+    "eins": "1 Datei kommt in den Unterordner {liste} von „{ordner}“.",
+    "mehr": "{anzahl} Dateien kommen in Unterordner von „{ordner}“ ({unter}): {liste}"
+  },
+  "einsortieren_direkt": {
+    "eins": "1 Datei kommt direkt in „{ordner}“.",
+    "mehr": "{anzahl} Dateien kommen direkt in „{ordner}“."
+  },
+  "struktur_erstellt": {
+    "kopf": "Struktur-Plan erstellt",
+    "nichts_geaendert": "Es wurde noch nichts verschoben.",
+    "einzelheiten": "Einzelheiten über „Plan öffnen“ oder im Protokoll unten."
+  },
   "struktur_umgeordnet_alle": "\n\nAlle stammen aus vorhandenen Datumsordnern (andere Ordnertiefe) – diese Ordner werden neu aufgeteilt.",
   "struktur_umgeordnet": {
     "eins": "\n\nDavon 1 Datei aus einem vorhandenen Datumsordner (andere Ordnertiefe).",
     "mehr": "\n\nDavon {anzahl} Dateien aus vorhandenen Datumsordnern (andere Ordnertiefe) – diese Ordner werden neu aufgeteilt."
   },
-  "plan_erstellt": "Plan erstellt: {umfang}\n\nEinzelheiten stehen im Ausgabefenster unten oder über „Plan öffnen“.\nEs wurde noch nichts geändert - das geschieht erst mit „Plan ausführen“.",
+  "struktur_videos_extern": {
+    "eins": "\n\nDavon 1 Video in den eigenen Video-Ordner „{ziel}“ (gleicher Aufbau wie die Fotos).",
+    "mehr": "\n\nDavon {anzahl} Videos in den eigenen Video-Ordner „{ziel}“ (gleicher Aufbau wie die Fotos)."
+  },
+  "plan_veraltet": "Auswahl geändert – bitte Plan neu erstellen",
+  "plan_gescheitert": "Der Plan konnte nicht erstellt werden. Es wurde nichts geändert.\n\nIst noch ein früherer Plan in einem anderen Programm geöffnet, z. B. in einer Tabellenkalkulation? Dann dort schließen und noch einmal versuchen.\n\nEinzelheiten stehen im Protokoll.",
+  "plan_fehlt": "Für die jetzige Auswahl gibt es noch keinen Plan – zuerst den Plan erstellen.",
+  "plan_erstellt": "Plan erstellt: {umfang}\n\nEinzelheiten stehen im Protokoll unten oder über „Plan öffnen“.\nEs wurde noch nichts geändert - das geschieht erst mit „Plan ausführen“.",
   "nichts_umzubenennen": "Nichts umzubenennen - alle Bild- und Videonamen sind schon sauber.",
   "videos_wo_einer": "in den Unterordner „{videos}“:\n{ziel}",
   "videos_wo_viele": "in {anzahl} Unterordner „{videos}“ – jeweils neben ihren Fotos.",
+  "videos_wo_extern": "in den eigenen Video-Ordner (gleiche Unterordner wie im Bilderordner):\n{ziel}",
   "videos_meldung": {
     "eins": "1 Video wurde verschoben {wo}\n\nZurückholen: „Letzte Änderung rückgängig“.",
     "mehr": "{anzahl} Videos wurden verschoben {wo}\n\nZurückholen: „Letzte Änderung rückgängig“."
   },
   "videos_ordner_oeffnen": "Ordner „{videos}“ öffnen",
+  "video_ziel_oeffnen": "Video-Ordner öffnen",
   "bilderordner_oeffnen": "Bilderordner öffnen",
   "videos_kopf": "VIDEOS VERSCHOBEN",
   "kein_rueckgaengig": "Für diesen Ordner gibt es keine Änderung, die rückgängig gemacht werden kann.",
   "kein_plan": "Für diesen Ordner gibt es noch keinen Plan. Erst „Plan erstellen“ klicken.",
-  "keine_berichte": "Keine alten Berichte zum Aufräumen – je Ordner gibt es nur den neuesten oder noch benötigte Berichte.",
+  "keine_berichte": "Keine alten Berichte und keine Lauf-Übersichten zum Aufräumen – je Ordner gibt es nur den neuesten oder noch benötigte Berichte.",
   "keine_protokolle_ordner": "Für diesen Bilderordner gibt es noch keine Protokolle. Es wird der Ordner mit den Protokollen aller Bilderordner geöffnet:\n{ordner}",
   "keine_protokolle": "Es gibt noch keine Protokolle. Sie entstehen mit „Plan erstellen“.",
   "fragen": {
@@ -180,10 +231,46 @@
       "kopf": "Alte Berichte aufräumen?",
       "knopf": "In den Papierkorb",
       "text": {
-        "eins": "1 alter Bericht kommt in den Papierkorb. Die Liste mit Grund steht im Ausgabefenster.",
-        "mehr": "{anzahl} alte Berichte kommen in den Papierkorb. Die Liste mit Grund steht im Ausgabefenster."
+        "eins": "1 alter Bericht kommt in den Papierkorb. Die Liste mit Grund steht im Protokoll.",
+        "mehr": "{anzahl} alte Berichte kommen in den Papierkorb. Die Liste mit Grund steht im Protokoll."
       },
-      "sicher": "Aus dem Papierkorb lässt sich alles wiederherstellen."
+      "sicher": "Aus dem Papierkorb lässt sich alles wiederherstellen.",
+      "kopf_uebersichten": "Alte Berichte und Übersichten aufräumen?",
+      "uebersichten": {
+        "eins": "Lauf-Übersichten (HTML): 1 gefunden.",
+        "mehr": "Lauf-Übersichten (HTML): {anzahl} gefunden."
+      },
+      "uebersichten_aeltere": {
+        "eins": "„Ältere aufräumen“: 1 Übersicht kommt in den Papierkorb, je Ordner bleibt die neueste.",
+        "mehr": "„Ältere aufräumen“: {anzahl} Übersichten kommen in den Papierkorb, je Ordner bleibt die neueste."
+      },
+      "keine_aelteren": "Ältere Übersichten gibt es nicht – je Ordner nur die neueste.",
+      "knopf_aeltere": "Ältere aufräumen",
+      "knopf_alle": "Alle Übersichten löschen"
+    }
+  },
+  "duplikate_frage": {
+    "kopf": "Duplikate suchen",
+    "text": "Findet Dateien mit völlig gleichem Inhalt.",
+    "nur_suche": "Es wird nur gesucht, nichts gelöscht",
+    "treffer": "Treffer erscheinen in „Nacharbeiten“",
+    "kopien": "Über Ordner hinweg: findet auch absichtliche Kopien, z. B. in Alben",
+    "selber": "Nur im selben Ordner",
+    "ueber": "Auch über Ordner hinweg"
+  },
+  "duplikate_ergebnis": {
+    "keine": "Keine Duplikate gefunden ({gesucht} Fotos/Videos durchsucht).",
+    "gefunden": {
+      "eins": "1 Duplikat gefunden ({gruppen} Gruppe, {groesse}).",
+      "mehr": "{anzahl} Duplikate gefunden ({gruppen} Gruppen, {groesse})."
+    },
+    "nur_online": {
+      "eins": "\n\n1 Datei liegt nur in der Cloud und wurde nicht verglichen (sonst hätte Windows sie heruntergeladen).",
+      "mehr": "\n\n{anzahl} Dateien liegen nur in der Cloud und wurden nicht verglichen (sonst hätte Windows sie heruntergeladen)."
+    },
+    "ansehen": {
+      "eins": "\n\nJetzt im Fenster „Nacharbeiten“ ansehen?",
+      "mehr": "\n\nJetzt im Fenster „Nacharbeiten“ ansehen?"
     }
   }
 }

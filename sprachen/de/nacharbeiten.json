@@ -6,13 +6,18 @@
     "live": "Zu diesem Foto gehört ein kurzes Video (Live-Foto). Foto und Video bleiben bewusst unverändert, damit sie zusammenpassen – meist ist nichts zu tun: abhaken.",
     "kopie": "Das ist eine Kopie eines Kamerafotos. Sie folgt ihrem Original – solange das Original nicht umbenannt wird, bleibt auch die Kopie.",
     "konflikt_daneben": "Neben diesem Foto liegt eine Konfliktkopie. Es wird erst umbenannt, wenn die Kopie geklärt ist – sonst wüsste man nicht mehr, wozu sie gehört.",
-    "datum_ordner": "Das Foto liegt in einem Datumsordner, sein Aufnahmedatum ({datum}) gehört aber in einen anderen. „Ordnerstruktur bauen“ verschiebt es deshalb nicht – bitte von Hand in den passenden Ordner legen (oder abhaken, wenn es so richtig ist).",
+    "datum_ordner": "Das Foto liegt in einem Datumsordner, sein Aufnahmedatum ({datum}) gehört aber in einen anderen. „Ordnerstruktur bauen“ verschiebt es deshalb nicht – mit „In den Datumsordner verschieben“ kommt es in den passenden Ordner (oder abhaken, wenn es so richtig ist).",
+    "duplikat": "Dieselbe Datei liegt schon im Ordner, in den dieses Foto gehört (rechts). „Ordnerstruktur bauen“ verschiebt es deshalb nicht, sonst lägen zwei gleiche Fotos nebeneinander. Diese Fassung kann in den Papierkorb.",
     "anderes": "Bleibt unverändert, bis der genannte Grund erledigt ist."
   },
   "gruppen": {
     "konflikt": [
       "Konfliktkopien – mit dem Original vergleichen",
       "Konfliktkopien"
+    ],
+    "duplikat": [
+      "Duplikate – gleich wie eine andere Datei",
+      "Duplikate"
     ],
     "serie": [
       "Serienbilder – mehrere Fotos in derselben Sekunde",
@@ -196,6 +201,34 @@
     "papierkorb_frage": {
       "eins": "1 Datei in den Papierkorb verschieben?\n\n{namen}\n\nAus dem Papierkorb lässt sie sich wiederherstellen.",
       "mehr": "{anzahl} Dateien in den Papierkorb verschieben?\n\n{namen}\n\nAus dem Papierkorb lassen sie sich wiederherstellen."
+    },
+    "datumsordner": {
+      "text": "In den Datumsordner verschieben",
+      "hinweis": "Legt das Foto in den Ordner, der zu seinem Aufnahmedatum passt (wird bei Bedarf angelegt). Rückgängig mit „Letzte Änderung rückgängig“."
+    },
+    "ziel_titel": "Ziel:",
+    "ziel_aufnahme": "(nach Aufnahmedatum {datum})",
+    "ziel_name": "(nach Dateiname {datum})",
+    "ziel_hier": "– liegt schon dort",
+    "ziel_keins": "kein anderer Datumsordner – bitte von Hand ablegen oder abhaken.",
+    "ziel_widerspruch": "Dateiname und Aufnahmedatum nennen verschiedene Tage – beim Verschieben wählen Sie, welcher Ordner richtig ist.",
+    "wahl_kopf": "Wohin soll „{datei}“?",
+    "wahl_aufnahme": "Nach Aufnahmedatum: {ordner}",
+    "wahl_name": "Nach Dateiname: {ordner}",
+    "wahl_hier": "Hier lassen – Dateiname passt zu {ordner}",
+    "verschieben_kopf": {
+      "eins": "1 Foto in den Datumsordner verschieben?",
+      "mehr": "{anzahl} Fotos in ihre Datumsordner verschieben?"
+    },
+    "verschieben_ja": "Verschieben",
+    "verschieben_bleiben": {
+      "eins": "1 Foto bleibt liegen: Dateiname und Aufnahmedatum widersprechen sich – bitte einzeln markieren und das Ziel wählen.",
+      "mehr": "{anzahl} Fotos bleiben liegen: Dateiname und Aufnahmedatum widersprechen sich – bitte einzeln markieren und das Ziel wählen."
+    },
+    "verschieben_keins": "Bei den markierten Fotos widersprechen sich Dateiname und Aufnahmedatum. Bitte einzeln markieren und das Ziel wählen.",
+    "doppelt_kopf": {
+      "eins": "1 Foto liegt schon im Zielordner. Die Kopie hier in den Papierkorb legen?",
+      "mehr": "{anzahl} Fotos liegen schon im Zielordner. Die Kopien hier in den Papierkorb legen?"
     }
   },
   "fehler": {
@@ -205,6 +238,21 @@
     "datei_fehlt": "Datei fehlt",
     "gibt_es_schon": "„{name}“ gibt es schon",
     "ki_protokoll": "KI-Protokoll nicht umgestellt: {fehler}",
-    "problemfotos": "Problemfotos nicht umgestellt: {fehler}"
+    "problemfotos": "Problemfotos nicht umgestellt: {fehler}",
+    "duplikat_nicht_mehr": "„{datei}“ nicht gelöscht: die gleiche Datei ist nicht mehr da oder nicht mehr gleich"
+  },
+  "duplikate": {
+    "ordner": "Duplikate suchen in: {ordner}",
+    "fortschritt": "Dateien vergleichen: {nr} von {gesamt}",
+    "abgebrochen": "Duplikat-Suche abgebrochen.",
+    "ergebnis": {
+      "eins": "1 Duplikat gefunden ({gruppen} Gruppe, {gesucht} Fotos/Videos durchsucht, {groesse} frei zu machen).",
+      "mehr": "{anzahl} Duplikate gefunden ({gruppen} Gruppen, {gesucht} Fotos/Videos durchsucht, {groesse} frei zu machen)."
+    },
+    "weitere": "  … und {anzahl} weitere (alle im Fenster „Nacharbeiten“)",
+    "nur_online": {
+      "eins": "1 Datei liegt nur in der Cloud (nicht heruntergeladen) und wurde nicht verglichen.",
+      "mehr": "{anzahl} Dateien liegen nur in der Cloud (nicht heruntergeladen) und wurden nicht verglichen."
+    }
   }
 }

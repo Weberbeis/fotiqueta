@@ -1,0 +1,137 @@
+{
+  "_info": "Seite „Ordner prüfen“ unter ORDNUNG (Schritt 430, gui_seite_pruefen, ft_pruefung)",
+  "was": {
+    "titel": "What needs doing before tagging?",
+    "untertitel": "Fotiqueta looks through the photo folder and its subfolders and suggests what to do first. It only reads – no photo is changed, and the AI is not needed.",
+    "punkt1": "Duplicate photos: identical files – and identical pictures where only tags or other details differ.",
+    "punkt2": "File names: names such as “IMG_1234 (1).jpg” that “Clean up folder” tidies.",
+    "punkt3": "Place: photos without GPS that have no place entered either. Entered before the run, the AI already knows it when describing.",
+    "punkt4": "Tags: how many photos have no tags and no description yet."
+  },
+  "knoepfe": {
+    "start": "▶ Start check",
+    "nochmal": "▶ Check again",
+    "stopp": "■ Stop",
+    "duplikate": "Find duplicates …",
+    "paar_ansehen": "View in tag editor",
+    "ordner_oeffnen": "Open folder",
+    "bereinigen": "Clean up folder",
+    "angaben": "Enter place …",
+    "taggen": "Tag photos"
+  },
+  "ergebnis": {
+    "titel": "Result",
+    "leer": "Not checked yet.",
+    "laeuft": "Checking …",
+    "geprueft": "Checked at {zeit} · {fotos}",
+    "fotos": {
+      "eins": "1 photo",
+      "mehr": "{anzahl} photos"
+    },
+    "veraltet": "Something has changed since then – please check again.",
+    "abgebrochen": "The check was not completed."
+  },
+  "lauf": {
+    "aufgabe": "Check folder",
+    "dateien": "Looking at files …",
+    "dateien_stand": "Looking at files: {nr}/{gesamt}",
+    "doppelte": "Searching for duplicate photos …",
+    "doppelte_stand": "Searching for duplicate photos: {nr}/{gesamt} files compared",
+    "fotos": "Reading photos: GPS, place and tags …",
+    "fotos_stand": "Reading photos: {nr}/{gesamt}"
+  },
+  "gestoppt": "Check stopped.",
+  "namen_dazu": {
+    "eins": "plus 1 of a photo that is already tagged",
+    "mehr": "plus {anzahl} of photos that are already tagged"
+  },
+  "verschieden": "different: {liste}",
+  "unterschied": {
+    "tags": "tags",
+    "alben": "albums",
+    "personen": "people",
+    "beschreibung": "description",
+    "ort": "place",
+    "gps": "GPS",
+    "sonstiges": "technical or other details"
+  },
+  "weitere": {
+    "eins": "and 1 more (see log)",
+    "mehr": "and {anzahl} more (see log)"
+  },
+  "weitere_ordner": {
+    "eins": "and 1 more folder",
+    "mehr": "and {anzahl} more folders"
+  },
+  "dieser": "(photo folder)",
+  "ort_hinweis": "The place you enter only applies to these photos – existing GPS data stays unchanged.",
+  "fehler": {
+    "laeuft": "An operation is running. Please wait until it has finished.",
+    "ordner": "Photo folder not found:\n{ordner}",
+    "exiftool": "ExifTool is missing: {info}",
+    "korrigieren": "Please correct first:"
+  },
+  "punkte": {
+    "fotos": {
+      "info": "No photos found in this folder."
+    },
+    "doppelt": {
+      "offen": {
+        "eins": "1 file is a duplicate",
+        "mehr": "{anzahl} files are duplicates"
+      },
+      "ok": "No duplicate photos"
+    },
+    "aehnlich": {
+      "offen": {
+        "eins": "1 photo: same picture, different details – please delete by hand",
+        "mehr": "{anzahl} photos: same picture, different details – please delete by hand"
+      }
+    },
+    "namen": {
+      "offen": {
+        "eins": "1 file name needs cleaning up",
+        "mehr": "{anzahl} file names need cleaning up"
+      },
+      "info": {
+        "eins": "1 file name of an already tagged photo could still be cleaned up",
+        "mehr": "{anzahl} file names of already tagged photos could still be cleaned up"
+      },
+      "ok": "File names are fine"
+    },
+    "ort": {
+      "offen": {
+        "eins": "1 of {gesamt} photos without GPS and without a place",
+        "mehr": "{anzahl} of {gesamt} photos without GPS and without a place"
+      },
+      "ok": "All photos have GPS or a place"
+    },
+    "tags": {
+      "info": {
+        "eins": "1 of {gesamt} photos still without tags",
+        "mehr": "{anzahl} of {gesamt} photos still without tags"
+      },
+      "ok": "All photos already have tags"
+    },
+    "online": {
+      "info": {
+        "eins": "1 photo is only in the cloud and was not checked",
+        "mehr": "{anzahl} photos are only in the cloud and were not checked"
+      }
+    }
+  },
+  "empfehlung": {
+    "taggen": "All set – you can tag the photos.",
+    "fertig": "All done – nothing left to do here.",
+    "allein": "Recommendation: {a}.",
+    "kette": "Recommendation: first {a}, then {rest}.",
+    "dann": ", then ",
+    "schritt": {
+      "doppelt": "delete duplicates",
+      "aehnlich": "delete duplicates",
+      "namen": "clean up file names",
+      "ort": "enter the place",
+      "tags": "tag"
+    }
+  }
+}

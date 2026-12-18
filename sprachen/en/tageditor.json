@@ -7,7 +7,8 @@
     "ort": "Place",
     "bundesland": "State",
     "land": "Country",
-    "tags": "Fixed tags"
+    "tags": "Fixed tags",
+    "alben": "Albums"
   },
   "feld": "{name}:",
   "groessen": {
@@ -26,15 +27,7 @@
   "explorer": "Show in Explorer",
   "explorer_hinweis": "Opens the currently selected folder in Windows Explorer – the tag editor stays as it is.",
   "rahmen_ordner": "Folders",
-  "rahmen_oa": "Fixed tags & place per folder",
-  "oa_speichern": {
-    "text": "Save details",
-    "hinweis": "Saves the details as “_Fotiqueta_Ordner.json” in this folder – they also apply to the subfolders and to later runs (as in the dialog “Fixed tags & place …”)."
-  },
-  "oa_in_fotos": {
-    "text": "Into all photos …",
-    "hinweis": "Marks the fixed tags for all photos shown, the place only for photos without GPS. Nothing is written until “Write to selected photos”."
-  },
+  "rahmen_oa": "Folder details",
   "mit_unter": "with subfolders",
   "alle_markieren": "Select all (Ctrl+A)",
   "auswahl_aufheben": "Clear selection",
@@ -52,16 +45,24 @@
   "tag_label": "Tag:",
   "neu_hinweis": "Several tags separated by commas. While typing, the list suggests tags from this folder and the vocabulary.",
   "hinzufuegen": "Add",
-  "entfernen": "Remove (Del)",
   "ersetzen": "Replace …",
   "mit_tag": {
     "text": "Photos with this tag",
     "hinweis": "Shows only the photos with the selected tag and selects them (also double-click on the tag). Esc shows all again."
   },
-  "spalte_tag": "Tag",
-  "spalte_anzahl": "in photos",
-  "tagliste_hinweis": "Right-click on a tag: “Protect tag” (protection list – never removed when replacing) or “Remove protection”. Protected tags are bold.",
-  "rahmen_beschr": "Description (single photo only)",
+  "tagliste_hinweis": "A click selects a tag (Ctrl/Shift: several), × removes it from all selected photos. Green = new, red struck through = will be removed, grey = person (window “Faces”). Right-click: “Protect tag” (protection list – never removed when replacing) or “Remove protection”; protected tags are bold. Double-click: photos with this tag.",
+  "chips_legende": "Dark = in all photos · light = only in some · × removes",
+  "chips_leer_keins": "Click photos in the middle – their tags then appear here.",
+  "chips_leer_ohne": "No tags yet. Type them under “Tag:” below and press “Add” (several separated by commas).",
+  "beschr_info_titel": "Not editable for {anzahl} photos.",
+  "beschr_keins": "No photo selected.",
+  "beschr_info_text": "Click a single photo to change its description.",
+  "beschr_bearbeiten": "edit here",
+  "ort_aendern": "Change place …",
+  "ort_ausblenden": "Hide fields",
+  "ort_keiner": "No place entered",
+  "ort_verschieden": "Different places",
+  "rahmen_beschr": "Description",
   "rahmen_ort": "Place of the selection",
   "ort_uebernehmen": {
     "text": "Apply place (also swap place tags)",
@@ -72,9 +73,6 @@
     "eins": "1 photo has changes that have not been written yet.\n\nDiscard and continue?",
     "mehr": "{anzahl} photos have changes that have not been written yet.\n\nDiscard and continue?"
   },
-  "geerbt": "Inherited: {liste}",
-  "geerbt_tags": "tags {tags} from “{ordner}”",
-  "geerbt_ort": "place {ort} from “{ordner}”",
   "lese": "reading metadata …",
   "lesefehler": "The photos could not be read: {fehler}",
   "anzahl_fotos": {
@@ -82,6 +80,17 @@
     "mehr": "{anzahl} photos"
   },
   "werden_gelesen": "Reading photos …",
+  "lese_zaehlen": "Counting photos … {anzahl}",
+  "lese_stand": "Reading tags: {anzahl} of {gesamt} photos",
+  "lese_rest": "{stand} · ~{zeit} left",
+  "lese_fertig": "{fotos} – read in {zeit}",
+  "lese_hinweis": "The program is working – ExifTool is reading the photos' tags. With many photos, on a NAS, or if a cloud storage first downloads photos, this takes a few minutes.",
+  "lese_abbrechen": "Stop reading",
+  "lese_abgebrochen": "Reading stopped. Choose a folder on the left or untick “with subfolders”.",
+  "viele_kopf": "Read {anzahl} photos?",
+  "viele_text": "With subfolders, the tag editor reads all photos of this folder. This can take a few minutes.",
+  "viele_ja": "Read all",
+  "viele_nein": "Only this folder",
   "keine_fotos": "No photos in this folder.",
   "gross_titel": "{name} – ←/→ to browse, Esc closes",
   "nicht_lesbar": "Photo cannot be read: {fehler}",
@@ -97,10 +106,6 @@
   },
   "ausgewaehlt": "{anzahl} photos selected",
   "anklicken": "Click photos in the middle (Ctrl/Shift: several, Ctrl+A: all)",
-  "von": "{anzahl} of {gesamt}",
-  "wird_entfernt": "{tag}  (will be removed)",
-  "person": "{name}  (person – in the window “Faces”)",
-  "beschr_mehrere": "({anzahl} photos – description can only be edited one at a time)",
   "ort_wert": "{wert} ({anzahl})",
   "ort_info_wert": "{wert} {anzahl}×",
   "verschieden_info": "Different: {liste}",
@@ -113,21 +118,21 @@
   "im_feld": "“{tag}” is in the field “Protected tags” (“Tag photos › Keywords”) – please remove it there.",
   "schutz_aus": "“{tag}” has been added. The protection list is switched off under “Tag photos › Keywords”, though – it only takes effect when “Protection list active” is on.",
   "zuerst_markieren": "Please select photos first.",
-  "genau_einen": "Please select exactly one tag in the list.",
+  "genau_einen": "Please click exactly one tag.",
   "ersetzen_frage": {
     "eins": "Replace “{alt}” in 1 photo with:",
     "mehr": "Replace “{alt}” in {anzahl} photos with:"
   },
   "filter": "Filter: photos with “{tag}” (Esc shows all again)",
+  "filter_nur": {
+    "eins": "Only this photo (Esc shows all)",
+    "mehr": "Only these {anzahl} photos (Esc shows all)"
+  },
   "neuer_wert": "Type the new value, then “Apply place”.",
   "verwerfen_frage": {
     "eins": "Discard the changes to 1 photo?",
     "mehr": "Discard the changes to {anzahl} photos?"
   },
-  "speichern_fehler": "Could not save: {fehler}",
-  "oa_gespeichert": "Fixed tags & place saved. They apply to this folder and its subfolders in the next runs.\n\nThey get into the photos already there with “Into all photos …”.",
-  "keine_angaben": "No fixed tags and no place entered.",
-  "oa_frage": "Fixed tags: {tags}\nPlace: {ort}\n\nMark for all {anzahl} photos shown? The place only for the {ohne_gps} photos without GPS.\n\nNothing is written until “Write to selected photos” – the photos are selected afterwards.",
   "nichts_geaendert": "Nothing has been changed in the selected photos.",
   "andere_geaendert": {
     "eins": "\n\nThere are unwritten changes in 1 other photo (green frame).",
@@ -146,7 +151,6 @@
     "eins": ", 1 error (see output in the main window)",
     "mehr": ", {anzahl} errors (see output in the main window)"
   },
-  "geschrieben_digikam": ".\n\nPhoto manager: reread the metadata from the files, otherwise it still shows the old state.",
   "aufgabe": "Tag editor: write to photos",
   "wer_fenster": "the tag editor",
   "wer_programm": "Fotiqueta",
@@ -164,7 +168,9 @@
     "ort": "place {ort}",
     "ort_geloescht": "place deleted",
     "beschr_neu": "new description",
-    "beschr_geloescht": "description deleted"
+    "beschr_geloescht": "description deleted",
+    "album_neu": "album + {alben}",
+    "album_weg": "album − {alben}"
   },
   "gestoppt": "Writing stopped – written: {ok}, still marked: {rest}.",
   "sicherung_nicht_bereit": "Run backup not ready - photo not written",
@@ -180,5 +186,69 @@
     "eins": "Write 1 photo?",
     "mehr": "Write {anzahl} photos?"
   },
-  "eigene": "The tags of these photos then count as your own (a later run does not replace them)."
+  "eigene": "The tags of these photos then count as your own (a later run does not replace them).",
+  "alben_knopf": {
+    "text": "Albums …",
+    "hinweis": "Window “Albums”: add selected photos to an album or take them out, show the photos of an album, export an album. An album is a tag in the file (“Album/Name”) – every photo manager sees it."
+  },
+  "verzeichnis": {
+    "text": "Table of contents …",
+    "hinweis": "Writes the file “Fotiqueta_Inhaltsverzeichnis.html” into this folder: what is in the loaded photos now – tags, description, people, pets, albums and place, plus the photos without tags and the photos per album. Then opens it in the browser; an existing file is replaced.",
+    "kopf": "Create table of contents",
+    "info": {
+      "eins": "1 photo – with the tags as they are in the file now.",
+      "mehr": "{anzahl} photos – with the tags as they are in the files now."
+    },
+    "ohne_unter": "Without subfolders. For all subfolders, first tick “with subfolders”.",
+    "offen": {
+      "eins": "1 photo has changes not yet written – they are not included.",
+      "mehr": "{anzahl} photos have changes not yet written – they are not included."
+    },
+    "datei": "File “Fotiqueta_Inhaltsverzeichnis.html” in this folder – an existing one is replaced.",
+    "erstellen": "Create",
+    "mit_vorschau": "Create with thumbnails",
+    "liest": "Please wait until all photos have been loaded.",
+    "keine": "No photos are loaded in this folder.",
+    "laeuft": "Creating table of contents …",
+    "vorschau": "Table of contents: thumbnail {nr} of {gesamt} …",
+    "oeffnet": "Table of contents saved ({groesse}) – opening in the browser …",
+    "fehler": "The table of contents could not be saved:\n{fehler}"
+  },
+  "filter_album": "Filter: photos in the album “{album}” (Esc shows all again)",
+  "oa_anzeige": {
+    "tags": "Fixed tags:",
+    "alben": "Albums:",
+    "ort": "Place:",
+    "geerbt": " – inherited from “{ordner}”",
+    "keine": "Nothing is entered for this folder – nothing inherited either.",
+    "knopf": {
+      "text": "Edit folder details …",
+      "hinweis": "Opens the window “Folder details” with this folder: set fixed tags, albums and place for the whole folder and write them into the photos."
+    },
+    "umrandet": "Outlined = inherited from {ordner}",
+    "ordner_name": "“{ordner}”",
+    "fehlt": {
+      "eins": "Not saved in all photos: 1 of {gesamt} photos shown – “Edit folder details …” › “Write into photos …”.",
+      "mehr": "Not saved in all photos: {anzahl} of {gesamt} photos shown – “Edit folder details …” › “Write into photos …”."
+    },
+    "drin": "✓ Saved in all photos shown."
+  },
+  "unter_hinweis": {
+    "text": "There are no photos in this folder itself – they are in the subfolders.",
+    "mit_zahl": {
+      "eins": "There are no photos in this folder itself – but 1 photo in the subfolders.",
+      "mehr": "There are no photos in this folder itself – but {anzahl} in the subfolders."
+    },
+    "knopf": "Show with subfolders"
+  },
+  "fertig": {
+    "kopf": "Written to the photos",
+    "kopf_fehler": "Not everything written",
+    "fehler": {
+      "eins": "1 photo could not be written – see the output in the main window.",
+      "mehr": "{anzahl} photos could not be written – see the output in the main window."
+    },
+    "rueckgaengig": "Undo under “Backups” (run “Tag editor”)."
+  },
+  "alben_markieren": "Select photos (Ctrl+A: all) – then the “Albums” window opens."
 }

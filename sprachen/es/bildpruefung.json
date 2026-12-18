@@ -10,5 +10,6 @@
   "zu_wenige": "Omitida (pocas etiquetas de IA: {anzahl}, mínimo {mindestens})",
   "unscharf": "posiblemente desenfocada",
   "nur_kategorien": "la IA nombra casi solo categorías principales",
-  "fehler": "{status}: {text}"
+  "fehler": "{status}: {text}",
+  "wenige_geschrieben": "solo pocas etiquetas de IA – escritas de todos modos"
 }

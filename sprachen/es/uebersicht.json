@@ -1,0 +1,137 @@
+{
+  "_info": "Resumen de la pasada (paso 328): ventana «Resumen de la pasada» (gui_uebersicht) y resumen HTML junto al informe CSV (ft_uebersicht)",
+  "uebersprungen_gruende": {
+    "ExifTool-Marker vorhanden": "marca de ExifTool presente",
+    "bereits getaggt / digiKam": "ya etiquetada",
+    "schon mit diesem Modell getaggt": "ya etiquetada con este modelo"
+  },
+  "uebersprungen_mit": "Omitida ({grund})",
+  "arten": {
+    "geaendert": "modificadas",
+    "vorschlag": "propuesta",
+    "unveraendert": "sin cambios",
+    "uebersprungen": "omitidas",
+    "fehler": "errores",
+    "analyse": "solo revisadas"
+  },
+  "nachgetragen": "datos de carpeta añadidos",
+  "zf": {
+    "fotos": "fotos",
+    "tags": "Etiquetas",
+    "tags_wert": "{neu} nuevas, {weg} eliminadas",
+    "beschreibungen": "Descripciones nuevas",
+    "problemfotos": "Fotos problemáticas",
+    "modell": "Modelo",
+    "dauer": "Duración"
+  },
+  "ort": "Lugar: {ort}",
+  "html": {
+    "titel": "Resumen de la pasada del {zeit}",
+    "ordner": "Carpeta: {ordner}",
+    "vergleich_hinweis": "Pasada de comparación: no se ha escrito nada en las fotos. La columna «Propuesta» muestra lo que se escribiría.",
+    "zusammenfassung": "Resumen",
+    "haeufigste": {
+      "eins": "Etiqueta de contenido nueva",
+      "mehr": "Etiquetas de contenido nuevas ({anzahl} distintas), las más frecuentes primero"
+    },
+    "alle_tags": "Mostrar las {anzahl} etiquetas",
+    "problemfotos": "Fotos problemáticas ({anzahl})",
+    "keine_problemfotos": "No hay fotos problemáticas en esta pasada.",
+    "je_foto": "Antes / después por foto",
+    "hauptordner": "Carpeta de la pasada",
+    "spalte_foto": "Foto",
+    "spalte_vorher": "Antes",
+    "spalte_nachher": "Después",
+    "spalte_vorschlag": "Propuesta",
+    "fuss": "Creado por Fotiqueta a partir del informe {bericht}. Verde = nueva, tachada en rojo = eliminada.",
+    "orte": "Etiquetas de lugar nuevas ({anzahl} distintas)"
+  },
+  "fenster": {
+    "titel": "Resumen de la pasada – {ordner}",
+    "kopf": "Resumen de la pasada",
+    "lauf_label": "Pasada:",
+    "lauf_hinweis": "Todas las pasadas cuyo informe CSV está en la carpeta de fotos; la más reciente aparece arriba.",
+    "lauf_eintrag": "{zeit} – {art}",
+    "art_namen": {
+      "Auswertung": "Pasada",
+      "Vergleich": "Pasada de comparación"
+    },
+    "lauf_vom": "Pasada del {zeit}",
+    "vergleich_kurz": "Pasada de comparación: no se ha escrito nada",
+    "kein_lauf": "En esta carpeta todavía no hay ningún informe de pasada. Se crea en cada pasada si está marcada la opción «Guardar informe CSV en la carpeta de imágenes» (pestaña «Metadatos»).",
+    "nicht_lesbar": "No se puede leer el informe: {fehler}",
+    "problem_schild": {
+      "eins": "1 foto problemática",
+      "mehr": "{anzahl} fotos problemáticas"
+    },
+    "problem_hinweis": "Clic: mostrar solo las fotos problemáticas de esta pasada.",
+    "filter_alle": "Todas",
+    "filter_problem": "Fotos problemáticas",
+    "filter": "{name} ({anzahl})",
+    "liste": "Fotos de la pasada",
+    "spalte_foto": "Foto",
+    "spalte_status": "Resultado",
+    "vorher_nachher": "Antes / después",
+    "neu_kurz": "+{anzahl} nuevas",
+    "weg_kurz": "−{anzahl} eliminadas",
+    "problem": "Revisar: {grund}",
+    "tags_vorher": "Etiquetas antes",
+    "tags_nachher": "Etiquetas después (verde = nueva, tachada en rojo = eliminada)",
+    "tags_vorschlag": "Propuesta (verde = nueva, tachada en rojo = eliminada)",
+    "beschr_vorher": "Descripción antes",
+    "beschr_nachher": "Descripción después",
+    "beschr_vorschlag": "Descripción (propuesta)",
+    "beschr_gleich": "sin cambios",
+    "modell": "Modelo: {modell}",
+    "mehrere": "{anzahl} fotos marcadas; se muestra la primera.",
+    "keine_vorschau": "Sin vista previa",
+    "foto_fehlt": "La foto ya no existe:\n{pfad}",
+    "tasten": "Doble clic: abrir la foto · Intro: abrir en el editor de etiquetas",
+    "html_erstellen": "⏳ Creando el resumen… {nr} / {gesamt} vistas previas",
+    "html_gespeichert": "Resumen guardado ({groesse}): {datei}",
+    "html_fehler": "No se ha podido guardar el resumen:\n{fehler}",
+    "orte_kurz": "Lugares: {liste}",
+    "html_bitte_warten": "⏳ Creando el resumen; puede tardar un poco…",
+    "html_oeffnet": "⏳ Abriendo en el navegador ({groesse}); tenga un poco de paciencia…"
+  },
+  "knoepfe": {
+    "tageditor": {
+      "text": "Abrir en el editor de etiquetas",
+      "hinweis": "Abre el editor de etiquetas para la carpeta de la foto; allí ya están seleccionadas las fotos marcadas (también con Intro)."
+    },
+    "oeffnen": {
+      "text": "Abrir foto",
+      "hinweis": "Abrir la foto con el programa de imágenes predeterminado (también con doble clic)."
+    },
+    "explorer": {
+      "text": "Mostrar en el Explorador",
+      "hinweis": "Abrir la carpeta y marcar la foto en ella."
+    },
+    "browser": {
+      "text": "Abrir en el navegador",
+      "hinweis": "Guarda el resumen como archivo HTML junto al informe CSV (mismo nombre) y lo abre en el navegador: para conservarlo, imprimirlo o guardarlo como PDF.",
+      "laeuft": "Creando…"
+    },
+    "vorschau": {
+      "text": "con vistas previas",
+      "hinweis": "El archivo HTML incluye entonces pequeñas vistas previas (unos 10–15 KB por foto). Con muchas fotos, crearlo tarda un poco."
+    },
+    "csv": {
+      "text": "Abrir informe CSV",
+      "hinweis": "Abrir el informe completo de la pasada (todas las columnas) con el programa configurado en Windows."
+    },
+    "neu_einlesen": {
+      "text": "Volver a leer"
+    },
+    "schliessen": {
+      "text": "Cerrar"
+    }
+  },
+  "plan_uebersichten": "Resúmenes de pasada (HTML): {anzahl}; de ellos, más antiguos que el más reciente de su carpeta: {aeltere}",
+  "nacht": {
+    "heute_nacht": "esta noche a las {uhr}",
+    "heute": "hoy a las {uhr}",
+    "gestern": "ayer a las {uhr}",
+    "am": "el {datum}"
+  }
+}

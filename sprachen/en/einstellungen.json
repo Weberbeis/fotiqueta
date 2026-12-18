@@ -29,9 +29,17 @@
       "text": "Number of pictures in the trial run",
       "hinweis": "The trial run processes this many pictures, then it stops. Counted are pictures that were changed (or analysed in comparison mode) – skipped ones do not count. Only works with the tick “Trial run”."
     },
+    "UEBERSICHT_ERSTELLEN": {
+      "text": "Save run overview as HTML",
+      "hinweis": "At the end of every run, put an easy-to-read overview as an HTML file next to the CSV report (same name, extension .html): summary, problem photos and, per photo, tags and description before/after. Opens in any browser, can be printed or saved as PDF. Needs the CSV report (tab “Metadata”). The window “Run overview” also works without this file."
+    },
+    "INHALTSVERZEICHNIS_ERSTELLEN": {
+      "text": "Update table of contents as HTML",
+      "hinweis": "At the end of every run – also with “Analyse only” and comparison runs – read the photos of the run once more and write the file “Fotiqueta_Inhaltsverzeichnis.html” in the folder: what is in the photos now (tags, description, people, pets, albums, place), plus the photos without tags and the photos per album. One file per folder, replaced every time it is created. Also at any time in the tag editor with “Table of contents …”. Reading takes from seconds to a few minutes, depending on the folder. What a run changed is shown in the run overview instead."
+    },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Skip already tagged pictures",
-      "hinweis": "Pictures with subject tags or a description (also from other programs) are left out. Faces/persons alone do not count as tagged. Switch on to add only new photos."
+      "hinweis": "Pictures with subject tags or a description (also from other programs) are left out. Faces/persons alone or folder details alone do not count as tagged. Switch on to add only new photos."
     },
     "EXIFTOOL_MARKER_UEBERSPRINGEN": {
       "text": "Skip pictures edited by Fotiqueta",
@@ -55,7 +63,7 @@
     },
     "GPS_ZU_ORT_AUFLOESEN": {
       "text": "Convert GPS into place names (OpenStreetMap)",
-      "hinweis": "ATTENTION: sends the GPS coordinates to OpenStreetMap (Nominatim). The pictures themselves stay local. Location data © OpenStreetMap contributors (openstreetmap.org/copyright)."
+      "hinweis": "Converts GPS coordinates into place names (place, state, country as tags). Without the tick: no place names, nothing is sent.\n\nATTENTION: sends the GPS coordinates to OpenStreetMap (Nominatim). The pictures themselves stay local. Location data © OpenStreetMap contributors (openstreetmap.org/copyright)."
     },
     "GEO_MAX_FEHLER": {
       "text": "Switch off place lookup after errors in a row",
@@ -67,7 +75,7 @@
     },
     "SICHERUNG_ORDNER": {
       "text": "Backup folder",
-      "hinweis": "Outside OneDrive and outside the picture folder. Empty = 'bild.jpg_original' next to the picture (is uploaded with OneDrive and blocks repeated tagging)."
+      "hinweis": "Outside the picture folder and outside synced folders (NAS, cloud). Empty = 'bild.jpg_original' next to the picture (is synced along and blocks repeated tagging)."
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Replace earlier AI tags instead of piling them up",
@@ -75,7 +83,7 @@
     },
     "ALLE_TAGS_ERSETZEN": {
       "text": "Replace ALL existing tags (also own ones)",
-      "hinweis": "Caution: all subject tags of a photo are replaced by the new AI tags – also self-assigned ones and the tag hierarchy. Only persons (also “Personen/…”) and place tags (place, state, country, branch “Orte/…”) stay; fixed tags (Fixed tags & place per folder) are put back in. Existing tags are then not given to the AI as context. Starts only with a backup. Tip: first look in comparison mode at what would be dropped, and switch off “Skip already tagged pictures”. Descriptions: own tick below. Photo manager: afterwards reread the metadata from the files. Default off."
+      "hinweis": "Caution: all subject tags of a photo are replaced by the new AI tags – also self-assigned ones and the tag hierarchy. Only persons (also “Personen/…”) and place tags (place, state, country, branch “Orte/…”) stay; fixed tags (from the folder details) are put back in. Existing tags are then not given to the AI as context. Starts only with a backup. Tip: first look in comparison mode at what would be dropped, and switch off “Skip already tagged pictures”. Descriptions: own tick below. Photo manager: afterwards reread the metadata from the files. Default off."
     },
     "KI_BESCHREIBUNG_ERSETZEN": {
       "text": "Replace descriptions written by Fotiqueta",
@@ -161,9 +169,13 @@
       "text": "Give the capture time to the AI",
       "hinweis": "Date and time from the picture data are sent along - helps with sunrise/sunset and day/night. A season is deliberately not derived from it."
     },
+    "GPS_ORT_AN_KI": {
+      "text": "Look up the place before the AI",
+      "hinweis": "Decides whether the AI knows the place from the GPS data. Fotiqueta writes the place tags the same way in both cases."
+    },
     "VORHANDENE_TAGS_ALS_KONTEXT": {
       "text": "Give the picture's existing tags to the AI as context",
-      "hinweis": "Own tags (without persons and earlier AI tags) count as correct - the AI only adds missing terms and does not contradict (e.g. no 'eel' next to 'catfish')."
+      "hinweis": "Own tags (without persons and earlier AI tags) count as correct - the AI only adds missing terms and does not contradict (e.g. no 'eel' next to 'tuna')."
     },
     "TAG_SPRACHE": {
       "text": "Tag language",
@@ -231,7 +243,7 @@
     },
     "SYNONYME_AUF_VORHANDENE": {
       "text": "Apply own synonyms to existing tags too",
-      "hinweis": "Otherwise synonyms only apply to new AI tags. On = your own synonyms (field “Own synonyms” and “{bib_eigene}”) also change tags already in the photo – e.g. “waller = Waller” turns an old “waller” into “Waller” (also in the tag hierarchy). Never names of persons, not the built-in library. With a backup like every change."
+      "hinweis": "Otherwise synonyms only apply to new AI tags. On = your own synonyms (field “Own synonyms” and “{bib_eigene}”) also change tags already in the photo – e.g. “tuna = Tuna” turns an old “tuna” into “Tuna” (also in the tag hierarchy). Never names of persons, not the built-in library. With a backup like every change."
     },
     "MARKER_OHNE_PROTOKOLL_ALS_KI": {
       "text": "Copied folders: treat earlier Fotiqueta content as AI content",
@@ -324,7 +336,7 @@
   "laden": {
     "aufbewahrt": "The file was kept as:\n{pfad}",
     "liegt": "The file is located at:\n{pfad}",
-    "nicht_lesbar": "The saved settings could not be read ({fehler}). The default values apply.\n\n{wo}\n\nVia “Settings ▾ → Open automatic backups” an earlier state can be brought back with “Load settings …”.",
+    "nicht_lesbar": "The saved settings could not be read ({fehler}). The default values apply.\n\n{wo}\n\nUnder “Technology & system”, “Open automatic backups” shows earlier states; bring one back with “Load …” (row “Settings”).",
     "umstellung": "Settings loaded, but the conversion from an older version was not completely possible ({fehler}). Please check the settings briefly.",
     "datei_nicht_lesbar": "The file cannot be read ({fehler}).",
     "keine_einstellungen": "The file does not contain any Fotiqueta settings."
@@ -345,7 +357,7 @@
     "uebernommen": "This version comes with better defaults. Applied because you had never changed these settings yourself:",
     "frage": "There are new defaults for these settings. You had changed them yourself – should the new defaults apply?",
     "zeile": "• {feld}:  “{alt}”  →  “{neu}”",
-    "sicherung": "Your previous settings are backed up (Settings ▾ → Load settings …).",
+    "sicherung": "Your previous settings are backed up (bring back: “Technology & system” › Settings › “Load …”).",
     "ja": "Apply new defaults",
     "nein": "Keep my values",
     "ok": "OK"

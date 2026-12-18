@@ -1,0 +1,46 @@
+{
+  "_info": "Table of contents (step 333): HTML file Fotiqueta_Inhaltsverzeichnis.html per folder – what is in the photos now (ft_verzeichnis)",
+  "titel": "Table of contents – {ordner}",
+  "ordner": "Folder: {ordner}",
+  "stand": "As of {zeit} – the tags as they were in the photos when this file was created",
+  "zusammenfassung": "Summary",
+  "zf": {
+    "fotos": "Photos",
+    "mit_tags": "with tags",
+    "ohne_tags": "without tags",
+    "ohne_beschreibung": "without description",
+    "tags": "Different tags",
+    "personen": "People",
+    "haustiere": "Pets",
+    "alben": "Albums",
+    "orte": "Places"
+  },
+  "abschnitt": {
+    "alben": "Albums ({anzahl})",
+    "personen": "People ({anzahl})",
+    "haustiere": "Pets ({anzahl})",
+    "orte": "Places ({anzahl})",
+    "tags": "Most frequent tags ({anzahl})",
+    "alle_tags": "Show all {anzahl} tags"
+  },
+  "alben_fotos": "Photos per album",
+  "ohne_tags": "Photos without tags ({anzahl})",
+  "alle_mit_tags": "All photos have tags.",
+  "je_foto": "Photos per folder",
+  "hauptordner": "(this folder)",
+  "spalte_foto": "Photo",
+  "spalte_inhalt": "Tags and description",
+  "zeile": {
+    "personen": "People:",
+    "haustiere": "Pets:",
+    "alben": "Albums:",
+    "ort": "Place:"
+  },
+  "fuss": "Created with Fotiqueta. To update, create it again – at the end of a run or in the tag editor with “Table of contents …”. What a run changed is shown in the run overview.",
+  "lauf": {
+    "erstellt": "Creating table of contents (reading {anzahl} photos) …",
+    "gespeichert": "Table of contents saved: {pfad}",
+    "fehler": "Table of contents not created: {fehler}",
+    "nichts_gelesen": "Table of contents not created – nothing could be read from the photos."
+  }
+}

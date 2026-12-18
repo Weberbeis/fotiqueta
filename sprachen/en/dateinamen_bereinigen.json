@@ -14,6 +14,10 @@
     "eins": "  of which 1 video that is moved into a subfolder “{ordner}” next to its photos (videos of live photos stay with the photo)",
     "mehr": "  of which {anzahl} videos that are moved into a subfolder “{ordner}” next to their photos (videos of live photos stay with the photo)"
   },
+  "videos_plan_extern": {
+    "eins": "  of which 1 video that is moved into the separate video folder “{ziel}” (same subfolders as in the picture folder; videos of live photos stay with the photo)",
+    "mehr": "  of which {anzahl} videos that are moved into the separate video folder “{ziel}” (same subfolders as in the picture folder; videos of live photos stay with the photo)"
+  },
   "weitere": "    ... {anzahl} more",
   "sync": "Sync conflict copies (NOT renamed): {anzahl} - {identisch} identical to the original",
   "bericht_bleibt": "NOTE: {pfad} stays as it is - “{original}” already exists (merge by hand if needed or rename one of the two files)",
@@ -27,6 +31,12 @@
   "nichts": "Nothing to rename.",
   "quelle_fehlt": "Source missing",
   "ziel_existiert": "Target exists by now",
+  "kopie_unvollstaendig": "Copy on the other drive incomplete – original kept",
+  "video_ziel_fehler": {
+    "kein_pfad": "The video folder “{ziel}” is not a complete folder path (a whole drive is not possible). Please choose a folder.",
+    "im_bilderordner": "The video folder “{ziel}” is inside the picture folder “{ordner}”. It must be outside – otherwise the videos travel along again whenever the photos are copied.",
+    "enthaelt_bilderordner": "The video folder “{ziel}” contains the picture folder “{ordner}”. Please choose a separate folder next to it, e.g. “Videos”."
+  },
   "datei_fehler": "{pfad}: {fehler}",
   "protokoll_fehler": "ERROR ({fehler}) - files are renamed or moved, AI log unchanged",
   "problemfotos_neu": "  NOTE: problem photos not switched to the new names ({fehler})",
@@ -37,6 +47,10 @@
   "videos_fertig": {
     "eins": "1 video moved into a subfolder “{ordner}” next to its photos.",
     "mehr": "{anzahl} videos moved into a subfolder “{ordner}” next to their photos."
+  },
+  "videos_fertig_extern": {
+    "eins": "1 video moved into the separate video folder “{ziel}”.",
+    "mehr": "{anzahl} videos moved into the separate video folder “{ziel}”."
   },
   "fehler_zeile": "  ERROR {fehler}",
   "rueckgaengig_protokoll": "Undo log: {pfad}",
@@ -87,9 +101,11 @@
       "live": "live photo",
       "kopie": "copy",
       "konflikt_daneben": "conflict copy next to it",
-      "datum_ordner": "capture date does not match the folder"
+      "datum_ordner": "capture date does not match the folder",
+      "duplikat": "duplicate (already in the target folder)"
     },
-    "kopie_original": "Copy (original {original} is not renamed)"
+    "kopie_original": "Copy (original {original} is not renamed)",
+    "duplikat_von": "Duplicate – identical to {original}"
   },
   "nach_datum": {
     "eins": "To be renamed by date of capture: 1 photo with a plain camera name",
@@ -102,6 +118,14 @@
   "einsortieren_videos": {
     "eins": " (of which 1 video to “{aufbau}\\{ordner}”)",
     "mehr": " (of which {anzahl} videos to “{aufbau}\\{ordner}”)"
+  },
+  "einsortieren_duplikate": {
+    "eins": "1 file is already in the target folder – it is not moved (otherwise it would be there twice, the second one with “_1”). Under “Follow-up” it can go to the recycle bin.",
+    "mehr": "{anzahl} files are already in the target folder – they are not moved (otherwise they would be there twice, the second ones with “_1”). Under “Follow-up” they can go to the recycle bin."
+  },
+  "einsortieren_videos_extern": {
+    "eins": " (of which 1 video into the separate video folder “{ziel}” by {aufbau})",
+    "mehr": " (of which {anzahl} videos into the separate video folder “{ziel}” by {aufbau})"
   },
   "aufbau": {
     "jahr": "year",
@@ -123,7 +147,7 @@
     "eins": "  “{ordner}” stays unchanged – the folder name does not match the capture date of the photo/video in it.",
     "mehr": "  “{ordner}” stays unchanged – the folder name does not match the capture dates ({passend} of {anzahl} photos/videos match)."
   },
-  "datum_ordner_angaben": "  “{ordner}” stays unchanged – this folder has “Fixed tags & place” (they only apply there).",
+  "datum_ordner_angaben": "  “{ordner}” stays unchanged – this folder has “Folder details” (they only apply there).",
   "zurueck_fotos": {
     "eins": " (of which 1 photo brought back to its old place)",
     "mehr": " (of which {anzahl} photos brought back to their old place)"
@@ -131,5 +155,6 @@
   "schon_zurueck": {
     "eins": "1 file was already back in its old place (by a later undo) – done.",
     "mehr": "{anzahl} files were already back in their old place (by a later undo) – done."
-  }
+  },
+  "daten_lesen": "Reading capture dates: {nr} of {gesamt} files"
 }

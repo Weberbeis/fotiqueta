@@ -21,11 +21,13 @@
   },
   "ordner_angaben": {
     "tags": "fixed tags {tags}",
+    "alben": "albums {alben}",
+    "entfernt": "remove album: {alben}",
     "ort": "place {ort}",
-    "einer": "\nFixed tags & place per folder: {teile}",
-    "mehrere": "\nFixed tags & place per folder: {anzahl} folders with fixed tags/place (button “Fixed tags & place …”)"
+    "einer": "\nFolder details: {teile}",
+    "mehrere": "\nFolder details: {anzahl} folders with fixed tags, albums or place (page “Folder details”)"
   },
-  "feste_tags_hinweis": "For a folder – and all its subfolders – define what goes into EVERY photo: fixed tags (e.g. “catfish”, “Anna's wedding”) and the place of capture for photos without GPS (place, state, country). Both apply to every later run and also go to the AI as a hint – it then recognises e.g. the catfish instead of “carp”. NO other folder is chosen: this means the picture folder above or one of its subfolders. Saved as a small file “_Fotiqueta_Ordner.json” in the folder concerned.",
+  "feste_tags_hinweis": "For a folder – and all its subfolders – define what goes into EVERY photo: fixed tags (e.g. “tuna”, “Anna's wedding”) and the place of capture for photos without GPS (place, state, country). Both apply to every later run and also go to the AI as a hint – it then recognises e.g. the tuna instead of “carp”. NO other folder is chosen: this means the picture folder above or one of its subfolders. Saved as a small file “_Fotiqueta_Ordner.json” in the folder concerned.",
   "alle_tags_start": "\n\nATTENTION – ALL existing tags are replaced: also your own and those from other programs. Only persons and place tags stay. Afterwards reread the metadata from the files in your photo manager.",
   "suche_frage": {
     "fotos": {
@@ -92,6 +94,10 @@
     "analyse": "Analysed only – no photos were changed.",
     "vergleich": "Comparison mode – no photos were changed.",
     "nichts": "No photo was changed.",
+    "nachgetragen": {
+      "eins": "1 photo without new AI tags received the folder details.",
+      "mehr": "{anzahl} photos without new AI tags received the folder details."
+    },
     "gesichert": {
       "eins": "Backup: 1 photo backed up. The run can be undone under “Backups”.",
       "mehr": "Backup: {anzahl} photos backed up. The run can be undone under “Backups”."

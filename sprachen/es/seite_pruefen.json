@@ -1,0 +1,137 @@
+{
+  "_info": "Seite „Ordner prüfen“ unter ORDNUNG (Schritt 430, gui_seite_pruefen, ft_pruefung)",
+  "was": {
+    "titel": "¿Qué hay que hacer antes de etiquetar?",
+    "untertitel": "Fotiqueta examina la carpeta de fotos con sus subcarpetas y le propone qué conviene hacer primero. Solo lee: no cambia ninguna foto y no necesita la IA.",
+    "punkt1": "Fotos duplicadas: archivos idénticos, y también imágenes idénticas en las que solo cambian las etiquetas u otros datos.",
+    "punkt2": "Nombres de archivo: nombres como «IMG_1234 (1).jpg», que «Limpiar carpeta» ordena.",
+    "punkt3": "Lugar: fotos sin GPS que tampoco tienen un lugar indicado. Si lo indica antes de la pasada, la IA ya lo conoce al describir.",
+    "punkt4": "Etiquetas: cuántas fotos no tienen todavía etiquetas ni descripción."
+  },
+  "knoepfe": {
+    "start": "▶ Iniciar comprobación",
+    "nochmal": "▶ Comprobar de nuevo",
+    "stopp": "■ Detener",
+    "duplikate": "Buscar duplicados …",
+    "paar_ansehen": "Ver en el editor",
+    "ordner_oeffnen": "Abrir carpeta",
+    "bereinigen": "Limpiar carpeta",
+    "angaben": "Indicar lugar …",
+    "taggen": "Etiquetar fotos"
+  },
+  "ergebnis": {
+    "titel": "Resultado",
+    "leer": "Aún sin comprobar.",
+    "laeuft": "Comprobando …",
+    "geprueft": "Comprobado a las {zeit} · {fotos}",
+    "fotos": {
+      "eins": "1 foto",
+      "mehr": "{anzahl} fotos"
+    },
+    "veraltet": "Desde entonces ha cambiado algo: compruebe de nuevo.",
+    "abgebrochen": "La comprobación no terminó."
+  },
+  "lauf": {
+    "aufgabe": "Comprobar carpeta",
+    "dateien": "Revisando archivos …",
+    "dateien_stand": "Revisando archivos: {nr}/{gesamt}",
+    "doppelte": "Buscando fotos duplicadas …",
+    "doppelte_stand": "Buscando fotos duplicadas: {nr}/{gesamt} archivos comparados",
+    "fotos": "Leyendo fotos: GPS, lugar y etiquetas …",
+    "fotos_stand": "Leyendo fotos: {nr}/{gesamt}"
+  },
+  "gestoppt": "Comprobación detenida.",
+  "namen_dazu": {
+    "eins": "más 1 de una foto ya etiquetada",
+    "mehr": "más {anzahl} de fotos ya etiquetadas"
+  },
+  "verschieden": "diferente: {liste}",
+  "unterschied": {
+    "tags": "etiquetas",
+    "alben": "álbumes",
+    "personen": "personas",
+    "beschreibung": "descripción",
+    "ort": "lugar",
+    "gps": "GPS",
+    "sonstiges": "datos técnicos u otros"
+  },
+  "weitere": {
+    "eins": "y 1 más (véase el registro)",
+    "mehr": "y {anzahl} más (véase el registro)"
+  },
+  "weitere_ordner": {
+    "eins": "y 1 carpeta más",
+    "mehr": "y {anzahl} carpetas más"
+  },
+  "dieser": "(carpeta de fotos)",
+  "ort_hinweis": "El lugar indicado solo vale para estas fotos; los datos GPS existentes no cambian.",
+  "fehler": {
+    "laeuft": "Hay una operación en curso. Espere a que termine.",
+    "ordner": "No se encuentra la carpeta de fotos:\n{ordner}",
+    "exiftool": "Falta ExifTool: {info}",
+    "korrigieren": "Corrija primero:"
+  },
+  "punkte": {
+    "fotos": {
+      "info": "No se han encontrado fotos en esta carpeta."
+    },
+    "doppelt": {
+      "offen": {
+        "eins": "1 archivo está duplicado",
+        "mehr": "{anzahl} archivos están duplicados"
+      },
+      "ok": "No hay fotos duplicadas"
+    },
+    "aehnlich": {
+      "offen": {
+        "eins": "1 foto: misma imagen, otros datos; bórrela a mano",
+        "mehr": "{anzahl} fotos: misma imagen, otros datos; bórrelas a mano"
+      }
+    },
+    "namen": {
+      "offen": {
+        "eins": "1 nombre de archivo por limpiar",
+        "mehr": "{anzahl} nombres de archivo por limpiar"
+      },
+      "info": {
+        "eins": "1 nombre de archivo de una foto ya etiquetada aún se podría limpiar",
+        "mehr": "{anzahl} nombres de archivo de fotos ya etiquetadas aún se podrían limpiar"
+      },
+      "ok": "Los nombres de archivo están bien"
+    },
+    "ort": {
+      "offen": {
+        "eins": "1 de {gesamt} fotos sin GPS y sin lugar",
+        "mehr": "{anzahl} de {gesamt} fotos sin GPS y sin lugar"
+      },
+      "ok": "Todas las fotos tienen GPS o un lugar"
+    },
+    "tags": {
+      "info": {
+        "eins": "1 de {gesamt} fotos aún sin etiquetas",
+        "mehr": "{anzahl} de {gesamt} fotos aún sin etiquetas"
+      },
+      "ok": "Todas las fotos tienen ya etiquetas"
+    },
+    "online": {
+      "info": {
+        "eins": "1 foto está solo en la nube y no se ha comprobado",
+        "mehr": "{anzahl} fotos están solo en la nube y no se han comprobado"
+      }
+    }
+  },
+  "empfehlung": {
+    "taggen": "Todo listo: ya puede etiquetar las fotos.",
+    "fertig": "Todo hecho: aquí no queda nada pendiente.",
+    "allein": "Recomendación: {a}.",
+    "kette": "Recomendación: primero {a}, luego {rest}.",
+    "dann": ", luego ",
+    "schritt": {
+      "doppelt": "borrar los duplicados",
+      "aehnlich": "borrar los duplicados",
+      "namen": "limpiar los nombres de archivo",
+      "ort": "indicar el lugar",
+      "tags": "etiquetar"
+    }
+  }
+}

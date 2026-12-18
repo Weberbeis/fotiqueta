@@ -1,9 +1,9 @@
 {
-  "_info": "Subpestañas de «Etiquetar fotos» (Pasada, IA y contexto, Palabras clave, Metadatos), página «Técnica y sistema» y diálogo «Etiquetas fijas y lugar por carpeta» (gui_seite_einstellungen). Las etiquetas de cada ajuste están en einstellungen.json.",
+  "_info": "Subpestañas de «Etiquetar fotos» (Pasada, IA y contexto, Palabras clave, Metadatos), página «Técnica y sistema» y ventana «Datos de carpeta» (gui_seite_einstellungen). Las etiquetas de cada ajuste están en einstellungen.json.",
   "gruppen": {
     "ablauf": "Desarrollo",
     "ueberspringen": "¿Qué imágenes omitir?",
-    "feste_tags": "Etiquetas fijas y lugar por carpeta (también subcarpetas)",
+    "feste_tags": "Datos de carpeta (también subcarpetas)",
     "ortsdaten": "Datos de lugar (GPS y OpenStreetMap)",
     "vorhandene": "Metadatos existentes",
     "datei": "Archivo, norma e informe",
@@ -19,13 +19,16 @@
     "pfade": "Rutas"
   },
   "beschriftung": {
+    "am_ende": "Guardar al final:",
+    "uebersicht_kurz": "Resumen de la pasada",
+    "verzeichnis_kurz": "Índice de contenido",
     "vergleich_name": "Modo comparación: nombre (opcional)",
     "probelauf": "Pasada de prueba: parar tras",
     "probelauf_rest": "imágenes procesadas",
     "bereits_getaggte": "Omitir todas las imágenes ya etiquetadas",
     "marker": "Omitir todas las imágenes editadas por Fotiqueta",
     "unschaerfe_grenze": "Límite para «posiblemente desenfocada»:",
-    "gps": "Convertir coordenadas GPS en nombres de lugar",
+    "gps": "Usar GPS:",
     "vorsilben": "Quitar prefijos:",
     "geo_fehler": "Desactivar tras errores seguidos:",
     "iptc": "Acortar los valores IPTC según la norma (XMP conserva el texto completo)",
@@ -48,15 +51,14 @@
     "text": "Apagar el ordenador al terminar",
     "hinweis": "Solo para la próxima pasada (no se guarda). Solo se apaga tras una pasada terminada con normalidad - no si usted pulsa 'Detener' - con {minuten} minutos de aviso y el botón 'Cancelar apagado'. El resultado y el informe CSV quedan guardados."
   },
-  "aendern": "cambiar …",
-  "feste_tags_knopf": "Etiquetas fijas y lugar …",
+  "feste_tags_knopf": "Datos de carpeta …",
   "tageditor": {
     "text": "Editor de etiquetas …",
     "hinweis": "Abre el editor de etiquetas para la carpeta de imágenes: editar etiquetas fijas y lugar por carpeta y escribirlos enseguida en las fotos existentes, corregir etiquetas y lugar de una o muchas fotos."
   },
   "ordner_angaben_info": {
-    "eins": "1 carpeta con etiquetas fijas/lugar",
-    "mehr": "{anzahl} carpetas con etiquetas fijas/lugar"
+    "eins": "1 carpeta con datos",
+    "mehr": "{anzahl} carpetas con datos"
   },
   "tag_sprache": {
     "gewechselt": "Idioma de las etiquetas: {sprache}.\n\nSus bibliotecas (sinónimos, etiquetas no deseadas, reglas para la IA …) para este idioma están en la carpeta:\n{ordner}\n\nLos campos «Categorías principales», «Sinónimos propios», «Etiquetas no deseadas», «Etiquetas protegidas» y «Reglas propias» muestran ahora las entradas de este idioma. Las etiquetas que ya tienen las fotos se quedan como están.",
@@ -64,12 +66,22 @@
     "folgt_hinweis": "El idioma de las etiquetas sigue al del programa. Puede cambiarlo en «Técnica y sistema › Programa» (clic).",
     "waehrend_lauf": "El idioma de las etiquetas no se puede cambiar durante una pasada; si no, las fotos restantes recibirían etiquetas en otro idioma.\n\nVuelva a elegirlo cuando termine la pasada."
   },
+  "ort_wann": {
+    "vorher": {
+      "text": "antes de la IA",
+      "hinweis": "Primero OpenStreetMap, después la IA: conoce el lugar (p. ej. «Villaejemplo, Austria») y puede nombrar con más precisión edificios, animales, plantas o platos."
+    },
+    "nachher": {
+      "text": "después de la IA",
+      "hinweis": "Primero la IA, después OpenStreetMap: la IA solo describe lo que ve y no sabe nada del lugar."
+    }
+  },
   "ki_erklaerung": "Todo lo que va a la IA además de la imagen. Más pistas = etiquetas más acertadas, pero también más repetición de etiquetas existentes.",
   "ki_hinweis": {
-    "vor": "ℹ  También ",
-    "link": "Etiquetas fijas y lugar por carpeta",
+    "vor": "ℹ  También los ",
+    "link": "Datos de carpeta",
     "nach": " van a la IA como pista.",
-    "link_hinweis": "Cambia a la subpestaña «Pasada», tarjeta «Etiquetas fijas y lugar por carpeta»."
+    "link_hinweis": "Cambia a la subpestaña «Pasada», tarjeta «Datos de carpeta»."
   },
   "ki_server": {
     "lmstudio": "LM Studio",
@@ -87,7 +99,7 @@
   "standard": {
     "text": "Por defecto",
     "exiftool": "Vaciar el campo: usar el ExifTool junto al programa (o en la ruta de búsqueda de Windows).",
-    "sicherung": "Poner el valor por defecto: {wert}\n(fuera de OneDrive - las copias no se suben). Las copias existentes se quedan donde están."
+    "sicherung": "Poner el valor por defecto: {wert}\n(local, sin sincronizar - las copias no se suben). Las copias existentes se quedan donde están."
   },
   "uebernehmen": {
     "text": "A la biblioteca",
@@ -117,10 +129,25 @@
     "nicht_lesbar": "no se puede leer  ⓘ"
   },
   "dialog": {
-    "titel": "Etiquetas fijas y lugar por carpeta",
+    "titel": "Datos de carpeta",
+    "untertitel": "Vale para la carpeta y todas sus subcarpetas, también en pasadas posteriores.",
+    "karte_angaben": "Datos de esta carpeta",
+    "karte_liste": "Datos guardados",
+    "karte_baum": "Carpetas",
+    "geerbt": "Heredado: {liste}",
+    "geerbt_tags": "etiquetas {tags} de «{ordner}»",
+    "geerbt_ort": "lugar {ort} de «{ordner}»",
+    "tags_titel": "Etiquetas fijas",
+    "ort_titel": "Lugar: solo para fotos sin GPS",
+    "liste_hinweis": "Haga clic en una entrada para editarla.",
+    "liste_leer": "Aún no hay datos guardados.",
     "bilderordner_fehlt": "Elija primero arriba una carpeta de imágenes.",
     "erklaerung": "Vale para la carpeta elegida y todas sus subcarpetas – también en pasadas posteriores. Una subcarpeta puede tener datos propios, que entonces tienen preferencia. Las etiquetas fijas van en cada foto (como etiquetas suyas). El lugar solo vale para fotos SIN GPS. La IA también recibe ambos como pista.\nSolo tiene efecto lo que está en la lista de abajo – aplique primero las entradas con «Guardar».",
-    "nicht_gespeichert": "Las entradas para «{ordner}» aún no se han guardado.\n\n¿Guardar ahora?",
+    "nicht_gespeichert": {
+      "kopf": "Datos de carpeta aún sin guardar",
+      "text": "Si no los guarda, se pierden las nuevas entradas de esta carpeta.",
+      "verwerfen": "No guardar"
+    },
     "ordner_waehlen": "Elegir carpeta",
     "ordner": "Carpeta:",
     "durchsuchen": "Examinar …",
@@ -132,12 +159,102 @@
     },
     "vorhandene": "Datos existentes en la carpeta de imágenes (clic para editar):",
     "bilderordner": "(carpeta de imágenes)",
+    "unlesbar": "(ilegible)",
     "speichern_fehler": "No se pudo guardar: {fehler}",
     "entfernen_frage": "¿Quitar los datos de «{ordner}»?\n\nLas fotos ya etiquetadas conservan de momento las etiquetas fijas. En la próxima pasada sobre esas fotos se vuelven a quitar (sus propias etiquetas se mantienen).",
     "speichern": "Guardar",
     "entfernen": "Quitar los datos seleccionados",
     "entfernen_hinweis": "Seleccione primero una entrada en la lista de abajo.",
-    "schliessen": "Cerrar"
+    "schliessen": "Cerrar",
+    "alben_titel": "Álbumes",
+    "alben_hinweis": "Cada foto de esta carpeta y de todas sus subcarpetas entra en estos álbumes, como etiqueta «Álbum/Nombre» en el archivo, legible por cualquier gestor de fotos. Se escribe en la siguiente pasada de IA o aquí con «Escribir en las fotos …». Los álbumes de carpetas superiores también se aplican. Subálbumes con «/», p. ej. «Venezuela/2019» (como máximo tres niveles).",
+    "liste_alben": "Álbumes: {alben}",
+    "schreiben": {
+      "kopf": "Escribir los datos de carpeta en las fotos",
+      "tags": "Etiquetas fijas: {tags}",
+      "album": "Álbum: {album}",
+      "ort": "Lugar: {ort}",
+      "geerbt": " – heredado de «{ordner}»",
+      "fotos": {
+        "eins": "1 de {gesamt} fotos (con subcarpetas) recibe algo nuevo.",
+        "mehr": "{anzahl} de {gesamt} fotos (con subcarpetas) reciben algo nuevo."
+      },
+      "ort_gps": "El lugar solo lo reciben las fotos sin GPS.",
+      "unterordner": "Las fotos de subcarpetas con datos de carpeta propios reciben esos datos.",
+      "knopf_speichern": {
+        "eins": "Guardar y escribir en 1 foto",
+        "mehr": "Guardar y escribir en {anzahl} fotos"
+      },
+      "knopf": {
+        "eins": "Escribir en 1 foto",
+        "mehr": "Escribir en {anzahl} fotos"
+      },
+      "nichts": "Las fotos de esta carpeta y sus subcarpetas ya contienen todo lo que piden los datos de carpeta.",
+      "gespeichert_kopf": "Datos de carpeta guardados",
+      "gilt_ab": "Vale a partir de la próxima pasada.",
+      "jetzt": "¿Escribirlos ya en las fotos existentes? Para ello, Fotiqueta lee las fotos de la carpeta y sus subcarpetas.",
+      "spaeter": "Más tarde",
+      "lesen_start": "Leyendo las fotos …",
+      "lesen": "Leyendo las fotos … {nr} de {gesamt}",
+      "lesefehler": "No se pudieron leer las fotos:\n{fehler}",
+      "lauf_laeuft": "Hay una pasada o tarea en curso – espere, por favor, hasta que termine.",
+      "korrigieren": "Corrija primero en la configuración, por favor:\n\n- {liste}",
+      "was": "Datos de carpeta",
+      "aufgabe": "Datos de carpeta: escribir en las fotos",
+      "ergebnis": {
+        "eins": "Datos de carpeta escritos en 1 foto.",
+        "mehr": "Datos de carpeta escritos en {anzahl} fotos."
+      },
+      "ergebnis_fehler": {
+        "eins": "No se pudo escribir 1 foto – vea el registro.",
+        "mehr": "No se pudieron escribir {anzahl} fotos – vea el registro."
+      },
+      "fertig": "Datos de carpeta escritos",
+      "fertig_fehler": "Datos de carpeta – no se escribió todo",
+      "rueckgaengig": "Deshacer en «Copias de seguridad» (pasada «Datos de carpeta»).",
+      "nichts_kopf": "Nada que escribir",
+      "heraus": {
+        "eins": "Se quitará de 1 foto: {liste}",
+        "mehr": "Se quitará de {anzahl} fotos: {liste}"
+      },
+      "heraus_album": "álbum «{album}» (con subálbumes)",
+      "heraus_tag": "etiqueta fija «{tag}»",
+      "fotos_aendern": {
+        "eins": "Se modificará 1 de {gesamt} fotos (con subcarpetas).",
+        "mehr": "Se modificarán {anzahl} de {gesamt} fotos (con subcarpetas)."
+      },
+      "nichts_gespeichert": "Los datos de carpeta modificados están guardados.",
+      "entfernt_noch": "Quitado de los datos de carpeta: {liste}.",
+      "entfernt_lauf": "Si todavía está en alguna foto, Fotiqueta lo quita en la próxima pasada, o ahora mismo.",
+      "entfernt_nirgends": "Ya no está en ninguna foto: {liste}. La entrada «Se quita» está resuelta.",
+      "entfernt_jetzt": "Quitar de las fotos ahora …",
+      "entfernt_spaeter": "En la próxima pasada"
+    },
+    "fotos": {
+      "text": "Escribir en las fotos …",
+      "hinweis": "Escribe los datos que valen para esta carpeta – los propios y los heredados de la carpeta superior – en todas las fotos de la carpeta y sus subcarpetas: Fotiqueta lee las fotos, pregunta y escribe con copia de seguridad. El lugar solo en fotos sin GPS. Los datos modificados se guardan a la vez."
+    },
+    "liste_zeile": {
+      "tags": "Etiquetas fijas:",
+      "alben": "Álbumes:",
+      "ort": "Lugar:",
+      "entfernt": "Se quita:"
+    },
+    "extern": {
+      "kopf": "Modificado entretanto en otro lugar",
+      "jetzt": "Guardado ahora: {angaben}",
+      "hier": "Sus entradas en esta ventana lo sobrescribirían.",
+      "uebernehmen": "Usar lo guardado",
+      "ueberschreiben": "Guardar mis entradas",
+      "keine": "sin datos"
+    },
+    "umbenennen": {
+      "kopf_alben": "Renombrar álbum",
+      "kopf_tags": "Renombrar etiqueta fija",
+      "bisher": "Hasta ahora: «{name}»",
+      "neu": "Nombre nuevo:",
+      "weiter": "Continuar"
+    }
   },
   "synonyme": {
     "leer": "En el campo «Sinónimos propios» no hay nada que pasar.\n\nEditar entradas en la biblioteca «{bib_eigene}»: «Abrir archivo».",

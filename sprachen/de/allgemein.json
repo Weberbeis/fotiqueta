@@ -10,6 +10,14 @@
   "restzeit": "noch ca. {zeit}",
   "sprache_wort": "Sprache",
   "sprache_spaeter": "Ändern lässt sie sich später unter „Technik & System“.",
+  "ja": "Ja",
+  "nein": "Nein",
+  "meldung": {
+    "info": "Hinweis",
+    "frage": "Frage",
+    "warnung": "Achtung",
+    "fehler": "Fehler"
+  },
   "durchsuchen": "Durchsuchen ...",
   "bereit": "Bereit."
 }

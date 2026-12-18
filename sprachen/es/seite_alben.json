@@ -1,0 +1,37 @@
+{
+  "_info": "Página «Álbumes» en REVISIÓN (paso 340, gui_seite_alben)",
+  "was": {
+    "titel": "Álbumes que perduran",
+    "untertitel": "Un álbum es una etiqueta en el archivo – no una carpeta ni la base de datos de un programa.",
+    "punkt1": "Cada foto recibe la etiqueta «Album/Nombre». digiKam, Lightroom y cualquier gestor de fotos que lea palabras clave la ven – también después de cambiar de programa.",
+    "punkt2": "Una foto puede estar en varios álbumes. Subálbumes: «Venezuela/2019» pasa a ser «Venezuela › Venezuela 2019» (como máximo 3 niveles).",
+    "punkt3": "En el editor de etiquetas, marque fotos sueltas y añádalas a un álbum, muestre un álbum o expórtelo como copia – los originales se quedan donde están."
+  },
+  "ordner": {
+    "titel": "Álbumes para carpetas enteras",
+    "untertitel": "De los datos de carpeta: valen para todas las fotos de la carpeta y sus subcarpetas – en cada pasada y con «Escribir en las fotos …» en la ventana «Datos de carpeta».",
+    "laeuft": "Comprobando …",
+    "keine": "Todavía ninguno – un álbum para una carpeta entera se fija en los datos de carpeta (campo «Álbumes»).",
+    "dieser": "(carpeta de imágenes)",
+    "offen": "Aún no en todas las fotos: se hará en la próxima pasada o enseguida con «Escribir en las fotos …».",
+    "offen_hinweis": "Cambios de álbumes aún no en todas las fotos: haga clic aquí.",
+    "weitere": {
+      "eins": "y 1 carpeta más",
+      "mehr": "y {anzahl} carpetas más"
+    }
+  },
+  "knoepfe": {
+    "editor": {
+      "text": "Ordenar fotos en álbumes …",
+      "hinweis": "Abre el editor de etiquetas con la ventana «Álbumes»: añadir o quitar fotos marcadas de un álbum, mostrar las fotos de un álbum, exportar un álbum. Álbumes para carpetas enteras: abajo en «Fijar álbumes para carpetas enteras …»."
+    },
+    "ordner": {
+      "text": "Fijar álbumes para carpetas enteras …",
+      "hinweis": "Abre los datos de carpeta – en el campo «Álbumes» se indica lo que vale para todas las fotos de una carpeta y sus subcarpetas, y con «Escribir en las fotos …» se pasa enseguida a las fotos."
+    },
+    "verzeichnis": {
+      "text": "Abrir índice ↗",
+      "hinweis": "Contiene «Fotos por álbum»: qué fotos están en qué álbum, tal como se escribió por última vez en las fotos."
+    }
+  }
+}

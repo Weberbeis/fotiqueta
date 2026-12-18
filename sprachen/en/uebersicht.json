@@ -1,0 +1,137 @@
+{
+  "_info": "Run overview (step 328): window “Run overview” (gui_uebersicht) and HTML overview next to the CSV report (ft_uebersicht)",
+  "uebersprungen_gruende": {
+    "ExifTool-Marker vorhanden": "ExifTool marker present",
+    "bereits getaggt / digiKam": "already tagged",
+    "schon mit diesem Modell getaggt": "already tagged with this model"
+  },
+  "uebersprungen_mit": "Skipped ({grund})",
+  "arten": {
+    "geaendert": "changed",
+    "vorschlag": "suggestion",
+    "unveraendert": "unchanged",
+    "uebersprungen": "skipped",
+    "fehler": "errors",
+    "analyse": "only inspected"
+  },
+  "nachgetragen": "folder details added",
+  "zf": {
+    "fotos": "photos",
+    "tags": "Tags",
+    "tags_wert": "{neu} new, {weg} removed",
+    "beschreibungen": "New descriptions",
+    "problemfotos": "Problem photos",
+    "modell": "Model",
+    "dauer": "Duration"
+  },
+  "ort": "Location: {ort}",
+  "html": {
+    "titel": "Run overview of {zeit}",
+    "ordner": "Folder: {ordner}",
+    "vergleich_hinweis": "Comparison run – nothing was written to the photos. The column “Suggestion” shows what would be written.",
+    "zusammenfassung": "Summary",
+    "haeufigste": {
+      "eins": "New content tag",
+      "mehr": "New content tags ({anzahl} different), most frequent first"
+    },
+    "alle_tags": "Show all {anzahl} tags",
+    "problemfotos": "Problem photos ({anzahl})",
+    "keine_problemfotos": "No problem photos in this run.",
+    "je_foto": "Before / after per photo",
+    "hauptordner": "Run folder",
+    "spalte_foto": "Photo",
+    "spalte_vorher": "Before",
+    "spalte_nachher": "After",
+    "spalte_vorschlag": "Suggestion",
+    "fuss": "Created by Fotiqueta from the report {bericht}. Green = new, red struck through = removed.",
+    "orte": "New place tags ({anzahl} different)"
+  },
+  "fenster": {
+    "titel": "Run overview – {ordner}",
+    "kopf": "Run overview",
+    "lauf_label": "Run:",
+    "lauf_hinweis": "All runs whose CSV report is in the photo folder – the newest is at the top.",
+    "lauf_eintrag": "{zeit} – {art}",
+    "art_namen": {
+      "Auswertung": "Run",
+      "Vergleich": "Comparison run"
+    },
+    "lauf_vom": "Run of {zeit}",
+    "vergleich_kurz": "Comparison run – nothing written",
+    "kein_lauf": "There is no run report in this folder yet. One is created with every run if “Save CSV report in the picture folder” (tab “Metadata”) is ticked.",
+    "nicht_lesbar": "The report cannot be read: {fehler}",
+    "problem_schild": {
+      "eins": "1 problem photo",
+      "mehr": "{anzahl} problem photos"
+    },
+    "problem_hinweis": "Click: show only the problem photos of this run.",
+    "filter_alle": "All",
+    "filter_problem": "Problem photos",
+    "filter": "{name} ({anzahl})",
+    "liste": "Photos of the run",
+    "spalte_foto": "Photo",
+    "spalte_status": "Result",
+    "vorher_nachher": "Before / after",
+    "neu_kurz": "+{anzahl} new",
+    "weg_kurz": "−{anzahl} removed",
+    "problem": "Have a look: {grund}",
+    "tags_vorher": "Tags before",
+    "tags_nachher": "Tags after (green = new, red struck through = removed)",
+    "tags_vorschlag": "Suggestion (green = new, red struck through = removed)",
+    "beschr_vorher": "Description before",
+    "beschr_nachher": "Description after",
+    "beschr_vorschlag": "Description (suggestion)",
+    "beschr_gleich": "unchanged",
+    "modell": "Model: {modell}",
+    "mehrere": "{anzahl} photos selected – the first one is shown.",
+    "keine_vorschau": "No preview",
+    "foto_fehlt": "The photo no longer exists:\n{pfad}",
+    "tasten": "Double-click: open photo · Enter: open in tag editor",
+    "html_erstellen": "⏳ Creating the overview … {nr} / {gesamt} previews",
+    "html_gespeichert": "Overview saved ({groesse}): {datei}",
+    "html_fehler": "The overview could not be saved:\n{fehler}",
+    "orte_kurz": "Places: {liste}",
+    "html_bitte_warten": "⏳ Creating the overview – this can take a while …",
+    "html_oeffnet": "⏳ Opening in the browser ({groesse}) – please be patient …"
+  },
+  "knoepfe": {
+    "tageditor": {
+      "text": "Open in tag editor",
+      "hinweis": "Opens the tag editor for the photo’s folder – the selected photos are already selected there (also with Enter)."
+    },
+    "oeffnen": {
+      "text": "Open photo",
+      "hinweis": "Open the photo in the default image program (also by double-click)."
+    },
+    "explorer": {
+      "text": "Show in Explorer",
+      "hinweis": "Open the folder and select the photo in it."
+    },
+    "browser": {
+      "text": "Open in browser",
+      "hinweis": "Saves the overview as an HTML file next to the CSV report (same name) and opens it in the browser – to keep, print or save as PDF.",
+      "laeuft": "Creating …"
+    },
+    "vorschau": {
+      "text": "with previews",
+      "hinweis": "The HTML file then contains small previews (about 10–15 KB per photo). With many photos, creating it takes a while."
+    },
+    "csv": {
+      "text": "Open CSV report",
+      "hinweis": "Open the complete report of the run (all columns) with the program set in Windows."
+    },
+    "neu_einlesen": {
+      "text": "Reload"
+    },
+    "schliessen": {
+      "text": "Close"
+    }
+  },
+  "plan_uebersichten": "Run overviews (HTML): {anzahl}, of which older than the newest in their folder: {aeltere}",
+  "nacht": {
+    "heute_nacht": "last night at {uhr}",
+    "heute": "today at {uhr}",
+    "gestern": "yesterday at {uhr}",
+    "am": "on {datum}"
+  }
+}

@@ -3,7 +3,7 @@
   "status": {
     "Aktualisiert": "Aktualisiert",
     "Unverändert": "Unverändert",
-    "Vergleich": "Vergleich",
+    "Vergleich": "Verglichen",
     "Übersprungen": "Übersprungen",
     "Vorhanden": "Vorhanden",
     "Leer": "Leer",
@@ -16,19 +16,23 @@
   },
   "ergebnis_teil": "{status}: {anzahl}",
   "ergebnis": "Ergebnis: {inhalt}",
+  "ergebnis_verglichen": {
+    "eins": "Verglichen: 1 Foto",
+    "mehr": "Verglichen: {anzahl} Fotos"
+  },
   "bild": {
     "analyse_vorhanden": "[Vorhanden (Analyse) | ExifTool: {marker}] {pfad}",
     "analyse_leer": "[Leer (Analyse) | ExifTool: {marker}] {pfad}",
     "marker": "[Übersprungen (Marker)] {pfad}",
     "getaggt": "[Übersprungen (bereits getaggt)] {pfad}",
     "modell": "[Übersprungen (gleiches Modell)] {pfad}",
-    "problem": "[Übersprungen ({grund})] {pfad} - ohne KI, Bild bleibt unverändert",
+    "problem": "[Übersprungen ({grund})] {pfad} - ohne KI",
     "bild_fehler": "[Bild nicht lesbar] {pfad}: {fehler}",
     "ki_fehler": "[Fehler bei KI-Analyse] {pfad}: {fehler}",
-    "keine_tags": "[Fehler bei KI-Analyse] {pfad}: keine brauchbaren Tags - Bild bleibt unverändert",
-    "zu_wenige": "[Übersprungen (zu wenige KI-Tags)] {pfad}: {anzahl} von mindestens {mindestens} ({tags}) - Bild bleibt unverändert",
-    "zu_wenige_rs": "[Übersprungen (zu wenige KI-Tags)] {pfad}: nach der Rechtschreibprüfung {anzahl} von mindestens {mindestens} - Bild bleibt unverändert",
-    "zu_wenige_abgleich": "[Übersprungen (zu wenige KI-Tags)] {pfad}: nach dem Abgleich mit den vorhandenen Tags bleibt kein neuer KI-Tag - Bild bleibt unverändert",
+    "keine_tags": "[Fehler bei KI-Analyse] {pfad}: keine brauchbaren Tags",
+    "zu_wenige": "[Übersprungen (zu wenige KI-Tags)] {pfad}: {anzahl} von mindestens {mindestens} ({tags})",
+    "zu_wenige_rs": "[Übersprungen (zu wenige KI-Tags)] {pfad}: nach der Rechtschreibprüfung {anzahl} von mindestens {mindestens}",
+    "zu_wenige_abgleich": "[Übersprungen (zu wenige KI-Tags)] {pfad}: nach dem Abgleich mit den vorhandenen Tags bleibt kein neuer KI-Tag",
     "vergleich": "[Vergleich] {pfad} -> {beschreibung} [{tags}]{zusatz}",
     "protokoll_warnung": "[Warnung] Protokoll nicht aktualisiert ({fehler})",
     "unveraendert": "[Unverändert] {pfad}{zusatz}",
@@ -39,10 +43,16 @@
     "fertig": "[Fertig] {pfad} -> {beschreibung} [{tags}]{zusatz}",
     "ersetzt": " (ersetzt: {tags})",
     "angepasst": " (angepasst: {tags})",
-    "unerwartet": "[{nr}/{gesamt}] [Unerwarteter Fehler] {pfad}: {fehler}"
+    "unerwartet": "[{nr}/{gesamt}] [Unerwarteter Fehler] {pfad}: {fehler}",
+    "bleibt": "{grund} - Bild bleibt unverändert",
+    "oa_nachgetragen": "{grund} – Ordner-Angaben nachgetragen (ohne KI)",
+    "angaben_unlesbar": "[Fehler] {pfad}: Ordner-Angaben nicht lesbar ({datei}) - Bild wird nicht geschrieben"
   },
   "modell_warnung": "[Warnung] Gewählt ist '{gewaehlt}', {server} hat aber mit '{antwort}' geantwortet - Protokoll und CSV vermerken '{antwort}'.",
   "csv": "CSV-Auswertung gespeichert unter: {pfad}",
+  "uebersicht": "Lauf-Übersicht gespeichert unter: {pfad}",
+  "csv_fehler": "[Hinweis] CSV-Bericht konnte nicht gespeichert werden ({fehler}). Die Fotos sind davon nicht betroffen.",
+  "uebersicht_fehler": "[Hinweis] Lauf-Übersicht konnte nicht gespeichert werden ({fehler}). Die Ergebnisse stehen im CSV-Bericht.",
   "vergleich_unlesbar": "[Hinweis] Vergleichsübersicht nicht lesbar ({fehler}) - wird neu angelegt.",
   "vergleich_ok": "Vergleichsübersicht aktualisiert: {pfad}",
   "vergleich_gesperrt": "[Hinweis] {datei} ist gesperrt (in einem anderen Programm geöffnet?) - gespeichert als {ausweich}",
@@ -110,7 +120,7 @@
     "bibliotheken_fehler": "[Hinweis] Bibliotheken nicht lesbar ({fehler}) - es gelten die eingebauten Listen.",
     "schutzliste_unlesbar": "Die Schutzliste {name} ist nicht lesbar ({fehler}). Ohne sie könnten geschützte Tags wegfallen - der Lauf startet nicht. Bitte die Datei als UTF-8 speichern (Editor: „Speichern unter“ › Codierung UTF-8) oder unter Fotos taggen › Schlagwörter die Schutzliste abschalten.",
     "ort_an": "Ortsauflösung an - {quelle}",
-    "bestand": "Bestandsaufnahme: {gesamt} Bilder | Bereits getaggt (alle Programme): {getaggt} | Fotiqueta-Marker: {marker} | Offen: {offen}",
+    "bestand": "Bestandsaufnahme: {gesamt} Bilder | Mit Tags (alle Programme): {getaggt} | Fotiqueta-Marker: {marker} | Ohne Tags: {offen}",
     "tag_sprache": "Sprache der Tags: {sprache}",
     "vokabular": "Vokabular-Vorlage aus den vorhandenen Tags: {anzahl} Begriffe übernommen.",
     "gemerkt": "Gemerkte KI-Tags: {protokoll} Bilder (Protokoll) + {csv} (aus alten CSVs rekonstruiert).",
@@ -139,7 +149,12 @@
     "nicht_mehr_da": {
       "eins": "[Hinweis] 1 ausgewähltes Foto nicht (mehr) im Bilderordner.",
       "mehr": "[Hinweis] {anzahl} ausgewählte Fotos nicht (mehr) im Bilderordner."
-    }
+    },
+    "angaben_alben": "Alben: {alben}",
+    "angaben_bilderordner": "(Bilderordner)",
+    "angaben_entfernt": "Wird entfernt: {alben}",
+    "angaben_unlesbar": "Die Ordner-Angaben von „{ordner}“ sind nicht lesbar ({fehler}). Ohne sie könnten feste Tags aus den Fotos fallen - der Lauf startet nicht. Bitte im Fenster „Ordner-Angaben“ neu eintragen und speichern.",
+    "angaben_unlesbar_vergleich": "[Hinweis] Die Ordner-Angaben von „{ordner}“ sind nicht lesbar ({fehler}) - der Vergleich läuft ohne sie."
   },
   "lauf": {
     "abbruch_angefordert": "Abbruch angefordert - Lauf wird beendet, bisheriger Stand wird gespeichert.",
@@ -155,7 +170,7 @@
       "mehr": "Lauf-Sicherung: {anzahl} Bilder in {ordner}"
     },
     "kompaktieren": "[Hinweis] Protokoll konnte nicht zusammengeführt werden ({fehler}). Das Journal bleibt erhalten und wird beim nächsten Start übernommen.",
-    "bestand_nach": "Bestand nach dem Lauf: {gesamt} Bilder | Bereits getaggt (alle Programme): {getaggt} | Offen: {offen}",
+    "bestand_nach": "Bestand nach dem Lauf: {gesamt} Bilder | Mit Tags (alle Programme): {getaggt} | Ohne Tags: {offen}",
     "ansehen": "Bitte ansehen ({anzahl}):",
     "abgehakt": {
       "eins": "(1 bereits abgehaktes Foto nicht aufgeführt - Fenster „Problemfotos“)",

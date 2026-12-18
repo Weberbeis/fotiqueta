@@ -6,13 +6,18 @@
     "live": "A esta foto pertenece un vídeo corto (Live Photo). Foto y vídeo se dejan sin cambios a propósito para que sigan juntos; normalmente no hay nada que hacer: marcar como revisada.",
     "kopie": "Es una copia de una foto de cámara. Sigue a su original: mientras el original no se renombre, la copia tampoco.",
     "konflikt_daneben": "Junto a esta foto hay una copia en conflicto. Solo se renombrará cuando se resuelva la copia; si no, nadie sabría a qué pertenece.",
-    "datum_ordner": "La foto está en una carpeta de fecha, pero su fecha de captura ({datum}) corresponde a otra. Por eso «Crear estructura de carpetas» no la mueve: póngala a mano en la carpeta adecuada (o márquela como revisada si así está bien).",
+    "datum_ordner": "La foto está en una carpeta de fecha, pero su fecha de captura ({datum}) corresponde a otra. Por eso «Crear estructura de carpetas» no la mueve: «Mover a la carpeta de fecha» la pone en la carpeta adecuada (o márquela como revisada si así está bien).",
+    "duplikat": "El mismo archivo ya está en la carpeta a la que pertenece esta foto (a la derecha). Por eso «Crear estructura de carpetas» no la mueve; si no, habría dos fotos iguales una al lado de la otra. Esta copia se puede enviar a la papelera.",
     "anderes": "Se mantiene sin cambios hasta que se resuelva el motivo indicado."
   },
   "gruppen": {
     "konflikt": [
       "Copias en conflicto – comparar con el original",
       "Copias en conflicto"
+    ],
+    "duplikat": [
+      "Duplicados: idénticos a otro archivo",
+      "Duplicados"
     ],
     "serie": [
       "Ráfagas – varias fotos en el mismo segundo",
@@ -196,6 +201,34 @@
     "papierkorb_frage": {
       "eins": "¿Mover 1 archivo a la papelera?\n\n{namen}\n\nSe puede restaurar desde la papelera.",
       "mehr": "¿Mover {anzahl} archivos a la papelera?\n\n{namen}\n\nSe pueden restaurar desde la papelera."
+    },
+    "datumsordner": {
+      "text": "Mover a la carpeta de fecha",
+      "hinweis": "Pone la foto en la carpeta que corresponde a su fecha de captura (se crea si hace falta). Se deshace con «Deshacer el último cambio»."
+    },
+    "ziel_titel": "Destino:",
+    "ziel_aufnahme": "(por fecha de captura {datum})",
+    "ziel_name": "(por nombre de archivo {datum})",
+    "ziel_hier": "– ya está ahí",
+    "ziel_keins": "no hay otra carpeta de fecha: archívela a mano o márquela como revisada.",
+    "ziel_widerspruch": "El nombre del archivo y la fecha de captura indican días distintos: al mover, usted elige qué carpeta es la correcta.",
+    "wahl_kopf": "¿Adónde va «{datei}»?",
+    "wahl_aufnahme": "Por fecha de captura: {ordner}",
+    "wahl_name": "Por nombre de archivo: {ordner}",
+    "wahl_hier": "Dejarla aquí: el nombre coincide con {ordner}",
+    "verschieben_kopf": {
+      "eins": "¿Mover 1 foto a su carpeta de fecha?",
+      "mehr": "¿Mover {anzahl} fotos a sus carpetas de fecha?"
+    },
+    "verschieben_ja": "Mover",
+    "verschieben_bleiben": {
+      "eins": "1 foto se queda: el nombre y la fecha de captura se contradicen; selecciónela sola y elija el destino.",
+      "mehr": "{anzahl} fotos se quedan: el nombre y la fecha de captura se contradicen; selecciónelas una a una y elija el destino."
+    },
+    "verschieben_keins": "En las fotos seleccionadas, el nombre y la fecha de captura se contradicen. Selecciónelas una a una y elija el destino.",
+    "doppelt_kopf": {
+      "eins": "1 foto ya está en la carpeta de destino. ¿Mover la copia de aquí a la papelera?",
+      "mehr": "{anzahl} fotos ya están en la carpeta de destino. ¿Mover las copias de aquí a la papelera?"
     }
   },
   "fehler": {
@@ -205,6 +238,21 @@
     "datei_fehlt": "Falta el archivo",
     "gibt_es_schon": "«{name}» ya existe",
     "ki_protokoll": "Registro de IA no actualizado: {fehler}",
-    "problemfotos": "Fotos problemáticas no actualizadas: {fehler}"
+    "problemfotos": "Fotos problemáticas no actualizadas: {fehler}",
+    "duplikat_nicht_mehr": "«{datei}» no se ha borrado: el archivo idéntico ya no está o ya no es idéntico"
+  },
+  "duplikate": {
+    "ordner": "Buscando duplicados en: {ordner}",
+    "fortschritt": "Comparando archivos: {nr} de {gesamt}",
+    "abgebrochen": "Búsqueda de duplicados cancelada.",
+    "ergebnis": {
+      "eins": "1 duplicado encontrado ({gruppen} grupo, {gesucht} fotos/vídeos revisados, {groesse} que se pueden liberar).",
+      "mehr": "{anzahl} duplicados encontrados ({gruppen} grupos, {gesucht} fotos/vídeos revisados, {groesse} que se pueden liberar)."
+    },
+    "weitere": "  … y {anzahl} más (todos en la ventana «Revisión posterior»)",
+    "nur_online": {
+      "eins": "1 archivo solo está en la nube (no descargado) y no se ha comparado.",
+      "mehr": "{anzahl} archivos solo están en la nube (no descargados) y no se han comparado."
+    }
   }
 }

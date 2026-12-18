@@ -3,7 +3,7 @@
   "status": {
     "Aktualisiert": "Actualizadas",
     "Unverändert": "Sin cambios",
-    "Vergleich": "Comparación",
+    "Vergleich": "Comparadas",
     "Übersprungen": "Omitidas",
     "Vorhanden": "Con datos",
     "Leer": "Vacías",
@@ -16,19 +16,23 @@
   },
   "ergebnis_teil": "{status}: {anzahl}",
   "ergebnis": "Resultado: {inhalt}",
+  "ergebnis_verglichen": {
+    "eins": "Comparada: 1 foto",
+    "mehr": "Comparadas: {anzahl} fotos"
+  },
   "bild": {
     "analyse_vorhanden": "[Con datos (análisis) | ExifTool: {marker}] {pfad}",
     "analyse_leer": "[Vacía (análisis) | ExifTool: {marker}] {pfad}",
     "marker": "[Omitida (marca)] {pfad}",
     "getaggt": "[Omitida (ya etiquetada)] {pfad}",
     "modell": "[Omitida (mismo modelo)] {pfad}",
-    "problem": "[Omitida ({grund})] {pfad} - sin IA, la imagen no cambia",
+    "problem": "[Omitida ({grund})] {pfad} - sin IA",
     "bild_fehler": "[Imagen ilegible] {pfad}: {fehler}",
     "ki_fehler": "[Error en el análisis de IA] {pfad}: {fehler}",
-    "keine_tags": "[Error en el análisis de IA] {pfad}: ninguna etiqueta útil - la imagen no cambia",
-    "zu_wenige": "[Omitida (pocas etiquetas de IA)] {pfad}: {anzahl} de un mínimo de {mindestens} ({tags}) - la imagen no cambia",
-    "zu_wenige_rs": "[Omitida (pocas etiquetas de IA)] {pfad}: tras la revisión ortográfica {anzahl} de un mínimo de {mindestens} - la imagen no cambia",
-    "zu_wenige_abgleich": "[Omitida (pocas etiquetas de IA)] {pfad}: tras comparar con las etiquetas existentes no queda ninguna etiqueta nueva de IA - la imagen no cambia",
+    "keine_tags": "[Error en el análisis de IA] {pfad}: ninguna etiqueta útil",
+    "zu_wenige": "[Omitida (pocas etiquetas de IA)] {pfad}: {anzahl} de un mínimo de {mindestens} ({tags})",
+    "zu_wenige_rs": "[Omitida (pocas etiquetas de IA)] {pfad}: tras la revisión ortográfica {anzahl} de un mínimo de {mindestens}",
+    "zu_wenige_abgleich": "[Omitida (pocas etiquetas de IA)] {pfad}: tras comparar con las etiquetas existentes no queda ninguna etiqueta nueva de IA",
     "vergleich": "[Comparación] {pfad} -> {beschreibung} [{tags}]{zusatz}",
     "protokoll_warnung": "[Advertencia] Registro no actualizado ({fehler})",
     "unveraendert": "[Sin cambios] {pfad}{zusatz}",
@@ -39,10 +43,16 @@
     "fertig": "[Hecho] {pfad} -> {beschreibung} [{tags}]{zusatz}",
     "ersetzt": " (reemplazadas: {tags})",
     "angepasst": " (ajustadas: {tags})",
-    "unerwartet": "[{nr}/{gesamt}] [Error inesperado] {pfad}: {fehler}"
+    "unerwartet": "[{nr}/{gesamt}] [Error inesperado] {pfad}: {fehler}",
+    "bleibt": "{grund} - la imagen no cambia",
+    "oa_nachgetragen": "{grund} – datos de carpeta añadidos (sin IA)",
+    "angaben_unlesbar": "[Error] {pfad}: datos de carpeta ilegibles ({datei}) - la imagen no se escribe"
   },
   "modell_warnung": "[Advertencia] Está elegido '{gewaehlt}', pero {server} respondió con '{antwort}' - el registro y el CSV anotan '{antwort}'.",
   "csv": "Evaluación CSV guardada en: {pfad}",
+  "uebersicht": "Resumen de la pasada guardado en: {pfad}",
+  "csv_fehler": "[Aviso] No se pudo guardar el informe CSV ({fehler}). Las fotos no se ven afectadas.",
+  "uebersicht_fehler": "[Aviso] No se pudo guardar el resumen de la pasada ({fehler}). Los resultados están en el informe CSV.",
   "vergleich_unlesbar": "[Aviso] Resumen de comparación ilegible ({fehler}) - se crea de nuevo.",
   "vergleich_ok": "Resumen de comparación actualizado: {pfad}",
   "vergleich_gesperrt": "[Aviso] {datei} está bloqueado (¿abierto en otro programa?) - guardado como {ausweich}",
@@ -110,7 +120,7 @@
     "bibliotheken_fehler": "[Aviso] Bibliotecas ilegibles ({fehler}) - se usan las listas integradas.",
     "schutzliste_unlesbar": "La lista de protección {name} no se puede leer ({fehler}). Sin ella podrían desaparecer etiquetas protegidas: el proceso no se inicia. Guarde el archivo como UTF-8 (Bloc de notas: «Guardar como» › Codificación UTF-8) o desactive la lista de protección en Etiquetar fotos › Palabras clave.",
     "ort_an": "Búsqueda de lugar activada - {quelle}",
-    "bestand": "Inventario: {gesamt} imágenes | Ya etiquetadas (cualquier programa): {getaggt} | Marca de Fotiqueta: {marker} | Pendientes: {offen}",
+    "bestand": "Inventario: {gesamt} imágenes | Con etiquetas (cualquier programa): {getaggt} | Marca de Fotiqueta: {marker} | Sin etiquetas: {offen}",
     "tag_sprache": "Idioma de las etiquetas: {sprache}",
     "vokabular": "Plantilla de vocabulario de las etiquetas existentes: {anzahl} términos incorporados.",
     "gemerkt": "Etiquetas de IA recordadas: {protokoll} imágenes (registro) + {csv} (reconstruidas de CSV antiguos).",
@@ -139,7 +149,12 @@
     "nicht_mehr_da": {
       "eins": "[Aviso] 1 foto seleccionada ya no está en la carpeta de imágenes.",
       "mehr": "[Aviso] {anzahl} fotos seleccionadas ya no están en la carpeta de imágenes."
-    }
+    },
+    "angaben_alben": "Álbumes: {alben}",
+    "angaben_bilderordner": "(carpeta de imágenes)",
+    "angaben_entfernt": "Se quita: {alben}",
+    "angaben_unlesbar": "Los datos de carpeta de «{ordner}» no se pueden leer ({fehler}). Sin ellos podrían desaparecer etiquetas fijas de las fotos: la pasada no se inicia. Vuelva a introducirlos y guárdelos en la ventana «Datos de carpeta».",
+    "angaben_unlesbar_vergleich": "[Aviso] Los datos de carpeta de «{ordner}» no se pueden leer ({fehler}): la comparación se hace sin ellos."
   },
   "lauf": {
     "abbruch_angefordert": "Interrupción solicitada - la pasada termina, se guarda lo hecho hasta ahora.",
@@ -155,7 +170,7 @@
       "mehr": "Copia de la pasada: {anzahl} imágenes en {ordner}"
     },
     "kompaktieren": "[Aviso] No se pudo unir el registro ({fehler}). El diario se conserva y se incorpora en el próximo inicio.",
-    "bestand_nach": "Inventario tras la pasada: {gesamt} imágenes | Ya etiquetadas (cualquier programa): {getaggt} | Pendientes: {offen}",
+    "bestand_nach": "Inventario tras la pasada: {gesamt} imágenes | Con etiquetas (cualquier programa): {getaggt} | Sin etiquetas: {offen}",
     "ansehen": "Revisar ({anzahl}):",
     "abgehakt": {
       "eins": "(1 foto ya marcada como revisada no aparece - ventana «Fotos problemáticas»)",

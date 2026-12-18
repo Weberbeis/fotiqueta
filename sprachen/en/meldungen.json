@@ -31,7 +31,8 @@
     "unsicher": "Backup target unsafe ({ziel}) - picture is not written",
     "teilkopie": "   [Note] Incomplete backup found and replaced: {ziel}",
     "unvollstaendig": "Backup incomplete ({kopiert} of {gesamt} bytes)",
-    "geaendert": "The photo changed several times while it was being backed up (another program, e.g. OneDrive?) - it is not written: {pfad}"
+    "geaendert": "The photo changed several times while it was being backed up (another program, e.g. a sync program?) - it is not written: {pfad}",
+    "kein_platz": "No space left for the backup: only {frei} are free in the backup folder, {reserve} are kept as a reserve. Stopped – photos already written stay valid, the others are unchanged. Free up space or choose another backup folder ({ordner}), then start again."
   },
   "protokoll": {
     "alte_auswertung": "   [Note] Old evaluation not readable ({datei}): {fehler}",

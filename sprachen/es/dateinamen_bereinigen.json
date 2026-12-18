@@ -9,10 +9,14 @@
     "eins": " y 1 informe de Fotiqueta (con «_» delante)",
     "mehr": " y {anzahl} informes de Fotiqueta (con «_» delante)"
   },
-  "mit_zaehler": "  de ellos {anzahl} con contador porque el nombre ya existe ({duplikate} de ellos duplicados idénticos byte a byte)",
+  "mit_zaehler": "  de ellos {anzahl} con contador porque el nombre ya existe ({duplikate} de ellos duplicados idénticos)",
   "videos_plan": {
     "eins": "  de ellos 1 vídeo que se mueve a una subcarpeta «{ordner}» junto a sus fotos (los vídeos de fotos Live se quedan con la foto)",
     "mehr": "  de ellos {anzahl} vídeos que se mueven a una subcarpeta «{ordner}» junto a sus fotos (los vídeos de fotos Live se quedan con la foto)"
+  },
+  "videos_plan_extern": {
+    "eins": "  de ellos 1 vídeo que se mueve a la carpeta de vídeos propia «{ziel}» (mismas subcarpetas que en la carpeta de imágenes; los vídeos de fotos Live se quedan con la foto)",
+    "mehr": "  de ellos {anzahl} vídeos que se mueven a la carpeta de vídeos propia «{ziel}» (mismas subcarpetas que en la carpeta de imágenes; los vídeos de fotos Live se quedan con la foto)"
   },
   "weitere": "    ... {anzahl} más",
   "sync": "Copias en conflicto de sincronización (NO se renombran): {anzahl} - {identisch} idénticas al original",
@@ -27,6 +31,12 @@
   "nichts": "Nada que renombrar.",
   "quelle_fehlt": "Falta el origen",
   "ziel_existiert": "El destino ya existe",
+  "kopie_unvollstaendig": "Copia incompleta en la otra unidad – se conserva el original",
+  "video_ziel_fehler": {
+    "kein_pfad": "La carpeta de vídeos «{ziel}» no es una ruta completa (no se puede usar una unidad entera). Elija una carpeta, por favor.",
+    "im_bilderordner": "La carpeta de vídeos «{ziel}» está dentro de la carpeta de imágenes «{ordner}». Debe estar fuera; si no, los vídeos vuelven a copiarse cada vez que se copian las fotos.",
+    "enthaelt_bilderordner": "La carpeta de vídeos «{ziel}» contiene la carpeta de imágenes «{ordner}». Elija una carpeta propia al lado, por ejemplo «Videos»."
+  },
   "datei_fehler": "{pfad}: {fehler}",
   "protokoll_fehler": "ERROR ({fehler}) - los archivos están renombrados o movidos, el registro de IA sin cambios",
   "problemfotos_neu": "  AVISO: fotos problemáticas no pasadas a los nombres nuevos ({fehler})",
@@ -37,6 +47,10 @@
   "videos_fertig": {
     "eins": "1 vídeo movido a una subcarpeta «{ordner}» junto a sus fotos.",
     "mehr": "{anzahl} vídeos movidos a una subcarpeta «{ordner}» junto a sus fotos."
+  },
+  "videos_fertig_extern": {
+    "eins": "1 vídeo movido a la carpeta de vídeos propia «{ziel}».",
+    "mehr": "{anzahl} vídeos movidos a la carpeta de vídeos propia «{ziel}»."
   },
   "fehler_zeile": "  ERROR {fehler}",
   "rueckgaengig_protokoll": "Registro para deshacer: {pfad}",
@@ -87,9 +101,11 @@
       "live": "foto Live",
       "kopie": "copia",
       "konflikt_daneben": "copia en conflicto al lado",
-      "datum_ordner": "la fecha de captura no coincide con la carpeta"
+      "datum_ordner": "la fecha de captura no coincide con la carpeta",
+      "duplikat": "duplicado (ya está en la carpeta de destino)"
     },
-    "kopie_original": "Copia (el original {original} no se renombra)"
+    "kopie_original": "Copia (el original {original} no se renombra)",
+    "duplikat_von": "Duplicado: idéntico a {original}"
   },
   "nach_datum": {
     "eins": "Se renombra por fecha de captura: 1 foto con nombre de cámara",
@@ -102,6 +118,14 @@
   "einsortieren_videos": {
     "eins": " (de ellos 1 vídeo a «{aufbau}\\{ordner}»)",
     "mehr": " (de ellos {anzahl} vídeos a «{aufbau}\\{ordner}»)"
+  },
+  "einsortieren_duplikate": {
+    "eins": "1 archivo ya está en la carpeta de destino; no se mueve (si no, estaría dos veces, el segundo con «_1»). En «Revisión posterior» se puede enviar a la papelera.",
+    "mehr": "{anzahl} archivos ya están en la carpeta de destino; no se mueven (si no, estarían dos veces, los segundos con «_1»). En «Revisión posterior» se pueden enviar a la papelera."
+  },
+  "einsortieren_videos_extern": {
+    "eins": " (de ellos 1 vídeo a la carpeta de vídeos propia «{ziel}» por {aufbau})",
+    "mehr": " (de ellos {anzahl} vídeos a la carpeta de vídeos propia «{ziel}» por {aufbau})"
   },
   "aufbau": {
     "jahr": "año",
@@ -123,7 +147,7 @@
     "eins": "  «{ordner}» no cambia: el nombre de la carpeta no coincide con la fecha de captura de la foto/vídeo que contiene.",
     "mehr": "  «{ordner}» no cambia: el nombre de la carpeta no coincide con las fechas de captura ({passend} de {anzahl} fotos/vídeos coinciden)."
   },
-  "datum_ordner_angaben": "  «{ordner}» no cambia: esta carpeta tiene «Etiquetas fijas y lugar» (solo valen allí).",
+  "datum_ordner_angaben": "  «{ordner}» no cambia: esta carpeta tiene «Datos de carpeta» (solo valen allí).",
   "zurueck_fotos": {
     "eins": " (de ellas 1 foto devuelta a su sitio anterior)",
     "mehr": " (de ellas {anzahl} fotos devueltas a su sitio anterior)"
@@ -131,5 +155,6 @@
   "schon_zurueck": {
     "eins": "1 archivo ya estaba otra vez en su sitio anterior (por un deshacer posterior): hecho.",
     "mehr": "{anzahl} archivos ya estaban otra vez en su sitio anterior (por un deshacer posterior): hecho."
-  }
+  },
+  "daten_lesen": "Leyendo fechas de captura: {nr} de {gesamt} archivos"
 }

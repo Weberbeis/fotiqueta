@@ -1,0 +1,87 @@
+{
+  "_info": "Albums (step 329): window “Albums” in the tag editor (gui_alben). An album is a tag in the file (“Album/Name”, ft_alben).",
+  "titel": "Albums",
+  "kopf": "Albums",
+  "erklaerung": "An album is a tag in the file (“{zweig}/Name”) – every photo manager sees it, even after switching programs. A photo can be in many albums and still stays where it is. Sub-albums with “/”, e.g. “Venezuela/2019”.",
+  "album_label": "Album:",
+  "album_hinweis": "Choose an existing album or enter a new name. Sub-album with “/”: “Venezuela/2019” becomes “Venezuela › Venezuela 2019” – so the keyword alone is unambiguous too. At most three levels.",
+  "stand_leer": "Choose an album or enter a new one – {markiert} photos selected.",
+  "stand": {
+    "eins": "“{album}”: 1 photo in the tag editor · {markiert} photos selected",
+    "mehr": "“{album}”: {anzahl} photos in the tag editor · {markiert} photos selected"
+  },
+  "kein_name": "Please choose an album or enter a name first.",
+  "knoepfe": {
+    "hinzufuegen": {
+      "text": "Add selected",
+      "hinweis": "The selected photos go into this album (marked). Written with “Write to selected photos”."
+    },
+    "entfernen": {
+      "text": "Take out selected",
+      "hinweis": "Take the selected photos out of this album (marked). The photos themselves stay."
+    },
+    "zeigen": {
+      "text": "Show album photos",
+      "hinweis": "Shows only the photos of this album and selects them (Esc shows all again). With “with subfolders” across the whole folder tree."
+    },
+    "exportieren": {
+      "text": "Export album …",
+      "hinweis": "Copies the photos of the album into a folder of their own (e.g. for a photo book or to pass on). The originals stay where they are. Asks for the destination every time – the Downloads folder is suggested."
+    },
+    "schliessen": {
+      "text": "Close"
+    },
+    "umbenennen": {
+      "text": "Rename …",
+      "hinweis": "Gives the album (with its sub-albums) a new name – in all photos read (written right away, with backup) and in the folder details that contain it."
+    }
+  },
+  "export_nichts": "The tag editor has no photos in the album “{album}” yet (written albums count). Tip: switch on “with subfolders” or write the marked photos first.",
+  "export_ziel_titel": "Where should the album “{album}” be exported to?",
+  "export_kopf": "Export album “{album}”?",
+  "export_ziel": "Destination: {ordner}",
+  "export_info": {
+    "eins": "1 photo is copied into this folder (with file date and sidecar files).",
+    "mehr": "{anzahl} photos are copied into this folder (with file date and sidecar files)."
+  },
+  "export_offen": {
+    "eins": "1 more photo is only marked and is not included – write it first.",
+    "mehr": "{anzahl} more photos are only marked and are not included – write them first."
+  },
+  "export_im_archiv": "The destination is inside the picture folder: the photos would then be in the archive twice – photo manager and AI runs see them twice. Better choose a destination outside.",
+  "export_sicher": "The originals stay unchanged. Nothing is overwritten.",
+  "export_knopf": "Export",
+  "export_laeuft": "Exporting … {nr} / {gesamt}",
+  "export_fehler": "The export failed:\n{fehler}",
+  "export_fertig": "Album exported",
+  "export_ergebnis": "Copied: {kopiert} · already there: {schon}",
+  "export_fehlerliste": {
+    "eins": "1 photo could not be copied:\n{liste}",
+    "mehr": "{anzahl} photos could not be copied:\n{liste}"
+  },
+  "export_oeffnen": "Open folder",
+  "stand_keine_markiert": "First select photos in the middle (Ctrl+A: all) – then choose an album or enter a new name.",
+  "nur_angabe": "{album} – folder details, not yet in any of the photos shown",
+  "umbenennen": {
+    "titel": "Rename album",
+    "kopf": "Rename album",
+    "von_nach": "“{alt}” → “{neu}”",
+    "fotos": {
+      "eins": "1 photo in the tag editor gets the new name.",
+      "mehr": "{anzahl} photos in the tag editor get the new name."
+    },
+    "angaben": "Folder details are changed too: {liste}",
+    "nur_eingelesen": "Only the photos read – photos with this album outside of them keep the old name (read them with “with subfolders”).",
+    "knopf_fotos": {
+      "eins": "Rename and write into 1 photo",
+      "mehr": "Rename and write into {anzahl} photos"
+    },
+    "knopf": "Rename",
+    "fehler": "The folder details could not be changed:\n{fehler}",
+    "bisher": "So far: “{album}”",
+    "neu_label": "New name:",
+    "weiter": "Next",
+    "lauf_laeuft": "A run or task is in progress – please wait until it has finished.",
+    "korrigieren": "Please correct this in the settings first:\n\n- {liste}"
+  }
+}

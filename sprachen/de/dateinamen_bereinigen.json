@@ -14,6 +14,10 @@
     "eins": "  davon 1 Video, das in einen Unterordner „{ordner}“ neben seinen Fotos verschoben wird (Videos von Live-Fotos bleiben beim Foto)",
     "mehr": "  davon {anzahl} Videos, die in einen Unterordner „{ordner}“ neben ihren Fotos verschoben werden (Videos von Live-Fotos bleiben beim Foto)"
   },
+  "videos_plan_extern": {
+    "eins": "  davon 1 Video, das in den eigenen Video-Ordner „{ziel}“ verschoben wird (gleiche Unterordner wie im Bilderordner; Videos von Live-Fotos bleiben beim Foto)",
+    "mehr": "  davon {anzahl} Videos, die in den eigenen Video-Ordner „{ziel}“ verschoben werden (gleiche Unterordner wie im Bilderordner; Videos von Live-Fotos bleiben beim Foto)"
+  },
   "weitere": "    ... {anzahl} weitere",
   "sync": "Sync-Konfliktkopien (werden NICHT umbenannt): {anzahl} - {identisch} identisch mit Original",
   "bericht_bleibt": "HINWEIS: {pfad} bleibt, wie er ist - „{original}“ gibt es schon (bei Bedarf von Hand zusammenführen oder eine der beiden Dateien umbenennen)",
@@ -27,6 +31,12 @@
   "nichts": "Nichts umzubenennen.",
   "quelle_fehlt": "Quelle fehlt",
   "ziel_existiert": "Ziel existiert inzwischen",
+  "kopie_unvollstaendig": "Kopie auf dem anderen Laufwerk unvollständig – Original bleibt",
+  "video_ziel_fehler": {
+    "kein_pfad": "Der Video-Ordner „{ziel}“ ist kein vollständiger Ordnerpfad (ein ganzes Laufwerk geht nicht). Bitte einen Ordner wählen.",
+    "im_bilderordner": "Der Video-Ordner „{ziel}“ liegt im Bilderordner „{ordner}“. Er muss außerhalb liegen – sonst wandern die Videos beim Kopieren der Fotos wieder mit.",
+    "enthaelt_bilderordner": "Der Video-Ordner „{ziel}“ enthält den Bilderordner „{ordner}“. Bitte einen eigenen Ordner daneben wählen, z. B. „Videos“."
+  },
   "datei_fehler": "{pfad}: {fehler}",
   "protokoll_fehler": "FEHLER ({fehler}) - Dateien sind umbenannt bzw. verschoben, KI-Protokoll unverändert",
   "problemfotos_neu": "  HINWEIS: Problemfotos nicht auf die neuen Namen umgestellt ({fehler})",
@@ -37,6 +47,10 @@
   "videos_fertig": {
     "eins": "1 Video in einen Unterordner „{ordner}“ neben seinen Fotos verschoben.",
     "mehr": "{anzahl} Videos in einen Unterordner „{ordner}“ neben ihren Fotos verschoben."
+  },
+  "videos_fertig_extern": {
+    "eins": "1 Video in den eigenen Video-Ordner „{ziel}“ verschoben.",
+    "mehr": "{anzahl} Videos in den eigenen Video-Ordner „{ziel}“ verschoben."
   },
   "fehler_zeile": "  FEHLER {fehler}",
   "rueckgaengig_protokoll": "Rückgängig-Protokoll: {pfad}",
@@ -87,9 +101,11 @@
       "live": "Live-Foto",
       "kopie": "Kopie",
       "konflikt_daneben": "Konfliktkopie daneben",
-      "datum_ordner": "Aufnahmedatum passt nicht zum Ordner"
+      "datum_ordner": "Aufnahmedatum passt nicht zum Ordner",
+      "duplikat": "Duplikat (liegt schon im Zielordner)"
     },
-    "kopie_original": "Kopie (Original {original} wird nicht umbenannt)"
+    "kopie_original": "Kopie (Original {original} wird nicht umbenannt)",
+    "duplikat_von": "Duplikat – gleich wie {original}"
   },
   "nach_datum": {
     "eins": "Nach Aufnahmedatum umbenannt werden: 1 Foto mit reinem Kameranamen",
@@ -102,6 +118,14 @@
   "einsortieren_videos": {
     "eins": " (davon 1 Video nach „{aufbau}\\{ordner}“)",
     "mehr": " (davon {anzahl} Videos nach „{aufbau}\\{ordner}“)"
+  },
+  "einsortieren_duplikate": {
+    "eins": "1 Datei liegt schon im Zielordner – sie wird nicht verschoben (sonst läge sie doppelt da, die zweite mit „_1“). Unter „Nacharbeiten“ kann sie in den Papierkorb.",
+    "mehr": "{anzahl} Dateien liegen schon im Zielordner – sie werden nicht verschoben (sonst lägen sie doppelt da, die zweiten mit „_1“). Unter „Nacharbeiten“ können sie in den Papierkorb."
+  },
+  "einsortieren_videos_extern": {
+    "eins": " (davon 1 Video in den eigenen Video-Ordner „{ziel}“ nach {aufbau})",
+    "mehr": " (davon {anzahl} Videos in den eigenen Video-Ordner „{ziel}“ nach {aufbau})"
   },
   "aufbau": {
     "jahr": "Jahr",
@@ -123,7 +147,7 @@
     "eins": "  „{ordner}“ bleibt unverändert – der Ordnername passt nicht zum Aufnahmedatum des Fotos/Videos darin.",
     "mehr": "  „{ordner}“ bleibt unverändert – der Ordnername passt nicht zu den Aufnahmedaten ({passend} von {anzahl} Fotos/Videos passen)."
   },
-  "datum_ordner_angaben": "  „{ordner}“ bleibt unverändert – für diesen Ordner gibt es „Feste Tags & Ort“ (sie gelten nur dort).",
+  "datum_ordner_angaben": "  „{ordner}“ bleibt unverändert – für diesen Ordner gibt es „Ordner-Angaben“ (sie gelten nur dort).",
   "zurueck_fotos": {
     "eins": " (davon 1 Foto an seinen alten Ort zurückgeholt)",
     "mehr": " (davon {anzahl} Fotos an ihren alten Ort zurückgeholt)"
@@ -131,5 +155,6 @@
   "schon_zurueck": {
     "eins": "1 Datei lag schon wieder am alten Platz (durch ein späteres Rückgängig) – erledigt.",
     "mehr": "{anzahl} Dateien lagen schon wieder am alten Platz (durch ein späteres Rückgängig) – erledigt."
-  }
+  },
+  "daten_lesen": "Aufnahmedaten lesen: {nr} von {gesamt} Dateien"
 }

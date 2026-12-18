@@ -21,11 +21,13 @@
   },
   "ordner_angaben": {
     "tags": "feste Tags {tags}",
+    "alben": "Alben {alben}",
+    "entfernt": "Album entfernen: {alben}",
     "ort": "Ort {ort}",
-    "einer": "\nFeste Tags & Ort je Ordner: {teile}",
-    "mehrere": "\nFeste Tags & Ort je Ordner: {anzahl} Ordner mit festen Tags/Ort (Knopf „Feste Tags & Ort …“)"
+    "einer": "\nOrdner-Angaben: {teile}",
+    "mehrere": "\nOrdner-Angaben: {anzahl} Ordner mit festen Tags, Alben oder Ort (Seite „Ordner-Angaben“)"
   },
-  "feste_tags_hinweis": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Wels“, „Hochzeit Anna“) und den Aufnahmeort für Fotos ohne GPS (Ort, Bundesland, Land). Beides gilt bei jedem späteren Lauf und geht auch als Hinweis an die KI – sie erkennt dann z. B. den Wels statt „Karpfen“. Es wird KEIN anderer Ordner gewählt: Gemeint ist der Bilderordner oben oder einer seiner Unterordner. Gespeichert als kleine Datei „_Fotiqueta_Ordner.json“ im jeweiligen Ordner.",
+  "feste_tags_hinweis": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Thunfisch“, „Hochzeit Anna“) und den Aufnahmeort für Fotos ohne GPS (Ort, Bundesland, Land). Beides gilt bei jedem späteren Lauf und geht auch als Hinweis an die KI – sie erkennt dann z. B. den Thunfisch statt „Karpfen“. Es wird KEIN anderer Ordner gewählt: Gemeint ist der Bilderordner oben oder einer seiner Unterordner. Gespeichert als kleine Datei „_Fotiqueta_Ordner.json“ im jeweiligen Ordner.",
   "alle_tags_start": "\n\nACHTUNG – ALLE vorhandenen Tags werden ersetzt: auch Ihre eigenen und die aus anderen Programmen. Es bleiben nur Personen und Ortstags. Danach in der Fotoverwaltung die Metadaten aus den Dateien neu einlesen.",
   "suche_frage": {
     "fotos": {
@@ -92,6 +94,10 @@
     "analyse": "Nur analysiert – es wurden keine Fotos verändert.",
     "vergleich": "Vergleichsmodus – es wurden keine Fotos verändert.",
     "nichts": "Es wurde kein Foto verändert.",
+    "nachgetragen": {
+      "eins": "1 Foto ohne neue KI-Tags hat die Ordner-Angaben bekommen.",
+      "mehr": "{anzahl} Fotos ohne neue KI-Tags haben die Ordner-Angaben bekommen."
+    },
     "gesichert": {
       "eins": "Sicherung: 1 Foto gesichert. Der Lauf lässt sich unter „Sicherungen“ rückgängig machen.",
       "mehr": "Sicherung: {anzahl} Fotos gesichert. Der Lauf lässt sich unter „Sicherungen“ rückgängig machen."

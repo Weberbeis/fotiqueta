@@ -73,7 +73,9 @@
     "neu_taggen": "Tag problem photos again",
     "gesichter": "Assign faces",
     "tageditor": "Tag editor",
-    "tiere": "Assign animals"
+    "ordnerangaben": "Folder details",
+    "tiere": "Assign animals",
+    "albums": "Fotiqueta Albums"
   },
   "status": {
     "da": "Original present",
@@ -94,7 +96,9 @@
   "info": {
     "kein_ordner": "No backup folder set - runs are only backed up individually with a backup folder.",
     "fehlt": "The backup folder does not exist yet: {ordner}",
-    "laeufe": "{laeufe}, {groesse} - in the backup folder {ordner}",
+    "laeufe": "{laeufe}: {groesse} - backup folder {ordner}",
+    "belegt": "{groesse} used",
+    "frei": ", {groesse} free on the drive",
     "alte": {
       "eins": "   |   plus 1 one-time backup from older versions (view “Single photos”)",
       "mehr": "   |   plus {anzahl} one-time backups from older versions (view “Single photos”)"
@@ -118,7 +122,12 @@
   "vorgang_laeuft": "A task is in progress. Please wait until it has finished.",
   "laeufe_markieren": "Please first select one or more runs that have not been undone yet.",
   "neuere_zuerst": "Newer runs changed the same photos again afterwards. Please undo those first (or select them too):\n\n{liste}",
-  "lauf_zeile": "  • {zeit}  ({fotos})",
+  "nur_dort": {
+    "eins": "This run comes from {programm}: an album was renamed there, also in Nextcloud or in the folder details. Please undo it there. Here only the photos would go back.\n\n{liste}",
+    "mehr": "These runs come from {programm}: albums were renamed there, also in Nextcloud or in the folder details. Please undo them there. Here only the photos would go back.\n\n{liste}"
+  },
+  "nur_dort_hinweis": "\n\nSome of these photos come from a renaming in {programm}. Nextcloud and the folder details keep the new name – only {programm} undoes it completely.",
+  "lauf_zeile": "  • {zeit} – {art}  ({fotos})",
   "anzahl_fotos": {
     "eins": "{anzahl} photo",
     "mehr": "{anzahl} photos"
@@ -185,6 +194,14 @@
     },
     "bleibt": "Runs that were not undone completely stay “can be undone” and can be undone again later.",
     "tipp": "In your photo manager, reread the metadata from the files so that it sees the old state. The backups are kept.",
+    "angaben": "The folder details stay saved ({angaben}). The next run writes them to the photos again.",
+    "angaben_offen": "Until then, the yellow “!” in the sidebar reminds you.",
+    "angaben_alben": {
+      "eins": "Album: {liste}",
+      "mehr": "Albums: {liste}"
+    },
+    "angaben_tags": "Fixed tags: {liste}",
+    "angaben_ort": "Place: {liste}",
     "geloescht_laeufe": {
       "eins": "Deleted: 1 run (to the recycle bin)",
       "mehr": "Deleted: {anzahl} runs (to the recycle bin)"

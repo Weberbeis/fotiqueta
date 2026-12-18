@@ -10,6 +10,14 @@
   "restzeit": "quedan aprox. {zeit}",
   "sprache_wort": "Idioma",
   "sprache_spaeter": "Se puede cambiar más tarde en «Técnica y sistema».",
+  "ja": "Sí",
+  "nein": "No",
+  "meldung": {
+    "info": "Aviso",
+    "frage": "Pregunta",
+    "warnung": "Atención",
+    "fehler": "Error"
+  },
   "durchsuchen": "Examinar ...",
   "bereit": "Listo."
 }

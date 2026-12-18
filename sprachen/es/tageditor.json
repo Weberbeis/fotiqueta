@@ -7,7 +7,8 @@
     "ort": "Lugar",
     "bundesland": "Región",
     "land": "País",
-    "tags": "Etiquetas fijas"
+    "tags": "Etiquetas fijas",
+    "alben": "Álbumes"
   },
   "feld": "{name}:",
   "groessen": {
@@ -26,15 +27,7 @@
   "explorer": "Mostrar en el Explorador",
   "explorer_hinweis": "Abre la carpeta seleccionada en el Explorador de Windows; el editor de etiquetas no cambia.",
   "rahmen_ordner": "Carpetas",
-  "rahmen_oa": "Etiquetas fijas y lugar por carpeta",
-  "oa_speichern": {
-    "text": "Guardar datos",
-    "hinweis": "Guarda los datos como «_Fotiqueta_Ordner.json» en esta carpeta – también valen para las subcarpetas y en pasadas posteriores (como en el diálogo «Etiquetas fijas y lugar …»)."
-  },
-  "oa_in_fotos": {
-    "text": "En todas las fotos …",
-    "hinweis": "Anota las etiquetas fijas para todas las fotos mostradas y el lugar solo para fotos sin GPS. No se escribe nada hasta «Escribir en las fotos seleccionadas»."
-  },
+  "rahmen_oa": "Datos de carpeta",
   "mit_unter": "con subcarpetas",
   "alle_markieren": "Seleccionar todo (Ctrl+A)",
   "auswahl_aufheben": "Quitar selección",
@@ -52,16 +45,24 @@
   "tag_label": "Etiqueta:",
   "neu_hinweis": "Varias etiquetas separadas por comas. Al escribir, la lista sugiere etiquetas de esta carpeta y del vocabulario.",
   "hinzufuegen": "Añadir",
-  "entfernen": "Quitar (Supr)",
   "ersetzen": "Reemplazar …",
   "mit_tag": {
     "text": "Fotos con esta etiqueta",
     "hinweis": "Muestra solo las fotos con la etiqueta seleccionada y las selecciona (también con doble clic en la etiqueta). Esc vuelve a mostrar todas."
   },
-  "spalte_tag": "Etiqueta",
-  "spalte_anzahl": "en fotos",
-  "tagliste_hinweis": "Clic derecho en una etiqueta: «Proteger etiqueta» (lista de protección – nunca se quita al reemplazar) o «Quitar protección». Las etiquetas protegidas aparecen en negrita.",
-  "rahmen_beschr": "Descripción (solo con una foto)",
+  "tagliste_hinweis": "Un clic selecciona una etiqueta (Ctrl/Mayús: varias), × la quita de todas las fotos seleccionadas. Verde = nueva, roja tachada = se quitará, gris = persona (ventana «Caras»). Clic derecho: «Proteger etiqueta» (lista de protección – nunca se quita al reemplazar) o «Quitar protección»; las etiquetas protegidas aparecen en negrita. Doble clic: fotos con esta etiqueta.",
+  "chips_legende": "Oscura = en todas las fotos · clara = solo en algunas · × quita",
+  "chips_leer_keins": "Haga clic en fotos en el centro: aquí aparecerán sus etiquetas.",
+  "chips_leer_ohne": "Aún no hay etiquetas. Escríbalas abajo en «Etiqueta:» y pulse «Añadir» (varias separadas por comas).",
+  "beschr_info_titel": "No se puede editar con {anzahl} fotos.",
+  "beschr_keins": "Ninguna foto seleccionada.",
+  "beschr_info_text": "Haga clic en una sola foto para cambiar su descripción.",
+  "beschr_bearbeiten": "editar aquí",
+  "ort_aendern": "Cambiar lugar …",
+  "ort_ausblenden": "Ocultar campos",
+  "ort_keiner": "Ningún lugar indicado",
+  "ort_verschieden": "Lugares distintos",
+  "rahmen_beschr": "Descripción",
   "rahmen_ort": "Lugar de la selección",
   "ort_uebernehmen": {
     "text": "Aplicar lugar (cambiar también las etiquetas de lugar)",
@@ -72,9 +73,6 @@
     "eins": "1 foto tiene cambios que aún no se han escrito.\n\n¿Descartar y continuar?",
     "mehr": "{anzahl} fotos tienen cambios que aún no se han escrito.\n\n¿Descartar y continuar?"
   },
-  "geerbt": "Heredado: {liste}",
-  "geerbt_tags": "etiquetas {tags} de «{ordner}»",
-  "geerbt_ort": "lugar {ort} de «{ordner}»",
   "lese": "leyendo metadatos …",
   "lesefehler": "No se pudieron leer las fotos: {fehler}",
   "anzahl_fotos": {
@@ -82,6 +80,17 @@
     "mehr": "{anzahl} fotos"
   },
   "werden_gelesen": "Leyendo fotos …",
+  "lese_zaehlen": "Contando fotos … {anzahl}",
+  "lese_stand": "Leyendo etiquetas: {anzahl} de {gesamt} fotos",
+  "lese_rest": "{stand} · quedan aprox. {zeit}",
+  "lese_fertig": "{fotos} – lectura completada en {zeit}",
+  "lese_hinweis": "El programa está trabajando: ExifTool lee las etiquetas de las fotos. Con muchas fotos, en un NAS o si un almacenamiento en la nube tiene que descargarlas primero, tarda unos minutos.",
+  "lese_abbrechen": "Detener la lectura",
+  "lese_abgebrochen": "Lectura detenida. Elija una carpeta a la izquierda o desmarque «con subcarpetas».",
+  "viele_kopf": "¿Leer {anzahl} fotos?",
+  "viele_text": "Con subcarpetas, el editor de etiquetas lee todas las fotos de esta carpeta. Puede tardar unos minutos.",
+  "viele_ja": "Leer todas",
+  "viele_nein": "Solo esta carpeta",
   "keine_fotos": "No hay fotos en esta carpeta.",
   "gross_titel": "{name} – ←/→ para pasar, Esc cierra",
   "nicht_lesbar": "No se puede leer la foto: {fehler}",
@@ -97,10 +106,6 @@
   },
   "ausgewaehlt": "{anzahl} fotos seleccionadas",
   "anklicken": "Haga clic en las fotos del centro (Ctrl/Mayús: varias, Ctrl+A: todas)",
-  "von": "{anzahl} de {gesamt}",
-  "wird_entfernt": "{tag}  (se quitará)",
-  "person": "{name}  (persona – en la ventana «Caras»)",
-  "beschr_mehrere": "({anzahl} fotos – la descripción solo se edita de una en una)",
   "ort_wert": "{wert} ({anzahl})",
   "ort_info_wert": "{wert} {anzahl}×",
   "verschieden_info": "Distintos: {liste}",
@@ -113,21 +118,21 @@
   "im_feld": "«{tag}» está en el campo «Etiquetas protegidas» («Etiquetar fotos › Palabras clave») – quítela allí, por favor.",
   "schutz_aus": "«{tag}» se ha añadido. Pero la lista de protección está desactivada en «Etiquetar fotos › Palabras clave» – solo actúa cuando «Lista de protección activa» está marcada.",
   "zuerst_markieren": "Seleccione primero algunas fotos.",
-  "genau_einen": "Seleccione exactamente una etiqueta en la lista.",
+  "genau_einen": "Haga clic en exactamente una etiqueta.",
   "ersetzen_frage": {
     "eins": "Reemplazar «{alt}» en 1 foto por:",
     "mehr": "Reemplazar «{alt}» en {anzahl} fotos por:"
   },
   "filter": "Filtro: fotos con «{tag}» (Esc vuelve a mostrar todas)",
+  "filter_nur": {
+    "eins": "Solo esta foto (Esc muestra todas)",
+    "mehr": "Solo estas {anzahl} fotos (Esc muestra todas)"
+  },
   "neuer_wert": "Escriba el nuevo valor y luego «Aplicar lugar».",
   "verwerfen_frage": {
     "eins": "¿Descartar los cambios en 1 foto?",
     "mehr": "¿Descartar los cambios en {anzahl} fotos?"
   },
-  "speichern_fehler": "No se pudo guardar: {fehler}",
-  "oa_gespeichert": "Etiquetas fijas y lugar guardados. Valen para esta carpeta y sus subcarpetas en las próximas pasadas.\n\nA las fotos ya existentes llegan con «En todas las fotos …».",
-  "keine_angaben": "No hay etiquetas fijas ni lugar.",
-  "oa_frage": "Etiquetas fijas: {tags}\nLugar: {ort}\n\n¿Anotar para las {anzahl} fotos mostradas? El lugar solo para las {ohne_gps} fotos sin GPS.\n\nNo se escribe nada hasta «Escribir en las fotos seleccionadas» – las fotos quedan seleccionadas.",
   "nichts_geaendert": "En las fotos seleccionadas no hay nada cambiado.",
   "andere_geaendert": {
     "eins": "\n\nHay cambios sin escribir en 1 foto más (marco verde).",
@@ -146,7 +151,6 @@
     "eins": ", 1 error (vea la salida en la ventana principal)",
     "mehr": ", {anzahl} errores (vea la salida en la ventana principal)"
   },
-  "geschrieben_digikam": ".\n\nGestor de fotos: volver a leer los metadatos de los archivos; si no, sigue mostrando el estado anterior.",
   "aufgabe": "Editor de etiquetas: escribir en las fotos",
   "wer_fenster": "el editor de etiquetas",
   "wer_programm": "Fotiqueta",
@@ -164,7 +168,9 @@
     "ort": "lugar {ort}",
     "ort_geloescht": "lugar borrado",
     "beschr_neu": "descripción nueva",
-    "beschr_geloescht": "descripción borrada"
+    "beschr_geloescht": "descripción borrada",
+    "album_neu": "álbum + {alben}",
+    "album_weg": "álbum − {alben}"
   },
   "gestoppt": "Escritura detenida – escritas: {ok}, aún anotadas: {rest}.",
   "sicherung_nicht_bereit": "Copia de seguridad de la pasada no preparada - foto no escrita",
@@ -180,5 +186,69 @@
     "eins": "¿Escribir 1 foto?",
     "mehr": "¿Escribir {anzahl} fotos?"
   },
-  "eigene": "Las etiquetas de estas fotos pasan a ser suyas (una pasada posterior no las reemplaza)."
+  "eigene": "Las etiquetas de estas fotos pasan a ser suyas (una pasada posterior no las reemplaza).",
+  "alben_knopf": {
+    "text": "Álbumes …",
+    "hinweis": "Ventana «Álbumes»: añadir las fotos marcadas a un álbum o quitarlas, mostrar las fotos de un álbum, exportar un álbum. Un álbum es una etiqueta en el archivo («Álbum/Nombre»): cualquier gestor de fotos la ve."
+  },
+  "verzeichnis": {
+    "text": "Índice de contenido …",
+    "hinweis": "Escribe en esta carpeta el archivo «Fotiqueta_Inhaltsverzeichnis.html»: lo que hay ahora en las fotos leídas – etiquetas, descripción, personas, mascotas, álbumes y lugar, además de las fotos sin etiquetas y las fotos por álbum. Después se abre en el navegador; un archivo existente se sustituye.",
+    "kopf": "Crear índice de contenido",
+    "info": {
+      "eins": "1 foto – con las etiquetas tal como están ahora en el archivo.",
+      "mehr": "{anzahl} fotos – con las etiquetas tal como están ahora en los archivos."
+    },
+    "ohne_unter": "Sin subcarpetas. Para todas las subcarpetas, marque primero «con subcarpetas».",
+    "offen": {
+      "eins": "1 foto tiene cambios aún no escritos – no están incluidos.",
+      "mehr": "{anzahl} fotos tienen cambios aún no escritos – no están incluidos."
+    },
+    "datei": "Archivo «Fotiqueta_Inhaltsverzeichnis.html» en esta carpeta – uno existente se sustituye.",
+    "erstellen": "Crear",
+    "mit_vorschau": "Crear con miniaturas",
+    "liest": "Espere, por favor, hasta que se hayan leído todas las fotos.",
+    "keine": "No hay fotos leídas en esta carpeta.",
+    "laeuft": "Creando el índice de contenido …",
+    "vorschau": "Índice de contenido: miniatura {nr} de {gesamt} …",
+    "oeffnet": "Índice de contenido guardado ({groesse}) – se abre en el navegador …",
+    "fehler": "No se ha podido guardar el índice de contenido:\n{fehler}"
+  },
+  "filter_album": "Filtro: fotos del álbum «{album}» (Esc vuelve a mostrar todas)",
+  "oa_anzeige": {
+    "tags": "Etiquetas fijas:",
+    "alben": "Álbumes:",
+    "ort": "Lugar:",
+    "geerbt": " – heredado de «{ordner}»",
+    "keine": "No hay nada para esta carpeta – tampoco heredado.",
+    "knopf": {
+      "text": "Editar datos de carpeta …",
+      "hinweis": "Abre la ventana «Datos de carpeta» con esta carpeta: fijar etiquetas fijas, álbumes y lugar para toda la carpeta y escribirlos en las fotos."
+    },
+    "umrandet": "Con borde = heredado de {ordner}",
+    "ordner_name": "«{ordner}»",
+    "fehlt": {
+      "eins": "No guardados en todas las fotos: 1 de {gesamt} fotos mostradas – «Editar datos de carpeta …» › «Escribir en las fotos …».",
+      "mehr": "No guardados en todas las fotos: {anzahl} de {gesamt} fotos mostradas – «Editar datos de carpeta …» › «Escribir en las fotos …»."
+    },
+    "drin": "✓ Guardados en todas las fotos mostradas."
+  },
+  "unter_hinweis": {
+    "text": "En esta carpeta no hay fotos – están en las subcarpetas.",
+    "mit_zahl": {
+      "eins": "En esta carpeta no hay fotos – pero sí 1 foto en las subcarpetas.",
+      "mehr": "En esta carpeta no hay fotos – pero sí {anzahl} en las subcarpetas."
+    },
+    "knopf": "Mostrar con subcarpetas"
+  },
+  "fertig": {
+    "kopf": "Escrito en las fotos",
+    "kopf_fehler": "No se escribió todo",
+    "fehler": {
+      "eins": "No se pudo escribir 1 foto – vea la salida en la ventana principal.",
+      "mehr": "No se pudieron escribir {anzahl} fotos – vea la salida en la ventana principal."
+    },
+    "rueckgaengig": "Deshacer en «Copias de seguridad» (pasada «Editor de etiquetas»)."
+  },
+  "alben_markieren": "Marque fotos (Ctrl+A: todas) – después se abre la ventana «Álbumes»."
 }
