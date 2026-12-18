@@ -136,7 +136,7 @@ try:
         gui.programm_ordner = alt_ordner
     teile = os.path.join(paket, "Anleitung", "de")          # Schritt 252: deutsche Teile in „Anleitung\de“
     if os.path.isdir(teile):
-        mds = sorted(f for f in os.listdir(teile) if f.endswith(".md"))
+        mds = sorted(f for f in os.listdir(teile) if f.endswith(".md") and f != "Release_Notes.md")   # Schritt 462
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
         # Doku-Runde 201: dazu die Einleitung als eigenes Dokument 00_Einleitung (neben 00_Uebersicht)
         # Schritt 280: neuer Teil 16 „Für Experten“ (EXE selbst bauen, Modelle, Tests); Schritt 376: Teil 17 „Alben“
