@@ -1,6 +1,6 @@
 # Fotiqueta – Puesta en marcha
 
-*Parte 01 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
+*Parte 01 del manual · volver al [índice](00_Uebersicht.md)*
 
 ## ¿Qué se necesita?
 
@@ -62,8 +62,9 @@ rápido que `localhost`, que en Windows puede perder unos dos segundos por conex
 **Paso 6 – Cargar el modelo.** En las instancias cargadas, el modelo debe aparecer como cargado.
 
 **Paso 7 – Iniciar Fotiqueta.** Haga doble clic en `Fotiqueta.exe`. Si Windows avisa («Windows protegió su PC»): *Más
-información → Ejecutar de todas formas*. Arriba a la derecha, junto a **Comprobar**, deben aparecer dos indicadores
-verdes: **LM Studio · N modelos** y **ExifTool 13.xx**; si uno está en rojo, inicie el servidor y pulse **Comprobar**.
+información → Ejecutar de todas formas*. Arriba a la derecha, junto a **Elegir …**, deben aparecer dos indicadores
+verdes: **LM Studio · N modelos** y **ExifTool 13.xx**; si uno está en rojo, inicie el servidor, pulse **Elegir …** y
+**Aplicar**: Fotiqueta vuelve a consultar.
 En el campo **Modelo de IA**, elija el modelo de visión. Listo.
 
 **En el primer inicio** una pequeña ventana **«Sprache · Language · Idioma»** pregunta por el idioma del programa
@@ -71,9 +72,11 @@ En el campo **Modelo de IA**, elija el modelo de visión. Listo.
 etiquetas** sigue esta elección (casilla «El idioma de las etiquetas sigue al del programa» en **Técnica y sistema ›
 Programa**); más adelante se pueden cambiar los dos por separado ([IA y contexto](10_KI.md), «Idioma de las
 etiquetas»). Después vienen dos preguntas breves: un consejo para ordenar los nombres de archivo en «Limpiar carpeta»
-antes del primer etiquetado ([Limpiar carpeta](12_Ordner_bereinigen.md)) y si se debe crear un **acceso directo en el
-escritorio**. El acceso directo se puede crear en cualquier momento en **Técnica y sistema › Programa › Crear acceso
-directo**; tras cambiar a una versión nueva, apunta a la nueva EXE en cuanto la inicie una vez y acepte. Solo puede
+antes del primer etiquetado ([Limpiar carpeta](12_Ordner_bereinigen.md)) y si quiere añadir Fotiqueta al **menú
+Inicio** y al **escritorio** («Añadir ambos», «Solo menú Inicio», «Solo escritorio» o «No añadir»). Ambos se pueden crear y
+quitar en cualquier momento en **Técnica y sistema › Programa**: un botón para cada uno cambia entre «Crear …» y «Quitar …».
+Solo se quita el acceso directo, nunca el programa. Tras cambiar a una versión nueva, Fotiqueta pregunta en el primer inicio
+si los accesos directos deben apuntar a la nueva EXE. Solo puede
 haber **una** ventana de Fotiqueta abierta: un segundo inicio trae al frente la ventana abierta.
 
 ## Pantalla y escala de Windows
@@ -95,13 +98,20 @@ de lo necesario, para que no desaparezca ningún botón.
 
 ## Servidor de IA: LM Studio, Ollama o sin IA
 
-En **Técnica y sistema › Servidor de IA** elige con qué etiqueta Fotiqueta las fotos:
+Con **Elegir …**, junto al modelo de IA arriba (o en **Técnica y sistema › Servidor de IA**), elige con qué etiqueta
+Fotiqueta las fotos:
 
 | Opción | Cuándo | Configuración |
 |---|---|---|
 | **LM Studio** (por defecto) | Con interfaz para buscar y cargar modelos; las recomendaciones de modelos de este manual se refieren a él. | Como se describe arriba; dirección `http://127.0.0.1:1234/v1`. |
 | **Ollama** | Ligero, funciona en segundo plano, modelos mediante comando. | Instale Ollama (comando abajo), descargue un modelo de visión, p. ej. `ollama pull qwen3-vl:8b-instruct`, y ponga la longitud de contexto en unos 8192 en la configuración de Ollama. Al cambiar, Fotiqueta propone la dirección `http://127.0.0.1:11434/v1`. |
-| **Sin IA** | Solo caras, mascotas, editor de etiquetas, etiquetas fijas y lugar, limpiar carpeta, copias de seguridad, sin etiquetado automático. | Nada. La selección de modelo aparece en gris, en la cabecera pone en gris «IA desactivada» y en «Etiquetar fotos» solo funciona «Solo analizar»; no hay mensajes de error por no tener modelo. |
+| **Sin IA** | Solo caras, mascotas, editor de etiquetas, datos de carpeta, limpiar carpeta, copias de seguridad, sin etiquetado automático. | Nada. En lugar de la selección de modelo, la cabecera muestra en gris «Sin IA – no hace falta modelo», el indicador de al lado está en gris y en «Etiquetar fotos» solo funciona «Solo analizar»; no hay mensajes de error por no tener modelo. |
+
+**Otros servidores de IA locales** con interfaz compatible con OpenAI suelen funcionar también. Probado con
+**Magnitude**: elija «LM Studio» como servidor de IA, escriba la dirección `http://127.0.0.1:10100/inference/v1` en
+«Técnica y sistema» y después elija el modelo con **Elegir …**. El indicador sigue diciendo «LM Studio» y en la lista
+pueden aparecer también modelos de solo texto: elija uno que entienda imágenes. LM Studio sigue siendo la opción
+recomendada.
 
 **Instalar Ollama** (vía oficial, en PowerShell; después `ollama --version` comprueba la instalación):
 
@@ -120,7 +130,7 @@ mismo tiempo: ambos comparten la memoria gráfica.
 
 Descomprima la versión nueva como arriba e inicie `Fotiqueta.exe`. Sus ajustes, bibliotecas y datos de caras y
 mascotas están en `%APPDATA%\Fotiqueta` y siguen valiendo; lo que pertenece a las fotos (registro de IA, informes,
-etiquetas fijas y lugar) está en las propias carpetas de fotos.
+datos de carpeta) está en las propias carpetas de fotos.
 
 **Nuevos valores predeterminados:** a veces una versión nueva trae un **valor predeterminado** mejor para un ajuste;
 por ejemplo, «Quitar prefijos» ahora incluye «Parroquia, Gemeinde, Marktgemeinde, Stadtgemeinde» en vez de solo
@@ -171,13 +181,13 @@ Con dos botones en **Técnica y sistema › Programa** se lleva todo lo que Foti
 
 | En el archivo de exportación | No está en el archivo de exportación |
 |---|---|
-| todos los ajustes (también sinónimos propios, etiquetas no deseadas y protegidas, reglas para la IA) | posición de la ventana y acceso directo (solo sirven para el ordenador antiguo) |
+| todos los ajustes (también sinónimos propios, etiquetas no deseadas y protegidas, reglas para la IA) | posición de la ventana, entrada en el menú Inicio y acceso directo (solo sirven para el ordenador antiguo) |
 | todas las bibliotecas (archivos de texto de todos los idiomas, también los añadidos por usted) | registros para deshacer de «Limpiar carpeta» |
 | ajustes del editor de etiquetas (p. ej. tamaño de las miniaturas) | copias automáticas de los ajustes |
 | los datos de mascotas (mascotas aprendidas, hallazgos y decisiones por carpeta) | las copias de seguridad de las pasadas (normalmente muy grandes; si hace falta, copie usted mismo la carpeta de copias) |
 | si lo desea: los datos de caras | |
 
-**Lo que viaja con las fotos:** el registro de IA, los informes, las etiquetas fijas y el lugar por carpeta y las fotos
+**Lo que viaja con las fotos:** el registro de IA, los informes, los datos de carpeta y las fotos
 problemáticas están **en las propias carpetas de fotos**: si copia las fotos como siempre, todo eso va con ellas.
 
 **Datos de caras:** la colección aprendida le ahorra volver a «Aprender nombres» en el ordenador nuevo, siempre que la

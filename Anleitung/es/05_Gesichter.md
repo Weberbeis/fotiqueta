@@ -1,6 +1,6 @@
 # Fotiqueta – Caras y mascotas
 
-*Parte 05 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
+*Parte 05 del manual · volver al [índice](00_Uebersicht.md)*
 
 Esta parte describe dos herramientas que se manejan igual: el **reconocimiento facial** (personas, página «Caras») y el
 **reconocimiento de sus mascotas** (perros y gatos, página «Mascotas», más abajo).
@@ -28,7 +28,8 @@ El **siguiente paso pendiente** tiene un marco azul y el botón azul; los pasos 
 posteriores aparecen en gris («tras el paso 1»). Un indicador rojo dice lo que falta («pendiente · nunca aprendido»,
 «aún no buscado»), uno naranja si lo aprendido está desactualizado («312 fotos nuevas desde el aprendizaje»). La línea de
 debajo lo resume y con **«Seguir con el paso N →»** lleva directamente al siguiente. El indicador numérico junto a
-«Caras» en la barra lateral muestra las caras pendientes en la carpeta de imágenes.
+«Caras» en la barra lateral muestra las caras pendientes en la carpeta de imágenes; cuando todo está buscado y asignado,
+muestra una ✓ verde.
 
 Mientras se aprende o se busca, aparece debajo el botón rojo **Detener aprendizaje/búsqueda**. Funciona también durante
 la lectura de los nombres existentes; lo aprendido o buscado hasta ese momento queda guardado y la próxima vez continúa
@@ -46,7 +47,8 @@ se recalculan a partir de las huellas guardadas y no hace falta volver a buscar.
 | Buscar las caras al etiquetar | Tras la última foto de una pasada normal se buscan las caras de las fotos procesadas. Los nombres **no** se escriben en ese momento; eso solo ocurre en «Asignar caras». |
 | también en modo comparación | Busca también tras una pasada de comparación (tampoco escribe nada). Solo se puede usar si «buscar al etiquetar» está activado. Con «Solo analizar» nunca se busca. |
 
-En «Etiquetar fotos › Pasada» una línea indica si en el modo elegido se buscan caras.
+La casilla «Buscar las caras al etiquetar» está también en «Etiquetar fotos › Pasada»: es el mismo ajuste. Lo mismo vale
+para la casilla de las mascotas.
 
 ### Vista y sugerencias
 
@@ -120,7 +122,7 @@ existentes.
 ## Página «Mascotas»
 
 Fotiqueta encuentra **perros y gatos** en sus fotos y reconoce **a sus propias mascotas**. Los nombres confirmados pasan
-a las fotos como etiqueta **«Haustiere/Nombre»** (p. ej. «Haustiere/Bello»; «Haustiere» es «mascotas» en alemán): los
+a las fotos como etiqueta **«Haustiere/Nombre»** (p. ej. «Haustiere/Cora»; «Haustiere» es «mascotas» en alemán): los
 gestores de fotos como digiKam los muestran bajo «Haustiere», separados de las personas. Todo se ejecuta localmente y
 sin tarjeta gráfica (unos 0,12 s por foto). Se basa en dos modelos de licencia libre de la carpeta `modelle`: NanoDet
 encuentra los animales y DINOv2 crea una «huella» de cada animal.
@@ -136,7 +138,7 @@ grupo de animales parecidos; después, los mismos animales se proponen en las de
 | **2** | **Asignar animales** | Abre la ventana para nombrar y confirmar (abajo); «5 pendientes» indica los animales que esperan una decisión. |
 
 El estado, los colores y la línea «Seguir con el paso N →» o «Asignar ahora →» funcionan como con las caras; el
-indicador numérico junto a «Mascotas» en la barra lateral muestra los animales pendientes. Mientras se busca, aprende o
+indicador numérico junto a «Mascotas» en la barra lateral muestra los animales pendientes (✓ cuando todo está hecho). Mientras se busca, aprende o
 escribe, aparece el botón rojo **Detener**; lo hecho hasta ese momento queda guardado.
 
 ### Al etiquetar
@@ -178,11 +180,11 @@ La estructura, las teclas, la vista grande, la selección y deshacer son los mis
 
 | Zona / acción | Con las mascotas |
 |---|---|
-| Grupos | **Sugerencias** por animal con su imagen; **Desconocidos**: grupos de animales parecidos y «Sueltos»; **Ya nombrados (etiqueta «Haustiere/…»)**: «Revisar» (solo si hay algo que revisar) y un grupo por animal con número, p. ej. «Bello (64)». |
+| Grupos | **Sugerencias** por animal con su imagen; **Desconocidos**: grupos de animales parecidos y «Sueltos»; **Ya nombrados (etiqueta «Haustiere/…»)**: «Revisar» (solo si hay algo que revisar) y un grupo por animal con número, p. ej. «Cora (64)». |
 | Primer inicio | Aún no hay sugerencias. Seleccione un grupo en «Desconocidos» (Ctrl+A) y póngale nombre con **Nombre nuevo …** (Ctrl+N); las fotos parecidas de la misma situación suelen acabar juntas en un grupo. Después llegan sugerencias en otras fotos. |
 | Ignorar | **I**: un animal real, pero no suyo (perro ajeno, animal del zoo); no vuelve a aparecer. «Ignorar todos los desconocidos restantes …» quita de una vez los animales ajenos. |
 | No es un animal | **K**: el buscador de animales se equivocó (piedra, sombra, cojín …). |
-| «¿doble?» | Miniatura naranja «¿doble? – como Bello 0,91»: el animal se parece mucho a un nombre que **ya está asignado en esta foto**; normalmente es el mismo animal encontrado dos veces. Ignórelo con **I** (o K); si de verdad es otro animal, asígnele un nombre. |
+| «¿doble?» | Miniatura naranja «¿doble? – como Cora 0,91»: el animal se parece mucho a un nombre que **ya está asignado en esta foto**; normalmente es el mismo animal encontrado dos veces. Ignórelo con **I** (o K); si de verdad es otro animal, asígnele un nombre. |
 | Escribir en las fotos | Solo escribe la etiqueta «Haustiere/Nombre» (TagsList, jerarquía de Lightroom «Haustiere\|Nombre», Subject, IPTC), **sin marco**. Siempre con copia de seguridad; se deshace en «Copias de seguridad» (tipo «Asignar animales»). Una corrección quita el nombre antiguo, salvo que otro animal de la foto se siga llamando así; una persona con el mismo nombre conserva su palabra clave. |
 
 Después, vuelva a leer los **metadatos** en el gestor de fotos (digiKam: «Volver a leer los metadatos de los archivos»).

@@ -1,6 +1,6 @@
 # Fotiqueta – Licencia y fuentes
 
-*Parte 15 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md)*
+*Parte 15 del manual · volver al [índice](00_Uebersicht.md)*
 
 ## Licencia, responsabilidad y fuentes
 

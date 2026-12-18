@@ -1,6 +1,6 @@
 # Fotiqueta – Para expertos
 
-*Parte 16 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
+*Parte 16 del manual · volver al [índice](00_Uebersicht.md)*
 
 Para trabajar con Fotiqueta **no** necesita esta parte: basta con el programa listo del ZIP para Windows
 ([Puesta en marcha](01_Installation.md)). Aquí está lo que interesa a desarrolladores y curiosos: iniciar el programa desde
@@ -15,7 +15,7 @@ Solo es necesario para cambiar el código del programa o volver a generar la EXE
 | `Fotiqueta.py` | Archivo de inicio de la interfaz (pequeño; la interfaz está en los `gui_*.py`). |
 | `gui_*.py` | La interfaz: estilo, cabecera y barra lateral, las páginas (Etiquetar fotos, Caras, Mascotas, Copias de seguridad, Limpiar carpeta, Técnica y sistema) y las ventanas Editor de etiquetas, Asignar caras, Asignar animales y Fotos problemáticas. |
 | `Fotiqueta_kern.py` | El proceso propiamente dicho: procesamiento de las fotos y de una pasada. |
-| `ft_*.py` | Los módulos del núcleo: ajustes, ExifTool, copias, registro de IA, bibliotecas, etiquetas, lugar, IA, comprobación de imagen, fotos problemáticas, ortografía, caras, mascotas, datos de carpeta, editor de etiquetas, acceso directo, números, idiomas. |
+| `ft_*.py` | Los módulos del núcleo: ajustes, ExifTool, copias, registro de IA, bibliotecas, etiquetas, lugar, IA, comprobación de imagen, fotos problemáticas, ortografía, caras, mascotas, datos de carpeta, editor de etiquetas, acceso directo, números, idioma del programa y del contenido, líneas de salida, revisión posterior, álbumes, resumen de la pasada, índice de contenido, fotos de ejemplo. |
 | `sprachen\de\`, `en\`, `es\` | Todos los textos del programa por idioma del programa (un archivo por página o ventana); indicaciones para traductores en `sprachen\LIESMICH.txt`. |
 | `inhalt\de\`, `en\`, `es\` | Todo por idioma de las etiquetas: petición a la IA, reglas de IA, categorías principales, listas integradas (sinónimos, marcas, palabras no deseadas, singular/plural) y los nombres de las bibliotecas. |
 | `modelle\` | Los modelos del reconocimiento facial (YuNet, SFace) y de animales (NanoDet, DINOv2) con sus textos de licencia; la compilación los coloca junto a la EXE. |
@@ -42,9 +42,10 @@ Solo es necesario para cambiar el código del programa o volver a generar la EXE
 > `requirements-build.txt`, así la compilación sigue siendo igual meses después. Para versiones más nuevas, cambie allí
 > los números, ejecute las pruebas y haga una pasada de prueba con la nueva EXE.
 
-> Antes de compilar, cierre la `Fotiqueta.exe` en ejecución. El archivo por lotes compila fuera de OneDrive, porque si
-> no OneDrive bloquea archivos, y sincroniza las carpetas `exiftool` y `modelle` de `dist` en vez de borrarlas y crearlas
-> de nuevo (si no, OneDrive crea carpetas en conflicto). Si faltan los modelos en `dist\modelle`, la compilación se
+> Antes de compilar, cierre la `Fotiqueta.exe` en ejecución. El archivo por lotes compila fuera de carpetas
+> sincronizadas, porque si no un programa de sincronización bloquea archivos, y sincroniza las carpetas `exiftool` y
+> `modelle` de `dist` en vez de borrarlas y crearlas de nuevo (si no, aparecen carpetas en conflicto en las carpetas
+> sincronizadas). Si faltan los modelos en `dist\modelle`, la compilación se
 > detiene con un aviso.
 
 ## Modelos al iniciar desde el código fuente

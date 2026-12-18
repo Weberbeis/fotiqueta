@@ -1,6 +1,6 @@
 # Fotiqueta – Faces & pets
 
-*Part 05 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 05 of the manual · back to the [overview](00_Uebersicht.md)*
 
 This part describes two tools that work the same way: **face recognition** (people, page “Faces”) and **recognising your
 pets** (dogs and cats, page “Pets”, further down).
@@ -27,7 +27,8 @@ is currently being processed. Below are the three steps, each with its status:
 The **next open step** has a blue frame and the blue button; finished steps show “✓ done”, later ones are grey (“after
 step 1”). A red chip says what is missing (“open · never learned”, “not searched yet”), an orange one when what was
 learned is out of date (“312 new photos since learning”). The line below sums up and leads straight on with **“Continue
-with step N →”**. The number chip next to “Faces” in the sidebar gives the open faces in the picture folder.
+with step N →”**. The number chip next to “Faces” in the sidebar gives the open faces in the picture folder; when everything is
+searched and assigned, it shows a green ✓.
 
 While learning or finding is running, the red button **Stop learning/finding** appears below. It also works while the
 existing names are being read; whatever has been learned or found up to then stays saved, next time it continues from
@@ -45,7 +46,8 @@ when the window opens; finding again is not necessary.
 | Search for faces right away while tagging | After the last photo of a normal run, the faces of the processed photos are searched. Names are **not** written in the process – that only happens under “Assign faces”. |
 | also in comparison mode | Also searches after a comparison run (also writes nothing). Only available if “search right away” is on. With “Analyse only” there is never a search. |
 
-Under “Tag photos › Run” a line shows whether faces are searched in the chosen mode.
+The tick box “Search for faces right away while tagging” is also under “Tag photos › Run” – it is the same setting. The
+same goes for the tick box for pets.
 
 ### Display & suggestions
 
@@ -116,7 +118,7 @@ a tag list yet, Fotiqueta creates it with the existing keywords.
 ## Page “Pets”
 
 Fotiqueta finds **dogs and cats** in your photos and recognises **your own pets**. Confirmed names go into the photos as
-the tag **“Haustiere/Name”** (e.g. “Haustiere/Bello”) – photo managers such as digiKam show them under “Haustiere”
+the tag **“Haustiere/Name”** (e.g. “Haustiere/Cora”) – photo managers such as digiKam show them under “Haustiere”
 (German for “pets”), separate from the people. Everything runs locally and without a graphics card (about 0.12 s per
 photo). It is based on two freely licensed models in the folder `modelle`: NanoDet finds the animals, DINOv2 creates a
 “fingerprint” per animal.
@@ -132,7 +134,7 @@ similar animals – after that the same animals are suggested in the other photo
 | **2** | **Assign animals** | Opens the window for naming and confirming (below) – “5 open” gives the animals waiting for a decision. |
 
 Status, colours and the line “Continue with step N →” or “Assign now →” work as for faces; the number chip next to “Pets”
-in the sidebar gives the open animals. While finding, learning or writing is running, the red button **Stop** appears –
+in the sidebar gives the open animals (✓ when everything is done). While finding, learning or writing is running, the red button **Stop** appears –
 the state so far stays saved.
 
 ### While tagging
@@ -173,11 +175,11 @@ Layout, keys, large view, selecting and undo are the same as in the window “As
 
 | Area / action | For pets |
 |---|---|
-| Groups | **Suggestions** per animal with an animal picture; **Unknown** – groups of similar animals and “Single”; **Already named (tag “Haustiere/…”)** – “Check” (only when there is something to check) and one group per animal with count, e.g. “Bello (64)”. |
+| Groups | **Suggestions** per animal with an animal picture; **Unknown** – groups of similar animals and “Single”; **Already named (tag “Haustiere/…”)** – “Check” (only when there is something to check) and one group per animal with count, e.g. “Cora (64)”. |
 | First start | There are no suggestions yet. Select a group under “Unknown” (Ctrl+A) and name it with **New name …** (Ctrl+N) – similar photos of the same situation often end up together in one group. After that suggestions come in other photos. |
 | Ignore | **I** – a real animal, but not yours (someone else's dog, an animal in the zoo): never shown again. “Ignore all remaining unknown …” clears away foreign animals in one go. |
 | No animal | **K** – the animal finder was wrong (stone, shadow, cushion …). |
-| “double?” | Orange tile “double? – like Bello 0.91”: the animal strongly resembles a name that has **already been given in this photo** – usually the same animal found twice. Ignore with **I** (or K); if it is a different animal after all, assign a name. |
+| “double?” | Orange tile “double? – like Cora 0.91”: the animal strongly resembles a name that has **already been given in this photo** – usually the same animal found twice. Ignore with **I** (or K); if it is a different animal after all, assign a name. |
 | Write to photos | Only writes the tag “Haustiere/Name” (TagsList, Lightroom hierarchy “Haustiere\|Name”, Subject, IPTC) – **no frame**. Always with a backup, undo under “Backups” (kind “Assign animals”). A correction removes the old name – unless another animal in the photo still has it; a person of the same name keeps their keyword. |
 
 Afterwards **re-read the metadata** in the photo manager (digiKam: “Reread metadata from files”).

@@ -1,6 +1,6 @@
 # Fotiqueta – Escribir metadatos
 
-*Parte 08 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
+*Parte 08 del manual · volver al [índice](00_Uebersicht.md)*
 
 ## Subpestaña «Metadatos»
 
@@ -20,7 +20,13 @@ En «Etiquetar fotos › Metadatos» se fija **qué** se escribe en las fotos y 
 | | Usar la jerarquía de etiquetas existente | En vez de «KI-Tags/perro», una ruta existente como «Animales/perro». |
 
 La fecha de toma y la fecha de modificación de los archivos **siempre** se conservan, y las fotos sin cambios nunca se
-reescriben (ahorra trabajo a OneDrive); no hay ningún ajuste para ello.
+reescriben (ahorra trabajo al NAS y al almacenamiento en la nube); no hay ningún ajuste para ello.
+
+**Única excepción – Nextcloud:** el cliente de Nextcloud solo sube un archivo modificado si ha cambiado su tamaño o su
+fecha de modificación. Si una foto conserva el mismo tamaño después de escribir (p. ej. una etiqueta cambiada por otra
+de la misma longitud), Fotiqueta desplaza por eso la fecha de modificación **un segundo** en las carpetas que sincroniza
+el cliente de Nextcloud, alternando hacia delante y hacia atrás, de modo que siempre se queda en la fecha original. La
+fecha de toma dentro de la foto no cambia nunca.
 
 Las personas se editan en «Caras»; después de escribir, vuelva a leer los metadatos en su gestor de fotos
 ([Su gestor de fotos](13_digiKam.md)).

@@ -1,6 +1,6 @@
 # Fotiqueta – Introducción
 
-*Parte 00 del manual · Versión: V26.12.01 · volver al [índice](00_Uebersicht.md) · seguir con el [Inicio rápido](02_Schnelleinstieg.md)*
+*Parte 00 del manual · volver al [índice](00_Uebersicht.md) · seguir con el [Inicio rápido](02_Schnelleinstieg.md)*
 
 ## Para qué sirve Fotiqueta
 
@@ -15,8 +15,8 @@ Lightroom), en la búsqueda de Windows y en muchos visores de imágenes, y se co
 
 Además del etiquetado, Fotiqueta cubre el resto del trabajo con una colección de fotos: el **reconocimiento facial**
 aprende de caras ya nombradas y propone las mismas personas en fotos nuevas; del mismo modo, Fotiqueta reconoce **a sus
-perros y gatos**. El **editor de etiquetas** cambia a mano las etiquetas y el lugar de muchas fotos a la vez; con
-**etiquetas fijas y lugar por carpeta** usted indica a una carpeta la ocasión, la especie animal o el lugar de la toma.
+perros y gatos**. El **editor de etiquetas** cambia a mano las etiquetas y el lugar de muchas fotos a la vez; con los
+**datos de carpeta** usted indica a una carpeta la ocasión, la especie animal o el lugar de la toma.
 La ventana **«Fotos problemáticas»** reúne las tomas movidas, negras o llamativas por otro motivo, **«Limpiar carpeta»**
 ordena nombres como `IMG_1234 (1).jpg` y clasifica por año/mes, y en **«Copias de seguridad»** se puede deshacer
 cualquier pasada.
@@ -26,10 +26,10 @@ cualquier pasada.
 descripciones, y de él dependen los nombres de lugar, la corrección ortográfica y las bibliotecas. Así se puede, por
 ejemplo, usar la interfaz en español y etiquetar en alemán ([IA y contexto](10_KI.md), «Idioma de las etiquetas»).
 
-> **También se puede usar sin IA local, con limitaciones.** Si (todavía) no tiene un modelo de IA en el ordenador,
-> ponga el servidor de IA en **«Sin IA»** en «Técnica y sistema». Entonces solo falta el etiquetado automático. Siguen
-> funcionando: reconocer y nombrar caras, reconocer mascotas, el editor de etiquetas, las etiquetas fijas y el lugar por
-> carpeta, limpiar carpeta, las copias de seguridad y el inventario («Solo analizar»). El reconocimiento de caras y de
+> **También se puede usar sin IA, con limitaciones.** Si (todavía) no tiene un modelo de IA en el ordenador, pulse
+> **Elegir …** junto al modelo de IA, arriba, y elija **«Sin IA»**. Entonces solo falta el etiquetado automático. Siguen
+> funcionando: reconocer y nombrar caras, reconocer mascotas, el editor de etiquetas, los datos de carpeta, limpiar
+> carpeta, las copias de seguridad y el inventario («Solo analizar»). El reconocimiento de caras y de
 > animales trae sus propios modelos pequeños y no necesita servidor de IA ([IA y contexto](10_KI.md)).
 
 ### Qué hace exactamente

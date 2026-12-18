@@ -1,21 +1,29 @@
 # Fotiqueta – Interface
 
-*Part 03 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 03 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## The interface – overview
 
 The window has three parts: at the top the **header** (picture folder, AI model, status), on the left the **sidebar**
-and on the right the chosen **page**. The sidebar follows the workflow:
+and on the right the chosen **page**. The sidebar follows the workflow – organize first, then recognise, then follow up:
 
-| Group | Page | What for |
-|---|---|---|
-| **WORKFLOW** | **Tag photos** | Choose the mode, check options, start the run – with four sub-tabs ([Tag photos](04_Fotos_taggen.md)). |
-| | **Faces** | Learn named faces, find faces, confirm suggestions ([Faces & pets](05_Gesichter.md)). The number chip shows the open faces in the picture folder. |
-| | **Pets** | Find dogs and cats, name and recognise your own pets ([Faces & pets](05_Gesichter.md)). The number chip shows the open animals in the picture folder. |
-| | **Tag editor** | Edit tags, description and place of many photos by hand ([Tag editor](06_Tag_Editor.md)). |
-| **TOOLS** | **Backups** | Restore runs and single photos ([Backups](11_Sicherungen.md)). The number chip shows the runs that can still be undone. |
-| | **Clean up folder** | Tidy up file names, build the folder structure `YYYY\MM` ([Clean up folder](12_Ordner_bereinigen.md)). |
-| **SYSTEM** | **Technology & system** | One-time settings: AI server, model parameters, paths, program (language, saving, moving, resetting) ([AI & context, models, technology](10_KI.md)). |
+| Group | Page | What for | Chip |
+|---|---|---|---|
+| **ORGANIZING** | **Check folder** | Before tagging: what needs doing? Duplicate photos, file names, missing place, tags – with a recommendation, changes nothing ([Check folder](12_Ordner_bereinigen.md)). | Number of open items after the check; ✓ when nothing is open. |
+| | **Clean up folder** | Tidy up file names, build the folder structure `YYYY\MM` ([Clean up folder](12_Ordner_bereinigen.md)). | Number of files that would still have to be renamed (plus leftovers); ✓ when nothing is left to do. |
+| | **Folder details** | Fixed tags, albums and place per folder – opens the window “Folder details” right away ([Folder details](06_Tag_Editor.md)). | ✓ as soon as details are saved (this step is optional). |
+| **RECOGNITION** | **Tag photos** | Choose the mode, check options, start the run – with four sub-tabs ([Tag photos](04_Fotos_taggen.md)). Greyed out without AI. | Number of photos not tagged yet; ✓ when all are tagged. |
+| | **Faces** | Learn named faces, find faces, confirm suggestions ([Faces & pets](05_Gesichter.md)). | Open faces in the picture folder; ✓ when everything is searched and assigned. |
+| | **Pets** | Find dogs and cats, name and recognise your own pets ([Faces & pets](05_Gesichter.md)). | Open animals; ✓ as with faces. |
+| **FOLLOW-UP** | **Edit tags** | Opens the tag editor right away: edit tags, description and place of many photos by hand ([Edit tags](06_Tag_Editor.md)). | – |
+| | **Albums** | Albums as a tag in the file: sort single photos into albums, albums for whole folders, table of contents ([Albums](17_Alben.md)). | Number of different albums from the folder details; yellow **!** as long as a change is not yet in all photos. |
+| **TOOLS** | **Backups** | Restore runs and single photos ([Backups](11_Sicherungen.md)). | Runs that can still be undone. |
+| **SYSTEM** | **Technology & system** | One-time settings: AI server, model parameters, paths, program (language, saving, moving, resetting) ([AI & context, models, technology](10_KI.md)). | – |
+
+The chips in the sidebar show where you are in the workflow: a **number** for what is still open, a green **✓** when
+the step is done for the picture folder, and a yellow **!** at “Folder details” and “Albums” as long as saved details
+are not yet in all photos. It stays even after a restart until they are written with **Write into photos …** or in the
+next run. A blue **…** marks the place where Fotiqueta is working at the moment; afterwards the status appears again.
 
 Every page starts with an icon, a title and a line saying what it is for. Next to it **“Help for this page ↗”** opens the
 matching part of this manual – as does the **F1** key – in the app language. Under “Tag photos” the help follows the
@@ -26,7 +34,18 @@ chosen sub-tab. If the manual is missing next to the app, the version on GitHub 
 - A **tooltip** appears for every setting when the mouse is over it – also over the label. A **“?”** next to an option
   explains it in more detail.
 - What cannot work in the chosen mode is **greyed out** (the value is kept), e.g. “Comparison mode: label” in a normal
-  run, or all AI fields if “Without AI” is chosen under “Technology & system”.
+  run, or all AI fields if “Without AI” is chosen.
+- **Input fields for content** – tags, description, place – are light blue and marked with a pencil **✎**: this is
+  where you type something that goes into the photos.
+- **Own windows** (tag editor, folder details, assign faces or animals, problem photos, run overview, follow-up) open
+  exactly over the main window, in the same size (maximised if the main window is maximised). When closing, the main
+  window is in front again. Each of these windows exists only once – calling it again brings it to the front. **Tag
+  editor and folder details** are never open at the same time: opening one closes the other (asking first if there are
+  unsaved entries) – so nothing can be changed in two places at once.
+- **Buttons** highlight the possible action (blue or dark green). If a click would change nothing – e.g. “Save” right
+  after saving – the button is grey.
+- **Pasting is protected:** Fotiqueta pastes at most 100 characters per tag, place or name. If the copied text is longer – a
+  whole page, for example – nothing is pasted, and a message says why.
 - Grey fields without a border (e.g. “Libraries”) only show something and cannot be changed.
 - Settings apply immediately and are saved per Windows user – there is no “Save” button.
 - Sidebar, buttons and links can also be used with the keyboard: **Tab** moves on, **Enter** or **Space** triggers.
@@ -44,10 +63,10 @@ chosen sub-tab. If the manual is missing next to the app, the version on GitHub 
 | Element | Purpose |
 |---|---|
 | Logo and name | Fotiqueta – the local photo tagger. |
-| Picture folder / Browse … | Folder being processed – **including all subfolders**. Applies to all pages (tagging, finding faces and animals, tag editor, clean up folder, backups). |
-| AI model | Vision model of the chosen AI server. A click into the field opens the list; Fotiqueta asks the server again – models you have just downloaded appear without a restart. Pure text and embedding models are not shown. |
-| Check | Queries AI server and ExifTool again and refreshes the model list. |
-| AI server chip | Green **“LM Studio · 3 models”** (or “Ollama · …”), red if the server cannot be reached, grey **“AI off”** if “Without AI” is chosen under “Technology & system”. |
+| Picture folder / Browse … | Folder being processed – **including all subfolders**. Applies to all pages (tagging, finding faces and animals, tag editor, folder details, clean up folder, backups). |
+| AI model | Vision model of the chosen AI server. A click into the field opens the list; Fotiqueta asks the server again – models you have just downloaded appear without a restart. Pure text and embedding models are not shown. Without AI it shows grey **“Without AI – no model needed”**; the chosen model is remembered. If the server **cannot be reached** or has no model, the field is empty; your choice stays saved and is back as soon as the server offers it. |
+| Select … | Opens the small dialog **“Select AI”**: LM Studio, Ollama or **Without AI**, below it the model (the list of the chosen server is fetched right away; green “N models found” or red “Not reachable – start the server”). **Apply** changes the same setting as under “Technology & system” and queries AI server and ExifTool again. |
+| AI server chip | Green **“LM Studio · 3 models”** (or “Ollama · …”), red if the server cannot be reached, grey **“Without AI – switch on with ‘Select …’”** if no AI is chosen. |
 | ExifTool chip | Green with the version number, red if ExifTool is missing. |
 | Manual / What's new | Shown on the right in the line of the ExifTool label. Open this manual or the release notes next to the app; if the file is missing, the version on GitHub. |
 | Check for updates | Asks GitHub for a newer version only on click and offers to open the release page. Only the program identifier is transmitted, no photos and no settings. |
@@ -72,9 +91,11 @@ At the bottom follows the **action bar**:
 | **▶ Start** / **■ Stop** | One button for both. During a run it stops after the current photo (then briefly grey “Stopping …”); log and report are saved. Right after starting it is locked for one second, so that a double-click does not stop immediately. |
 | **Collapse** / **Expand** | Collapse or expand the options – collapsed, the log has the full height. When a run starts they collapse by themselves and expand again afterwards. |
 | Open folder | Opens the picture folder in Explorer. |
-| Open report / Open comparison | Opens the newest report or the newest comparison overview ([Checking results](14_Hilfe.md)). |
+| Open comparison | Opens the newest comparison overview ([Checking results](14_Hilfe.md)). |
+| Contents | Opens the **table of contents** of the picture folder in the browser – what is in the photos now. Grey as long as there is none ([Tag photos](04_Fotos_taggen.md)). |
+| Run overview | Window “Run overview”: what a run changed per photo, before and after ([Tag photos](04_Fotos_taggen.md)). |
 | Problem photos | Window “Problem photos” ([Problem photos](07_Problemfotos.md)). |
-| Tag editor | Window “Tag editor” for the picture folder ([Tag editor](06_Tag_Editor.md)). |
+| Tag editor | Window “Tag editor” for the picture folder ([Edit tags](06_Tag_Editor.md)). |
 | Assign faces | Window “Assign faces” ([Faces & pets](05_Gesichter.md)). |
 
 ## Status values, progress and log
@@ -84,17 +105,24 @@ Below the action bar are the **status values** – from the inventory at the beg
 | Value | Meaning |
 |---|---|
 | Pictures total | All photos in the picture folder including subfolders (file extensions according to the settings). |
-| Open | Photos without subject tags and without description – that is, not yet tagged. |
-| Tagged (any program) | Photos with at least one subject tag or a description – whether from Fotiqueta or from another program (e.g. a photo manager). Mere names of people do not count. Open + Tagged = Pictures total. |
-| Time left / per picture | During the run: estimated remaining time and average per photo. |
+| **Still to do** (blue) | During the run: how many photos are still to come – counts down with every photo (in a trial run up to the target). “–” before and after the run. |
+| **Time left / per picture** (blue) | During the run: estimated remaining time (e.g. “~3 min”) and average per photo. |
+| With tags (any program) | Photos with at least one subject tag or a description – whether from Fotiqueta or from another program (e.g. a photo manager). Mere names of people, albums and what only comes from the folder details (place, fixed tags) do not count. Without tags + With tags = Pictures total. |
+| Without tags | Photos without subject tags and without description – that is, not yet tagged. This is the stock at the start of the run, not what is left of the run. |
+
+During the run the three values that change have a light blue background and a blue frame; “Still to do”
+lights up green briefly when a photo is finished. These values also run along when writing without AI (tag editor, folder
+details, names); the total number of pictures then gives the photos of this task.
 
 At the end of a run that changes photos, the values are set to the new state (line “Inventory after the run: …” in the
 log); in comparison mode and with “Analyse only” they stay as they were. If you then choose a different picture folder, the
 values show “–” and the output of the last run is cleared – they belonged to the old folder.
 
-Below it, during a run a narrow **progress bar** appears with the line “Picture x of y – approx. … per picture –
-approx. … remaining”; after the message at the end of the run it disappears again and the line shows “Ready.”. The time per picture is the average since the first picture; skipped pictures are fast and do not
-count. When writing names (“Write to photos”) the line says “Photo x of y”. For long tasks (learning and finding faces,
+Below it, during a run a narrow **progress bar** appears with the line “Picture x of y” – time left and time per
+picture are shown in the tiles above. After the message at the end of the run the bar disappears again and the line
+shows “Ready.”. The time per picture is the average since the first picture; skipped pictures are fast and do not
+count. Tasks such as writing from the tag editor or the folder details also collapse the options and expand them again
+afterwards. When writing names (“Write to photos”) the line says “Photo x of y”. For long tasks (learning and finding faces,
 finding animals) the remaining time is deliberately estimated a little generously at first and then drops; shortly
 before the end it says “almost done”. From 60 minutes on the time is shown in hours (“1 h 12 min”). Large numbers appear
 with a thousands separator (34,527 in English), in the CSV reports without.
@@ -108,7 +136,7 @@ coordinates or **place lookup** is switched off:
 | Suffix | Meaning |
 |---|---|
 | Place: Sampletown, Austria | Place determined from the GPS data. |
-| Place: … (folder details) | Photo without GPS, place from “Fixed tags & place per folder” ([Tag editor](06_Tag_Editor.md)). |
+| Place: … (folder details) | Photo without GPS, place from the folder details ([Folder details](06_Tag_Editor.md)). |
 | photo without GPS | The photo has no coordinates (e.g. a camera without GPS, a picture from a messenger). The placeholder coordinates 0, 0 of some apps also count as “without GPS”. |
 | place lookup off | The photo has coordinates, but place lookup is switched off. |
 | Place: OpenStreetMap knows no place here | OpenStreetMap answered, but knows no place at these coordinates (e.g. at sea); CSV status “kein Ort gefunden”. |
@@ -117,7 +145,7 @@ coordinates or **place lookup** is switched off:
 
 At the end of the run the line “Location data: …” summarises how many photos had GPS, how many got a place and whether
 place lookup was off; the CSV column `Ortsdaten_Status` gives the reason per photo. Further suffixes: “(replaced: …)”
-for earlier AI tags that are dropped, “(adjusted: waller → Waller)” for own synonyms applied to existing tags.
+for earlier AI tags that are dropped, “(adjusted: tuna → Tuna)” for own synonyms applied to existing tags.
 
 At the end of the run the log lists the photos you should check under **“Please check (N)”** – this is more convenient
 in the window [Problem photos](07_Problemfotos.md). The final line reports “… finished without errors” (green) or the
@@ -126,10 +154,12 @@ number of errors (red); a line with “errors: 0” is never red.
 In addition a **summary** appears as its own window, clearly structured: the result large and bold, “Please check” or a
 cancellation as a coloured box, the backup in green, place and spelling each on their own line, the report small and
 grey. From there a button takes you straight to the problem photos. If the window was minimised at the end of the run,
-Fotiqueta flashes in the taskbar.
+Fotiqueta flashes in the taskbar. More on the summary, the run overview and the table of contents:
+[Tag photos](04_Fotos_taggen.md).
 
-**Log of the tools:** the pages “Faces”, “Pets”, “Backups” and “Clean up folder” have their own collapsible log at the
-bottom (“▸ Show log”). If there is enough room below the content, it expands by itself. Progress messages (“Searching
+**Log of the tools:** the pages “Check folder”, “Clean up folder”, “Faces”, “Pets” and “Backups” have their own collapsible log at the
+bottom (“▸ Show log”). If there is enough room below the content, it expands by itself. When it is
+collapsed, the result of the last task is shown next to it. Progress messages (“Searching
 faces: 1,250/17,788 photos …”) appear there in only **one** line per phase, which keeps updating – so notes and the
 result are not lost. What is currently running is always shown on the page where it was started – switching pages
 interrupts nothing.

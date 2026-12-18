@@ -1,6 +1,6 @@
 # Fotiqueta – Inicio rápido
 
-*Parte 02 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
+*Parte 02 del manual · volver al [índice](00_Uebersicht.md)*
 
 **El primer inicio en diez pasos, sin todos los detalles. Encontrará más en las partes enlazadas.**
 
@@ -19,19 +19,21 @@ y sistema»). Basta con un modelo de 8B: los más grandes son mucho más lentos 
 
 Inicie `Fotiqueta.exe`. El primer inicio pregunta por el **idioma** (Deutsch, English, Español); las etiquetas y
 descripciones también vendrán en ese idioma. Puede cambiarlo en «Etiquetar fotos», a la derecha en la fila de pestañas
-(«Idioma de las etiquetas»). Si lo desea, el primer inicio crea un acceso directo en el escritorio. Arriba elija la
-**carpeta de imágenes** y el **modelo de IA** y pulse **Comprobar**: el indicador del servidor de IA a su lado («LM
-Studio» u «Ollama») debe estar en verde.
+(«Idioma de las etiquetas»). Si lo desea, el primer inicio añade Fotiqueta al menú Inicio y al escritorio. Arriba elija la
+**carpeta de imágenes** y el **modelo de IA**: el indicador del servidor de IA a su lado («LM Studio» u «Ollama») debe
+estar en verde. **Elegir …** cambia entre LM Studio, Ollama y «Sin IA» y vuelve a consultar al servidor.
 *Más: [Puesta en marcha](01_Installation.md), [Interfaz](03_Oberflaeche.md).*
 
 ## 3. Comprobar la copia de seguridad
 
 Fotiqueta hace **siempre** una copia antes de cambiar una foto: cualquier pasada se puede deshacer. La carpeta de copias
-predeterminada es `Fotiqueta_Sicherung` en su carpeta de usuario (fuera de OneDrive); se cambia en **Técnica y sistema
+predeterminada es `Fotiqueta_Sicherung` en su carpeta de usuario (no en una carpeta de la nube o sincronizada); se cambia en **Técnica y sistema
 › Rutas**.
 *Más: [Copias de seguridad y deshacer](11_Sicherungen.md).*
 
 ## 4. Limpiar la carpeta
+
+Con una carpeta nueva, empiece por **«Comprobar carpeta» › Iniciar comprobación**: Fotiqueta le dice qué hay que hacer antes de etiquetar.
 
 Página **«Limpiar carpeta»**, paso 1: **Crear plan**, revisarlo brevemente, **Ejecutar plan**. Así se ordenan nombres
 como `IMG_1234 (1).jpg`, mejor **antes** del primer etiquetado. El paso 3 ordena, si lo desea, las fotos sueltas en
@@ -40,16 +42,17 @@ como `IMG_1234 (1).jpg`, mejor **antes** del primer etiquetado. El paso 3 ordena
 
 ## 5. Dar buenas pistas
 
-Lo que la IA no puede ver, lo indica usted: con **Etiquetas fijas y lugar …** por carpeta, la ocasión, la especie animal
-o el lugar para fotos sin GPS; en el **editor de etiquetas**, fotos sueltas. Estas etiquetas quedan seguras en la foto y
-van a la IA como pista; también ayuda un nombre de carpeta significativo como «Siluro Danubio» (en la prueba, la especie
-de pez equivocada «carpa» bajó así de 27 a 7 fotos).
-*Más: [Editor de etiquetas](06_Tag_Editor.md).*
+Lo que la IA no puede ver, lo indica usted: en la página **Datos de carpeta**, por carpeta, la ocasión, la especie
+animal, un álbum o el lugar para fotos sin GPS; en **Editar etiquetas**, fotos sueltas. Estas etiquetas quedan seguras en la foto y
+van a la IA como pista; también ayuda un nombre de carpeta significativo como «Atún Mediterráneo» (en la prueba, las fotos con una especie de pez equivocada bajaron así de 27 a 7).
+*Más: [Editar etiquetas y datos de carpeta](06_Tag_Editor.md).*
 
 ## 6. Probar primero
 
-Elija una carpeta pequeña (o una copia) y use el **Modo comparación** en la página **«Etiquetar fotos»**: no cambia
-nada, el resultado está en el informe (**Abrir informe** o **Abrir comparación**). En el primer inicio también está activada la **pasada de
+Para probar sin riesgo hay **fotos de ejemplo**: **Técnica y sistema › Programa › Fotos de ejemplo: Descargar …**
+(42 fotos sin personas, unos 42 MB); después se pueden elegir directamente como carpeta de imágenes.
+O elija una carpeta pequeña (o una copia) y use el **Modo comparación** en la página **«Etiquetar fotos»**: no cambia
+nada, el resultado lo muestra el **resumen de la pasada** (o **Abrir comparación**). En el primer inicio también está activada la **pasada de
 prueba**: Fotiqueta se detiene tras 3 fotos procesadas (en modo comparación: 3 analizadas).
 *Más: [Etiquetar fotos](04_Fotos_taggen.md).*
 
@@ -61,8 +64,10 @@ indicar todo lo que se va a escribir.
 
 ## 8. Ver el resultado
 
-Al final aparece un resumen. En **Fotos problemáticas** verá las fotos movidas o llamativas por otro motivo; en el
-**editor de etiquetas** corrige etiquetas sueltas. Si usa un gestor de fotos, vuelva a leer allí los metadatos después.
+Al final aparece un resumen. El **resumen de la pasada** muestra en cada foto qué etiquetas tenía antes y después; el
+**índice de contenido** (botón **Índice**) muestra lo que hay ahora en las fotos. En **Fotos problemáticas** verá las
+fotos movidas o llamativas por otro motivo; en el **editor de etiquetas** corrige etiquetas sueltas y ordena fotos en
+**álbumes**. Si usa un gestor de fotos, vuelva a leer allí los metadatos después.
 *Más: [Fotos problemáticas](07_Problemfotos.md), [Su gestor de fotos](13_digiKam.md),
 [Revisar resultados y solución de problemas](14_Hilfe.md).*
 

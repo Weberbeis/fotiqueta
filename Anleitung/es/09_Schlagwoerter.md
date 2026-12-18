@@ -1,6 +1,6 @@
 # Fotiqueta – Palabras clave y bibliotecas
 
-*Parte 09 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
+*Parte 09 del manual · volver al [índice](00_Uebersicht.md)*
 
 ## Subpestaña «Palabras clave»
 
@@ -10,15 +10,15 @@ plantilla, categorías principales) está en [IA y contexto](10_KI.md).
 
 | Marco | Ajuste | Efecto / recomendación |
 |---|---|---|
-| Número de etiquetas y ajuste | Mínimo / Deseadas / Máximo | Menos del número mínimo de etiquetas útiles = la foto no cambia («Omitida (muy pocas etiquetas de IA)», en las fotos problemáticas). Deseadas p. ej. «4-6»: menos = menos suposiciones. Lo que pasa del máximo se recorta. |
+| Número de etiquetas y ajuste | Mínimo / Deseadas / Máximo | Con menos etiquetas útiles que el número mínimo, Fotiqueta pregunta una vez más. Si sigue sin bastar, se escriben de todos modos; una foto que ya tiene etiquetas de IA no cambia. Ambos casos aparecen en las fotos problemáticas. Deseadas p. ej. «4-6»: menos = menos suposiciones. Lo que pasa del máximo se recorta. |
 | | Ajustar singular/plural a las etiquetas existentes | «estanterías» pasa a ser su «estantería», solo para términos que ya usa y solo hacia la forma básica. Si una foto ya tiene «rocas», no se añade además «roca» (gana la grafía existente; aviso en el informe). Las reglas valen por idioma de las etiquetas (español «árboles» → «árbol», inglés «boxes» → «box», alemán «Lagerregale» → «Lagerregal»). También dentro de una misma pasada: si la IA escribe primero «puestos» y en una foto posterior «puesto», la foto posterior recibe también «puestos»; gana la forma usada primero. |
 | | Omitir términos generales si hay uno más preciso | Nada de «vehículo» junto a «camión» ni «tubo» junto a «tubo de alcantarillado». Las etiquetas propias y de lugar nunca se quitan. |
 | | Ocasión del nombre de carpeta como etiqueta para cada foto | Por defecto: activado. Si el nombre de la carpeta contiene una ocasión («boda», «cumpleaños», «confirmación» …), **cada** foto de la carpeta recibe esa etiqueta; si no, la IA solo la nombra en parte de las fotos y recurre a «excursión» o «fiesta». No cuenta para el número mínimo. |
 | Comprobación | Comprobar la ortografía de las etiquetas nuevas (diccionario de Windows) | Por defecto: activado. Ver «Ortografía» más abajo. |
-| | Omitir palabras que el diccionario no conoce | Por defecto: desactivado. Estricto: las palabras desconocidas desaparecen, también marcas y palabras raras pero correctas. Si quedan menos etiquetas de IA que el número mínimo (o ninguna), la foto no cambia; las etiquetas de IA anteriores no se quitan sin sustituto. |
+| | Omitir palabras que el diccionario no conoce | Por defecto: desactivado. Estricto: las palabras desconocidas desaparecen, también marcas y palabras raras pero correctas. Si no queda ninguna etiqueta de IA, la foto no cambia; si quedan menos que el número mínimo, eso solo vale para las fotos que ya tienen etiquetas de IA: las anteriores no se quitan sin sustituto. |
 | | Permitir parentesco (madre, hermano, abuela …) como etiqueta | Por defecto: desactivado. La IA no puede ver el parentesco, solo lo adivina («madre y hermano» junto a un adolescente). Los nombres reales los da el reconocimiento facial. |
 | | Quitar las palabras no deseadas también de las etiquetas existentes | Por defecto: desactivado. Si no, las palabras no deseadas solo valen para etiquetas de IA nuevas; activado = también desaparecen etiquetas existentes como «madre» (nunca nombres de personas o mascotas, nunca etiquetas protegidas). Con copia de seguridad. |
-| | Aplicar los sinónimos propios también a las etiquetas existentes | Por defecto: desactivado. Activado = sus sinónimos **propios** (campo y `Sinonimos_propios.txt`, no la biblioteca integrada) cambian también etiquetas que ya están en la foto; p. ej. `siluro = Siluro` convierte un antiguo «siluro» en «Siluro», también en la jerarquía de etiquetas. Nunca en nombres de personas o mascotas. El registro muestra «(ajustadas: siluro → Siluro)». Con copia de seguridad. |
+| | Aplicar los sinónimos propios también a las etiquetas existentes | Por defecto: desactivado. Activado = sus sinónimos **propios** (campo y `Sinonimos_propios.txt`, no la biblioteca integrada) cambian también etiquetas que ya están en la foto; p. ej. `atún = Atún` convierte un antiguo «atún» en «Atún», también en la jerarquía de etiquetas. Nunca en nombres de personas o mascotas. El registro muestra «(ajustadas: atún → Atún)». Con copia de seguridad. |
 | Listas propias y bibliotecas | Etiquetas no deseadas (separadas por comas) | Además de la biblioteca: estas palabras nunca se escriben, tampoco como parte de una etiqueta de IA de varias palabras («niños confirmación» desaparece si «niños» no es deseada; «habitación infantil» se queda). Los nombres de pila de los nombres de carpeta conviene ponerlos aquí. **Pasar a la biblioteca** las escribe en `Etiquetas_no_deseadas.txt` y vacía el campo. |
 | | Sinónimos propios (una línea por entrada: antiguo = nuevo) | Tienen prioridad sobre las bibliotecas y valen exactamente como están escritos, p. ej. `homag = HOMAG`. **Pasar a la biblioteca** los escribe en `Sinonimos_propios.txt` y vacía el campo; allí funcionan igual. |
 | | Etiquetas protegidas (lista de protección activa) | Ver «Lista de protección» más abajo. **Pasar a la biblioteca** escribe las entradas en `Etiquetas_protegidas.txt`. |
@@ -80,6 +80,10 @@ etiquetas, sinónimos, marcas, categorías principales, `Palabras_conocidas.txt`
    `Palabras_conocidas.txt` y no volverá a avisarse. Si no tiene sentido, añádala como etiqueta no deseada (si hace
    falta, con «Quitar las palabras no deseadas también de las etiquetas existentes»). Si lo quiere estricto, active
    «Omitir palabras que el diccionario no conoce», aunque entonces también desaparecen las marcas.
+
+**Las abreviaturas** de dos a cuatro mayúsculas se escriben en la etiqueta tal como aparecen en la descripción de la IA
+(«IPTV» en lugar de «Iptv»), solo si el diccionario no conoce la palabra. Los rótulos entre comillas no cuentan y las
+etiquetas ya escritas se quedan como están.
 
 **Solo en inglés y español:** Fotiqueta separa en palabras sueltas los términos escritos juntos si el diccionario propone
 la separación y conoce cada parte («Cardboardboxes» → «Cardboard boxes»). Las marcas como «iPhone» se quedan como están.

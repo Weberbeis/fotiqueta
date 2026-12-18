@@ -1,6 +1,6 @@
 # Fotiqueta – Licence and sources
 
-*Part 15 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md)*
+*Part 15 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## Licence, liability and sources
 

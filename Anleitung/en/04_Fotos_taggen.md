@@ -1,6 +1,6 @@
 # Fotiqueta – Tag photos
 
-*Part 04 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 04 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## Page “Tag photos” – sub-tab “Run”
 
@@ -25,56 +25,48 @@ What cannot work in the chosen mode is greyed out – e.g. the label outside com
 |---|---|
 | Comparison mode: label (optional) | Only in comparison mode: addition to the model name in the comparison overview. |
 | Trial run: stop after [N] processed pictures | **On** with 3 pictures on the first start. Only photos actually processed are counted (in comparison mode: analysed ones); skipped ones do not count. Switch off for the whole folder. |
-| Shut down the computer at the end | For long runs overnight. Applies **only to the next run** (not saved). The computer only shuts down after a run that finished normally – not if you press *Stop* yourself – with a **2-minute warning** and the button **Cancel shutdown** (after that the summary appears). Result and report are saved; if OneDrive is still uploading, it continues on the next start. |
-| Line “Faces are (not) searched · change …” | Shows whether the faces are searched after the last photo – matching the mode. This is set on the page “Faces” (“change …” leads there, [Faces & pets](05_Gesichter.md)). |
+| Save at the end: ✓ Run overview ✓ Table of contents | Default: both on. The **run overview** (HTML next to the CSV report) shows what the run changed per photo; the **table of contents** shows what is in the photos now (see “Run overview and table of contents” below). With “Analyse only” the run overview is greyed out – the table of contents is created in all modes. |
+| Search for faces right away while tagging | Searches for faces after the last photo. The same tick box as on the page “Faces” ([Faces & pets](05_Gesichter.md)) – a change applies in both places. Greyed out with “Analyse only”; in comparison mode “not in comparison mode” is shown next to it unless it is switched on separately on the page “Faces”. |
+| Search for pets right away while tagging | The same for dogs and cats – the same tick box as on the page “Pets”. |
+| Shut down the computer at the end | For long runs overnight. Applies **only to the next run** (not saved). The computer only shuts down after a run that finished normally – not if you press *Stop* yourself – with a **2-minute warning** and the button **Cancel shutdown** (after that the summary appears). Result and report are saved. **On the next start** Fotiqueta shows the summary of this run once – “The last run finished tonight at 03:12 …” – with the same buttons as at the end of a run. |
 
 ### Which pictures to skip?
 
 | Setting | Effect / recommendation |
 |---|---|
 | **Skip pictures already tagged with this AI model** | Default: on. A repeated run with the same model only delivers different tags, not better ones. With a new model the photos are tagged again automatically ([AI & context, models, technology](10_KI.md)). Switch off if changed synonyms or rules should apply to photos that are already tagged. Greyed out in comparison mode: a comparison deliberately checks photos already tagged with this model as well. |
-| Skip all already tagged pictures | Photos with tags or a description (also from other programs) are left out – people alone do not count (see the tooltip of the tick box). For adding new photos. |
+| Skip all already tagged pictures | Photos with tags or a description (also from other programs) are left out – people alone and folder details alone do not count (see the tooltip of the tick box). For adding new photos. |
 | Skip all pictures edited by Fotiqueta | For continuing after a cancellation. |
 | **Skip almost black, white, single-coloured or completely blurred pictures without AI** | Default: on. Before the AI, every photo gets a short technical check. Accidental shots (e.g. taken in a pocket, finger in front of the lens) stay unchanged, end up among the problem photos and do not count as AI errors. |
 | **Report possibly blurred pictures** + **limit** | Default: on, limit 180. Blurred photos are tagged anyway, but named in the report and among the problem photos – with their sharpness value. Intended blur (fog, night, background) may be reported too. Higher limit = more reports. |
 
 Very large photos (e.g. 200 megapixels from new phones) are processed normally and read in reduced size for that.
 
-### Fixed tags & place per folder
+### Folder details
 
-Some things only the photographer knows: what can be seen on the photos of a folder (“wels catfish”, not “carp”), the
-occasion on which they were taken, or where, if the camera had no GPS. For this there are two buttons:
+Some things only the photographer knows: what can be seen on the photos of a folder (“tuna”, not “carp”), the
+occasion on which they were taken, or where, if the camera had no GPS. You set this in the **folder details** – fixed
+tags, albums and the place for photos without GPS, per folder and for all subfolders. The button **Folder details …** in the
+frame “Folder details (also apply to subfolders)” opens the same window as the page **Folder details** in the sidebar;
+in the tag editor the details are on the left below the folder tree.
 
-- **Fixed tags & place …** opens a small dialog for one folder – quick if you only want to prepare one folder.
-- **Tag editor …** opens the tag editor; the same details are shown there next to the folder tree, and you see the
-  photos as well ([Tag editor](06_Tag_Editor.md)).
-
-| Field | Effect |
-|---|---|
-| Fixed tags (comma-separated) | Go into **every** photo of the folder, whatever the AI thinks – as your own tags (they are not in the AI log and are not removed by “Replace earlier AI tags”). Also into the tag list of the hierarchy (TagsList) if the photo has one. Synonyms and unwanted words do not apply to them – they are written exactly like this. |
-| Place / State / Country | Written like a place determined via OpenStreetMap (place fields and place tags) – **only for photos without GPS**; real coordinates take priority. Does not go to the internet and therefore also applies when place lookup is switched off. |
-
-- **Applies to the folder and all subfolders**, also in later runs. A subfolder can have its own details; per field
-  the nearest detail wins (e.g. own tags in the subfolder, place from the parent folder).
-- **Both also go to the AI as a hint** – it then tends to write “wels catfish” in tags and description. In a test with
-  a folder full of catfish photos one model wrote “carp” on 27 photos without the hint, and on 7 with it.
-- In the dialog only what is in the list below applies – take over entries with **Save** first. When closing or
-  switching folders with unsaved entries, the dialog asks. **Remove selected details** only works if an entry is
-  selected in the list.
-- **Changing and removing:** if you take a fixed tag out of the details (or remove the details completely), the **next
-  run** over these photos removes exactly that tag again – only tags that provably come from the details; your own tags
-  stay. It works immediately in the tag editor.
-- Saved as a small file `_Fotiqueta_Ordner.json` in the respective folder
-  ([Checking results and troubleshooting](14_Hilfe.md)). The start of a run lists the folders with details, the
+- The fixed tags and albums go into **every** photo of the folder in every run, the place into photos **without GPS** –
+  and tags and place go to the AI as a hint. Photos the run skips (“already tagged with this model”, “already tagged”)
+  also get missing details – without asking the AI, only what is missing; the report says “Ordner-Angaben
+  nachgetragen (ohne KI)” (folder details added without AI). An album taken out of the details is removed again by the
+  run. In a test with a folder full of fish photos one model wrote a wrong fish species on 27 photos
+  without the hint, and on 7 with it.
+- The start of a run lists the folders with details (fixed tags, albums, place, “Will be removed: …”), the
   confirmation names them.
-- Better name **people** via face recognition ([Faces & pets](05_Gesichter.md)) instead of as a fixed tag. The folder
-  name still goes to the AI as a hint – a folder “Max Miller” can be read as a person's name.
+- Everything else – window, fields, changing and removing – is under
+  [Edit tags and folder details](06_Tag_Editor.md).
 
 ### Location data (GPS & OpenStreetMap)
 
 | Setting | Effect / recommendation |
 |---|---|
-| Convert GPS coordinates into place names | Place, state, country as tags. **Sends the coordinates to OpenStreetMap.** Off = everything stays local. Photos with the placeholder coordinates 0, 0 (some apps and messengers) count as “without GPS” – nothing is sent for them. |
+| Use GPS | Converts the GPS coordinates into place names: place, state, country as tags. **Sends the coordinates to OpenStreetMap.** Off = everything stays local. Photos with the placeholder coordinates 0, 0 (some apps and messengers) count as “without GPS” – nothing is sent for them. |
+| *before the AI / after the AI* | **before the AI** (default): Fotiqueta asks OpenStreetMap first and gives the place to the AI as a hint – it can name buildings, animals, plants or dishes more precisely and should not name anything just because it fits the place. **after the AI**: the AI only describes what it sees and is not told the place. The place tags are the same in both cases. You can compare it with two runs in comparison mode. |
 | *(language of place names)* | Place names come in the **tag language** (“Oberösterreich” in German, “Upper Austria” in English, “Alta Austria” in Spanish). If you switch the tag language, an already tagged collection will afterwards contain both forms side by side – existing place tags stay as they are. |
 | Remove prefixes | Comma-separated. Default: “Parroquia, Gemeinde, Marktgemeinde, Stadtgemeinde” – e.g. “Marktgemeinde Sampletown” → “Sampletown”, “Parroquia San José” → “San José”. Only whole words at the beginning (“Gemeindeberg” stays). |
 | Switch off after errors in a row | Protection if OpenStreetMap fails (0 = never). |
@@ -86,7 +78,7 @@ is written, so there is no confirmation there. It is deliberately short: at the 
 that the **folder** (shortened, the full path appears when hovering) and a list with ticks – **✓** on, **–** off: trial
 run (if on), place names from GPS, search faces and pets too, **everything that changes existing content** (replace
 earlier AI tags and descriptions, unwanted words and synonyms on existing tags too, replace all tags),
-fixed tags & place per folder (if any apply), shut down (if on); skip options
+folder details (if any apply), run overview and table of contents, shut down (if on); skip options
 only if they differ from the default. Then the **tag language**. If **“Replace ALL existing tags”** is on, a red box
 appears below. If a new folder still has untidy file names (“(1)”, spaces), there is a yellow **tip** with the button
 **“Clean up folder first”**.
@@ -105,22 +97,58 @@ undone, place and the name of the report. What to do is shown by coloured boxes 
 | 🟢 green | **Completed without errors** – only if there were neither errors nor anything to check and the run was not stopped. |
 | 🔵 blue | Information, e.g. “Comparison mode – no photos were changed” or “Run stopped after …” – stopping is not a warning; it only turns yellow or red if there is something to look at or errors occurred. After closing the message the status line below shows “Ready.” again; if you choose a different picture folder, the numbers and the output of the last run are cleared as well. |
 
-If there are problem photos, **“View problem photos (N)”** is the highlighted button; next to it **Open report** and
-**OK**. After a comparison run, **Open comparison** opens the comparison table. In case of errors or a cancellation the heading is red.
+If there are problem photos, **“View problem photos (N)”** is the highlighted button; next to it **View overview**
+(window “Run overview” with exactly this run), **Contents** and **OK**. After a comparison run, **Open comparison**
+opens the comparison table; the result then reads e.g. “Compared: 10 photos”. The message stays open until you press
+**OK** – so you can look at the overview and the table of contents one after the other. In case of errors or a
+cancellation the heading is red.
+
+If the AI gives a photo too few tags, Fotiqueta asks once more. If that is still not enough and the photo had no AI tags
+yet, description and tags are written anyway and the photo appears among the problem photos under “too few AI tags”.
+
+Photos the AI leaves out (e.g. completely blurred or without usable tags) still get the **folder details**: album, fixed
+tags and place, just no AI tags and no description. They still appear among the problem photos. The summary gives their
+number (“3 photos without new AI tags received the folder details”), the run overview shows what was added.
+
+## Run overview and table of contents
+
+Two overviews answer two different questions:
+
+| | Run overview | Table of contents |
+|---|---|---|
+| **Question** | What did **this run** do? | What is in my photos **now**? |
+| **File** | One per run, next to the CSV report (`_Tagging_Auswertung_<time>.html`) | One per folder: `Fotiqueta_Inhaltsverzeichnis.html` (replaced each time) |
+| **Source** | The CSV report of the run | The photos themselves – including what was changed afterwards in the tag editor |
+| **Content** | Summary, problem photos, tags and description per photo **before / after** (new in green, removed struck through in red) | Photos, with/without tags, people, pets, **photos per album**, places, most frequent tags, photos without tags, every photo per folder |
+| **Open** | Button **Run overview** or **View overview** at the end of a run | Button **Contents** at the end of a run and in the action bar, page “Albums”, in the tag editor **Table of contents …** (creates it anew) |
+
+Both are simple HTML files for any browser – without scripts, with links to the photos that still work after the
+folder has moved. Previews are only included if you want them (“with previews”; the file then becomes larger).
+
+**Window “Run overview”:** At the top you choose the run (all reports in the picture folder, the newest at the top).
+Below it the summary with the problem photo label (click = show only these) and the most frequent new tags – content
+and places separately. Filters: All, Problem photos, changed, unchanged, skipped, errors. On the left the photos by
+folder, on the right the preview, tags before and after as chips and the description. Buttons: **Open in tag editor**
+(also Enter), **Open photo** (also double-click), **Show in Explorer**, **Open in browser** (writes the HTML file, with
+previews if wanted, with progress) and **Open CSV report**. After a comparison run the column is called “Suggestion” –
+nothing was written.
+
+**Tidying up:** Older run overviews can be deleted together with the reports under “Clean up folder › Clean up old
+reports …” ([Clean up folder](12_Ordner_bereinigen.md)); the table of contents is never “old” and stays.
 
 ## Recommended workflow
 
 1. **Close the photo manager** (e.g. digiKam). Start the AI server (LM Studio: load the model, switch on the server).
-2. In Fotiqueta choose picture folder and model, **Check**. The backup folder is preset (`Fotiqueta_Sicherung` in the
+2. In Fotiqueta choose picture folder and model (AI server with **Select …**). The backup folder is preset (`Fotiqueta_Sicherung` in the
    user folder); change it under “Technology & system”.
 3. **Clean up folder** – before the first tagging ([Clean up folder](12_Ordner_bereinigen.md)).
-4. **Give good hints:** fixed tags & place for folders whose occasion, animal species or place you know; single photos
-   in the tag editor. Meaningful folder names (“Catfish Danube”) also help the AI.
-5. **Trial run in comparison mode**, e.g. 50 photos – nothing is changed. Look at the result with *Open report* or
+4. **Give good hints:** folder details for folders whose occasion, animal species or place you know; single photos
+   under “Edit tags”. Meaningful folder names (“Tuna Mediterranean”) also help the AI.
+5. **Trial run in comparison mode**, e.g. 50 photos – nothing is changed. Look at the result with *Run overview* or
    *Open comparison*.
 6. If it fits: **Normal run**, trial run with e.g. 20 photos – now it is written.
 7. Look at samples. If everything fits: trial run off, tag the whole folder.
-8. Look at the **problem photos**, improve in the **tag editor**, confirm the suggestions under **Assign faces** and
+8. Look at the **run overview** and the **problem photos**, improve in the **tag editor**, sort photos into **albums**, confirm the suggestions under **Assign faces** and
    **Assign animals** and **Write to photos**.
 9. In your photo manager **re-read the metadata from the files** ([Your photo manager](13_digiKam.md)).
 

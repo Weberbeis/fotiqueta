@@ -1,6 +1,6 @@
 # Fotiqueta – Setup
 
-*Part 01 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 01 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## What do you need?
 
@@ -58,17 +58,19 @@ two seconds per connection under Windows).
 **Step 6 – Load the model.** Under the loaded instances the model must show as loaded.
 
 **Step 7 – Start Fotiqueta.** Double-click `Fotiqueta.exe`. If Windows warns (“Windows protected your PC”): *More info →
-Run anyway*. At the top right next to **Check** there must be two green chips: **LM Studio · N models** and **ExifTool
-13.xx**; if one is red, start the server and click **Check**. In the field **AI model** choose the vision model – done.
+Run anyway*. At the top right next to **Select …** there must be two green chips: **LM Studio · N models** and **ExifTool
+13.xx**; if one is red, start the server, click **Select …** and **Apply** – Fotiqueta then asks again. In the field
+**AI model** choose the vision model – done.
 
 **On the very first start** a small window **“Sprache · Language · Idioma”** asks for the app language (Deutsch,
 English, Español; the language of Windows is suggested). On new installations the **tag language** follows this choice
 (tick box “Tag language follows the app language” under **Technology & system › Program**); later both can be changed
 separately ([AI & context](10_KI.md), “Tag language”). After that come two short questions: a tip to tidy up the file
-names under “Clean up folder” before the first tagging ([Clean up folder](12_Ordner_bereinigen.md)), and whether a
-**desktop shortcut** should be created. The shortcut can be added at any time under **Technology & system › Program ›
-Create desktop shortcut**; after switching to a new version it points to the new EXE as soon as you start it once and
-agree. Only **one** Fotiqueta window can be open – a second start brings the open window to the front.
+names under “Clean up folder” before the first tagging ([Clean up folder](12_Ordner_bereinigen.md)), and whether
+Fotiqueta should be added to the **Start menu** and the **desktop** (“Add both”, “Start menu only”, “Desktop only” or “Do
+not add”). Both can be created and removed at any time under **Technology & system › Program**: one button each switches
+between “Create …” and “Remove …”. Only the shortcut is removed, never the program. After switching to a new version,
+Fotiqueta asks on the first start whether the shortcuts should be switched to the new EXE. Only **one** Fotiqueta window can be open – a second start brings the open window to the front.
 
 ## Screen and Windows scaling
 
@@ -89,13 +91,19 @@ button disappears.
 
 ## AI server: LM Studio, Ollama or without AI
 
-Under **Technology & system › AI server** you choose what Fotiqueta uses to tag the photos:
+With **Select …** next to the AI model at the top (or under **Technology & system › AI server**) you choose what
+Fotiqueta uses to tag the photos:
 
 | Choice | When | Setup |
 |---|---|---|
 | **LM Studio** (default) | With an interface for finding and loading models; the model recommendations in this manual refer to it. | As described above; address `http://127.0.0.1:1234/v1`. |
 | **Ollama** | Lean, runs in the background, models via command. | Install Ollama (command below), fetch a vision model, e.g. `ollama pull qwen3-vl:8b-instruct`, set the context length to about 8192 in the Ollama settings. When you switch, Fotiqueta suggests the address `http://127.0.0.1:11434/v1`. |
-| **Without AI** | Only faces, pets, tag editor, fixed tags & place, clean up folder, backups – without automatic tagging. | Nothing. The model selection is greyed out, the header shows grey “AI off”, under “Tag photos” only “Analyse only” works – no error messages because there is no model. |
+| **Without AI** | Only faces, pets, tag editor, folder details, clean up folder, backups – without automatic tagging. | Nothing. Instead of the model selection the header shows grey “Without AI – no model needed”, the chip next to it is grey, under “Tag photos” only “Analyse only” works – no error messages because there is no model. |
+
+**Other local AI servers** with an OpenAI-compatible interface usually work too. Tried with **Magnitude**: choose “LM
+Studio” as the AI server, enter the address `http://127.0.0.1:10100/inference/v1` under “Technology & system”, then
+**Select …** and choose the model. The display still says “LM Studio”, and pure text models may appear in the list –
+take one that understands pictures. LM Studio remains the recommended way.
 
 **Installing Ollama** (official way, in PowerShell; afterwards `ollama --version` checks the installation):
 
@@ -113,7 +121,7 @@ video memory.
 ## Switching to a new version
 
 Unpack the new version as above and start `Fotiqueta.exe`. Your settings, libraries, face and pet data are in
-`%APPDATA%\Fotiqueta` and remain valid; whatever belongs to the photos (AI log, reports, fixed tags & place) is in the
+`%APPDATA%\Fotiqueta` and remain valid; whatever belongs to the photos (AI log, reports, folder details) is in the
 photo folders anyway.
 
 **New defaults:** sometimes a new version brings a better **default** for a setting – for example “Remove prefixes” now
@@ -164,13 +172,13 @@ With two buttons under **Technology & system › Program** you take along everyt
 
 | In the export file | Not in the export file |
 |---|---|
-| all settings (also own synonyms, unwanted and protected tags, AI rules) | window position and desktop shortcut (only fit the old computer) |
+| all settings (also own synonyms, unwanted and protected tags, AI rules) | window position, Start menu entry and desktop shortcut (only fit the old computer) |
 | all libraries (text files of all languages, also ones you added) | undo logs of “Clean up folder” |
 | tag editor settings (e.g. tile size) | automatic settings backups |
 | the pet data (learned pets, findings and decisions per folder) | the backups of the runs (usually very large – copy the backup folder yourself if needed) |
 | if you wish: the face data | |
 
-**What travels with the photos:** AI log, reports, fixed tags & place per folder and the problem photos are **in the
+**What travels with the photos:** AI log, reports, folder details and the problem photos are **in the
 photo folders themselves** – if you copy the photos as usual, all of that comes along.
 
 **Face data:** the learned collection saves you from “Learn names” again on the new computer – as long as the photo

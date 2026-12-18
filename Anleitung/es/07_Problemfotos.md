@@ -1,6 +1,6 @@
 # Fotiqueta – Fotos problemáticas
 
-*Parte 07 del manual · Versión: V26.12.08 · volver al [índice](00_Uebersicht.md)*
+*Parte 07 del manual · volver al [índice](00_Uebersicht.md)*
 
 ## Ventana «Fotos problemáticas»
 
@@ -35,7 +35,7 @@ analizar» no revisa las fotos y no aporta hallazgos.
 |---|---|
 | Error de IA / error de imagen / error al escribir | La IA no respondió de forma utilizable o la imagen no se pudo leer o escribir. Suele ayudar **Volver a etiquetar**; si el error persiste, vea [Solución de problemas](14_Hilfe.md). |
 | Omitida (demasiado oscura / demasiado clara / de un solo color / totalmente desenfocada) | Omitida sin IA; casi siempre tomas accidentales. Revísela y márquela como revisada o envíela a la papelera. |
-| Omitida (muy pocas etiquetas de IA) | La IA encontró menos etiquetas útiles que el número mínimo; la foto no cambió. Etiquétela usted con **Editor de etiquetas** o vuelva a etiquetarla con otro modelo. |
+| Omitida (muy pocas etiquetas de IA) | La IA encontró menos etiquetas útiles que el número mínimo, también tras preguntar otra vez; la foto no cambió porque ya tenía etiquetas de IA o porque no quedó ninguna. Etiquétela usted con **Editor de etiquetas** o vuelva a etiquetarla con otro modelo. |
 | La IA casi solo nombra categorías principales | Apenas algo concreto incluso tras volver a preguntar («naturaleza, paisaje, vacaciones»). Complete en el editor de etiquetas. |
 | Posiblemente desenfocada | Etiquetada igualmente; solo un aviso con el valor de nitidez; también aparece el desenfoque buscado (niebla, noche). |
 

@@ -1,6 +1,6 @@
 # Fotiqueta – Introduction
 
-*Part 00 of the manual · Version: V26.12.01 · back to the [overview](00_Uebersicht.md) · continue with the [Quick start](02_Schnelleinstieg.md)*
+*Part 00 of the manual · back to the [overview](00_Uebersicht.md) · continue with the [Quick start](02_Schnelleinstieg.md)*
 
 ## What Fotiqueta is for
 
@@ -15,8 +15,8 @@ Lightroom), in Windows search and in many picture viewers – and they are kept 
 
 Around tagging, Fotiqueta also covers the rest of the work on a photo collection: **face recognition** learns from faces
 that are already named and suggests the same people in new photos; in the same way Fotiqueta recognises **your dogs and
-cats**. The **tag editor** changes the tags and place of many photos at once by hand; with **fixed tags & place per
-folder** you give a folder its occasion, animal species or place of capture. The window **“Problem photos”** collects
+cats**. The **tag editor** changes the tags and place of many photos at once by hand; with the **folder details** you
+give a folder its occasion, animal species or place of capture. The window **“Problem photos”** collects
 blurred, black or otherwise conspicuous shots, **“Clean up folder”** tidies up names like `IMG_1234 (1).jpg` and sorts
 by year/month, and under **“Backups”** every run can be undone.
 
@@ -25,9 +25,9 @@ by year/month, and under **“Backups”** every run can be undone.
 it, and place names, the spell check and the libraries follow it. So you can, for example, use the English interface
 and tag in German ([AI & context](10_KI.md), “Tag language”).
 
-> **Usable without local AI too – with limits.** If you do not (yet) have an AI model on your computer, set the AI
-> server under “Technology & system” to **“Without AI”**. Then only the automatic tagging is missing. Still working:
-> recognising and naming faces, recognising pets, the tag editor, fixed tags & place per folder, clean up folder,
+> **Usable without AI too – with limits.** If you do not (yet) have an AI model on your computer, click **Select …**
+> next to the AI model at the top and choose **“Without AI”**. Then only the automatic tagging is missing. Still working:
+> recognising and naming faces, recognising pets, the tag editor, the folder details, clean up folder,
 > backups and the inventory (“Analyse only”). Face and animal recognition bring their own small models and need no AI
 > server ([AI & context](10_KI.md)).
 

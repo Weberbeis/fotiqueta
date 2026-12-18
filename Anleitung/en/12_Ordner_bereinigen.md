@@ -1,6 +1,23 @@
 # Fotiqueta – Clean up folder
 
-*Part 12 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 12 of the manual · back to the [overview](00_Uebersicht.md)*
+
+## Page “Check folder”
+
+The first step for a new folder: **Start check** reads the photo folder with its subfolders and says what needs doing before
+tagging. It **only reads**; the AI is not needed, and you can **Stop** at any time.
+
+| Item | What is checked | Button |
+|---|---|---|
+| Duplicate files | Photos and videos that are identical – also in different folders | **Find duplicates …** |
+| Same picture, different details | The same JPEG picture where only details differ. Next to it you see what is different, e.g. “different: tags, place”. Please decide yourself which one stays and delete the other by hand. | **View in tag editor** (shows only these photos, **Esc** shows all again), **Open folder** |
+| File names | Names that “Clean up folder” would tidy | **Clean up folder** |
+| Place | Photos without GPS that have no place entered either – neither in the photo nor in the folder details. If you enter it before the run, the AI already knows it when describing. It only applies to photos without GPS; existing GPS data stays unchanged. | **Enter place …** |
+| Tags | Photos without tags and without a description | **Tag photos** |
+
+At the top is the **recommendation**: what first, what next. The button for the next step is blue. If you change something
+afterwards, it says “please check again”. Photos that are only in the cloud are counted, but neither downloaded nor checked. The
+complete lists are in the log.
 
 ## Page “Clean up folder”
 
@@ -9,6 +26,12 @@ what is left, finally build the folder structure. Every step first creates a **p
 carries it out after a confirmation; everything can be undone. On the first start and before tagging a new folder with
 untidy names, Fotiqueta reminds you of it. If photos already have face or pet data, it warns before renaming. The page
 has its own log at the bottom; the “?” at the steps explain them briefly.
+
+**First the plan, then carry it out:** “Open plan” and the button that carries it out can only be used as long as the plan
+created last matches this step and your selection. If you change something afterwards – a tick box, the folder depth, the
+choice for videos or the picture folder – both are grey, and “Selection changed – please create the plan again” appears
+next to them in yellow. They are also grey after carrying out the plan, after “Undo last change”, after a restart and when
+there is nothing to do. When carrying it out, Fotiqueta calculates the plan again to be safe and asks first.
 
 > **Tip:** try it on a **copy** of the folder the first time.
 
@@ -31,14 +54,15 @@ TIFF, RAW formats such as DNG/CR2/CR3/NEF/ARW, videos such as MP4, MOV, AVI, MKV
 
 **Special characters:** apart from spaces and the counters, everything stays as it is – umlauts, ß, accents, `&`, `,`,
 `'`, `+`, `-`, `.`, `!` and brackets with text. Example: `Grüße aus Musterdorf.jpg` →
-`Grüße_aus_Musterdorf.jpg`. That is no problem for Windows, OneDrive and photo managers.
+`Grüße_aus_Musterdorf.jpg`. That is no problem for Windows, cloud storage and photo managers.
 
 Two tick boxes extend step 1:
 
 | Tick box | Effect |
 |---|---|
 | **Plain camera names by capture date** | `IMG_4201.jpg` → `IMG_20230319_075421.jpg` (as with Android photos). Only names that consist **entirely** of a camera number (`IMG_1234`, `DSC_1234`, `DSCF1234`, `P1010001` …) – own names like `Holiday_Crete_12` stay. Only single photos (JPG, JPEG, HEIC); **burst photos** (several photos in the same second) and **Live Photos** (video of the same name next to it) stay, as do photos without a capture date. A **copy** follows its original: `DSC08425 - Kopie.jpg` becomes `IMG_…_Kopie.jpg`. |
-| **Move videos into a subfolder “Videos” next to their photos** | `Holiday\clip.mp4` → `Holiday\Videos\clip.mp4`. Videos already in a folder “Videos” and videos of Live Photos stay where they are. Plan, confirmation and result mention the moving explicitly. |
+| **Move videos:** **next to their photos** | `Holiday\clip.mp4` → `Holiday\Videos\clip.mp4`. Videos already in a folder “Videos” and videos of Live Photos stay where they are. Plan, confirmation and result mention the moving explicitly. |
+| **Move videos:** **into a separate folder outside** | The videos leave the picture folder entirely, keeping the same subfolders: `Photos\Holiday\clip.mp4` → `Videos\Holiday\clip.mp4`. Large videos then no longer travel along when you copy, back up or sync your photos. Suggested is a folder “Videos” **next to** the picture folder; **Choose folder …** allows any other, also on another drive – just not inside the picture folder and not a whole drive. The folder is created when the plan is carried out; across drives the file is copied first, its size checked, and only then the original removed. Folders that became empty are removed, the file date stays, “Undo last change” brings everything back. |
 
 **New CSV reports** start with “_” (`_Tagging_Auswertung_…`, `_Tagging_Vergleich_…`, `_Modellvergleich_Uebersicht.csv`)
 and appear before the photos in Explorer when sorted by name. Step 1 also renames older reports without “_” as long as
@@ -55,12 +79,33 @@ order.
 
 After “Create plan” (step 1) or “Create structure plan” (step 3), step 2 shows what is **not** renamed or sorted in
 automatically: **sync conflict copies**, **burst photos**, **Live Photos**, **photos without a capture date** (also an
-impossible date like month or day “00” from cameras with a wrong clock) and copies whose original stays. The orange chip
+impossible date like month or day “00” from cameras with a wrong clock), copies whose original stays, **duplicates**
+(the same file is already in the target folder) and photos whose capture date **does not match their date folder**. The orange chip
 says how many there are of each kind – only files that still exist and that you have not ticked off are counted; when
 everything is done, it turns green.
 
 **Follow-up …** (or a click on the chip) opens the window of the same name – with it you deal with everything in one
 click, without list and Explorer. **Open list** still shows the remaining photos as a CSV.
+
+**Find duplicates …** finds photos and videos that are **the same** – also in folders that are already
+sorted (e.g. `IMG_20170731_135258.jpg` and `IMG_20170731_135258_1.jpg` because a photo was uploaded twice). A
+confirmation lets you choose:
+
+| Choice | What is searched |
+|---|---|
+| **Only within the same folder** | identical files in the same folder – the most common case |
+| **Also across folders** | additionally the same photo in different folders anywhere in the picture folder. Careful: an album or a folder for a photo book order sometimes contains copies on purpose. |
+
+**The same** means: byte for byte. For JPEG photos only the time stamp that programs set when writing tags does not count – so two
+identical photos are still duplicates if both were given the same tags one after the other.
+
+Fotiqueta first compares the file size and only reads files of the same size in full; the progress line shows how far
+it has got. In each group of identical files one stays – the one **without** a suffix like `_1`, ` (2)` or ` - Copy` in
+its name, otherwise the one with the shorter name. The others appear in step 2 and in the “Follow-up” window in the
+group **Duplicates**. The search changes nothing; a new search replaces the previous list (`Duplikate.csv` in the log
+folder). Not compared are files other than photos/videos, empty files and sync conflict copies (they have their own
+group). Cloud-only files (OneDrive/Nextcloud “online-only”) are not compared – Windows would otherwise download them
+first; the message gives their number.
 
 ### Window “Follow-up”
 
@@ -95,7 +140,7 @@ Buttons for a conflict copy:
 
 The conflict copies of the common sync programs are recognised: suffix `(# Name clash … #)` and
 `(# Edit conflict … #)`, **Nextcloud** `(conflicted copy …)`, **Dropbox** `(… conflicted copy …)` or `(Konfliktkopie …)` and **Syncthing**
-`.sync-conflict-…`. The copies of OneDrive (name of the computer appended, e.g. `Photo-PC.jpg`) cannot be reliably told
+`.sync-conflict-…`. Copies where only the name of the computer is appended (e.g. `Photo-PC.jpg`) cannot be reliably told
 apart from normal names and are therefore not recognised.
 
 ### Burst photos and other photos
@@ -113,8 +158,21 @@ ticked-off again” shows them grey. A click on a **folder** shows an overview w
 cannot be made narrower than the button bar.
 
 If a photo is in a **date folder** but its capture date does not match it (kind “capture date does not match the
-folder”, step 3), the window shows the date – put the photo into the matching folder by hand, or tick it off if it is
-right as it is.
+folder”, step 3), the window shows the **target** below the finding, e.g. “Target: 2020\02 (by capture date
+2020-02-23)”. **Move to date folder** puts the photo there – the folder is created if needed, the video of a Live Photo
+goes along, and the layout (year, month, day, “Videos”) follows the folder the photo is in. If the **file name carries
+a different date** (e.g. `IMG_20200413_…` with capture date 23 Feb 2020), nothing is moved without asking: you choose
+“By capture date” or “By file name” – if the file name matches the current folder, the second choice is “Leave it
+here” and the photo then counts as checked. With **several** photos selected, a confirmation shows the overview
+“file → target”; photos with contradicting dates stay where they are and are decided one by one. If a file of the
+same name and content is already in the target, Fotiqueta offers to move the copy to the recycle
+bin; with different content the photo gets the suffix `_1`.
+
+**Duplicates** (from step 3 or **Find duplicates …**): the same file is shown next to it (green) – usually **To the
+recycle bin** is all that is needed; with several files selected it applies to all of them. If you delete the file on
+the right instead, the entry disappears: the remaining file is then the only version and no longer a duplicate.
+Before deleting, Fotiqueta checks each duplicate once more: if the identical file is gone or has been changed in the
+meantime, it stays and is reported – so both versions never end up in the recycle bin, even with several selected.
 
 **Undo:** get deleted files back from the **Windows recycle bin**. **Undo last change** (at the bottom of the page)
 takes back renamings – each action separately, the newest first; AI log and problem photos are switched as when
@@ -139,9 +197,10 @@ deliberately not used) and appears in the list of step 2. Photos that are alread
 | Videos | Effect |
 |---|---|
 | **with the photos (…\Videos)** (default) | The video goes into the subfolder “Videos” of its date folder, next to the photos. |
+| **in the separate video folder** | The video leaves the picture folder and goes into the date folder inside the separate video folder: `Videos\2024\07\clip.mp4`. It is the **same folder** as in step 1 – it is shown below the choice; **Choose folder …** changes it here or in step 1, and the choice applies to both. |
 | **leave alone** | Videos stay where they are. |
 
-The video of a **Live Photo** always stays with the photo in both cases (same folder, same name).
+The video of a **Live Photo** always stays with the photo (same folder, same name).
 
 **Changing the depth later:** a structure that has already been built can be rearranged, e.g. from `YYYY\MM` to
 `YYYY\MM\DD` or back. For this, step 3 also rearranges existing **date folders** (`YYYY` directly in the picture folder,
@@ -149,12 +208,26 @@ in it `MM`, in it `DD`, each with “Videos”) – but only if their name match
 photos and videos with a capture date must belong to the folder name. A folder “2020” full of scanned photos from 2015
 therefore stays, as does an “08” directly in the picture folder; the output names such folders. Single photos with a
 different date in a matching folder stay where they are and appear in step 2. A date folder that has
-**[fixed tags & place](04_Fotos_taggen.md)** always stays – these details only apply to it.
+**[folder details](06_Tag_Editor.md)** always stays – these details only apply to it.
 
 The confirmation says how many files from existing date folders are rearranged. Date folders that become empty are
-removed (even if OneDrive has marked them read-only); undo creates them again. The AI log and the list of problem photos
+removed (even if a sync program has marked them read-only); undo creates them again. The AI log and the list of problem photos
 move along: an entry always ends up where Fotiqueta looks for it in the next run – if needed in a new AI log in the
 picture folder. The result reads “Sorted in: 142”, when undoing “Brought back: 142”.
+
+If **the same file** is already in the target folder (same name, same content – e.g. because the phone
+uploaded a photo a second time), it is no longer put next to it as a second version with `_1`: it stays where it is,
+the output gives the number, and it appears in step 2 as a **duplicate**. Same name with different content still gets
+the suffix `_1`.
+
+For the **structure plan**, Fotiqueta first reads the capture dates of all photos and videos. With large folders the
+progress line shows how far it has got and the approximate time left, e.g. “Reading capture dates: 600 of 1,800 files
+· approx. 3 min left”. If the photos in a cloud folder are online-only, Windows downloads them first – which takes
+correspondingly longer.
+
+**If the picture folder is itself a date folder** (e.g. `2026\12`), step 3 does not create a second one inside it: matching
+photos stay where they are, and with YYYY\MM\DD only the day folders are created (`2026\12\05`). The message about the plan
+names the actual subfolders.
 
 If there is nothing to sort, the message gives the reason – e.g. that the photos are only in subfolders with their own
 names or that loose photos have no capture date.
@@ -169,26 +242,30 @@ another file, the photo keeps the new name – together with its entry in the AI
 to a different file. After freeing the name, simply press it again; Fotiqueta remembers across all attempts what has
 already been brought back.
 
-If another program is holding a file at that moment (preview in Explorer, OneDrive while syncing), renaming, moving and
+If another program is holding a file at that moment (preview in Explorer, a sync program while syncing), renaming, moving and
 undoing try again for a few seconds.
 
-> **Tip for OneDrive folders:** after sorting in or undoing, wait until OneDrive has finished syncing before you start
-> the next run. With moves in quick succession, OneDrive put single files back in their old place during a trial.
+> **Tip for synchronised folders (cloud storage, NAS with sync):** after sorting in or undoing, wait until the sync
+> program has finished before you start the next run. With moves in quick succession, a sync program put single files
+> back in their old place during a trial.
 > Alternatively pause syncing for a moment.
 
 **Open log folder** shows in Explorer the folder of this picture folder with the plan, `Konfliktkopien.csv`,
 `Nicht_umbenannt.csv`, the list of ticked-off files and all undo logs, also of older renamings and of the actions in the
 window “Follow-up”; it is located under `%APPDATA%\Fotiqueta\Dateinamen_Protokolle\<folder name>_<identifier>`.
 
-**Clean up old reports …:** after several runs or model comparisons many CSV reports collect in the picture folder. The
-button searches the picture folder and all subfolders and first shows a plan with reasons in the log; after a
-confirmation with the number, the files go into the **Windows recycle bin** (can be restored).
+**Clean up old reports …:** after several runs or model comparisons many CSV reports and run overviews (`.html`)
+collect in the picture folder. The button searches the picture folder and all subfolders and first shows a plan with
+reasons in the log; after a confirmation with the number, the files go into the **Windows recycle bin** (can be
+restored). If there are run overviews, the confirmation asks **Clean up older** (the newest per folder stays) or
+**Delete all overviews**; the table of contents always stays.
 
 | File | What happens |
 |---|---|
 | Newest evaluation report per folder | stays |
 | Older evaluation reports, comparison CSVs (`_Tagging_Vergleich_…`), copies of the comparison overview saved while it was locked | are suggested |
-| Comparison overview (`_Modellvergleich_Uebersicht.csv`), AI log, problem photos, fixed tags & place per folder, other CSV files | always stay |
+| Older run overviews (`_Tagging_Auswertung_…html`, `_Tagging_Vergleich_…html`) | are suggested (or all of them, depending on the answer) |
+| Comparison overview (`_Modellvergleich_Uebersicht.csv`), AI log, problem photos, folder details, table of contents, other CSV and HTML files | always stay |
 
 **Protection:** older evaluations in folders without an AI log stay as long as they contain AI tags of a photo that
 still exists and that are not recorded anywhere else – Fotiqueta recognises earlier AI tags from them. With an open

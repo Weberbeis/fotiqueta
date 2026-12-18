@@ -1,6 +1,6 @@
 # Fotiqueta – Keywords and libraries
 
-*Part 09 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 09 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## Sub-tab “Keywords”
 
@@ -10,15 +10,15 @@ main categories) is under [AI & context](10_KI.md).
 
 | Frame | Setting | Effect / recommendation |
 |---|---|---|
-| Number of tags & matching | At least / Desired / At most | Fewer than the minimum number of usable tags = the photo stays unchanged (“Skipped (too few AI tags)”, among the problem photos). Desired e.g. “4-6” – fewer = fewer guesses. More than the maximum is cut off. |
+| Number of tags & matching | At least / Desired / At most | With fewer usable tags than the minimum number, Fotiqueta asks once more. If that is still not enough, they are written anyway; a photo that already has AI tags stays unchanged. Both are listed among the problem photos. Desired e.g. “4-6” – fewer = fewer guesses. More than the maximum is cut off. |
 | | Match singular/plural to existing tags | “shelves” becomes your “shelf” – only for terms you already use, and only towards the base form. If a photo already has “rocks”, “rock” is not added on top (the existing spelling wins; note in the report). The rules apply per tag language (English “boxes” → “box”, Spanish “árboles” → “árbol”, German “Lagerregale” → “Lagerregal”). This also works within one run: if the AI first writes “market stalls” and later “market stall”, the later photo also gets “market stalls” – the form used first wins. |
 | | Leave out generic terms if a more precise one exists | No “vehicle” next to “truck”, no “pipe” next to “sewer pipe”. Own tags and place tags are never removed. |
 | | Occasion from the folder name as a tag for every photo | Default: on. If an occasion is in the folder name (“wedding”, “birthday”, “confirmation” …), **every** photo of the folder gets this tag – otherwise the AI names it only for some of the photos and resorts to “outing” or “party”. Does not count towards the minimum number. |
 | Checks | Check spelling of new tags (Windows dictionary) | Default: on. See “Spelling” below. |
-| | Leave out words the dictionary does not know | Default: off. Strict: unknown words are dropped – also brands and rare but correct words. If fewer AI tags than the minimum number (or none at all) remain, the photo stays unchanged – earlier AI tags are then not removed without replacement. |
+| | Leave out words the dictionary does not know | Default: off. Strict: unknown words are dropped – also brands and rare but correct words. If no AI tag at all remains, the photo stays unchanged; if there are fewer than the minimum number, this only applies to photos that already have AI tags – earlier AI tags are not removed without replacement. |
 | | Allow kinship (mother, brother, grandma …) as a tag | Default: off. The AI cannot see kinship, it only guesses (“mother and brother” next to a teenager). Real names come from face recognition. |
 | | Also remove unwanted words from existing tags | Default: off. Otherwise unwanted words only apply to new AI tags; on = existing tags like “mother” also disappear (never names of people or pets, never protected tags). With a backup. |
-| | Apply own synonyms to existing tags too | Default: off. On = your **own** synonyms (field and `Custom_Synonyms.txt`, not the built-in library) also change tags that are already in the photo – e.g. `catfish = Catfish` turns an old “catfish” into “Catfish”, also in the tag hierarchy. Never for names of people or pets. The log shows “(adjusted: catfish → Catfish)”. With a backup. |
+| | Apply own synonyms to existing tags too | Default: off. On = your **own** synonyms (field and `Custom_Synonyms.txt`, not the built-in library) also change tags that are already in the photo – e.g. `tuna = Tuna` turns an old “tuna” into “Tuna”, also in the tag hierarchy. Never for names of people or pets. The log shows “(adjusted: tuna → Tuna)”. With a backup. |
 | Own lists & libraries | Unwanted tags (comma-separated) | In addition to the library – these words are never written, not even as part of a multi-word AI tag (“children confirmation” is dropped if “children” is unwanted; “children's room” stays). First names from folder names are best entered here. **Move to library** writes them into `Unwanted_Tags.txt` and empties the field. |
 | | Own synonyms (one line per entry: old = new) | Take priority over the libraries and apply exactly as written, e.g. `homag = HOMAG`. **Move to library** writes them into `Custom_Synonyms.txt` and empties the field – they work the same there. |
 | | Protected tags (protection list active) | See “Protection list” below. **Move to library** writes the entries into `Protected_Tags.txt`. |
@@ -67,7 +67,7 @@ without the check ([Setup](01_Installation.md)). Terms Fotiqueta already knows (
 main categories, `Known_Words.txt`) are not checked.
 
 1. **Clear mistakes are corrected silently** – e.g. “Getränkbecher” → “Getränkebecher” in German, if the AI's
-   description contains the word correctly (as a whole word, not just as part of a longer one), or “Waler” → “Waller”
+   description contains the word correctly (as a whole word, not just as part of a longer one), or “Thunfich” → “Thunfisch”
    after a folder name. If the wrong word is also in the description, it is corrected there too.
 2. **Unknown words are only reported** and written anyway (as long as “Leave out words …” is off). Unknown does not mean
    wrong: no dictionary knows brands, names and new compounds. The report is a request to have a look, not an error –
@@ -76,6 +76,10 @@ main categories, `Known_Words.txt`) are not checked.
    never reported again. If it is nonsense, enter it as an unwanted tag (if needed with “Also remove unwanted words
    from existing tags”). If you want it strict, switch on “Leave out words the dictionary does not know” – but then
    brands are dropped too.
+
+**Abbreviations** of two to four capital letters are written in the tag as they appear in the AI's description (“IPTV”
+instead of “Iptv”) – only if the dictionary does not know the word. Lettering in quotation marks does not count, and
+tags already written stay as they are.
 
 **Only for English and Spanish:** Fotiqueta splits merged terms into separate words if the dictionary suggests the
 split and knows every part (“Cardboardboxes” → “Cardboard boxes”, “CoffeeTable” → “Coffee Table”). Brands such as

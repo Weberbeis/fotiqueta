@@ -1,6 +1,6 @@
 # Fotiqueta – Writing metadata
 
-*Part 08 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 08 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## Sub-tab “Metadata”
 
@@ -21,7 +21,12 @@ treated.
 | | Use existing tag hierarchy | Instead of “KI-Tags/dog” an existing path such as “Animals/dog”. |
 
 The capture date and the modification date of the files **always** stay unchanged, and photos with nothing to change
-are never rewritten (spares OneDrive) – there is no setting for this.
+are never rewritten (spares NAS and cloud storage) – there is no setting for this.
+
+**The only exception – Nextcloud:** the Nextcloud client only uploads a changed file if its size or its modification
+date has changed. If a photo keeps the same size after writing (e.g. one tag swapped for another of the same length),
+Fotiqueta therefore moves the modification date by **one second** in folders synced by the Nextcloud client –
+alternately forward and back, so it always stays at the original date. The capture date in the photo never changes.
 
 You edit people under “Faces”; after writing, re-read the metadata in your photo manager
 ([Your photo manager](13_digiKam.md)).

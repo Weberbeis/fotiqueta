@@ -1,6 +1,6 @@
 # Fotiqueta – Your photo manager
 
-*Part 13 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 13 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## Fotiqueta does not need another program
 
@@ -24,7 +24,7 @@ If you already work with a photo manager, you can keep using it. The following n
   person tag under “Personen/…”). Advantage: while assigning you see the **whole photo** with all faces, and the same
   models and filters always find the same faces – you know when you are done. Names of people never become ordinary
   keywords, and Fotiqueta does not touch them without your confirmation.
-- **Pets:** Confirmed pet names are stored as a tag under **“Haustiere”** (e.g. “Haustiere/Bello”), separate from the
+- **Pets:** Confirmed pet names are stored as a tag under **“Haustiere”** (e.g. “Haustiere/Cora”), separate from the
   people and without a region. Deliberately not under “Tiere” – in many collections that branch holds the animal
   species (“Tiere/Hund”).
 - **Tag hierarchy:** Hierarchical tags (“Tiere/Hund”) are stored in two fields: the **TagsList** and the
@@ -39,6 +39,9 @@ If you already work with a photo manager, you can keep using it. The following n
   ([Keywords and libraries](09_Schlagwoerter.md)). Otherwise Fotiqueta never rewrites your own tags.
 - **Renaming:** Photo managers usually see renamed files as new pictures – tags and descriptions come from the files
   themselves.
+- **Albums:** Fotiqueta albums are tags under the branch “Album” in the file. No photo manager shows them in its own
+  album list, but every one that reads keywords finds them in the tag tree; Apple Photos and Lightroom turn them into a
+  self-updating album with a keyword condition ([Albums](17_Alben.md)).
 
 ## Notes on individual programs
 
@@ -47,7 +50,26 @@ If you already work with a photo manager, you can keep using it. The following n
   keywords – otherwise digiKam would only see the new name. digiKam's face recognition uses the graphics card: do not
   use it alongside a run.
 - **Lightroom:** Re-read with “Read Metadata from File”. Lightroom reads the hierarchy from **HierarchicalSubject**.
-- **Windows Explorer:** Shows the keywords in the file properties and finds them in the search – no re-reading
-  needed.
+- **Nextcloud:** Turning the album tags into real Nextcloud albums is the job of the separate program
+  [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums); see [Albums](17_Alben.md).
+- **Windows Explorer and Photos app:** see the next section – no re-reading needed.
+
+## Viewing descriptions and tags in Windows
+
+You do not need an additional program:
+
+| Where | What you see |
+|---|---|
+| **Photos app** – open a photo, click **ⓘ** (info) at the bottom | The **description** right below the file name, plus date taken and camera data |
+| **Explorer** – right-click the photo › **Properties** › **Details** | The tags under **Tags**, the description under **Title** (if the photo has no title of its own) |
+| **Explorer** – search box at the top right in the photo folder | Photos with a tag: simply type the word, e.g. “harbour” |
+
+- **Tags and description in the file list:** in Explorer choose **View › Details**, then right-click a column heading and show the
+  columns **Title** (description) and **Tags**.
+- **Do not click** “Remove Properties and Personal Information” in the properties of a photo. It can delete tags, description and
+  place from the photo.
+- Photos that are only in the cloud cannot be found by their tags. They have to be on the computer for that.
+- Use both only for **viewing**. Change descriptions and tags in the [tag editor](06_Tag_Editor.md) – it writes all fields
+  consistently and makes a backup first.
 
 ---

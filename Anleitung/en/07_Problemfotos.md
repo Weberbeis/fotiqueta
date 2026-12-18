@@ -1,6 +1,6 @@
 # Fotiqueta – Problem photos
 
-*Part 07 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 07 of the manual · back to the [overview](00_Uebersicht.md)*
 
 ## Window “Problem photos”
 
@@ -35,7 +35,7 @@ the photos and delivers no findings.
 |---|---|
 | AI error / picture error / write error | The AI did not answer usably, the picture could not be read or not be written. **Tag again** usually helps; if the error remains, see [Troubleshooting](14_Hilfe.md). |
 | Skipped (too dark / too bright / single-coloured / completely blurred) | Skipped without AI – mostly accidental shots. Look at them, then mark as checked or move to the recycle bin. |
-| Skipped (too few AI tags) | The AI found fewer usable tags than the minimum number; the photo stayed unchanged. Tag it yourself with **Tag editor** or tag it again with a different model. |
+| Skipped (too few AI tags) | The AI found fewer usable tags than the minimum number, even after asking once more; the photo stayed unchanged because it already had AI tags or no tag was left at all. Tag it yourself with **Tag editor** or tag it again with a different model. |
 | AI names almost only main categories | Hardly anything concrete even after asking again (“nature, landscape, holiday”). Add tags in the tag editor. |
 | Possibly blurred | Tagged anyway, only a note with the sharpness value – intended blur (fog, night) is included as well. |
 

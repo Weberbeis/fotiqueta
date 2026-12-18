@@ -1,6 +1,6 @@
 # Fotiqueta – For experts
 
-*Part 16 of the manual · Version: V26.12.08 · back to the [overview](00_Uebersicht.md)*
+*Part 16 of the manual · back to the [overview](00_Uebersicht.md)*
 
 You do **not** need this part to work with Fotiqueta – the ready-made program from the Windows ZIP is enough
 ([Setup](01_Installation.md)). This part is for developers and the curious: starting the program from the
@@ -15,7 +15,7 @@ Only needed to change the program code or to create the EXE anew.
 | `Fotiqueta.py` | Start file of the interface (small; the interface itself is in the `gui_*.py` files). |
 | `gui_*.py` | The interface: style, header and sidebar, the pages (Tag photos, Faces, Pets, Backups, Clean up folder, Technology & system) and the windows tag editor, Assign faces, Assign animals and Problem photos. |
 | `Fotiqueta_kern.py` | The actual procedure: processing the photos and a run. |
-| `ft_*.py` | The building blocks of the core: settings, ExifTool, backup, AI log, libraries, tags, place, AI, picture check, problem photos, spelling, faces, pets, folder details, tag editor, desktop shortcut, numbers, languages. |
+| `ft_*.py` | The building blocks of the core: settings, ExifTool, backup, AI log, libraries, tags, place, AI, picture check, problem photos, spelling, faces, pets, folder details, tag editor, desktop shortcut, numbers, program and content language, output lines, follow-up, albums, run overview, table of contents, sample photos. |
 | `sprachen\de\`, `en\`, `es\` | All program texts per app language (one file per page or window); notes for translators in `sprachen\LIESMICH.txt`. |
 | `inhalt\de\`, `en\`, `es\` | Everything per tag language: request to the AI, AI rules, main categories, built-in lists (synonyms, brands, unwanted words, singular/plural) and the names of the libraries. |
 | `modelle\` | The models of face recognition (YuNet, SFace) and animal recognition (NanoDet, DINOv2) with their licence texts – the build puts them next to the EXE. |
@@ -41,9 +41,9 @@ Only needed to change the program code or to create the EXE anew.
 > build stays the same even months later. For newer versions change the numbers there, run the tests and do a trial run
 > with the new EXE.
 
-> Close the running `Fotiqueta.exe` before building. The batch file builds outside OneDrive, because OneDrive would
-> otherwise lock files, and synchronises the folders `exiftool` and `modelle` in `dist` instead of deleting and
-> recreating them (otherwise OneDrive creates conflict folders). If the models are missing in `dist\modelle`, the build
+> Close the running `Fotiqueta.exe` before building. The batch file builds outside synchronised folders, because a
+> sync program would otherwise lock files, and synchronises the folders `exiftool` and `modelle` in `dist` instead of
+> deleting and recreating them (otherwise conflict folders appear in synchronised folders). If the models are missing in `dist\modelle`, the build
 > stops with a message.
 
 ## Models when starting from the source code
