@@ -1,0 +1,210 @@
+# Fotiqueta – Notas de la versión
+
+[Deutsch](../de/Release_Notes.md) · [English](../en/Release_Notes.md) · **Español**
+
+**Las notas de la versión en español empiezan con la V26.12.18.** Las versiones anteriores (desde la primera versión
+V26.11.20) se describen en las [notas de la versión en alemán](../de/Release_Notes.md).
+
+## Sobre esta versión
+
+La **V26.12.18** (publicada el 18.12.2026) ordena Fotiqueta **según el desarrollo del trabajo**: la barra lateral lleva
+de ORGANIZACIÓN (Comprobar carpeta, Limpiar carpeta, Datos de carpeta) a RECONOCIMIENTO (Etiquetar fotos, Caras,
+Mascotas) y a REVISIÓN (Editar etiquetas, Álbumes), con un número y una ✓ verde en cada paso. Los **álbumes** son
+etiquetas en el archivo y así se conservan en cualquier gestor de fotos. «Comprobar carpeta» y «Buscar duplicados»
+muestran antes de etiquetar qué hay que ordenar; el **resumen de la pasada** y el **índice de contenido** muestran
+después qué hay en las fotos. Con **Nextcloud**, los cambios llegan ahora con seguridad al servidor, y el programa
+independiente **Fotiqueta Albums** convierte las etiquetas de álbum en álbumes reales de Nextcloud. Además, **fotos de
+ejemplo** para probar y un nuevo icono del programa.
+
+## Novedades de la V26.12.18 (respecto a la V26.12.08)
+
+### Lo más importante
+
+- **Barra lateral en el orden del trabajo:** ORGANIZACIÓN (Comprobar carpeta, Limpiar carpeta, Datos de carpeta) →
+  RECONOCIMIENTO (Etiquetar fotos, Caras, Mascotas) → REVISIÓN (Editar etiquetas, Álbumes), con un número y una ✓ verde
+  en cada paso.
+- **Datos de carpeta** como página y ventana propias, con árbol de carpetas.
+- **Editor de etiquetas renovado:** etiquetas como fichas, progreso durante la lectura, número de fotos en el árbol de
+  carpetas.
+- **Elegir la IA en lugar de «Comprobar»:** LM Studio, Ollama o sin IA, directamente arriba.
+- **Fotos de ejemplo** para probarlo todo sin riesgo, descargadas con un clic.
+- **Resumen de la pasada:** tras cada pasada se ve de un vistazo qué etiquetas y descripciones tenían las fotos antes y
+  después, con fotos problemáticas y resumen, como ventana y como archivo HTML.
+- **Álbumes que perduran:** un álbum es una etiqueta en el archivo («Album/Italia 2024»); cualquier gestor de fotos lo
+  ve, también después de cambiar de programa. Página propia «Álbumes» en REVISIÓN; asignar en el editor de etiquetas o
+  para carpetas enteras, exportar como copia.
+- **Comprobar carpeta y buscar duplicados:** ver antes de etiquetar qué hay que ordenar.
+- **Nextcloud:** los cambios en las fotos llegan con seguridad al servidor; Fotiqueta Albums convierte las etiquetas de
+  álbum en álbumes reales de Nextcloud.
+
+### Nuevo y mejorado
+
+- **Nuevo icono:** la etiqueta del icono del programa es ahora blanca y de trazo más marcado, con el mismo estilo que el
+  icono de Fotiqueta Albums, para distinguir bien ambos programas en la barra de tareas y en el menú Inicio.
+- **Avisos en amarillo:** indicaciones como «falta 1 foto», las líneas de aviso del registro, «pendiente» en «Limpiar
+  carpeta» y «revisar» en las caras son ahora amarillas como todos los avisos; ya no hay naranja.
+- **Cambios de nombre en Fotiqueta Albums:** Fotiqueta no deshace las pasadas en las que Fotiqueta Albums cambió el
+  nombre de un álbum también en Nextcloud o en los datos de carpeta, y remite a Fotiqueta Albums; de lo contrario solo
+  volverían las fotos y los nombres dejarían de coincidir.
+- **Cambios pendientes de un vistazo:** un «!» amarillo en la barra lateral junto a «Álbumes» y «Datos de carpeta»
+  indica que los datos guardados aún no están en todas las fotos, por ejemplo un álbum quitado. Desaparece en cuanto se
+  escriben, con «Escribir en las fotos …» o en la siguiente pasada. Tras «Deshacer» vuelve a aparecer si por ello
+  faltan los datos en las fotos.
+- **Buscar también caras y mascotas:** las casillas están ahora también directamente en «Etiquetar fotos», en
+  «Pasada»; son los mismos ajustes que en las páginas «Caras» y «Mascotas».
+- **Nuevo: «Comprobar carpeta»**, arriba del todo en la barra lateral: Fotiqueta lee la carpeta antes de etiquetar y
+  recomienda qué hacer primero: fotos duplicadas (también imágenes iguales con datos distintos), nombres de archivo,
+  fotos sin GPS y sin lugar, etiquetas. En las imágenes iguales indica qué es distinto, y «Ver en el editor» muestra
+  solo esas fotos.
+- **Menú Inicio:** Fotiqueta se puede añadir al menú Inicio; se pregunta en el primer inicio y más tarde en «Técnica y
+  sistema». Un botón para cada uno crea y quita la entrada del menú Inicio y el acceso directo en el escritorio.
+- **Palabras clave solo en IPTC:** si una foto tenía palabras clave solo en el campo IPTC, se conservan al asignar
+  álbumes, personas y animales, y se pueden borrar una a una en el editor de etiquetas.
+- **Duplicados también tras etiquetar:** dos fotos JPEG iguales cuentan también como duplicado si ambas recibieron una
+  tras otra las mismas etiquetas.
+- **Espacio libre:** la página «Copias de seguridad» muestra, además del espacio ocupado, el espacio libre de la unidad.
+- **Archivos bloqueados:** si un archivo está bloqueado un momento (antivirus, sincronización), Fotiqueta lo avisa y no
+  sobrescribe nada; al deshacer varias pasadas se mantiene el orden correcto.
+- **Barra lateral:** un «…» azul indica dónde se está trabajando.
+- **Álbumes de Nextcloud:** el programa independiente Fotiqueta Albums (https://github.com/Weberbeis/fotiqueta-albums)
+  sincroniza las etiquetas de álbum con los álbumes de Nextcloud. No forma parte de Fotiqueta.
+- **Mensaje al final de la pasada:** después de ver las fotos problemáticas muestra solo las pendientes; cuando todas
+  están marcadas, queda resuelto.
+- **Pegar con protección:** si por error acaba una página web entera en un campo de entrada, Fotiqueta no la pega y
+  explica por qué. Las preguntas ya nunca son más altas que la pantalla y sus botones siempre están al alcance.
+- **Barra de progreso tranquila:** en la búsqueda de caras y animales al final de una pasada, la barra se llena una vez
+  de forma uniforme en lugar de saltar de un lado a otro.
+- **Guardar los datos de carpeta:** si escribía un álbum o una etiqueta y hacía clic enseguida en «Guardar», a veces se
+  perdía el clic porque el botón se desplazaba bajo el ratón. Corregido.
+- **Modelo de IA solo con conexión:** si no se puede acceder a LM Studio u Ollama, el campo del modelo queda vacío en
+  lugar de mostrar un modelo que nadie puede servir en ese momento. Su elección se recuerda y vuelve con la conexión.
+- **El plan siempre coincide con la selección:** si cambia la selección en «Limpiar carpeta» después de crear un plan,
+  «Abrir plan» y su ejecución quedan bloqueados, y un aviso al lado indica que hay que crear el plan de nuevo.
+- **Vídeos en una carpeta propia:** «Limpiar carpeta» puede ahora sacar los vídeos por completo de la carpeta de
+  imágenes, a una carpeta propia fuera de ella (se propone «Videos» junto a la carpeta de imágenes, también en otra
+  unidad), con las mismas subcarpetas que las fotos. Así, los vídeos grandes ya no viajan con las fotos al copiarlas,
+  hacer copias de seguridad o sincronizarlas. Como siempre: primero el plan, luego la ejecución; la fecha del archivo
+  se conserva y «Deshacer el último cambio» lo recupera todo. El vídeo de una foto en vivo se queda con la foto.
+  También «Crear estructura de carpetas» puede poner los vídeos en esa carpeta, allí con la misma estructura que las
+  fotos (p. ej. «Videos\2023\03»); la carpeta se puede elegir en ambos pasos y vale para los dos.
+- **Crear estructura de carpetas dentro de una carpeta de fecha:** si la carpeta de imágenes ya es «2026\12», las fotos
+  que encajan se quedan donde están; antes se creaba dentro otra «2026\12».
+- **Crear estructura de carpetas reconoce duplicados:** si en la carpeta de destino ya está el mismo archivo (idéntico
+  byte a byte), ya no se coloca al lado como segunda versión con «_1». Se queda donde está y aparece en «Revisión
+  posterior» junto a su equivalente; desde allí puede ir a la papelera.
+- **Revisión posterior – Mover a la carpeta de fecha:** si una foto está en una carpeta de fecha que no coincide con su
+  fecha de captura, «Revisión posterior» muestra la carpeta correcta y la mueve allí con un clic (la carpeta se crea si
+  hace falta y el vídeo de una foto en vivo va con ella). Si el nombre del archivo indica otra fecha, usted decide qué
+  carpeta es la correcta. «Deshacer el último cambio» lo recupera todo.
+- **Buscar duplicados:** nuevo botón en el paso 2 de «Limpiar carpeta». Encuentra fotos y vídeos idénticos byte a byte,
+  solo en la misma carpeta (p. ej. «IMG_1234.jpg» e «IMG_1234_1.jpg») o también entre carpetas. Se queda en cada caso
+  el archivo sin «_1», «(2)» o «- Copia» en el nombre; los demás aparecen en «Revisión posterior» en el nuevo grupo
+  «Duplicados», con el archivo igual al lado. La búsqueda en sí no cambia nada.
+- **Progreso del plan de estructura:** al crear el plan (también el plan de nombres de archivo), Fotiqueta muestra
+  cuántas fechas de captura ha leído ya y el tiempo restante aproximado; en carpetas grandes se ve que avanza.
+- **Nextcloud:** en las carpetas que sincroniza el cliente de Nextcloud, Fotiqueta mueve la fecha del archivo un
+  segundo cuando un cambio deja el archivo del mismo tamaño (p. ej. una etiqueta cambiada por otra igual de larga),
+  alternando hacia delante y hacia atrás, de modo que siempre se queda en la fecha de captura. De lo contrario,
+  Nextcloud nunca subiría esos cambios. En todos los demás casos la fecha del archivo no cambia, como hasta ahora.
+- **Índice de contenido:** junto al resumen de la pasada («¿Qué ha hecho esta pasada?») existe ahora el índice de
+  contenido («¿Qué hay ahora en mis fotos?»): un archivo HTML por carpeta con todas las etiquetas, descripciones,
+  personas, mascotas, álbumes y lugares, además de las fotos sin etiquetas y las fotos de cada álbum. Se crea al final
+  de cada pasada, también con «Solo analizar», y en cualquier momento en el editor de etiquetas con «Índice de
+  contenido …». Siempre muestra el estado actual, también tras cambios en el editor de etiquetas.
+- **Pasada durante la noche:** si el ordenador se apagó tras una pasada, Fotiqueta muestra una vez en el siguiente
+  inicio el resumen que normalmente aparece al final de la pasada, con «La última pasada terminó esta noche a las
+  03:12», el resultado, la copia de seguridad, «Ver fotos problemáticas» y «Ver resumen». Así el resultado de una pasada
+  larga no se pierde por la mañana.
+- **Menos fotos omitidas:** si la IA da muy pocas etiquetas (a menudo en escenas con personas), Fotiqueta pregunta una
+  vez más. Si sigue sin bastar, la descripción y las etiquetas se escriben de todos modos y la foto aparece en «Fotos
+  problemáticas»; antes la foto se quedaba sin descripción. Las fotos con etiquetas de IA anteriores no se modifican,
+  para que no se sustituyan por menos etiquetas nuevas.
+- **Álbumes como etiquetas:** los álbumes ya no están solo en la base de datos de un programa, sino como etiqueta
+  «Album/Nombre» en el archivo, legible para digiKam, Lightroom y cualquier gestor de fotos que lea palabras clave. Una
+  foto puede estar en tantos álbumes como quiera y se queda en su sitio. En el editor de etiquetas, «Álbumes …» abre
+  una pequeña ventana: añadir o quitar las fotos marcadas, mostrar las fotos de un álbum y «Exportar álbum …»; las
+  fotos se copian en una carpeta propia (el destino se elige cada vez, se propone la carpeta de descargas), p. ej. para
+  un libro de fotos. Los datos de carpeta tienen un campo «Álbumes»: cada foto de la carpeta y de todas sus subcarpetas
+  entra en esos álbumes en la siguiente pasada (o con «En todas las fotos …» en el editor de etiquetas). Los álbumes
+  están protegidos como las personas: ninguna pasada de IA ni «Reemplazar todas las etiquetas» los quita.
+  **Subálbumes** para varios viajes al mismo destino: «Venezuela/2019» pasa a «Venezuela › Venezuela 2019» (tres niveles
+  como máximo); cada palabra clave sigue siendo única aun sin el árbol, y «Venezuela» encuentra todos los viajes.
+- **Resumen de la pasada:** al final de cada pasada, «Ver resumen» (en la página «Etiquetar fotos», el botón «Resumen
+  de la pasada») muestra con claridad qué ha cambiado la pasada: arriba un resumen de todas las fotos y de las fotos
+  problemáticas (las etiquetas nuevas más frecuentes, separadas por contenido y lugares) y debajo, para cada foto, las
+  etiquetas y la descripción antes y después: las etiquetas nuevas en verde, las quitadas en rojo y tachadas. Para cada
+  foto: abrirla, mostrarla en el Explorador o abrirla directamente en el editor de etiquetas. El mismo resumen se guarda
+  como archivo HTML junto al informe CSV (para conservarlo, imprimirlo o guardarlo como PDF), si lo desea con
+  miniaturas. Se activa y desactiva en «Etiquetar fotos › Pasada › Desarrollo»; los resúmenes antiguos se limpian con
+  «Limpiar carpeta › Limpiar informes antiguos …», solo los más antiguos (el más reciente de cada carpeta se queda) o
+  todos.
+- **Barra lateral:** los grupos siguen el trabajo: ORGANIZACIÓN, RECONOCIMIENTO, REVISIÓN, HERRAMIENTAS, SISTEMA. Cada
+  paso muestra dónde está usted: un número para lo pendiente (p. ej. fotos aún sin etiquetar, archivos por renombrar) y
+  una ✓ verde cuando está hecho para la carpeta de imágenes. Sin IA, «Etiquetar fotos» aparece en gris.
+- **Datos de carpeta** (antes «Etiquetas fijas y lugar por carpeta»): página propia en la barra lateral que abre
+  enseguida una ventana propia; a la izquierda el árbol de carpetas (● = carpeta con datos), en el centro las etiquetas
+  fijas como fichas y el lugar para fotos sin GPS, a la derecha todos los datos guardados. El nombre es ahora el mismo
+  en todas partes.
+- **Editar etiquetas:** la entrada de la barra lateral abre directamente el editor de etiquetas. Las etiquetas de la
+  selección aparecen como fichas (oscuras = en todas las fotos, claras = solo en algunas, × quita), y las fichas
+  marcadas se resaltan con claridad. La descripción está en un campo azul claro con «✎ cambiar aquí»; el lugar aparece
+  en una línea y los campos se despliegan con «Cambiar lugar …».
+- **Lectura de carpetas grandes:** el editor de etiquetas muestra el progreso, el número y «Detener la lectura»; las
+  primeras fotos aparecen ya durante la lectura. A partir de 2.000 fotos con subcarpetas pregunta antes. El árbol de
+  carpetas indica el número de fotos de cada carpeta.
+- **Elegir la IA:** el botón junto al modelo de IA se llama «Elegir …» y abre una pequeña pregunta: LM Studio, Ollama o
+  sin IA, debajo el modelo. Sin IA, arriba pone «Sin IA – no hace falta modelo».
+- **Ventanas propias** (editor de etiquetas, datos de carpeta, asignar caras/animales, fotos problemáticas, revisión
+  posterior) se abren exactamente sobre la ventana principal y con el mismo tamaño; al cerrarlas, la ventana principal
+  vuelve a estar delante.
+- **Los campos de entrada de contenido** (etiquetas, descripción, lugar) son de color azul claro y llevan ✎; las fichas
+  de etiquetas están también en fotos problemáticas y en revisión posterior.
+- **Los botones** dan una respuesta visible al hacer clic, sin que después quede un marco.
+- **Fotos de ejemplo:** en «Técnica y sistema › Programa» se pueden descargar 42 fotos sin personas y sin etiquetas
+  (unos 42 MB, con suma de comprobación) y elegirlas enseguida como carpeta de imágenes, y más tarde borrarlas.
+- **Textos:** los avisos ya no nombran un almacenamiento en la nube concreto, sino que hablan en general de carpetas en
+  la nube y de sincronización o de NAS. El pez de ejemplo en los textos y en el manual es ahora el atún.
+- **Manual:** la parte 06 se llama «Editar etiquetas y datos de carpeta»; el manual describe siempre la versión actual y
+  ya no indica número de versión.
+- **Los mensajes se mantienen:** al final de una pasada se pueden ver uno tras otro el resumen, el índice de contenido o
+  las fotos problemáticas; solo «Aceptar» cierra el mensaje.
+- **Abreviaturas:** si la descripción dice «IPTV», la etiqueta también es «IPTV» (antes «Iptv»).
+- **Registro:** tras una tarea vuelve a plegarse si de lo contrario la página no se vería entera.
+- **¿Hay espacio suficiente para la copia de seguridad?** Antes de empezar, Fotiqueta calcula el espacio que necesita
+  la copia de seguridad y avisa si no basta, con la posibilidad de elegir enseguida otra carpeta de copias. Si el
+  espacio escasea durante la escritura, Fotiqueta se detiene y deja 2 GB libres. Ninguna foto se modifica sin copia de
+  seguridad.
+- **Datos de carpeta tras «Deshacer»:** el mensaje final indica qué datos siguen guardados y se volverán a escribir en
+  la siguiente pasada.
+- **Más fiable (revisión externa del programa):** las copias de seguridad de fotos en un NAS se pueden restaurar; los
+  álbumes quitados de las fotos ya no reaparecen en otros campos; las etiquetas de personas se escriben como los nombres
+  de mascotas y tienen en cuenta mayúsculas y minúsculas; la búsqueda de caras y animales omite las carpetas ocultas de
+  papelera y de copias de seguridad; al cerrar se terminan de escribir las exportaciones en curso; la rueda del ratón
+  sigue funcionando en todas partes después de la lista de datos de carpeta, también con panel táctil. Si se quita un
+  álbum de los datos de carpeta, sus subálbumes se van con él (de lo contrario la foto seguiría bajo el álbum).
+- **Limpiar carpeta:** si no se puede crear un plan (p. ej. porque el anterior sigue abierto en una hoja de cálculo),
+  Fotiqueta lo indica y ya no ofrece ejecutar el plan antiguo.
+- **Lugar para la IA:** si lo desea, la IA conoce el lugar a partir de los datos GPS ya antes del análisis y puede
+  nombrar con más precisión lo que se ve (predeterminado; se cambia con «antes de la IA / después de la IA» en
+  «Pasada › Datos de lugar»).
+- **Valores de estado:** nuevo orden; lo que cambia durante la pasada se resalta en azul, y «Pendiente» se ilumina un
+  momento en verde con cada foto.
+- **Datos de carpeta:** también las fotos que la IA omite (p. ej. totalmente desenfocadas) reciben el álbum, las
+  etiquetas fijas y el lugar de la carpeta.
+- **Mensajes:** los avisos, errores y preguntas de sí o no aparecen con el estilo del programa en lugar de como
+  ventanas de Windows.
+- **Escribir los datos de carpeta, más fiable:** «Escribir en las fotos …» y la pasada hacen ahora lo mismo en todos los
+  casos: tras escribir etiquetas fijas, las etiquetas de la IA siguen siendo sustituibles; un subálbum que pide una
+  subcarpeta más abajo se queda en la foto, y lo que se quitó en las subcarpetas también sale. El «!» amarillo
+  desaparece exactamente cuando todo está de verdad en las fotos. Si el archivo con los datos de carpeta está bloqueado
+  o dañado en ese momento, la pasada ya no quita etiquetas fijas de las fotos.
+- **Resumen de la pasada:** muestra también qué recibieron de los datos de carpeta las fotos sin etiquetas de IA, y los
+  álbumes quitados.
+- **Final de la pasada:** si no se puede guardar el informe CSV (unidad de red desconectada, disco lleno), aparece un
+  aviso; el índice de contenido y el resumen de comparación se crean igualmente.
+- **Componentes actualizados:** ExifTool 13.68 (antes 13.66), Python 3.14.11 (antes 3.14.10) y openai 3.73.0 (antes
+  3.65.0); los demás paquetes (numpy, onnxruntime, Pillow, geopy, PyInstaller) ya estaban al día.
+
+## Versiones anteriores
+
+Las versiones V26.11.20 a V26.12.08 se describen en las [notas de la versión en alemán](../de/Release_Notes.md).
