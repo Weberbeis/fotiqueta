@@ -6,10 +6,12 @@
   "hauptkategorien_satz": " Si encajan claramente, toma 1-2 términos generales de esta lista: {liste}.",
   "vokabular": " Estas palabras clave ya existen en la colección. Si una de ellas encaja con la imagen, usa exactamente esta escritura - pero no adoptes ningún término solo porque esté en la lista. Los términos de esta lista pueden estar en otro idioma - úsalos solo si están en español; responde siempre en español. Lista: {liste}.",
   "uhrzeit": "{tag}/{monat}/{jahr}, {stunde}:{minute}",
+  "gps_ort": " Lugar de la toma según el GPS: {ort}. Solo sirve para nombrar con más precisión algo que se ve en la imagen (edificio, paisaje, especie animal o vegetal, plato). No nombres nada solo porque encaje con ese lugar. No indiques el lugar mismo ni como etiqueta ni en la descripción.",
   "aufnahmezeit": " Momento de la toma según la cámara: {zeit} (hora local). Solo sirve para situar bien la hora del día. Indica amanecer o atardecer solo si el sol se ve en la imagen o está bajo en el horizonte - nunca atardecer por la mañana, nunca amanecer por la tarde. No menciones la hora y NO deduzcas de ella la estación del año.",
   "kontext": " Palabras clave existentes de esta imagen (puestas por el propietario, se consideran correctas): {liste}. Añade solo los términos que faltan y no las contradigas (p. ej. ninguna otra especie animal). Las palabras clave existentes pueden estar en otro idioma - responde siempre en español.",
   "ordner": " La foto está en la carpeta \"{ordner}\" (nombrada por el propietario). Usa el nombre de la carpeta solo para situar el acontecimiento y el lugar; si un acontecimiento o lugar de él encaja con la imagen, puede ser una etiqueta. Los nombres de carpeta suelen contener nombres de pila: no uses nombres de personas como etiqueta y no los menciones en la descripción. Ningún año como etiqueta.",
   "nachfrage": " Importante: como etiquetas, nombra solo cosas concretas visibles en la imagen, grupos de personas, actividades y el lugar - ningún término general como familia, amigos, fiesta o excursión.",
+  "nachfrage_wenige": " Importante: nombra {tag_anzahl} etiquetas distintas: cosas visibles, grupos de personas, actividades, entorno y lugar.",
   "ordner_angaben_tags": "Según el fotógrafo, en estas fotos se ve o forma parte de ellas: {liste}. Usa estos términos donde encajen con la imagen, también en la descripción.",
   "ordner_angaben_ort": "Lugar de la toma según el fotógrafo: {ort}.",
   "ki_regeln": [

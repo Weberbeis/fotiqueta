@@ -1,6 +1,7 @@
 {
-  "_info": "Inhaltssprache (Sprache der Tags, Beschreibungen, KI-Anfrage, Bibliotheken) - getrennt von der Programmsprache (Ordner sprachen). „sprache“ = Name dieser Sprache in ihr selbst (Auswahlliste „Sprache der Tags“). „rechtschreibung“ = Windows-Wörterbücher in dieser Reihenfolge (das erste installierte gilt), „openstreetmap“ = Sprache der Ortsnamen (Schritt 238).",
+  "_info": "Inhaltssprache (Sprache der Tags, Beschreibungen, KI-Anfrage, Bibliotheken) - getrennt von der Programmsprache (Ordner sprachen). „sprache“ = Name dieser Sprache in ihr selbst (Auswahlliste „Sprache der Tags“). „rechtschreibung“ = Windows-Wörterbücher in dieser Reihenfolge (das erste installierte gilt), „openstreetmap“ = Sprache der Ortsnamen (Schritt 238). „album_zweig“ = Name des Tag-Zweigs der Alben (Schritt 329).",
   "rechtschreibung": ["de-DE", "de-AT", "de-CH"],
   "openstreetmap": "de",
-  "sprache": "Deutsch"
+  "sprache": "Deutsch",
+  "album_zweig": "Album"
 }

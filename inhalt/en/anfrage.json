@@ -6,10 +6,12 @@
   "hauptkategorien_satz": " If clearly fitting, take 1-2 general terms from this list: {liste}.",
   "vokabular": " These keywords already exist in the collection. If one of them fits the picture, use exactly this spelling - but do not take over a term just because it is in the list. The terms in this list may be in another language - only use them if they are English; always answer in English. List: {liste}.",
   "uhrzeit": "{jahr}-{monat}-{tag}, {stunde}:{minute}",
+  "gps_ort": " Place of capture according to GPS: {ort}. It only serves to name something that can be seen in the picture more precisely (building, landscape, animal or plant species, dish). Do not name anything just because it fits this place. Do not give the place itself as a tag or in the description.",
   "aufnahmezeit": " Time of capture according to the camera: {zeit} (local time). It only serves to place the time of day correctly. Only give sunrise or sunset if the sun can be seen in the picture or is low on the horizon - never sunset in the morning, never sunrise in the afternoon. Do not mention the time and do NOT derive a season from it.",
   "kontext": " Existing keywords of this picture (given by the owner, considered correct): {liste}. Only add missing terms and do not contradict them (e.g. no other animal species). The existing keywords may be in another language - always answer in English.",
   "ordner": " The photo is in the folder \"{ordner}\" (named by the owner). Use the folder name only to place event and location; if an event or place from it fits the picture, it may be a tag. Folder names often contain first names: do not use personal names as a tag and do not mention them in the description. No years as a tag.",
   "nachfrage": " Important: as tags, only name concrete things visible in the picture, groups of people, activities and the place - no general terms such as family, friends, celebration or excursion.",
+  "nachfrage_wenige": " Important: name {tag_anzahl} different tags - visible things, groups of people, activities, surroundings and the place.",
   "ordner_angaben_tags": "According to the photographer, these photos show or belong to: {liste}. Use these terms where they fit the picture, also in the description.",
   "ordner_angaben_ort": "Place of capture according to the photographer: {ort}.",
   "ki_regeln": [

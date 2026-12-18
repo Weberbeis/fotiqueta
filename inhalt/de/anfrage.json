@@ -6,10 +6,12 @@
   "hauptkategorien_satz": " Falls eindeutig passend, nimm 1-2 Oberbegriffe aus dieser Liste: {liste}.",
   "vokabular": " Diese Schlagwörter gibt es schon in der Sammlung. Passt einer davon zum Bild, verwende genau diese Schreibweise - übernimm aber keinen Begriff, nur weil er in der Liste steht: {liste}.",
   "uhrzeit": "{tag}.{monat}.{jahr}, {stunde}:{minute} Uhr",
+  "gps_ort": " Aufnahmeort laut GPS: {ort}. Er dient nur dazu, etwas, das im Bild zu sehen ist, genauer zu benennen (Bauwerk, Landschaft, Tier- oder Pflanzenart, Speise). Nenne nichts, nur weil es zu diesem Ort passt. Gib den Ort selbst weder als Tag noch in der Beschreibung an.",
   "aufnahmezeit": " Aufnahmezeitpunkt laut Kamera: {zeit} (Ortszeit). Er dient nur dazu, die Tageszeit richtig einzuordnen. Sonnenaufgang oder Sonnenuntergang nur angeben, wenn die Sonne im Bild zu sehen ist oder tief am Horizont steht - vormittags nie Sonnenuntergang, nachmittags nie Sonnenaufgang. Erwähne die Uhrzeit nicht und leite daraus KEINE Jahreszeit ab.",
   "kontext": " Vorhandene Schlagwörter dieses Bildes (vom Besitzer vergeben, gelten als richtig): {liste}. Ergänze nur fehlende Begriffe und widersprich ihnen nicht (z. B. keine andere Tierart).",
   "ordner": " Das Foto liegt im Ordner \"{ordner}\" (vom Besitzer benannt). Nutze den Ordnernamen nur, um Ereignis und Ort einzuordnen; passt ein Ereignis oder Ort daraus zum Bild, darf er ein Tag sein. Ordnernamen enthalten oft Vornamen: Verwende keine Personennamen als Tag und nenne sie nicht in der Beschreibung. Keine Jahreszahlen als Tag.",
   "nachfrage": " Wichtig: Nenne als Tags nur konkrete, im Bild sichtbare Dinge, Personengruppen, Tätigkeiten und den Ort - keine allgemeinen Oberbegriffe wie Familie, Freunde, Feier oder Ausflug.",
+  "nachfrage_wenige": " Wichtig: Nenne {tag_anzahl} verschiedene Tags - sichtbare Dinge, Personengruppen, Tätigkeiten, Umgebung und Ort.",
   "ordner_angaben_tags": "Laut Fotograf ist auf diesen Fotos zu sehen bzw. gehört dazu: {liste}. Verwende diese Begriffe, wo sie zum Bild passen, auch in der Beschreibung.",
   "ordner_angaben_ort": "Aufnahmeort laut Fotograf: {ort}.",
   "ki_regeln": [
