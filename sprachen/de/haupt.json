@@ -250,7 +250,7 @@
   "zuruecksetzen": {
     "frage": "ALLE Einstellungen auf die Standardwerte zurücksetzen?\n\nDazu gehören auch die Synonymliste, die unerwünschten Tags und die Regeln für die KI. Die jetzigen Einstellungen werden vorher automatisch gesichert und lassen sich mit „Einstellungen laden“ zurückholen.\n\nBilderordner und KI-Modell bleiben.",
     "sicherung_fehler": "Die automatische Sicherung ist fehlgeschlagen ({fehler}).\n\nTrotzdem zurücksetzen? Eigene Einträge gehen dann verloren.",
-    "fertig": "Zurückgesetzt. Die vorherigen Einstellungen sind gesichert in:\n\n{pfad}\n\nZurückholen: „Technik & System“ › Einstellungen › „Laden …“"
+    "fertig": "Zurückgesetzt. Die vorherigen Einstellungen sind gesichert in:\n\n{pfad}\n\nZurückholen: „Technik & System“ › „Einstellungen sichern“ › „Laden …“"
   },
   "dateitypen": {
     "einstellungen": "Fotiqueta-Einstellungen",

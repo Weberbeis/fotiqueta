@@ -250,7 +250,7 @@
   "zuruecksetzen": {
     "frage": "¿Restablecer TODOS los ajustes a los valores por defecto?\n\nEsto incluye la lista de sinónimos, las etiquetas no deseadas y las reglas para la IA. Los ajustes actuales se guardan antes automáticamente y se pueden recuperar con «Cargar ajustes».\n\nLa carpeta de imágenes y el modelo de IA se mantienen.",
     "sicherung_fehler": "La copia automática ha fallado ({fehler}).\n\n¿Restablecer de todos modos? Las entradas propias se perderán.",
-    "fertig": "Restablecido. Los ajustes anteriores están guardados en:\n\n{pfad}\n\nRecuperar: «Técnica y sistema» › Ajustes › «Cargar …»"
+    "fertig": "Restablecido. Los ajustes anteriores están guardados en:\n\n{pfad}\n\nRecuperar: «Técnica y sistema» › «Guardar los ajustes» › «Cargar …»"
   },
   "dateitypen": {
     "einstellungen": "Ajustes de Fotiqueta",

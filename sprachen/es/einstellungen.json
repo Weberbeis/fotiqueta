@@ -336,7 +336,7 @@
   "laden": {
     "aufbewahrt": "El archivo se ha conservado como:\n{pfad}",
     "liegt": "El archivo está en:\n{pfad}",
-    "nicht_lesbar": "No se pudieron leer los ajustes guardados ({fehler}). Se usan los valores por defecto.\n\n{wo}\n\nEn «Técnica y sistema», «Abrir copias automáticas» muestra los estados anteriores; puede recuperar uno con «Cargar …» (fila «Ajustes»).",
+    "nicht_lesbar": "No se pudieron leer los ajustes guardados ({fehler}). Se usan los valores por defecto.\n\n{wo}\n\nEn «Técnica y sistema», «Abrir copias automáticas» muestra los estados anteriores; puede recuperar uno con «Cargar …» (tarjeta «Guardar los ajustes»).",
     "umstellung": "Ajustes cargados, pero la conversión desde una versión anterior no fue del todo posible ({fehler}). Revise brevemente los ajustes.",
     "datei_nicht_lesbar": "No se puede leer el archivo ({fehler}).",
     "keine_einstellungen": "El archivo no contiene ajustes de Fotiqueta."
@@ -357,7 +357,7 @@
     "uebernommen": "Esta versión trae mejores valores predeterminados. Aplicados porque usted nunca había cambiado estos ajustes:",
     "frage": "Hay nuevos valores predeterminados para estos ajustes. Usted los había cambiado: ¿deben aplicarse los nuevos?",
     "zeile": "• {feld}:  «{alt}»  →  «{neu}»",
-    "sicherung": "Sus ajustes anteriores están guardados (recuperar: «Técnica y sistema» › Ajustes › «Cargar …»).",
+    "sicherung": "Sus ajustes anteriores están guardados (recuperar: «Técnica y sistema» › «Guardar los ajustes» › «Cargar …»).",
     "ja": "Aplicar los nuevos valores",
     "nein": "Conservar mis valores",
     "ok": "Aceptar"

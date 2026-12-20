@@ -250,7 +250,7 @@
   "zuruecksetzen": {
     "frage": "Reset ALL settings to the default values?\n\nThis includes the synonym list, the unwanted tags and the rules for the AI. The current settings are backed up automatically beforehand and can be brought back with “Load settings”.\n\nPicture folder and AI model stay.",
     "sicherung_fehler": "The automatic backup failed ({fehler}).\n\nReset anyway? Own entries are then lost.",
-    "fertig": "Reset. The previous settings are backed up in:\n\n{pfad}\n\nBring back: “Technology & system” › Settings › “Load …”"
+    "fertig": "Reset. The previous settings are backed up in:\n\n{pfad}\n\nBring back: “Technology & system” › “Back up settings” › “Load …”"
   },
   "dateitypen": {
     "einstellungen": "Fotiqueta settings",

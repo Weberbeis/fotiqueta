@@ -336,7 +336,7 @@
   "laden": {
     "aufbewahrt": "The file was kept as:\n{pfad}",
     "liegt": "The file is located at:\n{pfad}",
-    "nicht_lesbar": "The saved settings could not be read ({fehler}). The default values apply.\n\n{wo}\n\nUnder “Technology & system”, “Open automatic backups” shows earlier states; bring one back with “Load …” (row “Settings”).",
+    "nicht_lesbar": "The saved settings could not be read ({fehler}). The default values apply.\n\n{wo}\n\nUnder “Technology & system”, “Open automatic backups” shows earlier states; bring one back with “Load …” (card “Back up settings”).",
     "umstellung": "Settings loaded, but the conversion from an older version was not completely possible ({fehler}). Please check the settings briefly.",
     "datei_nicht_lesbar": "The file cannot be read ({fehler}).",
     "keine_einstellungen": "The file does not contain any Fotiqueta settings."
@@ -357,7 +357,7 @@
     "uebernommen": "This version comes with better defaults. Applied because you had never changed these settings yourself:",
     "frage": "There are new defaults for these settings. You had changed them yourself – should the new defaults apply?",
     "zeile": "• {feld}:  “{alt}”  →  “{neu}”",
-    "sicherung": "Your previous settings are backed up (bring back: “Technology & system” › Settings › “Load …”).",
+    "sicherung": "Your previous settings are backed up (bring back: “Technology & system” › “Back up settings” › “Load …”).",
     "ja": "Apply new defaults",
     "nein": "Keep my values",
     "ok": "OK"

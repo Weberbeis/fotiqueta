@@ -336,7 +336,7 @@
   "laden": {
     "aufbewahrt": "Die Datei wurde aufbewahrt als:\n{pfad}",
     "liegt": "Die Datei liegt unter:\n{pfad}",
-    "nicht_lesbar": "Die gespeicherten Einstellungen konnten nicht gelesen werden ({fehler}). Es gelten die Standardwerte.\n\n{wo}\n\nUnter „Technik & System“ zeigt „Automatische Sicherungen öffnen“ frühere Stände; zurückholen lässt sich einer mit „Laden …“ (Zeile „Einstellungen“).",
+    "nicht_lesbar": "Die gespeicherten Einstellungen konnten nicht gelesen werden ({fehler}). Es gelten die Standardwerte.\n\n{wo}\n\nUnter „Technik & System“ zeigt „Automatische Sicherungen öffnen“ frühere Stände; zurückholen lässt sich einer mit „Laden …“ (Karte „Einstellungen sichern“).",
     "umstellung": "Einstellungen geladen, aber die Umstellung von einer älteren Version war nicht ganz möglich ({fehler}). Bitte die Einstellungen kurz prüfen.",
     "datei_nicht_lesbar": "Die Datei kann nicht gelesen werden ({fehler}).",
     "keine_einstellungen": "Die Datei enthält keine Fotiqueta-Einstellungen."
@@ -357,7 +357,7 @@
     "uebernommen": "Diese Version bringt bessere Vorgaben mit. Übernommen, weil Sie diese Einstellungen nie selbst geändert hatten:",
     "frage": "Für diese Einstellungen gibt es neue Vorgaben. Sie hatten sie selbst geändert – sollen die neuen Vorgaben gelten?",
     "zeile": "• {feld}:  „{alt}“  →  „{neu}“",
-    "sicherung": "Ihre bisherigen Einstellungen sind gesichert (zurückholen: „Technik & System“ › Einstellungen › „Laden …“).",
+    "sicherung": "Ihre bisherigen Einstellungen sind gesichert (zurückholen: „Technik & System“ › „Einstellungen sichern“ › „Laden …“).",
     "ja": "Neue Vorgaben übernehmen",
     "nein": "Meine Werte behalten",
     "ok": "OK"

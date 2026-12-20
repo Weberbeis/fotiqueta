@@ -4324,6 +4324,12 @@ modell = app.vars["MODELL"].get()
 app.zeige_seite("pruefen"); app.zeige_seite("taggen")
 check("die Einstellung selbst bleibt unverändert", app.vars["MODELL"].get() == modell and not app.ki_aus())
 
+# Schritt 499: erst die echte Server-Prüfung vom Start (after 200 ms) abwarten - sonst setzt sie mitten in die
+# Prüfung „… wird geprüft …“ (Fehlschlag am 20.12.2026)
+import time as _zeit
+_beginn = _zeit.time()
+while _zeit.time() - _beginn < 15 and (_zeit.time() - _beginn < 0.6 or "…" in app.lm_status.cget("text")):
+    fenster.update(); _zeit.sleep(0.05)
 app._schild(app.lm_status, "LM Studio nicht erreichbar", "fehler")
 check("KI-Schild auf „Fotos taggen“ rot", app.lm_status.cget("fg") == gui.gui_stil.ROT)
 app.zeige_seite("pruefen"); fenster.update()
