@@ -240,7 +240,6 @@ class AlbenFenster:
         ordner = ft_ordnerangaben.ordner_angaben_album_umbenennen(wurzel, alt, neu) if wurzel else []
         if not fotos and not ordner:
             return
-        z = ft_zahlen.zahl
         abschnitte = [("punkte", [(True, _ab_text("umbenennen", "von_nach", alt=anzeige,
                                                   neu=ft_alben.album_anzeige_lang(neu)))])]
         if fotos:

@@ -458,8 +458,14 @@ class UebersichtFenster:
     def tageditor(self):
         """Tag-Editor für den Ordner des (ersten) markierten Fotos - die markierten Fotos dieses Ordners sind dort
         gleich ausgewählt (wie in „Problemfotos“)."""
-        m = self.markierte()
+        alle = self.markierte()
+        # Schritt 493 (Code-Prüfung): Fotos, die es nicht mehr gibt, haben keinen Pfad - vorher öffnete sich dafür der
+        # Tag-Editor über dem GANZEN Bilderordner (ohne Auswahl)
+        m = [f for f in alle if f["pfad"] and os.path.isfile(f["pfad"])]
         if not m:
+            if alle:
+                messagebox.showwarning(gui_einstellungen.TITEL, _uf_text("fenster", "foto_fehlt", pfad=alle[0]["pfad"] or alle[0]["rel"]),
+                                       parent=self.fenster)
             return None
         ordner = os.path.dirname(m[0]["pfad"])
         return self.app.tageditor_oeffnen(ordner, auswahl=[f["pfad"] for f in m

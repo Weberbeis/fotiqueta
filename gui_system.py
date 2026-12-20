@@ -197,6 +197,8 @@ DOKUMENT_ENDUNGEN = {"Anleitung_Fotiqueta": ("pdf",), "Release_Notes_Fotiqueta":
 
 # Schritt 125: Anleitung in Teil-PDFs (Nutzerentscheid 24.11.2026); ältere „Anleitung_Fotiqueta_V*.pdf“ als Ersatz
 ANLEITUNG_ORDNER, ANLEITUNG_EINSTIEG = "Anleitung", "00_Uebersicht.pdf"
+# Schritt 462 (Nutzer 18.12.2026): Release-Notes dreisprachig wie bei Fotiqueta Albums - „Anleitung\<sprache>\Release_Notes“
+RELEASE_NOTES = "Release_Notes"
 
 
 def anleitung_sprachen():
@@ -233,6 +235,12 @@ def finde_dokument(praefix):
             teil = anleitung_teil(ordner, ANLEITUNG_EINSTIEG)
             if teil:
                 return teil
+    if praefix == "Release_Notes_Fotiqueta":             # Schritt 462: in der Programmsprache, sonst deutsch
+        for ordner in (programm_ordner(), os.path.dirname(programm_ordner())):
+            for endung in ("pdf", "md"):
+                teil = anleitung_teil(ordner, f"{RELEASE_NOTES}.{endung}")
+                if teil:
+                    return teil
     for ordner in (programm_ordner(), os.path.dirname(programm_ordner())):
         for endung in DOKUMENT_ENDUNGEN.get(praefix, ("pdf",)):
             genau = os.path.join(ordner, f"{praefix}_V{ft.VERSION}.{endung}")
@@ -251,6 +259,8 @@ def dokument_adresse(praefix):
         return None
     if praefix == "Anleitung_Fotiqueta":                 # Schritt 125: Übersicht der Teile (auf GitHub lesbar)
         return anleitung_adresse(f"{ANLEITUNG_EINSTIEG[:-4]}.md")
+    if praefix == "Release_Notes_Fotiqueta":             # Schritt 462: Release-Notes in der Programmsprache
+        return anleitung_adresse(f"{RELEASE_NOTES}.md")
     endung = "txt" if DOKUMENT_ENDUNGEN.get(praefix, ("pdf",))[0] == "txt" else "md"
     return f"{ft.PROJEKT_URL}/blob/main/{praefix}_V{ft.VERSION}.{endung}"
 

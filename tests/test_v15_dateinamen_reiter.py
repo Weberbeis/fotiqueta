@@ -92,11 +92,11 @@ print("1) Reiter vorhanden")
 check("Reiter 'Ordner bereinigen' in der Liste", "Ordner bereinigen" in gui.REITER)
 check("Fünf Knöpfe im Reiter (mit 'Protokollordner öffnen') + drei für die Ordnerstruktur (Schritt 142, 263)",
       len(app.dateinamen_knoepfe) == 8 and app.dateinamen_knoepfe[4].cget("text") == "Protokollordner öffnen"
-      and [k.cget("text") for k in app.dateinamen_knoepfe[5:]] == ["Struktur-Plan erstellen", "Plan öffnen",
-                                                                    "Ordnerstruktur bauen"])
+      and [k.cget("text") for k in app.dateinamen_knoepfe[5:]] == ["Plan erstellen", "Plan öffnen",
+                                                                    "Anwenden und weiter →"])     # Schritt 468
 check("Schritt 105: Reihenfolge Plan erstellen, Plan öffnen, Plan ausführen, Rückgängig (ohne Nummern)",
       [k.cget("text") for k in app.dateinamen_knoepfe[:4]]
-      == ["Plan erstellen", "Plan öffnen", "Plan ausführen", "Letzte Änderung rückgängig"],
+      == ["Plan erstellen", "Plan öffnen", "Anwenden und weiter →", "Letzte Änderung rückgängig"],     # Schritt 468
       [k.cget("text") for k in app.dateinamen_knoepfe])
 # Ausgabefenster muss in der Startgröße sichtbar sein (größere Reiter hatten es aus dem Fenster gedrückt)
 fenster.deiconify(); fenster.update_idletasks()
@@ -118,13 +118,15 @@ check("Noch keine Protokolle: Hinweis, nichts geöffnet, nichts angelegt", not g
       and any("noch keine Protokolle" in a for a in antworten) and not os.path.exists(db.PROTOKOLL_WURZEL), antworten)
 
 print("1c) Schritt 158: Seite in Schritten 1-3 wie im Prototyp, Schritt 2 zeigt die übrig gebliebenen Dateien")
-_titel = [w.titel for w in app.seiten["Ordner bereinigen"].winfo_children() if hasattr(w, "titel")]
-check("Karten 1 Dateinamen, 2 Übriggebliebene, 3 Ordnerstruktur, Rückgängig & Aufräumen",
-      _titel == ["Dateinamen bereinigen", "Übriggebliebene ansehen", "Ordnerstruktur bauen", "Rückgängig & Aufräumen"],
-      _titel)
-check("Hauptknöpfe blau: Plan erstellen, Struktur-Plan erstellen",
-      [str(k.cget("style")) for k in app.dateinamen_knoepfe if k.cget("text") in ("Plan erstellen",
-                                                                             "Struktur-Plan erstellen")]
+# Schritt 468: Assistent - links die Checkliste der Schritte, rechts immer nur der aktuelle Schritt
+check("Schritt 468: Checkliste 1 Duplikate, 2 Dateinamen, 3 Ordnerstruktur, 4 Übriggebliebene, Abschluss",
+      [z[3].cget("text") for z in app.ablauf_zeilen.values()] == ["1  Duplikate suchen", "2  Dateinamen bereinigen",
+                                                                "3  Ordnerstruktur bauen", "4  Übriggebliebene ansehen",
+                                                                "Abschluss"], [z[3].cget("text") for z in app.ablauf_zeilen.values()])
+check("Schritt 468: zu Beginn nur die Tafel „Duplikate suchen“", app.ablauf_schritt == "duplikate"
+      and [s for s, t in app.ablauf_tafeln.items() if t.winfo_manager()] == ["duplikate"])
+check("Hauptknöpfe blau: „Plan erstellen“ in beiden Schritten (ohne Plan)",
+      [str(k.cget("style")) for k in app.dateinamen_knoepfe if k.cget("text") == "Plan erstellen"]
       == ["Primaer.TButton", "Primaer.TButton"])
 app.uebrig_zeigen()
 check("Noch keine Liste: grauer Hinweis, kein Ordner angelegt", app.uebrig_stand() is None
@@ -161,7 +163,10 @@ vorher = namen()
 antworten.clear()
 app.dateinamen_plan(); warte()
 check("Plan im Protokollfenster angezeigt", "Umzubenennen: 3" in log(), log()[-400:])
-check("Meldung mit Ergebnis nach dem Plan", any("Plan erstellt: 3" in a for a in antworten), antworten)
+# Schritt 471: im Assistenten keine Meldung mehr - das Ergebnis steht im Plan-Kasten
+check("Keine Meldung nach dem Plan, Ergebnis im Plan-Kasten", not any("Plan erstellt" in a for a in antworten)
+      and "3 Dateien werden umbenannt" in app.ablauf_plan_texte["namen"].cget("text"),
+      (antworten, app.ablauf_plan_texte["namen"].cget("text")))
 check("Sync-Konfliktkopie erwähnt", "Sync-Konfliktkopien" in log())
 check("Dateien unverändert", namen() == vorher, namen())
 check("Plan-Datei liegt im Protokoll-Ordner", os.path.isfile(db.plan_datei(ordner)))
@@ -195,7 +200,7 @@ check("… andere Ordnertiefe ebenso", _po["struktur"]() == ("disabled", True), 
 antworten.clear(); app.einsortieren_plan(); warte()
 check("… Plan neu erstellt: wieder frei", _po["struktur"]() == ("normal", False), _po["struktur"]())
 _bau = app.plan_knoepfe["struktur"][1]
-check("Schritt 409: „Ordnerstruktur bauen“ frei mit Plan, Hinweis erklärt den Knopf", _bau.cget("text") == "Ordnerstruktur bauen"
+check("Schritt 409: „Anwenden und weiter“ frei mit Plan, Hinweis erklärt den Knopf", _bau.cget("text") == "Anwenden und weiter →"
       and _bau.hinweis.text == _bau.hinweis_frei, _bau.hinweis.text)
 app.videos_einsortieren.set("nicht")
 check("… Auswahl geändert: grau, Hinweis sagt warum", str(_bau["state"]) == "disabled" and "Plan" in _bau.hinweis.text
@@ -204,7 +209,9 @@ app.videos_einsortieren.set("monat")
 _alt_pl, db.erstelle_einsortier_plan = db.erstelle_einsortier_plan, lambda o: db.schreibe(
     db.plan_datei(o), [], ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
 antworten.clear(); app.einsortieren_plan(); warte()
-check("… leerer Plan: nichts zu bauen, grau ohne Hinweis", _po["struktur"]() == ("disabled", False), _po["struktur"]())
+check("… leerer Plan: „Plan öffnen“ grau, „Anwenden und weiter“ frei (stellt „nichts zu tun“ fest, Schritt 468)",
+      str(app.plan_knoepfe["struktur"][0]["state"]) == "disabled" and str(app.plan_knoepfe["struktur"][1]["state"]) == "normal"
+      and not app.plan_knoepfe["struktur"][2].winfo_manager(), _po["struktur"]())
 db.erstelle_einsortier_plan = _alt_pl; antworten.clear(); app.einsortieren_plan(); warte()
 app.vars["BILD_ORDNER"].set(tmp)
 check("… anderer Bilderordner: grau", _po["struktur"]()[0] == "disabled", _po["struktur"]())
@@ -319,7 +326,9 @@ for n in os.listdir(os.path.join(ordner, "2020")):
 open(os.path.join(ordner, "2020", "sauber.jpg"), "w").write("x")
 antworten.clear()
 app.dateinamen_umbenennen(); warte()
-check("Meldung 'Nichts umzubenennen'", any("Nichts umzubenennen" in a for a in antworten), antworten)
+# Schritt 476: im Assistenten keine Meldung mehr - das grüne Schild sagt es, der Assistent geht weiter
+check("Nichts umzubenennen: keine Meldung, Schritt erledigt („nichts zu tun“)", not any("Nichts umzubenennen" in a for a in antworten)
+      and (db.assistent_lies(ordner) or {}).get("erledigt", {}).get("namen", {}).get("nichts"), antworten)
 
 print("7) CSV-Berichte von Fotiqueta bekommen ein '_' (Schritt 56)")
 b = os.path.join(ordner, "2020")
@@ -331,26 +340,23 @@ open(os.path.join(ordner, "Modellvergleich_Uebersicht.csv"), "w").write("alt")  
 open(os.path.join(ordner, "_Modellvergleich_Uebersicht.csv"), "w").write("neu")      # -> nicht umbenennen
 vorher = sorted(os.listdir(b))
 check("Häkchen im Reiter, Standard an", app.berichte_voranstellen.get() is True)
-check("Schritt 102: Häkchen „Videos verschieben“ vorhanden, Standard aus, wird an db übergeben",
-      app.videos_verschieben.get() is False and (app.videos_verschieben.set(True), app._dateinamen_ordner(),
-                                                 db.VIDEOS_VERSCHIEBEN)[2] is True)
-app.videos_verschieben.set(False); app._dateinamen_ordner()
-# Schritt 377: Videos wahlweise in einen eigenen Ordner außerhalb des Bilderordners
+# Schritt 467 (Nutzer 18.12.2026): EINE Videos-Wahl oben („Vorab“) für Schritt 1 und 2
+check("Schritt 467: Videos-Wahl einmal, Standard „bei den Fotos“ - Schritt 1 benennt Videos nur um",
+      app.videos_einsortieren.get() == "monat" and (app._dateinamen_ordner(), db.VIDEOS_VERSCHIEBEN)[1] is False
+      and db.VIDEO_ZIEL == "" and db.EINSORTIEREN_VIDEOS is True and db.EINSORTIEREN_VIDEO_ZIEL == "")
+check("Schritt 467: kein Häkchen „Videos verschieben“ und keine zweite Ordnerzeile mehr",
+      not hasattr(app, "videos_verschieben") and not hasattr(app, "videos_wohin") and not hasattr(app, "video_ziel_knopf3"))
 app.video_ziel_zustand()
-check("Schritt 377: ohne Häkchen sind „wohin“ und der Video-Ordner ausgegraut",
-      all(str(rb.cget("state")) == "disabled" for rb in app.videos_wohin_knoepfe)
-      and str(app.video_ziel_knopf.cget("state")) == "disabled")
+check("Schritt 377: bei „bei den Fotos“ ist der Video-Ordner ausgegraut",
+      str(app.video_ziel_knopf.cget("state")) == "disabled" and str(app.video_ziel_label.cget("state")) == "disabled")
 check("Schritt 377: Vorschlag = Ordner „Videos“ neben dem Bilderordner",
       app.video_ziel_wert() == os.path.join(tmp, "Videos"), app.video_ziel_wert())
-app.videos_verschieben.set(True); app.videos_wohin.set("neben"); app.video_ziel_zustand()
-check("Schritt 377: „neben ihre Fotos“: Wahl frei, Video-Ordner ausgegraut, VIDEO_ZIEL leer",
-      all(str(rb.cget("state")) == "normal" for rb in app.videos_wohin_knoepfe)
-      and str(app.video_ziel_knopf.cget("state")) == "disabled"
-      and (app._dateinamen_ordner(), db.VIDEO_ZIEL)[1] == "")
-app.videos_wohin.set("eigener"); app.video_ziel_zustand()
-check("Schritt 377: „eigener Ordner“: Knopf frei, Vorschlag geht an db.VIDEO_ZIEL",
+app.videos_einsortieren.set("eigener"); app.video_ziel_zustand()
+check("Schritt 468: „eigener Video-Ordner“: Knopf frei, gilt nur für „Ordnerstruktur bauen“ (Umbenennen verschiebt nie)",
       str(app.video_ziel_knopf.cget("state")) == "normal"
-      and (app._dateinamen_ordner(), db.VIDEO_ZIEL)[1] == os.path.join(tmp, "Videos"), db.VIDEO_ZIEL)
+      and (app._dateinamen_ordner(), db.VIDEO_ZIEL)[1] == "" and db.VIDEOS_VERSCHIEBEN is False
+      and db.EINSORTIEREN_VIDEOS is True and db.EINSORTIEREN_VIDEO_ZIEL == os.path.join(tmp, "Videos"),
+      (db.VIDEO_ZIEL, db.EINSORTIEREN_VIDEO_ZIEL))
 antworten.clear()
 _alt_ask = gui.filedialog.askdirectory
 gui.filedialog.askdirectory = lambda **k: os.path.join(ordner, "2020")
@@ -358,58 +364,38 @@ app.video_ziel_waehlen()
 check("Schritt 377: Ordner im Bilderordner wird abgelehnt (Meldung, Wahl bleibt)",
       app.video_ziel.get() == "" and any(a.startswith("FEHLER:") and "außerhalb" in a for a in antworten), antworten)
 gui.filedialog.askdirectory = lambda **k: os.path.join(tmp, "Meine Videos")
-app.video_ziel_waehlen()
+app.video_ziel_knopf.invoke(); app._dateinamen_ordner()
 check("Schritt 377: gültiger Ordner wird übernommen und angezeigt",
       app.video_ziel.get() == os.path.join(tmp, "Meine Videos") and "Meine Videos" in str(app.video_ziel_label.cget("text"))
       and app.video_ziel_hinweis.text == os.path.join(tmp, "Meine Videos"), (app.video_ziel.get(), app.video_ziel_label.cget("text")))
+check("Schritt 468: der gewählte Ordner gilt für „Ordnerstruktur bauen“",
+      db.VIDEO_ZIEL == "" and db.EINSORTIEREN_VIDEO_ZIEL == os.path.join(tmp, "Meine Videos"), (db.VIDEO_ZIEL, db.EINSORTIEREN_VIDEO_ZIEL))
 gui.filedialog.askdirectory = _alt_ask
 check("Schritt 377, Nachtrag: Pfad hat Platz (Mindestbreite), Knopf steht weiter rechts",
       int(str(app.video_ziel_label.cget("width"))) <= -50, app.video_ziel_label.cget("width"))
-app._dateinamen_ordner()
+db.VIDEO_ZIEL = os.path.join(tmp, "Meine Videos")          # Schritt 468: setzt die Oberfläche nicht mehr - Planumfang bleibt
 _u = gui.plan_umfang([{"Neu": os.path.join(tmp, "Meine Videos", "x.avi")}])
+db.VIDEO_ZIEL = ""
 check("Schritt 377: Planumfang nennt den eigenen Video-Ordner", "Meine Videos" in _u, _u)
-# Schritt 378: „Ordnerstruktur bauen“ - Videos in den eigenen Video-Ordner (derselbe Ordner wie in Schritt 1)
-app.videos_verschieben.set(False); app.videos_einsortieren.set("eigener"); app.video_ziel_zustand(); app._dateinamen_ordner()
-check("Schritt 378: Schritt 3 „im eigenen Video-Ordner“ -> db.EINSORTIEREN_VIDEO_ZIEL, Schritt 1 bleibt unberührt",
-      db.EINSORTIEREN_VIDEOS is True and db.EINSORTIEREN_VIDEO_ZIEL == os.path.join(tmp, "Meine Videos")
-      and db.VIDEO_ZIEL == "", (db.EINSORTIEREN_VIDEO_ZIEL, db.VIDEO_ZIEL))
-check("Schritt 379: Schritt 3 hat eigenen „Ordner wählen …“ (frei) und zeigt den Ordner; Schritt 1 bleibt ausgegraut",
-      str(app.video_ziel_knopf3.cget("state")) == "normal" and str(app.video_ziel_label3.cget("state")) == "normal"
-      and str(app.video_ziel_knopf.cget("state")) == "disabled"
-      and "Meine Videos" in str(app.video_ziel_label3.cget("text")), app.video_ziel_label3.cget("text"))
-check("Schritt 379: Pfad in Schritt 3 so breit wie in Schritt 1",
-      str(app.video_ziel_label3.cget("width")) == str(app.video_ziel_label.cget("width")), app.video_ziel_label3.cget("width"))
-_alt3 = gui.filedialog.askdirectory
-gui.filedialog.askdirectory = lambda **k: os.path.join(tmp, "Andere Videos")
-app.video_ziel_knopf3.invoke(); app._dateinamen_ordner()
-check("Schritt 379: Wahl in Schritt 3 gilt auch in Schritt 1 (derselbe Ordner, beide Anzeigen)",
-      app.video_ziel.get() == os.path.join(tmp, "Andere Videos") and db.EINSORTIEREN_VIDEO_ZIEL == os.path.join(tmp, "Andere Videos")
-      and "Andere Videos" in str(app.video_ziel_label.cget("text")) and "Andere Videos" in str(app.video_ziel_label3.cget("text")),
-      (app.video_ziel.get(), app.video_ziel_label.cget("text")))
-app.videos_verschieben.set(True); app.videos_wohin.set("eigener"); app.video_ziel_zustand()
-gui.filedialog.askdirectory = lambda **k: os.path.join(tmp, "Meine Videos")
-app.video_ziel_knopf.invoke()
-check("Schritt 379: Wahl in Schritt 1 gilt auch in Schritt 3; beide Knöpfe frei, wenn beide den Ordner nutzen",
-      "Meine Videos" in str(app.video_ziel_label3.cget("text")) and str(app.video_ziel_knopf.cget("state")) == "normal"
-      and str(app.video_ziel_knopf3.cget("state")) == "normal", app.video_ziel_label3.cget("text"))
-gui.filedialog.askdirectory = _alt3
-app.videos_verschieben.set(False); app.videos_wohin.set("neben"); app.video_ziel_zustand()
-app.videos_einsortieren.set("monat"); app.video_ziel_zustand(); app._dateinamen_ordner()
-check("Schritt 378: „bei den Fotos“ -> wie bisher (kein eigener Ordner), Anzeige ausgegraut",
-      db.EINSORTIEREN_VIDEOS is True and db.EINSORTIEREN_VIDEO_ZIEL == ""
-      and str(app.video_ziel_label3.cget("state")) == "disabled" and str(app.video_ziel_knopf.cget("state")) == "disabled"
-      and str(app.video_ziel_knopf3.cget("state")) == "disabled")
+_a1 = app.plan_auswahl("namen")
 app.videos_einsortieren.set("nicht"); app._dateinamen_ordner()
-check("Schritt 378: „nicht anfassen“ -> EINSORTIEREN_VIDEOS aus", db.EINSORTIEREN_VIDEOS is False and db.EINSORTIEREN_VIDEO_ZIEL == "")
-app.videos_einsortieren.set("monat"); app._dateinamen_ordner()
-app.videos_wohin.set("neben"); app.video_ziel.set(""); app.videos_verschieben.set(False); app._dateinamen_ordner()
-check("Schritt 377: Häkchen aus -> VIDEO_ZIEL wieder leer", db.VIDEO_ZIEL == "" and db.VIDEOS_VERSCHIEBEN is False)
+check("Schritt 467: „nicht anfassen“ -> Schritt 1 verschiebt nichts, Schritt 2 lässt Videos liegen",
+      db.VIDEOS_VERSCHIEBEN is False and db.VIDEO_ZIEL == "" and db.EINSORTIEREN_VIDEOS is False
+      and db.EINSORTIEREN_VIDEO_ZIEL == "" and str(app.video_ziel_knopf.cget("state")) == "disabled")
+check("Schritt 468: die Videos-Wahl gehört nicht mehr zum Plan von „Dateinamen bereinigen“", app.plan_auswahl("namen") == _a1)
+app.videos_einsortieren.set("monat"); app.video_ziel.set(""); app.video_ziel_zustand(); app._dateinamen_ordner()
+check("Schritt 467: zurück auf „bei den Fotos“ -> kein eigener Ordner", db.VIDEO_ZIEL == "" and db.VIDEOS_VERSCHIEBEN is False
+      and db.EINSORTIEREN_VIDEOS is True and db.EINSORTIEREN_VIDEO_ZIEL == "")
+_dk = app.duplikate_knoepfe[0]
+while _dk is not None and _dk not in app.ablauf_tafeln.values():
+    _dk = _dk.master
+check("Schritt 468: „Duplikate suchen …“ ist Schritt 1 des Assistenten", _dk is app.ablauf_tafeln["duplikate"])
 _u = gui.plan_umfang([{"Neu": "a.jpg"}, {"Neu": "..\\Videos\\x.avi"}, {"Neu": "..\\Videos\\y.ts"}])
 check("Schritt 104: Planumfang nennt Umbenennen und Verschieben getrennt", "1 Datei wird umbenannt" in _u
       and "2 Videos werden in den Ordner „Videos“ VERSCHOBEN" in _u, _u)
 app.berichte_voranstellen.set(False)
 antworten.clear(); app.dateinamen_umbenennen(); warte()
-check("Häkchen aus: Berichte bleiben", sorted(os.listdir(b)) == vorher and any("Nichts umzubenennen" in a for a in antworten),
+check("Häkchen aus: Berichte bleiben", sorted(os.listdir(b)) == vorher and not any("Nichts umzubenennen" in a for a in antworten),
       (os.listdir(b), antworten))
 app.berichte_voranstellen.set(True)
 antworten.clear(); app.dateinamen_plan(); warte()
@@ -482,7 +468,8 @@ check("Abschlusszeile 'Gelöscht: 4 | Fehler: 0' und farbig ohne Fehler", "Lösc
       log()[-300:])
 antworten.clear(); app.berichte_aufraeumen(); warte()
 check("Danach: nichts mehr aufzuräumen", any("Keine alten Berichte" in a for a in antworten), antworten)
-check("Knopf gesperrt/frei wie die anderen", all(str(k["state"]) == "normal" for k in app.berichte_knoepfe))
+check("Knopf gesperrt/frei wie die anderen", all(str(k["state"]) == "normal" for k in app.berichte_knoepfe
+                                                 if k is not app.ablauf_unten["duplikate"][0]))   # Schritt 1: kein „Zurück“
 app.vars["BILD_ORDNER"].set(ordner)
 
 print("Schritt 386: Duplikate suchen …")
@@ -500,7 +487,8 @@ app.duplikate_suchen(); warte()
 check("Rückfrage „Nur im selben Ordner“ / „Auch über Ordner hinweg“, Abbrechen sucht nicht",
       fragen and "Nur im selben Ordner" in fragen[0] or "Duplikate suchen" in (fragen or [""])[0], fragen)
 check("... kurz: Ordner gekürzt, Liste ✓/– (Schritt 391)",
-      fragen and "✓ Es wird nur gesucht" in fragen[0] and "\n– Über Ordner hinweg" in fragen[0]
+      fragen and "✓ Es wird nur gesucht" in fragen[0] and "\n– Nur im selben Ordner: " in fragen[0]
+      and "\n– Auch über Ordner hinweg: " in fragen[0] and "allen Unterordnern" in fragen[0]
       and "Ordner: " in fragen[0], fragen)
 check("... und legt keine Liste an", not os.path.isfile(os.path.join(db.ablage(du, anlegen=False), _N.DUPLIKATE_DATEI)))
 gui.messagebox.askyesnocancel = lambda *a, **k: True
@@ -508,13 +496,17 @@ offen = []
 _alt_na = app.nacharbeiten_oeffnen
 app.nacharbeiten_oeffnen = lambda: offen.append(1)
 app.duplikate_suchen(); warte()
-check("Suche läuft als Vorgang, Meldung mit Anzahl, „Ja“ öffnet Nacharbeiten",
-      any("1 Duplikat gefunden" in a for a in antworten) and offen, (antworten, log()[-300:]))
+check("Suche läuft als Vorgang, Ergebnis als gelbes Schild (Schritt 476, keine Meldung)",
+      not antworten and "1 Duplikat gefunden" in app.ablauf_duplikate_text.cget("text")
+      and "Nacharbeiten" in app.ablauf_duplikate_schild.weiter.cget("text"),
+      (antworten, app.ablauf_duplikate_text.cget("text"), log()[-300:]))
 check("Schritt 2 zählt die Duplikate", "Duplikate 1" in app.uebrig_schild.cget("text"), app.uebrig_schild.cget("text"))
 check("Knopf danach wieder frei", str(dk["state"]) == "normal")
 os.remove(os.path.join(du, "A", "IMG_1_1.jpg")); antworten.clear()
 app.duplikate_suchen(); warte()
-check("Keine Duplikate: eigene Meldung", any("Keine Duplikate gefunden (2 Fotos/Videos" in a for a in antworten), antworten)
+check("Keine Duplikate: grünes Schild mit Anzahl (Schritt 476)", not antworten
+      and "Keine Duplikate gefunden (2 Fotos/Videos" in app.ablauf_duplikate_text.cget("text"),
+      (antworten, app.ablauf_duplikate_text.cget("text")))
 app.nacharbeiten_oeffnen = _alt_na
 app.vars["BILD_ORDNER"].set(ordner)
 

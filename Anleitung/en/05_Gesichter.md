@@ -30,7 +30,9 @@ learned is out of date (“312 new photos since learning”). The line below sum
 with step N →”**. The number chip next to “Faces” in the sidebar gives the open faces in the picture folder; when everything is
 searched and assigned, it shows a green ✓.
 
-While learning or finding is running, the red button **Stop learning/finding** appears below. It also works while the
+While learning or finding is running, a row with **Pause** (left, yellow) and the red button **Stop learning/finding**
+(right) appears below. **Pause** stops before the next photo, **▶ Resume** continues there; the pause does not count
+towards the remaining time ([Interface](03_Oberflaeche.md), “Start, pause and stop”). Stop also works while the
 existing names are being read; whatever has been learned or found up to then stays saved, next time it continues from
 there. Progress and remaining time are shown above the log at the bottom – already while reading the names, which takes
 a few minutes for large folders.
@@ -66,7 +68,7 @@ collections) is the branch under which the person tags are stored.
 
 ## Window “Assign faces”
 
-Opened via step 3, via **Assign faces** in the action bar of “Tag photos” or from the line “Assign now →”. If photos have
+Opened via step 3 on the page **Faces** or from the line “Assign now →”. If photos have
 not been searched yet, Fotiqueta first asks: **Search now** (the window opens afterwards), **Open right away** (these
 photos are then missing in the window) or **Cancel**.
 
@@ -135,7 +137,8 @@ similar animals – after that the same animals are suggested in the other photo
 
 Status, colours and the line “Continue with step N →” or “Assign now →” work as for faces; the number chip next to “Pets”
 in the sidebar gives the open animals (✓ when everything is done). While finding, learning or writing is running, the red button **Stop** appears –
-the state so far stays saved.
+the state so far stays saved. When finding and learning, **Pause** is to its left (not when writing the names – that
+runs in one go).
 
 ### While tagging
 

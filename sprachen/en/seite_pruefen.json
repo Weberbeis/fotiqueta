@@ -17,7 +17,10 @@
     "ordner_oeffnen": "Open folder",
     "bereinigen": "Clean up folder",
     "angaben": "Enter place …",
-    "taggen": "Tag photos"
+    "taggen": "Tag photos",
+    "fortsetzen": "▶ Resume",
+    "pause": "Pause",
+    "pause_hinweis": "Stops after the current file and reads nothing more from the disk. “▶ Resume” continues exactly there."
   },
   "ergebnis": {
     "titel": "Result",
@@ -38,7 +41,8 @@
     "doppelte": "Searching for duplicate photos …",
     "doppelte_stand": "Searching for duplicate photos: {nr}/{gesamt} files compared",
     "fotos": "Reading photos: GPS, place and tags …",
-    "fotos_stand": "Reading photos: {nr}/{gesamt}"
+    "fotos_stand": "Reading photos: {nr}/{gesamt}",
+    "teil": "part {nr} of {gesamt}"
   },
   "gestoppt": "Check stopped.",
   "namen_dazu": {

@@ -7,6 +7,66 @@ in the [German release notes](../de/Release_Notes.md).
 
 ## About this version
 
+**V26.12.20** (released on 20.12.2026) turns **tidying up before tagging** into a guided procedure: “Clean up
+folder” is now an **assistant** with a checklist – find duplicates, clean up file names, build the folder structure,
+look at what is left –, deletes empty folders if you wish and undoes the whole run with “Undo everything …”. Many
+duplicates go to the recycle bin with one click. Wherever Fotiqueta works for a longer time, there is now **pause and
+resume** – for example to save battery on a laptop. Plus a tidier header, “Technology & system” as cards with access to
+**Fotiqueta Albums**, and many bug fixes after a review of the whole program.
+
+## New in V26.12.20 (compared with V26.12.18)
+
+- **“Clean up folder” as a guided assistant:** The page now leads you step by step: 1 Find duplicates, 2 Clean up
+  file names, 3 Build folder structure, 4 Look at what is left, Finish. A checklist on the left shows what is done and
+  what each step changed, with the chosen options below it; the right side always shows only the current step with its
+  plan. At the end, “Undo everything …” undoes the whole run, and “Clean up old reports …” tidies up. Fotiqueta
+  remembers the progress for each picture folder. The choice for videos now exists only once, in “Build folder
+  structure”; renaming only renames videos.
+- **Delete empty folders:** “Build folder structure” has the checkbox “Delete empty folders” (on by default). It
+  then deletes all empty folders in the picture folder – including those that were already empty, those with their own
+  name and those containing only “Thumbs.db” (a folder with “desktop.ini” stays). The plan lists them first, “Undo last change” creates
+  them again. This also works when there is nothing to sort in.
+- **Follow-up separates photos and videos:** duplicate photos and duplicate videos are listed as separate groups.
+  For videos it says “Video” instead of “Photo”, shows a hint on how to play it instead of “no preview possible”,
+  and the length. “Why is this listed?” now explains whether the file comes from “Find duplicates” or from “Build
+  folder structure”; after “Find duplicates” the window no longer says “No lists yet”.
+- **“What's new” in your language:** The “What's new” link at the top right now opens the release notes in the
+  program language (German, English or Spanish); if there is no version in that language, the German one.
+- **Pause – the same everywhere:** On the left there is ▶ Start; while working it turns into “Pause”, then into
+  ▶ Resume; on the right there is always ■ Stop. This applies to the AI run, “Check folder”, “Find duplicates” and
+  searching and learning faces and pets. Fotiqueta stops before the next file and continues there – handy for saving
+  battery on a laptop or freeing the graphics card for a while. The pause does not count towards the remaining time.
+  While paused, the whole sidebar entry is yellow, and “Resume” and “Stop” appear next to the status line – so from any
+  page you can see where you paused.
+- **Question when closing:** If a task is still running, Fotiqueta names it and asks when you close the window
+  (“Cancel and close” or “Keep running”).
+- **Header rearranged:** ExifTool and the links Manual, What's new and Updates are at the top next to the picture
+  folder, the AI badge at the bottom next to the AI model. On pages that need no AI, the “AI model” row is grey.
+- **“Tag photos”:** The buttons “Tag editor” and “Assign faces” are gone from the button bar – both are in the sidebar
+  on the left.
+- **“Check folder” faster and more accurate:** The status line shows “part 1 of 3” and a remaining time based on the
+  amount of data (large videos take longer) that no longer gets stuck at “almost done”. Fotiqueta reads newer phone
+  photos up to six times faster.
+- **“Find duplicates”:** The question names the subfolders that are searched, and during the search it shows how many
+  possible duplicates are being compared. If an identical video is already in the “Videos” folder, it is no longer
+  placed next to it as “…_1” when sorting, but shown as a duplicate in “Follow-up”.
+- **“Clean up folder” assistant refined:** later steps only after the earlier ones; “Create plan” at the top of the plan
+  box, the result as a coloured badge naming the next step instead of separate messages; at the bottom only Back, Next
+  and Skip step. If duplicates are still open, “Follow-up …” is highlighted in blue. The finish shows the total, “Delete empty
+  folders now?” shows the folders, and “Open plan” lists them too.
+- **Follow-up: all duplicates at once:** When a group or a folder is selected, “Move all … duplicates to the recycle
+  bin …” moves them all in one go (in the background, can be paused); Ctrl+A selects all. A list
+  `Papierkorb_<time>.csv` records what was moved.
+- **“Technology & system” tidied up:** The lower part now consists of cards with a short sentence and their buttons
+  (Language, Starting Fotiqueta, Moving to a new computer, Back up settings, Sample photos); “Reset” is shown in red
+  across the full width. New is the **Fotiqueta Albums** card: “Open” starts the program; if it is not installed yet,
+  “Install …” leads to the download page.
+- **Bugs fixed** after a review of the whole program, among them: learning no longer forgets faces outside the
+  library, face-region details written by other programs are kept, and a locked settings file is never overwritten
+  without a copy.
+
+## About V26.12.18
+
 **V26.12.18** (released on 18.12.2026) arranges Fotiqueta **in the order of the work**: the sidebar leads from
 ORGANIZING (Check folder, Clean up folder, Folder details) via RECOGNITION (Tag photos, Faces, Pets) to FOLLOW-UP
 (Edit tags, Albums), with a number and a green ✓ for each step. **Albums** are tags in the file and so stay with

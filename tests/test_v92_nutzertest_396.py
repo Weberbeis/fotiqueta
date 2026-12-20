@@ -210,6 +210,25 @@ check("genug Platz: bleibt offen", erg == (True, True, True), erg)
 app.root.geometry(f"1500x{knapp}+-4000+0"); warte(0.8)
 check("… und geht zu, wenn das Fenster kleiner wird", not app.protokoll_offen[S])
 
+print("4) Inhalt wächst bei offenem Protokoll (Schritt 469, Nutzer 19.12.2026: „Das Statusfenster unten schneidet oben was weg“)")
+app.root.geometry(f"1500x{gross + 200}+-4000+0"); warte(0.8)
+app.protokoll_umschalten(S, True); warte()
+alt_text = app.ablauf_optionen.cget("text")
+app.ablauf_optionen.configure(text=alt_text + "\nZeile A\nZeile B\nZeile C")   # wie neue „Gewählte Optionen“
+app.werkzeug_neu_messen(S); warte()
+
+check("Seite ganz zu sehen, Protokoll offen darunter", app.protokoll_offen[S] and not inhalt.rollbar()
+      and inhalt.cv.winfo_height() >= inhalt.inhalt.winfo_reqheight(),
+      (app.protokoll_offen[S], inhalt.cv.winfo_height(), inhalt.inhalt.winfo_reqheight()))
+app.ablauf_aktualisieren(); warte()                   # setzt den Text zurück und misst selbst neu
+check("… und nach „ablauf_aktualisieren“ wieder passend", not inhalt.rollbar()
+      and inhalt.cv.winfo_height() >= inhalt.inhalt.winfo_reqheight())
+app.root.geometry(f"1500x{knapp}+-4000+0"); warte(0.8)
+unten = app.werkzeug_teile[S][1]
+check("wenig Platz, Protokoll offen: es nimmt der Seite keinen Platz weg (nur eigene Höhe)",
+      app.protokoll_offen[S] and str(unten.pack_info().get("expand")) in ("0", "False", "false"), unten.pack_info())
+app.protokoll_umschalten(S, False); warte()
+
 try:
     app.root.destroy()
 except tk.TclError:

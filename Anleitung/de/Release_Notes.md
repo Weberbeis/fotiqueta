@@ -6,6 +6,66 @@
 
 ## Über diese Version
 
+**V26.12.20** (freigegeben am 20.12.2026) macht das **Aufräumen vor dem Taggen** zum geführten Ablauf: „Ordner
+bereinigen“ ist jetzt ein **Assistent** mit Checkliste – Duplikate suchen, Dateinamen bereinigen, Ordnerstruktur bauen,
+Übriggebliebene ansehen –, löscht auf Wunsch leere Ordner und nimmt den ganzen Durchgang mit „Alles rückgängig …“
+zurück. Viele Duplikate wandern mit einem Klick in den Papierkorb. Überall, wo Fotiqueta länger arbeitet, gibt es jetzt
+**Pause und Fortsetzen** – etwa um am Laptop Akku zu sparen. Dazu eine aufgeräumte Kopfzeile, „Technik & System“ als
+Karten mit dem Zugang zu **Fotiqueta Albums** und viele Fehlerbehebungen nach einer Prüfung des ganzen Programms.
+
+## Neu in V26.12.20 (gegenüber V26.12.18)
+
+- **„Ordner bereinigen“ als Assistent:** Die Seite führt jetzt Schritt für Schritt durch: 1 Duplikate suchen,
+  2 Dateinamen bereinigen, 3 Ordnerstruktur bauen, 4 Übriggebliebene ansehen, Abschluss. Links zeigt eine Checkliste,
+  was erledigt ist und was die Schritte geändert haben, darunter die gewählten Optionen; rechts steht immer nur der
+  aktuelle Schritt mit seinem Plan. Am Ende nimmt „Alles rückgängig …“ den ganzen Durchgang zurück, und „Alte Berichte
+  aufräumen …“ räumt auf. Fotiqueta merkt sich den Stand je Bilderordner. Die Wahl für die Videos gibt es nur noch
+  einmal, in „Ordnerstruktur bauen“; beim Umbenennen werden Videos nur umbenannt.
+- **Leere Ordner löschen:** „Ordnerstruktur bauen“ hat das Häkchen „Leere Ordner löschen“ (Standard an). Es
+  löscht danach alle leeren Ordner im Bilderordner – auch solche, die schon vorher leer waren, solche mit eigenem Namen
+  und solche, in denen nur „Thumbs.db“ liegt (ein Ordner mit „desktop.ini“ bleibt). Der Plan nennt sie vorher, „Letzte Änderung
+  rückgängig“ legt sie wieder an. Das geht auch, wenn es nichts einzusortieren gibt.
+- **Nacharbeiten trennt Fotos und Videos:** Doppelte Fotos und doppelte Videos stehen als eigene Gruppen in der
+  Liste. Bei Videos steht „Video“ statt „Foto“, statt „keine Vorschau möglich“ ein Hinweis zum Abspielen und die
+  Länge. „Warum steht das hier?“ erklärt jetzt, ob die Datei von „Duplikate suchen“ oder von „Ordnerstruktur bauen“
+  kommt; nach „Duplikate suchen“ steht oben nicht mehr „Noch keine Listen“.
+- **„Neuigkeiten“ in Ihrer Sprache:** Der Link „Neuigkeiten“ oben rechts öffnet die Release-Notes jetzt in der
+  Programmsprache (Deutsch, Englisch oder Spanisch); gibt es keine Fassung in dieser Sprache, die deutsche.
+- **Pause – überall gleich:** Links steht ▶ Start, während der Arbeit wird daraus „Pause“, danach ▶ Fortsetzen;
+  rechts ist immer ■ Stoppen. Das gilt für den KI-Lauf, „Ordner prüfen“, „Duplikate suchen“ und das Suchen und Lernen
+  bei Gesichtern und Haustieren. Fotiqueta hält vor der nächsten Datei an und macht dort weiter – praktisch, um am
+  Laptop Akku zu sparen oder die Grafikkarte kurz freizugeben. Die Pause zählt nicht zur Restzeit. Solange pausiert ist,
+  ist der ganze Eintrag in der Seitenleiste gelb, und neben der Statuszeile stehen „Fortsetzen“ und „Stoppen“ – so sieht
+  man von jeder Seite aus, wo man angehalten hat.
+- **Rückfrage beim Schließen:** Läuft noch eine Aufgabe, fragt Fotiqueta beim Schließen mit ihrem Namen nach
+  („Abbrechen und schließen“ oder „Weiterlaufen lassen“).
+- **Kopfzeile neu geordnet:** ExifTool und die Links Anleitung, Neuigkeiten und Updates stehen oben neben dem
+  Bilderordner, das KI-Schild unten neben dem KI-Modell. Auf Seiten, die keine KI brauchen, ist die Zeile „KI-Modell“ grau.
+- **„Fotos taggen“:** Die Knöpfe „Tag-Editor“ und „Gesichter zuordnen“ sind aus der Knopfleiste verschwunden – beides
+  gibt es links in der Seitenleiste.
+- **„Ordner prüfen“ schneller und genauer:** Die Statuszeile zeigt „Teil 1 von 3“ und eine Restzeit, die sich nach der
+  Datenmenge richtet (große Videos dauern länger) und nicht mehr bei „gleich fertig“ hängen bleibt. Neuere Handyfotos
+  liest Fotiqueta bis zu sechsmal schneller.
+- **„Duplikate suchen“:** Die Rückfrage nennt die Unterordner, die durchsucht werden, und während der Suche steht da, wie
+  viele mögliche Duplikate verglichen werden. Liegt ein Video schon gleich im Ordner „Videos“, wird es beim Einsortieren
+  nicht mehr als „…_1“ daneben gelegt, sondern als Duplikat in „Nacharbeiten“ gezeigt.
+- **Assistent „Ordner bereinigen“ verfeinert:** spätere Schritte erst nach den vorigen; „Plan erstellen“ oben im
+  Plan-Kasten, das Ergebnis als farbiges Schild mit dem nächsten Schritt statt einzelner Meldungen; unten nur noch
+  Zurück, Weiter und „Schritt überspringen“. Gibt es noch Duplikate, ist „Nacharbeiten …“ blau hervorgehoben. Der Abschluss nennt
+  die Summe, „Leere Ordner jetzt löschen?“ zeigt die Ordner, und „Plan öffnen“ listet sie mit.
+- **Nacharbeiten: alle Duplikate auf einmal:** Ist eine Gruppe oder ein Ordner angeklickt, verschiebt „Alle … Duplikate in
+  den Papierkorb …“ alle auf einmal (im Hintergrund, anhaltbar); Strg+A markiert alle. Eine Liste
+  `Papierkorb_<Zeit>.csv` hält fest, was verschoben wurde.
+- **„Technik & System“ aufgeräumt:** Der untere Bereich besteht jetzt aus Karten mit einem kurzen Satz und den Knöpfen
+  (Sprache, Fotiqueta starten, Auf einen neuen Rechner umziehen, Einstellungen sichern, Beispielfotos); „Zurücksetzen“
+  steht rot über die ganze Breite. Neu ist die Karte **Fotiqueta Albums**: „Öffnen“ startet das Programm, ist es noch
+  nicht installiert, führt „Installieren …“ zur Download-Seite.
+- **Fehler behoben** nach einer Prüfung des ganzen Programms, unter anderem: Lernen vergisst keine Gesichter außerhalb der
+  Bibliothek mehr, Angaben anderer Programme zu Gesichtsrahmen bleiben erhalten, eine gesperrte Einstellungsdatei wird
+  nie ohne Kopie überschrieben.
+
+## Über V26.12.18
+
 **V26.12.18** (freigegeben am 18.12.2026) ordnet Fotiqueta **nach dem Ablauf der Arbeit**: Die Seitenleiste führt von
 ORDNUNG (Ordner prüfen, Ordner bereinigen, Ordner-Angaben) über ERKENNEN (Fotos taggen, Gesichter, Haustiere) zur
 NACHARBEIT (Tags bearbeiten, Alben), mit Zahl und grünem ✓ je Schritt. **Alben** sind Tags in der Datei und bleiben

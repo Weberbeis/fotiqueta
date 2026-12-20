@@ -178,6 +178,12 @@ def richte_lauf_knoepfe_ein():
                      borderwidth=1, background=farbe, foreground="white")
         st.map(stil, background=[("disabled", KNOPF_GESPERRT), ("pressed", gedrueckt), ("active", maus)],
                foreground=[("disabled", KNOPF_GESPERRT_TEXT)], relief=[("pressed", "sunken")])
+    # Schritt 486: „Pause“ als ttk-Knopf (Gesichter, Haustiere, Duplikate suchen) - wie die Knopf-Art „pause“ (Schritt 490: gelb)
+    st.layout("Pause.TButton", st.layout("Stopp.TButton"))
+    st.configure("Pause.TButton", font=("Segoe UI", 10, "bold"), padding=(18, 5), anchor="center", relief="flat",
+                 borderwidth=1, background=GELB_HELL, foreground=GELB_SCHRIFT)
+    st.map("Pause.TButton", background=[("disabled", KNOPF_GESPERRT), ("pressed", "#f0dc8a"), ("active", "#f9edb8")],
+           foreground=[("disabled", KNOPF_GESPERRT_TEXT)], relief=[("pressed", "sunken")])
 
 
 # ================================================================================================================
@@ -191,6 +197,7 @@ except ImportError:                    # pragma: no cover
 
 NAME, UNTERTITEL = "Fotiqueta", _stil_text("untertitel")
 SCHRIFT = "Segoe UI"
+GESPERRT_GRUND = "#f3f4f6"             # gesperrte Knöpfe (alle Arten, Schritt 469) - Schrift HELLGRAU
 BG = "#f3f5f9"                         # Fensterhintergrund
 KARTE = "#ffffff"
 RAND = "#e2e6ee"
@@ -437,7 +444,7 @@ def richte_neuen_stil_ein(root):
                  darkcolor=KNOPF_GRUND, foreground=TEXT, padding=(10, 4), relief="solid", borderwidth=1)
     # Schritt 300 (Nutzer 11.12.2026): blauer Rand nur beim Darüberfahren - nach dem Klick blieb er stehen (Fokus);
     # beim Klick als Rückmeldung ein tieferes Blau (gedrückt steht vor „active“, sonst gewinnt das Darüberfahren)
-    st.map("TButton", background=[("disabled", "#f3f4f6"), ("pressed", KNOPF_GEDRUECKT), ("active", KNOPF_HOVER)],
+    st.map("TButton", background=[("disabled", GESPERRT_GRUND), ("pressed", KNOPF_GEDRUECKT), ("active", KNOPF_HOVER)],
            bordercolor=[("pressed", AKZENT_DUNKEL), ("active", AKZENT)],
            foreground=[("disabled", HELLGRAU), ("pressed", AKZENT_DUNKEL), ("active", AKZENT_DUNKEL)],
            lightcolor=[("pressed", KNOPF_GEDRUECKT), ("active", KNOPF_HOVER)],
@@ -445,12 +452,14 @@ def richte_neuen_stil_ein(root):
     # Hauptknopf (blau) und Gefahren-Knopf (rote Schrift) für ttk-Knöpfe, die gesperrt werden können (state) - 3c, Prototyp
     st.configure("Primaer.TButton", background=AKZENT, foreground="white", bordercolor=AKZENT, lightcolor=AKZENT,
                  darkcolor=AKZENT, font=(SCHRIFT, 9, "bold"))
-    st.map("Primaer.TButton", background=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT),
+    # Schritt 469 (Nutzer 19.12.2026: „der Button bleibt im Lauf blau - sollte ausgegraut sein“): gesperrt grau wie
+    # jeder gesperrte Knopf (Regel 9), nicht hellblau
+    st.map("Primaer.TButton", background=[("disabled", GESPERRT_GRUND), ("pressed", PRIMAER_GEDRUECKT),
                                           ("active", AKZENT_DUNKEL)],
-           foreground=[("disabled", "white"), ("active", "white")],
-           bordercolor=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)],
-           lightcolor=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)],
-           darkcolor=[("disabled", "#c9d3e3"), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)])
+           foreground=[("disabled", HELLGRAU), ("active", "white")],
+           bordercolor=[("disabled", KNOPF_RAND), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)],
+           lightcolor=[("disabled", GESPERRT_GRUND), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)],
+           darkcolor=[("disabled", GESPERRT_GRUND), ("pressed", PRIMAER_GEDRUECKT), ("active", AKZENT_DUNKEL)])
     st.configure("Gefahr.TButton", foreground=ROT)
     st.map("Gefahr.TButton", foreground=[("disabled", HELLGRAU), ("active", ROT)],
            background=[("disabled", "#f3f4f6"), ("pressed", ROT_HELL), ("active", KNOPF_HOVER)],
@@ -462,6 +471,11 @@ def richte_neuen_stil_ein(root):
                  labelmargins=(px(14), px(8), px(14), px(3)))         # enger: „ohne scrollen“ (Nutzer 27.11.2026)
     # Rahmentitel im dunkleren Akzent-Blau (Nutzer 27.11.2026), Seitentitel und Name im tiefen Blau (TITEL_BLAU)
     st.configure("Gruppe.TLabelframe.Label", background=KARTE, foreground=AKZENT_DUNKEL, font=(SCHRIFT, 10, "bold"))
+    # Schritt 495: Karte für Gefährliches („Alle Einstellungen zurücksetzen“) - ganz hellrot mit roter Überschrift
+    st.configure("Gefahr.Gruppe.TLabelframe", background=ROT_HELL, bordercolor=ROT_HELL, lightcolor=ROT_HELL,
+                 darkcolor=ROT_HELL, relief="flat", borderwidth=0, padding=(px(14), px(1), px(14), px(8)),
+                 labelmargins=(px(14), px(8), px(14), px(3)))
+    st.configure("Gefahr.Gruppe.TLabelframe.Label", background=ROT_HELL, foreground=ROT, font=(SCHRIFT, 10, "bold"))
     # Schritt 331 (Nutzer 13.12.2026: der aktive Filter „entspricht nicht unserem Design“): Filter-Leisten (Lauf-Übersicht,
     # Problemfotos, Nacharbeiten) wie der Modus-Umschalter auf „Fotos taggen“ - gewählt blau mit weißer, fetter Schrift,
     # sonst hellgrau, beim Darüberfahren etwas dunkler; in segment_leiste() mit Rand. Vorher je Fenster anders (grau)
@@ -632,6 +646,108 @@ def ordner_symbol(groesse=None, punkt=None):
     return BILDER[schluessel]
 
 
+# Schritt 468 (Nutzer 19.12.2026: „ein paar Icons, die die Funktion darstellen, wären auch nicht verkehrt“): schlichte
+# Linien-Symbole für den Assistenten „Ordner bereinigen“ - gezeichnet wie ordner_symbol (nie Emoji, Regel 9).
+# Koordinaten in einem 24er-Raster: ("l", Punkte…) Linienzug, ("r", x0, y0, x1, y1) Rechteck, ("k", x, y, r) Kreis
+LINIEN_SYMBOLE = {
+    "duplikate": [("r", 8, 8, 20, 20), ("l", 16, 8, 16, 5, 4, 5, 4, 16, 8, 16)],
+    "namen": [("l", 4, 20, 8, 20, 19, 9, 15, 5, 4, 16, 4, 20), ("l", 13, 7, 17, 11)],
+    "ordner": [("l", 3, 7, 3, 19, 21, 19, 21, 8, 11, 8, 9, 5, 3, 5, 3, 7)],
+    "liste": [("l", 9, 6, 20, 6), ("l", 9, 12, 20, 12), ("l", 9, 18, 20, 18), ("k", 4.5, 6, 1), ("k", 4.5, 12, 1),
+              ("k", 4.5, 18, 1)],
+    "abschluss": [("l", 5, 21, 5, 4), ("l", 5, 4, 17, 4, 14, 8, 17, 12, 5, 12)],
+    "video": [("r", 3, 6, 16, 18), ("l", 16, 10, 21, 7, 21, 17, 16, 14)],
+    "plan": [("r", 5, 5, 19, 21), ("r", 9, 3, 15, 7), ("l", 9, 12, 15, 12), ("l", 9, 16, 13, 16)],
+    "oeffnen": [("l", 14, 4, 20, 4, 20, 10), ("l", 20, 4, 11, 13), ("l", 18, 14, 18, 20, 4, 20, 4, 6, 10, 6)],
+    "neu": [("b", 4, 4, 20, 20, 30, 300), ("l", 20, 5, 20, 11, 14, 11)],
+    "rueckgaengig": [("l", 9, 14, 4, 9, 9, 4), ("l", 4, 9, 15, 9), ("b", 10, 9, 20, 19, 270, 90), ("l", 15, 19, 12, 19)],
+    "papierkorb": [("l", 4, 7, 20, 7), ("l", 6, 7, 7, 20, 17, 20, 18, 7), ("l", 9, 7, 9, 4, 15, 4, 15, 7),
+                   ("l", 10, 11, 10, 17), ("l", 14, 11, 14, 17)],
+    "hinweis": [("k", 12, 12, 9), ("l", 12, 11, 12, 16), ("k", 12, 8, 0.6)],
+    "optionen": [("l", 4, 6, 14, 6), ("l", 18, 6, 20, 6), ("k", 16, 6, 2), ("l", 4, 12, 8, 12), ("l", 12, 12, 20, 12),
+                 ("k", 10, 12, 2), ("l", 4, 18, 16, 18), ("k", 18, 18, 2)],
+}
+
+
+def linien_symbol(art, groesse=None, farbe=None):
+    """Schritt 468: Linien-Symbol aus LINIEN_SYMBOLE als Bild (für Knöpfe mit compound="left" und Überschriften);
+    None ohne Pillow. farbe als (r, g, b), Vorgabe Logo-Blau."""
+    groesse = groesse or px(16)
+    farbe = tuple(farbe or AKZENT_RGB)
+    schluessel = f"linie_{art}_{groesse}_{farbe}"
+    if schluessel in BILDER or Image is None or art not in LINIEN_SYMBOLE:
+        return BILDER.get(schluessel)
+    s = groesse * 4
+    f = s / 24.0
+    b = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(b)
+    w = max(2, int(round(2 * f)))
+    for teil in LINIEN_SYMBOLE[art]:
+        z = [v * f for v in teil[1:]]
+        if teil[0] == "l":
+            d.line(z, fill=farbe + (255,), width=w, joint="curve")
+            for x, y in (z[0:2], z[-2:]):
+                d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=farbe + (255,))
+        elif teil[0] == "r":
+            d.rounded_rectangle(z, radius=2 * f, outline=farbe + (255,), width=w)
+        elif teil[0] == "k":
+            x, y, r = z
+            if r <= 1.2 * f:
+                d.ellipse([x - w * 0.6, y - w * 0.6, x + w * 0.6, y + w * 0.6], fill=farbe + (255,))
+            else:
+                d.ellipse([x - r, y - r, x + r, y + r], outline=farbe + (255,), width=w)
+        elif teil[0] == "b":
+            d.arc(z[:4], teil[5], teil[6], fill=farbe + (255,), width=w)
+    BILDER[schluessel] = ImageTk.PhotoImage(b.resize((groesse, groesse), Image.LANCZOS))
+    return BILDER[schluessel]
+
+
+def pause_symbol(farbe=None, groesse=None):
+    """Schritt 490 (Nutzer 19.12.2026: „❚❚“ zu weit auseinander, „⏸“ zeichnet Windows als enges Kästchen - „die Grafik
+    wäre super, nur jetzt zu eng“): Pause-Symbol selbst gezeichnet - zwei abgerundete Balken mit deutlichem Abstand, rechts
+    etwas Luft zum Text. farbe als „#rrggbb“ (Standard: dunkles Gelb wie der Pause-Knopf)."""
+    farbe = farbe or GELB_SCHRIFT
+    groesse = groesse or px(12)
+    schluessel = f"pause_{farbe}_{groesse}"
+    if schluessel in BILDER or Image is None:
+        return BILDER.get(schluessel)
+    s = groesse * 4
+    breit = int(s * 1.25)                                   # Balken auf 1 s, dahinter Luft zum Text
+    rgb = tuple(int(farbe[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+    b = Image.new("RGBA", (breit, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(b)
+    for x0 in (0.06, 0.64):                                 # Balken 0.28 breit, Abstand 0.30 (Nutzer: „zu eng“)
+        d.rounded_rectangle([s * x0, s * 0.08, s * (x0 + 0.28), s * 0.92], radius=s // 16, fill=rgb)
+    BILDER[schluessel] = ImageTk.PhotoImage(b.resize((breit // 4, groesse), Image.LANCZOS))
+    return BILDER[schluessel]
+
+
+def leer_bild():
+    """Schritt 491: durchsichtiges 1×1-Bild - mit einem Bild rechnet ein tk-Label die Breite in Punkten statt in Zeichen,
+    so bleiben Knöpfe mit und ohne Pause-Symbol auf den Punkt gleich breit."""
+    if "_leer_1px" not in BILDER:
+        try:
+            BILDER["_leer_1px"] = tk.PhotoImage(width=1, height=1)
+        except tk.TclError:
+            return None
+    return BILDER["_leer_1px"]
+
+
+def knopf_fest(knopf, text, texte, bild=None, groesse=None):
+    """Schritt 491 (Nutzer 19.12.2026: „Der Button ‚Pause / Start / Fortsetzen‘ sollte immer die maximal benötigte Breite
+    haben … sonst hüpft die Stoppen-Taste nach links und rechts“): text zeigen (bild = Pause-Symbol oder None), Breite
+    so groß wie der längste der texte samt Pause-Symbol."""
+    try:
+        schrift = tkfont.Font(root=knopf, font=knopf.cget("font"))
+        p = pause_symbol(None, groesse)                    # gleich groß wie das Symbol im Knopf
+        breite = max(schrift.measure(t) for t in texte) + (p.width() if p else 0) + 2
+        if not int(str(knopf.cget("highlightthickness"))):      # Rand wie „Pause“, unsichtbar in der Farbe dahinter
+            knopf.configure(highlightthickness=1, highlightbackground=knopf.master.cget("bg"))
+        knopf.configure(text=text, image=bild or leer_bild() or "", compound="left", width=breite)
+    except tk.TclError:
+        pass
+
+
 def ordner_symbol_stand(pfad):
     """Schritt 352/355: Ordnersymbol für die Ordnerbäume von Tag-Editor und „Ordner-Angaben“ - Ordner mit eigenen
     Ordner-Angaben mit Punkt in Ampelfarbe (grün: stehen in allen Fotos, gelb: fehlen noch, grau: nicht geprüft)."""
@@ -738,20 +854,24 @@ class Knopf(tk.Label):
     invoke() wie bei ttk.Button (auch für Tests)."""
     STILE = {"primaer": (AKZENT, "white", AKZENT_DUNKEL), "sekundaer": (KNOPF_GRUND, TEXT, KNOPF_HOVER),
              "gefahr": ("#ffffff", ROT, ROT_HELL), "leise": (BG, AKZENT, "#e9edf5"),
-             "erfolg": (GRUEN, "white", "#116432"), "stopp": (ROT, "white", "#a51f1f")}
+             "erfolg": (GRUEN, "white", "#116432"), "stopp": (ROT, "white", "#a51f1f"),
+             # Schritt 485 hellblau („B“); Schritt 490 (Nutzer 19.12.2026: „eigentlich zurück zu A mit unseren Farben“):
+             # Infogelb wie das Schild „!“ - gelbe Fläche, dunkelgelbe Schrift, gelber Rand
+             "pause": (GELB_HELL, GELB_SCHRIFT, "#f9edb8")}
+    RAND = {"sekundaer": KNOPF_RAND, "gefahr": "#e6a1a1", "pause": GELB}      # Knöpfe mit Rand und seine Farbe
 
     def __init__(self, eltern, text, befehl=None, art="sekundaer", gross=False, hinweis=None, grund=None):
         self.art = art
         bg, fg, hover = self.STILE[art]
         if art == "leise" and grund:
             bg = grund
-        mit_rand = art in ("sekundaer", "gefahr")
+        self._mit_rand = art in self.RAND
         super().__init__(eltern, text=text, bg=bg, fg=fg, cursor="hand2",
-                         font=(SCHRIFT, 11 if gross else 9, "bold" if art in ("primaer", "erfolg", "stopp") or gross
+                         font=(SCHRIFT, 11 if gross else 9, "bold" if art in ("primaer", "erfolg", "stopp", "pause") or gross
                                else "normal"),
                          padx=18 if gross else 12, pady=8 if gross else 5, takefocus=1,
-                         highlightthickness=1 if mit_rand else 0,
-                         highlightbackground=KNOPF_RAND if art != "gefahr" else "#e6a1a1",
+                         highlightthickness=1 if self._mit_rand else 0,
+                         highlightbackground=self.RAND.get(art, KNOPF_RAND),
                          highlightcolor=AKZENT)
         self.normal, self.hover, self.schrift, self.befehl, self.aktiv = bg, hover, fg, befehl, True
         self.rand = self.cget("highlightbackground")
@@ -763,14 +883,14 @@ class Knopf(tk.Label):
         self.bind("<Return>", lambda e: self.invoke())
         self.bind("<space>", lambda e: self.invoke())
         self.bind("<FocusIn>", lambda e: self.configure(highlightthickness=2, highlightbackground=AKZENT))
-        self.bind("<FocusOut>", lambda e: self.configure(highlightthickness=1 if mit_rand else 0,
+        self.bind("<FocusOut>", lambda e: self.configure(highlightthickness=1 if self._mit_rand else 0,
                                                          highlightbackground=self.rand))
         if hinweis:
             gui_dialoge.Hinweis(self, hinweis)
 
     # helle Knöpfe werden beim Klick tiefer blau, dunkle (blau, grün, rot) hellen auf (Nutzer 11.12.2026)
     GEDRUECKT = {"primaer": "#5b86c6", "sekundaer": "#bccfee", "gefahr": "#f6c9c9", "leise": "#d5deeb",
-                 "erfolg": "#3f8f5c", "stopp": "#e05a5a"}
+                 "erfolg": "#3f8f5c", "stopp": "#e05a5a", "pause": "#f0dc8a"}
 
     def _gedrueckt(self, _e=None):
         """Schritt 300 (Nutzer 11.12.2026: „Feedback für den Klick an allen Buttons“): kurz ein tieferes Blau, dann
@@ -779,11 +899,23 @@ class Knopf(tk.Label):
             return
         self.configure(bg=self.GEDRUECKT.get(self.art, self.hover))
         self.update_idletasks()
+        # Schritt 497 (Nutzer 20.12.2026, „Pause“ in „Ordner prüfen“: „TypeError: Knopf.__init__.<locals>.<lambda>()
+        # missing 1 required positional argument: 'e'“): der Befehl kann den Knopf selbst zerstören und einen neuen bauen
+        # (Pause → Fortsetzen). Mit self.after verschwand der Tcl-Befehl beim Zerstören, der neue Knopf bekam für seine
+        # Tasten-Lambdas denselben Namen, und der Zeitgeber rief dann deren Lambda ohne Ereignis. Deshalb über das
+        # Hauptfenster planen - der Befehl bleibt bis zum Aufruf bestehen.
         try:
-            self.after(140, lambda: self.winfo_exists() and self._raus_oder_rein())
+            self._root().after(140, self._nach_druck)
         except tk.TclError:
             pass
         return self.invoke()
+
+    def _nach_druck(self):
+        try:
+            if self.winfo_exists():
+                self._raus_oder_rein()
+        except tk.TclError:
+            pass
 
     def _raus_oder_rein(self):
         try:
@@ -797,8 +929,14 @@ class Knopf(tk.Label):
         if self.aktiv:
             self.configure(bg=self.hover, highlightbackground=self._hover_rand, fg=self._hover_fg)
 
+    def _grund(self):
+        """Schritt 469: gesperrt sind farbige Knöpfe (blau, grün, rot) grau - sonst sähen sie noch bedienbar aus."""
+        if not self.aktiv and self.art in ("primaer", "erfolg", "stopp", "pause"):
+            return GESPERRT_GRUND
+        return self.normal
+
     def _raus(self, _e=None):
-        self.configure(bg=self.normal, highlightbackground=self.rand, fg=self.schrift if self.aktiv else HELLGRAU)
+        self.configure(bg=self._grund(), highlightbackground=self.rand, fg=self.schrift if self.aktiv else HELLGRAU)
 
     def invoke(self):
         if self.aktiv and self.befehl:
@@ -808,15 +946,21 @@ class Knopf(tk.Label):
         """Ausgrauen und wieder freigeben."""
         self.aktiv = not gesperrt
         self.configure(fg=HELLGRAU if gesperrt else self.schrift, cursor="arrow" if gesperrt else "hand2",
-                       takefocus=0 if gesperrt else 1, bg=self.normal)
+                       takefocus=0 if gesperrt else 1, bg=self._grund())
 
     def farbe(self, art):
         """Art wechseln (z. B. Start blau -> Stoppen rot), ohne den Knopf neu zu bauen."""
         self.art = art
         self.normal, self.schrift, self.hover = self.STILE[art]
+        # Schritt 485: „Pause“ hat einen Rand, „Start“ nicht - hatte der Knopf schon einmal einen Rand, bleibt er 1 px
+        # dick (in der Farbe der Karte), sonst rückt der Knopf daneben beim Wechsel um 2 px
+        dicke = 1 if art in self.RAND or int(str(self.cget("highlightthickness"))) else 0
+        self._mit_rand = bool(dicke)
+        self.rand = self.RAND.get(art, KARTE)
         self._hover_fg = self.schrift
         self._hover_rand = self.rand
-        self.configure(bg=self.normal, fg=self.schrift if self.aktiv else HELLGRAU)
+        self.configure(bg=self._grund(), fg=self.schrift if self.aktiv else HELLGRAU,
+                       highlightthickness=dicke, highlightbackground=self.rand)
 
 
 def frage(eltern, text, grund=KARTE):

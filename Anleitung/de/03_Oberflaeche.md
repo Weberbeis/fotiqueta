@@ -18,13 +18,14 @@ die gewählte **Seite**. Die Seitenleiste folgt dem Arbeitsablauf – erst ordne
 | **NACHARBEIT** | **Tags bearbeiten** | Öffnet gleich den Tag-Editor: Tags, Beschreibung und Ort vieler Fotos von Hand bearbeiten ([Tags bearbeiten](06_Tag_Editor.md)). | – |
 | | **Alben** | Alben als Tag in der Datei: einzelne Fotos einordnen, Alben für ganze Ordner, Inhaltsverzeichnis ([Alben](17_Alben.md)). | Zahl der verschiedenen Alben aus den Ordner-Angaben; gelbes **!**, solange eine Änderung noch nicht in allen Fotos steht. |
 | **WERKZEUGE** | **Sicherungen** | Läufe und einzelne Fotos zurückholen ([Sicherungen](11_Sicherungen.md)). | Läufe, die sich noch rückgängig machen lassen. |
-| **SYSTEM** | **Technik & System** | Einmal-Einstellungen: KI-Server, Modell-Parameter, Pfade, Programm (Sichern, Umzug, Zurücksetzen) ([KI & Kontext, Modelle, Technik](10_KI.md)). | – |
+| **SYSTEM** | **Technik & System** | Einmal-Einstellungen: KI-Server, Modell-Parameter, Pfade, Programm (Sprache, Sichern, Umzug, Beispielfotos, Fotiqueta Albums, Zurücksetzen) ([KI & Kontext, Modelle, Technik](10_KI.md)). | – |
 
 Die Schilder in der Seitenleiste zeigen, wo Sie im Ablauf stehen: eine **Zahl** für das, was noch offen ist, ein
 grünes **✓**, wenn der Schritt für den Bilderordner erledigt ist, und ein gelbes **!** bei „Ordner-Angaben“ und
 „Alben“, solange gespeicherte Angaben noch nicht in allen Fotos stehen. Es bleibt auch nach einem Neustart, bis sie mit
 **In die Fotos schreiben …** oder beim nächsten Lauf geschrieben sind. Ein blaues **…** steht dort, wo Fotiqueta gerade
-arbeitet; danach erscheint wieder der Stand.
+arbeitet; danach erscheint wieder der Stand. Ist eine Arbeit **pausiert**, ist ihr ganzer Eintrag gelb und zeigt das
+Pause-Symbol – so sieht man von jeder Seite aus, wo angehalten wurde (siehe unten „Start, Pause und Stoppen“).
 
 Jede Seite beginnt mit Symbol, Titel und einer Zeile, wozu sie da ist. Daneben öffnet **„Hilfe zu dieser Seite ↗“**
 den passenden Teil dieser Anleitung – ebenso die Taste **F1**. Unter „Fotos taggen“ folgt die Hilfe dem gewählten
@@ -58,10 +59,19 @@ Unterreiter. Fehlt die Anleitung neben dem Programm, öffnet sich die Fassung au
   Windows-Skalierung“.
 - Das Fenster merkt sich Größe, Lage und die zuletzt gewählte Seite.
 - **Programmsprache:** Deutsch, Englisch oder Spanisch – beim ersten Start gefragt, später unter **Technik & System ›
-  Programm › Sprache** zu ändern (gilt nach einem Neustart).
+  Sprache** zu ändern (gilt nach einem Neustart).
 - Es kann nur **ein** Fotiqueta-Fenster offen sein; ein zweiter Start holt das offene Fenster nach vorne.
+- Wer Fotiqueta schließt, während noch eine Aufgabe läuft, bekommt eine Rückfrage mit dem Namen der Aufgabe:
+  **Abbrechen und schließen** oder **Weiterlaufen lassen** (beim KI-Lauf **Stoppen und schließen** – Protokoll und CSV
+  werden gespeichert). Was schon erledigt ist, bleibt erledigt.
 
 ## Kopfbereich
+
+Der Kopf hat zwei Zeilen: oben **Bilderordner**, das ExifTool-Schild und rechts die Links **Anleitung**,
+**Neuigkeiten** und **Nach Updates suchen**; darunter **KI-Modell** mit **Auswählen …** und dem Schild des KI-Servers.
+Die Zeile „KI-Modell“ ist nur auf den Seiten aktiv, die KI brauchen („Fotos taggen“ und „Technik & System“); auf allen
+anderen Seiten ist sie grau, und das Schild zeigt seinen Stand grau statt in Ampelfarbe (ohne KI nur „Ohne KI“). Die
+Einstellung selbst ändert sich dabei nicht.
 
 | Element | Zweck |
 |---|---|
@@ -71,7 +81,7 @@ Unterreiter. Fehlt die Anleitung neben dem Programm, öffnet sich die Fassung au
 | Auswählen … | Öffnet die kleine Rückfrage **„KI auswählen“**: LM Studio, Ollama oder **Ohne KI**, darunter das Modell (die Liste des gewählten Servers wird gleich geholt; grün „N Modelle gefunden“ bzw. rot „Nicht erreichbar – Server starten“). **Übernehmen** stellt dieselbe Einstellung wie unter „Technik & System“ um und fragt KI-Server und ExifTool neu ab. |
 | Schild KI-Server | Grün **„LM Studio · 3 Modelle“** (bzw. „Ollama · …“), rot, wenn der Server nicht erreichbar ist, grau **„Ohne KI – einschalten mit ‚Auswählen …‘“**, wenn keine KI gewählt ist. |
 | Schild ExifTool | Grün mit der Versionsnummer, rot, wenn ExifTool fehlt. |
-| Anleitung / Neuigkeiten | Stehen rechts in der Zeile des ExifTool-Schilds. Öffnen diese Anleitung bzw. die Release-Notes neben dem Programm; fehlt die Datei, die Fassung auf GitHub. |
+| Anleitung / Neuigkeiten | Stehen oben rechts in der Zeile des Bilderordners. Öffnen diese Anleitung bzw. die Release-Notes neben dem Programm; fehlt die Datei, die Fassung auf GitHub. |
 | Nach Updates suchen | Fragt nur auf Klick bei GitHub nach einer neueren Version und bietet an, die Release-Seite zu öffnen. Übertragen wird nur die Programmkennung, keine Fotos und keine Einstellungen. |
 
 ## Seite „Fotos taggen“ im Überblick
@@ -84,22 +94,39 @@ analysieren“. Ein Klick darauf führt zu „Sicherungen“.
 Darunter liegen vier **Unterreiter**: **Durchlauf**, **KI & Kontext**, **Schlagwörter** und **Metadaten** (Teile
 [04](04_Fotos_taggen.md), [10](10_KI.md), [09](09_Schlagwoerter.md), [08](08_Metadaten_schreiben.md)). Rechts in
 derselben Zeile steht die Auswahl **„Sprache der Tags“** (Deutsch, English, Español) – in dieser Sprache schreibt die
-KI. Folgt die Sprache der Tags der Programmsprache (Häkchen unter „Technik & System › Programm“), steht dort grau „folgt
+KI. Folgt die Sprache der Tags der Programmsprache (Häkchen unter „Technik & System › Sprache“), steht dort grau „folgt
 der Programmsprache“; ein Klick führt zum Häkchen ([KI & Kontext](10_KI.md), „Sprache der Tags“).
 
 Unten folgt die **Aktionsleiste**:
 
 | Knopf | Wirkung |
 |---|---|
-| **▶ Start** / **■ Stoppen** | Ein Knopf für beides. Während eines Laufs stoppt er nach dem aktuellen Foto (danach kurz grau „Wird gestoppt …“); Protokoll und Bericht werden gespeichert. Gleich nach dem Start ist er eine Sekunde gesperrt, damit ein Doppelklick nicht sofort stoppt. |
+| **▶ Start** / **Pause** / **▶ Fortsetzen** | Der linke große Knopf: startet den Lauf, wird dann zu **Pause** (gelb) und in der Pause zu **▶ Fortsetzen**. Die Pause greift vor dem nächsten Foto. Gleich nach dem Start ist er eine Sekunde gesperrt, damit ein Doppelklick nicht sofort pausiert. Bei Aufgaben ohne Pause (Schreiben aus Tag-Editor, Ordner-Angaben oder Gesichtern) ist er grau. |
+| **■ Stoppen** | Rechts daneben, rot, nur während eines Laufs: stoppt nach dem aktuellen Foto (danach kurz grau „Wird gestoppt …“), auch aus der Pause; Protokoll und Bericht werden gespeichert. |
 | **Einklappen** / **Ausklappen** | Optionen ein- oder ausklappen – eingeklappt hat das Protokoll die ganze Höhe. Beim Start eines Laufs klappen sie von selbst ein, danach wieder aus. |
 | Ordner öffnen | Öffnet den Bilderordner im Explorer. |
 | Vergleich öffnen | Öffnet die neueste Vergleichsübersicht ([Ergebnisse prüfen](14_Hilfe.md)). |
 | Inhalt | Öffnet das **Inhaltsverzeichnis** des Bilderordners im Browser – was jetzt in den Fotos steht. Grau, solange es keines gibt ([Fotos taggen](04_Fotos_taggen.md)). |
 | Lauf-Übersicht | Fenster „Lauf-Übersicht“: was ein Lauf je Foto geändert hat, vorher und nachher ([Fotos taggen](04_Fotos_taggen.md)). |
 | Problemfotos | Fenster „Problemfotos“ ([Problemfotos](07_Problemfotos.md)). |
-| Tag-Editor | Fenster „Tag-Editor“ für den Bilderordner ([Tags bearbeiten](06_Tag_Editor.md)). |
-| Gesichter zuordnen | Fenster „Gesichter zuordnen“ ([Gesichter](05_Gesichter.md)). |
+
+Tag-Editor und „Gesichter zuordnen“ öffnen Sie über die Seitenleiste (**Tags bearbeiten**, **Gesichter**).
+
+## Start, Pause und Stoppen
+
+Überall, wo Fotiqueta länger arbeitet, gilt dieselbe Bedienung: **links** der Knopf **▶ Start**, der während der Arbeit
+zu **Pause** (gelb) und in der Pause zu **▶ Fortsetzen** (blau) wird; **rechts** immer **■ Stoppen** (rot). Eine Pause
+gibt es beim KI-Lauf, bei „Ordner prüfen“, bei „Duplikate suchen“ und beim Suchen und Lernen auf den Seiten
+„Gesichter“ und „Haustiere“ (auch bei der Gesichter- und Tiersuche am Ende eines KI-Laufs). Beim Schreiben in die Fotos
+gibt es nur „Stoppen“ – das läuft in einem Zug durch.
+
+- Fotiqueta hält **vor der nächsten Datei** an und macht genau dort weiter. Das spart am Laptop Akku oder gibt die
+  Grafikkarte und das Laufwerk für anderes frei.
+- Die Pause zählt **nicht zur Restzeit** und nicht zur Zeit je Bild.
+- In der Pause steht in der Statuszeile gelb **„Pausiert · …“**, und der Eintrag der Seite in der Seitenleiste ist ganz
+  gelb mit dem Pause-Symbol. Auf jeder anderen Seite stehen neben der Statuszeile kleine Knöpfe **▶ Fortsetzen** und
+  **■ Stoppen** – Sie müssen also nicht zurück zur Seite, auf der Sie angehalten haben.
+- **■ Stoppen** beendet die Arbeit auch aus der Pause; was fertig ist, bleibt fertig.
 
 ## Statuswerte, Fortschritt und Protokoll
 

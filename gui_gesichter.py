@@ -365,8 +365,14 @@ class GesichterFenster:
                 pfad = self.od.ausschnitt_pfad(self.vs.ids[k])
                 if not os.path.exists(pfad):
                     return None
-            img = Image.open(pfad); img.thumbnail((groesse, groesse))
-            self.pbilder[schl] = ImageTk.PhotoImage(img)
+            # Schritt 493 (Code-Prüfung): ein beschädigtes Personenbild (abgebrochenes Speichern, volle Platte) darf
+            # das Fenster nicht am Öffnen hindern - dann eben ohne Bild
+            try:
+                with Image.open(pfad) as img:
+                    img.thumbnail((groesse, groesse))
+                    self.pbilder[schl] = ImageTk.PhotoImage(img)
+            except Exception:
+                self.pbilder[schl] = None
         return self.pbilder[schl]
 
     def name_fuer_bild(self, k):
@@ -399,9 +405,17 @@ class GesichterFenster:
             menue.grab_release()             # externe Prüfung 15.12.2026
 
     def bild_setzen(self, k, name):
-        os.makedirs(os.path.dirname(self.bild_pfad(name)), exist_ok=True)
-        img = Image.open(self.od.ausschnitt_pfad(self.vs.ids[k])); img.thumbnail((96, 96))
-        img.save(self.bild_pfad(name), quality=88)
+        # Schritt 493 (Code-Prüfung): erst in eine Hilfsdatei, dann ersetzen - ein abgebrochenes Speichern ließ sonst
+        # ein halbes Bild zurück; fehlt der Ausschnitt, bleibt das alte Bild
+        ziel = self.bild_pfad(name)
+        try:
+            os.makedirs(os.path.dirname(ziel), exist_ok=True)
+            with Image.open(self.od.ausschnitt_pfad(self.vs.ids[k])) as img:
+                img.thumbnail((96, 96))
+                img.save(ziel + ".tmp", "JPEG", quality=88)
+            ft_zahlen.ersetze_sicher(ziel + ".tmp", ziel)
+        except OSError:
+            return
         for s in [s for s in self.pbilder if s[0] == name]:
             del self.pbilder[s]
         self.liste_fuellen(); self.knoepfe_beschriften()
@@ -1012,7 +1026,6 @@ class GesichterFenster:
         if not ids:
             return "spaeter"
         fotos = {self.od.g[i]["rel"] for i in ids}
-        z = ft_zahlen.zahl
         wer = self.T["fenster"] if beim == "Fenster" else _gf_text("wer_programm")     # beim: Schlüssel, nicht übersetzt
         text = (_gf_text("offen_namen", anzahl=len(ids), fotos=_gf_text("anzahl_fotos", anzahl=len(fotos)))
                 + _gf_text("offen_rest", wer=wer, fenster_des=self.T["fenster_des"]))

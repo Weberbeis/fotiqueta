@@ -66,6 +66,7 @@ def arbeit():
 
 warte(lambda: not getattr(app, "_wf_laeuft", False), 5)
 app.workflow_stand_pruefen = lambda *a: None             # Stand hier von Hand setzen
+app.alben_liste_zeigen = lambda *a, **k: None            # Schritt 491: späte Alben-Liste setzt sonst „alben“ (Windows-Lauf)
 for ausgabe, seite, eintrag in (("gesichter", "gesichter", "gesichter"), ("tiere", "haustiere", "haustiere"),
                                 ("pruefen", "pruefen", "pruefen"), ("werkzeuge", "sicherungen", "sicherungen"),
                                 ("werkzeuge", "taggen", "taggen")):

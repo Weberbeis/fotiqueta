@@ -77,12 +77,16 @@ class SeiteGesichter:
         self.gs_weiter.pack(side="left")
         self.gs_weiter.bind("<Button-1>", lambda e: getattr(self, "_gs_weiter_aktion", None) and self._gs_weiter_aktion())
         # Schritt 109: eigener Stopp-Knopf (nur während Lernen/Suchen bedienbar)
-        self.gesichter_stopp_knopf = ttk.Button(g, text=_sg_text("stopp", "text"), style="Stopp.TButton",
+        # Schritt 486 (Nutzer 19.12.2026: „Gesichter Suchen?“): links „❚❚ Pause“ (nur beim Suchen und Lernen), rechts Stopp
+        lk = ttk.Frame(g)
+        lk.grid(row=4, column=0, columnspan=3, sticky="w", pady=(S.px(8), 0))
+        self.gesichter_pause_knopf = self.pause_knopf_bauen(lk)
+        self.gesichter_stopp_knopf = ttk.Button(lk, text=_sg_text("stopp", "text"), style="Stopp.TButton",
                                                 command=self.stoppen, state="disabled")
-        self.gesichter_stopp_knopf.grid(row=4, column=0, columnspan=3, sticky="w", pady=(S.px(8), 0))
+        self.gesichter_stopp_knopf.pack(side="left")
         # Nutzer 27.11.2026 („wo war der Designer?“): ein dauerhaft grauer Klotz wirkt kaputt - der Knopf erscheint nur,
         # solange gelernt oder gesucht wird (dann rot), sonst ist er weg (_gesichter_stopp)
-        self.gesichter_stopp_knopf.grid_remove()
+        lk.grid_remove()
         gui_dialoge.Hinweis(self.gesichter_stopp_knopf, _sg_text("stopp", "hinweis"))
 
         # Stand neu, sobald Foto-Bibliothek bzw. Bilderordner (Schritt 162: Zahl-Schild) geändert sind
@@ -167,22 +171,28 @@ class SeiteGesichter:
             return False
         return True
 
-    def _gesichter_aufgabe(self, funktion, titel, nach_ende=None):
+    def _gesichter_aufgabe(self, funktion, titel, nach_ende=None, pause=False):
         ft.ABBRUCH_ANGEFORDERT = False
         # Stand der drei Schritte frischt lauf_beendet nach JEDER Aufgabe auf (Schritt 169: kein zweites Auffrischen hier)
         self._starte_aufgabe(funktion, titel, nach_ende=nach_ende, ausgabe="gesichter")
+        self.aufgabe_pausierbar = pause                        # Schritt 489
         self.stopp_knopf.configure(state="normal")             # Lernen/Suchen lässt sich anhalten
-        self._gesichter_stopp("normal")                        # Schritt 109: auch auf der Seite „Gesichter“ sichtbar
+        self._gesichter_stopp("normal", pause=pause)           # Schritt 109: auch auf der Seite „Gesichter“ sichtbar
 
-    def _gesichter_stopp(self, zustand):
+    def _gesichter_stopp(self, zustand, pause=False):
+        """Schritt 486: Stopp und (nur beim Suchen/Lernen, pause=True) „❚❚ Pause“ links davon - nur während der Aufgabe."""
         knopf = getattr(self, "gesichter_stopp_knopf", None)
         if knopf is not None:
             try:
                 knopf.configure(state=zustand)
+                p = getattr(self, "gesichter_pause_knopf", None)
                 if str(zustand) == "normal":
-                    knopf.grid()                       # nur während Lernen/Suchen sichtbar
+                    knopf.master.grid()                # nur während Lernen/Suchen sichtbar
+                    if p is not None:
+                        p.pack(side="left", padx=(0, gui_stil.px(8)), before=knopf) if pause else p.pack_forget()
+                        self._pause_knoepfe_zeigen()
                 else:
-                    knopf.grid_remove()
+                    knopf.master.grid_remove()
             except tk.TclError:
                 pass
 
@@ -414,7 +424,7 @@ class SeiteGesichter:
                 bib, abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
             ft_ausgabe.zeile(gui_texte.ergebnis_zeile(gui_texte.lern_ergebnis(gelesen, zu_lernen, gesamt, personen)),
                              art="ergebnis", fehler=0)                 # Schritt 211: Kennung
-        self._gesichter_aufgabe(arbeit, _sg_text("aufgabe_lernen"))
+        self._gesichter_aufgabe(arbeit, _sg_text("aufgabe_lernen"), pause=True)
 
     def gesichter_suchen(self, danach_oeffnen=True):
         if not self._gesichter_vorbereiten():
@@ -427,7 +437,8 @@ class SeiteGesichter:
             ft_ausgabe.zeile(_sg_text("ergebnis_suchen", fotos=_sg_text("anzahl_fotos", anzahl=n),
                                     gesichter=_sg_text("anzahl_gesichter", anzahl=len(od.g))), art="ergebnis", fehler=0)
         self._gesichter_aufgabe(arbeit, _sg_text("aufgabe_suchen"),
-                                nach_ende=(lambda: self.gesichter_oeffnen(suchen=False)) if danach_oeffnen else None)
+                                nach_ende=(lambda: self.gesichter_oeffnen(suchen=False)) if danach_oeffnen else None,
+                                pause=True)
 
     def gesichter_oeffnen(self, suchen=True):
         """Fenster „Gesichter“ für den Bilderordner; noch nicht untersuchte Fotos werden vorher gesucht."""

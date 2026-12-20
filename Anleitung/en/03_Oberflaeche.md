@@ -18,12 +18,13 @@ and on the right the chosen **page**. The sidebar follows the workflow – organ
 | **FOLLOW-UP** | **Edit tags** | Opens the tag editor right away: edit tags, description and place of many photos by hand ([Edit tags](06_Tag_Editor.md)). | – |
 | | **Albums** | Albums as a tag in the file: sort single photos into albums, albums for whole folders, table of contents ([Albums](17_Alben.md)). | Number of different albums from the folder details; yellow **!** as long as a change is not yet in all photos. |
 | **TOOLS** | **Backups** | Restore runs and single photos ([Backups](11_Sicherungen.md)). | Runs that can still be undone. |
-| **SYSTEM** | **Technology & system** | One-time settings: AI server, model parameters, paths, program (language, saving, moving, resetting) ([AI & context, models, technology](10_KI.md)). | – |
+| **SYSTEM** | **Technology & system** | One-time settings: AI server, model parameters, paths, program (language, saving, moving, sample photos, Fotiqueta Albums, resetting) ([AI & context, models, technology](10_KI.md)). | – |
 
 The chips in the sidebar show where you are in the workflow: a **number** for what is still open, a green **✓** when
 the step is done for the picture folder, and a yellow **!** at “Folder details” and “Albums” as long as saved details
 are not yet in all photos. It stays even after a restart until they are written with **Write into photos …** or in the
-next run. A blue **…** marks the place where Fotiqueta is working at the moment; afterwards the status appears again.
+next run. A blue **…** marks the place where Fotiqueta is working at the moment; afterwards the status appears again. If a task is **paused**, its whole entry turns yellow and
+shows the pause symbol – so from any page you can see where you paused (see “Start, pause and stop” below).
 
 Every page starts with an icon, a title and a line saying what it is for. Next to it **“Help for this page ↗”** opens the
 matching part of this manual – as does the **F1** key – in the app language. Under “Tag photos” the help follows the
@@ -55,10 +56,18 @@ chosen sub-tab. If the manual is missing next to the app, the version on GitHub 
   described under [Setup](01_Installation.md), “Screen and Windows scaling”.
 - The window remembers its size, position and the last page chosen.
 - **App language:** German, English or Spanish – asked on the first start, changeable later under **Technology & system
-  › Program › Language** (applies after a restart).
+  › Language** (applies after a restart).
 - Only **one** Fotiqueta window can be open; a second start brings the open window to the front.
+- If you close Fotiqueta while a task is still running, a question names the task: **Cancel and close** or **Keep
+  running** (for the AI run **Stop and close** – log and CSV are saved). What is already done stays done.
 
 ## Header
+
+The header has two rows: at the top the **picture folder**, the ExifTool chip and, on the right, the links **Manual**,
+**What's new** and **Check for updates**; below it the **AI model** with **Select …** and the AI server chip. The
+“AI model” row is only active on pages that need AI (“Tag photos” and “Technology & system”); on all other pages it is
+grey, and the chip shows its state in grey instead of a traffic-light colour (without AI only “Without AI”). The setting
+itself does not change.
 
 | Element | Purpose |
 |---|---|
@@ -68,7 +77,7 @@ chosen sub-tab. If the manual is missing next to the app, the version on GitHub 
 | Select … | Opens the small dialog **“Select AI”**: LM Studio, Ollama or **Without AI**, below it the model (the list of the chosen server is fetched right away; green “N models found” or red “Not reachable – start the server”). **Apply** changes the same setting as under “Technology & system” and queries AI server and ExifTool again. |
 | AI server chip | Green **“LM Studio · 3 models”** (or “Ollama · …”), red if the server cannot be reached, grey **“Without AI – switch on with ‘Select …’”** if no AI is chosen. |
 | ExifTool chip | Green with the version number, red if ExifTool is missing. |
-| Manual / What's new | Shown on the right in the line of the ExifTool label. Open this manual or the release notes next to the app; if the file is missing, the version on GitHub. |
+| Manual / What's new | Shown at the top right in the row of the picture folder. Open this manual or the release notes next to the app; if the file is missing, the version on GitHub. |
 | Check for updates | Asks GitHub for a newer version only on click and offers to open the release page. Only the program identifier is transmitted, no photos and no settings. |
 
 ## Page “Tag photos” at a glance
@@ -81,22 +90,39 @@ leads to “Backups”.
 Below are four **sub-tabs**: **Run**, **AI & context**, **Keywords** and **Metadata** (parts
 [04](04_Fotos_taggen.md), [10](10_KI.md), [09](09_Schlagwoerter.md), [08](08_Metadaten_schreiben.md)). On the right in
 the same row is the selection **“Tag language”** (Deutsch, English, Español) – the AI writes in this language. If the
-tag language follows the app language (tick box under “Technology & system › Program”), the selection is locked and
+tag language follows the app language (tick box under “Technology & system › Language”), the selection is locked and
 shows grey “follows the app language”; a click leads to the tick box ([AI & context](10_KI.md), “Tag language”).
 
 At the bottom follows the **action bar**:
 
 | Button | Effect |
 |---|---|
-| **▶ Start** / **■ Stop** | One button for both. During a run it stops after the current photo (then briefly grey “Stopping …”); log and report are saved. Right after starting it is locked for one second, so that a double-click does not stop immediately. |
+| **▶ Start** / **Pause** / **▶ Resume** | The large button on the left: starts the run, then turns into **Pause** (yellow) and, while paused, into **▶ Resume**. The pause takes effect before the next photo. Right after starting it is locked for one second, so that a double-click does not pause immediately. For tasks without a pause (writing from the tag editor, folder details or faces) it is grey. |
+| **■ Stop** | On the right, red, only during a run: stops after the current photo (then briefly grey “Stopping …”), also from a pause; log and report are saved. |
 | **Collapse** / **Expand** | Collapse or expand the options – collapsed, the log has the full height. When a run starts they collapse by themselves and expand again afterwards. |
 | Open folder | Opens the picture folder in Explorer. |
 | Open comparison | Opens the newest comparison overview ([Checking results](14_Hilfe.md)). |
 | Contents | Opens the **table of contents** of the picture folder in the browser – what is in the photos now. Grey as long as there is none ([Tag photos](04_Fotos_taggen.md)). |
 | Run overview | Window “Run overview”: what a run changed per photo, before and after ([Tag photos](04_Fotos_taggen.md)). |
 | Problem photos | Window “Problem photos” ([Problem photos](07_Problemfotos.md)). |
-| Tag editor | Window “Tag editor” for the picture folder ([Edit tags](06_Tag_Editor.md)). |
-| Assign faces | Window “Assign faces” ([Faces & pets](05_Gesichter.md)). |
+
+Open the tag editor and “Assign faces” from the sidebar (**Edit tags**, **Faces**).
+
+## Start, pause and stop
+
+Wherever Fotiqueta works for a longer time, the controls are the same: on the **left** the button **▶ Start**, which
+turns into **Pause** (yellow) while working and into **▶ Resume** (blue) while paused; on the **right** always
+**■ Stop** (red). There is a pause for the AI run, “Check folder”, “Find duplicates” and for searching and learning on
+the pages “Faces” and “Pets” (including the face and pet search at the end of an AI run). Writing to the photos only has
+“Stop” – it runs in one go.
+
+- Fotiqueta stops **before the next file** and continues exactly there. On a laptop this saves battery, or it frees
+  the graphics card and the drive for other things.
+- The pause does **not count towards the remaining time** or the time per picture.
+- While paused, the status line shows **“Paused · …”** in yellow, and the page's entry in the sidebar is completely
+  yellow with the pause symbol. On every other page, small buttons **▶ Resume** and **■ Stop** appear next to the
+  status line – so you do not have to go back to the page where you paused.
+- **■ Stop** also ends the work from a pause; what is finished stays finished.
 
 ## Status values, progress and log
 

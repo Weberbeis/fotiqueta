@@ -1,37 +1,16 @@
 {
   "_info": "Page “Clean up folder” (gui_seite_bereinigen). {videos} = name of the video subfolder (stays “Videos”).",
-  "schritt1": {
-    "titel": "Clean up file names",
-    "hilfe": "Date and time in the name are kept exactly. If the new name already exists, “_1”, “_2” … is appended – nothing is ever overwritten or deleted. Sync conflict copies “(# … #)” are only listed. An AI log of Fotiqueta is switched to the new names automatically.",
-    "text": "Removes “(1)”, “(2)” … from the names of picture and video files and replaces spaces with “_” – in the picture folder including subfolders."
-  },
   "nach_datum": {
     "text": "Plain camera names by capture date (IMG_4201.jpg → IMG_20230319_075421.jpg)",
-    "hinweis": "Only single photos (jpg, jpeg, heic) whose WHOLE name is a camera name (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Own names (“Holiday_Crete_12”), names with a date, burst photos, live photos and photos without a capture date stay unchanged – they appear in step 2 for follow-up. Undo like any renaming."
-  },
-  "videos_verschieben": {
-    "text": "Move videos:",
-    "hinweis": "Videos (mp4, mov, avi, mpg …) are taken out of their folders – choose where to on the right. The video of a live photo (IMG_4201.HEIC + IMG_4201.MOV) stays with the photo. Shown in the plan first; bring back with “Undo last change”. Photos stay where they are."
-  },
-  "videos_wohin": {
-    "neben": {
-      "text": "next to their photos (subfolder “{videos}”)",
-      "hinweis": "Every video goes into a subfolder “{videos}” in its folder: “Holiday\\Film 1.mp4” becomes “Holiday\\{videos}\\Film_1.mp4”. Videos already in a folder “{videos}” stay."
-    },
-    "eigener": {
-      "text": "into a separate folder outside",
-      "hinweis": "All videos go into a separate folder outside the picture folder, with the same subfolders: “Holiday\\Film 1.mp4” becomes “<video folder>\\Holiday\\Film_1.mp4”, videos from a subfolder “{videos}” without that intermediate folder. That way they no longer travel along when the photos are copied, backed up or synchronised. The folder may be on another drive."
-    }
+    "hinweis": "Only single photos (jpg, jpeg, heic) whose WHOLE name is a camera name (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Own names (“Holiday_Crete_12”), names with a date, burst photos, live photos and photos without a capture date stay unchanged – they appear in step 4 for follow-up. Undo like any renaming."
   },
   "video_ziel": {
     "leer": "no folder chosen yet",
     "waehlen": {
       "text": "Choose folder …",
-      "hinweis": "Choose a separate folder for the videos. Suggestion: folder “{videos}” next to the picture folder. It must be outside the picture folder and is created when the plan is carried out. The same folder is used by “Build folder structure” (step 3, “in the separate video folder”) – choose it here or there."
+      "hinweis": "Choose a separate folder for the videos. Suggestion: folder “{videos}” next to the picture folder. It must be outside the picture folder, may be on another drive and is created when the plan is carried out."
     },
-    "dialog_titel": "Choose a folder for the videos",
-    "schritt3": "Separate video folder (the same as in step 1):\n{ziel}",
-    "waehlen3": "Choose a separate folder for the videos. It is the same folder as in step 1 (“Move videos”) – a change here also applies there and vice versa. It must be outside the picture folder and is created when the plan is carried out."
+    "dialog_titel": "Choose a folder for the videos"
   },
   "knoepfe": {
     "plan": {
@@ -44,7 +23,7 @@
     },
     "ausfuehren": {
       "text": "Run plan",
-      "hinweis": "Creates the plan again, asks and then renames (and moves videos, if ticked)."
+      "hinweis": "Creates the plan again, asks and then renames. Then it continues with the next step."
     },
     "nacharbeiten": {
       "text": "Follow-up …",
@@ -56,7 +35,7 @@
     },
     "duplikate": {
       "text": "Find duplicates …",
-      "hinweis": "Searches the picture folder for photos and videos that are exactly the same (e.g. “IMG_1234.jpg” and “IMG_1234_1.jpg”) – either only within the same folder or across all subfolders. Changes nothing; what is found appears here in step 2 and in the “Follow-up” window with the same file next to it."
+      "hinweis": "Searches the picture folder and all its subfolders for photos and videos that are exactly the same (e.g. “IMG_1234.jpg” and “IMG_1234_1.jpg”) – compared either only within the same folder or also across folders. Changes nothing; what is found appears in the “Follow-up” window (also in step 4) with the same file next to it."
     },
     "struktur_plan": {
       "text": "Create structure plan",
@@ -64,7 +43,7 @@
     },
     "struktur": {
       "text": "Build folder structure",
-      "hinweis": "Creates the structure plan again, asks and then moves."
+      "hinweis": "Creates the plan again, asks and then moves. Then it continues with the next step."
     },
     "rueckgaengig": {
       "text": "Undo last change",
@@ -78,16 +57,6 @@
       "text": "Clean up old reports …",
       "hinweis": "Moves old reports of Fotiqueta to the Windows recycle bin – in the picture folder and all subfolders. CSV reports: per folder the newest evaluation report stays, as do the comparison overview and the AI log; an older one also stays as long as Fotiqueta still needs it. Fotiqueta remembers the problem photos from the old reports beforehand (window “Problem photos”). Run overviews (HTML): you choose when asked – only older ones (the newest per folder stays) or all. First shows all files and then asks."
     }
-  },
-  "schritt2": {
-    "titel": "Look at what is left",
-    "hilfe": "What was not renamed or sorted automatically (Konfliktkopien.csv, Nicht_umbenannt.csv in the log folder) and what “Find duplicates …” found (Duplikate.csv) is shown in the window “Follow-up” with preview, comparison copy ↔ original and recommendation – to delete, keep or rename with one click. The lists are created with “Create plan” (step 1), “Create structure plan” (step 3) or “Find duplicates …”.",
-    "text": "Conflict copies, duplicates, burst photos, live photos, photos without capture date."
-  },
-  "schritt3": {
-    "titel": "Build folder structure",
-    "hilfe": "Loose photos/videos directly in the picture folder and those in existing date folders (YYYY, in it MM, in it DD). A date folder is only rearranged if its name matches the capture dates of the photos in it – otherwise it stays unchanged like a folder with its own name. Single photos with a different date, photos without a capture date and folders with their own names stay where they are (step 2). Undo with “Undo last change” – empty date folders are removed or created again. The video of a live photo stays with the photo.",
-    "text": "Photos by capture date into year, month or day folders – the depth can be changed later."
   },
   "aufbau_label": "Folders:",
   "aufbau": {
@@ -104,26 +73,24 @@
       "hinweis": "Year and month, with one folder per day inside, e.g. “2024\\07\\15”."
     }
   },
-  "videos_label": "Videos:",
   "videos_monat": {
     "text": "with the photos (…\\{videos})",
-    "hinweis": "Loose videos go into the subfolder “Videos” of their date folder – next to the photos of the same year, month or day."
+    "hinweis": "“Clean up file names” only renames videos. “Build folder structure” puts loose videos into the subfolder “Videos” of their date folder – next to the photos of the same year, month or day."
   },
   "videos_eigener": {
     "text": "in the separate video folder",
-    "hinweis": "Loose videos go into the separate video folder outside the picture folder, there in the same layout as the photos (e.g. “<video folder>\\2023\\03\\clip.mp4”). It is the same folder as in step 1 – choose it with “Choose folder …” here or there. The video of a live photo stays with the photo."
+    "hinweis": "“Build folder structure” puts loose videos into the separate video folder outside the picture folder, there in the same layout as the photos (“<video folder>\\2023\\03\\clip.mp4”). That way they no longer travel along when the photos are copied, backed up or synchronised. Videos in folders with their own names stay where they are; the video of a live photo stays with the photo."
   },
   "videos_nicht": {
     "text": "leave alone",
-    "hinweis": "Loose videos stay where they are (except the video of a live photo – it always goes with its photo)."
+    "hinweis": "Videos are only renamed and stay where they are (except the video of a live photo – it always goes with its photo)."
   },
-  "aufraeumen_titel": "Undo & clean up",
   "voranstellen": {
     "text": "Name old CSV reports with “_” at the front (before the photos in Explorer)",
     "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… and Modellvergleich_Uebersicht.csv become “_Tagging_Auswertung_…” etc. – at the next “Run plan”. New reports are already named like this. Fotiqueta finds both spellings. Other CSV files stay unchanged."
   },
   "uebrig": {
-    "keine_liste": "No list yet – it is created with “Create plan” (step 1) or “Create structure plan” (step 3).",
+    "keine_liste": "No list yet – it is created with “Create plan” in step 2 or 3.",
     "nichts": "✓  Nothing left – everything renamed, sorted or checked.",
     "teil": "{gruppe} {anzahl}",
     "offen": {
@@ -131,11 +98,11 @@
       "mehr": "{anzahl} files left:  {teile}   →  Follow-up"
     }
   },
-  "keine_liste": "There is no list of remaining files for this folder yet. It is created with “Create plan” (step 1, with “by capture date”) or “Create structure plan” (step 3).",
+  "keine_liste": "There is no list of remaining files for this folder yet. It is created with “Create plan” in step 2 (with “by capture date”) or step 3.",
   "kein_bilderordner": "The picture folder does not exist (yet): {ordner}",
   "nicht_eingestellt": "(not set)",
   "leer": "(empty)",
-  "nichts_nachzuarbeiten": "There is nothing to follow up for this folder yet. The lists are created with “Create plan” (step 1) or “Create structure plan” (step 3).",
+  "nichts_nachzuarbeiten": "There is nothing to follow up for this folder yet. The lists are created with “Find duplicates …” (step 1) and “Create plan” (step 2 or 3).",
   "vorgang_laeuft": "A task is in progress. Please wait until it has finished.",
   "ordner_fehlt": "Picture folder not found: {ordner}",
   "aufgabe": {
@@ -223,6 +190,16 @@
       "knopf": "Sort in",
       "sicher": "Nothing is overwritten. Date folders that become empty are removed – “Undo last change” creates them again."
     },
+    "struktur_mit_leeren": {
+      "kopf": "Build the folder structure now?",
+      "knopf": "Sort in",
+      "sicher": "Nothing is overwritten. Empty folders are removed – “Undo last change” creates them again."
+    },
+    "struktur_leer": {
+      "kopf": "Delete empty folders now?",
+      "knopf": "Delete",
+      "sicher": "Only empty folders are deleted – “Undo last change” creates them again."
+    },
     "rueckgaengig": {
       "kopf": "Undo the last change?",
       "knopf": "Undo"
@@ -247,14 +224,19 @@
       "keine_aelteren": "There are no older overviews – only the newest one per folder.",
       "knopf_aeltere": "Clean up older",
       "knopf_alle": "Delete all overviews"
+    },
+    "alles": {
+      "kopf": "Undo all changes of this run?",
+      "knopf": "Undo everything"
     }
   },
   "duplikate_frage": {
     "kopf": "Find duplicates",
-    "text": "Finds files with exactly the same content.",
+    "text": "Searches all subfolders for files with exactly the same content.",
     "nur_suche": "Only searches, nothing is deleted",
     "treffer": "Results appear in “Follow-up”",
-    "kopien": "Across folders: also finds deliberate copies, e.g. in albums",
+    "selber_punkt": "Only within the same folder: compares each file only with files in its folder",
+    "kopien": "Also across folders: also finds deliberate copies, e.g. in albums",
     "selber": "Only within the same folder",
     "ueber": "Also across folders"
   },
@@ -271,6 +253,179 @@
     "ansehen": {
       "eins": "\n\nLook at it now in the “Follow-up” window?",
       "mehr": "\n\nLook at them now in the “Follow-up” window?"
+    }
+  },
+  "leere_ordner": {
+    "text": "Delete empty folders",
+    "hinweis": "Afterwards deletes all empty folders in the picture folder – including those that were already empty before and those with their own name. Folders containing only “Thumbs.db” count as empty; “desktop.ini” counts as content (display name and icon of the folder). The plan lists them first; “Undo last change” creates them again. The picture folder itself always stays.",
+    "dazu": {
+      "eins": "\n\nAfterwards 1 empty folder will be deleted: {liste}",
+      "mehr": "\n\nAfterwards {anzahl} empty folders will be deleted: {liste}"
+    },
+    "nur": {
+      "eins": "Nothing to sort in – but 1 empty folder will be deleted: {liste}",
+      "mehr": "Nothing to sort in – but {anzahl} empty folders will be deleted: {liste}"
+    },
+    "frage_nur": {
+      "eins": "1 empty folder will be deleted – photos and videos are not moved.",
+      "mehr": "{zahl} empty folders will be deleted – photos and videos are not moved."
+    },
+    "frage_dazu": {
+      "eins": "Afterwards 1 empty folder will be deleted:",
+      "mehr": "Afterwards {zahl} empty folders will be deleted:"
+    },
+    "weitere": {
+      "eins": "and 1 more – “Open plan” shows all",
+      "mehr": "and {zahl} more – “Open plan” shows all"
+    }
+  },
+  "assistent": {
+    "ablauf": "Steps",
+    "optionen_titel": "Chosen options",
+    "schritt_von": "Step {nr} of 4",
+    "fertig": "Done",
+    "duplikate": {
+      "kurz": "1  Find duplicates",
+      "titel": "Find duplicates",
+      "text": "Looks for identical photos and videos (byte for byte) – changes nothing. You decide about what is found in the “Follow-up” window: best now, before renaming and sorting."
+    },
+    "namen": {
+      "kurz": "2  Clean up file names",
+      "titel": "Clean up file names",
+      "text": "Removes “(1)”, “(2)” … from the names of image and video files and replaces spaces with “_” – in the picture folder and all subfolders. Videos are only renamed."
+    },
+    "struktur": {
+      "kurz": "3  Build folder structure",
+      "titel": "Build folder structure",
+      "text": "Photos go into year, month or day folders by capture date. Folders with their own names stay as they are, including their content."
+    },
+    "uebrig": {
+      "kurz": "4  Look at what is left",
+      "titel": "Look at what is left",
+      "text": "What was not renamed or sorted automatically: conflict copies, duplicates, burst photos, live photos, photos without capture date."
+    },
+    "ende": {
+      "kurz": "Finish",
+      "titel": "Finish",
+      "text": "All changes of this run at a glance. Nothing was overwritten. “Undo everything …” undoes renaming, sorting and renamings in “Follow-up”; anything moved to the recycle bin you restore from the recycle bin."
+    },
+    "suche_titel": "Search",
+    "optionen_rahmen": "Options",
+    "ordner_rahmen": "Folders",
+    "videos_rahmen": "Videos",
+    "plan_titel": "Plan",
+    "uebrig_rahmen": "Left over",
+    "geaendert_titel": "What was changed",
+    "berichte_titel": "Old reports",
+    "berichte_text": "Moves old Fotiqueta reports (CSV evaluations and run overviews) in the folders to the recycle bin – the newest one per folder stays. Shows all files first and then asks.",
+    "kein_plan": "No plan yet – “Create plan” shows what would change. It changes nothing yet.",
+    "plan_veraltet_text": "The selection has changed – please create the plan again.",
+    "plan_struktur": {
+      "eins": "1 file will be sorted in",
+      "mehr": "{zahl} files will be sorted in"
+    },
+    "plan_leere": {
+      "eins": "1 empty folder will be deleted",
+      "mehr": "{zahl} empty folders will be deleted"
+    },
+    "plan_nichts": "Nothing to do.",
+    "dup_noch_nicht": "Not searched yet.",
+    "dup_sucht": "Searching …",
+    "knoepfe": {
+      "zurueck": "← Back",
+      "zurueck_hinweis": "To the previous step – changes nothing.",
+      "weiter": "Next →",
+      "anwenden": "Apply and continue →",
+      "ueberspringen": "Skip step",
+      "ueberspringen_hinweis": "Leave out this step – changes nothing.",
+      "alles": "Undo everything …",
+      "alles_hinweis": "Undoes all changes of this run, the last one first – including renamings in “Follow-up”. Older runs stay.",
+      "neu": "Start over",
+      "neu_hinweis": "Starts again at step 1. The changes stay; “Undo last change” still works.",
+      "taggen": "Next: Tag photos →",
+      "stoppen": "■ Stop",
+      "stoppen_hinweis": "Cancels the search – the list from the last completed search stays."
+    },
+    "ergebnis": {
+      "duplikate": "Duplicates",
+      "namen": "File names",
+      "struktur": "Folder structure",
+      "leer": "Empty folders",
+      "uebrig": "Left over"
+    },
+    "info": {
+      "plan": "Plan created – not applied yet",
+      "uebersprungen": "skipped",
+      "dup": {
+        "eins": "1 duplicate found",
+        "mehr": "{zahl} duplicates found"
+      },
+      "dup_keine": "no duplicates found",
+      "nichts": "nothing to do",
+      "namen": {
+        "eins": "1 file renamed",
+        "mehr": "{zahl} files renamed"
+      },
+      "struktur": {
+        "eins": "1 file sorted in",
+        "mehr": "{zahl} files sorted in"
+      },
+      "leer_dazu": {
+        "eins": ", 1 empty folder deleted",
+        "mehr": ", {zahl} empty folders deleted"
+      },
+      "leer": {
+        "eins": "1 deleted",
+        "mehr": "{zahl} deleted"
+      },
+      "uebrig_offen": {
+        "eins": "1 file remains",
+        "mehr": "{anzahl} files remain"
+      },
+      "uebrig_nichts": "nothing left",
+      "fehler": {
+        "eins": "1 file renamed/sorted, {fehler} errors – please check the output",
+        "mehr": "{zahl} files renamed/sorted, {fehler} errors – please check the output"
+      }
+    },
+    "opt": {
+      "nach_datum": "Camera names by capture date",
+      "voranstellen": "Old reports with “_” in front",
+      "videos": "Videos: {wahl}",
+      "videos_monat": "with the photos",
+      "videos_eigener": "separate video folder",
+      "videos_nicht": "leave alone",
+      "tiefe": "Folders: {tiefe}",
+      "dup_ueber": "Duplicates: also across folders",
+      "dup_selber": "Duplicates: only within the same folder"
+    },
+    "nichts_zurueck": "Nothing has been changed in this run yet that could be undone.",
+    "alles_text": {
+      "eins": "1 change of this run will be undone.",
+      "mehr": "{anzahl} changes of this run will be undone, the last one first – including renamings in “Follow-up”."
+    },
+    "gesperrt": "First complete or skip step {nr} “{name}”.",
+    "kopf_dateien": {
+      "eins": "1 file changed",
+      "mehr": "{zahl} files changed"
+    },
+    "kopf_leer": {
+      "eins": "1 empty folder deleted",
+      "mehr": "{zahl} empty folders deleted"
+    },
+    "kopf_fehler": {
+      "eins": "1 error",
+      "mehr": "{zahl} errors"
+    },
+    "kopf_nichts": "Nothing changed",
+    "schild": {
+      "weiter_weiter": "Continue with “Next →”.",
+      "weiter_anwenden": "Nothing has been changed yet. Carry it out with “Apply and continue →”.",
+      "dup_gefunden": {
+        "eins": "1 duplicate found – please decide in “Follow-up”.",
+        "mehr": "{zahl} duplicates found – please decide in “Follow-up”."
+      },
+      "dup_weiter_nach": "Open with “Follow-up …”, then “Next →”."
     }
   }
 }

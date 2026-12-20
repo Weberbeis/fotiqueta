@@ -444,11 +444,12 @@ if root:
         gui.waehle_knopf = lambda *a, **k: "verwerfen"
         f.schliessen()
         check("Schließen + Verwerfen: Fenster zu", f.geschlossen)
-        check("Knöpfe im Hauptfenster", app.tageditor_knopf.cget("text") == "Tag-Editor")
+        # Schritt 487: kein eigener Knopf mehr in der Leiste von „Fotos taggen“ - der Tag-Editor ist links im Menü
+        check("Tag-Editor über das Menü links", "tageditor" in app.nav and not hasattr(app, "tageditor_knopf"))
         # Nachtrag 2: Hinweis unten am Bildschirm kommt über das Element (nicht unter die Taskleiste)
         _ab = gui.arbeitsbereich_bei
         try:
-            knopf = app.tageditor_knopf
+            knopf = app.problem_knopf
             root.deiconify(); root.update()
             unten = knopf.winfo_rooty() + knopf.winfo_height() + 10          # Taskleiste direkt unter dem Knopf
             gui.arbeitsbereich_bei = lambda x, y, w: (0, 0, 3000, unten)

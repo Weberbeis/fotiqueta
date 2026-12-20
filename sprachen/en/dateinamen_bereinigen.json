@@ -95,6 +95,7 @@
     "liste": "List to follow up: {pfad}",
     "datum": "renamed by date",
     "einsortiert": "sorted in",
+    "verschoben": "moved",
     "arten": {
       "ohne_datum": "no date of capture",
       "serie": "burst photo",
@@ -156,5 +157,30 @@
     "eins": "1 file was already back in its old place (by a later undo) – done.",
     "mehr": "{anzahl} files were already back in their old place (by a later undo) – done."
   },
-  "daten_lesen": "Reading capture dates: {nr} of {gesamt} files"
+  "daten_lesen": "Reading capture dates: {nr} of {gesamt} files",
+  "leere_ordner": {
+    "plan": {
+      "eins": "Afterwards 1 empty folder will be deleted:",
+      "mehr": "Afterwards {anzahl} empty folders will be deleted:"
+    },
+    "weitere": "    … and {anzahl} more (all in {pfad})",
+    "geloescht": {
+      "eins": "1 empty folder deleted.",
+      "mehr": "{anzahl} empty folders deleted."
+    },
+    "nicht_geloescht": {
+      "eins": "1 folder was not deleted – currently locked (e.g. by the sync program) or no longer empty:",
+      "mehr": "{anzahl} folders were not deleted – currently locked (e.g. by the sync program) or no longer empty:"
+    },
+    "zurueck": {
+      "eins": "1 deleted empty folder created again.",
+      "mehr": "{anzahl} deleted empty folders created again."
+    },
+    "nicht_angelegt": "Folder “{ordner}” not created again: {fehler}",
+    "protokoll_fehler": "The list of deleted empty folders could not be written ({fehler}) – so “Undo” will not create them again."
+  },
+  "assistent": {
+    "nicht_ganz": "Not everything was undone: “{name}” could not be fully reverted (details above). The rest stays; please check the files and then use “Undo everything …” again.",
+    "alles_zurueck": "All changes of this run are undone."
+  }
 }

@@ -17,7 +17,10 @@
     "ordner_oeffnen": "Ordner öffnen",
     "bereinigen": "Ordner bereinigen",
     "angaben": "Ort eintragen …",
-    "taggen": "Fotos taggen"
+    "taggen": "Fotos taggen",
+    "fortsetzen": "▶ Fortsetzen",
+    "pause": "Pause",
+    "pause_hinweis": "Hält nach der aktuellen Datei an und liest nichts mehr von der Platte. „▶ Fortsetzen“ macht genau dort weiter."
   },
   "ergebnis": {
     "titel": "Ergebnis",
@@ -38,7 +41,8 @@
     "doppelte": "Doppelte Fotos suchen …",
     "doppelte_stand": "Doppelte Fotos suchen: {nr}/{gesamt} Dateien verglichen",
     "fotos": "Fotos lesen: GPS, Ort und Tags …",
-    "fotos_stand": "Fotos lesen: {nr}/{gesamt}"
+    "fotos_stand": "Fotos lesen: {nr}/{gesamt}",
+    "teil": "Teil {nr} von {gesamt}"
   },
   "gestoppt": "Prüfung gestoppt.",
   "namen_dazu": {

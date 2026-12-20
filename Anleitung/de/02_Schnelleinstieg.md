@@ -35,9 +35,10 @@ Sicherungsordner ist `Fotiqueta_Sicherung` in Ihrem Benutzerordner (nicht in ein
 
 Bei einem neuen Ordner zuerst **„Ordner prüfen“ › Prüfung starten**: Fotiqueta sagt, was vor dem Taggen zu tun ist.
 
-Seite **„Ordner bereinigen“**, Schritt 1: **Plan erstellen**, kurz ansehen, **Plan ausführen**. Das räumt Namen wie
-`IMG_1234 (1).jpg` auf – am besten **vor** dem ersten Taggen. Schritt 3 sortiert lose Fotos auf Wunsch nach
-`JJJJ\MM`.
+Danach führt die Seite **„Ordner bereinigen“** als Assistent Schritt für Schritt durch: **1 Duplikate suchen**,
+**2 Dateinamen bereinigen** (räumt Namen wie `IMG_1234 (1).jpg` auf), **3 Ordnerstruktur bauen** (sortiert lose Fotos
+auf Wunsch nach `JJJJ\MM`), **4 Übriggebliebene ansehen**. Jeder Schritt: **Plan erstellen**, kurz ansehen, dann
+**Anwenden und weiter →** – oder **Schritt überspringen**. Am besten **vor** dem ersten Taggen.
 *Mehr dazu: [Ordner bereinigen](12_Ordner_bereinigen.md).*
 
 ## 5. Gute Vorgaben machen
@@ -49,7 +50,7 @@ KI; auch ein aussagekräftiger Ordnername wie „Thunfisch Mittelmeer“ hilft (
 
 ## 6. Erst ausprobieren
 
-Zum gefahrlosen Ausprobieren gibt es **Beispielfotos**: **Technik & System › Programm › Beispielfotos: Herunterladen …**
+Zum gefahrlosen Ausprobieren gibt es **Beispielfotos**: **Technik & System › Beispielfotos › Herunterladen …**
 (42 Fotos ohne Personen, ca. 42 MB) – danach lassen sie sich gleich als Bilderordner wählen.
 Oder einen kleinen Ordner (oder eine Kopie) wählen und auf der Seite **„Fotos taggen“** den **Vergleichsmodus** nutzen –
 er verändert nichts, das Ergebnis zeigt die **Lauf-Übersicht** (bzw. **Vergleich öffnen**). Beim ersten Start ist außerdem der
@@ -59,7 +60,8 @@ er verändert nichts, das Ergebnis zeigt die **Lauf-Übersicht** (bzw. **Verglei
 ## 7. Richtig taggen
 
 **Normaler Durchlauf** wählen, Probelauf ausschalten und **▶ Start**. Die Rückfrage nennt noch einmal alles, was
-geschrieben wird.
+geschrieben wird. Während des Laufs wird der Knopf zu **Pause** (hält vor dem nächsten Foto an, z. B. um am Laptop Akku
+zu sparen) und danach zu **▶ Fortsetzen**; **■ Stoppen** rechts daneben beendet den Lauf.
 *Mehr dazu: [Fotos taggen](04_Fotos_taggen.md).*
 
 ## 8. Ergebnis ansehen

@@ -145,6 +145,19 @@ def ziel_von(lnk):
         _freigeben(link)
 
 
+ALBUMS_NAME = "Fotiqueta Albums.lnk"   # Schritt 495: legt Fotiqueta Albums beim Einrichten selbst an
+
+
+def albums_exe(ordner=None):
+    """Schritt 495: Pfad der EXE von „Fotiqueta Albums“ aus dessen Verknüpfung im Startmenü oder auf dem Desktop - oder
+    None (nicht installiert, Verknüpfung weg oder zeigt ins Leere). ordner: zum Testen statt der echten Orte."""
+    for o in ([ordner] if ordner else [startmenue_ordner(), desktop_ordner()]):
+        ziel = ziel_von(os.path.join(o, ALBUMS_NAME)) if o else None
+        if ziel and os.path.isfile(ziel):
+            return ziel
+    return None
+
+
 def gleicher_pfad(a, b):
     return bool(a and b) and os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
 

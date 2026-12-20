@@ -2,7 +2,7 @@
   "_info": "Hauptfenster (gui_haupt): Kopf, Start/Stopp, Aktionsleiste, Modus-Hinweise, Seiten „Tag-Editor“ und „Technik & System“ (Programm), Start-Rückfrage, Fortschritt, Abschluss, Herunterfahren, Desktop-Verknüpfung, Einstellungen sichern/laden/zurücksetzen, Alles exportieren/importieren.",
   "nav_arbeit": "Hier wird gerade gearbeitet.",
   "abbruch": "[Abbruch] Programm oder Datei nicht gefunden: {fehler}\n          Ist ExifTool installiert? Unter „Technik & System“ den ExifTool-Ordner angeben.",
-  "start_hinweis": "Start: Lauf mit den gewählten Optionen. Während eines Laufs: Stoppen nach dem aktuellen Bild (Protokoll und CSV werden gespeichert).",
+  "start_hinweis": "Start: Lauf mit den gewählten Optionen. Während des Laufs hält „Pause“ vor dem nächsten Bild an (Grafikkarte und Platte haben Ruhe), „▶ Fortsetzen“ macht dort weiter.",
   "start": "▶  Start",
   "stoppen": "■  Stoppen",
   "wird_gestoppt": "Wird gestoppt …",
@@ -26,7 +26,8 @@
     "modelle": {
       "eins": "{server} · 1 Modell",
       "mehr": "{server} · {anzahl} Modelle"
-    }
+    },
+    "ki_aus_kurz": "Ohne KI"
   },
   "ki_wahl": {
     "titel": "KI auswählen",
@@ -70,14 +71,6 @@
   },
   "einklappen_hinweis": "Optionen ein- oder ausklappen – eingeklappt hat die Ausgabe die ganze Höhe. Beim Start eines Laufs werden sie automatisch eingeklappt und danach wieder ausgeklappt.",
   "knoepfe": {
-    "gesichter": {
-      "text": "Gesichter zuordnen",
-      "hinweis": "Fenster „Gesichter zuordnen“: gefundene Gesichter im Bilderordner benennen, ignorieren oder später entscheiden – mit dem ganzen Foto im Blick. Sind Fotos noch nicht nach Gesichtern durchsucht, fragt der Knopf vorher, ob erst gesucht werden soll."
-    },
-    "tageditor": {
-      "text": "Tag-Editor",
-      "hinweis": "Fenster „Tag-Editor“: Tags, Beschreibung und Ort vieler Fotos auf einmal bearbeiten. Geschrieben wird mit Sicherung (rückgängig unter „Sicherungen“)."
-    },
     "problemfotos": {
       "text": "Problemfotos",
       "hinweis": "Fotos, die man sich ansehen sollte (Fehler, unscharf, zu wenige Tags …), aus allen Läufen in diesem Ordner (auch Vergleichsläufen) – mit Vorschau, Neu taggen, Abhaken und Papierkorb."
@@ -116,24 +109,50 @@
     "feste_knopf": "Ordner-Angaben …"
   },
   "programm": {
-    "titel": "Programm",
-    "hinweis": "„Alles exportieren“: Einstellungen, alle Bibliotheken, Tag-Editor, Tier-Daten und auf Wunsch die Gesichter-Daten in EINE ZIP-Datei – auf einem neuen Rechner mit „Alles importieren“ einspielen und weitermachen. „Einstellungen: Sichern/Laden“: nur die Einstellungen (JSON). Vor Import und Zurücksetzen wird automatisch gesichert.",
-    "gruppe_umzug": "Neuer Rechner:",
-    "gruppe_einstellungen": "Einstellungen:",
-    "gruppe_beispielfotos": "Beispielfotos:",
-    "gruppe_sonstiges": "Sonstiges:",
     "export": "Alles exportieren …",
     "import": "Alles importieren …",
     "sichern": "Sichern …",
     "laden": "Laden …",
     "auto": "Automatische Sicherungen öffnen",
-    "bibliotheken": "Bibliotheken öffnen",
     "zuruecksetzen": "Alle Einstellungen zurücksetzen …",
     "beispiel_holen": "Herunterladen …",
     "beispiel_loeschen": "Löschen …",
     "beispiel_holen_hinweis": "{anzahl} Fotos ohne Personen und ohne Tags zum gefahrlosen Ausprobieren (ca. {groesse} MB von GitHub). Sie landen im Ordner „Dokumente“.",
     "beispiel_loeschen_hinweis": "Den Ordner mit den Beispielfotos in den Papierkorb verschieben.",
-    "ein_fenster": "Es kann nur ein Fotiqueta-Fenster geöffnet sein – ein zweiter Start holt das offene nach vorne."
+    "karten": {
+      "sprache": {
+        "titel": "Sprache",
+        "text": ""
+      },
+      "starten": {
+        "titel": "Fotiqueta starten",
+        "text": "Verknüpfungen im Startmenü und auf dem Desktop."
+      },
+      "umzug": {
+        "titel": "Auf einen neuen Rechner umziehen",
+        "text": "Alles in einer ZIP-Datei – auf dem neuen Rechner einspielen und weitermachen."
+      },
+      "einstellungen": {
+        "titel": "Einstellungen sichern",
+        "text": "Nur die Einstellungen (JSON). Vor Import und Zurücksetzen sichert Fotiqueta selbst."
+      },
+      "beispielfotos": {
+        "titel": "Beispielfotos",
+        "text": "Zum gefahrlosen Ausprobieren – Ihre eigenen Fotos bleiben unberührt."
+      },
+      "albums": {
+        "titel": "Fotiqueta Albums",
+        "text": "Eigenes Programm, das die Alben aus Fotiqueta mit Nextcloud abgleicht."
+      },
+      "zuruecksetzen": {
+        "titel": "Zurücksetzen",
+        "text": "Alle Einstellungen auf die Vorgaben – Bilderordner, KI-Modell und Sprache bleiben. Vorher wird automatisch gesichert."
+      }
+    },
+    "albums_oeffnen": "Öffnen",
+    "albums_installieren": "Installieren …",
+    "albums_oeffnen_hinweis": "Startet Fotiqueta Albums.",
+    "albums_installieren_hinweis": "Öffnet die Download-Seite auf GitHub."
   },
   "verknuepfung": {
     "startmenue": "Startmenü",
@@ -345,7 +364,6 @@
       "allgemein": "Beispielfotos: {fehler}"
     }
   },
-  "schliessen_lauf": "Ein Lauf ist aktiv. Nach dem aktuellen Bild stoppen und schließen?\n(Protokoll und CSV werden gespeichert.)",
   "sprache": {
     "text": "Sprache:",
     "zusatz": "gilt nach einem Neustart",
@@ -372,5 +390,22 @@
   },
   "verzeichnis": {
     "fehlt": "Im Bilderordner gibt es noch kein Inhaltsverzeichnis. Es entsteht beim nächsten Lauf (Häkchen „Inhaltsverzeichnis“ unter „Am Ende speichern“) oder im Tag-Editor mit „Inhaltsverzeichnis …“."
-  }
+  },
+  "schliessen_frage": {
+    "lauf_kopf": "Ein KI-Lauf ist aktiv",
+    "lauf_text": "Nach dem aktuellen Foto stoppen und Fotiqueta schließen?",
+    "lauf_klein": "Protokoll und CSV werden gespeichert.",
+    "lauf_ja": "Stoppen und schließen",
+    "aufgabe_kopf": "„{titel}“ läuft noch",
+    "aufgabe_text": "Abbrechen und Fotiqueta schließen?",
+    "aufgabe_klein": "Was schon erledigt ist, bleibt erledigt.",
+    "aufgabe_ja": "Abbrechen und schließen",
+    "weiter": "Weiterlaufen lassen"
+  },
+  "pause": "Pause",
+  "fortsetzen": "▶  Fortsetzen",
+  "pausiert": "Pausiert · {stand}",
+  "stoppen_hinweis": "Beendet den Lauf nach dem aktuellen Bild (Protokoll und CSV werden gespeichert) – auch aus der Pause heraus.",
+  "pause_hinweis": "Hält nach dem aktuellen Foto an – Grafikkarte und Platte haben Ruhe. „▶ Fortsetzen“ macht genau dort weiter.",
+  "nav_pause": "Hier ist gerade etwas pausiert – „▶ Fortsetzen“ auf dieser Seite oder unten neben der Statuszeile."
 }

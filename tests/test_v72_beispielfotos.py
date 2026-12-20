@@ -212,8 +212,8 @@ if root is not None:
     app.beispielfotos_basis = os.path.join(tmp, "Dokumente_gui")
     app.beispielfotos_knoepfe_zeigen()
     k = app.programm_knoepfe
-    check("Zeile „Beispielfotos:“ mit „Herunterladen …“ und „Löschen …“",
-          app.programm_gruppen["gruppe_beispielfotos"].cget("text") == "Beispielfotos:"
+    check("Karte „Beispielfotos“ mit „Herunterladen …“ und „Löschen …“",
+          app.programm_gruppen["beispielfotos"].cget("text") == "Beispielfotos"
           and k["beispiel_holen"].cget("text") == "Herunterladen …" and k["beispiel_loeschen"].cget("text") == "Löschen …",
           (k.get("beispiel_holen") and k["beispiel_holen"].cget("text")))
     check("„löschen“ ausgegraut, solange keine Beispielfotos da sind", not k["beispiel_loeschen"].aktiv)

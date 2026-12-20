@@ -186,7 +186,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         mitte.columnconfigure(1, weight=1, minsize=S.px(KOPF_FELD_MINDESTBREITE))
         mitte.columnconfigure(4, weight=1)
         self.pfad_zeile(mitte, 0, "BILD_ORDNER", werte, _hp_text("kopf", "bilderordner"))
-        ttk.Label(mitte, text=_hp_text("kopf", "ki_modell")).grid(row=1, column=0, sticky="w", pady=3)
+        self.ki_modell_label = ttk.Label(mitte, text=_hp_text("kopf", "ki_modell"))
+        self.ki_modell_label.grid(row=1, column=0, sticky="w", pady=3)
         self.vars["MODELL"] = tk.StringVar(value=werte["MODELL"])
         # Schritt 127: beim Aufklappen die Liste neu holen (im Hintergrund heruntergeladene Modelle erschienen sonst
         # erst nach „Prüfen“ oder einem Neustart)
@@ -206,12 +207,15 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                                                                 self.modell_box.icursor("end")), add="+")
         # Schritt 313 (Nutzer 11.12.2026: „nicht ‚Prüfen‘ sondern ‚Auswählen‘ und dann gibt es ‚Ohne lokale KI verwenden‘“):
         # kleine Auswahl LM Studio / Ollama / ohne KI mit Modell; „Übernehmen“ prüft neu wie früher „Prüfen“
-        ttk.Button(mitte, text=_hp_text("kopf", "auswaehlen"), command=self.ki_auswaehlen).grid(row=1, column=2, sticky="ew",
-                                                                                               pady=3)
+        self.ki_auswahl_knopf = ttk.Button(mitte, text=_hp_text("kopf", "auswaehlen"), command=self.ki_auswaehlen)
+        self.ki_auswahl_knopf.grid(row=1, column=2, sticky="ew", pady=3)
+        # Schritt 480 (Nutzer 19.12.2026: „‚Exiftool‘ oben neben Ordner und KI-Verbindung unten, neben KI-Modell.
+        # Anleitung, Neuigkeiten und Updates dann neben Exiftool“): jedes Schild in der Zeile, zu der es gehört - die
+        # KI-Anzeige behält die ganze restliche Breite (Schritt 278: lange spanische Texte)
         self.lm_status = tk.Label(mitte, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
-        self.lm_status.grid(row=0, column=3, columnspan=2, sticky="w", padx=(S.px(12), 0), pady=3)
+        self.lm_status.grid(row=1, column=3, columnspan=2, sticky="w", padx=(S.px(12), 0), pady=3)
         self.et_status = tk.Label(mitte, font=(S.SCHRIFT, 8, "bold"), padx=8, pady=3, anchor="w")
-        self.et_status.grid(row=1, column=3, sticky="w", padx=(S.px(12), 0), pady=3)
+        self.et_status.grid(row=0, column=3, sticky="w", padx=(S.px(12), 0), pady=3)
         self.lm_status.hinweis = gui_dialoge.Hinweis(self.lm_status, _hp_text("schild", "ki_hinweis"))
         self.et_status.hinweis = gui_dialoge.Hinweis(self.et_status, _hp_text("schild", "exiftool_hinweis"))
         self._schild(self.lm_status, _hp_text("schild", "ki_wird_geprueft"), "grau")
@@ -219,7 +223,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # Doku-Links (öffnen die Datei neben der EXE, sonst die Fassung auf GitHub). Schritt 77: ohne Dateiformat.
         self.doku_links = {}
         zeile = tk.Frame(mitte, bg=S.KARTE)
-        zeile.grid(row=1, column=4, sticky="e", padx=(S.px(12), 0))
+        zeile.grid(row=0, column=4, sticky="e", padx=(S.px(12), 0))
         self.kopf_links = zeile
         auf_github = _hp_text("links", "auf_github") if getattr(ft, "PROJEKT_URL", "") else ""
         links_ = [(titel, lambda e, p=praefix: gui_system.oeffne_dokument(p),
@@ -244,6 +248,12 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
     def _schild(self, label, text, art):
         """Farbiges Status-Schild im Kopf: ok (grün), fehler (rot), warn (orange), grau (wird geprüft)."""
         S = gui_stil
+        if label is getattr(self, "lm_status", None):          # Schritt 480: merken - auf Seiten ohne KI grau
+            self._lm_art, self._lm_text = art, text
+            if self.aktive_seite not in (None,) + self.KI_SEITEN:
+                art = "grau"
+                if text == _hp_text("schild", "ki_aus"):        # „Auswählen …“ ist dort grau - nur „Ohne KI“
+                    text = _hp_text("schild", "ki_aus_kurz")
         fg, bg = {"ok": (S.GRUEN, S.GRUEN_HELL), "fehler": (S.ROT, S.ROT_HELL), "warn": (S.WARN, S.WARN_HELL),
                   "grau": (S.GRAU, "#eef1f6")}[art]
         label.configure(text="● " + text, fg=fg, bg=bg)
@@ -308,9 +318,18 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         z, s, t = self.nav[schl]
         aktiv = schl == self.aktive_seite
         bg = S.SEITE_AKTIV if aktiv else S.SEITE_HOVER if hover else S.SEITE
+        # Schritt 491 (Nutzer 19.12.2026: „Es sollte das ganze Feld ‚Ordner prüfen‘ gelb werden, nicht nur das kleine
+        # Symbol“): der Eintrag der angehaltenen Arbeit ganz in Infogelb; ist es die offene Seite, mit gelbem Rand und fett
+        pausiert = schl == getattr(self, "nav_arbeit", None) and bool(getattr(ft, "LAUF_PAUSE", False))
+        if pausiert:
+            bg = "#f9edb8" if hover and not aktiv else S.GELB_HELL
         for w in (z, s, t):
             w.configure(bg=bg)
-        z.configure(highlightbackground=bg)
+        z.configure(highlightbackground=S.GELB if pausiert and aktiv else bg)
+        if pausiert:
+            s.configure(fg=S.GELB_SCHRIFT)
+            t.configure(fg=S.GELB_SCHRIFT, font=(S.SCHRIFT, 10, "bold" if aktiv else "normal"))
+            return
         # Schritt 308 (Nutzer: „Natürlich ‚ohne KI‘ berücksichtigt“): ohne KI wirkt „Fotos taggen“ nur eingeschränkt
         # (nur analysieren) - Eintrag ausgegraut wie alles, was im gewählten Modus nicht wirkt (Designregel 9)
         aus = schl == "taggen" and hasattr(self, "ki_aus") and "KI_SERVER" in getattr(self, "vars", {}) and self.ki_aus()
@@ -331,16 +350,25 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.nav_stand[schl] = (zahl, erledigt, offen)
         S = gui_stil
         arbeit = schl == self.nav_arbeit
-        l.hinweis.text = _hp_text("nav_arbeit") if arbeit else offen
+        # Schritt 489 (Nutzer 19.12.2026: „Wo habe ich ‚Pause‘ gedrückt?“): in der Pause „⏸“ statt „…“
+        pausiert = arbeit and bool(getattr(ft, "LAUF_PAUSE", False))
+        l.hinweis.text = _hp_text("nav_pause" if pausiert else "nav_arbeit") if arbeit else offen
+        if schl in self.nav and (pausiert or getattr(l, "_war_pausiert", False)):
+            self.nav_farbe(schl)                                # Schritt 491: ganzer Eintrag gelb bzw. wieder normal
+        l._war_pausiert = pausiert
         if zahl or erledigt or offen or arbeit:
-            if arbeit:
-                l.configure(text="…", fg=S.AKZENT, bg=S.AKZENT_HELL, width=2)
+            if arbeit:                                          # Schritt 490: Pause gezeichnet (Zeichen „⏸“ zu eng)
+                if pausiert:                                    # Schritt 490: gelb wie „!“ (Nutzer: „Infogelb“)
+                    l.configure(text="", image=S.pause_symbol(S.GELB_SCHRIFT, S.px(10)), fg=S.GELB_SCHRIFT,
+                                bg=S.GELB_HELL, width=S.px(18))
+                else:
+                    l.configure(text="…", image="", fg=S.AKZENT, bg=S.AKZENT_HELL, width=2)
             elif offen:
-                l.configure(text="!", fg=S.GELB_SCHRIFT, bg=S.GELB_HELL, width=2)   # Schritt 404: so groß wie ✓
+                l.configure(text="!", image="", fg=S.GELB_SCHRIFT, bg=S.GELB_HELL, width=2)   # Schritt 404: so groß wie ✓
             elif zahl:
-                l.configure(text=ft_zahlen.zahl(zahl), fg=S.AKZENT, bg="white", width=0)
+                l.configure(text=ft_zahlen.zahl(zahl), image="", fg=S.AKZENT, bg="white", width=0)
             else:
-                l.configure(text="✓", fg=S.GRUEN, bg=S.GRUEN_HELL, width=2)
+                l.configure(text="✓", image="", fg=S.GRUEN, bg=S.GRUEN_HELL, width=2)
             l.pack(side="right", padx=(0, self._nav_zahl_abstand(schl, l)))
         elif l.winfo_manager():
             l.pack_forget()
@@ -351,6 +379,33 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         alt, self.nav_arbeit = self.nav_arbeit, schl
         for k in {alt, schl} - {None}:
             self.setze_nav_zahl(k, *self.nav_stand.get(k, (0, False, "")))
+        self.status_knoepfe_zeigen()                            # Schritt 489
+
+    def status_knoepfe_zeigen(self):
+        """Schritt 489: kleine Knöpfe neben der Statuszeile - nur, solange etwas läuft und man NICHT auf der Seite ist, auf
+        der gearbeitet wird (dort stehen die großen Knöpfe). „⏸ Pause“ nur bei Aufgaben, die eine Pause kennen; in der
+        Pause „▶ Fortsetzen“ (blau)."""
+        sk = getattr(self, "status_knoepfe", None)
+        if sk is None:
+            return
+        try:
+            laeuft = self.lauf.laeuft() and not self.lauf.stopp_gewuenscht
+            if not laeuft or self.aktive_seite == getattr(self, "nav_arbeit", None):
+                sk.grid_remove()
+                return
+            pausiert = bool(getattr(ft, "LAUF_PAUSE", False))
+            p = self.status_pause
+            if getattr(self, "aufgabe_pausierbar", False):
+                gui_stil.knopf_fest(p, _hp_text("fortsetzen" if pausiert else "pause"),      # Schritt 490/491
+                                    [_hp_text("pause"), _hp_text("fortsetzen")], None if pausiert else gui_stil.pause_symbol())
+                p.farbe("primaer" if pausiert else "pause")
+                if not p.winfo_manager():
+                    p.pack(side="left", padx=(0, gui_stil.px(6)), before=self.status_stopp)
+            else:
+                p.pack_forget()
+            sk.grid()
+        except tk.TclError:
+            pass
 
     def _nav_zahl_abstand(self, schl, l):
         """Schritt 427 (Windows-Test 17.12.2026: „19“ neben «Copias de seguridad» abgeschnitten): reicht der Platz neben
@@ -606,14 +661,38 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             platz, bedarf, kopf, mindest = masse
             knapp = platz - bedarf - kopf < (mindest if offen else 0)
         if knapp:                                              # Leiste unten zuerst, Inhalt dehnbar und rollend
+            # Schritt 469: der Inhalt hat Vorrang - ein offenes Protokoll behält nur seine eigene Höhe (5 Zeilen), statt
+            # den Platz zur Hälfte zu nehmen und die Knöpfe der Seite abzuschneiden
             rb.pack_propagate(True)
-            unten.pack_configure(side="bottom", fill="both" if offen else "x", expand=bool(offen), before=rb)
+            unten.pack_configure(side="bottom", fill="x", expand=False, before=rb)
             rb.pack_configure(fill="both", expand=True)
         else:                                                  # Inhalt so hoch wie nötig, Protokoll direkt darunter
             rb.pack_propagate(False)
             rb.configure(height=max(1, bedarf))
             rb.pack_configure(fill="x", expand=False)
             unten.pack_configure(side="top", fill="both" if offen else "x", expand=bool(offen), after=rb)
+
+    def werkzeug_neu_messen(self, schl):
+        """Schritt 469: nach einer Änderung im Inhalt (einmal je Leerlauf) neu aufteilen. Passt der Inhalt in die
+        Fläche, ist er im Rollbereich auf deren Höhe festgesetzt - eine größere Anforderung meldet dann kein Ereignis."""
+        auftraege = self.__dict__.setdefault("_neu_messen_auftrag", {})
+        if auftraege.get(schl):
+            return
+
+        def jetzt():
+            auftraege[schl] = None
+            teile = self.werkzeug_teile.get(schl)
+            if teile:
+                try:                             # erst die neue Höhe ausrechnen lassen (sonst misst es die alte)
+                    teile[2].update_idletasks()
+                except tk.TclError:
+                    return
+                teile[2]._anpassen()
+            self._werkzeug_platz(schl)
+        try:
+            auftraege[schl] = self.root.after_idle(jetzt)
+        except (tk.TclError, AttributeError):
+            auftraege[schl] = None
 
     def _werkzeug_platz(self, schl):
         """Ist unter dem Inhalt einer Werkzeug-Seite Platz für mindestens 3 Protokollzeilen, klappt das Protokoll von
@@ -648,6 +727,15 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.balken.grid_remove()
         self.fortschritt_text = tk.Label(fr, text=ft_sprache.text("allgemein", "bereit"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE, anchor="w")
         self.fortschritt_text.grid(row=1, column=0, sticky="ew", pady=(2, 0))
+        # Schritt 489 (Nutzer 19.12.2026: „Wo habe ich ‚Pause‘ gedrückt?“): auf jeder ANDEREN Seite als der, auf der
+        # gearbeitet wird, stehen neben der Zeile „⏸ Pause“/„▶ Fortsetzen“ und „■ Stoppen“ (klein)
+        self.status_knoepfe = sk = tk.Frame(fr, bg=S.KARTE)
+        sk.grid(row=1, column=1, sticky="e", pady=(2, 0))
+        self.status_pause = S.Knopf(sk, _hp_text("pause"), self.pause_umschalten, art="pause",
+                                    hinweis=_hp_text("pause_hinweis"))
+        self.status_stopp = S.Knopf(sk, _hp_text("stoppen"), self.stoppen, art="stopp", hinweis=_hp_text("stoppen_hinweis"))
+        self.status_stopp.pack(side="right")
+        sk.grid_remove()
         self.ausgabe_rahmen = ausgabe = tk.Frame(f, bg=S.KARTE)
         ausgabe.columnconfigure(0, weight=1)
         ausgabe.rowconfigure(0, weight=1)
@@ -700,11 +788,34 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         for k in self.nav:
             self.nav_farbe(k)
         self._ausgabe_umhaengen(schl)
+        self.status_knoepfe_zeigen()                            # Schritt 489
+        self._ki_zeile_zeigen()                                # Schritt 480: KI-Modell nur, wo die KI arbeitet
         self._reiter_gewechselt()
         if schl in self.werkzeug_teile:                        # Schritt 159: freien Platz dem Protokoll geben
             self.root.after_idle(lambda: self._werkzeug_platz(schl))
         if schl in ("bereinigen", "ordnerangaben", "taggen", "alben"):   # Schritt 308/340: Stand neu prüfen
             self.workflow_stand_pruefen()
+
+    KI_SEITEN = ("taggen", "system")          # Schritt 480: nur hier wirkt die Zeile „KI-Modell“
+
+    def _ki_zeile_zeigen(self):
+        """Schritt 480 (Nutzer 19.12.2026: „Auf Seiten, die keine KI brauchen, wird die Zeile ‚KI-Modell‘ nur
+        ausgegraut“): Beschriftung, Modellfeld und „Auswählen …“ grau, wo die KI nicht arbeitet (Ordner prüfen/
+        bereinigen, Gesichter, Haustiere, Tags bearbeiten, Alben, Sicherungen, Ordner-Angaben). Die Einstellung selbst
+        bleibt unverändert; das KI-Schild zeigt weiter den Stand der Verbindung, aber grau statt in Ampelfarbe (ein rotes
+        „nicht erreichbar“ auf „Ordner prüfen“ wäre nur Ablenkung)."""
+        box = getattr(self, "modell_box", None)
+        if box is None:
+            return
+        wirkt = self.aktive_seite in (None,) + self.KI_SEITEN
+        try:
+            box.configure(state="normal" if wirkt and not self.ki_aus() else "disabled")
+            self.ki_modell_label.configure(foreground="" if wirkt else gui_stil.HELLGRAU)
+            self.ki_auswahl_knopf.state(["!disabled"] if wirkt else ["disabled"])
+            lm = self.lm_status                                 # KI-Schild: gleicher Text, ohne Ampelfarbe
+            self._schild(lm, getattr(self, "_lm_text", lm.cget("text")[2:]), getattr(self, "_lm_art", "grau"))
+        except (tk.TclError, AttributeError):
+            pass
 
     def zeige_reiter(self, name):
         """Mit den bisherigen Reiternamen navigieren („Schlagwörter“ -> Fotos taggen › Schlagwörter)."""
@@ -1175,7 +1286,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             gewaehlt = filedialog.askdirectory(initialdir=start, title=beschriftung or feld[2])
             if gewaehlt:
                 self.vars[k].set(os.path.normpath(gewaehlt))
-        ttk.Button(eltern, text=ft_sprache.text("allgemein", "durchsuchen"), command=waehlen).grid(row=zeile, column=spalte + 2, sticky="ew")
+        knopf = ttk.Button(eltern, text=ft_sprache.text("allgemein", "durchsuchen"), command=waehlen)
+        knopf.grid(row=zeile, column=spalte + 2, sticky="ew")
+        self.pfad_felder = getattr(self, "pfad_felder", {})
+        self.pfad_felder[k] = (e, knopf)                     # Schritt 468: während eines Laufs gesperrt
 
     def werte(self):
         """Alle Einstellungen in der Form der Datei. Schritt 239: die Felder aus JE_TAG_SPRACHE gehören zur gewählten
@@ -1571,6 +1685,12 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # nur im Speicher; die bestätigten Namen im Fenster „Gesichter“ sind dagegen gespeichert (gehen beim Schließen
         # nicht verloren). Vorher endete „Jetzt schreiben“ für die Gesichter mit dem Beenden - die Tag-Editor-Änderungen
         # waren dann ohne Rückfrage weg.
+        # Schritt 492 (Code-Prüfung): „Nacharbeiten“ legt gerade viele Duplikate in den Papierkorb - erst anhalten lassen
+        # (sein Fenster meldet das), sonst bräche das Löschen mittendrin ab und die Liste Papierkorb_….csv fehlte
+        nf = getattr(self, "nacharbeiten_fenster", None)
+        if nf is not None and getattr(nf, "_loescht", False):
+            nf.schliessen()
+            return
         t = getattr(self, "tageditor_fenster", None)
         if t and not t.geschlossen and t.fenster.winfo_exists() and not self.lauf.laeuft():
             wahl = t.offene_fragen("Programm")
@@ -1601,7 +1721,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                             g and g.fenster.winfo_exists() and g.vs.zu_schreiben() for g in fenster[nr + 1:])
                     return
         if self.lauf.laeuft():
-            if messagebox.askyesno(gui_einstellungen.TITEL, _hp_text("schliessen_lauf")):
+            if self._schliessen_waehrend_lauf_fragen():
                 # Schritt 425 (Code-Durchsicht): der Lauf ist fertig geworden, während die Frage offen war - gleich
                 # schließen (vorher blieb das Programm offen und beendete sich erst nach der NÄCHSTEN Aufgabe von selbst)
                 if not self.lauf.laeuft():
@@ -1613,6 +1733,20 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         gui_einstellungen.speichere_einstellungen(self.werte(), self.einstellungs_pfad)
         self.fenster_merken()                            # Schritt 82
         self.alles_beenden()
+
+    def _schliessen_waehrend_lauf_fragen(self):
+        """Schritt 482 (Nutzer-Bild 19.12.2026: beim Schließen während „Ordner prüfen“ kam „Ein Lauf ist aktiv. Nach dem
+        aktuellen Bild stoppen …?“ mit Ja/Nein): Rückfrage im Stil der Start-Rückfrage (Designregel 9) - beim KI-Lauf wie
+        bisher, bei jeder anderen Aufgabe mit ihrem Namen; Knöpfe mit Verb, nichts in Klammern."""
+        def t(schl, **w):
+            return _hp_text("schliessen_frage", schl, **w)
+        if getattr(self, "aufgabe_art", None) == "aufgabe":
+            kopf = t("aufgabe_kopf", titel=str(getattr(self, "aufgabe_titel", "") or "").rstrip(" .…"))
+            abschnitte, ja = [("text", t("aufgabe_text")), ("klein", t("aufgabe_klein"))], t("aufgabe_ja")
+        else:
+            kopf, ja = t("lauf_kopf"), t("lauf_ja")
+            abschnitte = [("text", t("lauf_text")), ("klein", t("lauf_klein"))]
+        return gui_dialoge.rueckfrage(self.root, kopf, abschnitte, ja, nein=t("weiter"))
 
     def alles_beenden(self):
         """Nutzer 27.11.2026: „Ein Programm kann offen bleiben, obwohl es beendet wird“ - JEDES eigene Fenster schließen

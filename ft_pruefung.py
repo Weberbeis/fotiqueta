@@ -45,7 +45,9 @@ def _pruefsummen(pfad, ab):
 def doppelte_finden(pfade, abbruch=None, fortschritt=None, ansehen=None):
     """-> (gleich, aehnlich): Listen [(Datei, die Datei, die bleiben würde)]. gleich = bis auf die Schreibzeit (447), aehnlich = dasselbe
     JPEG-Bild mit anderen Tags. Gelesen wird nur, wo die Größe des Bildteils übereinstimmt. ansehen(nr, gesamt): Stand
-    beim ersten Durchgang (jede Datei kurz öffnen - dauert auf einem NAS), fortschritt(nr, gesamt) beim Vergleichen."""
+    beim ersten Durchgang (jede Datei kurz öffnen - dauert auf einem NAS), fortschritt beim Vergleichen -
+    Schritt 481: fortschritt(nr, gesamt, gelesene_bytes, alle_bytes), die Restzeit richtet sich nach den Bytes (ein
+    großes Video dauert hundertmal so lang wie ein Foto)."""
     gruppen = defaultdict(list)
     for nr, p in enumerate(pfade, 1):
         if abbruch and abbruch():
@@ -58,10 +60,11 @@ def doppelte_finden(pfade, abbruch=None, fortschritt=None, ansehen=None):
         except OSError:
             continue
         if groesse:
-            gruppen[("bild", groesse - ab) if ab else ("datei", groesse)].append((p, ab or 0))
+            gruppen[("bild", groesse - ab) if ab else ("datei", groesse)].append((p, ab or 0, groesse))
     kandidaten = [k for liste in gruppen.values() if len(liste) > 1 for k in liste]
     nach_bild = defaultdict(list)
-    for nr, (p, ab) in enumerate(kandidaten, 1):
+    alle_bytes, fertig_bytes = sum(k[2] for k in kandidaten), 0
+    for nr, (p, ab, groesse) in enumerate(kandidaten, 1):
         if abbruch and abbruch():
             raise ft_exiftool.ExifToolAbgebrochen(_op_text("gestoppt"))
         try:
@@ -69,8 +72,9 @@ def doppelte_finden(pfade, abbruch=None, fortschritt=None, ansehen=None):
         except OSError:
             continue
         nach_bild[bild].append((p, ganz))
+        fertig_bytes += groesse
         if fortschritt:
-            fortschritt(nr, len(kandidaten))
+            fortschritt(nr, len(kandidaten), fertig_bytes, alle_bytes)
     gleich, aehnlich = [], []
     for liste in nach_bild.values():
         liste.sort(key=lambda e: ft_nacharbeiten._behalten_reihenfolge(e[0]))
@@ -93,18 +97,41 @@ def ordner_pruefen(ordner, namen_zaehlen=None, nur_angaben=None, abbruch=None):
     z = ft_zahlen.zahl
     ordner = os.path.abspath(ordner)
     letzte = [0.0]
+    teil = {"nr": 0, "start": time.time(), "uhr": ft_zahlen.Restzeit()}
 
     def start(phase, schl):
         letzte[0] = 0.0
+        teil.update(nr=phase, start=time.time(), uhr=ft_zahlen.Restzeit())   # Schritt 469: Restzeit je Teil
         ft_ausgabe.zeile(_op_text("lauf", schl), art="aufgabe", was=PRUEFUNG_WAS, teil="start", phase=(phase, PRUEFUNG_PHASEN))
 
-    def stand(schl, nr, gesamt):
+    def stand(schl, nr, gesamt, b_fertig=None, b_gesamt=None):
         jetzt = time.time()
         if nr < gesamt and jetzt - letzte[0] < 0.25:
             return
         letzte[0] = jetzt
-        ft_ausgabe.zeile(_op_text("lauf", schl + "_stand", nr=z(nr), gesamt=z(gesamt)), art="aufgabe", was=PRUEFUNG_WAS,
-                         teil=None, nr=nr, gesamt=gesamt)
+        text = _op_text("lauf", schl + "_stand", nr=z(nr), gesamt=z(gesamt))
+        # Schritt 469 (Nutzer 19.12.2026: „bei Ordner prüfen gibt es keine Restzeit“): Teil x von 3 und die Restzeit
+        # dieses Teils (die Teile dauern sehr verschieden - eine Zeit für alles wäre geraten)
+        if nr < gesamt:
+            text += " · " + _op_text("lauf", "teil", nr=teil["nr"] + 1, gesamt=PRUEFUNG_PHASEN)
+            if jetzt - teil["start"] >= 3:
+                # Schritt 481 (Nutzer 19.12.2026: „wieder ‚ewiges‘ gleich fertig“): beim Vergleichen nach Bytes - nach
+                # Anzahl sagten 700 kleine Fotos „gleich fertig“, obwohl noch die großen Videos kamen
+                fertig, alle = (b_fertig, b_gesamt) if b_gesamt else (nr, gesamt)
+                text += " · " + ft_zahlen.restzeit_text(teil["uhr"].schaetze(jetzt - teil["start"], fertig, alle))
+        ft_ausgabe.zeile(text, art="aufgabe", was=PRUEFUNG_WAS, teil=None, nr=nr, gesamt=gesamt)
+
+    if abbruch is not None:                                 # Schritt 483: Zeit einer Pause zählt nicht zur Restzeit
+        frage = abbruch
+
+        def abbruch():
+            t0 = time.time()
+            antwort = frage()
+            dauer = time.time() - t0
+            if dauer > 0.5:                                  # hat gewartet (Pause) - die Uhr des Teils rückt mit
+                teil["start"] += dauer
+                teil["uhr"] = ft_zahlen.Restzeit()
+            return antwort
 
     def ansehen(nr, gesamt):                                # Schritt 441: auf einem NAS stand hier lange nichts
         stand("dateien", nr, gesamt)
@@ -123,7 +150,7 @@ def ordner_pruefen(ordner, namen_zaehlen=None, nur_angaben=None, abbruch=None):
     medien = [p for p in ft_nacharbeiten._medien_dateien(ordner) if not sicherung(p)]
     fotos = ft_tageditor.editor_dateien(ordner, mit_unter=True, abbruch=abbruch)
     gleich, aehnlich = doppelte_finden([p for p in medien if lokal(p)], abbruch,
-                                       lambda n, g: stand("doppelte", n, g), ansehen)
+                                       lambda n, g, bf, bg: stand("doppelte", n, g, bf, bg), ansehen)
     start(2, "fotos")
     hier = [p for p in fotos if lokal(p)]
     ft_ordnerangaben.ordner_angaben_cache_leeren()

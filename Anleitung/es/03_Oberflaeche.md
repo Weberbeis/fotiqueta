@@ -19,13 +19,15 @@ luego reconocer y después revisar:
 | **REVISIÓN** | **Editar etiquetas** | Abre directamente el editor de etiquetas: editar a mano etiquetas, descripción y lugar de muchas fotos ([Editar etiquetas](06_Tag_Editor.md)). | – |
 | | **Álbumes** | Álbumes como etiqueta en el archivo: ordenar fotos sueltas, álbumes para carpetas enteras, índice de contenido ([Álbumes](17_Alben.md)). | Número de álbumes distintos de los datos de carpeta; **!** amarillo mientras un cambio aún no esté en todas las fotos. |
 | **HERRAMIENTAS** | **Copias de seguridad** | Recuperar pasadas y fotos sueltas ([Copias de seguridad](11_Sicherungen.md)). | Pasadas que aún se pueden deshacer. |
-| **SISTEMA** | **Técnica y sistema** | Ajustes de una sola vez: servidor de IA, parámetros del modelo, rutas, programa (idioma, guardar, trasladar, restablecer) ([IA y contexto, modelos, técnica](10_KI.md)). | – |
+| **SISTEMA** | **Técnica y sistema** | Ajustes de una sola vez: servidor de IA, parámetros del modelo, rutas, programa (idioma, guardar, trasladar, fotos de ejemplo, Fotiqueta Albums, restablecer) ([IA y contexto, modelos, técnica](10_KI.md)). | – |
 
 Los indicadores de la barra lateral muestran en qué punto del flujo está: un **número** para lo que aún queda pendiente
 y una **✓** verde cuando el paso está hecho para la carpeta de imágenes. En «Datos de carpeta» y «Álbumes» aparece un **!**
 amarillo mientras los datos guardados aún no estén en todas las fotos. Se mantiene también tras reiniciar, hasta que se
 escriban con **Escribir en las fotos …** o en la próxima pasada. Un **…** azul indica dónde está trabajando Fotiqueta
-en ese momento; después vuelve a aparecer el estado.
+en ese momento; después vuelve a aparecer el estado. Si un trabajo está **en pausa**, toda su entrada se ve amarilla con el
+símbolo de pausa; así se ve desde cualquier página dónde se ha hecho la pausa (véase más abajo «Iniciar, pausa y
+detener»).
 
 Cada página empieza con un icono, un título y una línea que dice para qué sirve. Al lado, **«Ayuda sobre esta página ↗»**
 abre la parte correspondiente de este manual, igual que la tecla **F1**, en el idioma del programa. En «Etiquetar fotos»
@@ -60,10 +62,19 @@ la ayuda sigue a la subpestaña elegida. Si el manual no está junto al programa
   «Pantalla y escala de Windows».
 - La ventana recuerda su tamaño, su posición y la última página elegida.
 - **Idioma del programa:** alemán, inglés o español; se pregunta en el primer inicio y se puede cambiar después en
-  **Técnica y sistema › Programa › Idioma** (tiene efecto tras reiniciar).
+  **Técnica y sistema › Idioma** (tiene efecto tras reiniciar).
 - Solo puede haber **una** ventana de Fotiqueta abierta; un segundo inicio trae al frente la ventana abierta.
+- Si cierra Fotiqueta mientras todavía hay una tarea en marcha, aparece una pregunta con el nombre de la tarea:
+  **Cancelar y cerrar** o **Seguir en marcha** (en la pasada de IA, **Detener y cerrar**; el registro y el CSV se
+  guardan). Lo que ya está hecho, hecho queda.
 
 ## Cabecera
+
+La cabecera tiene dos filas: arriba la **carpeta de imágenes**, el indicador de ExifTool y, a la derecha, los enlaces
+**Manual**, **Novedades** y **Buscar actualizaciones**; debajo, el **modelo de IA** con **Elegir …** y el indicador del
+servidor de IA. La fila «Modelo de IA» solo está activa en las páginas que necesitan IA («Etiquetar fotos» y «Técnica y
+sistema»); en todas las demás aparece en gris, y el indicador muestra su estado en gris en lugar de en color de semáforo
+(sin IA, solo «Sin IA»). El ajuste en sí no cambia.
 
 | Elemento | Función |
 |---|---|
@@ -73,7 +84,7 @@ la ayuda sigue a la subpestaña elegida. Si el manual no está junto al programa
 | Elegir … | Abre la pequeña pregunta **«Elegir la IA»**: LM Studio, Ollama o **Sin IA** y, debajo, el modelo (la lista del servidor elegido se obtiene al momento; en verde «N modelos encontrados» o en rojo «No responde – inicie el servidor»). **Aplicar** cambia el mismo ajuste que en «Técnica y sistema» y vuelve a consultar el servidor de IA y ExifTool. |
 | Indicador del servidor de IA | Verde **«LM Studio · 3 modelos»** (u «Ollama · …»), rojo si no se puede acceder al servidor, gris **Sin IA – activar con «Elegir …»** si no hay ninguna IA elegida. |
 | Indicador de ExifTool | Verde con el número de versión, rojo si falta ExifTool. |
-| Manual / Novedades | Están a la derecha, en la línea del indicador de ExifTool. Abren este manual o las notas de la versión que están junto al programa; si falta el archivo, la versión de GitHub. |
+| Manual / Novedades | Están arriba a la derecha, en la fila de la carpeta de imágenes. Abren este manual o las notas de la versión que están junto al programa; si falta el archivo, la versión de GitHub. |
 | Buscar actualizaciones | Solo al hacer clic pregunta a GitHub por una versión más nueva y ofrece abrir la página de la versión. Solo se transmite la identificación del programa, ni fotos ni ajustes. |
 
 ## La página «Etiquetar fotos» en resumen
@@ -86,7 +97,7 @@ clic sobre él lleva a «Copias de seguridad».
 Debajo hay cuatro **subpestañas**: **Pasada**, **IA y contexto**, **Palabras clave** y **Metadatos** (partes
 [04](04_Fotos_taggen.md), [10](10_KI.md), [09](09_Schlagwoerter.md), [08](08_Metadaten_schreiben.md)). A la derecha, en
 la misma fila, está la selección **«Idioma de las etiquetas»** (Deutsch, English, Español): en ese idioma escribe la IA.
-Si el idioma de las etiquetas sigue al del programa (casilla en «Técnica y sistema › Programa»), la selección queda
+Si el idioma de las etiquetas sigue al del programa (casilla en «Técnica y sistema › Idioma»), la selección queda
 bloqueada y aparece en gris «sigue al idioma del programa»; un clic lleva a la casilla ([IA y contexto](10_KI.md),
 «Idioma de las etiquetas»).
 
@@ -94,15 +105,32 @@ Abajo sigue la **barra de acciones**:
 
 | Botón | Efecto |
 |---|---|
-| **▶ Iniciar** / **■ Detener** | Un solo botón para ambas cosas. Durante una pasada se detiene tras la foto actual (después aparece brevemente en gris «Deteniendo …»); el registro y el informe se guardan. Justo después de iniciar queda bloqueado un segundo para que un doble clic no detenga de inmediato. |
+| **▶ Iniciar** / **Pausa** / **▶ Continuar** | El botón grande de la izquierda: inicia la pasada, luego se convierte en **Pausa** (amarillo) y, durante la pausa, en **▶ Continuar**. La pausa actúa antes de la siguiente foto. Justo después de iniciar queda bloqueado un segundo para que un doble clic no haga una pausa enseguida. En las tareas sin pausa (escribir desde el editor de etiquetas, los datos de carpeta o las caras) aparece en gris. |
+| **■ Detener** | A la derecha, en rojo, solo durante una pasada: se detiene tras la foto actual (después aparece brevemente en gris «Deteniendo …»), también desde la pausa; el registro y el informe se guardan. |
 | **Contraer** / **Expandir** | Contraer o expandir las opciones; contraídas, el registro ocupa toda la altura. Al iniciar una pasada se contraen solas y después se vuelven a expandir. |
 | Abrir carpeta | Abre la carpeta de imágenes en el Explorador. |
 | Abrir comparación | Abre el resumen de comparación más reciente ([Revisar resultados](14_Hilfe.md)). |
 | Índice | Abre en el navegador el **índice de contenido** de la carpeta de imágenes: lo que hay ahora en las fotos. En gris mientras no exista ([Etiquetar fotos](04_Fotos_taggen.md)). |
 | Ver resumen | Ventana «Resumen de la pasada»: lo que una pasada cambió en cada foto, antes y después ([Etiquetar fotos](04_Fotos_taggen.md)). |
 | Fotos problemáticas | Ventana «Fotos problemáticas» ([Fotos problemáticas](07_Problemfotos.md)). |
-| Editor de etiquetas | Ventana «Editor de etiquetas» para la carpeta de imágenes ([Editar etiquetas](06_Tag_Editor.md)). |
-| Asignar caras | Ventana «Asignar caras» ([Caras y mascotas](05_Gesichter.md)). |
+
+El editor de etiquetas y «Asignar caras» se abren desde la barra lateral (**Editar etiquetas**, **Caras**).
+
+## Iniciar, pausa y detener
+
+Allí donde Fotiqueta trabaja durante más tiempo, el manejo es el mismo: a la **izquierda**, el botón **▶ Iniciar**, que
+mientras trabaja se convierte en **Pausa** (amarillo) y durante la pausa en **▶ Continuar** (azul); a la **derecha**,
+siempre **■ Detener** (rojo). Hay pausa en la pasada de IA, en «Comprobar carpeta», en «Buscar duplicados» y al buscar y
+aprender en las páginas «Caras» y «Mascotas» (también en la búsqueda de caras y mascotas al final de una pasada de IA).
+Al escribir en las fotos solo existe «Detener»: se hace de una vez.
+
+- Fotiqueta se detiene **antes del siguiente archivo** y continúa exactamente allí. En un portátil ahorra batería, o
+  deja libres la tarjeta gráfica y el disco para otras cosas.
+- La pausa **no cuenta para el tiempo restante** ni para el tiempo por imagen.
+- Durante la pausa, la línea de estado muestra en amarillo **«En pausa · …»** y la entrada de la página en la barra
+  lateral aparece entera en amarillo con el símbolo de pausa. En cualquier otra página aparecen junto a la línea de
+  estado los botones pequeños **▶ Continuar** y **■ Detener**; así no hace falta volver a la página donde hizo la pausa.
+- **■ Detener** termina el trabajo también desde la pausa; lo que ya está terminado, terminado queda.
 
 ## Valores de estado, progreso y registro
 

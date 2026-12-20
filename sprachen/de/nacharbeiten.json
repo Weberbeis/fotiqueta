@@ -8,6 +8,9 @@
     "konflikt_daneben": "Neben diesem Foto liegt eine Konfliktkopie. Es wird erst umbenannt, wenn die Kopie geklärt ist – sonst wüsste man nicht mehr, wozu sie gehört.",
     "datum_ordner": "Das Foto liegt in einem Datumsordner, sein Aufnahmedatum ({datum}) gehört aber in einen anderen. „Ordnerstruktur bauen“ verschiebt es deshalb nicht – mit „In den Datumsordner verschieben“ kommt es in den passenden Ordner (oder abhaken, wenn es so richtig ist).",
     "duplikat": "Dieselbe Datei liegt schon im Ordner, in den dieses Foto gehört (rechts). „Ordnerstruktur bauen“ verschiebt es deshalb nicht, sonst lägen zwei gleiche Fotos nebeneinander. Diese Fassung kann in den Papierkorb.",
+    "duplikat_video": "Dasselbe Video liegt schon im Ordner, in den es gehört (rechts). „Ordnerstruktur bauen“ verschiebt es deshalb nicht, sonst lägen zwei gleiche Videos nebeneinander. Diese Fassung kann in den Papierkorb.",
+    "duplikat_suche": "„Duplikate suchen“ hat dieses Foto gefunden: Es ist dieselbe Datei wie das Original rechts – gleiches Bild, gleiche Tags und Angaben, nur Name oder Ordner sind anders. Rechts steht die Fassung, die bleiben soll; diese kann in den Papierkorb.",
+    "duplikat_suche_video": "„Duplikate suchen“ hat dieses Video gefunden: Es ist Byte für Byte dieselbe Datei wie das Original rechts, nur Name oder Ordner sind anders. Rechts steht die Fassung, die bleiben soll; diese kann in den Papierkorb.",
     "anderes": "Bleibt unverändert, bis der genannte Grund erledigt ist."
   },
   "gruppen": {
@@ -16,7 +19,11 @@
       "Konfliktkopien"
     ],
     "duplikat": [
-      "Duplikate – gleich wie eine andere Datei",
+      "Doppelte Fotos – gleich wie eine andere Datei",
+      "Duplikate"
+    ],
+    "duplikat_video": [
+      "Doppelte Videos – gleich wie eine andere Datei",
       "Duplikate"
     ],
     "serie": [
@@ -96,8 +103,10 @@
     "vorschau": "Vorschau & Befund",
     "schliessen": "Schließen",
     "neu_einlesen": "Neu einlesen",
-    "tasten": "Doppelklick auf ein Bild öffnet es · Leertaste: abhaken · Entf: in den Papierkorb · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Änderung rückgängig“",
+    "tasten": "Doppelklick öffnet die Datei · Leertaste: abhaken · Entf: in den Papierkorb · Strg+A: alle im Ordner · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Änderung rückgängig“",
     "quelle": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) · bereits erledigte Dateien fallen weg",
+    "quelle_duplikate": "Aus „Duplikate suchen“ ({zeit}) · bereits erledigte Dateien fallen weg",
+    "quelle_beide": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) und aus „Duplikate suchen“ ({zeit2}) · bereits erledigte Dateien fallen weg",
     "keine_listen": "Noch keine Listen – zuerst unter „Ordner bereinigen“ einen Plan erstellen.",
     "bilderordner": "(Bilderordner)",
     "info": {
@@ -111,8 +120,11 @@
     "alle": "Alle ({anzahl})",
     "geprueft": "   ✓ geprüft",
     "keine_vorschau": "keine Vorschau möglich",
+    "video_vorschau": "▶ Video\nDoppelklick spielt es ab",
+    "dauer": "Dauer {dauer}",
     "datei_info": "{name}\n{bytes} Bytes · geändert {zeit}",
     "foto": "Foto",
+    "video": "Video",
     "umbenennen": {
       "text": "Umbenennen …",
       "hinweis": "Neuen Namen eingeben (Vorschlag: bereinigter Name). Rückgängig mit „Letzte Änderung rückgängig“."
@@ -229,7 +241,47 @@
     "doppelt_kopf": {
       "eins": "1 Foto liegt schon im Zielordner. Die Kopie hier in den Papierkorb legen?",
       "mehr": "{anzahl} Fotos liegen schon im Zielordner. Die Kopien hier in den Papierkorb legen?"
-    }
+    },
+    "alle_hinweis": " Alle offenen Duplikate hier auf einmal: Knopf unten. Oder links eine Datei anklicken, um sie anzusehen.\n",
+    "alle_papierkorb": {
+      "text": {
+        "eins": "1 Duplikat in den Papierkorb …",
+        "mehr": "Alle {anzahl} Duplikate in den Papierkorb …"
+      },
+      "hinweis": "Alle offenen Duplikate dieser Gruppe bzw. dieses Ordners samt Unterordnern. Die gleiche Datei an der anderen Stelle bleibt jeweils erhalten."
+    },
+    "alle_frage": {
+      "kopf": {
+        "eins": "1 Duplikat in den Papierkorb?",
+        "mehr": "{anzahl} Duplikate in den Papierkorb?"
+      },
+      "text": "Jede dieser Dateien gibt es noch ein zweites Mal – diese Fassung kommt weg.",
+      "bleibt": "Die gleiche Datei an der anderen Stelle bleibt",
+      "pruefung": "Vor jedem Löschen wird noch einmal Byte für Byte verglichen",
+      "wieder": "Frei werden {groesse} – im Windows-Papierkorb wiederherstellbar",
+      "liste": "Eine Liste des Gelöschten kommt in den Protokollordner",
+      "weitere_ordner": {
+        "eins": "… und 1 weiterer Ordner",
+        "mehr": "… und {anzahl} weitere Ordner"
+      },
+      "sync": "In einem Sync-Ordner (Nextcloud, OneDrive …) wird auch dort gelöscht – dort meist ebenfalls im Papierkorb.",
+      "ja": "In den Papierkorb"
+    },
+    "alle_laeuft": "In den Papierkorb: {anzahl} von {gesamt} …",
+    "anhalten": {
+      "text": "Anhalten",
+      "hinweis": "Hält nach der aktuellen Datei an. Was schon im Papierkorb liegt, bleibt dort."
+    },
+    "angehalten": {
+      "eins": "Angehalten – 1 von {gesamt} Dateien liegt im Papierkorb.",
+      "mehr": "Angehalten – {anzahl} von {gesamt} Dateien liegen im Papierkorb."
+    },
+    "fertig_papierkorb": {
+      "eins": "1 Datei liegt im Papierkorb.",
+      "mehr": "{anzahl} Dateien liegen im Papierkorb."
+    },
+    "fertig_liste": "Liste im Protokollordner: {datei}",
+    "erst_warten": "Es wird gerade gelöscht – „Anhalten“ ist angefordert. Bitte gleich noch einmal schließen."
   },
   "fehler": {
     "name_leer": "Der Name ist leer.",
@@ -244,6 +296,10 @@
   "duplikate": {
     "ordner": "Duplikate suchen in: {ordner}",
     "fortschritt": "Dateien vergleichen: {nr} von {gesamt}",
+    "kandidaten": {
+      "eins": "1 Datei angesehen – davon werden {zahl} mögliche Duplikate verglichen.",
+      "mehr": "{gesucht} Dateien angesehen – davon werden {zahl} mögliche Duplikate verglichen."
+    },
     "abgebrochen": "Duplikat-Suche abgebrochen.",
     "ergebnis": {
       "eins": "1 Duplikat gefunden ({gruppen} Gruppe, {gesucht} Fotos/Videos durchsucht, {groesse} frei zu machen).",

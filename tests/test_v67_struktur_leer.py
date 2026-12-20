@@ -83,9 +83,11 @@ finally:
     db.einsortier_stand = alt
 
 quelle = open(sb.__file__, encoding="utf-8").read()
-schritt3 = quelle[quelle.index('_sb_knopf("struktur_plan")[0]'):quelle.index('_sb_knopf("struktur")[0]')]
+# Schritt 468: Assistent - die Tafel „Ordnerstruktur bauen“ hat den Plan-Kasten mit „Plan öffnen“
+schritt3 = quelle[quelle.index('# 3 Ordnerstruktur bauen'):quelle.index('# 4 Übriggebliebene ansehen')]
+kasten = quelle[quelle.index('def plan_kasten('):quelle.index('# 1 Duplikate suchen')]
 check("Schritt 3 hat den Knopf „Plan öffnen“ (Meldung verweist darauf)",
-      "self.dateinamen_plan_oeffnen" in schritt3, schritt3)
+      "plan_kasten(t" in schritt3 and "self.dateinamen_plan_oeffnen" in kasten, schritt3[:300])
 
 print("3) Texte in allen Sprachen")
 for s in ("de", "en", "es"):

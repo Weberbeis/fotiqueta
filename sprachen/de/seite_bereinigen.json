@@ -1,37 +1,16 @@
 {
   "_info": "Seite „Ordner bereinigen“ (gui_seite_bereinigen). {videos} = Name des Video-Unterordners (bleibt „Videos“).",
-  "schritt1": {
-    "titel": "Dateinamen bereinigen",
-    "hilfe": "Datum und Uhrzeit im Namen bleiben exakt erhalten. Gibt es den neuen Namen schon, wird „_1“, „_2“ … angehängt – es wird nie etwas überschrieben oder gelöscht. Sync-Konfliktkopien „(# … #)“ werden nur aufgelistet. Ein KI-Protokoll von Fotiqueta wird automatisch auf die neuen Namen umgestellt.",
-    "text": "Entfernt „(1)“, „(2)“ … aus den Namen von Bild- und Videodateien und ersetzt Leerzeichen durch „_“ – im Bilderordner samt Unterordnern."
-  },
   "nach_datum": {
     "text": "Reine Kameranamen nach Aufnahmedatum (IMG_4201.jpg → IMG_20230319_075421.jpg)",
-    "hinweis": "Nur Einzelfotos (jpg, jpeg, heic), deren GANZER Name ein Kameraname ist (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Eigene Namen („Urlaub_Kreta_12“), Namen mit Datum, Serienbilder, Live-Fotos und Fotos ohne Aufnahmedatum bleiben unverändert – sie stehen in Schritt 2 zum Nacharbeiten. Rückgängig wie jede Umbenennung."
-  },
-  "videos_verschieben": {
-    "text": "Videos verschieben:",
-    "hinweis": "Videos (mp4, mov, avi, mpg …) kommen aus ihren Ordnern heraus – wohin, wählen Sie rechts daneben. Das Video eines Live-Fotos (IMG_4201.HEIC + IMG_4201.MOV) bleibt beim Foto. Steht vorher im Plan, zurückholen mit „Letzte Änderung rückgängig“. Fotos bleiben, wo sie sind."
-  },
-  "videos_wohin": {
-    "neben": {
-      "text": "neben ihre Fotos (Unterordner „{videos}“)",
-      "hinweis": "Jedes Video kommt in einen Unterordner „{videos}“ in seinem Ordner: „Urlaub\\Film 1.mp4“ wird zu „Urlaub\\{videos}\\Film_1.mp4“. Videos, die schon in einem Ordner „{videos}“ liegen, bleiben stehen."
-    },
-    "eigener": {
-      "text": "in einen eigenen Ordner außerhalb",
-      "hinweis": "Alle Videos kommen in einen eigenen Ordner außerhalb des Bilderordners, mit denselben Unterordnern: „Urlaub\\Film 1.mp4“ wird zu „<Video-Ordner>\\Urlaub\\Film_1.mp4“, Videos aus einem Unterordner „{videos}“ ohne diesen Zwischenordner. So wandern sie beim Kopieren, Sichern oder Synchronisieren der Fotos nicht mehr mit. Der Ordner darf auf einem anderen Laufwerk liegen."
-    }
+    "hinweis": "Nur Einzelfotos (jpg, jpeg, heic), deren GANZER Name ein Kameraname ist (IMG_4201, DSC_1234, DSCF0042, P1010001 …). Eigene Namen („Urlaub_Kreta_12“), Namen mit Datum, Serienbilder, Live-Fotos und Fotos ohne Aufnahmedatum bleiben unverändert – sie stehen in Schritt 4 zum Nacharbeiten. Rückgängig wie jede Umbenennung."
   },
   "video_ziel": {
     "leer": "noch kein Ordner gewählt",
     "waehlen": {
       "text": "Ordner wählen …",
-      "hinweis": "Eigenen Ordner für die Videos wählen. Vorschlag: Ordner „{videos}“ neben dem Bilderordner. Er muss außerhalb des Bilderordners liegen und wird beim Ausführen angelegt. Derselbe Ordner gilt für „Ordnerstruktur bauen“ (Schritt 3, „im eigenen Video-Ordner“) – wählbar hier oder dort."
+      "hinweis": "Eigenen Ordner für die Videos wählen. Vorschlag: Ordner „{videos}“ neben dem Bilderordner. Er muss außerhalb des Bilderordners liegen, darf auf einem anderen Laufwerk sein und wird beim Ausführen angelegt."
     },
-    "dialog_titel": "Ordner für die Videos wählen",
-    "schritt3": "Eigener Video-Ordner (derselbe wie in Schritt 1):\n{ziel}",
-    "waehlen3": "Eigenen Ordner für die Videos wählen. Es ist derselbe Ordner wie in Schritt 1 („Videos verschieben“) – eine Änderung hier gilt auch dort und umgekehrt. Er muss außerhalb des Bilderordners liegen und wird beim Ausführen angelegt."
+    "dialog_titel": "Ordner für die Videos wählen"
   },
   "knoepfe": {
     "plan": {
@@ -44,7 +23,7 @@
     },
     "ausfuehren": {
       "text": "Plan ausführen",
-      "hinweis": "Erstellt den Plan neu, fragt nach und benennt dann um (und verschiebt Videos, wenn angehakt)."
+      "hinweis": "Erstellt den Plan neu, fragt nach und benennt dann um. Danach geht es mit dem nächsten Schritt weiter."
     },
     "nacharbeiten": {
       "text": "Nacharbeiten …",
@@ -56,7 +35,7 @@
     },
     "duplikate": {
       "text": "Duplikate suchen …",
-      "hinweis": "Sucht im Bilderordner Fotos und Videos, die gleich sind (z. B. „IMG_1234.jpg“ und „IMG_1234_1.jpg“) – wahlweise nur im selben Ordner oder über alle Unterordner. Ändert nichts; die Funde erscheinen hier in Schritt 2 und im Fenster „Nacharbeiten“ mit der gleichen Datei daneben."
+      "hinweis": "Sucht im Bilderordner samt allen Unterordnern Fotos und Videos, die gleich sind (z. B. „IMG_1234.jpg“ und „IMG_1234_1.jpg“) – wahlweise nur im selben Ordner verglichen oder auch über Ordner hinweg. Ändert nichts; die Funde erscheinen im Fenster „Nacharbeiten“ (auch in Schritt 4) mit der gleichen Datei daneben."
     },
     "struktur_plan": {
       "text": "Struktur-Plan erstellen",
@@ -64,7 +43,7 @@
     },
     "struktur": {
       "text": "Ordnerstruktur bauen",
-      "hinweis": "Erstellt den Struktur-Plan neu, fragt nach und verschiebt dann."
+      "hinweis": "Erstellt den Plan neu, fragt nach und verschiebt dann. Danach geht es mit dem nächsten Schritt weiter."
     },
     "rueckgaengig": {
       "text": "Letzte Änderung rückgängig",
@@ -78,16 +57,6 @@
       "text": "Alte Berichte aufräumen …",
       "hinweis": "Verschiebt alte Berichte von Fotiqueta in den Windows-Papierkorb – im Bilderordner und allen Unterordnern. CSV-Berichte: je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das KI-Protokoll; ein älterer bleibt auch, solange Fotiqueta ihn noch braucht. Die Problemfotos aus den alten Berichten merkt sich Fotiqueta vorher (Fenster „Problemfotos“). Lauf-Übersichten (HTML): Sie wählen in der Rückfrage – nur ältere (je Ordner bleibt die neueste) oder alle. Zeigt zuerst alle Dateien und fragt dann nach."
     }
-  },
-  "schritt2": {
-    "titel": "Übriggebliebene ansehen",
-    "hilfe": "Was nicht automatisch umbenannt bzw. einsortiert wurde (Konfliktkopien.csv, Nicht_umbenannt.csv im Protokollordner) und was „Duplikate suchen …“ gefunden hat (Duplikate.csv), zeigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung – zum Löschen, Behalten oder Umbenennen mit einem Klick. Die Listen entstehen mit „Plan erstellen“ (Schritt 1), „Struktur-Plan erstellen“ (Schritt 3) bzw. „Duplikate suchen …“.",
-    "text": "Konfliktkopien, Duplikate, Serienbilder, Live-Fotos, Fotos ohne Aufnahmedatum."
-  },
-  "schritt3": {
-    "titel": "Ordnerstruktur bauen",
-    "hilfe": "Lose Fotos/Videos direkt im Bilderordner und solche in vorhandenen Datumsordnern (JJJJ, darin MM, darin TT). Ein Datumsordner wird nur umgeordnet, wenn sein Name zu den Aufnahmedaten der Fotos darin passt – sonst bleibt er wie ein Ordner mit eigenem Namen unverändert. Einzelne Fotos mit anderem Datum, Fotos ohne Aufnahmedatum und Ordner mit eigenem Namen bleiben liegen (Schritt 2). Rückgängig mit „Letzte Änderung rückgängig“ – leere Datumsordner werden dabei entfernt bzw. wieder angelegt. Das Video eines Live-Fotos bleibt beim Foto.",
-    "text": "Fotos nach Aufnahmedatum in Jahres-, Monats- oder Tagesordner – die Tiefe lässt sich später wechseln."
   },
   "aufbau_label": "Ordner:",
   "aufbau": {
@@ -104,26 +73,24 @@
       "hinweis": "Jahr und Monat, darin ein Ordner je Tag, z. B. „2024\\07\\15“."
     }
   },
-  "videos_label": "Videos:",
   "videos_monat": {
     "text": "bei den Fotos (…\\{videos})",
-    "hinweis": "Lose Videos kommen in den Unterordner „Videos“ ihres Datumsordners – neben die Fotos desselben Jahres, Monats bzw. Tages."
+    "hinweis": "„Dateinamen bereinigen“ benennt Videos nur um. „Ordnerstruktur bauen“ legt lose Videos in den Unterordner „Videos“ ihres Datumsordners – neben die Fotos desselben Jahres, Monats bzw. Tages."
   },
   "videos_eigener": {
     "text": "im eigenen Video-Ordner",
-    "hinweis": "Lose Videos kommen in den eigenen Video-Ordner außerhalb des Bilderordners, dort nach demselben Aufbau wie die Fotos (z. B. „<Video-Ordner>\\2023\\03\\clip.mp4“). Es ist derselbe Ordner wie in Schritt 1 – wählen mit „Ordner wählen …“ hier oder dort. Das Video eines Live-Fotos bleibt beim Foto."
+    "hinweis": "„Ordnerstruktur bauen“ legt lose Videos in den eigenen Video-Ordner außerhalb des Bilderordners, dort nach demselben Aufbau wie die Fotos („<Video-Ordner>\\2023\\03\\clip.mp4“). So wandern sie beim Kopieren, Sichern oder Synchronisieren der Fotos nicht mehr mit. Videos in Ordnern mit eigenem Namen bleiben, wo sie sind; das Video eines Live-Fotos bleibt beim Foto."
   },
   "videos_nicht": {
     "text": "nicht anfassen",
-    "hinweis": "Lose Videos bleiben, wo sie sind (außer dem Video eines Live-Fotos – das geht immer mit seinem Foto)."
+    "hinweis": "Videos werden nur umbenannt und bleiben, wo sie sind (außer dem Video eines Live-Fotos – das geht immer mit seinem Foto)."
   },
-  "aufraeumen_titel": "Rückgängig & Aufräumen",
   "voranstellen": {
     "text": "Alte CSV-Berichte mit „_“ vorne benennen (im Explorer vor den Fotos)",
     "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… und Modellvergleich_Uebersicht.csv werden zu „_Tagging_Auswertung_…“ usw. – beim nächsten „Plan ausführen“. Neue Berichte heißen schon so. Fotiqueta findet beide Schreibweisen. Andere CSV-Dateien bleiben unverändert."
   },
   "uebrig": {
-    "keine_liste": "Noch keine Liste – sie entsteht mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+    "keine_liste": "Noch keine Liste – sie entsteht mit „Plan erstellen“ in Schritt 2 oder 3.",
     "nichts": "✓  Nichts übrig – alles umbenannt, einsortiert oder abgehakt.",
     "teil": "{gruppe} {anzahl}",
     "offen": {
@@ -131,11 +98,11 @@
       "mehr": "{anzahl} Dateien übrig:  {teile}   →  Nacharbeiten"
     }
   },
-  "keine_liste": "Für diesen Ordner gibt es noch keine Liste der übrig gebliebenen Dateien. Sie entsteht mit „Plan erstellen“ (Schritt 1, mit „nach Aufnahmedatum“) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+  "keine_liste": "Für diesen Ordner gibt es noch keine Liste der übrig gebliebenen Dateien. Sie entsteht mit „Plan erstellen“ in Schritt 2 (mit „nach Aufnahmedatum“) oder Schritt 3.",
   "kein_bilderordner": "Den Bilderordner gibt es (noch) nicht: {ordner}",
   "nicht_eingestellt": "(nicht eingestellt)",
   "leer": "(leer)",
-  "nichts_nachzuarbeiten": "Für diesen Ordner gibt es noch nichts nachzuarbeiten. Die Listen entstehen mit „Plan erstellen“ (Schritt 1) bzw. „Struktur-Plan erstellen“ (Schritt 3).",
+  "nichts_nachzuarbeiten": "Für diesen Ordner gibt es noch nichts nachzuarbeiten. Die Listen entstehen mit „Duplikate suchen …“ (Schritt 1) und „Plan erstellen“ (Schritt 2 oder 3).",
   "vorgang_laeuft": "Es läuft gerade ein Vorgang. Bitte warten Sie, bis er fertig ist.",
   "ordner_fehlt": "Bilderordner nicht gefunden: {ordner}",
   "aufgabe": {
@@ -223,6 +190,16 @@
       "knopf": "Einsortieren",
       "sicher": "Nichts wird überschrieben. Leer gewordene Datumsordner werden entfernt – „Letzte Änderung rückgängig“ legt sie wieder an."
     },
+    "struktur_mit_leeren": {
+      "kopf": "Ordnerstruktur jetzt bauen?",
+      "knopf": "Einsortieren",
+      "sicher": "Nichts wird überschrieben. Leere Ordner werden entfernt – „Letzte Änderung rückgängig“ legt sie wieder an."
+    },
+    "struktur_leer": {
+      "kopf": "Leere Ordner jetzt löschen?",
+      "knopf": "Löschen",
+      "sicher": "Es werden nur leere Ordner gelöscht – „Letzte Änderung rückgängig“ legt sie wieder an."
+    },
     "rueckgaengig": {
       "kopf": "Letzte Änderung rückgängig machen?",
       "knopf": "Rückgängig machen"
@@ -247,14 +224,19 @@
       "keine_aelteren": "Ältere Übersichten gibt es nicht – je Ordner nur die neueste.",
       "knopf_aeltere": "Ältere aufräumen",
       "knopf_alle": "Alle Übersichten löschen"
+    },
+    "alles": {
+      "kopf": "Alle Änderungen dieses Durchgangs zurücknehmen?",
+      "knopf": "Alles rückgängig machen"
     }
   },
   "duplikate_frage": {
     "kopf": "Duplikate suchen",
-    "text": "Findet Dateien mit völlig gleichem Inhalt.",
+    "text": "Sucht in allen Unterordnern nach Dateien mit völlig gleichem Inhalt.",
     "nur_suche": "Es wird nur gesucht, nichts gelöscht",
     "treffer": "Treffer erscheinen in „Nacharbeiten“",
-    "kopien": "Über Ordner hinweg: findet auch absichtliche Kopien, z. B. in Alben",
+    "selber_punkt": "Nur im selben Ordner: vergleicht jede Datei nur mit Dateien im selben Ordner",
+    "kopien": "Auch über Ordner hinweg: findet auch absichtliche Kopien, z. B. in Alben",
     "selber": "Nur im selben Ordner",
     "ueber": "Auch über Ordner hinweg"
   },
@@ -271,6 +253,179 @@
     "ansehen": {
       "eins": "\n\nJetzt im Fenster „Nacharbeiten“ ansehen?",
       "mehr": "\n\nJetzt im Fenster „Nacharbeiten“ ansehen?"
+    }
+  },
+  "leere_ordner": {
+    "text": "Leere Ordner löschen",
+    "hinweis": "Löscht danach alle leeren Ordner im Bilderordner – auch solche, die schon vorher leer waren, und solche mit eigenem Namen. Ordner, in denen nur „Thumbs.db“ liegt, gelten als leer; „desktop.ini“ zählt als Inhalt (Anzeigename und Symbol des Ordners). Der Plan nennt sie vorher; „Letzte Änderung rückgängig“ legt sie wieder an. Der Bilderordner selbst bleibt immer.",
+    "dazu": {
+      "eins": "\n\nDanach wird 1 leerer Ordner gelöscht: {liste}",
+      "mehr": "\n\nDanach werden {anzahl} leere Ordner gelöscht: {liste}"
+    },
+    "nur": {
+      "eins": "Nichts einzusortieren – aber 1 leerer Ordner wird gelöscht: {liste}",
+      "mehr": "Nichts einzusortieren – aber {anzahl} leere Ordner werden gelöscht: {liste}"
+    },
+    "frage_nur": {
+      "eins": "1 leerer Ordner wird gelöscht – Fotos und Videos werden nicht verschoben.",
+      "mehr": "{zahl} leere Ordner werden gelöscht – Fotos und Videos werden nicht verschoben."
+    },
+    "frage_dazu": {
+      "eins": "Danach wird 1 leerer Ordner gelöscht:",
+      "mehr": "Danach werden {zahl} leere Ordner gelöscht:"
+    },
+    "weitere": {
+      "eins": "und 1 weiterer – „Plan öffnen“ zeigt alle",
+      "mehr": "und {zahl} weitere – „Plan öffnen“ zeigt alle"
+    }
+  },
+  "assistent": {
+    "ablauf": "Ablauf",
+    "optionen_titel": "Gewählte Optionen",
+    "schritt_von": "Schritt {nr} von 4",
+    "fertig": "Fertig",
+    "duplikate": {
+      "kurz": "1  Duplikate suchen",
+      "titel": "Duplikate suchen",
+      "text": "Sucht gleiche Fotos und Videos (Byte für Byte) – ändert nichts. Was gefunden wird, entscheiden Sie im Fenster „Nacharbeiten“: am besten jetzt, bevor umbenannt und einsortiert wird."
+    },
+    "namen": {
+      "kurz": "2  Dateinamen bereinigen",
+      "titel": "Dateinamen bereinigen",
+      "text": "Entfernt „(1)“, „(2)“ … aus den Namen von Bild- und Videodateien und ersetzt Leerzeichen durch „_“ – im Bilderordner samt Unterordnern. Videos werden nur umbenannt."
+    },
+    "struktur": {
+      "kurz": "3  Ordnerstruktur bauen",
+      "titel": "Ordnerstruktur bauen",
+      "text": "Fotos kommen nach Aufnahmedatum in Jahres-, Monats- oder Tagesordner. Ordner mit eigenem Namen bleiben samt Inhalt, wie sie sind."
+    },
+    "uebrig": {
+      "kurz": "4  Übriggebliebene ansehen",
+      "titel": "Übriggebliebene ansehen",
+      "text": "Was nicht automatisch umbenannt oder einsortiert wurde: Konfliktkopien, Duplikate, Serienbilder, Live-Fotos, Fotos ohne Aufnahmedatum."
+    },
+    "ende": {
+      "kurz": "Abschluss",
+      "titel": "Abschluss",
+      "text": "Alle Änderungen dieses Durchgangs auf einen Blick. Nichts wurde überschrieben. „Alles rückgängig …“ nimmt Umbenennen, Einsortieren und Umbenennungen in „Nacharbeiten“ zurück; in den Papierkorb Verschobenes holen Sie aus dem Papierkorb zurück."
+    },
+    "suche_titel": "Suche",
+    "optionen_rahmen": "Optionen",
+    "ordner_rahmen": "Ordner",
+    "videos_rahmen": "Videos",
+    "plan_titel": "Plan",
+    "uebrig_rahmen": "Übrig",
+    "geaendert_titel": "Was geändert wurde",
+    "berichte_titel": "Alte Berichte",
+    "berichte_text": "Alte Berichte von Fotiqueta (CSV-Auswertungen und Lauf-Übersichten) in den Ordnern in den Papierkorb – je Ordner bleibt der neueste. Zeigt zuerst alle Dateien und fragt dann nach.",
+    "kein_plan": "Noch kein Plan – „Plan erstellen“ zeigt, was sich ändern würde. Es ändert noch nichts.",
+    "plan_veraltet_text": "Die Auswahl hat sich geändert – bitte den Plan neu erstellen.",
+    "plan_struktur": {
+      "eins": "1 Datei wird einsortiert",
+      "mehr": "{zahl} Dateien werden einsortiert"
+    },
+    "plan_leere": {
+      "eins": "1 leerer Ordner wird gelöscht",
+      "mehr": "{zahl} leere Ordner werden gelöscht"
+    },
+    "plan_nichts": "Nichts zu tun.",
+    "dup_noch_nicht": "Noch nicht gesucht.",
+    "dup_sucht": "Wird gesucht …",
+    "knoepfe": {
+      "zurueck": "← Zurück",
+      "zurueck_hinweis": "Zum vorigen Schritt – ändert nichts.",
+      "weiter": "Weiter →",
+      "anwenden": "Anwenden und weiter →",
+      "ueberspringen": "Schritt überspringen",
+      "ueberspringen_hinweis": "Diesen Schritt auslassen – ändert nichts.",
+      "alles": "Alles rückgängig …",
+      "alles_hinweis": "Nimmt alle Änderungen dieses Durchgangs zurück, die letzte zuerst – auch Umbenennungen in „Nacharbeiten“. Ältere Läufe bleiben.",
+      "neu": "Neu beginnen",
+      "neu_hinweis": "Fängt wieder bei Schritt 1 an. Die Änderungen bleiben; „Letzte Änderung rückgängig“ geht weiter.",
+      "taggen": "Weiter: Fotos taggen →",
+      "stoppen": "■ Stoppen",
+      "stoppen_hinweis": "Bricht die Suche ab – es bleibt die Liste der letzten fertigen Suche."
+    },
+    "ergebnis": {
+      "duplikate": "Duplikate",
+      "namen": "Dateinamen",
+      "struktur": "Ordnerstruktur",
+      "leer": "Leere Ordner",
+      "uebrig": "Übrig"
+    },
+    "info": {
+      "plan": "Plan erstellt – noch nicht angewendet",
+      "uebersprungen": "übersprungen",
+      "dup": {
+        "eins": "1 Duplikat gefunden",
+        "mehr": "{zahl} Duplikate gefunden"
+      },
+      "dup_keine": "keine Duplikate gefunden",
+      "nichts": "nichts zu tun",
+      "namen": {
+        "eins": "1 Datei umbenannt",
+        "mehr": "{zahl} Dateien umbenannt"
+      },
+      "struktur": {
+        "eins": "1 Datei einsortiert",
+        "mehr": "{zahl} Dateien einsortiert"
+      },
+      "leer_dazu": {
+        "eins": ", 1 leerer Ordner gelöscht",
+        "mehr": ", {zahl} leere Ordner gelöscht"
+      },
+      "leer": {
+        "eins": "1 gelöscht",
+        "mehr": "{zahl} gelöscht"
+      },
+      "uebrig_offen": {
+        "eins": "1 Datei bleibt",
+        "mehr": "{anzahl} Dateien bleiben"
+      },
+      "uebrig_nichts": "nichts übrig",
+      "fehler": {
+        "eins": "1 Datei umbenannt/einsortiert, {fehler} Fehler – bitte Ausgabe ansehen",
+        "mehr": "{zahl} Dateien umbenannt/einsortiert, {fehler} Fehler – bitte Ausgabe ansehen"
+      }
+    },
+    "opt": {
+      "nach_datum": "Kameranamen nach Aufnahmedatum",
+      "voranstellen": "Alte Berichte mit „_“ vorne",
+      "videos": "Videos: {wahl}",
+      "videos_monat": "bei den Fotos",
+      "videos_eigener": "eigener Video-Ordner",
+      "videos_nicht": "nicht anfassen",
+      "tiefe": "Ordner: {tiefe}",
+      "dup_ueber": "Duplikate: auch über Ordner hinweg",
+      "dup_selber": "Duplikate: nur im selben Ordner"
+    },
+    "nichts_zurueck": "In diesem Durchgang wurde noch nichts geändert, das sich zurücknehmen ließe.",
+    "alles_text": {
+      "eins": "1 Änderung dieses Durchgangs wird zurückgenommen.",
+      "mehr": "{anzahl} Änderungen dieses Durchgangs werden zurückgenommen, die letzte zuerst – auch Umbenennungen in „Nacharbeiten“."
+    },
+    "gesperrt": "Erst Schritt {nr} „{name}“ abschließen oder überspringen.",
+    "kopf_dateien": {
+      "eins": "1 Datei geändert",
+      "mehr": "{zahl} Dateien geändert"
+    },
+    "kopf_leer": {
+      "eins": "1 leerer Ordner gelöscht",
+      "mehr": "{zahl} leere Ordner gelöscht"
+    },
+    "kopf_fehler": {
+      "eins": "1 Fehler",
+      "mehr": "{zahl} Fehler"
+    },
+    "kopf_nichts": "Nichts geändert",
+    "schild": {
+      "weiter_weiter": "Weiter mit „Weiter →“.",
+      "weiter_anwenden": "Es wurde noch nichts geändert. Ausführen mit „Anwenden und weiter →“.",
+      "dup_gefunden": {
+        "eins": "1 Duplikat gefunden – bitte in „Nacharbeiten“ entscheiden.",
+        "mehr": "{zahl} Duplikate gefunden – bitte in „Nacharbeiten“ entscheiden."
+      },
+      "dup_weiter_nach": "Öffnen mit „Nacharbeiten …“, danach „Weiter →“."
     }
   }
 }

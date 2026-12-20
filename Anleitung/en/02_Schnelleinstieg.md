@@ -34,8 +34,10 @@ Fotiqueta **always** makes a backup before it changes a photo – every run can 
 
 For a new folder, start with **“Check folder” › Start check**: Fotiqueta says what needs doing before tagging.
 
-Page **“Clean up folder”**, step 1: **Create plan**, have a short look, **Run plan**. This tidies up names like
-`IMG_1234 (1).jpg` – best **before** the first tagging. Step 3 sorts loose photos into `YYYY\MM` if you wish.
+After that, the page **“Clean up folder”** guides you step by step: **1 Find duplicates**, **2 Clean up file names**
+(tidies up names like `IMG_1234 (1).jpg`), **3 Build folder structure** (sorts loose photos into `YYYY\MM` if you
+wish), **4 Look at what is left**. In each step: **Create plan**, have a short look, then **Apply and continue →** – or
+**Skip step**. Best **before** the first tagging.
 *More: [Clean up folder](12_Ordner_bereinigen.md).*
 
 ## 5. Give good hints
@@ -47,7 +49,7 @@ as a hint; a meaningful folder name like “Tuna Mediterranean” helps too (in 
 
 ## 6. Try it out first
 
-For trying things out safely there are **sample photos**: **Technology & system › Program › Sample photos: Download …**
+For trying things out safely there are **sample photos**: **Technology & system › Sample photos › Download …**
 (42 photos without people, about 42 MB) – afterwards they can be chosen as picture folder right away.
 Or choose a small folder (or a copy) and use **Comparison mode** on the page **“Tag photos”** – it changes nothing, the
 result is shown by the **run overview** (or **Open comparison**). On the first start the **trial run** is also on: Fotiqueta stops after 3
@@ -57,7 +59,8 @@ processed photos (in comparison mode: 3 analysed ones).
 ## 7. Tag for real
 
 Choose **Normal run**, switch off the trial run and click **▶ Start**. The confirmation lists once more everything that
-will be written.
+will be written. During the run the button turns into **Pause** (stops before the next photo, e.g. to save battery on a
+laptop) and then into **▶ Resume**; **■ Stop** next to it ends the run.
 *More: [Tag photos](04_Fotos_taggen.md).*
 
 ## 8. Look at the result

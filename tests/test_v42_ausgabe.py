@@ -210,7 +210,7 @@ if gui_haupt:
               and _SI.status_text(_FB.STATUS_FEHLT) == si["status"]["fehlt"])
         check(f"{k}: „Ordner bereinigen“ mit Video-Ordner und Einzahl",
               _SB._sb_text("videos_meldung", anzahl=1, wo="X") == sb["videos_meldung"]["eins"].format(wo="X")
-              and "{videos}" not in _SB._sb_text("videos_verschieben", "text"))
+              and "{videos}" not in _SB._sb_text("videos_monat", "text"))   # Schritt 467
         # Schritt 218: Unterreiter „Fotos taggen“, „Technik & System“, Dialog „Feste Tags & Ort“
         import gui_seite_einstellungen as _SE
         se = datei(k, "seite_einstellungen")

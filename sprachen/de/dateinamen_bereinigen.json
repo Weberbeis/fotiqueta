@@ -95,6 +95,7 @@
     "liste": "Liste zum Nacharbeiten: {pfad}",
     "datum": "nach Datum umbenannt",
     "einsortiert": "einsortiert",
+    "verschoben": "verschoben",
     "arten": {
       "ohne_datum": "kein Aufnahmedatum",
       "serie": "Serienbild",
@@ -156,5 +157,30 @@
     "eins": "1 Datei lag schon wieder am alten Platz (durch ein späteres Rückgängig) – erledigt.",
     "mehr": "{anzahl} Dateien lagen schon wieder am alten Platz (durch ein späteres Rückgängig) – erledigt."
   },
-  "daten_lesen": "Aufnahmedaten lesen: {nr} von {gesamt} Dateien"
+  "daten_lesen": "Aufnahmedaten lesen: {nr} von {gesamt} Dateien",
+  "leere_ordner": {
+    "plan": {
+      "eins": "Danach wird 1 leerer Ordner gelöscht:",
+      "mehr": "Danach werden {anzahl} leere Ordner gelöscht:"
+    },
+    "weitere": "    … und {anzahl} weitere (alle in {pfad})",
+    "geloescht": {
+      "eins": "1 leerer Ordner gelöscht.",
+      "mehr": "{anzahl} leere Ordner gelöscht."
+    },
+    "nicht_geloescht": {
+      "eins": "1 Ordner wurde nicht gelöscht – gerade gesperrt (z. B. vom Sync-Programm) oder inzwischen nicht mehr leer:",
+      "mehr": "{anzahl} Ordner wurden nicht gelöscht – gerade gesperrt (z. B. vom Sync-Programm) oder inzwischen nicht mehr leer:"
+    },
+    "zurueck": {
+      "eins": "1 gelöschter leerer Ordner wieder angelegt.",
+      "mehr": "{anzahl} gelöschte leere Ordner wieder angelegt."
+    },
+    "nicht_angelegt": "Ordner „{ordner}“ nicht wieder angelegt: {fehler}",
+    "protokoll_fehler": "Die Liste der gelöschten leeren Ordner ließ sich nicht schreiben ({fehler}) – „Rückgängig“ legt sie deshalb nicht wieder an."
+  },
+  "assistent": {
+    "nicht_ganz": "Nicht alles zurückgenommen: „{name}“ ließ sich nicht ganz zurückholen (Einzelheiten oben). Der Rest bleibt; bitte die Dateien prüfen und dann erneut „Alles rückgängig …“.",
+    "alles_zurueck": "Alle Änderungen dieses Durchgangs sind zurückgenommen."
+  }
 }

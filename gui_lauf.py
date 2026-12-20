@@ -152,28 +152,54 @@ class _KnopfZustand:
 
 
 class StartStopp:
-    """Ein Knopf für Start und Stoppen: „▶ Start“ (blau) → „■ Stoppen“ (rot) → nach dem Klick grau „Wird gestoppt …“,
-    bis das aktuelle Foto fertig ist. Etwa 1 s nach dem Start gesperrt (kein Stopp durch einen Doppelklick)."""
+    """Start, Pause und Stoppen (Schritt 484, Nutzer 19.12.2026: „Start wird zu Pause, Pause wird zu Start und Stoppen
+    ist immer rechts aktiv. und das überall“): links EIN großer Knopf „▶ Start“ (blau) → während des Laufs „❚❚ Pause“ →
+    in der Pause „▶ Fortsetzen“ (blau); rechts daneben immer „■ Stoppen“ (rot, grau ohne Lauf; nach dem Klick grau
+    „Wird gestoppt …“, bis das aktuelle Foto fertig ist). Der linke Knopf ist etwa 1 s nach dem Start gesperrt (ein
+    Doppelklick pausiert nicht gleich wieder). Vorher (Schritt 151) war Start/Stopp ein einziger Knopf."""
     SPERRE_MS = 1000
 
     def __init__(self, app, eltern):
         self.app = app
         self.knopf = gui_stil.Knopf(eltern, _hl_text("start"), self._klick, art="primaer", gross=True,
                                     hinweis=_hl_text("start_hinweis"))
+        self.stopp_anzeige = gui_stil.Knopf(eltern, _hl_text("stoppen"), self._stopp_klick, art="stopp", gross=True,
+                                            hinweis=_hl_text("stoppen_hinweis"))
+        self.knopf.configure(highlightthickness=1, highlightbackground=gui_stil.KARTE)   # Schritt 485: Platz für den
+        self.knopf.rand = gui_stil.KARTE                                               # Rand von „❚❚ Pause“
         self.start, self.stopp = _KnopfZustand(self, "start"), _KnopfZustand(self, "stopp")
         self._gesperrt_bis = 0.0
         self._stopp_vorher = False
+        # gleich breit in allen drei Zuständen - sonst rückt „■ Stoppen“ beim Wechsel Start/Pause/Fortsetzen hin und her
+        # (Schritt 491: auf den Punkt genau über gui_stil.knopf_fest)
+        self._texte = [_hl_text(t) for t in ("start", "pause", "fortsetzen")]
+        self.zeigen()
+
+    def _text_bild(self, text, pause_farbe):
+        """Schritt 490: „Pause“ mit gezeichnetem Symbol (pause_farbe), sonst nur Text (▶ steht im Text).
+        Schritt 491: immer gleich breit (gui_stil.knopf_fest)."""
+        bild = gui_stil.pause_symbol(pause_farbe, gui_stil.px(13)) if pause_farbe else None
+        gui_stil.knopf_fest(self.knopf, text, self._texte, bild, gui_stil.px(13))
+
+    def packen(self, **kw):
+        """Beide Knöpfe nebeneinander (links Start/Pause, rechts Stoppen)."""
+        self.knopf.pack(side="left", **kw)
+        self.stopp_anzeige.pack(side="left", padx=(gui_stil.px(8), 0))
 
     def _klick(self):
-        if self.stopp.state != "disabled":
-            if time.time() < self._gesperrt_bis:
-                return
-            self.stopp.invoke()
+        if self.stopp.state != "disabled":                 # Lauf läuft: Pause bzw. Fortsetzen
+            if time.time() < self._gesperrt_bis or not getattr(self.app, "aufgabe_pausierbar", False):
+                return                                     # Schritt 492: Aufgabe ohne Pause (Schreiben …)
+            self.app.pause_umschalten()
         elif self.start.state != "disabled":
             self.start.invoke()
 
+    def _stopp_klick(self):
+        if self.stopp.state != "disabled":
+            self.stopp.invoke()
+
     def zeigen(self):
-        k = self.knopf
+        k, s = self.knopf, self.stopp_anzeige
         stopp_an = self.stopp.state != "disabled"
         if stopp_an and not self._stopp_vorher:            # gerade gestartet: kurz sperren
             self._gesperrt_bis = time.time() + self.SPERRE_MS / 1000
@@ -183,19 +209,29 @@ class StartStopp:
                 pass
         self._stopp_vorher = stopp_an
         laeuft = hasattr(self.app, "lauf") and self.app.lauf.laeuft()
-        if stopp_an:
-            k.configure(text=_hl_text("stoppen"))
-            k.farbe("stopp")
+        gestoppt = laeuft and getattr(self.app.lauf, "stopp_gewuenscht", False)
+        if stopp_an and not getattr(self.app, "aufgabe_pausierbar", False):
+            # Schritt 492 (Code-Prüfung): Aufgaben ohne Pause (Schreiben aus dem Tag-Editor, Gesichter schreiben …) -
+            # „Pause“ grau; vorher meldete ein Klick „Pausiert“, obwohl die Aufgabe weiterlief
+            self._text_bild(_hl_text("pause"), gui_stil.HELLGRAU)
+            k.farbe("sekundaer")
+            k.sperren(True)
+        elif stopp_an:
+            pausiert = bool(getattr(ft, "LAUF_PAUSE", False))
+            self._text_bild(_hl_text("fortsetzen") if pausiert else _hl_text("pause"),
+                            None if pausiert else gui_stil.GELB_SCHRIFT)
+            k.farbe("primaer" if pausiert else "pause")           # Schritt 485/490: Pause in Infogelb
             k.sperren(time.time() < self._gesperrt_bis)
         elif self.start.state != "disabled":
-            k.configure(text=_hl_text("start"))
+            self._text_bild(_hl_text("start"), None)
             k.farbe("primaer")
             k.sperren(False)
         else:
-            gestoppt = laeuft and getattr(self.app.lauf, "stopp_gewuenscht", False)
-            k.configure(text=_hl_text("wird_gestoppt") if gestoppt else _hl_text("start"))
+            self._text_bild(_hl_text("pause") if gestoppt else _hl_text("start"), gui_stil.HELLGRAU if gestoppt else None)
             k.farbe("sekundaer")                           # gesperrt: grau statt blau
             k.sperren(True)
+        s.configure(text=_hl_text("wird_gestoppt") if gestoppt and not stopp_an else _hl_text("stoppen"))
+        s.sperren(not stopp_an)
 
 
 class LaufSteuerung:
@@ -212,6 +248,9 @@ class LaufSteuerung:
                 messagebox.showwarning(gui_einstellungen.TITEL, _hl_text("lauf", "laeuft_schon"))
             return
         if getattr(self, "_ki_pruefung_laeuft", False):     # Schritt 260: Prüfung des KI-Servers läuft noch
+            return
+        nf = getattr(self, "nacharbeiten_fenster", None)    # Schritt 492: „Nacharbeiten“ löscht gerade Duplikate
+        if nf is not None and nf.papierkorb_laeuft_melden():
             return
         if self.ki_aus() and (nur_dateien or not self.vars["NUR_ANALYSIEREN"].get()):     # Schritt 176
             messagebox.showwarning(gui_einstellungen.TITEL, _hl_text("lauf", "ki_aus"))
@@ -316,6 +355,8 @@ class LaufSteuerung:
         self.lauf_sicherung_an = bool(ft.SICHERUNG_ERSTELLEN)
         self.lauf_herunterfahren = bool(self.herunterfahren.get())
         self.aufgabe_art = "lauf"
+        self.aufgabe_pausierbar = True                             # Schritt 489: der KI-Lauf kennt die Pause
+        ft.LAUF_PAUSE = False                                      # Schritt 484
         self.status_ordner = self.vars["BILD_ORDNER"].get().strip()    # Schritt 288: Zahlen gehören diesem Ordner
         self._ausgabe_fuer("lauf")                                 # Schritt 86
         self.log.configure(state="normal")
@@ -437,10 +478,121 @@ class LaufSteuerung:
 
     def stoppen(self):
         self.lauf.stoppe()
+        ft.LAUF_PAUSE = False                                   # Schritt 484: aus der Pause heraus stoppen
+        # Schritt 492 (Code-Prüfung): Anzeige der Pause sofort zurück (Knöpfe, Seitenleiste, Statuszeile) - vorher blieb
+        # bis zum Ende der Aufgabe „▶ Fortsetzen“ stehen und der Eintrag in der Seitenleiste gelb
+        LaufSteuerung._pause_knoepfe_zeigen(self)
         self.stopp_knopf.configure(state="disabled")
         self._gesichter_stopp("disabled")
         self._tiere_stopp("disabled")
         self.fortschritt_text.configure(text=_hl_text("lauf", "stoppt"))
+
+    # ---------- Schritt 484: ❚❚ Pause / ▶ Fortsetzen (KI-Lauf und „Ordner prüfen“)
+    def pause_umschalten(self):
+        if getattr(ft, "LAUF_PAUSE", False):
+            self.lauf_fortsetzen()
+        else:
+            self.lauf_pausieren()
+
+    def lauf_pausieren(self):
+        """Der Lauf hält vor dem nächsten Bild bzw. der nächsten Datei an (das aktuelle wird fertig) - die Grafikkarte und
+        die Platte haben dann Ruhe (Nutzer 19.12.2026: „Akkuleistung sparen“, „Dateisystem freigeben“)."""
+        if not self.lauf.laeuft() or getattr(ft, "LAUF_PAUSE", False) or self.lauf.stopp_gewuenscht:
+            return
+        if not getattr(self, "aufgabe_pausierbar", False):      # Schritt 492: diese Aufgabe kennt keine Pause
+            return
+        ft.LAUF_PAUSE = True
+        self._pause_seit = time.time()
+        self._text_vor_pause = self.fortschritt_text.cget("text")
+        self.fortschritt_text.configure(text=_hl_text("pausiert", stand=self._text_vor_pause))
+        self._pause_knoepfe_zeigen()
+
+    def lauf_fortsetzen(self):
+        """Dort weiter, wo angehalten wurde - die Pause zählt nicht zur Zeit je Bild und zur Restzeit."""
+        if not getattr(ft, "LAUF_PAUSE", False):
+            return
+        dauer = time.time() - getattr(self, "_pause_seit", time.time())
+        for name in ("start_zeit", "erstes_bild_zeit", "erster_treffer_zeit"):
+            if getattr(self, name, None) is not None:
+                setattr(self, name, getattr(self, name) + dauer)
+        ft.LAUF_PAUSE = False
+        vorher = getattr(self, "_text_vor_pause", "")
+        if self.fortschritt_text.cget("text") == _hl_text("pausiert", stand=vorher):
+            self.fortschritt_text.configure(text=vorher)
+        self._pause_knoepfe_zeigen()
+
+    def pause_knopf_bauen(self, eltern):
+        """Schritt 486: „❚❚ Pause“ / „▶ Fortsetzen“ als ttk-Knopf neben einem „■ Stoppen“ (Gesichter, Haustiere,
+        Duplikate suchen) - links vom Stopp-Knopf (Nutzer: „Stoppen ist immer rechts“)."""
+        breite = max(len(_hl_text(t)) for t in ("pause", "fortsetzen")) + 1
+        k = ttk.Button(eltern, text=_hl_text("pause"), style="Pause.TButton", command=self.pause_umschalten, width=breite,
+                       image=gui_stil.pause_symbol(), compound="left")        # Schritt 490: gezeichnetes Symbol
+        gui_dialoge.Hinweis(k, _hl_text("pause_hinweis"))
+        LaufSteuerung._fortsetzen_stil_angleichen(k)
+        if not hasattr(self, "_pause_ttk_knoepfe"):
+            self._pause_ttk_knoepfe = []
+        self._pause_ttk_knoepfe.append(k)
+        return k
+
+    @staticmethod
+    def _fortsetzen_stil_angleichen(k):
+        """Schritt 491 (Nutzer: Stoppen soll nicht hüpfen): „▶ Fortsetzen“ hat kein Pause-Symbol - der Stil
+        „Fortsetzen.TButton“ (blau wie Start) bekommt links und rechts so viel mehr Rand, wie das Symbol breit ist."""
+        st = ttk.Style()
+        if getattr(LaufSteuerung, "_fortsetzen_stil_fertig", False):
+            return
+        try:
+            k.update_idletasks()
+            mit = k.winfo_reqwidth()
+            k.configure(image="", style="Start.TButton")
+            ohne = k.winfo_reqwidth()
+            k.configure(image=gui_stil.pause_symbol(), style="Pause.TButton")
+            st.layout("Fortsetzen.TButton", st.layout("Start.TButton"))
+            for opt in ("font", "background", "foreground", "relief", "borderwidth", "anchor"):
+                wert = st.lookup("Start.TButton", opt)
+                if wert != "":
+                    st.configure("Fortsetzen.TButton", **{opt: wert})
+            st.map("Fortsetzen.TButton", **{o: st.map("Start.TButton", o) for o in ("background", "foreground", "relief")})
+            roh = st.lookup("Start.TButton", "padding") or (18, 5)
+            pad = [int(float(x)) for x in (roh if isinstance(roh, (tuple, list)) else str(roh).split())] or [18, 5]
+            lr, ob = pad[0], pad[1] if len(pad) > 1 else pad[0]
+            mehr = max(0, mit - ohne)
+            st.configure("Fortsetzen.TButton", padding=(lr + mehr // 2, ob, lr + mehr - mehr // 2, ob),
+                         font=st.lookup("Start.TButton", "font") or ("Segoe UI", 10, "bold"))
+            LaufSteuerung._fortsetzen_stil_fertig = True
+        except (tk.TclError, ValueError):
+            pass
+
+    def _pause_knoepfe_zeigen(self):
+        ss = getattr(self, "start_stopp", None)
+        if ss is not None:
+            ss.zeigen()
+        pausiert = bool(getattr(ft, "LAUF_PAUSE", False))
+        LaufSteuerung._status_farbe_zeigen(self, pausiert)
+        if getattr(self, "nav_arbeit", None) and hasattr(self, "setze_nav_zahl"):     # Schritt 489: „⏸“ in der Leiste
+            self.setze_nav_zahl(self.nav_arbeit, *self.nav_stand.get(self.nav_arbeit, (0, False, "")))
+        if hasattr(self, "status_knoepfe_zeigen"):
+            self.status_knoepfe_zeigen()
+        for k in getattr(self, "_pause_ttk_knoepfe", []):
+            try:
+                k.configure(text=_hl_text("fortsetzen" if pausiert else "pause"),
+                            style="Fortsetzen.TButton" if pausiert else "Pause.TButton",   # Schritt 491: gleich breit
+                            image="" if pausiert else gui_stil.pause_symbol(), compound="left")   # Schritt 490
+            except tk.TclError:
+                pass
+        if (getattr(self, "pruefung_ergebnis", None) or {}).get("laeuft") and hasattr(self, "_pruefung_start_zeigen"):
+            self._pruefung_start_zeigen("start", "primaer", laeuft=True)
+
+    def _status_farbe_zeigen(self, pausiert):
+        """Schritt 490 (Nutzer 19.12.2026: „Ich gehe zurück auf Pause, ist gelb … Gelb aber in unserem Infogelb“): in der
+        Pause steht „Pausiert · …“ als gelbes Schild (wie „!“ in der Seitenleiste), sonst grau auf der Karte."""
+        try:
+            if pausiert:
+                self.fortschritt_text.configure(fg=gui_stil.GELB_SCHRIFT, bg=gui_stil.GELB_HELL, padx=gui_stil.px(6))
+            else:
+                self.fortschritt_text.configure(fg=gui_stil.GRAU, bg=gui_stil.KARTE, padx=0)
+        except (AttributeError, tk.TclError):
+            pass
 
     def lese_queue(self):
         self.lauf.halte_stopp_aufrecht()
@@ -479,7 +631,11 @@ class LaufSteuerung:
         # was das Programm JETZT macht (vorher blieb „Bild 234 von 234“ stehen)
         # Schritt 193 (Code-Prüfung): ebenso „Tiere suchen/lernen“ (auch die Tiersuche nach dem Taggen)
         if art == "aufgabe" and not self.lauf.stopp_gewuenscht:
-            self.fortschritt_text.configure(text=zeile.strip())
+            if getattr(ft, "LAUF_PAUSE", False):               # Schritt 493 (Code-Prüfung): eine nachlaufende Zeile
+                self._text_vor_pause = zeile.strip()           # ersetzte in der Pause „Pausiert · …“
+                self.fortschritt_text.configure(text=_hl_text("pausiert", stand=zeile.strip()))
+            else:
+                self.fortschritt_text.configure(text=zeile.strip())
             # Schritt 181: „… 2.400/17.788 Fotos“ - der Balken zeigt den echten Stand statt nur Bewegung
             nr, gesamt = kennung.get("nr"), kennung.get("gesamt")
             # Schritt 426 (Nutzer 17.12.2026: Balken am Ende „unruhig“): die Suchen nach dem Lauf füllen den Balken EINMAL
@@ -543,6 +699,9 @@ class LaufSteuerung:
             if nr > 1:                         # Schritt 363: Restzeit und „je Bild“ nur noch in den Kacheln
                 pro_bild = (jetzt - self.erstes_bild_zeit) / (nr - 1)
                 LaufSteuerung._kpi_zeit(self, pro_bild, gesamt - nr)
+        if getattr(ft, "LAUF_PAUSE", False):                   # Schritt 484: in der Pause bleibt „❚❚ Pausiert“ stehen
+            self._text_vor_pause = text
+            text = _hl_text("pausiert", stand=text)
         if not self.lauf.stopp_gewuenscht:
             self.fortschritt_text.configure(text=text)
 
@@ -813,6 +972,8 @@ class LaufSteuerung:
         return bool(wahl)
 
     def lauf_beendet(self):
+        ft.LAUF_PAUSE = False                                      # Schritt 484: eine Pause endet mit dem Lauf
+        self._pause_knoepfe_zeigen()                               # Schritt 486
         if hasattr(self, "nav_arbeit_zeigen"):
             self.nav_arbeit_zeigen(None)                          # Schritt 442
         try:
@@ -948,6 +1109,9 @@ class LaufSteuerung:
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
         self.aufgabe_art = "aufgabe"                           # keine Lauf-Zusammenfassung am Ende
+        self.aufgabe_pausierbar = False                        # Schritt 489: setzen die Aufgaben mit Pause danach
+        ft.LAUF_PAUSE = False                                  # Schritt 484
+        self.aufgabe_titel = titel                             # Schritt 482: für die Rückfrage beim Schließen
         self.balken.configure(mode="indeterminate", value=0, maximum=100)
         self.balken.grid()                                     # Schritt 159: erst ab dem ersten Vorgang sichtbar
         self.balken.start(15)                                  # läuft, solange die Aufgabe arbeitet

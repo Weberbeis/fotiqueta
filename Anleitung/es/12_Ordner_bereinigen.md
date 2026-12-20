@@ -15,78 +15,49 @@ hacer antes de etiquetar. **Solo lee**; no necesita la IA y se puede **Detener**
 | Lugar | Fotos sin GPS que tampoco tienen un lugar indicado, ni en la foto ni en los datos de carpeta. Si lo indica antes de la pasada, la IA ya lo conoce al describir. Solo vale para fotos sin GPS; los datos GPS existentes no cambian. | **Indicar lugar …** |
 | Etiquetas | Fotos sin etiquetas y sin descripción | **Etiquetar fotos** |
 
+**Cómo transcurre la comprobación:** la línea de estado muestra «parte 1 de 3» (leer archivos, leer fotos, comparar) y
+el tiempo restante de esa parte. Al comparar, el tiempo restante se basa en la cantidad de datos (los vídeos grandes
+tardan más) y ya no salta de «casi listo» a minutos. Fotiqueta lee rápido las fotos de móvil más recientes, porque solo
+necesita los datos del principio del archivo. A la izquierda está **Iniciar comprobación** (después **Comprobar de
+nuevo**), durante la comprobación **Pausa** y, en la pausa, **▶ Continuar**; a la derecha, **■ Detener**. La pausa se
+detiene entre dos archivos y no cuenta para el tiempo restante ([Interfaz](03_Oberflaeche.md), «Iniciar, pausa y
+detener»).
+
 Arriba está la **recomendación**: qué primero y qué después. El botón del siguiente paso es azul. Si luego cambia algo, se indica
 «compruebe de nuevo». Las fotos que están solo en la nube se cuentan, pero no se descargan ni se comprueban. Las listas
 completas están en el registro.
 
 ## Página «Limpiar carpeta»
 
-Mejor **antes** del primer etiquetado y antes de buscar caras y mascotas: primero ordenar los nombres, luego ver lo que
-queda y por último crear la estructura de carpetas. Cada paso crea primero un **plan** (no cambia nada) y luego lo ejecuta
-tras una pregunta; todo se puede deshacer. En el primer inicio y antes de etiquetar una carpeta nueva con nombres poco
-limpios, Fotiqueta lo recuerda. Si las fotos ya tienen datos de caras o mascotas, avisa antes de renombrar. La página
-tiene abajo su propio registro; los «?» de los pasos los explican brevemente.
+Mejor **antes** del primer etiquetado y antes de buscar caras y mascotas. La página es un **asistente** con cuatro pasos
+y un final: **1 Buscar duplicados**, **2 Limpiar nombres de archivo**, **3 Crear estructura de carpetas**, **4 Ver lo que
+queda**. En el primer inicio y antes de etiquetar una carpeta nueva con nombres poco limpios, Fotiqueta lo recuerda. Si
+las fotos ya tienen datos de caras o mascotas, avisa antes de renombrar. La página tiene abajo su propio registro.
 
-**Primero el plan, después ejecutarlo:** «Abrir plan» y el botón para ejecutarlo solo se pueden usar mientras el último plan
-creado corresponda a este paso y a la selección. Si después cambia algo –una casilla, la profundidad de las carpetas, la
-opción de los vídeos o la carpeta de imágenes–, los dos quedan en gris y al lado aparece en amarillo «Selección cambiada:
-vuelva a crear el plan». También están en gris después de ejecutarlo, después de «Deshacer el último cambio», tras
-reiniciar y cuando no hay nada que hacer. Al ejecutar, Fotiqueta vuelve a calcular el plan por seguridad y pregunta antes.
+- A la **izquierda** está la tarjeta **Pasos** como lista de control: ▶ para el paso actual, ✓ para los terminados y
+  ○ para los pendientes, con el resultado debajo (p. ej. «1.204 archivos renombrados»). Un clic salta a un paso terminado
+  o al primero pendiente; los pasos posteriores aparecen en gris hasta que los anteriores estén terminados u omitidos.
+  Debajo están las **opciones elegidas**.
+- A la **derecha** aparece siempre solo el paso actual («Paso N de 4») con una frase, sus opciones y el **cuadro del
+  plan**: arriba **Crear plan** (no cambia nada) y **Abrir plan**; debajo, el resultado como distintivo de color: verde ✓
+  «nada que hacer», azul ● lo que haría el plan («Todavía no se ha cambiado nada»), amarillo ● algo que conviene revisar.
+  El distintivo indica también el paso siguiente; para ello ya no hay mensajes sueltos.
+- **Abajo** solo están **← Atrás**, **Aplicar y seguir →** (o **Siguiente →** si no hay nada que hacer) y, a la derecha,
+  **Saltar paso**. El azul marca siempre la acción posible en ese momento: primero «Crear plan» y después «Aplicar y
+  seguir →».
+- Fotiqueta recuerda el avance **de cada carpeta de imágenes**; con otra carpeta aparece el avance de esa.
+
+**Primero el plan, después ejecutarlo:** «Abrir plan» y «Aplicar y seguir →» solo valen mientras el último plan creado
+corresponda a este paso y a la selección. Si después cambia algo –una casilla, la profundidad de las carpetas, la opción
+de los vídeos o la carpeta de imágenes–, el cuadro del plan indica «vuelva a crear el plan». Al ejecutar, Fotiqueta
+vuelve a calcular el plan por seguridad y pregunta antes; todo se puede deshacer.
 
 > **Consejo:** la primera vez, pruébelo con una **copia** de la carpeta.
 
-### Paso 1 – Limpiar nombres de archivo
+### Paso 1 – Buscar duplicados
 
-Ordena los nombres de los **archivos de imagen y vídeo** en la carpeta de imágenes con sus subcarpetas (JPG, PNG, HEIC,
-WebP, TIFF, formatos RAW como DNG/CR2/CR3/NEF/ARW, vídeos como MP4, MOV, AVI, MKV, MPG, VOB, TS, FLV, WebM y otros). **Los
-nombres de carpeta, otros archivos (PDF, documentos …) y la extensión no cambian**: `.JPG` sigue siendo `.JPG`.
-
-| Regla | Ejemplo |
-|---|---|
-| Se quitan los contadores «(número)», también varios. Solo paréntesis con cifras. | `IMG_1234 (1) (1).jpg` → `IMG_1234.jpg` |
-| Los paréntesis con texto se quedan | `Foto (copia).jpg` → `Foto_(copia).jpg` |
-| Los espacios (también varios) se convierten en un «_» | `Vacaciones   001.JPG` → `Vacaciones_001.JPG` |
-| Desaparecen los espacios alrededor de un guion | `Foto - Copia.jpg` → `Foto-Copia.jpg` |
-| Los «_» dobles se convierten en uno y desaparecen los del principio y el final | `IMG__0815.jpg` → `IMG_0815.jpg` |
-| Cifras, fecha y hora se quedan | `IMG_20200218_170855 1.jpg` → `IMG_20200218_170855_1.jpg` |
-| Si el nombre ya existe, se numera; **nunca se sobrescribe** | `Foto (1).jpg` → `Foto_1.jpg`, si está ocupado → `Foto_2.jpg` |
-| Las copias en conflicto de sincronización no se renombran, solo se enumeran, para resolverlas en la ventana «Revisión posterior» (paso 2) | `Foto (# Name clash … #).jpg`, `Foto (conflicted copy 2026-01-13 …).jpg`, `Foto.sync-conflict-…jpg` |
-
-**Caracteres especiales:** salvo los espacios y los contadores, todo se queda como está: diéresis, ß, acentos, ñ, `&`,
-`,`, `'`, `+`, `-`, `.`, `!` y paréntesis con texto. Ejemplo: `Saludos de Pueblo Ejemplo.jpg` →
-`Saludos_de_Pueblo_Ejemplo.jpg`. Para Windows, el almacenamiento en la nube y los gestores de fotos no es ningún problema.
-
-Dos casillas amplían el paso 1:
-
-| Casilla | Efecto |
-|---|---|
-| **Nombres de cámara simples según la fecha de captura** | `IMG_4201.jpg` → `IMG_20230319_075421.jpg` (como en las fotos de Android). Solo nombres que consisten **por completo** en un número de cámara (`IMG_1234`, `DSC_1234`, `DSCF1234`, `P1010001` …); los nombres propios como `Vacaciones_Creta_12` se quedan. Solo fotos sueltas (JPG, JPEG, HEIC); las **ráfagas** (varias fotos en el mismo segundo) y las **Live Photos** (vídeo con el mismo nombre al lado) se quedan, igual que las fotos sin fecha de captura. Una **copia** sigue a su original: `DSC08425 - Kopie.jpg` pasa a ser `IMG_…_Kopie.jpg`. |
-| **Mover vídeos:** **junto a sus fotos** | `Vacaciones\clip.mp4` → `Vacaciones\Videos\clip.mp4`. Los vídeos que ya están en una carpeta «Videos» y los vídeos de Live Photos se quedan donde están. El plan, la pregunta y el resultado mencionan el traslado expresamente. |
-| **Mover vídeos:** **a una carpeta propia fuera** | Los vídeos salen por completo de la carpeta de imágenes y conservan las mismas subcarpetas: `Fotos\Vacaciones\clip.mp4` → `Videos\Vacaciones\clip.mp4`. Así los vídeos grandes ya no viajan con las fotos al copiarlas, hacer copias de seguridad o sincronizarlas. Se propone una carpeta «Videos» **junto a** la carpeta de imágenes; con **Elegir carpeta …** vale cualquier otra, también en otra unidad, salvo dentro de la propia carpeta de imágenes o una unidad entera. La carpeta se crea al ejecutar el plan; entre unidades distintas primero se copia el archivo, se comprueba su tamaño y solo entonces se quita el original. Las carpetas que quedan vacías se eliminan, la fecha del archivo se conserva y «Deshacer el último cambio» lo devuelve todo. |
-
-**Los informes CSV nuevos** empiezan por «_» (`_Tagging_Auswertung_…`, `_Tagging_Vergleich_…`,
-`_Modellvergleich_Uebersicht.csv`) y en el Explorador, ordenados por nombre, aparecen antes de las fotos. El paso 1
-renombra también los informes antiguos sin «_» mientras abajo esté marcada **«Poner «_» delante de los informes CSV
-antiguos»** (por defecto).
-
-Botones: **Crear plan** (no cambia nada, indica el número), **Abrir plan** (CSV con nombre antiguo y nuevo, motivo y, si
-un nombre ya estaba ocupado, si ambos archivos son **idénticos byte a byte**), **Ejecutar plan** (con pregunta). El
-registro de IA y la lista de fotos problemáticas se ajustan automáticamente a los nuevos nombres (con copia previa),
-también los de carpetas superiores, si antes etiquetó desde una carpeta más alta y ahora solo limpia una subcarpeta. Los
-cambios de nombre cuyo destino justo queda libre (p. ej. `IMG_0001 (1).jpg` → `IMG_0001.jpg` mientras `IMG_0001.jpg` se
-renombra por fecha) funcionan sea cual sea el orden.
-
-### Paso 2 – Ver lo que queda
-
-Tras «Crear plan» (paso 1) o «Crear plan de estructura» (paso 3), el paso 2 muestra lo que **no** se renombra ni se
-ordena automáticamente: **copias en conflicto de sincronización**, **ráfagas**, **Live Photos**, **fotos sin fecha de
-captura** (también una fecha imposible, como mes o día «00», de cámaras con el reloj mal puesto), copias cuyo original
-se queda, **duplicados** (el mismo archivo ya está en la carpeta de destino) y fotos cuya fecha de captura **no coincide
-con su carpeta de fecha**. El indicador naranja dice cuántas hay de cada tipo; solo cuentan los archivos que aún existen y que usted no ha
-marcado como revisados; cuando todo está hecho, se pone verde.
-
-**Revisar …** (o un clic en el indicador) abre la ventana «Revisión posterior»: con ella lo resuelve todo con un clic, sin
-lista ni Explorador. **Abrir lista** sigue mostrando como CSV las fotos que quedan.
+Encontrar primero los archivos idénticos, antes de renombrar y ordenar. **Buscar duplicados** no cambia nada; lo
+encontrado se decide en la ventana **Revisión posterior**.
 
 **Buscar duplicados …** encuentra fotos y vídeos **idénticos**, también en carpetas ya ordenadas (p. ej.
 `IMG_20170731_135258.jpg` e `IMG_20170731_135258_1.jpg` porque una foto se subió dos veces). Una pregunta permite
@@ -102,11 +73,159 @@ etiquetas; así, dos fotos iguales siguen siendo duplicados aunque ambas hayan r
 
 Fotiqueta compara primero el tamaño y solo lee por completo los archivos del mismo tamaño; la línea de progreso muestra
 cuánto lleva. En cada grupo de archivos idénticos se queda uno: el que **no** lleva un sufijo como `_1`, ` (2)` o
-` - Copia` en el nombre; si no, el de nombre más corto. Los demás aparecen en el paso 2 y en la ventana «Revisión posterior» en el
+` - Copia` en el nombre; si no, el de nombre más corto. Los demás aparecen en el paso 4 y en la ventana «Revisión posterior» en el
 grupo **Duplicados**. La búsqueda no cambia nada; una nueva búsqueda sustituye la lista anterior (`Duplikate.csv` en la
 carpeta de registros). No se comparan archivos que no sean fotos o vídeos, archivos vacíos ni copias en conflicto de
 sincronización (tienen su propio grupo). Los archivos que solo están en la nube (OneDrive/Nextcloud «solo en línea»)
 no se comparan, porque si no Windows los descargaría primero; el mensaje indica cuántos son.
+
+La pregunta nombra las subcarpetas que se revisan. Antes de comparar, el cuadro muestra p. ej. «15.962 archivos revisados;
+de ellos se comparan 2.087 posibles duplicados.» y, durante la búsqueda, «Buscando …». Junto a **Revisar …** aparecen
+entonces **Pausa** y **■ Detener**; Detener cancela y se conserva la lista de la última búsqueda terminada. Después, el
+distintivo dice «No se han encontrado duplicados (N fotos/vídeos revisados)» (verde) o «N duplicados encontrados; decida en
+«Revisar»» (amarillo). Mientras queden duplicados pendientes, **Revisar …** aparece en azul en lugar de «Siguiente →»;
+una vez resueltos, **Siguiente →** lleva al paso 2. «Siguiente →» sin búsqueda omite el paso.
+
+### Paso 2 – Limpiar nombres de archivo
+
+Ordena los nombres de los **archivos de imagen y vídeo** en la carpeta de imágenes con sus subcarpetas (JPG, PNG, HEIC,
+WebP, TIFF, formatos RAW como DNG/CR2/CR3/NEF/ARW, vídeos como MP4, MOV, AVI, MKV, MPG, VOB, TS, FLV, WebM y otros). **Los
+nombres de carpeta, otros archivos (PDF, documentos …) y la extensión no cambian**: `.JPG` sigue siendo `.JPG`.
+
+| Regla | Ejemplo |
+|---|---|
+| Se quitan los contadores «(número)», también varios. Solo paréntesis con cifras. | `IMG_1234 (1) (1).jpg` → `IMG_1234.jpg` |
+| Los paréntesis con texto se quedan | `Foto (copia).jpg` → `Foto_(copia).jpg` |
+| Los espacios (también varios) se convierten en un «_» | `Vacaciones   001.JPG` → `Vacaciones_001.JPG` |
+| Desaparecen los espacios alrededor de un guion | `Foto - Copia.jpg` → `Foto-Copia.jpg` |
+| Los «_» dobles se convierten en uno y desaparecen los del principio y el final | `IMG__0815.jpg` → `IMG_0815.jpg` |
+| Cifras, fecha y hora se quedan | `IMG_20200218_170855 1.jpg` → `IMG_20200218_170855_1.jpg` |
+| Si el nombre ya existe, se numera; **nunca se sobrescribe** | `Foto (1).jpg` → `Foto_1.jpg`, si está ocupado → `Foto_2.jpg` |
+| Las copias en conflicto de sincronización no se renombran, solo se enumeran, para resolverlas en la ventana «Revisión posterior» (paso 4) | `Foto (# Name clash … #).jpg`, `Foto (conflicted copy 2026-01-13 …).jpg`, `Foto.sync-conflict-…jpg` |
+
+**Caracteres especiales:** salvo los espacios y los contadores, todo se queda como está: diéresis, ß, acentos, ñ, `&`,
+`,`, `'`, `+`, `-`, `.`, `!` y paréntesis con texto. Ejemplo: `Saludos de Pueblo Ejemplo.jpg` →
+`Saludos_de_Pueblo_Ejemplo.jpg`. Para Windows, el almacenamiento en la nube y los gestores de fotos no es ningún problema.
+
+Una casilla amplía este paso (aquí los vídeos solo se renombran, nunca se mueven; eso lo hace el paso 3):
+
+| Casilla | Efecto |
+|---|---|
+| **Nombres de cámara simples según la fecha de captura** | `IMG_4201.jpg` → `IMG_20230319_075421.jpg` (como en las fotos de Android). Solo nombres que consisten **por completo** en un número de cámara (`IMG_1234`, `DSC_1234`, `DSCF1234`, `P1010001` …); los nombres propios como `Vacaciones_Creta_12` se quedan. Solo fotos sueltas (JPG, JPEG, HEIC); las **ráfagas** (varias fotos en el mismo segundo) y las **Live Photos** (vídeo con el mismo nombre al lado) se quedan, igual que las fotos sin fecha de captura. Una **copia** sigue a su original: `DSC08425 - Kopie.jpg` pasa a ser `IMG_…_Kopie.jpg`. |
+
+**Los informes CSV nuevos** empiezan por «_» (`_Tagging_Auswertung_…`, `_Tagging_Vergleich_…`,
+`_Modellvergleich_Uebersicht.csv`) y en el Explorador, ordenados por nombre, aparecen antes de las fotos. Este paso
+renombra también los informes antiguos sin «_» mientras esté marcada **«Poner «_» delante de los informes CSV
+antiguos»** (por defecto).
+
+Botones: **Crear plan** (no cambia nada, el distintivo indica el número), **Abrir plan** (CSV con nombre antiguo y nuevo, motivo y, si
+un nombre ya estaba ocupado, si ambos archivos son **idénticos byte a byte**), **Aplicar y seguir →** (con pregunta). El
+registro de IA y la lista de fotos problemáticas se ajustan automáticamente a los nuevos nombres (con copia previa),
+también los de carpetas superiores, si antes etiquetó desde una carpeta más alta y ahora solo limpia una subcarpeta. Los
+cambios de nombre cuyo destino justo queda libre (p. ej. `IMG_0001 (1).jpg` → `IMG_0001.jpg` mientras `IMG_0001.jpg` se
+renombra por fecha) funcionan sea cual sea el orden.
+
+### Paso 3 – Crear estructura de carpetas
+
+Ordena las fotos y vídeos **sueltos** que están directamente en la carpeta de imágenes en carpetas de fecha según su
+fecha de captura. La opción **Carpetas:** fija la profundidad:
+
+| Carpetas | Ejemplo |
+|---|---|
+| **AAAA** | una carpeta por año: `2024` |
+| **AAAA\MM** (por defecto) | año y dentro una carpeta por mes: `2024\07` |
+| **AAAA\MM\DD** | año y mes, y dentro una carpeta por día: `2024\07\15` |
+
+La opción no se guarda: tras reiniciar vuelve a estar en AAAA\MM. Las carpetas con nombre propio (p. ej. «2016-06-18
+Excursión») y su contenido no cambian. Sin fecha de captura, el archivo se queda donde está (a propósito no se usa la
+fecha del archivo) y aparece en la lista del paso 4. Las fotos ya bien ordenadas no se tocan.
+
+Los **vídeos** tienen su propia opción, solo aquí; vale para toda la pasada:
+
+| Vídeos | Efecto |
+|---|---|
+| **con las fotos** (por defecto) | Los vídeos sueltos van a la subcarpeta «Videos» de su carpeta de fecha, junto a las fotos: `2024\07\Videos\clip.mp4`. |
+| **en la carpeta de vídeos propia** | Los vídeos salen de la carpeta de imágenes y van a carpetas de fecha dentro de la carpeta de vídeos propia: `Videos\2024\07\clip.mp4`. Así los vídeos grandes ya no viajan con las fotos al copiarlas, hacer copias de seguridad o sincronizarlas. Se propone una carpeta «Videos» **junto a** la carpeta de imágenes; con **Elegir carpeta …** vale cualquier otra, también en otra unidad, salvo dentro de la propia carpeta de imágenes o una unidad entera. Entre unidades distintas primero se copia el archivo, se comprueba su tamaño y solo entonces se quita el original. |
+| **no tocar** | Los vídeos se quedan donde están. |
+
+Los vídeos de carpetas con nombre propio se quedan donde están; la fecha del archivo se conserva.
+
+El vídeo de una **Live Photo** se queda siempre con la foto (misma carpeta, mismo nombre).
+
+**Cambiar la profundidad más tarde:** una estructura ya creada se puede reorganizar, p. ej. de `AAAA\MM` a `AAAA\MM\DD`
+o al revés. Para ello el paso 3 reordena también las **carpetas de fecha** existentes (`AAAA` directamente en la carpeta
+de imágenes, dentro `MM`, dentro `DD`, cada una con «Videos»), pero solo si su nombre coincide con las fotos que
+contienen: al menos el 80 % de las fotos y vídeos con fecha de captura deben corresponder al nombre de la carpeta. Por
+eso una carpeta «2020» llena de fotos escaneadas de 2015 se queda, igual que una «08» directamente en la carpeta de
+imágenes; la salida indica esas carpetas. Las fotos sueltas con otra fecha dentro de una carpeta que sí coincide se
+quedan donde están y aparecen en el paso 4. Una carpeta de fecha con **[datos de carpeta](06_Tag_Editor.md)**
+se queda siempre: esos datos solo valen para ella.
+
+La pregunta indica cuántos archivos de carpetas de fecha existentes se reordenan. Las carpetas de fecha que quedan
+vacías se eliminan (aunque un programa de sincronización las haya marcado como de solo lectura); deshacer las vuelve a crear. El registro de
+IA y la lista de fotos problemáticas se mueven con ellas: una entrada siempre acaba donde Fotiqueta la busca en la
+próxima pasada, si hace falta en un registro de IA nuevo en la carpeta de imágenes. El resultado dice «Ordenados: 142»;
+al deshacer, «Recuperados: 142».
+
+**Borrar carpetas vacías** (casilla en el marco «Carpetas», junto a la profundidad, activada por defecto): después Fotiqueta borra todas las
+carpetas vacías de la carpeta de imágenes, también las que ya estaban vacías, las que tienen nombre propio y las que
+solo contienen `Thumbs.db`. Una carpeta con `desktop.ini` se conserva (guarda p. ej. el nombre visible y el icono de «Mis
+imágenes»), igual que la propia carpeta de imágenes, las carpetas ocultas y los vínculos. El cuadro del plan y «Abrir
+plan» indican antes las carpetas; la pregunta muestra las de nivel superior con el símbolo de carpeta («y N más; «Abrir
+plan» las muestra todas»). Si no hay nada que ordenar pero sí carpetas vacías, Fotiqueta pregunta **«¿Borrar ahora las
+carpetas vacías?»** con el botón **Borrar**. «Deshacer el último cambio» vuelve a crear las carpetas.
+
+Si en la carpeta de destino ya está **el mismo archivo** (mismo nombre, mismo contenido; p. ej. porque el móvil
+subió una foto por segunda vez), ya no se coloca al lado como segunda versión con `_1`: se queda donde está, la salida
+indica el número y aparece en el paso 4 como **duplicado**. Con el mismo nombre y otro contenido se sigue añadiendo el
+sufijo `_1`.
+
+Lo mismo vale para los vídeos: si en la carpeta «Videos» ya está el mismo vídeo, Fotiqueta no coloca un `…_1` al lado;
+se queda donde está y aparece como **duplicado** en el paso 4 y en la ventana «Revisión posterior».
+
+En el **plan** de este paso, Fotiqueta lee primero las fechas de captura de todas las fotos y vídeos. En carpetas
+grandes, la línea de progreso muestra cuánto lleva y el tiempo restante aproximado, p. ej. «Leyendo fechas de captura:
+600 de 1.800 archivos · quedan aprox. 3 min». Si las fotos de una carpeta en la nube solo están en línea, Windows las
+descarga primero, lo que tarda más.
+
+**Si la propia carpeta de imágenes es una carpeta de fecha** (p. ej. `2026\12`), el paso 3 no crea otra dentro: las fotos
+que corresponden se quedan donde están y con AAAA\MM\DD solo se crean las carpetas de los días (`2026\12\05`). El mensaje
+del plan indica las subcarpetas reales.
+
+Si no hay nada que ordenar, el cuadro del plan indica el motivo, p. ej. que las fotos solo están en subcarpetas con nombre propio
+o que las fotos sueltas no tienen fecha de captura.
+
+Botones: **Crear plan** (no cambia nada), **Abrir plan** (también con la lista de carpetas vacías), **Aplicar y seguir →** (con pregunta).
+
+### Paso 4 – Ver lo que queda
+
+Tras «Crear plan» en los pasos 2 y 3, este paso muestra lo que **no** se renombra ni se
+ordena automáticamente: **copias en conflicto de sincronización**, **ráfagas**, **Live Photos**, **fotos sin fecha de
+captura** (también una fecha imposible, como mes o día «00», de cámaras con el reloj mal puesto), copias cuyo original
+se queda, **duplicados** (el mismo archivo ya está en la carpeta de destino) y fotos cuya fecha de captura **no coincide
+con su carpeta de fecha**. El indicador amarillo dice cuántas hay de cada tipo; solo cuentan los archivos que aún existen y que usted no ha
+marcado como revisados; cuando todo está hecho, se pone verde.
+
+**Revisar …** (o un clic en el indicador) abre la ventana «Revisión posterior»: con ella lo resuelve todo con un clic, sin
+lista ni Explorador. **Abrir lista** sigue mostrando como CSV las fotos que quedan.
+
+### Final
+
+El final resume la pasada: arriba, en negrita, el total («3 archivos cambiados, 0 errores» y, en su caso, «…, N carpetas
+vacías borradas»; en verde, en amarillo si hay errores y, si no, en gris «No se ha cambiado nada») y, debajo, una línea por
+paso con un signo: ✓ verde cambiado, ! amarillo errores, ● azul duplicados encontrados, ● amarillo archivos pendientes,
+– gris omitido. Si fallan archivos (p. ej. bloqueados), el paso se queda con un «!» amarillo.
+
+| Botón | Efecto |
+|---|---|
+| **Deshacer todo …** | Tras una pregunta, deshace todos los cambios de esta pasada, el último primero, también los cambios de nombre en «Revisión posterior». Las pasadas anteriores se conservan. |
+| **Deshacer el último cambio** | Solo el último cambio (véase más abajo). |
+| **Abrir carpeta de registros** | Plan, listas y registros para deshacer (véase más abajo). |
+| **Empezar de nuevo** | Vuelve al paso 1; los cambios se conservan. |
+| **Siguiente: etiquetar fotos →** | A la página «Etiquetar fotos». |
+
+Si hay informes antiguos en la carpeta de imágenes, un cuadro azul ofrece **Limpiar informes antiguos …** (véase más
+abajo).
 
 ### Ventana «Revisión posterior»
 
@@ -115,6 +234,18 @@ una sola subcarpeta se agrupan, p. ej. `2026\12`); arriba se pueden filtrar por 
 conflicto aparecen abreviadas como «nombre original · conflicto de nombre el 13/01/2026». Un clic en un archivo muestra a
 la derecha la **vista previa** (en las copias en conflicto, copia y original uno al lado de otro) y debajo el
 **resultado**:
+
+Las **fotos** duplicadas y los **vídeos** duplicados aparecen en grupos propios; en los vídeos pone «Vídeo» en lugar de
+«Foto», con la duración y una indicación para reproducirlo en lugar de una vista previa. **¿Por qué aparece aquí?**
+indica también si el archivo viene de «Buscar duplicados» o de «Crear estructura de carpetas».
+
+**Muchos duplicados a la vez:** un clic en un **grupo** o en una **carpeta** muestra, junto a «Abrir la carpeta en el
+Explorador», el botón rojo **Mover los N duplicados a la papelera …** (todos los duplicados pendientes que contiene,
+con sus subcarpetas). La pregunta indica el espacio que se libera y las carpetas afectadas; la contraparte de cada
+duplicado se conserva y, antes de cada borrado, Fotiqueta vuelve a comparar los dos archivos byte a byte. Se borra en
+segundo plano con un contador y el botón **Detener**. **Ctrl+A** selecciona todos los archivos del grupo o de la carpeta
+elegidos (nunca toda la lista). Cada traslado a la papelera, también los sueltos, queda registrado en la lista
+`Papierkorb_<hora>.csv` de la carpeta de registros (carpeta, archivo, contraparte, hora).
 
 - **¿Por qué aparece aquí?**, en lenguaje claro; p. ej., que al sincronizar llegó una foto con el mismo nombre y el
   programa de sincronización colocó al lado la segunda versión con el añadido. El añadido aparece debajo de la imagen.
@@ -182,70 +313,17 @@ fotos problemáticas se ajustan igual que al renombrar. Con «Conservar la copia
 deshacer el cambio de nombre y restaurar el original desde la papelera. Mientras hay una operación en curso, la ventana no
 cambia nada.
 
-### Paso 3 – Crear estructura de carpetas
-
-Ordena las fotos y vídeos **sueltos** que están directamente en la carpeta de imágenes en carpetas de fecha según su
-fecha de captura. La opción **Carpetas:** fija la profundidad:
-
-| Carpetas | Ejemplo |
-|---|---|
-| **AAAA** | una carpeta por año: `2024` |
-| **AAAA\MM** (por defecto) | año y dentro una carpeta por mes: `2024\07` |
-| **AAAA\MM\DD** | año y mes, y dentro una carpeta por día: `2024\07\15` |
-
-La opción no se guarda: tras reiniciar vuelve a estar en AAAA\MM. Las carpetas con nombre propio (p. ej. «2016-06-18
-Excursión») y su contenido no cambian. Sin fecha de captura, el archivo se queda donde está (a propósito no se usa la
-fecha del archivo) y aparece en la lista del paso 2. Las fotos ya bien ordenadas no se tocan.
-
-| Vídeos | Efecto |
-|---|---|
-| **con las fotos (…\Videos)** (por defecto) | El vídeo va a la subcarpeta «Videos» de su carpeta de fecha, junto a las fotos. |
-| **en la carpeta de vídeos propia** | El vídeo sale de la carpeta de imágenes y va a la carpeta de fecha dentro de la carpeta de vídeos propia: `Videos\2024\07\clip.mp4`. Es **la misma carpeta** que en el paso 1: aparece debajo de la elección y con **Elegir carpeta …** se cambia aquí o en el paso 1; la elección vale para ambos. |
-| **no tocar** | Los vídeos se quedan donde están. |
-
-El vídeo de una **Live Photo** se queda siempre con la foto (misma carpeta, mismo nombre).
-
-**Cambiar la profundidad más tarde:** una estructura ya creada se puede reorganizar, p. ej. de `AAAA\MM` a `AAAA\MM\DD`
-o al revés. Para ello el paso 3 reordena también las **carpetas de fecha** existentes (`AAAA` directamente en la carpeta
-de imágenes, dentro `MM`, dentro `DD`, cada una con «Videos»), pero solo si su nombre coincide con las fotos que
-contienen: al menos el 80 % de las fotos y vídeos con fecha de captura deben corresponder al nombre de la carpeta. Por
-eso una carpeta «2020» llena de fotos escaneadas de 2015 se queda, igual que una «08» directamente en la carpeta de
-imágenes; la salida indica esas carpetas. Las fotos sueltas con otra fecha dentro de una carpeta que sí coincide se
-quedan donde están y aparecen en el paso 2. Una carpeta de fecha con **[datos de carpeta](06_Tag_Editor.md)**
-se queda siempre: esos datos solo valen para ella.
-
-La pregunta indica cuántos archivos de carpetas de fecha existentes se reordenan. Las carpetas de fecha que quedan
-vacías se eliminan (aunque un programa de sincronización las haya marcado como de solo lectura); deshacer las vuelve a crear. El registro de
-IA y la lista de fotos problemáticas se mueven con ellas: una entrada siempre acaba donde Fotiqueta la busca en la
-próxima pasada, si hace falta en un registro de IA nuevo en la carpeta de imágenes. El resultado dice «Ordenados: 142»;
-al deshacer, «Recuperados: 142».
-
-Si en la carpeta de destino ya está **el mismo archivo** (mismo nombre, mismo contenido; p. ej. porque el móvil
-subió una foto por segunda vez), ya no se coloca al lado como segunda versión con `_1`: se queda donde está, la salida
-indica el número y aparece en el paso 2 como **duplicado**. Con el mismo nombre y otro contenido se sigue añadiendo el
-sufijo `_1`.
-
-En el **plan de estructura**, Fotiqueta lee primero las fechas de captura de todas las fotos y vídeos. En carpetas
-grandes, la línea de progreso muestra cuánto lleva y el tiempo restante aproximado, p. ej. «Leyendo fechas de captura:
-600 de 1.800 archivos · quedan aprox. 3 min». Si las fotos de una carpeta en la nube solo están en línea, Windows las
-descarga primero, lo que tarda más.
-
-**Si la propia carpeta de imágenes es una carpeta de fecha** (p. ej. `2026\12`), el paso 3 no crea otra dentro: las fotos
-que corresponden se quedan donde están y con AAAA\MM\DD solo se crean las carpetas de los días (`2026\12\05`). El mensaje
-del plan indica las subcarpetas reales.
-
-Si no hay nada que ordenar, el mensaje indica el motivo, p. ej. que las fotos solo están en subcarpetas con nombre propio
-o que las fotos sueltas no tienen fecha de captura.
-
-Botones: **Crear plan de estructura** (no cambia nada), **Abrir plan**, **Crear estructura de carpetas** (con pregunta).
-
 ### Deshacer y limpiar
 
-**Deshacer el último cambio** deshace la última ejecución del paso 1 o del paso 3, incluidos los vídeos movidos; las
+**Deshacer el último cambio** deshace la última ejecución del paso 2 o del paso 3, incluidos los vídeos movidos; las
 carpetas que han quedado vacías se eliminan y las carpetas de fecha eliminadas al reordenar se vuelven a crear. Si
 entretanto otro archivo ocupa un nombre antiguo, la foto se queda con el nombre nuevo, junto con su entrada en el
 registro de IA, para que las etiquetas nunca se asignen a otro archivo. Tras liberar el nombre, simplemente vuelva a
 pulsar; Fotiqueta recuerda en todos los intentos lo que ya se ha recuperado.
+
+**Deshacer todo …** (en el final) deshace todas las ejecuciones de esta pasada, la más reciente primero. Si después
+queda en la carpeta otro cambio posterior, Fotiqueta indica que primero hay que deshacerlo con «Deshacer el último
+cambio».
 
 Si en ese momento otro programa retiene un archivo (vista previa en el Explorador, un programa de sincronización), el cambio
 de nombre, el traslado y el deshacer lo reintentan durante unos segundos.
@@ -259,7 +337,7 @@ de nombre, el traslado y el deshacer lo reintentan durante unos segundos.
 cambios de nombre anteriores y de las acciones de la ventana «Revisión posterior»; está en
 `%APPDATA%\Fotiqueta\Dateinamen_Protokolle\<nombre de carpeta>_<identificador>`.
 
-**Limpiar informes antiguos …:** tras varias pasadas o comparaciones de modelos se acumulan muchos informes CSV y
+**Limpiar informes antiguos …** (en el final): tras varias pasadas o comparaciones de modelos se acumulan muchos informes CSV y
 resúmenes de pasada (`.html`) en la carpeta de imágenes. El botón busca en la carpeta de imágenes y en todas sus
 subcarpetas y muestra primero un plan con el motivo en el registro; tras una pregunta con el número, los archivos van a
 la **papelera de Windows** (se pueden recuperar). Si hay resúmenes de pasada, la pregunta ofrece **Limpiar los

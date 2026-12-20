@@ -589,11 +589,14 @@ print("10) Mit Fenster: Schließen, Meldungen, Eingabefenster, Seite „Alben“
 laeuft, geplant = [True], []
 echt_laeuft, echt_after = app.lauf.laeuft, app.root.after
 app.lauf.laeuft = lambda: laeuft[0]
-gui.messagebox.askyesno = lambda *a, **k: (laeuft.__setitem__(0, False), True)[1]      # Lauf endet, während gefragt wird
+# Schritt 482: die Frage kommt jetzt als Rückfrage im Stil des Programms (gui_dialoge.rueckfrage)
+echt_rueckfrage = gui.gui_dialoge.rueckfrage
+gui.gui_dialoge.rueckfrage = lambda *a, **k: (laeuft.__setitem__(0, False), True)[1]    # Lauf endet, während gefragt wird
 app.root.after = lambda ms, f=None, *a: geplant.append(f)
 app.schliessen_nach_ende = False
 app.beim_schliessen()
 app.root.after, app.lauf.laeuft = echt_after, echt_laeuft
+gui.gui_dialoge.rueckfrage = echt_rueckfrage
 check("Lauf endet während der Frage „stoppen und schließen?“: gleich schließen, nicht erst nach der nächsten Aufgabe",
       not app.schliessen_nach_ende and geplant == [app.beim_schliessen], (app.schliessen_nach_ende, geplant))
 f9 = tk.Toplevel(root); f9.geometry("200x100"); f9.update()

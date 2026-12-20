@@ -1,10 +1,10 @@
 """
-Fotiqueta V26.12.18 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
+Fotiqueta V26.12.20 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.12.18, freigegeben am 18.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461).
-Release-Notes: Release_Notes_Fotiqueta_V26.12.18.txt, Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf)
+Version V26.12.20, freigegeben am 20.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461, V26.12.20 = Schritt 462-498).
+Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf, Release-Notes Release_Notes.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
 Entwicklungsverlauf (intern, wird nicht veröffentlicht): Entwicklungsverlauf.md
@@ -21,8 +21,9 @@ from collections import Counter
 from datetime import datetime
 import gc
 import types
+import time as _time                  # Schritt 484: Warten in der Pause
 
-VERSION = "26.12.18"
+VERSION = "26.12.20"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -988,7 +989,6 @@ def gesichter_nach_lauf(zeilen, phase=(0, 1)):
     if not pfade:
         return
     try:
-        z = ft_zahlen.zahl
         # Schritt 115: sofort sagen, was jetzt passiert - vorher kam erst am Ende eine Zeile (Nutzer sah nichts)
         dauer = len(pfade) * 0.3
         # Schritt 235 (Code-Prüfung): als Aufgabe gekennzeichnet - sonst blieb die Fortschrittszeile beim letzten Bild
@@ -1029,7 +1029,6 @@ def tiere_nach_lauf(zeilen, phase=(0, 1)):
     if not pfade:
         return
     try:
-        z = ft_zahlen.zahl
         dauer = len(pfade) * 0.12
         ft_ausgabe.zeile(_kt_text("suche", "tiere_start", anzahl=len(pfade), dauer=_suche_dauer(dauer)),
                          art="aufgabe", was="tiere_suchen", teil="start", phase=phase)
@@ -1048,6 +1047,7 @@ def tiere_nach_lauf(zeilen, phase=(0, 1)):
 def main():
     """Ein Lauf: Einstellungen frisch übernehmen, Grundprüfungen, Sperre gegen Doppelstart, dann der eigentliche Lauf."""
     E.ABBRUCH_ANGEFORDERT = False                     # ein Stopp aus einem früheren Lauf gilt nicht für diesen
+    E.LAUF_PAUSE = False                              # Schritt 484: ebenso eine alte Pause
     ft_rechtschreibung.neu_suchen()                   # Schritt 244: ein inzwischen installiertes Wörterbuch gilt
     ft_ki.client = ft_ki.erstelle_client()                      # immer mit den aktuellen Einstellungen (URL, Timeout)
     ft_ort.geo_fehler_folge, ft_ort.geo_abgeschaltet = 0, False   # Ortsauflösung startet jeden Lauf frisch
@@ -1272,6 +1272,8 @@ def _lauf():
                                        else ft_sicherung.ART_TAGGEN)
     try:
         for nr, (pfad, meta) in enumerate(zu_bearbeiten, 1):
+            while E.LAUF_PAUSE and not E.ABBRUCH_ANGEFORDERT:     # Schritt 484: ❚❚ Pause vor dem nächsten Bild
+                _time.sleep(0.2)
             if E.ABBRUCH_ANGEFORDERT:
                 print(_kt_text("lauf", "abbruch_angefordert"))
                 break

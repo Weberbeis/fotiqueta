@@ -100,6 +100,14 @@ def _abschnitte_zeigen(rahmen, abschnitte):
                 tk.Label(f, text=aenderung, font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE, justify="left", anchor="w",
                          wraplength=breite - S.px(160)).grid(row=z, column=1, sticky="w")
             continue
+        if art == "ordnerliste":                 # Schritt 475: Ordner untereinander, blaues Symbol + dunkle Schrift (Regel 9)
+            f = tk.Frame(rahmen, bg=S.KARTE)
+            f.pack(anchor="w", pady=(S.px(6), 0), padx=(S.px(4), 0))
+            for z, name in enumerate(text):
+                tk.Label(f, image=S.ordner_symbol() or "", bg=S.KARTE).grid(row=z, column=0, sticky="w")
+                tk.Label(f, text=name, font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE, justify="left", anchor="w",
+                         wraplength=breite - S.px(40)).grid(row=z, column=1, sticky="w", padx=(S.px(6), 0))
+            continue
         if art == "punkte":
             f = tk.Frame(rahmen, bg=S.KARTE)
             f.pack(anchor="w", pady=(S.px(8), 0))
@@ -225,6 +233,8 @@ def abschnitte_text(kopf, abschnitte):
             zeilen.append("\n".join(("✓ " if an else "– ") + e for an, e in t))
         elif art == "aenderungen":
             zeilen.append("\n".join(f"{n}: {a}" if a else n for n, a in t))
+        elif art == "ordnerliste":
+            zeilen.append("\n".join(t))
         elif t:
             zeilen.append(str(t))
     return "\n\n".join(zeilen)

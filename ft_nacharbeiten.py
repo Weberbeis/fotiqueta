@@ -15,6 +15,7 @@ Vorlage: Prototyp Foto_tagger_Werkzeuge\\nacharbeiten_prototyp.py (vom Nutzer am
 import os
 import re
 import json
+import csv                            # Schritt 479: Papierkorb-Protokoll
 import hashlib
 from collections import defaultdict
 from datetime import datetime
@@ -25,6 +26,7 @@ import ft_zahlen                      # Schritt 268: ersetze_sicher
 import ft_ausgabe                     # Schritt 386: Fortschritt der Duplikat-Suche
 import time
 import foto_backups                    # Schritt 411: Größe lesbar (KB/MB/GB)
+import ft_einstellungen as E          # Schritt 486: Pause (E.pause_abwarten)
 try:
     from PIL import Image
 except ImportError:                    # pragma: no cover
@@ -153,6 +155,43 @@ def _art_aus_grund(grund):
 def gruppe_von(art):
     # Schritt 386: Duplikate (Struktur-Plan, „Duplikate suchen“) als eigene Gruppe - vorher unter „Sonstige“
     return art if art in ("serie", "ohne_datum", "live", "duplikat") else "anderes"
+
+
+def ist_video(pfad):
+    """Schritt 465: Video (Endung aus dateinamen_bereinigen.VIDEO)?"""
+    return os.path.splitext(pfad or "")[1].lower() in db.VIDEO
+
+
+def anzeige_gruppe(e):
+    """Schritt 465 (Nutzer 18.12.2026: „zwischen Fotos und Videos klar unterscheiden“): Gruppe in der Liste - Duplikate
+    getrennt nach Fotos („duplikat“) und Videos („duplikat_video“). Filter, Schild und Spalte „Art“ bleiben „duplikat“."""
+    return "duplikat_video" if e.get("gruppe") == "duplikat" and ist_video(e.get("pfad")) else e.get("gruppe")
+
+
+def duplikat_warum(e):
+    """Schritt 465: „Warum steht das hier?“ eines Duplikats je Herkunft und Art - „Ordnerstruktur bauen“ (Schritt 382)
+    oder „Duplikate suchen“ (Schritt 386, herkunft „suche“), Foto oder Video. Vorher galt für alle der Text von
+    „Ordnerstruktur bauen“ und sprach auch bei Videos von „Foto“."""
+    schl = "duplikat" + ("_suche" if e.get("herkunft") == "suche" else "") + ("_video" if ist_video(e.get("pfad")) else "")
+    return warum(schl) or warum("duplikat")
+
+
+def video_laenge(pfad):
+    """Schritt 465: Länge eines Videos in Sekunden (ExifTool „Duration“ als Zahl) - oder None (kein ExifTool, kein Wert)."""
+    try:
+        r = ft_exiftool.run_exiftool(["-j", "-q", "-q", "-n", "-Duration", pfad], timeout=30)
+        wert = json.loads(r.stdout or "[]")[0].get("Duration")
+        return float(wert) if wert not in (None, "") else None
+    except Exception:
+        return None
+
+
+def video_laenge_text(sek):
+    """Schritt 465: Länge wie auf jedem Abspielgerät - „0:07“, „12:34“, „1:02:03“."""
+    s = int(round(sek))
+    h, rest = divmod(s, 3600)
+    m, s = divmod(rest, 60)
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
 def lies_csv(pfad):
@@ -448,17 +487,26 @@ def papierkorb(pfade, papierkorb_funktion=None):
     return erledigt, fehler
 
 
-def papierkorb_eintraege(eintraege, papierkorb_funktion=None):
+def papierkorb_eintraege(eintraege, papierkorb_funktion=None, fortschritt=None, abbruch=None):
     """Code-Review 386: Papierkorb für markierte Einträge des Fensters. Ein Duplikat wird nur gelöscht, wenn sein
     Gegenstück JETZT noch da und Byte für Byte gleich ist - der Reihe nach geprüft. Sonst konnte eine Mehrfachauswahl
     beide Fassungen löschen (Struktur-Plan meldet X als Duplikat von Y, „Duplikate suchen … über Ordner hinweg“ Y als
-    Duplikat von X) oder eine inzwischen bearbeitete Datei. Rückgabe (erledigt, fehler)."""
+    Duplikat von X) oder eine inzwischen bearbeitete Datei. Rückgabe (erledigt, fehler).
+    Schritt 479: fortschritt(fertig, gesamt) nach jeder Datei, abbruch() -> True hält vor der nächsten an."""
     erledigt, fehler = [], []
-    for e in eintraege:
+    for nr, e in enumerate(eintraege):
+        if abbruch and abbruch():
+            break
+        if fortschritt:
+            fortschritt(nr, len(eintraege))
         orig = e.get("original") if e.get("art") == "duplikat" else None
         if orig:
             try:
-                gleich = os.path.isfile(orig) and os.path.isfile(e["pfad"]) and db.gleich(e["pfad"], orig)
+                # Schritt 493 (Code-Prüfung): nie, wenn „Duplikat“ und Gegenstück DIESELBE Datei sind (von Hand
+                # geänderte Duplikate.csv, zwei Schreibweisen desselben Pfads) - sonst wäre die einzige Fassung weg
+                gleich = (os.path.isfile(orig) and os.path.isfile(e["pfad"])
+                          and schluessel(e["pfad"]) != schluessel(orig) and not os.path.samefile(e["pfad"], orig)
+                          and db.gleich(e["pfad"], orig))
             except OSError:
                 gleich = False
             if not gleich:
@@ -468,6 +516,46 @@ def papierkorb_eintraege(eintraege, papierkorb_funktion=None):
         erledigt += er
         fehler += fe
     return erledigt, fehler
+
+
+PAPIERKORB_PROTOKOLL = "Papierkorb_{zeit}.csv"       # Schritt 479: im Protokollordner des Bilderordners
+
+
+def papierkorb_protokoll(wurzel, eintraege, erledigt):
+    """Schritt 479 (Nutzer 19.12.2026: „da muss es doch Berichte geben“): was „Nacharbeiten“ in den Papierkorb gelegt
+    hat - je Datei Ordner, Datei, Gegenstück (das blieb) und Zeit. Spalten fest deutsch wie alle CSVs. Rückgabe: Pfad
+    oder None (nichts gelöscht / nicht schreibbar - das Löschen selbst ist dann schon geschehen)."""
+    weg = {schluessel(p) for p in erledigt}
+    zeilen = [e for e in eintraege if schluessel(e["pfad"]) in weg]
+    if not zeilen:
+        return None
+    jetzt = datetime.now()
+    ablage = db.ablage(wurzel)
+    pfad = os.path.join(ablage, PAPIERKORB_PROTOKOLL.format(zeit=f"{jetzt:%Y-%m-%d_%H-%M-%S}"))
+    nr = 1
+    while os.path.exists(pfad):
+        nr += 1
+        pfad = os.path.join(ablage, PAPIERKORB_PROTOKOLL.format(zeit=f"{jetzt:%Y-%m-%d_%H-%M-%S}_{nr}"))
+    try:
+        with open(pfad, "w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f, delimiter=";")
+            w.writerow(["Ordner", "Datei", "Gegenstueck", "Zeit"])
+            for e in zeilen:
+                w.writerow([e["ordner"], e["datei"], e.get("original") or "", f"{jetzt:%Y-%m-%d %H:%M:%S}"])
+    except OSError:
+        return None
+    return pfad
+
+
+def papierkorb_groesse(eintraege):
+    """Schritt 479: Bytes, die das Löschen frei macht (nur noch vorhandene Dateien)."""
+    summe = 0
+    for e in eintraege:
+        try:
+            summe += os.path.getsize(e["pfad"])
+        except OSError:
+            pass
+    return summe
 
 
 def kopie_behalten(wurzel, eintrag, papierkorb_funktion=None):
@@ -690,6 +778,10 @@ def suche_duplikate(wurzel, ueber_ordner=False, abbruch=None):
     nach_groesse = defaultdict(list)
     gesucht = online = 0
     for pfad in _medien_dateien(wurzel):
+        E.pause_abwarten()               # Schritt 486
+        if abbruch and abbruch():        # Schritt 469: auch beim ersten Durchgang (auf einem NAS dauert schon der)
+            ft_ausgabe.zeile(_fehler_text_d("abgebrochen"), stufe="warnung")
+            return None
         try:
             st = os.stat(pfad)
         except OSError:
@@ -702,10 +794,13 @@ def suche_duplikate(wurzel, ueber_ordner=False, abbruch=None):
         if groesse:
             nach_groesse[(os.path.dirname(pfad) if not ueber_ordner else "", groesse)].append(pfad)
     kandidaten = [p for liste in nach_groesse.values() if len(liste) > 1 for p in liste]
+    if kandidaten:                       # Schritt 469: warum weniger verglichen als angesehen werden
+        ft_ausgabe.zeile(_fehler_text_d("kandidaten", anzahl=gesucht, gesucht=z(gesucht), zahl=z(len(kandidaten))))
     gesamt_bytes = sum(k[1] * len(v) for k, v in nach_groesse.items() if len(v) > 1)
     nach_inhalt, fertig_bytes, start, uhr = defaultdict(list), 0, time.time(), ft_zahlen.Restzeit()
     letzte = 0.0                                          # Zeit der letzten Fortschrittszeile (höchstens 2 je Sekunde)
     for nr, pfad in enumerate(kandidaten, 1):
+        start += E.pause_abwarten()                       # Schritt 486: ❚❚ Pause zählt nicht zur Restzeit
         if abbruch and abbruch():
             ft_ausgabe.zeile(_fehler_text_d("abgebrochen"), stufe="warnung")
             LETZTE_DUPLIKAT_SUCHE = None
@@ -768,5 +863,6 @@ def _duplikat_eintraege(wurzel, ablage):
         if not os.path.isfile(original):
             continue
         erg.append({"gruppe": "duplikat", "art": "duplikat", "ordner": z["Ordner"], "datei": z["Datei"],
-                    "pfad": os.path.join(z["Ordner"], z["Datei"]), "grund": z.get("Grund", ""), "original": original})
+                    "pfad": os.path.join(z["Ordner"], z["Datei"]), "grund": z.get("Grund", ""), "original": original,
+                    "herkunft": "suche"})                      # Schritt 465: eigene Erklärung je Herkunft
     return erg

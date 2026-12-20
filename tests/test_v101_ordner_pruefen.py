@@ -127,8 +127,9 @@ if root:
     check("vor der Prüfung: „Prüfung starten“ blau, kein Schild", app.pruefung_start_knopf.art == "primaer" and schild() == ""
           and app.pruefung_erklaerung.winfo_manager())
     app.pruefung_start_knopf.invoke()
-    check("während der Prüfung lässt sie sich stoppen", app.pruefung_stopp_knopf is not None
-          and app.pruefung_stopp_knopf.winfo_exists() and not app.pruefung_start_knopf.aktiv)
+    check("während der Prüfung lässt sie sich stoppen (Schritt 484: links „⏸ Pause“ statt grauem Start)",
+          app.pruefung_stopp_knopf is not None and app.pruefung_stopp_knopf.winfo_exists() and app.pruefung_stopp_knopf.aktiv
+          and "Pause" in app.pruefung_start_knopf.cget("text"))
     warte(lambda: "ordner" in (app.pruefung_ergebnis or {}))
     check("Ergebnis: Schild zählt die offenen Punkte", schild() == "3", (schild(), app.pruefung_ergebnis))
     blau = [s for s, k in app.pruefung_knoepfe.items() if k.art == "primaer"]

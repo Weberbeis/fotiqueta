@@ -21,7 +21,6 @@ try:
 except ImportError:                       # Tests ohne Oberfläche
     tk = messagebox = None
 import gui_einstellungen
-import gui_dialoge
 import gui_stil
 import gui_system
 import gui_texte
@@ -91,7 +90,7 @@ class SeitePruefen:
             try:
                 e = ft_pruefung.ordner_pruefen(ordner, namen_zaehlen=gui_texte.bereinigen_zahlen,
                                                nur_angaben=ft.nur_ordner_angaben_im_foto,
-                                               abbruch=lambda: ft.ABBRUCH_ANGEFORDERT)
+                                               abbruch=self._pruefung_abbruch_oder_warten)
             except ft_exiftool.ExifToolAbgebrochen:
                 ft_ausgabe.zeile(_sp_text("gestoppt"), stufe="warnung")
                 return
@@ -122,7 +121,17 @@ class SeitePruefen:
         self.pruefung_ergebnis = {"laeuft": True}
         self.pruefung_zeigen()
         self._starte_aufgabe(arbeit, _sp_text("lauf", "aufgabe"), nach_ende=danach, ausgabe="pruefen")
+        self.aufgabe_pausierbar = True                         # Schritt 489
         self.stopp_knopf.configure(state="normal")
+
+    def _pruefung_abbruch_oder_warten(self):
+        """Schritt 483/484 (Nutzer 19.12.2026: „‚Pause‘ und weitermachen … das Dateisystem für andere Dinge freigeben“):
+        wird zwischen zwei Dateien gefragt (Hintergrund-Thread). In der Pause (❚❚, LaufSteuerung.lauf_pausieren) wartet
+        die Prüfung hier - keine Datei ist offen, nichts wird gelesen -, bis „▶ Fortsetzen“ oder „■ Stoppen“ kommt.
+        ft_pruefung rechnet die Wartezeit aus der Restzeit."""
+        while ft.LAUF_PAUSE and not ft.ABBRUCH_ANGEFORDERT:
+            time.sleep(0.2)
+        return ft.ABBRUCH_ANGEFORDERT
 
     def pruefung_veraltet(self, ordner_neu=False):
         """Etwas hat sich geändert (Aufgabe beendet, Ordner-Angaben gespeichert): Ergebnis stehen lassen, aber sagen, dass
@@ -152,15 +161,31 @@ class SeitePruefen:
 
     # ---------- Anzeigen
     def _pruefung_start_zeigen(self, schl, art, laeuft=False):
-        """Start- bzw. Stopp-Knopf neu setzen (Text und Art wechseln mit dem Stand)."""
+        """Start- und Stopp-Knopf neu setzen. Schritt 484 (Nutzer 19.12.2026: „Start wird zu Pause, Pause wird zu Start
+        und Stoppen ist immer rechts aktiv. und das überall“): links „▶ Prüfung starten“ → während der Prüfung
+        „❚❚ Pause“ → in der Pause „▶ Fortsetzen“ (blau); rechts immer „■ Stoppen“, grau ohne Prüfung."""
         for w in self.pruefung_reihe.winfo_children():
             w.destroy()
-        self.pruefung_start_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", schl), self.pruefung_starten, art=art)
-        self.pruefung_start_knopf.sperren(laeuft)
+        if not laeuft:
+            self.pruefung_start_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", schl), self.pruefung_starten,
+                                                       art=art)
+        elif ft.LAUF_PAUSE:
+            self.pruefung_start_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", "fortsetzen"),
+                                                       self.lauf_fortsetzen, art="primaer")
+        else:
+            self.pruefung_start_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", "pause"), self.lauf_pausieren,
+                                                       art="pause", hinweis=_sp_text("knoepfe", "pause_hinweis"))
+        # Schritt 490: Pause mit gezeichnetem Symbol; Schritt 491: alle Zustände gleich breit, „■ Stoppen“ hüpft nicht
+        texte = [_sp_text("knoepfe", t) for t in ("start", "nochmal", "pause", "fortsetzen")]
+        k = self.pruefung_start_knopf
+        gui_stil.knopf_fest(k, k.cget("text"), texte, gui_stil.pause_symbol() if laeuft and not ft.LAUF_PAUSE else None)
+        stoppt = laeuft and bool(getattr(self.lauf, "stopp_gewuenscht", False))      # Schritt 492: wird gerade gestoppt
+        if stoppt:
+            k.sperren(True)
         self.pruefung_start_knopf.pack(side="left")
-        if laeuft:
-            self.pruefung_stopp_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", "stopp"), self.stoppen, art="stopp")
-            self.pruefung_stopp_knopf.pack(side="left", padx=(gui_stil.px(10), 0))
+        self.pruefung_stopp_knopf = gui_stil.Knopf(self.pruefung_reihe, _sp_text("knoepfe", "stopp"), self.stoppen, art="stopp")
+        self.pruefung_stopp_knopf.sperren(not laeuft or stoppt)
+        self.pruefung_stopp_knopf.pack(side="left", padx=(gui_stil.px(10), 0))
 
     def pruefung_zeigen(self):
         S = gui_stil
@@ -178,6 +203,7 @@ class SeitePruefen:
             tk.Label(r, text=_sp_text("ergebnis", "laeuft" if laeuft else "abgebrochen" if e else "leer"),
                      font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w")
             self.setze_nav_zahl("pruefen", 0)
+            self.werkzeug_neu_messen("pruefen")          # Schritt 469: Höhe des Inhalts hat sich geändert
             return
         punkte = ft_pruefung.pruefung_punkte(e, ohne_ki=self.ki_aus())
         text, art = ft_pruefung.pruefung_empfehlung(punkte)
@@ -222,6 +248,7 @@ class SeitePruefen:
                 a2, ziel2 = p["zweite"]
                 gui_stil.Knopf(tabelle, _sp_text("knoepfe", a2), lambda a=a2, z2=ziel2: self.pruefung_aktion(a, z2),
                                art="sekundaer").grid(row=z, column=3, sticky="nw", padx=(S.px(8), 0), pady=S.px(2))
+        self.werkzeug_neu_messen("pruefen")              # Schritt 469: Höhe des Inhalts hat sich geändert
 
     def _pruefung_geloescht_beobachten(self):
         """Schritt 445 (Nutzer 17.12.2026: „Seitdem wurde etwas geändert“ nach einem Klick auf „Ordner öffnen“, ohne dass etwas

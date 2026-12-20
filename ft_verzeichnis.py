@@ -20,7 +20,6 @@ import os
 from collections import Counter
 from datetime import datetime
 
-import ft_einstellungen as E
 import ft_sprache
 import ft_zahlen
 import ft_ausgabe

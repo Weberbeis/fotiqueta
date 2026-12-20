@@ -241,18 +241,53 @@ finally:
 
 print("1) Programm-Knöpfe unter „Technik & System“ (vorher Menü „Einstellungen ▾“, Schritt 151)")
 eintraege = list(app.programm_knoepfe)
-check("Alles exportieren/importieren (Schritt 173), Sichern, Laden, Sicherungen öffnen, Bibliotheken (ab Schritt 51), "
-      "Desktop-Verknüpfung (Schritt 75), Zurücksetzen, Beispielfotos (Schritt 296) vorhanden",
-      # Schritt 296, Nachtrag: nach Themen geordnet (Neuer Rechner, Einstellungen, Beispielfotos, Sonstiges)
-      eintraege == ["export", "import", "sichern", "laden", "auto", "beispiel_holen", "beispiel_loeschen",
-                    "bibliotheken", "verknuepfung_startmenue", "verknuepfung_desktop", "zuruecksetzen"]      # Schritt 450/451
+check("Alles exportieren/importieren (Schritt 173), Sichern, Laden, Sicherungen öffnen, Desktop-Verknüpfung "
+      "(Schritt 75), Zurücksetzen, Beispielfotos (Schritt 296) vorhanden - „Bibliotheken öffnen“ nur noch bei „Pfade“ (495)",
+      sorted(eintraege) == sorted(["export", "import", "sichern", "laden", "auto", "beispiel_holen", "beispiel_loeschen",
+                                   "verknuepfung_startmenue", "verknuepfung_desktop", "albums", "zuruecksetzen"])
       # Schritt 220: Schlüssel statt Beschriftung - die Beschriftung kommt aus haupt.json
       and app.programm_knoepfe["export"].cget("text") == "Alles exportieren …", eintraege)
-check("… je Zeile eine Beschriftung links (Schritt 296)", [l.cget("text") for l in app.programm_gruppen.values()]
-      == ["Neuer Rechner:", "Einstellungen:", "Beispielfotos:", "Sonstiges:"],
-      [l.cget("text") for l in getattr(app, "programm_gruppen", {}).values()])
-check("… „Zurücksetzen“ als Gefahren-Knopf (rot)", app.programm_knoepfe["zuruecksetzen"].art
-      == "gefahr")
+# Schritt 495 (Nutzer 20.12.2026: „Mir gefällt die Seite nicht … Buttons in verschachtelter Anordnung“): je Thema eine Karte
+check("… je Thema eine eigene Karte mit Überschrift (Schritt 495)", {k: g.cget("text") for k, g in app.programm_gruppen.items()}
+      == {"sprache": "Sprache", "starten": "Fotiqueta starten", "umzug": "Auf einen neuen Rechner umziehen",
+          "einstellungen": "Einstellungen sichern", "beispielfotos": "Beispielfotos", "albums": "Fotiqueta Albums",
+          "zuruecksetzen": "Zurücksetzen"},
+      {k: g.cget("text") for k, g in getattr(app, "programm_gruppen", {}).items()})
+check("… jeder Knopf steht in der Karte seines Themas", all(
+      str(app.programm_knoepfe[k]).startswith(str(app.programm_gruppen[g]) + ".") for g, ks in (
+          ("starten", ("verknuepfung_startmenue", "verknuepfung_desktop")), ("umzug", ("export", "import")),
+          ("einstellungen", ("sichern", "laden", "auto")), ("beispielfotos", ("beispiel_holen", "beispiel_loeschen")),
+          ("albums", ("albums",)), ("zuruecksetzen", ("zuruecksetzen",))) for k in ks))
+check("… „Zurücksetzen“ als Gefahren-Knopf (rot) allein in einer roten Karte",
+      app.programm_knoepfe["zuruecksetzen"].art == "gefahr"
+      and str(app.programm_gruppen["zuruecksetzen"].cget("style")) == "Gefahr.Gruppe.TLabelframe")
+# Schritt 495 (Nutzer 20.12.2026: „Und Fotiqueta Albums installieren“): Karte „Fotiqueta Albums“
+_VK = sys.modules["ft_verknuepfung"]
+_echt_exe, _echt_adr, _echt_oe = _VK.albums_exe, gui.oeffne_adresse, gui.oeffne
+_geoeffnet = []
+gui.oeffne_adresse = lambda a: _geoeffnet.append(("adresse", a))
+gui.oeffne = lambda p: _geoeffnet.append(("datei", p))
+try:
+    _VK.albums_exe = lambda ordner=None: None
+    app.albums_knopf_zeigen()
+    check("Fotiqueta Albums fehlt: Knopf „Installieren …“", app.programm_knoepfe["albums"].cget("text") == "Installieren …")
+    app.albums_klick()
+    check("... öffnet die Download-Seite auf GitHub",
+          _geoeffnet == [("adresse", "https://github.com/Weberbeis/fotiqueta-albums/releases")], _geoeffnet)
+    _VK.albums_exe = lambda ordner=None: r"C:\Programme\Fotiqueta Albums\Fotiqueta-Albums.exe"
+    app.albums_knopf_zeigen()
+    check("Fotiqueta Albums da: Knopf „Öffnen“", app.programm_knoepfe["albums"].cget("text") == "Öffnen")
+    del _geoeffnet[:]
+    app.albums_klick()
+    check("... startet die EXE", _geoeffnet == [("datei", r"C:\Programme\Fotiqueta Albums\Fotiqueta-Albums.exe")], _geoeffnet)
+finally:
+    _VK.albums_exe, gui.oeffne_adresse, gui.oeffne = _echt_exe, _echt_adr, _echt_oe
+    app.albums_knopf_zeigen()
+_ad = tempfile.mkdtemp()
+check("albums_exe: ohne Verknüpfung nichts gefunden", _VK.albums_exe(_ad) is None)
+_hs = __import__("ft_sprache").eintrag("haupt", "programm")
+check("… alte Zeilen „Neuer Rechner:/Sonstiges:“ und der Satz über das zweite Fenster entfernt",
+      not any(k in _hs for k in ("gruppe_sonstiges", "ein_fenster", "bibliotheken")))
 
 print("2) Einstellungen sichern (in Datei)")
 ziel = os.path.join(tmp, "Export", "meine.json")
@@ -325,7 +360,7 @@ check("Beschriftete Rahmen wie im Prototyp (Schritt 152)", all(t in titel for t 
     "Tag-Anzahl & Angleichen", "Prüfung", "Eigene Listen & Bibliotheken", "Tag-Hierarchie",  # 27.11.2026: ohne
     "Vorhandene Metadaten", "Datei, Norm & Bericht", "Alle vorhandenen Tags ersetzen",    #   scrollen, enger
     "Sicherungs-Einstellungen", "Gesicherte Läufe & einzelne Fotos verwalten",   # „Ordner bereinigen“: Schritt-
-    "KI-Server & Modell-Parameter", "Pfade", "Programm")), titel)                  #   Karten (Schritt 158, test_v15)
+    "KI-Server & Modell-Parameter", "Pfade", "Sprache", "Zurücksetzen")), titel)   # Schritt 495: Karten statt „Programm“                  #   Karten (Schritt 158, test_v15)
 def rahmen_von(feld):
     w = app.vars[feld] if not isinstance(app.vars[feld], gui.tk.Variable) else app.feld_widgets[feld][1][-1]
     while w is not None and not isinstance(w, gui.ttk.LabelFrame):
@@ -503,22 +538,30 @@ check("Start und Aktionen nur auf der Seite „Fotos taggen“ (nicht in den Wer
 check("Seitenleiste: Workflow in der Reihenfolge der Arbeit, dann Werkzeuge und System (Schritt 307)",
       list(app.nav) == ["pruefen", "bereinigen", "ordnerangaben", "taggen", "gesichter", "haustiere", "tageditor", "alben",
                         "sicherungen", "system"], list(app.nav))       # Schritt 188: „Haustiere“; 340: „Alben“
-# Start/Stopp als EIN Knopf (Nutzer 27.11.2026)
-_k, _aufrufe = app.start_stopp.knopf, []
+# Start/Stopp (Nutzer 27.11.2026 ein Knopf; Schritt 484: links Start/Pause, rechts immer Stoppen)
+_k, _s, _aufrufe = app.start_stopp.knopf, app.start_stopp.stopp_anzeige, []
 _alt_start, _alt_stopp, _alt_laeuft = app.starten, app.stoppen, app.lauf.laeuft
+_alt_pause = app.pause_umschalten
 app.starten, app.stoppen = (lambda *a: _aufrufe.append("start")), (lambda: _aufrufe.append("stopp"))
-check("Bereit: ein Knopf „▶ Start“", "Start" in _k.cget("text") and _k.art == "primaer" and _k.aktiv)
+app.pause_umschalten = lambda: _aufrufe.append("pause")
+check("Bereit: „▶ Start“, „■ Stoppen“ grau daneben", "Start" in _k.cget("text") and _k.art == "primaer" and _k.aktiv
+      and "Stoppen" in _s.cget("text") and not _s.aktiv)
+app.aufgabe_pausierbar = True                            # Schritt 492
 app.start_knopf.configure(state="disabled"); app.stopp_knopf.configure(state="normal")
-check("Läuft: derselbe Knopf zeigt „■ Stoppen“ (rot)", "Stoppen" in _k.cget("text") and _k.art == "stopp")
+check("Läuft: links „⏸ Pause“, rechts „■ Stoppen“ (rot, bedienbar)", "Pause" in _k.cget("text") and _s.art == "stopp" and _s.aktiv)
 _k.invoke()
-check("… in der ersten Sekunde gesperrt (kein Stopp durch Doppelklick)", _aufrufe == [], _aufrufe)
+check("… in der ersten Sekunde gesperrt (kein Pausieren durch Doppelklick)", _aufrufe == [], _aufrufe)
 app.start_stopp._gesperrt_bis = 0; app.start_stopp.zeigen(); _k.invoke()
-check("… danach stoppt ein Klick den Lauf", _aufrufe == ["stopp"], _aufrufe)
+check("… danach pausiert ein Klick links", _aufrufe == ["pause"], _aufrufe)
+_s.invoke()
+check("… und ein Klick rechts stoppt den Lauf", _aufrufe == ["pause", "stopp"], _aufrufe)
 app.lauf.laeuft = lambda: True; app.lauf.stopp_gewuenscht = True; app.stopp_knopf.configure(state="disabled")
-check("Nach dem Klick: grau „Wird gestoppt …“ bis das Foto fertig ist", "gestoppt" in _k.cget("text") and not _k.aktiv)
+check("Nach dem Stopp: rechts grau „Wird gestoppt …“ bis das Foto fertig ist", "gestoppt" in _s.cget("text") and not _s.aktiv
+      and not _k.aktiv)
 app.lauf.laeuft, app.lauf.stopp_gewuenscht = _alt_laeuft, False
 app.start_knopf.configure(state="normal"); _k.invoke()
-check("Laufende: wieder „▶ Start“, Klick startet", "Start" in _k.cget("text") and _aufrufe == ["stopp", "start"], _aufrufe)
+check("Laufende: wieder „▶ Start“, Klick startet", "Start" in _k.cget("text") and _aufrufe == ["pause", "stopp", "start"], _aufrufe)
+app.pause_umschalten = _alt_pause
 check("Stellvertreter melden ihren Zustand wie ttk-Knöpfe", app.start_knopf.cget("state") == "normal"
       and app.stopp_knopf.cget("state") == "disabled")
 app.starten, app.stoppen = _alt_start, _alt_stopp

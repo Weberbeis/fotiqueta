@@ -99,8 +99,9 @@ finally:
 print("Schritt 440: Blau nur für Info, Gelb wenn etwas nicht ausgeführt wurde")
 import glob, re
 BLAU = {"fertig", "keine", "geloescht", "angelegt", "fehlt", "kein_bericht", "kein_vergleich", "keine_liste", "gewechselt",
-        "nichts_nachzuarbeiten", "plan_erstellt", "nichts_umzubenennen", "kein_rueckgaengig", "keine_berichte", "leer",
-        "keine_protokolle_ordner", "keine_protokolle", "nichts_geaendert"}      # erledigt, oder es ist nichts zu tun
+        "nichts_nachzuarbeiten", "plan_erstellt", "nichts_umzubenennen", "kein_rueckgaengig", "nichts_zurueck", "keine_berichte", "leer",
+        "keine_protokolle_ordner", "keine_protokolle", "nichts_geaendert",
+        "fertig_papierkorb"}      # erledigt, oder es ist nichts zu tun (Schritt 479: Duplikate im Papierkorb)
 falsch = []
 for pfad in glob.glob(os.path.join(PAKET, "gui_*.py")):
     quelle = open(pfad, encoding="utf-8").read()

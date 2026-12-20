@@ -2,7 +2,7 @@
   "_info": "Ventana principal (gui_haupt): cabecera, iniciar/detener, barra de acciones, avisos de modo, páginas «Editor de etiquetas» y «Técnica y sistema» (programa), pregunta de inicio, progreso, resumen, apagado, acceso directo, guardar/cargar/restablecer ajustes, exportar/importar todo.",
   "nav_arbeit": "Aquí se está trabajando ahora.",
   "abbruch": "[Interrupción] Programa o archivo no encontrado: {fehler}\n          ¿Está instalado ExifTool? Indique la carpeta de ExifTool en «Técnica y sistema».",
-  "start_hinweis": "Iniciar: pasada con las opciones elegidas. Durante una pasada: detener tras la imagen actual (se guardan el registro y el CSV).",
+  "start_hinweis": "Iniciar: pasada con las opciones elegidas. Durante la pasada, «Pausa» se detiene antes de la siguiente imagen (la tarjeta gráfica y el disco descansan) y «▶ Continuar» sigue allí.",
   "start": "▶  Iniciar",
   "stoppen": "■  Detener",
   "wird_gestoppt": "Deteniendo …",
@@ -26,7 +26,8 @@
     "modelle": {
       "eins": "{server} · 1 modelo",
       "mehr": "{server} · {anzahl} modelos"
-    }
+    },
+    "ki_aus_kurz": "Sin IA"
   },
   "ki_wahl": {
     "titel": "Elegir la IA",
@@ -70,14 +71,6 @@
   },
   "einklappen_hinweis": "Plegar o desplegar las opciones – plegadas, la salida ocupa toda la altura. Al iniciar una pasada se pliegan automáticamente y después se vuelven a desplegar.",
   "knoepfe": {
-    "gesichter": {
-      "text": "Asignar caras",
-      "hinweis": "Ventana «Asignar caras»: nombrar, ignorar o decidir más tarde las caras encontradas en la carpeta de imágenes – viendo la foto entera. Si aún no se han buscado caras en las fotos, el botón pregunta antes si se deben buscar."
-    },
-    "tageditor": {
-      "text": "Editor de etiquetas",
-      "hinweis": "Ventana «Editor de etiquetas»: editar a la vez etiquetas, descripción y lugar de muchas fotos. Se escribe con copia de seguridad (deshacer en «Copias de seguridad»)."
-    },
     "problemfotos": {
       "text": "Fotos problemáticas",
       "hinweis": "Fotos que conviene revisar (errores, desenfocadas, pocas etiquetas …) de todas las pasadas en esta carpeta (también de comparación) – con vista previa, volver a etiquetar, marcar como revisada y papelera."
@@ -116,24 +109,50 @@
     "feste_knopf": "Datos de carpeta …"
   },
   "programm": {
-    "titel": "Programa",
-    "hinweis": "«Exportar todo»: ajustes, todas las bibliotecas, editor de etiquetas, datos de mascotas y, si se desea, los datos de caras en UN archivo ZIP – importarlo en un ordenador nuevo con «Importar todo» y seguir. «Ajustes: Guardar/Cargar»: solo los ajustes (JSON). Antes de importar y de restablecer se hace una copia automática.",
-    "gruppe_umzug": "Ordenador nuevo:",
-    "gruppe_einstellungen": "Ajustes:",
-    "gruppe_beispielfotos": "Fotos de ejemplo:",
-    "gruppe_sonstiges": "Otros:",
     "export": "Exportar todo …",
     "import": "Importar todo …",
     "sichern": "Guardar …",
     "laden": "Cargar …",
     "auto": "Abrir copias automáticas",
-    "bibliotheken": "Abrir bibliotecas",
     "zuruecksetzen": "Restablecer todos los ajustes …",
     "beispiel_holen": "Descargar …",
     "beispiel_loeschen": "Eliminar …",
     "beispiel_holen_hinweis": "{anzahl} fotos sin personas y sin etiquetas para probar sin riesgo (aprox. {groesse} MB desde GitHub). Se guardan en la carpeta «Documentos».",
     "beispiel_loeschen_hinweis": "Mover la carpeta con las fotos de ejemplo a la papelera de reciclaje.",
-    "ein_fenster": "Solo puede haber una ventana de Fotiqueta abierta – un segundo inicio trae la abierta al frente."
+    "karten": {
+      "sprache": {
+        "titel": "Idioma",
+        "text": ""
+      },
+      "starten": {
+        "titel": "Iniciar Fotiqueta",
+        "text": "Accesos directos en el menú Inicio y en el escritorio."
+      },
+      "umzug": {
+        "titel": "Mudarse a un ordenador nuevo",
+        "text": "Todo en un archivo ZIP – impórtelo en el ordenador nuevo y siga trabajando."
+      },
+      "einstellungen": {
+        "titel": "Guardar los ajustes",
+        "text": "Solo los ajustes (JSON). Antes de importar y de restablecer, Fotiqueta guarda una copia."
+      },
+      "beispielfotos": {
+        "titel": "Fotos de ejemplo",
+        "text": "Para probar sin riesgo – sus propias fotos no se modifican."
+      },
+      "albums": {
+        "titel": "Fotiqueta Albums",
+        "text": "Programa aparte que sincroniza los álbumes de Fotiqueta con Nextcloud."
+      },
+      "zuruecksetzen": {
+        "titel": "Restablecer",
+        "text": "Todos los ajustes a los valores predeterminados – la carpeta de imágenes, el modelo de IA y el idioma se mantienen. Antes se hace una copia automática."
+      }
+    },
+    "albums_oeffnen": "Abrir",
+    "albums_installieren": "Instalar …",
+    "albums_oeffnen_hinweis": "Inicia Fotiqueta Albums.",
+    "albums_installieren_hinweis": "Abre la página de descarga en GitHub."
   },
   "verknuepfung": {
     "startmenue": "Menú Inicio",
@@ -345,7 +364,6 @@
       "allgemein": "Fotos de ejemplo: {fehler}"
     }
   },
-  "schliessen_lauf": "Hay una pasada activa. ¿Detener tras la imagen actual y cerrar?\n(Se guardan el registro y el CSV.)",
   "sprache": {
     "text": "Idioma:",
     "zusatz": "tiene efecto tras reiniciar",
@@ -372,5 +390,22 @@
   },
   "verzeichnis": {
     "fehlt": "En la carpeta de imágenes aún no hay índice. Se crea en la próxima pasada (casilla «Índice de contenido» en «Guardar al final») o en el editor de etiquetas con «Índice de contenido …»."
-  }
+  },
+  "schliessen_frage": {
+    "lauf_kopf": "Hay una pasada de IA activa",
+    "lauf_text": "¿Detener tras la foto actual y cerrar Fotiqueta?",
+    "lauf_klein": "Se guardan el registro y el CSV.",
+    "lauf_ja": "Detener y cerrar",
+    "aufgabe_kopf": "«{titel}» sigue en marcha",
+    "aufgabe_text": "¿Cancelar y cerrar Fotiqueta?",
+    "aufgabe_klein": "Lo que ya está hecho se conserva.",
+    "aufgabe_ja": "Cancelar y cerrar",
+    "weiter": "Seguir en marcha"
+  },
+  "pause": "Pausa",
+  "fortsetzen": "▶  Continuar",
+  "pausiert": "En pausa · {stand}",
+  "stoppen_hinweis": "Termina la pasada tras la imagen actual (se guardan el registro y el CSV), también desde la pausa.",
+  "pause_hinweis": "Se detiene tras la foto actual: la tarjeta gráfica y el disco descansan. «▶ Continuar» sigue exactamente allí.",
+  "nav_pause": "Aquí hay algo en pausa: «▶ Continuar» en esta página o abajo, junto a la línea de estado."
 }

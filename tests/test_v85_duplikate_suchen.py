@@ -57,7 +57,9 @@ try:
                                                     key=N._behalten_reihenfolge)[0] == J(s, "Foto.jpg"))
 
     print("2) Nur im selben Ordner")
-    erg = N.suche_duplikate(w, ueber_ordner=False)
+    ausgabe = io.StringIO()                                  # Zeilen ohne Kennung gehen an print
+    with contextlib.redirect_stdout(ausgabe):
+        erg = N.suche_duplikate(w, ueber_ordner=False)
     liste = db.lies(J(db.ablage(w), N.DUPLIKATE_DATEI))
     funde = {(os.path.basename(z["Ordner"]), z["Datei"]): z["Original"] for z in liste}
     check("4 Duplikate in 3 Gruppen", erg and erg["dateien"] == 4 and erg["gruppen"] == 3, erg)
@@ -74,6 +76,10 @@ try:
     fz = [k for _, k in zeilen if k.get("was") == "duplikate"]
     check("Fortschritt mit nr/gesamt (Aufgaben-Zeile)", fz and fz[-1]["nr"] == fz[-1]["gesamt"] and fz[-1]["art"] == "aufgabe", fz)
     check("Ergebniszeile", any(k.get("art") == "ergebnis" for _, k in zeilen))
+    soll = ft_sprache.text("nacharbeiten", "duplikate", "kandidaten", anzahl=erg["gesucht"], gesucht=str(erg["gesucht"]),
+                           zahl="8")                         # Schritt 469: 3 + 3 gleich große Fotos, 2 Videos
+    check("Zeile „… angesehen – davon werden N mögliche Duplikate verglichen“", soll in ausgabe.getvalue().splitlines(),
+          ausgabe.getvalue()[:300])
 
     print("3) Nacharbeiten zeigt die Duplikate")
     e = {x["datei"]: x for x in N.lade_eintraege(w)}
@@ -155,7 +161,10 @@ try:
         f = sb["duplikate_frage"]             # Schritt 391: kurze Rückfrage - kein Fließtext, keine Klammern
         check(f"{l}: Rückfrage kurz und ohne Klammern",
               all(0 < len(f[k]) <= 80 and "(" not in f[k] and "\n" not in f[k]
-                  for k in ("text", "nur_suche", "treffer", "kopien")), f)
+                  for k in ("text", "nur_suche", "treffer", "selber_punkt", "kopien")), f)
+        check(f"{l}: Rückfrage sagt, dass alle Unterordner durchsucht werden (Schritt 469)",
+              f["kopien"].startswith(f["ueber"]) and f["selber_punkt"].startswith(f["selber"])
+              and any(w in f["text"].lower() for w in ("unterordner", "subfolders", "subcarpetas")), f)
 finally:
     db.PROTOKOLL_WURZEL, ft_ausgabe.HOERER, db.DATUM_LESER = alt
     shutil.rmtree(basis, ignore_errors=True)

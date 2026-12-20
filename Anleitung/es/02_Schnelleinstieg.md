@@ -35,9 +35,10 @@ predeterminada es `Fotiqueta_Sicherung` en su carpeta de usuario (no en una carp
 
 Con una carpeta nueva, empiece por **«Comprobar carpeta» › Iniciar comprobación**: Fotiqueta le dice qué hay que hacer antes de etiquetar.
 
-Página **«Limpiar carpeta»**, paso 1: **Crear plan**, revisarlo brevemente, **Ejecutar plan**. Así se ordenan nombres
-como `IMG_1234 (1).jpg`, mejor **antes** del primer etiquetado. El paso 3 ordena, si lo desea, las fotos sueltas en
-`AAAA\MM`.
+Después, la página **«Limpiar carpeta»** le guía paso a paso como asistente: **1 Buscar duplicados**, **2 Limpiar
+nombres de archivo** (ordena nombres como `IMG_1234 (1).jpg`), **3 Crear estructura de carpetas** (ordena, si lo desea,
+las fotos sueltas en `AAAA\MM`), **4 Ver lo que queda**. En cada paso: **Crear plan**, revisarlo brevemente y después
+**Aplicar y seguir →**, o bien **Saltar paso**. Mejor **antes** del primer etiquetado.
 *Más: [Limpiar carpeta](12_Ordner_bereinigen.md).*
 
 ## 5. Dar buenas pistas
@@ -49,7 +50,7 @@ van a la IA como pista; también ayuda un nombre de carpeta significativo como �
 
 ## 6. Probar primero
 
-Para probar sin riesgo hay **fotos de ejemplo**: **Técnica y sistema › Programa › Fotos de ejemplo: Descargar …**
+Para probar sin riesgo hay **fotos de ejemplo**: **Técnica y sistema › Fotos de ejemplo › Descargar …**
 (42 fotos sin personas, unos 42 MB); después se pueden elegir directamente como carpeta de imágenes.
 O elija una carpeta pequeña (o una copia) y use el **Modo comparación** en la página **«Etiquetar fotos»**: no cambia
 nada, el resultado lo muestra el **resumen de la pasada** (o **Abrir comparación**). En el primer inicio también está activada la **pasada de
@@ -59,7 +60,9 @@ prueba**: Fotiqueta se detiene tras 3 fotos procesadas (en modo comparación: 3 
 ## 7. Etiquetar de verdad
 
 Elija **Pasada normal**, desactive la pasada de prueba y pulse **▶ Iniciar**. La pregunta de confirmación vuelve a
-indicar todo lo que se va a escribir.
+indicar todo lo que se va a escribir. Durante la pasada, el botón se convierte en **Pausa** (se detiene antes de la
+siguiente foto, p. ej. para ahorrar batería en el portátil) y después en **▶ Continuar**; **■ Detener**, a su derecha,
+termina la pasada.
 *Más: [Etiquetar fotos](04_Fotos_taggen.md).*
 
 ## 8. Ver el resultado

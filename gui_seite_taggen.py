@@ -104,25 +104,23 @@ class SeiteTaggen:
         akt.pack(fill="x", padx=S.px(20), pady=(S.px(12), S.px(6)))
         self.aktionsleiste = akt
         self.start_stopp = gui_lauf.StartStopp(self, akt)
-        self.start_stopp.knopf.pack(side="left")
+        self.start_stopp.packen()                          # Schritt 484: ▶/❚❚ links, ■ rechts daneben
         self.start_knopf, self.stopp_knopf = self.start_stopp.start, self.start_stopp.stopp
         # Nutzer 27.11.2026: „geht unter“ - ausgeklappt normaler Knopf, eingeklappt hervorgehoben „Ausklappen“
         self.einklapp_knopf = gui_stil.Knopf(akt, gui_stil.EINKLAPPEN_TEXT_NEU[True], self.einstellungen_umschalten,
                                              hinweis=_ht_text("einklappen_hinweis"))
         self.einklapp_knopf.pack(side="left", padx=S.px(8))
-        # rechts (von außen nach innen): Gesichter zuordnen | Tag-Editor | Problemfotos | Vergleich | Lauf-Übersicht | Ordner
-        # Schritt 328: „Bericht öffnen“ → Fenster „Lauf-Übersicht“ (darin „CSV-Bericht öffnen“)
-        self.gesichter_knopf = gui_stil.Knopf(akt, _ht_text("knoepfe", "gesichter", "text"), self.gesichter_oeffnen,
-                                              hinweis=_ht_text("knoepfe", "gesichter", "hinweis"))
-        self.tageditor_knopf = gui_stil.Knopf(akt, _ht_text("knoepfe", "tageditor", "text"), self.tageditor_oeffnen,
-                                              hinweis=_ht_text("knoepfe", "tageditor", "hinweis"))
+        # rechts (von außen nach innen): Problemfotos | Vergleich | Inhalt | Lauf-Übersicht | Ordner
+        # Schritt 328: „Bericht öffnen“ → Fenster „Lauf-Übersicht“ (darin „CSV-Bericht öffnen“). Schritt 487 (Nutzer
+        # 19.12.2026, die Leiste war mit „■ Stoppen“ zu breit): „Tag-Editor“ und „Gesichter zuordnen“ gestrichen - „das alles
+        # gibt es links im Menü“ (Seiten „Tags bearbeiten“ und „Gesichter“)
         self.problem_knopf = gui_stil.Knopf(akt, _ht_text("knoepfe", "problemfotos", "text"), self.problemfotos_oeffnen,
                                             hinweis=_ht_text("knoepfe", "problemfotos", "hinweis"))
         # Schritt 371: „Inhaltsverzeichnis“ öffnet die vorhandene Datei des Bilderordners (grau, solange es keine gibt)
         self.verzeichnis_knopf = gui_stil.Knopf(akt, _ht_text("knoepfe", "verzeichnis", "text"),
                                                 lambda: self.inhaltsverzeichnis_oeffnen(),
                                                 hinweis=_ht_text("knoepfe", "verzeichnis", "hinweis"))
-        for knopf in (self.gesichter_knopf, self.tageditor_knopf, self.problem_knopf,
+        for knopf in (self.problem_knopf,
                       gui_stil.Knopf(akt, _ht_text("knoepfe", "vergleich"), self.vergleich_oeffnen),
                       self.verzeichnis_knopf,
                       gui_stil.Knopf(akt, _ht_text("knoepfe", "uebersicht"), self.lauf_uebersicht_oeffnen),
@@ -247,6 +245,8 @@ class SeiteTaggen:
                 self.setze_modus("analyse")
         if getattr(self, "seg_knoepfe", None):
             self._modus_zeigen()
+        if hasattr(self, "_ki_zeile_zeigen"):                # Schritt 480: auf Seiten ohne KI bleibt die Zeile grau
+            self._ki_zeile_zeigen()
 
     def ki_auswaehlen(self):
         """Schritt 313 (Nutzer 11.12.2026): Knopf „Auswählen …“ im Kopf - kleine Rückfrage im Stil der Start-Rückfrage:

@@ -101,6 +101,14 @@ EINSORTIEREN_VIDEOS = True
 EINSORTIEREN_VIDEO_ZIEL = ""
 # Schritt 260 (Nutzer 05.12.2026): Tiefe der Ordnerstruktur - "jahr" (JJJJ), "monat" (JJJJ\MM, wie bisher) oder
 # "tag" (JJJJ\MM\TT). Lose Videos kommen jeweils in den Unterordner „Videos“ daneben. Die Oberfläche setzt den Wert.
+# Schritt 466 (Nutzer 18.12.2026: „Bei ‚Ordnerstruktur bauen‘ noch ‚leere Ordner löschen‘ als zusätzliche Option? Also
+# bereits vorher vorhandene leere Ordner noch berücksichtigen“): nach dem Einsortieren alle leeren Ordner im
+# Bilderordner löschen - auch solche, die schon vorher leer waren, auch mit eigenem Namen; nur Windows-Cache-Dateien
+# zählen nicht als Inhalt. Vorher im Plan (Liste LEERE_ORDNER_PLAN), „Rückgängig“ legt sie wieder an.
+LEERE_ORDNER_LOESCHEN = True           # die Oberfläche setzt das aus ihrem Häkchen
+LEERE_ORDNER_PLAN = "Leere_Ordner_Plan.csv"     # im Protokollordner, Spalte „Ordner“ relativ zum Bilderordner
+LEERE_ORDNER_FELDER = ["Ordner"]
+NUR_CACHE = {"thumbs.db", ".ds_store"}       # Code-Prüfung 468: „desktop.ini“ ist Inhalt (Anzeigename/Symbol des Ordners)
 EINSORTIEREN_TIEFEN = ("jahr", "monat", "tag")
 EINSORTIEREN_TIEFE = "monat"
 VIDEO = {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".3gp", ".mts", ".m2ts", ".wmv", ".mpg", ".mpeg",
@@ -469,7 +477,7 @@ def plane(wurzel):
     if VIDEOS_VERSCHIEBEN and VIDEO_ZIEL and video_ziel_fehler(wurzel):          # Schritt 377: nie in den Bilderordner
         raise ValueError(_db_text("video_ziel_fehler", video_ziel_fehler(wurzel), ziel=VIDEO_ZIEL, ordner=wurzel))
     zeilen, konflikte = [], []
-    belegt_ziel = {}                                       # Schritt 102: Videos-Zielordner -> belegte Namen
+    belegt_ziel, vorhanden_ziel = {}, {}                   # Schritt 102: Videos-Zielordner -> belegte Namen
     del LETZTE_UEBRIG[:]
     nach_datum = datum_umbenennungen(wurzel) if NACH_DATUM_UMBENENNEN else {}    # Schritt 141
     for ordner, unterordner, dateien in os.walk(wurzel):
@@ -510,8 +518,19 @@ def plane(wurzel):
                 neu_basis, hatte_zaehler = datum_basis, False
             if ziel_ordner and ext.lower() in VIDEO and d.lower() not in live:   # Video verschieben (Live-Foto: bleibt)
                 if ziel_ordner not in belegt_ziel:
-                    belegt_ziel[ziel_ordner] = ({x.lower() for x in os.listdir(ziel_ordner)}
-                                                if os.path.isdir(ziel_ordner) else set())
+                    vorhanden_ziel[ziel_ordner] = ({x.lower(): x for x in os.listdir(ziel_ordner)}
+                                                   if os.path.isdir(ziel_ordner) else {})
+                    belegt_ziel[ziel_ordner] = set(vorhanden_ziel[ziel_ordner])
+                # Schritt 494 (Code-Prüfung B9, wie beim Einsortieren seit Schritt 264): liegt dort schon dasselbe Video
+                # unter diesem Namen, nicht als „…_1“ daneben legen - es bleibt, wo es ist, und steht als Duplikat in
+                # der Liste für „Nacharbeiten“
+                gleichnamig = next((vorhanden_ziel[ziel_ordner][n.lower()] for n in (neu_basis + ext, d)
+                                    if n.lower() in vorhanden_ziel[ziel_ordner]), None)
+                if gleichnamig and gleich(os.path.join(ordner, d), os.path.join(ziel_ordner, gleichnamig)):
+                    ort = os.path.join(ziel_ordner, gleichnamig)
+                    _uebrig(ordner, d, "Duplikat: identisch mit "
+                            + (ort if VIDEO_ZIEL else os.path.relpath(ort, os.path.abspath(wurzel))), "duplikat")
+                    continue
                 ziel = naechster_name(neu_basis, ext, belegt_ziel[ziel_ordner])
                 belegt_ziel[ziel_ordner].add(ziel.lower())
                 # Schritt 377: in den eigenen Video-Ordner mit vollem Pfad (kann auf einem anderen Laufwerk liegen -
@@ -949,12 +968,17 @@ def _vorgang_zeile(vorgang, anzahl, fehler, rest):
             + ft_sprache.text("texte", "vorgang", "fehler_teil", fehler=Z(fehler)) + trenner + rest)
 
 
+LETZTES_ERGEBNIS = None       # 2. Code-Prüfung 468: Zahlen des letzten Laufs von los() (Dateien, Fehler, leere Ordner)
+
+
 def los(wurzel):
     if not os.path.isfile(plan_datei(wurzel)):                     # Schritt 72: verständlich statt Traceback
         print(_db_text("kein_plan"))
         return
     plan = alte_schreibweise(plan_datei(wurzel), lies(plan_datei(wurzel)), "Alt")     # Schritt 258: alter Plan
-    if not plan:
+    # Schritt 466: die Liste leerer Ordner gilt nur zu einem Struktur-Plan (oder allein, wenn nichts einzusortieren ist)
+    leere = lies_leere_ordner_plan(wurzel) if (not plan or ist_struktur_plan(plan)) else []
+    if not plan and not leere:
         ft_ausgabe.zeile(_db_text("nichts"), art="plan", anzahl=0)
         return
     zeit = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -1016,6 +1040,22 @@ def los(wurzel):
     # den Bilderordner selbst); „Rückgängig“ legt sie wieder an
     for o in sorted({os.path.abspath(z["Ordner"]) for z in erledigt if ist_extern(z)}, key=len, reverse=True):
         entferne_leere_ordner(o, wurzel)
+    # Schritt 466; 2. Code-Prüfung 468: ein Fehler hier (Platte voll, Datei gesperrt) darf das Umstellen von KI-Protokoll
+    # und Problemfotos nicht verhindern
+    leer_weg, leer_nicht = [], []
+    try:
+        if leere:
+            leer_weg, leer_nicht = loesche_leere_ordner(wurzel, leere, protokoll=leere_ordner_log(log))
+        if leer_weg:
+            try:
+                vorhanden = len(lies(leere_ordner_log(log))) if os.path.isfile(leere_ordner_log(log)) else 0
+            except (OSError, ValueError):
+                vorhanden = 0
+            if vorhanden != len(leer_weg):
+                schreibe(leere_ordner_log(log), [{"Ordner": o} for o in leer_weg], LEERE_ORDNER_FELDER)
+    except (OSError, ValueError) as e:
+        ft_ausgabe.zeile(_db_text("leere_ordner", "protokoll_fehler", fehler=e), stufe="warnung")
+    _verwerfe_leere_ordner_plan(wurzel)
     try:
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)
     except Exception as e:
@@ -1029,7 +1069,7 @@ def los(wurzel):
     einsortiert = sum(1 for z in erledigt if ist_verschoben(z) and os.path.splitext(z["Alt"])[1].lower() not in VIDEO)
     # Schritt 265: „Ordnerstruktur bauen“ benennt nichts um (Plan: nur Ordnerwechsel, gleicher Dateiname) - die
     # Ergebniszeile sagt dann „Einsortiert“ statt „Umbenannt“
-    struktur = ist_struktur_plan(plan)
+    struktur = ist_struktur_plan(plan) or (not plan and bool(leere))           # Schritt 466: nur leere Ordner
     if struktur:
         rest = ((_db_text("videos_einsortiert_teil", anzahl=Z(verschoben)) if verschoben else "")
                 + _db_text("eintraege_umgestellt", anzahl=Z(umgestellt)))
@@ -1038,6 +1078,9 @@ def los(wurzel):
                 + (_db_text("fotos_teil", anzahl=Z(einsortiert)) if einsortiert else "")
                 + _db_text("eintraege_umgestellt", anzahl=Z(umgestellt)))
     vorgang = "einsortieren" if struktur else "umbenennen"
+    global LETZTES_ERGEBNIS
+    LETZTES_ERGEBNIS = {"wurzel": os.path.abspath(wurzel), "dateien": len(erledigt), "fehler": len(fehler),
+                        "leer": len(leer_weg), "leer_nicht": len(leer_nicht)}   # 2. Code-Prüfung 468: für den Assistenten
     ft_ausgabe.zeile("\n" + _vorgang_zeile(vorgang, len(erledigt), len(fehler), rest), art="vorgang_ergebnis",
                      vorgang=vorgang, anzahl=len(erledigt), fehler=len(fehler), rest=rest)
     if verschoben and not struktur:
@@ -1046,6 +1089,12 @@ def los(wurzel):
             print(_db_text("videos_fertig_extern", anzahl=verschoben, ziel=extern[0]))
         else:
             print(_db_text("videos_fertig", anzahl=verschoben, ordner=VIDEO_ORDNER))
+    if leer_weg:                                                              # Schritt 466
+        ft_ausgabe.zeile(_db_text("leere_ordner", "geloescht", anzahl=len(leer_weg)), stufe="ok")
+    if leer_nicht:
+        ft_ausgabe.zeile(_db_text("leere_ordner", "nicht_geloescht", anzahl=len(leer_nicht)), stufe="warnung")
+        for o in leer_nicht[:20]:
+            ft_ausgabe.zeile(f"    {os.path.relpath(o, wurzel)}", stufe="warnung")
     for f in fehler[:20]:
         ft_ausgabe.zeile(_db_text("fehler_zeile", fehler=f), stufe="fehler")
     print(_db_text("rueckgaengig_protokoll", pfad=log))
@@ -1129,7 +1178,10 @@ def zurueck(wurzel):
         # umstellen und den Rest im Rückgängig-Protokoll lassen (vorher erst nach der ganzen Schleife)
         if not fertig:
             _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen + offen, still=True)
-    _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege, schon=len(schon_da))
+    hatte_leere = os.path.isfile(leere_ordner_log(log))
+    _leere_ordner_zurueck(log)                                               # Schritt 466
+    if eintraege or zurueck_ok or uebersprungen or not hatte_leere:          # Schritt 466: Lauf nur mit leeren Ordnern
+        _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege, schon=len(schon_da))
     _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen)
 
 
@@ -1435,6 +1487,7 @@ def zeige_uebrig(wurzel, was):
 
 
 def erstelle_plan(wurzel):
+    _verwerfe_leere_ordner_plan(wurzel)            # Schritt 466: gehört nur zum Struktur-Plan
     zeilen, konflikte = plane(wurzel)
     schreibe(plan_datei(wurzel), zeilen, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
     schreibe(konflikt_datei(wurzel), konflikte, KONFLIKT_FELDER)
@@ -1443,6 +1496,8 @@ def erstelle_plan(wurzel):
         datum = sum(1 for z in zeilen if z["Grund"].startswith("nach Aufnahmedatum"))
         print(_db_text("nach_datum", anzahl=datum))
         zeige_uebrig(wurzel, "datum")
+    elif LETZTE_UEBRIG:         # Schritt 494: Videos, die im Videos-Ordner schon liegen (Duplikate)
+        zeige_uebrig(wurzel, "verschoben")
     else:                       # Schritt 204: keine veraltete Liste eines früheren Plans mit Datum stehen lassen
         try:
             os.remove(uebrig_datei(wurzel))
@@ -1756,6 +1811,325 @@ def einsortier_stand(wurzel, max_ordner=5):
     return erg
 
 
+def leere_ordner_plan_datei(wurzel):
+    return os.path.join(ablage(wurzel), LEERE_ORDNER_PLAN)
+
+
+def plane_leere_ordner(wurzel, zeilen):
+    """Schritt 466: Ordner unter wurzel (nie wurzel selbst), die nach dem Struktur-Plan `zeilen` leer sind - schon jetzt
+    leer oder durch den Plan geleert. Leer = keine Datei außer NUR_CACHE (bzw. nur Dateien, die der Plan wegverschiebt)
+    und nur leere Unterordner. Ordner, in die der Plan etwas legt, versteckte Ordner („.“), Papierkorb und
+    Verknüpfungen bleiben, ebenso jeder Ordner, der so einen enthält. Rückgabe: Pfade relativ zu wurzel, tiefste zuerst."""
+    wurzel = os.path.abspath(wurzel)
+    nc = os.path.normcase
+    weg = {nc(os.path.abspath(os.path.join(z["Ordner"], z["Alt"]))) for z in zeilen}
+    ziele = set()
+    for z in zeilen:
+        if ist_extern(z):
+            continue
+        o = os.path.dirname(os.path.abspath(os.path.join(z["Ordner"], z["Neu"])))
+        while nc(o).startswith(nc(wurzel)) and nc(o) != nc(wurzel):
+            ziele.add(nc(o))
+            o = os.path.dirname(o)
+    for o in (EINSORTIEREN_VIDEO_ZIEL, VIDEO_ZIEL):     # eigener Video-Ordner bleibt immer (liegt eigentlich außerhalb)
+        if not o:
+            continue
+        o = os.path.abspath(o)
+        while nc(o).startswith(nc(wurzel)) and nc(o) != nc(wurzel):
+            ziele.add(nc(o))
+            o = os.path.dirname(o)
+    gesehen = []
+    for ordner, unter, dateien in os.walk(wurzel):
+        behalten = [u for u in unter if not u.startswith(("$RECYCLE", "System Volume Information", "."))
+                    and not os.path.islink(os.path.join(ordner, u))
+                    and not (hasattr(os.path, "isjunction") and os.path.isjunction(os.path.join(ordner, u)))]
+        gesperrt = len(behalten) != len(unter)          # ausgelassener Unterordner zählt als Inhalt
+        unter[:] = sorted(behalten)
+        gesehen.append((ordner, list(unter), dateien, gesperrt))
+    leer = set()
+    for ordner, unter, dateien, gesperrt in reversed(gesehen):      # Unterordner vor ihren Eltern
+        if nc(ordner) == nc(wurzel) or gesperrt or nc(ordner) in ziele:
+            continue
+        if any(d.lower() not in NUR_CACHE and nc(os.path.join(ordner, d)) not in weg for d in dateien):
+            continue
+        if all(nc(os.path.join(ordner, u)) in leer for u in unter):
+            leer.add(nc(ordner))
+    erg = [os.path.relpath(o, nc(wurzel)) for o in leer]
+    # zurück zur echten Schreibweise (normcase macht unter Windows klein)
+    echt = {nc(os.path.relpath(o, wurzel)): os.path.relpath(o, wurzel) for o, *_ in gesehen}
+    return sorted((echt.get(r, r) for r in erg), key=lambda r: (-r.count(os.sep), r.lower()))
+
+
+def lies_leere_ordner_plan(wurzel):
+    """Schritt 466: geplante leere Ordner (relativ) - [] ohne Plan."""
+    p = leere_ordner_plan_datei(wurzel)
+    try:
+        return [z["Ordner"] for z in lies(p) if z.get("Ordner")] if os.path.isfile(p) else []
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def _verwerfe_leere_ordner_plan(wurzel):
+    try:
+        os.remove(leere_ordner_plan_datei(wurzel))
+    except FileNotFoundError:
+        pass
+    except OSError:              # Code-Prüfung 468: z. B. in einer Tabellenkalkulation offen - Inhalt leeren
+        try:
+            schreibe(leere_ordner_plan_datei(wurzel), [], LEERE_ORDNER_FELDER)
+        except OSError:
+            pass
+
+
+def _nur_cache(pfad):
+    """Schritt 466: Inhalt eines Ordners - None, wenn es ihn nicht (mehr) gibt; sonst (nur Cache-Dateien?, Liste)."""
+    try:
+        inhalt = os.listdir(pfad)
+    except FileNotFoundError:
+        return None
+    except OSError:                          # Code-Prüfung 468: gesperrt/kein Ordner mehr -> „nicht gelöscht“
+        return False, []
+    return all(n.lower() in NUR_CACHE and os.path.isfile(os.path.join(pfad, n)) for n in inhalt), inhalt
+
+
+def loesche_leere_ordner(wurzel, liste, protokoll=None):
+    """Schritt 466: die geplanten Ordner löschen (tiefste zuerst) - nur, wenn sie noch leer sind (nur Cache-Dateien);
+    die Cache-Dateien kommen mit weg. Schreibgeschützte Ordner (OneDrive, Schritt 264) werden freigegeben.
+    Rückgabe (gelöscht, nicht_geloescht) als volle Pfade; Ordner, die es nicht mehr gibt, zählen zu keinem."""
+    wurzel = os.path.abspath(wurzel)
+    geloescht, nicht = [], []
+    for rel in sorted(liste, key=lambda r: (-os.path.normpath(r).count(os.sep), r.lower())):
+        p = os.path.normpath(os.path.join(wurzel, rel))
+        if os.path.normcase(p) == os.path.normcase(wurzel) or not _unter(p, wurzel):
+            continue
+        stand = _nur_cache(p)
+        if stand is None:
+            continue
+        if not stand[0]:
+            nicht.append(p)
+            continue
+        try:
+            for n in stand[1]:
+                q = os.path.join(p, n)
+                try:
+                    os.remove(q)
+                except PermissionError:
+                    os.chmod(q, stat.S_IWRITE)
+                    os.remove(q)
+            try:
+                os.rmdir(p)
+            except PermissionError:
+                os.chmod(p, stat.S_IWRITE)
+                os.rmdir(p)
+            geloescht.append(p)
+            if protokoll:                # 2. Code-Prüfung 468: sofort ins Protokoll (wie die Dateien, log_zeile)
+                try:
+                    log_zeile(protokoll, {"Ordner": p}, LEERE_ORDNER_FELDER)
+                except OSError:
+                    pass                 # wird am Ende aus „geloescht“ neu geschrieben
+        except OSError:
+            nicht.append(p)
+    return geloescht, nicht
+
+
+def leere_ordner_log(log):
+    """Schritt 466: Liste der gelöschten leeren Ordner neben dem Rückgängig-Protokoll (gleiche Zeit)."""
+    return os.path.join(os.path.dirname(log), os.path.basename(log).replace("Rueckgaengig_", "Leere_Ordner_", 1))
+
+
+def _leere_ordner_zurueck(log):
+    """Schritt 466: beim Zurücknehmen die gelöschten leeren Ordner wieder anlegen (ohne Cache-Dateien, die legt Windows
+    bei Bedarf neu an). Die Liste wird danach als „…_zurueckgenommen“ abgelegt."""
+    p = leere_ordner_log(log)
+    if not os.path.isfile(p):
+        return
+    try:
+        ordner = [z["Ordner"] for z in lies(p) if z.get("Ordner")]
+    except (OSError, ValueError, KeyError):
+        return
+    n = 0
+    for o in reversed(ordner):          # Liste steht tiefste zuerst - übergeordnete zuerst anlegen, damit jeder zählt
+        try:
+            if not os.path.isdir(o):
+                os.mkdir(o) if os.path.isdir(os.path.dirname(o)) else os.makedirs(o, exist_ok=True)
+                n += 1
+        except OSError as e:
+            ft_ausgabe.zeile(_db_text("leere_ordner", "nicht_angelegt", ordner=o, fehler=e), stufe="warnung")
+    try:
+        os.replace(p, p[:-4] + "_zurueckgenommen.csv")
+    except OSError:
+        pass
+    if n:
+        print(_db_text("leere_ordner", "zurueck", anzahl=n))
+
+
+# ---------- Schritt 468: Assistent „Ordner bereinigen“ (Nutzer 19.12.2026: „ein ‚Prozess starten‘ … eine Art
+# Checkliste … am Ende ‚Rückgängig‘ und ‚Berichte löschen‘“) - Stand eines Durchgangs je Bilderordner
+ASSISTENT_DATEI = "Assistent.json"
+ASSISTENT_SCHRITTE = ("duplikate", "namen", "struktur", "uebrig", "ende")
+
+
+def assistent_datei(wurzel):
+    return os.path.join(ablage(wurzel), ASSISTENT_DATEI)
+
+
+def assistent_lies(wurzel):
+    """Stand des Durchgangs: {"schritt": …, "erledigt": {schritt: {…}}, "logs": [Rückgängig-Protokolle des
+    Durchgangs], "optionen": {…}}. Ohne Datei (oder unlesbar): Anfang. Legt keinen Protokollordner an."""
+    stand = {"schritt": ASSISTENT_SCHRITTE[0], "erledigt": {}, "logs": [], "optionen": {}}
+    try:
+        pfad = os.path.join(ablage(wurzel, anlegen=False), ASSISTENT_DATEI)
+        with open(pfad, encoding="utf-8") as f:
+            daten = json.load(f)
+    except (OSError, ValueError, TypeError):
+        return stand
+    if isinstance(daten, dict):
+        if daten.get("schritt") in ASSISTENT_SCHRITTE:
+            stand["schritt"] = daten["schritt"]
+        for k in ("erledigt", "optionen"):
+            if isinstance(daten.get(k), dict):
+                stand[k] = {s: w for s, w in daten[k].items() if isinstance(s, str)
+                            and (k == "optionen" or isinstance(w, dict))}
+        for e in stand["erledigt"].values():         # Code-Prüfung 468: nur Dateinamen als Protokoll
+            if not isinstance(e.get("log"), str) or os.path.basename(e["log"]) != e["log"]:
+                e.pop("log", None)
+        if isinstance(daten.get("logs"), list):
+            stand["logs"] = [n for n in daten["logs"] if isinstance(n, str) and os.path.basename(n) == n]
+    return stand
+
+
+def assistent_schreibe(wurzel, stand):
+    """Speichert den Stand (erst in eine Hilfsdatei, dann ersetzen - nie halb geschrieben)."""
+    pfad = assistent_datei(wurzel)
+    tmp = pfad + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        json.dump(stand, f, ensure_ascii=False, indent=1)
+    ft_zahlen.ersetze_sicher(tmp, pfad)
+
+
+def assistent_neu(wurzel):
+    """„Neu beginnen“: Stand verwerfen (Protokolle und Rückgängig-Listen bleiben)."""
+    try:
+        os.remove(os.path.join(ablage(wurzel, anlegen=False), ASSISTENT_DATEI))
+    except OSError:
+        pass
+
+
+def assistent_naechster(schritt):
+    i = ASSISTENT_SCHRITTE.index(schritt) if schritt in ASSISTENT_SCHRITTE else 0
+    return ASSISTENT_SCHRITTE[min(i + 1, len(ASSISTENT_SCHRITTE) - 1)]
+
+
+def assistent_ergebnis(wurzel, vorher_log):
+    """Was ein Lauf von „Plan ausführen“/„Ordnerstruktur bauen“ geändert hat: (Name des neuen Rückgängig-Protokolls
+    oder None, Anzahl Dateien, Anzahl gelöschter leerer Ordner)."""
+    log = letztes_log(wurzel)
+    if not log or (vorher_log and os.path.normcase(log) == os.path.normcase(vorher_log)):
+        return None, 0, 0
+    try:
+        dateien = len(lies(log))
+    except (OSError, ValueError):
+        dateien = 0
+    leer = 0
+    if os.path.isfile(leere_ordner_log(log)):
+        try:
+            leer = len(lies(leere_ordner_log(log)))
+        except (OSError, ValueError):
+            leer = 0
+    return os.path.basename(log), dateien, leer
+
+
+def assistent_erledigt(wurzel, schritt, angaben, log=None, weiter=True):
+    """Hält fest, dass ein Schritt erledigt (oder übersprungen) ist, merkt das Rückgängig-Protokoll und geht weiter."""
+    stand = assistent_lies(wurzel)
+    stand["erledigt"][schritt] = dict(angaben, **({"log": log} if log else {}))
+    if log and log not in stand["logs"]:
+        stand["logs"].append(log)
+    if weiter:
+        stand["schritt"] = assistent_naechster(schritt)
+    assistent_schreibe(wurzel, stand)
+    return stand
+
+
+def assistent_abgleichen(wurzel):
+    """Nach „Letzte Änderung rückgängig“ (oder Rückgängig außerhalb des Assistenten): Läufe, deren Protokoll schon
+    zurückgenommen ist, aus dem Stand nehmen - der zugehörige Schritt gilt dann wieder als offen."""
+    try:
+        ab = ablage(wurzel, anlegen=False)
+        if not os.path.isfile(os.path.join(ab, ASSISTENT_DATEI)):
+            return
+    except OSError:
+        return
+    stand = assistent_lies(wurzel)
+    da = {n for n in stand["logs"] if os.path.isfile(os.path.join(ab, n))}
+    weg = [s for s, e in stand["erledigt"].items() if e.get("log") and e["log"] not in da]
+    if not weg and len(da) == len(stand["logs"]):
+        return
+    for s in weg:
+        stand["erledigt"].pop(s, None)
+    stand["logs"] = [n for n in stand["logs"] if n in da]
+    if weg:
+        stand["schritt"] = min(weg, key=ASSISTENT_SCHRITTE.index)
+    assistent_schreibe(wurzel, stand)
+
+
+def assistent_offene_laeufe(wurzel):
+    """2. Code-Prüfung 468: alle noch nicht zurückgenommenen Läufe seit dem ersten Lauf dieses Durchgangs, neuester
+    zuletzt - auch Umbenennungen im Fenster „Nacharbeiten“ (Schritt 4 schreibt eigene Rückgängig-Protokolle). Die
+    Protokollnamen tragen Datum und Uhrzeit, sortiert ist also zeitlich."""
+    stand = assistent_lies(wurzel)
+    if not stand["logs"]:
+        return []
+    beginn = min(stand["logs"])
+    try:
+        ab = ablage(wurzel, anlegen=False)
+        namen = os.listdir(ab)
+    except OSError:
+        return []
+    return sorted(f for f in namen if f.startswith("Rueckgaengig_") and f.endswith(".csv") and f >= beginn
+                  and "_zurueckgenommen" not in f and not f.endswith("_laufend.csv"))
+
+
+def assistent_alles_zurueck(wurzel):
+    """„Alles rückgängig“: nimmt die Läufe DIESES Durchgangs zurück, neuester zuerst - alle seit seinem ersten Lauf
+    (auch Umbenennungen in „Nacharbeiten“), jeweils über zurueck() = „Letzte Änderung rückgängig“. Holt ein Rückgängig
+    nicht alles zurück (Datei fehlt/belegt), hört es auf (sonst endlos). Der Stand wird in jedem Fall gespeichert;
+    danach steht der Assistent wieder bei „Dateinamen bereinigen“ bzw. beim ersten noch offenen Schritt."""
+    stand = assistent_lies(wurzel)
+    fertig = False
+    try:
+        while True:
+            offen = assistent_offene_laeufe(wurzel)
+            if not offen:
+                fertig = True
+                break
+            name = offen[-1]
+            log = letztes_log(wurzel)
+            if not log or os.path.basename(log) != name:        # sollte nicht vorkommen (letztes_log = neuestes)
+                break
+            zurueck(wurzel)
+            nachher = letztes_log(wurzel)
+            if nachher and os.path.basename(nachher) == name:
+                ft_ausgabe.zeile(_db_text("assistent", "nicht_ganz", name=name), stufe="warnung")
+                break
+    finally:
+        ab = ablage(wurzel)
+        stand["logs"] = [n for n in stand["logs"] if os.path.isfile(os.path.join(ab, n))]
+        weg = [s for s, e in stand["erledigt"].items() if e.get("log") and not os.path.isfile(os.path.join(ab, e["log"]))]
+        for s in weg:
+            stand["erledigt"].pop(s, None)
+        if fertig:
+            for s in ("namen", "struktur", "uebrig"):
+                stand["erledigt"].pop(s, None)
+            stand["schritt"] = "namen"
+        elif weg:
+            stand["schritt"] = min(weg, key=ASSISTENT_SCHRITTE.index)
+        assistent_schreibe(wurzel, stand)
+    if fertig:
+        print(_db_text("assistent", "alles_zurueck"))
+    return fertig
+
+
 LETZTE_EINSORTIER_STAND = None     # Schritt 269: (Ordner, einsortier_stand) des letzten leeren Plans
 
 
@@ -1770,6 +2144,8 @@ def erstelle_einsortier_plan(wurzel):
         except OSError:
             pass
     schreibe(plan_datei(wurzel), zeilen, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
+    leere = plane_leere_ordner(wurzel, zeilen) if LEERE_ORDNER_LOESCHEN else []        # Schritt 466
+    schreibe(leere_ordner_plan_datei(wurzel), [{"Ordner": r} for r in leere], LEERE_ORDNER_FELDER)
     print(_db_text("ordner", ordner=wurzel))
     videos = sum(1 for z in zeilen if os.path.basename(os.path.dirname(z["Neu"])).lower() == VIDEO_ORDNER.lower())
     extern = sum(1 for z in zeilen if ist_extern(z))                         # Schritt 378: eigener Video-Ordner
@@ -1793,6 +2169,13 @@ def erstelle_einsortier_plan(wurzel):
         ft_ausgabe.zeile(_db_text("datum_ordner_bleibt", ordner=d["Ordner"], passend=Z(d["passend"]),
                                   anzahl=d["gesamt"]), stufe="warnung")
     print(_db_text("eigene_ordner"))
+    if leere:                                                                 # Schritt 466
+        oben = [r for r in leere if os.path.dirname(r) not in leere]
+        ft_ausgabe.zeile(_db_text("leere_ordner", "plan", anzahl=len(leere)), stufe="info")
+        for r in sorted(oben, key=str.lower)[:20]:
+            print(f"    {r}")
+        if len(oben) > 20:
+            print(_db_text("leere_ordner", "weitere", anzahl=len(oben) - 20, pfad=leere_ordner_plan_datei(wurzel)))
     print(_db_text("plan", pfad=plan_datei(wurzel)))
     return zeilen
 

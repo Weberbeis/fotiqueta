@@ -95,6 +95,7 @@
     "liste": "Lista para revisar: {pfad}",
     "datum": "renombrados por fecha",
     "einsortiert": "ordenados",
+    "verschoben": "movidos",
     "arten": {
       "ohne_datum": "sin fecha de captura",
       "serie": "ráfaga",
@@ -156,5 +157,30 @@
     "eins": "1 archivo ya estaba otra vez en su sitio anterior (por un deshacer posterior): hecho.",
     "mehr": "{anzahl} archivos ya estaban otra vez en su sitio anterior (por un deshacer posterior): hecho."
   },
-  "daten_lesen": "Leyendo fechas de captura: {nr} de {gesamt} archivos"
+  "daten_lesen": "Leyendo fechas de captura: {nr} de {gesamt} archivos",
+  "leere_ordner": {
+    "plan": {
+      "eins": "Después se borrará 1 carpeta vacía:",
+      "mehr": "Después se borrarán {anzahl} carpetas vacías:"
+    },
+    "weitere": "    … y {anzahl} más (todas en {pfad})",
+    "geloescht": {
+      "eins": "1 carpeta vacía borrada.",
+      "mehr": "{anzahl} carpetas vacías borradas."
+    },
+    "nicht_geloescht": {
+      "eins": "1 carpeta no se ha borrado: está bloqueada en este momento (p. ej. por el programa de sincronización) o ya no está vacía:",
+      "mehr": "{anzahl} carpetas no se han borrado: están bloqueadas en este momento (p. ej. por el programa de sincronización) o ya no están vacías:"
+    },
+    "zurueck": {
+      "eins": "1 carpeta vacía borrada se ha vuelto a crear.",
+      "mehr": "{anzahl} carpetas vacías borradas se han vuelto a crear."
+    },
+    "nicht_angelegt": "No se ha vuelto a crear la carpeta «{ordner}»: {fehler}",
+    "protokoll_fehler": "No se pudo escribir la lista de carpetas vacías borradas ({fehler}); por eso «Deshacer» no las volverá a crear."
+  },
+  "assistent": {
+    "nicht_ganz": "No se ha deshecho todo: «{name}» no se pudo revertir por completo (detalles arriba). El resto se conserva; revise los archivos y use de nuevo «Deshacer todo …».",
+    "alles_zurueck": "Se han deshecho todos los cambios de esta pasada."
+  }
 }

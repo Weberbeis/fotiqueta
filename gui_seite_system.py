@@ -8,6 +8,8 @@ import ft_sprache                      # Texte des Hauptfensters (sprachen\<kür
 import ft_inhalt                       # Schritt 239: Felder je Sprache der Tags
 import ft_zahlen
 import ft_beispielfotos                # Schritt 296: Anzahl und Größe für den Hinweis
+import ft_verknuepfung                 # Schritt 495: Fotiqueta Albums finden (Verknüpfung)
+import Fotiqueta_kern as ft            # Schritt 495: ALBUMS_URL
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -17,6 +19,7 @@ except ImportError:                    # pragma: no cover
 import gui_einstellungen
 import gui_dialoge
 import gui_stil
+import gui_system
 
 
 def _hs_text(*pfad, **werte):
@@ -37,55 +40,106 @@ class SeiteSystem:
         rb = gui_stil.Rollbereich(a)
         rb.pack(fill="both", expand=True, padx=(S.px(24), S.px(16)), pady=(0, S.px(10)))
         self.system_inhalt = seite = rb.inhalt
-        seite.columnconfigure(0, weight=1)
-        seite.columnconfigure(1, weight=1)
+        seite.columnconfigure(0, weight=1, uniform="system")   # Schritt 495: beide Karten-Spalten gleich breit
+        seite.columnconfigure(1, weight=1, uniform="system")
         self.baue_technik(seite, werte)
-        g = self.gruppe(seite, _hs_text("programm", "titel"), 2, "voll")
-        gui_dialoge.Hinweis(g, _hs_text("programm", "hinweis"))
-        k = tk.Frame(g, bg=S.KARTE)
-        k.grid(row=0, column=0, columnspan=3, sticky="w")
-        k.innen = k
-        self._sprache_zeile(k.innen, werte)                    # Schritt 229 (Phase 3): Programmsprache
-        self.programm_knoepfe = {}
-        # Schritt 296, Nachtrag (Nutzer 08.12.2026: „wir sollten hier etwas Struktur einbauen“, Variante A): je Thema eine
-        # Zeile mit Beschriftung links - wie „Pfade“ darüber; die Knopftexte sind dadurch kürzer („Sichern …“).
-        # Zurücksetzen (rot) steht als letzter Knopf unten rechts, nicht mehr zwischen harmlosen Knöpfen.
-        # Schritt 220: programm_knoepfe hat Schlüssel (vorher die Beschriftung)
-        raster = tk.Frame(k.innen, bg=S.KARTE)
-        raster.pack(anchor="w")
-        self.programm_gruppen = {}
-        for z, (gruppe, reihe) in enumerate((
-                ("gruppe_umzug", (("export", self.alles_exportieren, "sekundaer"),           # Schritt 173
-                                  ("import", self.alles_importieren, "sekundaer"))),
-                ("gruppe_einstellungen", (("sichern", self.einstellungen_sichern, "sekundaer"),
-                                          ("laden", self.einstellungen_laden, "sekundaer"),
-                                          ("auto", self.auto_sicherungen_oeffnen, "sekundaer"))),
-                ("gruppe_beispielfotos", (("beispiel_holen", self.beispielfotos_holen, "sekundaer"),
-                                          ("beispiel_loeschen", self.beispielfotos_loeschen, "sekundaer"))),
-                ("gruppe_sonstiges", (("bibliotheken", self.bibliotheken_oeffnen, "sekundaer"),
-                                      ("verknuepfung_startmenue", lambda: self.verknuepfung_knopf("startmenue"), "sekundaer"),
-                                      ("verknuepfung_desktop", lambda: self.verknuepfung_knopf("desktop"), "sekundaer"),
-                                      ("zuruecksetzen", self.standardwerte, "gefahr"))))):
-            l = ttk.Label(raster, text=_hs_text("programm", gruppe))
-            l.grid(row=z, column=0, sticky="w", padx=(0, S.px(12)), pady=(0, S.px(6)))
-            self.programm_gruppen[gruppe] = l
-            zeile = tk.Frame(raster, bg=S.KARTE)
-            zeile.grid(row=z, column=1, sticky="w", pady=(0, S.px(6)))
-            for schl, befehl, art in reihe:
-                text = "" if schl.startswith("verknuepfung_") else _hs_text("programm", schl)      # Schritt 451: wechselt
-                knopf = gui_stil.Knopf(zeile, text, befehl, art=art,
-                                       hinweis=self._programm_hinweis(schl))
+        # Schritt 495 (Nutzer 20.12.2026: „Mir gefällt die Seite nicht. Speziell der untere Bereich. Irgendwelche Buttons
+        # in verschachtelter Anordnung“): statt EINER Karte „Programm“ mit Zeilen „Neuer Rechner:/Sonstiges:“ je Thema
+        # eine eigene Karte wie „KI-Server“ und „Pfade“ darüber - fette Überschrift, ein Satz, wofür sie da ist, die
+        # Knöpfe darunter; zwei Spalten, damit alles ohne Scrollen passt. „Zurücksetzen“ steht allein in einer roten
+        # Karte (Regel 9: Gefahr rot, nicht neben harmlosen Knöpfen). Weg: „Bibliotheken öffnen“ (steht schon bei „Pfade“)
+        # und der Satz über das zweite Fenster.
+        # Schritt 220: programm_knoepfe hat Schlüssel (vorher die Beschriftung); programm_gruppen: Karte je Thema
+        self.programm_knoepfe, self.programm_gruppen = {}, {}
+        g = self.programm_karte(seite, "sprache", 2, 0)
+        self._sprache_zeile(g.inhalt, werte)                   # Schritt 229 (Phase 3): Programmsprache
+        for schl, zeile, spalte, reihe in (
+                ("starten", 2, 1, (("verknuepfung_startmenue", lambda: self.verknuepfung_knopf("startmenue"), "sekundaer"),
+                                   ("verknuepfung_desktop", lambda: self.verknuepfung_knopf("desktop"), "sekundaer"))),
+                ("umzug", 3, 0, (("export", self.alles_exportieren, "sekundaer"),           # Schritt 173
+                                 ("import", self.alles_importieren, "sekundaer"))),
+                ("einstellungen", 3, 1, (("sichern", self.einstellungen_sichern, "sekundaer"),
+                                         ("laden", self.einstellungen_laden, "sekundaer"),
+                                         ("auto", self.auto_sicherungen_oeffnen, "sekundaer"))),
+                ("beispielfotos", 4, 0, (("beispiel_holen", self.beispielfotos_holen, "sekundaer"),
+                                         ("beispiel_loeschen", self.beispielfotos_loeschen, "sekundaer"))),
+                ("albums", 4, 1, (("albums", self.albums_klick, "sekundaer"),)),
+                ("zuruecksetzen", 5, "voll", (("zuruecksetzen", self.standardwerte, "gefahr"),))):
+            g = self.programm_karte(seite, schl, zeile, spalte)
+            knoepfe = tk.Frame(g.inhalt, bg=g.grund)
+            knoepfe.pack(anchor="w")
+            for k_schl, befehl, art in reihe:
+                text = "" if k_schl.startswith("verknuepfung_") else _hs_text("programm", k_schl)   # Schritt 451: wechselt
+                knopf = gui_stil.Knopf(knoepfe, text, befehl, art=art, hinweis=self._programm_hinweis(k_schl),
+                                       grund=g.grund)
                 knopf.pack(side="left", padx=(0, S.px(8)), pady=2)
-                self.programm_knoepfe[schl] = knopf
+                self.programm_knoepfe[k_schl] = knopf
         self.verknuepfung_knoepfe_zeigen()                     # Schritt 451: „anlegen“ oder „entfernen“
         a.bind("<Map>", lambda e: self.verknuepfung_knoepfe_zeigen(), add="+")     # inzwischen im Explorer gelöscht?
         self.beispielfotos_knoepfe_zeigen()                    # „löschen“ nur, wenn der Ordner da ist
-        tk.Label(k.innen, text=_hs_text("programm", "ein_fenster"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w",
-                                                                                               pady=(S.px(10), 0))
+        self.albums_knopf_zeigen()                             # Schritt 495: „Öffnen“ oder „Installieren …“
+        a.bind("<Map>", lambda e: self.albums_knopf_zeigen(), add="+")             # inzwischen installiert?
+
+    def albums_knopf_zeigen(self):
+        """Schritt 495 (Nutzer 20.12.2026: „Und Fotiqueta Albums installieren“): ist Fotiqueta Albums da (Verknüpfung im
+        Startmenü/auf dem Desktop), heißt der Knopf „Öffnen“, sonst „Installieren …“ (Download-Seite auf GitHub)."""
+        knopf = getattr(self, "programm_knoepfe", {}).get("albums")
+        if knopf is None:
+            return
+        schl = "albums_oeffnen" if ft_verknuepfung.albums_exe() else "albums_installieren"
+        try:
+            knopf.configure(text=_hs_text("programm", schl))
+            if getattr(knopf, "hinweis", None) is None:
+                knopf.hinweis = gui_dialoge.Hinweis(knopf, "-")
+            knopf.hinweis.text = _hs_text("programm", schl + "_hinweis")
+        except tk.TclError:
+            pass
+
+    def albums_klick(self):
+        """Schritt 495: Fotiqueta Albums starten - oder, wenn es (noch) nicht da ist, seine Download-Seite öffnen."""
+        exe = ft_verknuepfung.albums_exe()
+        if exe:
+            gui_system.oeffne(exe)
+        else:
+            gui_system.oeffne_adresse(ft.ALBUMS_URL)
+        self.albums_knopf_zeigen()
+
+    def programm_karte(self, seite, schl, zeile, spalte):
+        """Schritt 495: Karte eines Themas auf „Technik & System“ - Überschrift, ein Satz (grau), darunter Platz für
+        Knöpfe (.inhalt). „zuruecksetzen“ rot (Gefahr)."""
+        S = gui_stil
+        gefahr = schl == "zuruecksetzen"
+        g = ttk.LabelFrame(seite, text=_hs_text("programm", "karten", schl, "titel"),
+                           style="Gefahr.Gruppe.TLabelframe" if gefahr else "Gruppe.TLabelframe")
+        g.grid(row=zeile, column=0 if spalte == "voll" else spalte, columnspan=2 if spalte == "voll" else 1,
+               sticky="nsew", padx=4, pady=3)
+        g.grund = S.ROT_HELL if gefahr else S.KARTE
+        satz = _hs_text("programm", "karten", schl, "text")
+        if satz:
+            # width=1: der Satz bestimmt nie die Breite der Karte (sonst schaukeln Breite und Umbruch einander auf -
+            # unter Windows hing test_v43 bei 1.000 Pixel Fensterbreite)
+            l = tk.Label(g, text=satz, font=(S.SCHRIFT, 9), fg=S.TEXT if gefahr else S.GRAU, bg=g.grund, justify="left",
+                         anchor="w", width=1)
+            # die rote Karte geht über die ganze Breite: Satz links, Knopf rechts in einer Zeile (passt ohne Scrollen)
+            l.pack(side="left", fill="x", expand=True) if gefahr else l.pack(anchor="w", fill="x", pady=(0, S.px(6)))
+            l.bind("<Configure>", lambda e, l=l: self._satz_umbrechen(l, e.width), add="+")
+        g.inhalt = tk.Frame(g, bg=g.grund)
+        g.inhalt.pack(side="right") if gefahr else g.inhalt.pack(anchor="w", fill="x")
+        self.programm_gruppen[schl] = g
+        return g
+
+    def _satz_umbrechen(self, label, breite):
+        """Schritt 495: Satz einer Karte auf die zugeteilte Breite umbrechen - nur wenn sich etwas ändert."""
+        neu = max(gui_stil.px(200), breite - 4)
+        try:
+            if int(float(str(label.cget("wraplength")) or 0)) != neu:
+                label.configure(wraplength=neu)
+        except (tk.TclError, ValueError):
+            pass
 
     def _programm_hinweis(self, schl):
-        """Schritt 296: Hinweis (Tooltip) zu den Knöpfen der Beispielfotos; die übrigen Knöpfe erklärt der Hinweis
-        der Gruppe."""
+        """Schritt 296: Hinweis (Tooltip) zu den Knöpfen der Beispielfotos; die übrigen Knöpfe erklärt der Satz
+        ihrer Karte (Schritt 495)."""
         if schl == "beispiel_holen":
             return _hs_text("programm", "beispiel_holen_hinweis", anzahl=ft_zahlen.zahl(ft_beispielfotos.ANZAHL_FOTOS),
                             groesse=ft_zahlen.zahl(round(ft_beispielfotos.GROESSE / 1048576)))
@@ -102,7 +156,7 @@ class SeiteSystem:
         z = tk.Frame(eltern, bg=S.KARTE)
         # Schritt 296, Nachtrag 3 (Nutzer 08.12.2026): Häkchen „Sprache der Tags folgt …“ in derselben Zeile, dafür
         # mehr Abstand zu den Knopfzeilen darunter
-        z.pack(anchor="w", pady=(0, S.px(18)))
+        z.pack(anchor="w")                                       # Schritt 495: eigene Karte „Sprache“
         l = ttk.Label(z, text=_hs_text("sprache", "text"))
         l.pack(side="left", padx=(0, S.px(8)))
         self.vars["SPRACHE"] = tk.StringVar(value=werte.get("SPRACHE") or ft_sprache.SPRACHE)
@@ -141,9 +195,9 @@ class SeiteSystem:
 
         # Schritt 250 (Nutzer 01.12.2026): Häkchen „Sprache der Tags folgt der Programmsprache“
         self.vars["TAG_SPRACHE_FOLGT"] = tk.BooleanVar(value=werte.get("TAG_SPRACHE_FOLGT") is True)
-        h = ttk.Checkbutton(z, text=gui_einstellungen.BESCHRIFTUNG["TAG_SPRACHE_FOLGT"],
+        h = ttk.Checkbutton(eltern, text=gui_einstellungen.BESCHRIFTUNG["TAG_SPRACHE_FOLGT"],
                             variable=self.vars["TAG_SPRACHE_FOLGT"], command=self.tag_sprache_folgt_geaendert)
-        h.pack(side="left", padx=(S.px(28), 0))
+        h.pack(anchor="w", pady=(S.px(6), 0))                  # Schritt 495: eigene Zeile (Karte halb so breit)
         gui_dialoge.Hinweis(h, next(f[3] for f in gui_einstellungen.FELDER if f[0] == "TAG_SPRACHE_FOLGT"))
         self.tag_sprache_folgt_haken = h
         self.vars["TAG_SPRACHE_FOLGT"].trace_add("write", lambda *_: self.tag_sprache_sperre_zeigen())

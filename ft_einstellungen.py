@@ -320,6 +320,8 @@ EXIFTOOL_TIMEOUT_SCHREIBEN = 120         # Sekunden für das Schreiben EINES Bil
                                          #   das Bild als "Fehler Schreiben" gezählt (Lauf geht weiter). Das Einlesen
                                          #   ganzer Ordner hat bewusst kein Limit (10000 Fotos dauern länger).
 ABBRUCH_ANGEFORDERT = False              # wird von der Oberfläche gesetzt: Lauf nach dem aktuellen Bild beenden
+LAUF_PAUSE = False                       # Schritt 484: ❚❚ Pause - der Lauf wartet vor dem nächsten Bild bzw. der
+                                         #   nächsten Datei, bis die Oberfläche es zurücksetzt (▶ Fortsetzen) oder stoppt
 NUR_DATEIEN = None                       # Schritt 69 ("Neu taggen" im Fenster Problemfotos): Liste vollständiger
                                          #   Pfade - nur diese Fotos, Überspringen-Schalter und Probelauf gelten
                                          #   dann nicht; wird nie gespeichert und nach dem Lauf zurückgesetzt
@@ -438,6 +440,8 @@ IPTC_GRENZEN = {
 # höchstens 1 Anfrage pro Sekunde und die Quellenangabe "© OpenStreetMap-Mitwirkende"). Nach der Veröffentlichung
 # die Projektadresse eintragen, z. B. "https://github.com/<konto>/fotiqueta".
 PROJEKT_URL = "https://github.com/Weberbeis/fotiqueta"
+# Schritt 495 (Nutzer 20.12.2026): Download-Seite des eigenständigen Programms „Fotiqueta Albums“ (Karte auf „Technik & System“)
+ALBUMS_URL = "https://github.com/Weberbeis/fotiqueta-albums/releases"
 
 
 OSM_QUELLENANGABE = "Ortsdaten © OpenStreetMap-Mitwirkende (openstreetmap.org/copyright)"
@@ -483,6 +487,17 @@ SPERR_DATEI = os.path.join(tempfile.gettempdir(), "Fotiqueta.lock")   # Sperre g
 # Schritt 137: Sperre gegen ein zweites geöffnetes Programmfenster (eigene Datei - die Lauf-Sperre oben nimmt derselbe
 # Prozess beim Start eines Laufs zusätzlich; zwei Sperren auf dieselbe Datei würden sich im selben Prozess blockieren)
 PROGRAMM_SPERR_DATEI = os.path.join(tempfile.gettempdir(), "Fotiqueta_Programm.lock")
+
+
+def pause_abwarten():
+    """Schritt 486 (Nutzer 19.12.2026: „Gesichter Suchen? Tiere Suchen?“ - Pause auch dort): wartet, solange die
+    Oberfläche „❚❚ Pause“ gesetzt hat (LAUF_PAUSE) und niemand stoppt. Gibt die gewartete Zeit in Sekunden zurück -
+    die Schleifen rücken damit ihren Start nach (die Pause zählt nicht zur Restzeit)."""
+    import time
+    t0 = time.time()
+    while LAUF_PAUSE and not ABBRUCH_ANGEFORDERT:
+        time.sleep(0.2)
+    return time.time() - t0
 
 
 def schreibt_dateien():

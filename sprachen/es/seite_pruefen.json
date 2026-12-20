@@ -17,7 +17,10 @@
     "ordner_oeffnen": "Abrir carpeta",
     "bereinigen": "Limpiar carpeta",
     "angaben": "Indicar lugar …",
-    "taggen": "Etiquetar fotos"
+    "taggen": "Etiquetar fotos",
+    "fortsetzen": "▶ Continuar",
+    "pause": "Pausa",
+    "pause_hinweis": "Se detiene tras el archivo actual y no lee nada más del disco. «▶ Continuar» sigue exactamente allí."
   },
   "ergebnis": {
     "titel": "Resultado",
@@ -38,7 +41,8 @@
     "doppelte": "Buscando fotos duplicadas …",
     "doppelte_stand": "Buscando fotos duplicadas: {nr}/{gesamt} archivos comparados",
     "fotos": "Leyendo fotos: GPS, lugar y etiquetas …",
-    "fotos_stand": "Leyendo fotos: {nr}/{gesamt}"
+    "fotos_stand": "Leyendo fotos: {nr}/{gesamt}",
+    "teil": "parte {nr} de {gesamt}"
   },
   "gestoppt": "Comprobación detenida.",
   "namen_dazu": {

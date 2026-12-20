@@ -363,6 +363,7 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
         stand.pop(k, None)
     start, uhr, z, gelesen = time.time(), ft_zahlen.Restzeit(), ft_zahlen.zahl, 0
     for nr, (k, r, mt) in enumerate(zu_tun, 1):
+        start += E.pause_abwarten()                           # Schritt 486: ❚❚ Pause
         if abbruch():
             fortschritt(_er_text("lernen_abbruch"))
             break
@@ -565,6 +566,7 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
     if not nach_foto:
         return 0, 0
     ft_sicherung.starte_lauf_sicherung(ft_sicherung.MODELL_TIERE, schreibt_immer=True, art=ft_sicherung.ART_TIERE)
+    ft_gesichter.PROTOKOLL_MERKER = {}                 # Schritt 493: Protokoll nur einmal laden
     ok = fehler = 0
     gelernt = []
     z = ft_zahlen.zahl
@@ -602,6 +604,7 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
                     fehler += len(nach_foto) - nr
                     break
     finally:
+        ft_gesichter.PROTOKOLL_MERKER = None
         ft_sicherung.beende_lauf_sicherung()
         od.rueck = []
         od.speichere()

@@ -7,6 +7,7 @@ Vorlage: Prototyp Foto_tagger_Werkzeuge\\nacharbeiten_prototyp.py (Nutzer 30.11.
 """
 import os
 import re
+import threading                      # Schritt 479: Papierkorb für viele Dateien im Hintergrund
 from datetime import datetime
 import ft_zahlen
 import ft_sprache
@@ -23,6 +24,7 @@ import gui_system
 import gui_dialoge
 import gui_stil
 import gui_problemfotos
+import foto_backups                   # Schritt 479: Größe lesbar (KB/MB/GB)
 
 
 def _na_text(*pfad, **werte):
@@ -63,6 +65,7 @@ class NacharbeitenFenster:
         self.app, self.ordner = app, ordner
         self.eintraege, self.nach_id, self.bilder, self.vergleich, self.geprueft = [], {}, {}, {}, set()
         self.seiten = [None, None]
+        self.laengen = {}                  # Schritt 465: Länge je Video (ExifTool, einmal je Datei)
         # Schritt 279 (Ampel, Nutzer 07.12.2026): „orange“ war bräunlich - jetzt gelbe Fläche mit dunkler Schrift
         NacharbeitenFenster.FARBEN = {"gelb": (S.TEXT, S.GELB_HELL), "gruen": (S.GRUEN, S.GRUEN_HELL),
                                       "blau": (S.AKZENT_DUNKEL, S.AKZENT_HELL), "rot": (S.ROT, S.ROT_HELL)}
@@ -186,6 +189,13 @@ class NacharbeitenFenster:
         baum.bind("<<TreeviewSelect>>", self.zeige)
         baum.bind("<space>", lambda e: self.abhaken())
         baum.bind("<Delete>", lambda e: self.papierkorb())
+        # Schritt 479 (Nutzer 19.12.2026: „Strg+A … alle markieren?“): alle Dateien der gewählten Gruppe bzw. des
+        # gewählten Ordners - nie die ganze Liste (sonst landeten mit Entf auch einmalige Fotos im Papierkorb)
+        # Nutzer 19.12.2026: „Strg+A funktioniert rechts seltsamerweise“ - im Textfeld markierte Tk den ganzen Text
+        # (blaue Fläche); dort und im ganzen Fenster gilt Strg+A jetzt der Liste links
+        for wo in (baum, self.details, w):
+            for taste in ("<Control-a>", "<Control-A>"):
+                wo.bind(taste, self._strg_a)
         baum.bind("<Double-1>", lambda e: self.oeffne_seite(0) if baum.identify_row(e.y) in self.nach_id else None)
         w.bind("<Escape>", lambda e: self.schliessen())
         w.protocol("WM_DELETE_WINDOW", self.schliessen)
@@ -220,10 +230,20 @@ class NacharbeitenFenster:
         for b in getattr(self, "bild", []):        # Schritt 279: erst lösen, dann freigeben
             b.configure(image="")
         self.bilder.clear()
+        self.laengen.clear()
         ablage = db.ablage(self.ordner, anlegen=False)
         zeiten = [os.path.getmtime(os.path.join(ablage, n)) for n in ("Konfliktkopien.csv", "Nicht_umbenannt.csv")
                   if os.path.isfile(os.path.join(ablage, n))]
-        self.quelle.configure(text=_fw("quelle", zeit=_zeit(max(zeiten))) if zeiten else _fw("keine_listen"))
+        # Schritt 465: nur „Duplikate suchen“ gelaufen - vorher stand „Noch keine Listen …“ neben „50 Dateien“
+        dup = os.path.join(ablage, N.DUPLIKATE_DATEI)
+        dzeit = os.path.getmtime(dup) if os.path.isfile(dup) else None
+        if zeiten and dzeit:
+            quelle = _fw("quelle_beide", zeit=_zeit(max(zeiten)), zeit2=_zeit(dzeit))
+        elif zeiten:
+            quelle = _fw("quelle", zeit=_zeit(max(zeiten)))
+        else:
+            quelle = _fw("quelle_duplikate", zeit=_zeit(dzeit)) if dzeit else _fw("keine_listen")
+        self.quelle.configure(text=quelle)
         self.fuelle()
 
     def wurzel_rel(self, ordner):
@@ -275,15 +295,17 @@ class NacharbeitenFenster:
             if not n and self.filter.get() == g:
                 self.filter.set("alle")
         auswahl = []
-        for g in N.GRUPPEN:
+        # Schritt 465: Duplikate als zwei Stämme „Doppelte Fotos“ / „Doppelte Videos“ (ein Filter „Duplikate“)
+        bloecke = [(a, g) for g in N.GRUPPEN for a in ((g, "duplikat_video") if g == "duplikat" else (g,))]
+        for anzeige, g in bloecke:
             if self.filter.get() not in ("alle", g):
                 continue
-            teil = [e for e in sichtbar if e["gruppe"] == g]
+            teil = [e for e in sichtbar if e["gruppe"] == g and N.anzeige_gruppe(e) == anzeige]
             if not teil:
                 continue
-            gk = self.baum.insert("", "end", text=f"{nt_paar('gruppen', g)[0] or g} ({z(len(teil))})", open=True,
-                                  tags=("gruppe",))
-            self.knoten[gk] = (g, None, teil)
+            gk = self.baum.insert("", "end", text=f"{nt_paar('gruppen', anzeige)[0] or anzeige} ({z(len(teil))})",
+                                  open=True, tags=("gruppe",))
+            self.knoten[gk] = (anzeige, None, teil)
             # Schritt 279 (Nutzer 07.12.2026: „Ordner einzeln als echten Stamm“): Ordner als Baum unter dem Grund,
             # Ketten mit nur einem Unterordner zusammengefasst (ft_zahlen.ordner_baum); der Bilderordner selbst und
             # Ordner außerhalb bleiben je eine eigene Zeile wie bisher
@@ -303,7 +325,7 @@ class NacharbeitenFenster:
 
             def ordnerzeile(eltern, text, ordner, liste):
                 ok = self.baum.insert(eltern, "end", text=text, open=True, tags=("ordner",), image=self.ordner_bild or "")
-                self.knoten[ok] = (g, ordner, liste)
+                self.knoten[ok] = (anzeige, ordner, liste)
                 return ok
 
             def zweige(eltern, knoten):
@@ -355,6 +377,33 @@ class NacharbeitenFenster:
         except tk.TclError:
             pass
 
+    def _strg_a(self, _e=None):
+        self.baum.focus_set()
+        self.alle_markieren()
+        return "break"
+
+    def alle_markieren(self):
+        """Schritt 479: Strg+A - alle Dateizeilen unter dem gewählten Knoten (Gruppe/Ordner); ist eine Datei gewählt,
+        unter ihrem Ordner."""
+        sel = self.baum.selection()
+        if not sel:
+            return
+        knoten = sel[0] if sel[0] in self.knoten else self.baum.parent(sel[0])
+        if not knoten:
+            return
+        ids = []
+
+        def sammle(i):
+            for k in self.baum.get_children(i):
+                if k in self.nach_id:
+                    ids.append(k)
+                sammle(k)
+        sammle(knoten)
+        if ids:
+            self.baum.selection_set(ids)
+            self.baum.focus(ids[0])
+            self.baum.see(ids[0])
+
     def markierte(self):
         return [self.nach_id[i] for i in self.baum.selection() if i in self.nach_id]
 
@@ -394,6 +443,8 @@ class NacharbeitenFenster:
             pass
 
     def vorschau(self, pfad):
+        if N.ist_video(pfad):                  # Schritt 465: kein Bild - Anzeige „▶ Video“ (setze_seite)
+            return None
         mass = self._mass()
         if mass != self._mass_gezeigt:
             # Code-Prüfung 279: nur Vorschauen der aktuellen Größe behalten - erst die Anzeigen lösen, dann freigeben
@@ -420,7 +471,8 @@ class NacharbeitenFenster:
         self.zusatz[i].configure(text=zusatz)
         self.seiten[i] = pfad
         b = self.vorschau(pfad) if pfad else None
-        self.bild[i].configure(image=b or "", text="" if (b or not pfad) else _fw("keine_vorschau"),
+        ohne = _fw("video_vorschau") if N.ist_video(pfad) else _fw("keine_vorschau")      # Schritt 465
+        self.bild[i].configure(image=b or "", text="" if (b or not pfad) else ohne,
                                padx=0 if b else gui_stil.px(20), pady=0 if b else gui_stil.px(20))
         self.unter[i].configure(text=unter)
         for w in (self.titel[i], self.bild[i], self.unter[i], self.zusatz[i]):
@@ -433,6 +485,27 @@ class NacharbeitenFenster:
                        zeit=_zeit(os.path.getmtime(pfad)))
         except OSError:
             return name or os.path.basename(pfad)
+
+    def _laenge_zeile(self, pfad):
+        """Schritt 465: Zeile „Dauer 1:23“ unter einem Video (ExifTool, je Datei einmal) - bei Fotos leer."""
+        if not pfad or not N.ist_video(pfad):
+            return ""
+        if pfad not in self.laengen:
+            try:                                             # Code-Prüfung 468: „nur online“ nicht herunterladen
+                online = N._nur_online(os.stat(pfad))
+            except OSError:
+                online = True
+            if online:
+                self.laengen[pfad] = None
+            else:
+                self.fenster.configure(cursor="watch")
+                self.fenster.update_idletasks()
+                try:
+                    self.laengen[pfad] = N.video_laenge(pfad)
+                finally:
+                    self.fenster.configure(cursor="")
+        sek = self.laengen[pfad]
+        return "" if sek is None else "\n" + _fw("dauer", dauer=N.video_laenge_text(sek))
 
     def _vergleich(self, a, b):
         schl = (a, b)
@@ -471,17 +544,21 @@ class NacharbeitenFenster:
         elif e["gruppe"] == "serie":
             self.zeige_serie(e, d)
         else:
-            self.setze_seite(0, _fw("foto"), e["pfad"], self.datei_info(e["pfad"]))
+            # Schritt 465: „Video“ statt „Foto“, Länge statt Vorschau
+            self.setze_seite(0, _fw("video" if N.ist_video(e["pfad"]) else "foto"), e["pfad"],
+                             self.datei_info(e["pfad"]) + self._laenge_zeile(e["pfad"]))
             orig = e.get("original") if e["art"] == "duplikat" else None
             if orig and os.path.isfile(orig):                               # Schritt 382: die gleiche Datei daneben
-                self.setze_seite(1, _fw("original"), orig, self.datei_info(orig), farbe="gruen")
+                self.setze_seite(1, _fw("original"), orig, self.datei_info(orig) + self._laenge_zeile(orig),
+                                 farbe="gruen")
             else:
                 self.setze_seite(1, "", None)
             self.schild(d, N.grund_anzeige(e), "gelb")                       # Schritt 235: übersetzt
             d.insert("end", _na_text("warum_titel") + "  ", "abschnitt")
-            d.insert("end", (N.warum(e["art"] if e["gruppe"] == "anderes" else e["gruppe"],
-                                     datum=N.datum_aus_grund(e.get("grund", "")))   # Schritt 269
-                             or N.warum("anderes")) + "\n", "grau")
+            erklaerung = (N.duplikat_warum(e) if e["gruppe"] == "duplikat"          # Schritt 465: je Herkunft/Art
+                          else N.warum(e["art"] if e["gruppe"] == "anderes" else e["gruppe"],
+                                       datum=N.datum_aus_grund(e.get("grund", ""))))   # Schritt 269
+            d.insert("end", (erklaerung or N.warum("anderes")) + "\n", "grau")
             liste = ([(_fw("umbenennen", "text"), self.umbenennen, "primaer", _fw("umbenennen", "hinweis"))]
                      if e["gruppe"] == "ohne_datum" else [])
             if e["art"] == "datum_ordner":                                   # Schritt 383: Ziel nennen + Knopf
@@ -508,7 +585,16 @@ class NacharbeitenFenster:
         if len(eintraege) > 30:
             d.insert("end", _fw("weitere", anzahl=z(len(eintraege) - 30)), "grau")
         d.insert("end", "\n")
-        d.insert("end", _fw("anklicken"), "empf")
+        # Schritt 479 (Nutzer 19.12.2026: „das muss einfacher gehen – mit wenigen Klicks“): ganze Gruppe/ganzer Ordner
+        # Duplikate auf einmal in den Papierkorb - die Gegenstücke bleiben (je Datei geprüft)
+        offen = [e for e in eintraege if e.get("art") == "duplikat" and e.get("original") and not self.ist_geprueft(e)]
+        if gruppe in ("duplikat", "duplikat_video") and offen:
+            d.insert("end", _fw("alle_hinweis"), "grau")
+            gui_stil.Knopf(self.aktionen, _fw("alle_papierkorb", "text", anzahl=len(offen)),
+                           lambda: self.alle_in_papierkorb(offen), art="gefahr",
+                           hinweis=_fw("alle_papierkorb", "hinweis")).pack(side="left", padx=(0, 8))
+        else:
+            d.insert("end", _fw("anklicken"), "empf")
         if ordner:
             gui_stil.Knopf(self.aktionen, _fw("explorer_ordner", "text"), lambda: gui_system.oeffne(ordner),
                            hinweis=_fw("explorer_ordner", "hinweis")).pack(side="left", padx=(0, 8))
@@ -671,7 +757,7 @@ class NacharbeitenFenster:
         self._seite_auffrischen()
 
     def _darf(self):
-        if getattr(self.app, "lauf", None) and self.app.lauf.laeuft():
+        if getattr(self, "_loescht", False) or (getattr(self.app, "lauf", None) and self.app.lauf.laeuft()):
             messagebox.showwarning(gui_einstellungen.TITEL, _fw("vorgang_laeuft"), parent=self.fenster)
             return False
         return True
@@ -679,10 +765,18 @@ class NacharbeitenFenster:
     def _fragen(self, text):
         return messagebox.askyesno(gui_einstellungen.TITEL, text, parent=self.fenster, icon="warning")
 
-    def _fertig(self, erledigt, fehler):
+    def _fertig(self, erledigt, fehler, protokoll=None, gesamt=None):
         if fehler:
             messagebox.showerror(gui_einstellungen.TITEL, _fw("nicht_alles") + "\n\n" + "\n".join(fehler[:10]),
                                  parent=self.fenster)
+        elif gesamt and len(erledigt) < gesamt:                 # Schritt 479: angehalten - gelb (Regel 9)
+            messagebox.showwarning(gui_einstellungen.TITEL, _fw("angehalten", anzahl=len(erledigt), gesamt=ft_zahlen.zahl(gesamt))
+                                   + (("\n\n" + _fw("fertig_liste", datei=os.path.basename(protokoll))) if protokoll else ""),
+                                   parent=self.fenster)
+        elif gesamt:                                            # Schritt 479: viele auf einmal - Ergebnis mit Liste
+            messagebox.showinfo(gui_einstellungen.TITEL, _fw("fertig_papierkorb", anzahl=len(erledigt))
+                                + (("\n\n" + _fw("fertig_liste", datei=os.path.basename(protokoll))) if protokoll else ""),
+                                parent=self.fenster)
         self.neu_laden()
         self._seite_auffrischen()
         if hasattr(self.app, "pruefung_veraltet"):               # Schritt 441: „Ordner prüfen“ gilt nicht mehr
@@ -816,12 +910,85 @@ class NacharbeitenFenster:
         m = self.markierte()
         if not m or not self._darf():
             return
+        if len(m) > 20 and all(e.get("art") == "duplikat" and e.get("original") for e in m):
+            self.alle_in_papierkorb(m)              # Schritt 479: viele Duplikate - Rückfrage + Hintergrund
+            return
         namen = "\n".join(e["datei"] for e in m[:8]) + ("\n…" if len(m) > 8 else "")
         if self._fragen(_fw("papierkorb_frage", anzahl=len(m), namen=namen)):
             # Code-Review 386: Duplikate nur, solange die gleiche Datei noch da ist (nie beide Fassungen)
-            self._fertig(*N.papierkorb_eintraege(m))
+            erledigt, fehler = N.papierkorb_eintraege(m)
+            N.papierkorb_protokoll(self.ordner, m, erledigt)       # Schritt 479: Liste des Gelöschten
+            self._fertig(erledigt, fehler)
+
+    def alle_in_papierkorb(self, eintraege):
+        """Schritt 479 (Nutzer 19.12.2026: „das muss einfacher gehen“): alle offenen Duplikate einer Gruppe oder eines
+        Ordners auf einmal - eine Rückfrage, dann im Hintergrund mit Fortschritt und „Anhalten“. Jede Datei nur, wenn
+        ihr Gegenstück JETZT noch da und gleich ist (N.papierkorb_eintraege); danach Liste im Protokollordner."""
+        if not eintraege or not self._darf():
+            return
+        ordner = sorted({self.wurzel_rel(e["ordner"]) for e in eintraege}, key=str.lower)
+        groesse = foto_backups.groesse_text(N.papierkorb_groesse(eintraege))
+        abschnitte = [("text", _fw("alle_frage", "text")),
+                      ("punkte", [(True, _fw("alle_frage", "bleibt")), (True, _fw("alle_frage", "pruefung")),
+                                  (True, _fw("alle_frage", "wieder", groesse=groesse)),
+                                  (True, _fw("alle_frage", "liste"))]),
+                      ("ordnerliste", ordner[:6])]
+        if len(ordner) > 6:
+            abschnitte.append(("klein", _fw("alle_frage", "weitere_ordner", anzahl=len(ordner) - 6)))
+        abschnitte.append(("klein", _fw("alle_frage", "sync")))
+        if not gui_dialoge.rueckfrage(self.fenster, _fw("alle_frage", "kopf", anzahl=len(eintraege)), abschnitte,
+                                      _fw("alle_frage", "ja"), farbe=gui_system.WARN_ROT, symbol="warning"):
+            return
+        self._loesche_im_hintergrund(list(eintraege))
+
+    def _loesche_im_hintergrund(self, eintraege):
+        stand = {"fertig": 0, "ergebnis": None}
+        self._loescht, self._loesch_stopp = True, False
+        for k in self.aktionen.winfo_children():
+            k.destroy()
+
+        def anhalten():
+            self._loesch_stopp = True
+            stopp.sperren(True)
+        stopp = gui_stil.Knopf(self.aktionen, _fw("anhalten", "text"), anhalten, art="stopp",
+                               hinweis=_fw("anhalten", "hinweis"))
+        stopp.pack(side="left", padx=(0, 8))
+
+        def arbeit():
+            try:
+                stand["ergebnis"] = N.papierkorb_eintraege(
+                    eintraege, fortschritt=lambda i, n: stand.__setitem__("fertig", i),
+                    abbruch=lambda: self._loesch_stopp)
+            except BaseException as e:          # jede Ausnahme melden
+                stand["ergebnis"] = ([], [str(e)])
+        import gc
+        gc.collect()                            # Tk-Müll hier aufräumen, nicht im Hintergrund-Thread (Schritt 425)
+        threading.Thread(target=arbeit, daemon=True).start()
+
+        def pruefen():
+            if stand["ergebnis"] is None:
+                self.info.configure(text=_fw("alle_laeuft", anzahl=stand["fertig"], gesamt=ft_zahlen.zahl(len(eintraege))))
+                self.fenster.after(200, pruefen)
+                return
+            self._loescht = False
+            erledigt, fehler = stand["ergebnis"]
+            protokoll = N.papierkorb_protokoll(self.ordner, eintraege, erledigt)
+            self._fertig(erledigt, fehler, protokoll=protokoll, gesamt=len(eintraege))
+        self.fenster.after(200, pruefen)
+
+    def papierkorb_laeuft_melden(self):
+        """Schritt 492 (Code-Prüfung): True + Hinweis, solange im Hintergrund Duplikate in den Papierkorb gehen - das
+        Hauptfenster startet dann keinen KI-Lauf im selben Ordner."""
+        if not getattr(self, "_loescht", False):
+            return False
+        messagebox.showwarning(gui_einstellungen.TITEL, _fw("vorgang_laeuft"), parent=self.fenster)
+        return True
 
     def schliessen(self):
+        if getattr(self, "_loescht", False):    # Schritt 479: erst anhalten lassen, dann schließen
+            self._loesch_stopp = True
+            messagebox.showwarning(gui_einstellungen.TITEL, _fw("erst_warten"), parent=self.fenster)
+            return
         self.fenster.destroy()
         if getattr(self.app, "nacharbeiten_fenster", None) is self:
             self.app.nacharbeiten_fenster = None

@@ -90,6 +90,13 @@ etiquetas existentes»**, aparece además un recuadro rojo. Si una carpeta nueva
 Fotiqueta nunca empieza sin copia de seguridad. «Reemplazar TODAS las etiquetas existentes» solo empieza con carpeta de
 copias, porque también quita sus propias etiquetas ([Escribir metadatos](08_Metadaten_schreiben.md)).
 
+**Durante la pasada**, **▶ Iniciar** se convierte en **Pausa**: Fotiqueta se detiene antes de la siguiente foto (la
+actual todavía se termina) y **▶ Continuar** sigue desde allí. Así se puede interrumpir una pasada larga en el portátil
+para ahorrar batería o liberar un rato la tarjeta gráfica para otra cosa. La pausa no cuenta para el tiempo restante.
+**■ Detener**, a su derecha, termina la pasada después de la foto actual, también desde la pausa; el registro y el
+informe se guardan y todo lo escrito se puede deshacer como siempre. La pausa vale también para la búsqueda de caras y
+mascotas al final de la pasada. Más: [Interfaz](03_Oberflaeche.md), «Iniciar, pausa y detener».
+
 **Al final de cada pasada** aparece el resumen: duración, resultado (p. ej. «Actualizadas: 12, Omitidas: 3»), cómo se
 puede deshacer la pasada, lugar y el nombre del informe. Lo que hay que hacer lo indican recuadros y etiquetas con los
 colores de un semáforo:
@@ -157,7 +164,8 @@ queda.
 5. **Pasada de prueba en modo comparación**, p. ej. 50 fotos: no se cambia nada. Vea el resultado con *Ver resumen* o
    *Abrir comparación*.
 6. Si encaja: **Pasada normal**, pasada de prueba con p. ej. 20 fotos; ahora sí se escribe.
-7. Revise algunas muestras. Si todo encaja: pasada de prueba desactivada y etiquetar la carpeta entera.
+7. Revise algunas muestras. Si todo encaja: pasada de prueba desactivada y etiquetar la carpeta entera. Si necesita el
+   ordenador entretanto (o el portátil funciona con batería), pulse **Pausa** y más tarde **▶ Continuar**.
 8. Revise el **resumen de la pasada** y las **fotos problemáticas**, corrija en el **editor de etiquetas**, ordene fotos
    en **álbumes**, confirme las sugerencias en **Asignar
    caras** y **Asignar animales** y pulse **Escribir en las fotos**.

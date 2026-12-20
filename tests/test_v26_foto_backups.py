@@ -199,7 +199,9 @@ if root is not None:
     txt = os.path.join(prog, f"Release_Notes_Fotiqueta_V{ft.VERSION}.txt"); open(txt, "w").write("Release-Notes")
     check("Release Notes als TXT bevorzugt", gui.finde_dokument("Release_Notes_Fotiqueta") == txt)
     check("Anleitung bleibt PDF (TXT dort nicht gesucht)", not gui.finde_dokument("Anleitung_Fotiqueta").endswith(".txt"))
-    check("GitHub-Ersatz der Release-Notes ist die TXT", gui.dokument_adresse("Release_Notes_Fotiqueta").endswith(".txt"))
+    # Schritt 462: Ersatz auf GitHub sind die Release-Notes der Programmsprache in „Anleitung“ (Schritt 73: vorher TXT)
+    check("GitHub-Ersatz der Release-Notes in „Anleitung“", gui.dokument_adresse("Release_Notes_Fotiqueta").endswith("/Release_Notes.md")
+          and "/Anleitung/" in gui.dokument_adresse("Release_Notes_Fotiqueta"), gui.dokument_adresse("Release_Notes_Fotiqueta"))
     os.remove(txt)
     # Schritt 74: Programmsymbol
     gui.programm_ordner = alt_ordner

@@ -370,24 +370,25 @@ if root:
     check("Schritt 119: sichtbarer Knopf „Schließen“ (mit derselben Rückfrage wie das Fensterkreuz)",
           f.b_schliessen.cget("text") == "Schließen" and f.b_schliessen.winfo_manager() == "pack")
 
-    # Schritt 109: eigener Stopp-Knopf im Reiter „Gesichter“ (dort gibt es seit Schritt 98 keine Startleiste)
+    # Schritt 109: eigener Stopp-Knopf im Reiter „Gesichter“ (dort gibt es seit Schritt 98 keine Startleiste); Schritt 486:
+    # er steht mit „⏸ Pause“ in einer eigenen Zeile - sichtbar ist die Zeile
     import time as _t
     _sk = app.gesichter_stopp_knopf
     check("Reiter „Gesichter“: Stopp-Knopf vorhanden, ohne Aufgabe gesperrt und ausgeblendet (27.11.2026)",
-          str(_sk.cget("state")) == "disabled" and not _sk.winfo_manager())
+          str(_sk.cget("state")) == "disabled" and not _sk.master.winfo_manager())
     def _bis_gestoppt():
         while not ft.ABBRUCH_ANGEFORDERT:
             _t.sleep(0.02)
     app._gesichter_aufgabe(_bis_gestoppt, "Test-Aufgabe")
     root.update()
-    check("Während Lernen/Suchen sichtbar und bedienbar", str(_sk.cget("state")) == "normal" and _sk.winfo_manager())
+    check("Während Lernen/Suchen sichtbar und bedienbar", str(_sk.cget("state")) == "normal" and _sk.master.winfo_manager())
     _sk.invoke()
     for _ in range(300):
         root.update(); _t.sleep(0.02)
         if not app.lauf.laeuft() and "Fertig" in app.fortschritt_text.cget("text"):
             break
     check("Stopp-Knopf hält die Aufgabe an und ist danach wieder gesperrt",
-          not app.lauf.laeuft() and str(_sk.cget("state")) == "disabled" and not _sk.winfo_manager(),
+          not app.lauf.laeuft() and str(_sk.cget("state")) == "disabled" and not _sk.master.winfo_manager(),
           app.fortschritt_text.cget("text"))
     ft.ABBRUCH_ANGEFORDERT = False
 

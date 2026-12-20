@@ -597,6 +597,23 @@ def uebernimm_offene_umstellung(werte):
     return werte
 
 
+UNGELESEN = None                      # (Datei, Kopie): nicht gelesene Einstellungsdatei, die noch nicht aufbewahrt ist
+LESE_VERSUCHE, LESE_PAUSE = 5, 0.2
+
+
+def _lies_einstellungsdatei(datei):
+    """Schritt 493: liest die Datei; ist sie nur kurz gesperrt (Virenscanner, Sicherungsprogramm), ein paar Mal neu
+    versuchen statt gleich mit den Vorgaben zu starten."""
+    for versuch in range(LESE_VERSUCHE):
+        try:
+            with open(datei, encoding="utf-8-sig") as f:
+                return json.load(f)
+        except PermissionError:
+            if versuch == LESE_VERSUCHE - 1:
+                raise
+            time.sleep(LESE_PAUSE)
+
+
 def lade_einstellungen(pfad=None, start=False, bibliotheken=True):
     """Gespeicherte Einstellungen (sonst Standardwerte). Schritt 72: Eine beschädigte Datei wird nicht mehr still
     übergangen - sie wird als „…defekt_DATUM.json“ aufbewahrt (sonst überschriebe das nächste Speichern sie) und
@@ -608,10 +625,10 @@ def lade_einstellungen(pfad=None, start=False, bibliotheken=True):
     del VORGABEN_UEBERNOMMEN[:], NEUE_VORGABEN[:], OFFENE_UMSTELLUNG[:]
     umstellung = []
     werte = dict(STANDARD)
+    global UNGELESEN
     datei = pfad or einstellungs_datei()
     try:
-        with open(datei, encoding="utf-8-sig") as f:
-            gespeichert = json.load(f)
+        gespeichert = _lies_einstellungsdatei(datei)
         if not isinstance(gespeichert, dict):
             raise ValueError("kein gültiger Inhalt")
     except FileNotFoundError:
@@ -623,6 +640,11 @@ def lade_einstellungen(pfad=None, start=False, bibliotheken=True):
             wo = _ei_text("laden", "aufbewahrt", pfad=kopie)
         except OSError:
             wo = _ei_text("laden", "liegt", pfad=datei)
+            # Schritt 493 (Code-Prüfung): die Datei ist da, ließ sich aber weder lesen noch aufbewahren (kurz gesperrt) -
+            # das Programm läuft jetzt mit den Vorgaben und hätte sie beim Beenden über die echten Einstellungen
+            # geschrieben. Vor dem ersten Speichern wird die Kopie nachgeholt; gelingt auch das nicht, bleibt die Datei.
+            if os.path.exists(datei):
+                UNGELESEN = (os.path.normcase(os.path.abspath(datei)), kopie)
         LADE_FEHLER = _ei_text("laden", "nicht_lesbar", fehler=e, wo=wo)
         return werte
     try:
@@ -693,9 +715,16 @@ def lade_einstellungen(pfad=None, start=False, bibliotheken=True):
 
 
 def speichere_einstellungen(werte, pfad=None):
+    global UNGELESEN
     try:
         pfad = pfad or einstellungs_datei()
         os.makedirs(os.path.dirname(pfad), exist_ok=True)
+        # Schritt 493: eine beim Start nicht gelesene Einstellungsdatei nie ohne Kopie überschreiben (siehe
+        # lade_einstellungen) - scheitert die Kopie wieder, wird diesmal nicht gespeichert
+        if UNGELESEN and UNGELESEN[0] == os.path.normcase(os.path.abspath(pfad)):
+            if os.path.exists(pfad):
+                shutil.copy2(pfad, UNGELESEN[1])
+            UNGELESEN = None
         # Schritt 200 (externe Prüfung): erst in eine Zwischendatei, dann ersetzen - ein Absturz mitten im Schreiben
         # hinterließ sonst eine leere/kaputte Einstellungsdatei
         tmp = f"{pfad}.{os.getpid()}.tmp"

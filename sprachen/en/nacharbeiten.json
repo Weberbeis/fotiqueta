@@ -8,6 +8,9 @@
     "konflikt_daneben": "A conflict copy lies next to this photo. It will only be renamed once the copy is resolved – otherwise nobody would know where the copy belongs.",
     "datum_ordner": "The photo is in a date folder, but its capture date ({datum}) belongs in another one. “Build folder structure” therefore does not move it – “Move to date folder” puts it into the matching folder (or tick it off if it is right as it is).",
     "duplikat": "The same file is already in the folder this photo belongs in (right). “Build folder structure” therefore does not move it, otherwise two identical photos would lie side by side. This copy can go to the recycle bin.",
+    "duplikat_video": "The same video is already in the folder it belongs in (right). “Build folder structure” therefore does not move it, otherwise two identical videos would lie side by side. This copy can go to the recycle bin.",
+    "duplikat_suche": "“Find duplicates” found this photo: it is the same file as the original on the right – same picture, same tags and details, only the name or folder differs. The copy on the right is the one to keep; this one can go to the recycle bin.",
+    "duplikat_suche_video": "“Find duplicates” found this video: it is byte for byte the same file as the original on the right, only the name or folder differs. The copy on the right is the one to keep; this one can go to the recycle bin.",
     "anderes": "Stays unchanged until the reason given is resolved."
   },
   "gruppen": {
@@ -16,7 +19,11 @@
       "Conflict copies"
     ],
     "duplikat": [
-      "Duplicates – the same as another file",
+      "Duplicate photos – the same as another file",
+      "Duplicates"
+    ],
+    "duplikat_video": [
+      "Duplicate videos – the same as another file",
       "Duplicates"
     ],
     "serie": [
@@ -96,8 +103,10 @@
     "vorschau": "Preview & findings",
     "schliessen": "Close",
     "neu_einlesen": "Reload",
-    "tasten": "Double-click a picture to open it · Space: tick off · Del: to the recycle bin · Ctrl/Shift: select several · Renamings: “Undo last change”",
+    "tasten": "Double-click to open the file · Space: tick off · Del: to the recycle bin · Ctrl+A: all in the folder · Ctrl/Shift: select several · Renamings: “Undo last change”",
     "quelle": "From the last plan of “Clean up folder” ({zeit}) · files already dealt with are left out",
+    "quelle_duplikate": "From “Find duplicates” ({zeit}) · files already dealt with are left out",
+    "quelle_beide": "From the last plan of “Clean up folder” ({zeit}) and from “Find duplicates” ({zeit2}) · files already dealt with are left out",
     "keine_listen": "No lists yet – first create a plan under “Clean up folder”.",
     "bilderordner": "(picture folder)",
     "info": {
@@ -111,8 +120,11 @@
     "alle": "All ({anzahl})",
     "geprueft": "   ✓ checked",
     "keine_vorschau": "no preview possible",
+    "video_vorschau": "▶ Video\nDouble-click to play",
+    "dauer": "Length {dauer}",
     "datei_info": "{name}\n{bytes} bytes · modified {zeit}",
     "foto": "Photo",
+    "video": "Video",
     "umbenennen": {
       "text": "Rename …",
       "hinweis": "Enter a new name (suggestion: cleaned-up name). Undo with “Undo last change”."
@@ -229,7 +241,47 @@
     "doppelt_kopf": {
       "eins": "1 photo is already in the target folder. Move the copy here to the recycle bin?",
       "mehr": "{anzahl} photos are already in the target folder. Move the copies here to the recycle bin?"
-    }
+    },
+    "alle_hinweis": " All open duplicates here at once: button below. Or click a file on the left to look at it.\n",
+    "alle_papierkorb": {
+      "text": {
+        "eins": "Move 1 duplicate to the recycle bin …",
+        "mehr": "Move all {anzahl} duplicates to the recycle bin …"
+      },
+      "hinweis": "All open duplicates of this group or this folder including subfolders. The identical file in the other place is kept in each case."
+    },
+    "alle_frage": {
+      "kopf": {
+        "eins": "Move 1 duplicate to the recycle bin?",
+        "mehr": "Move {anzahl} duplicates to the recycle bin?"
+      },
+      "text": "Each of these files exists a second time – this copy goes.",
+      "bleibt": "The identical file in the other place is kept",
+      "pruefung": "Before each deletion the files are compared byte by byte once more",
+      "wieder": "{groesse} will be freed – restorable from the Windows recycle bin",
+      "liste": "A list of what was deleted goes into the log folder",
+      "weitere_ordner": {
+        "eins": "… and 1 more folder",
+        "mehr": "… and {anzahl} more folders"
+      },
+      "sync": "In a sync folder (Nextcloud, OneDrive …) the files are deleted there too – usually also into a trash bin.",
+      "ja": "Move to recycle bin"
+    },
+    "alle_laeuft": "Moving to the recycle bin: {anzahl} of {gesamt} …",
+    "anhalten": {
+      "text": "Stop",
+      "hinweis": "Stops after the current file. Whatever is already in the recycle bin stays there."
+    },
+    "angehalten": {
+      "eins": "Stopped – 1 of {gesamt} files is in the recycle bin.",
+      "mehr": "Stopped – {anzahl} of {gesamt} files are in the recycle bin."
+    },
+    "fertig_papierkorb": {
+      "eins": "1 file is in the recycle bin.",
+      "mehr": "{anzahl} files are in the recycle bin."
+    },
+    "fertig_liste": "List in the log folder: {datei}",
+    "erst_warten": "Files are being deleted – “Stop” has been requested. Please close again in a moment."
   },
   "fehler": {
     "name_leer": "The name is empty.",
@@ -244,6 +296,10 @@
   "duplikate": {
     "ordner": "Searching for duplicates in: {ordner}",
     "fortschritt": "Comparing files: {nr} of {gesamt}",
+    "kandidaten": {
+      "eins": "1 file looked at – {zahl} possible duplicates among them will be compared.",
+      "mehr": "{gesucht} files looked at – {zahl} possible duplicates among them will be compared."
+    },
     "abgebrochen": "Duplicate search cancelled.",
     "ergebnis": {
       "eins": "1 duplicate found ({gruppen} group, {gesucht} photos/videos searched, {groesse} to free up).",

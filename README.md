@@ -19,7 +19,7 @@ pets, tag editor, problem photos, folder clean-up and undo for every run.
 
 ## Quick start (Windows)
 
-1. Under **Releases** download the file `Fotiqueta_V26.12.18_Windows.zip` and unpack it. `Fotiqueta.exe` and the
+1. Under **Releases** download the file `Fotiqueta_V26.12.20_Windows.zip` and unpack it. `Fotiqueta.exe` and the
    folders `exiftool` and `modelle` must stay next to each other.
 2. Install [LM Studio](https://lmstudio.ai), load a vision model (eye icon), e.g. *qwen3-vl-8b-nsfw-caption-v4.5*, and
    start the local server.
@@ -37,10 +37,9 @@ First steps: **[Quick start](Anleitung/en/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/en/02_Schnelleinstieg.pdf)) ·
 In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
 ([PDF](Anleitung/en/00_Uebersicht.pdf)) ·
-**[Release notes (text, German)](Release_Notes_Fotiqueta_V26.12.18.txt)**
+**[Release notes](Anleitung/en/Release_Notes.md)**
 
-> The manual is available in English, German and Spanish; the German manual is the original, the release notes are
-> currently only in German.
+> The manual and the release notes are available in English, German and Spanish; the German manual is the original.
 
 > Windows warns on the first start (“Windows protected your PC”) because the app is not signed:
 > *More info → Run anyway*.
@@ -93,9 +92,13 @@ In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
 - **Problem photos:** skip almost black, white or completely blurred shots without AI, report possibly blurred ones – in
   the window “Problem photos” with preview, tag again, tick off and recycle bin.
 - **Check folder:** says what needs doing before tagging – duplicate photos, file names, missing place, tags. It only reads.
-- **Clean up folder:** remove “(1)” and spaces from file names, rename camera names by capture date, optionally
-  move videos into a separate folder outside the photos, build a folder structure `YYYY`, `YYYY\MM` or `YYYY\MM\DD` (and rearrange it later) – all with a plan and undo. Whatever is left (sync conflict copies, burst photos …) is handled in
-  the window “Follow-up” with preview, comparison copy ↔ original and a recommendation.
+- **Clean up folder:** an assistant with a checklist – find duplicates, remove “(1)” and spaces from file names, rename
+  camera names by capture date, build a folder structure `YYYY`, `YYYY\MM` or `YYYY\MM\DD` (videos with the photos or in a
+  separate folder outside), delete empty folders – all with a plan and undo, “Undo everything” at the end. Whatever is
+  left (duplicates, sync conflict copies, burst photos …) is handled in the window “Follow-up” with preview, comparison
+  copy ↔ original and a recommendation – many duplicates go to the recycle bin at once.
+- **Pause:** the AI run, “Check folder” and the duplicate, face and pet search can be paused and resumed – for example
+  to save battery on a laptop.
 - **Nextcloud albums:** the separate program [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums) matches the album tags with the
   albums in Nextcloud (not affiliated with Nextcloud GmbH).
 - **Moving to a new computer** with a single export file.

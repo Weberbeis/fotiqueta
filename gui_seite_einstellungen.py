@@ -765,7 +765,7 @@ class SeiteEinstellungen:
                 return
             try:
                 namen = sorted((n for n in os.listdir(pfad_von[k]) if os.path.isdir(os.path.join(pfad_von[k], n))
-                                and not n.startswith((".", "_"))), key=str.lower)
+                                and not n.startswith((".", "_", "$RECYCLE", "System Volume Information"))), key=str.lower)
             except OSError:
                 namen = []
             for n in namen:

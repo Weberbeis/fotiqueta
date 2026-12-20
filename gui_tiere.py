@@ -110,10 +110,14 @@ class SeiteHaustiere:
         self.ts_weiter.pack(side="left")
         self.ts_weiter.bind("<Button-1>", lambda e: getattr(self, "_ts_weiter_aktion", None) and self._ts_weiter_aktion())
         # Schritt 193: „Stoppen“ statt „Suchen stoppen“ - der Knopf erscheint auch beim Lernen und Schreiben
-        self.tiere_stopp_knopf = ttk.Button(g, text=_sh_text("stopp", "text"), style="Stopp.TButton", command=self.stoppen,
+        # Schritt 486 (Nutzer 19.12.2026: „Tiere Suchen?“): links „❚❚ Pause“ (nur beim Suchen und Lernen), rechts Stopp
+        lk = ttk.Frame(g)
+        lk.grid(row=3, column=0, columnspan=3, sticky="w", pady=(S.px(8), 0))
+        self.tiere_pause_knopf = self.pause_knopf_bauen(lk)
+        self.tiere_stopp_knopf = ttk.Button(lk, text=_sh_text("stopp", "text"), style="Stopp.TButton", command=self.stoppen,
                                             state="disabled")
-        self.tiere_stopp_knopf.grid(row=3, column=0, columnspan=3, sticky="w", pady=(S.px(8), 0))
-        self.tiere_stopp_knopf.grid_remove()               # nur sichtbar, solange gesucht/gelernt/geschrieben wird
+        self.tiere_stopp_knopf.pack(side="left")
+        lk.grid_remove()                                   # nur sichtbar, solange gesucht/gelernt/geschrieben wird
         gui_dialoge.Hinweis(self.tiere_stopp_knopf, _sh_text("stopp", "hinweis"))
         if "BILD_ORDNER" in self.vars:
             self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self._ts_feld_geaendert())
@@ -204,18 +208,27 @@ class SeiteHaustiere:
             return False
         return True
 
-    def _tiere_aufgabe(self, funktion, titel, nach_ende=None):
+    def _tiere_aufgabe(self, funktion, titel, nach_ende=None, pause=False):
         ft.ABBRUCH_ANGEFORDERT = False
         self._starte_aufgabe(funktion, titel, nach_ende=nach_ende, ausgabe="tiere")   # Schritt 199: eigenes Protokoll
+        self.aufgabe_pausierbar = pause                        # Schritt 489
         self.stopp_knopf.configure(state="normal")
-        self._tiere_stopp("normal")
+        self._tiere_stopp("normal", pause=pause)
 
-    def _tiere_stopp(self, zustand):
+    def _tiere_stopp(self, zustand, pause=False):
+        """Schritt 486: Stopp und (nur beim Suchen/Lernen, pause=True) „❚❚ Pause“ links davon - nur während der Aufgabe."""
         knopf = getattr(self, "tiere_stopp_knopf", None)
         if knopf is not None:
             try:
                 knopf.configure(state=zustand)
-                knopf.grid() if str(zustand) == "normal" else knopf.grid_remove()
+                p = getattr(self, "tiere_pause_knopf", None)
+                if str(zustand) == "normal":
+                    knopf.master.grid()
+                    if p is not None:
+                        p.pack(side="left", padx=(0, gui_stil.px(8)), before=knopf) if pause else p.pack_forget()
+                        self._pause_knoepfe_zeigen()
+                else:
+                    knopf.master.grid_remove()
             except tk.TclError:
                 pass
 
@@ -231,7 +244,7 @@ class SeiteHaustiere:
             ft_ausgabe.zeile(_sh_text("ergebnis_suchen", fotos=_sh_text("anzahl_fotos", anzahl=n), tiere=_sh_text("anzahl_tiere", anzahl=t)),
                              art="ergebnis", fehler=0)                 # Schritt 211: Kennung
         self._tiere_aufgabe(arbeit, _sh_text("aufgabe_suchen"),
-                            nach_ende=(lambda: self.tiere_oeffnen(suchen=False)) if danach_oeffnen else None)
+                            nach_ende=(lambda: self.tiere_oeffnen(suchen=False)) if danach_oeffnen else None, pause=True)
 
     def tiere_lernen(self):
         if not self._tiere_vorbereiten(ordner_noetig=False):
@@ -250,7 +263,7 @@ class SeiteHaustiere:
                 ft_ausgabe.zeile(_sh_text("ergebnis_lernen", gelesen=ft_zahlen.zahl(gelesen),
                                      fotos=_sh_text("anzahl_fotos", anzahl=zu_lernen), tiere=tiere,
                                      namen=_sh_text("anzahl_namen", anzahl=namen)), art="ergebnis", fehler=0)
-        self._tiere_aufgabe(arbeit, _sh_text("aufgabe_lernen"))
+        self._tiere_aufgabe(arbeit, _sh_text("aufgabe_lernen"), pause=True)
 
     def tiere_oeffnen(self, suchen=True):
         """Fenster „Tiere zuordnen“ für den Bilderordner; noch nicht untersuchte Fotos werden vorher gesucht."""

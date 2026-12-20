@@ -245,8 +245,7 @@ NM = sys.modules["ft_nacharbeiten"]
 DBM = sys.modules["dateinamen_bereinigen"]
 DBM.PROTOKOLL_WURZEL = db.PROTOKOLL_WURZEL
 sys.modules["ft_exiftool"].run_exiftool = falsches_exiftool
-check("Knopf „Nacharbeiten …“ in Schritt 2 (blau)", app.nacharbeiten_knopf.cget("text") == "Nacharbeiten …"
-      and str(app.nacharbeiten_knopf.cget("style")) == "Primaer.TButton")
+check("Knopf „Nacharbeiten …“ in Schritt „Übriggebliebene ansehen“", app.nacharbeiten_knopf.cget("text") == "Nacharbeiten …")
 g = tempfile.mkdtemp()
 bild(os.path.join(g, "IMG_5.jpg"))
 shutil.copy2(os.path.join(g, "IMG_5.jpg"), os.path.join(g, "IMG_5 (# Name clash 2026-01-13 q #).jpg"))
@@ -259,6 +258,8 @@ app.vars["BILD_ORDNER"].set(g)
 app.uebrig_zeigen()
 check("Schild zählt Konfliktkopie + übriges Foto", "2 Dateien übrig:  Konfliktkopien 1 · Ohne Datum 1"
       in app.uebrig_schild.cget("text"), app.uebrig_schild.cget("text"))
+check("Schritt 468: solange etwas offen ist, ist „Nacharbeiten …“ der blaue Knopf",
+      str(app.nacharbeiten_knopf.cget("style")) == "Primaer.TButton")
 nf = app.nacharbeiten_oeffnen()
 nf.fenster.withdraw(); nf.fenster.update()
 check("Fenster zeigt 2 Dateien, Konfliktkopie zuerst gewählt", nf.info.cget("text") == "2 Dateien zum Nacharbeiten"

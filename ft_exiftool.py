@@ -17,7 +17,6 @@ from datetime import datetime
 import ft_einstellungen as E
 import ft_sicherung
 import ft_tags
-import ft_zahlen
 
 
 # ----------------------------------------------------------------------------
@@ -212,11 +211,17 @@ def json_laden(text):
     return daten
 
 
+SYSTEM_ORDNER = ("$RECYCLE.BIN", "$Recycle.Bin", "System Volume Information")
+
+
 def lese_alle_metadaten(ordner):
     """Liest Metadaten, digiKam-Felder, GPS und Marker aller Bilder in einem Durchlauf."""
     # Schritt 375 (externe Prüfung H1, wie Schritt 269 in „Ordner bereinigen“): Verknüpfungen auf andere Ordner nicht
     # mitlesen - ein verlinkter Ordner zöge sonst Fotos von anderswo in den Lauf
-    args = ["-r", "-i", "SYMLINKS", "-j", "-n"] + JSONQ
+    # Schritt 493 (Code-Prüfung): Papierkorb und Systemordner des Laufwerks nie mitlesen - ist der Bilderordner ein
+    # ganzes Laufwerk, kamen sonst gelöschte Fotos aus „$RECYCLE.BIN“ in den Lauf (alle anderen Durchgänge lassen
+    # diese Ordner schon aus)
+    args = ["-r", "-i", "SYMLINKS"] + [x for o in SYSTEM_ORDNER for x in ("-i", o)] + ["-j", "-n"] + JSONQ
     for e in E.ENDUNGEN:
         args += ["-ext", e.lstrip(".")]
     args += [

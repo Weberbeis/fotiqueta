@@ -302,6 +302,27 @@ try:
               len(gesichert) == 1 and os.path.isfile(gesichert[0]) and hash_von(gesichert[0]) == vorher,
               [(g, os.path.isfile(g), os.path.isfile(g) and hash_von(g) == vorher) for g in gesichert])
         os.chmod(gesperrt, stat.S_IWRITE | stat.S_IREAD)
+    print("Schritt 472: Lesen mit -fast (Fotos mit angehängten Daten hinter dem Bild)")
+    TE = sys.modules["ft_tageditor"]
+    beweg = os.path.join(bilder, "bewegt.jpg")
+    Image.new("RGB", (320, 240), (90, 90, 160)).save(beweg, "JPEG", quality=90)
+    ft.run_exiftool(["-overwrite_original", "-charset", "iptc=UTF8", "-codedcharacterset=utf8", "-XMP:Subject=Hund",
+                     "-IPTC:Keywords=Hund", "-XMP:Description=Ein Hund am Strand", "-XMP:City=Musterdorf",
+                     "-GPSLatitude=47.5", "-GPSLatitudeRef=N", "-GPSLongitude=13.2", "-GPSLongitudeRef=E", beweg])
+    with open(beweg, "ab") as f:                       # wie ein bewegtes Foto: kurzes „Video“ hinter dem Bild
+        f.write(b"\x00\x00\x00\x18ftypmp42" + os.urandom(300000))
+    check("Leseargumente mit -fast", TE._editor_args_lesen(False)[0] == "-fast")
+    schnell = TE.editor_lies_dateien([beweg])
+    alt_args = TE._editor_args_lesen
+    TE._editor_args_lesen = lambda m: [a for a in alt_args(m) if a != "-fast"]
+    try:
+        langsam = TE.editor_lies_dateien([beweg])
+    finally:
+        TE._editor_args_lesen = alt_args
+    a, b = list(schnell.values()), list(langsam.values())
+    check("mit und ohne -fast dasselbe gelesen (Tags, Beschreibung, Ort, GPS)", a and a == b, (a, b))
+    check("… und die Angaben sind da", a and "Hund" in str(a[0]) and "Musterdorf" in str(a[0])
+          and "Ein Hund am Strand" in str(a[0]), a)
 finally:
     try:
         entferne(basis)

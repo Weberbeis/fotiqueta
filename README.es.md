@@ -20,7 +20,7 @@ carpetas y deshacer para cada pasada.
 
 ## Inicio rápido (Windows)
 
-1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.18_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
+1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.20_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
    carpetas `exiftool` y `modelle` deben quedarse juntas.
 2. Instale [LM Studio](https://lmstudio.ai), cargue un modelo de visión (icono del ojo), p. ej.
    *qwen3-vl-8b-nsfw-caption-v4.5*, e inicie el servidor local.
@@ -38,10 +38,9 @@ Primeros pasos: **[Inicio rápido](Anleitung/es/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/es/02_Schnelleinstieg.pdf)) ·
 En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersicht.md)**
 ([PDF](Anleitung/es/00_Uebersicht.pdf)) ·
-**[Notas de la versión (texto, en alemán)](Release_Notes_Fotiqueta_V26.12.18.txt)**
+**[Notas de la versión](Anleitung/es/Release_Notes.md)**
 
-> El manual está disponible en español, alemán e inglés; el original es el manual alemán y las notas de la versión, por
-> ahora, solo están en alemán.
+> El manual y las notas de la versión están disponibles en español, alemán e inglés; el original es el manual alemán.
 
 > Windows avisa en el primer inicio («Windows protegió su PC») porque el programa no está firmado:
 > *Más información → Ejecutar de todas formas*.
@@ -101,10 +100,14 @@ En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersich
   revisada y papelera.
 - **Comprobar carpeta:** dice qué hay que hacer antes de etiquetar: fotos duplicadas, nombres de archivo, lugar que falta, etiquetas.
   Solo lee.
-- **Limpiar carpeta:** quitar «(1)» y espacios de los nombres de archivo, renombrar nombres de cámara por fecha de
-  captura, llevar si se desea los vídeos a una carpeta propia fuera de las fotos, crear la estructura de carpetas `AAAA`, `AAAA\MM` o `AAAA\MM\DD` (y reorganizarla más tarde), todo con plan y deshacer. Lo que queda (copias en conflicto de
-  sincronización, ráfagas …) se resuelve en la ventana «Revisión posterior», con vista previa, comparación copia ↔
-  original y recomendación.
+- **Limpiar carpeta:** un asistente con lista de control: buscar duplicados, quitar «(1)» y espacios de los nombres de
+  archivo, renombrar nombres de cámara por fecha de captura, crear la estructura de carpetas `AAAA`, `AAAA\MM` o
+  `AAAA\MM\DD` (vídeos con las fotos o en una carpeta propia fuera), borrar carpetas vacías; todo con plan y deshacer y,
+  al final, «Deshacer todo». Lo que queda (duplicados, copias en conflicto de sincronización, ráfagas …) se resuelve en
+  la ventana «Revisión posterior», con vista previa, comparación copia ↔ original y recomendación; muchos duplicados van
+  a la papelera de una vez.
+- **Pausa:** la pasada de IA, «Comprobar carpeta» y la búsqueda de duplicados, caras y mascotas se pueden pausar y
+  continuar, por ejemplo para ahorrar batería en el portátil.
 - **Álbumes de Nextcloud:** el programa independiente [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums) compara las etiquetas de
   álbum con los álbumes de Nextcloud (no vinculado a Nextcloud GmbH).
 - **Traslado a un ordenador nuevo** con un único archivo de exportación.

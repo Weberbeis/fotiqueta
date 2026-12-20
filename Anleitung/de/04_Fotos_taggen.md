@@ -85,6 +85,13 @@ bereinigen“**. Knöpfe: **Starten** (vorausgewählt), ggf. **Zuerst Ordner ber
 Ohne Sicherung startet Fotiqueta nie. „ALLE vorhandenen Tags ersetzen“ startet nur mit Sicherungsordner, weil es auch
 Ihre eigenen Tags entfernt ([Metadaten schreiben](08_Metadaten_schreiben.md)).
 
+**Während des Laufs** wird **▶ Start** zu **Pause**: Fotiqueta hält vor dem nächsten Foto an (das aktuelle wird noch
+fertig), **▶ Fortsetzen** macht dort weiter. So lässt sich ein langer Lauf am Laptop unterbrechen, um Akku zu sparen,
+oder die Grafikkarte kurz für etwas anderes freigeben. Die Pause zählt nicht zur Restzeit. **■ Stoppen** rechts daneben
+beendet den Lauf nach dem aktuellen Foto – auch aus der Pause; Protokoll und Bericht werden gespeichert, alles
+Geschriebene lässt sich wie immer rückgängig machen. Die Pause gilt auch für die Gesichter- und Tiersuche am Ende des
+Laufs. Mehr: [Oberfläche](03_Oberflaeche.md), „Start, Pause und Stoppen“.
+
 **Am Ende jedes Laufs** erscheint die Zusammenfassung: Dauer, Ergebnis (z. B. „Aktualisiert: 12, Übersprungen: 3“),
 wie sich der Lauf rückgängig machen lässt, Ort und der Name des Berichts. Was zu tun ist, zeigen farbige Kästen und
 Schilder in Ampelfarben:
@@ -148,7 +155,8 @@ aufräumen …“ löschen ([Ordner bereinigen](12_Ordner_bereinigen.md)); das I
 5. **Probelauf im Vergleichsmodus**, z. B. 50 Fotos – nichts wird verändert. Ergebnis mit *Lauf-Übersicht* bzw.
    *Vergleich öffnen* ansehen.
 6. Passt es: **Normaler Durchlauf**, Probelauf mit z. B. 20 Fotos – jetzt wird geschrieben.
-7. Stichproben ansehen. Passt alles: Probelauf aus, den ganzen Ordner taggen.
+7. Stichproben ansehen. Passt alles: Probelauf aus, den ganzen Ordner taggen. Brauchen Sie den Rechner zwischendurch
+   (oder läuft der Laptop auf Akku), drücken Sie **Pause** und später **▶ Fortsetzen**.
 8. **Lauf-Übersicht** und **Problemfotos** ansehen, im **Tag-Editor** nachbessern, Fotos in **Alben** einordnen, unter **Gesichter zuordnen** bzw. **Tiere zuordnen**
    die Vorschläge bestätigen und **In Fotos schreiben**.
 9. In Ihrer Fotoverwaltung die **Metadaten aus den Dateien neu einlesen** ([Ihre Fotoverwaltung](13_digiKam.md)).

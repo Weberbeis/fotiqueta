@@ -551,7 +551,8 @@ class TagEditorFenster:
             return
         try:
             namen = sorted((n for n in os.listdir(self.pfad_von[knoten])
-                            if os.path.isdir(os.path.join(self.pfad_von[knoten], n)) and not n.startswith((".", "_"))),
+                            if os.path.isdir(os.path.join(self.pfad_von[knoten], n))
+                            and not n.startswith((".", "_", "$RECYCLE", "System Volume Information"))),
                            key=str.lower)
         except OSError:
             namen = []
@@ -862,7 +863,9 @@ class TagEditorFenster:
     @staticmethod
     def natur_schluessel(rel):
         """natürliche Reihenfolge wie im Explorer („Thunfisch-2“ vor „Thunfisch-10“)."""
-        return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", rel.lower())]
+        # Schritt 493 (Code-Prüfung): nach der Stelle entscheiden, nicht mit isdigit() - „²“ gilt dort als Ziffer, int("²")
+        # bricht aber ab (Datei „3²4.jpg“: das Einlesen blieb stehen)
+        return [int(t) if i % 2 else t for i, t in enumerate(re.split(r"(\d+)", rel.lower()))]
 
     def teil_eingelesen(self, teil):
         """Schritt 301 (Nutzer 11.12.2026: „es war einfach noch keine Ansicht verfügbar, nur laden“): die Fotos eines
@@ -999,6 +1002,18 @@ class TagEditorFenster:
         if self.geschlossen:
             return
         try:
+            self._abholen_jetzt()
+        finally:
+            # Schritt 493 (Code-Prüfung): immer wieder anmelden - ein Fehler in einem der Schritte (z. B. ein nicht
+            # darstellbares Vorschaubild) ließ das Fenster sonst für immer bei „Lese …“ stehen
+            try:
+                self.fenster.after(60 if getattr(self, "_abgeholt", 0) else 120, self.abholen)
+            except tk.TclError:
+                pass
+
+    def _abholen_jetzt(self):
+        self._abgeholt = 0
+        try:
             while True:
                 nr, erg = self.lese_q.get_nowait()
                 if nr != self.lese_nr:
@@ -1030,16 +1045,13 @@ class TagEditorFenster:
             except queue.Empty:
                 break
             n += 1
+            self._abgeholt = n
             if gen != self.thumb_gen:
                 continue
             ph = ImageTk.PhotoImage(im)
             self.bilder[(p, K)] = ph
             if K == self.kgr.get() and p in self.kachel_items:
                 self.cv.itemconfigure(self.kachel_items[p][1], image=ph)
-        try:
-            self.fenster.after(60 if n else 120, self.abholen)
-        except tk.TclError:
-            pass
 
     # ---------- Kacheln (EIN Canvas wie im Fenster „Gesichter“ – Widgets je Foto wurden ab ~800 Fotos träge)
     def sichtbare(self):

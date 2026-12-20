@@ -30,7 +30,9 @@ durchsucht“), ein oranges, wenn das Gelernte veraltet ist („312 neue Fotos s
 zusammen und führt mit **„Weiter mit Schritt N →“** direkt weiter. Das Zahl-Schild bei „Gesichter“ in der Seitenleiste
 nennt die offenen Gesichter im Bilderordner; ist alles durchsucht und zugeordnet, steht dort ein grünes ✓.
 
-Während Lernen oder Suchen läuft, erscheint darunter der rote Knopf **Lernen/Suchen stoppen**. Er wirkt auch während
+Während Lernen oder Suchen läuft, erscheint darunter eine Zeile mit **Pause** (links, gelb) und dem roten Knopf
+**Lernen/Suchen stoppen** (rechts). **Pause** hält vor dem nächsten Foto an, **▶ Fortsetzen** macht dort weiter; die
+Pause zählt nicht zur Restzeit ([Oberfläche](03_Oberflaeche.md), „Start, Pause und Stoppen“). Stoppen wirkt auch während
 des Einlesens der vorhandenen Namen; was bis dahin gelernt bzw. gesucht wurde, bleibt gespeichert, beim nächsten Mal
 geht es dort weiter. Fortschritt und Restzeit stehen über dem Protokoll unten – auch schon beim Einlesen der Namen
 („Namen aus den Fotos einlesen: 2.400/17.788 Fotos, noch ca. 4 min“), das bei großen Ordnern einige Minuten dauert.
@@ -67,7 +69,7 @@ Fotoverwaltungen üblich) ist der Zweig, unter dem die Personen-Tags stehen.
 
 ## Fenster „Gesichter zuordnen“
 
-Zu öffnen über Schritt 3, über **Gesichter zuordnen** in der Aktionsleiste von „Fotos taggen“ oder aus der Zeile
+Zu öffnen über Schritt 3 der Seite **Gesichter** oder aus der Zeile
 „Jetzt zuordnen →“. Sind Fotos noch nicht durchsucht, fragt Fotiqueta vorher: **Jetzt suchen** (danach öffnet sich
 das Fenster), **Sofort öffnen** (diese Fotos fehlen dann im Fenster) oder **Abbrechen**.
 
@@ -133,7 +135,8 @@ Mal benennen Sie eine Gruppe ähnlicher Tiere – danach werden dieselben Tiere 
 
 Stand, Farben und die Zeile „Weiter mit Schritt N →“ bzw. „Jetzt zuordnen →“ funktionieren wie bei den Gesichtern;
 das Zahl-Schild bei „Haustiere“ in der Seitenleiste nennt die offenen Tiere (✓, wenn alles erledigt ist). Während Suchen, Lernen oder Schreiben
-läuft, erscheint der rote Knopf **Stoppen** – der bisherige Stand bleibt gespeichert.
+läuft, erscheint der rote Knopf **Stoppen** – der bisherige Stand bleibt gespeichert. Beim Suchen und Lernen steht links
+davon **Pause** (beim Schreiben der Namen nicht – das läuft in einem Zug durch).
 
 ### Beim Taggen
 

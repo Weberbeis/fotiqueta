@@ -528,7 +528,10 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
             continue
         if stand.get(k) != round(mt, 2):
             zu_tun.append((k, r, round(mt, 2)))
-    weg = {k for k in stand if k not in alle}                     # Rahmen entfernt oder Foto gelöscht
+    # Schritt 493 (Code-Prüfung, wie Schritt 193 bei den Haustieren): nur vergessen, was in der Bibliothek KEINEN
+    # benannten Rahmen mehr trägt oder nicht mehr existiert. Vorher fiel alles weg, was nicht in der Bibliothek lag -
+    # auch die im Fenster bestätigten Gesichter aus einem Bilderordner außerhalb der Foto-Bibliothek.
+    weg = {k for k in stand if (k in rahmen and not rahmen[k]["rahmen"]) or not os.path.exists(k)}
     behalten = np.array([os.path.normcase(p) not in weg and os.path.normcase(p) not in {k for k, _, _ in zu_tun}
                          for p in s["pfad"]], dtype=bool) if len(s["pfad"]) else np.zeros(0, bool)
     v, name, pfad = list(s["v"][behalten]), list(s["name"][behalten]), list(s["pfad"][behalten])
@@ -542,6 +545,7 @@ def lerne_bibliothek(bibliothek, fortschritt=print, abbruch=lambda: False):
     uhr = ft_zahlen.Restzeit()
     gelesen = 0
     for nr, (k, r, mt) in enumerate(zu_tun, 1):
+        start += E.pause_abwarten()                           # Schritt 486: ❚❚ Pause
         if abbruch():
             fortschritt(_er_text("lernen_abbruch"))
             break
@@ -871,7 +875,11 @@ class OrdnerDaten:
         zu_tun = [p for p in dateien if self.braucht_suche(p)]
         entfernt = False
         if ganz:                                       # gelöschte/verschobene Fotos vergessen
-            for rel in [r for r in self.fotos if not os.path.exists(self.voll(r))]:
+            # Schritt 493 (Code-Prüfung): nur, wenn das Foto WIRKLICH weg ist - ein Unterordner, der gerade nicht
+            # erreichbar ist (Netzlaufwerk getrennt, Ordner gesperrt), behält seine Daten und offenen Entscheidungen
+            listen = {}
+            for rel in [r for r in self.fotos if not os.path.exists(self.voll(r))
+                        and ft_zahlen.wirklich_weg(self.voll(r), listen)]:
                 entfernt = True
                 for i in self.fotos[rel]["ids"]:
                     self.g.pop(i, None); self.entsch.pop(i, None)
@@ -899,6 +907,9 @@ class OrdnerDaten:
         z, uhr, gelesen = ft_zahlen.zahl, ft_zahlen.Restzeit(), 0
         gemeldet = start
         for nr, p in enumerate(zu_tun, 1):
+            gewartet = E.pause_abwarten()                     # Schritt 486: ❚❚ Pause
+            start += gewartet
+            gemeldet += gewartet
             if abbruch():
                 fortschritt(_er_text("suche_abbruch"))
                 break
@@ -1244,7 +1255,15 @@ def _protokoll_fuer(pfad):
         if os.path.isfile(p) or os.path.isfile(ft_protokoll.journal_pfad(p)):
             schl = os.path.normcase(os.path.relpath(pfad, ordner))
             try:
-                eintrag = ft_protokoll.lade_ki_protokoll(p).get(schl)
+                # Schritt 493 (Code-Prüfung): beim Schreiben vieler Namen das Protokoll nur einmal laden (bei großen
+                # Protokollen dauerte das Laden je Foto) - PROTOKOLL_MERKER gilt nur während schreibe_namen
+                if PROTOKOLL_MERKER is None:
+                    daten = ft_protokoll.lade_ki_protokoll(p)
+                else:
+                    if p not in PROTOKOLL_MERKER:
+                        PROTOKOLL_MERKER[p] = ft_protokoll.lade_ki_protokoll(p)
+                    daten = PROTOKOLL_MERKER[p]
+                eintrag = daten.get(schl)
             except (OSError, ValueError):
                 eintrag = None
             return p, schl, eintrag
@@ -1252,6 +1271,9 @@ def _protokoll_fuer(pfad):
         if eltern == ordner:
             return None, None, None
         ordner = eltern
+
+
+PROTOKOLL_MERKER = None                  # Schritt 493: {Protokollpfad: Inhalt}, nur während Namen geschrieben werden
 
 
 def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORDERT):
@@ -1267,6 +1289,8 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
     # Schritt 107: schreibt immer in die Fotos - auch wenn im Reiter „Fotos taggen“ Vergleich/Analyse gewählt ist
     ft_sicherung.starte_lauf_sicherung(ft_sicherung.MODELL_GESICHTER, schreibt_immer=True,
                                        art=ft_sicherung.ART_GESICHTER)
+    global PROTOKOLL_MERKER
+    PROTOKOLL_MERKER = {}                              # Schritt 493
     ok = fehler = 0
     gelernt = []
     z = ft_zahlen.zahl
@@ -1303,6 +1327,7 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
                     fehler += len(nach_foto) - nr
                     break
     finally:
+        PROTOKOLL_MERKER = None
         ft_sicherung.beende_lauf_sicherung()
         od.rueck = []                                  # Entscheidungen sind jetzt in den Fotos
         od.speichere()
@@ -1355,10 +1380,15 @@ def _schreibe_foto(pfad, neu, stand=None):
     dazu = [n for n in neue_namen if n not in alte_namen]
 
     def bereich(r):
+        # Schritt 493 (Code-Prüfung): auch der Durchmesser „D“ (Kreis-/Punktbereiche) und alle einfachen Angaben
+        # anderer Programme am Rahmen (Rotation, FocusUsage, BarCodeValue …) bleiben - vorher gingen sie beim Schreiben
+        # eines Namens verloren. Verschachteltes (Extensions) wird weiter nicht übernommen.
         a = r["Area"]
-        teile = ",".join(f"{k}={_struktur(a[k])}" for k in ("X", "Y", "W", "H") if k in a)
+        teile = ",".join(f"{k}={_struktur(a[k])}" for k in ("X", "Y", "W", "H", "D") if k in a)
         unit = _struktur(a.get("Unit", "normalized"))
-        rest = ",".join(f"{k}={_struktur(v)}" for k, v in r.items() if k in ("Name", "Type", "Description"))
+        rest = ",".join(f"{k}={_struktur(v)}" for k, v in r.items()
+                        if k != "Area" and isinstance(v, (str, int, float)) and not isinstance(v, bool)
+                        and re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", str(k)))
         return "{Area={" + teile + f",Unit={unit}}}" + ("," + rest if rest else "") + "}"
     mwg = ("{AppliedToDimensions={W=" + str(dim.get("W")) + ",H=" + str(dim.get("H")) + ",Unit=pixel},RegionList=["
            + ",".join(bereich(r) for r in liste) + "]}")

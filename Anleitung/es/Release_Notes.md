@@ -7,6 +7,68 @@ V26.11.20) se describen en las [notas de la versión en alemán](../de/Release_N
 
 ## Sobre esta versión
 
+La **V26.12.20** (publicada el 20.12.2026) convierte **la limpieza antes de etiquetar** en un proceso guiado:
+«Limpiar carpeta» es ahora un **asistente** con lista de control –buscar duplicados, limpiar nombres de archivo, crear
+la estructura de carpetas, ver lo que queda–, borra si lo desea las carpetas vacías y deshace toda la pasada con
+«Deshacer todo …». Muchos duplicados van a la papelera con un solo clic. Allí donde Fotiqueta trabaja durante más tiempo
+hay ahora **pausa y continuar**, por ejemplo para ahorrar batería en el portátil. Además, una cabecera más ordenada,
+«Técnica y sistema» con tarjetas y acceso a **Fotiqueta Albums**, y muchos errores corregidos tras revisar todo el
+programa.
+
+## Novedades de la V26.12.20 (respecto a la V26.12.18)
+
+- **«Limpiar carpeta» como asistente:** La página guía ahora paso a paso: 1 Buscar duplicados, 2 Limpiar nombres
+  de archivo, 3 Crear estructura de carpetas, 4 Ver lo que queda, Final. A la izquierda, una lista muestra lo que ya
+  está hecho y lo que ha cambiado cada paso, con las opciones elegidas debajo; a la derecha aparece siempre solo el paso
+  actual con su plan. Al final, «Deshacer todo …» deshace toda la pasada y «Limpiar informes antiguos …» ordena.
+  Fotiqueta recuerda el avance de cada carpeta de imágenes. La opción para los vídeos existe ahora una sola vez, en
+  «Crear estructura de carpetas»; al renombrar, los vídeos solo se renombran.
+- **Borrar carpetas vacías:** «Crear estructura de carpetas» tiene la casilla «Borrar carpetas vacías» (activada
+  por defecto). Después borra todas las carpetas vacías de la carpeta de imágenes, también las que ya estaban vacías,
+  las que tienen nombre propio y las que solo contienen «Thumbs.db» (una carpeta con «desktop.ini» se conserva). El plan las indica antes y
+  «Deshacer el último cambio» las vuelve a crear. También funciona cuando no hay nada que ordenar.
+- **«Revisión posterior» separa fotos y vídeos:** las fotos duplicadas y los vídeos duplicados aparecen en grupos
+  propios. En los vídeos pone «Vídeo» en lugar de «Foto», muestra cómo reproducirlo en lugar de «sin vista previa»
+  y su duración. «¿Por qué aparece aquí?» explica ahora si el archivo viene de «Buscar duplicados» o de «Crear
+  estructura de carpetas»; después de «Buscar duplicados» ya no aparece «Aún no hay listas».
+- **«Novedades» en su idioma:** El enlace «Novedades» arriba a la derecha abre ahora las notas de la versión en el
+  idioma del programa (alemán, inglés o español); si no existe una versión en ese idioma, se abre la alemana.
+- **Pausa – igual en todas partes:** A la izquierda está ▶ Iniciar; mientras se trabaja se convierte en «Pausa» y
+  después en ▶ Continuar; a la derecha siempre está ■ Detener. Vale para la pasada de IA, «Comprobar carpeta», «Buscar
+  duplicados» y para buscar y aprender caras y mascotas. Fotiqueta se detiene antes del siguiente archivo y continúa
+  allí; es práctico para ahorrar batería en el portátil o liberar un rato la tarjeta gráfica. La pausa no cuenta para el
+  tiempo restante. Mientras está en pausa, toda la entrada de la barra lateral se ve amarilla y junto a la línea de estado
+  aparecen «Continuar» y «Detener»; así se ve desde cualquier página dónde se ha hecho la pausa.
+- **Pregunta al cerrar:** Si todavía hay una tarea en marcha, Fotiqueta la nombra y pregunta al cerrar la ventana
+  («Cancelar y cerrar» o «Seguir en marcha»).
+- **Cabecera reorganizada:** ExifTool y los enlaces Manual, Novedades y Actualizaciones están arriba junto a la carpeta
+  de imágenes; el distintivo de IA, abajo junto al modelo de IA. En las páginas que no necesitan IA, la fila «Modelo de
+  IA» aparece en gris.
+- **«Etiquetar fotos»:** Los botones «Editor de etiquetas» y «Asignar caras» ya no están en la barra de botones; ambos
+  se encuentran en la barra lateral de la izquierda.
+- **«Comprobar carpeta», más rápido y más preciso:** La línea de estado muestra «parte 1 de 3» y un tiempo restante que
+  se basa en la cantidad de datos (los vídeos grandes tardan más) y ya no se queda en «casi listo». Fotiqueta lee las
+  fotos de móvil más recientes hasta seis veces más rápido.
+- **«Buscar duplicados»:** La pregunta nombra las subcarpetas que se revisan y, durante la búsqueda, se indica cuántos
+  posibles duplicados se comparan. Si un vídeo idéntico ya está en la carpeta «Videos», al ordenar ya no se coloca al lado
+  como «…_1», sino que aparece como duplicado en «Revisión posterior».
+- **Asistente «Limpiar carpeta» mejorado:** los pasos posteriores solo después de los anteriores; «Crear plan» arriba en
+  el cuadro del plan y el resultado como distintivo de color con el paso siguiente, en lugar de mensajes sueltos; abajo
+  solo Atrás, Siguiente y Saltar paso. Si quedan duplicados, «Revisar …» aparece resaltado en azul. El final indica el total,
+  «¿Borrar ahora las carpetas vacías?» muestra las carpetas y «Abrir plan» también las enumera.
+- **Revisión posterior: todos los duplicados a la vez:** Con un grupo o una carpeta seleccionados, «Mover los …
+  duplicados a la papelera …» los mueve todos de una vez (en segundo plano, se puede pausar); Ctrl+A selecciona todos.
+  Una lista `Papierkorb_<hora>.csv` registra lo que se ha movido.
+- **«Técnica y sistema», más ordenada:** La parte inferior se compone ahora de tarjetas con una frase breve y sus botones
+  (Idioma, Iniciar Fotiqueta, Mudarse a un ordenador nuevo, Guardar los ajustes, Fotos de ejemplo); «Restablecer»
+  aparece en rojo a todo lo ancho. Nueva es la tarjeta **Fotiqueta Albums**: «Abrir» inicia el programa; si todavía no
+  está instalado, «Instalar …» lleva a la página de descarga.
+- **Errores corregidos** tras revisar todo el programa, entre ellos: aprender ya no olvida caras fuera de la biblioteca,
+  los datos de marcos de caras escritos por otros programas se conservan y un archivo de ajustes bloqueado nunca se
+  sobrescribe sin copia.
+
+## Sobre la V26.12.18
+
 La **V26.12.18** (publicada el 18.12.2026) ordena Fotiqueta **según el desarrollo del trabajo**: la barra lateral lleva
 de ORGANIZACIÓN (Comprobar carpeta, Limpiar carpeta, Datos de carpeta) a RECONOCIMIENTO (Etiquetar fotos, Caras,
 Mascotas) y a REVISIÓN (Editar etiquetas, Álbumes), con un número y una ✓ verde en cada paso. Los **álbumes** son

@@ -19,7 +19,7 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Fotiqueta_V26.12.18_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Fotiqueta_V26.12.20_Windows.zip` herunterladen und entpacken.
    `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
    *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
@@ -38,7 +38,7 @@ Erste Schritte: **[Schnelleinstieg](Anleitung/de/02_Schnelleinstieg.md)**
 ([PDF](Anleitung/de/02_Schnelleinstieg.pdf)) ·
 Ausführlich: **[Anleitung – Übersicht aller Teile](Anleitung/de/00_Uebersicht.md)**
 ([PDF](Anleitung/de/00_Uebersicht.pdf)) ·
-**[Release-Notes (Text)](Release_Notes_Fotiqueta_V26.12.18.txt)** ·
+**[Release-Notes](Anleitung/de/Release_Notes.md)** ·
 Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anleitung/es/00_Uebersicht.md)
 
 > Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil die Anwendung nicht
@@ -97,9 +97,13 @@ Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anle
 - **Problemfotos:** fast schwarze, weiße oder völlig unscharfe Aufnahmen ohne KI überspringen, möglicherweise
   unscharfe melden – im Fenster „Problemfotos“ mit Vorschau, Neu taggen, Abhaken und Papierkorb.
 - **Ordner prüfen:** sagt vor dem Taggen, was zu tun ist – doppelte Fotos, Dateinamen, fehlender Ort, Tags. Es wird nur gelesen.
-- **Ordner bereinigen:** „(1)“ und Leerzeichen aus Dateinamen entfernen, Kameranamen nach Aufnahmedatum benennen,
-  Videos auf Wunsch in einen eigenen Ordner außerhalb der Fotos legen, Ordnerstruktur `JJJJ`, `JJJJ\MM` oder `JJJJ\MM\TT` bauen (auch später umbauen) – alles mit Plan und Rückgängig. Was übrig bleibt (Sync-Konfliktkopien,
-  Serienbilder …), erledigt das Fenster „Nacharbeiten“ mit Vorschau, Vergleich Kopie ↔ Original und Empfehlung.
+- **Ordner bereinigen:** ein Assistent mit Checkliste – Duplikate suchen, „(1)“ und Leerzeichen aus Dateinamen entfernen,
+  Kameranamen nach Aufnahmedatum benennen, Ordnerstruktur `JJJJ`, `JJJJ\MM` oder `JJJJ\MM\TT` bauen (Videos bei den Fotos oder
+  in einem eigenen Ordner außerhalb), leere Ordner löschen – alles mit Plan und Rückgängig, am Ende „Alles rückgängig“.
+  Was übrig bleibt (Duplikate, Sync-Konfliktkopien, Serienbilder …), erledigt das Fenster „Nacharbeiten“ mit Vorschau,
+  Vergleich Kopie ↔ Original und Empfehlung – viele Duplikate auf einmal in den Papierkorb.
+- **Pause:** KI-Lauf, „Ordner prüfen“, Duplikat-, Gesichter- und Tiersuche lassen sich anhalten und fortsetzen – etwa
+  um am Laptop Akku zu sparen.
 - **Nextcloud-Alben:** Das eigenständige Programm [Fotiqueta Albums](https://github.com/Weberbeis/fotiqueta-albums) gleicht die Album-Tags mit
   den Alben in Nextcloud ab (nicht mit der Nextcloud GmbH verbunden).
 - **Umzug auf einen neuen Rechner** mit einer einzigen Export-Datei.

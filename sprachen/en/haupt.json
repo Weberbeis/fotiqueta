@@ -2,7 +2,7 @@
   "_info": "Main window (gui_haupt): header, start/stop, action bar, mode hints, pages “Tag editor” and “Technology & system” (program), start question, progress, summary, shutdown, desktop shortcut, save/load/reset settings, export/import everything.",
   "nav_arbeit": "Work is in progress here.",
   "abbruch": "[Stopped] Program or file not found: {fehler}\n          Is ExifTool installed? Enter the ExifTool folder under “Technology & system”.",
-  "start_hinweis": "Start: run with the chosen options. During a run: stop after the current picture (log and CSV are saved).",
+  "start_hinweis": "Start: run with the chosen options. During the run “Pause” stops before the next picture (graphics card and disk are idle), “▶ Resume” continues there.",
   "start": "▶  Start",
   "stoppen": "■  Stop",
   "wird_gestoppt": "Stopping …",
@@ -26,7 +26,8 @@
     "modelle": {
       "eins": "{server} · 1 model",
       "mehr": "{server} · {anzahl} models"
-    }
+    },
+    "ki_aus_kurz": "Without AI"
   },
   "ki_wahl": {
     "titel": "Select AI",
@@ -70,14 +71,6 @@
   },
   "einklappen_hinweis": "Collapse or expand the options – collapsed, the output has the full height. When a run starts they are collapsed automatically and expanded again afterwards.",
   "knoepfe": {
-    "gesichter": {
-      "text": "Assign faces",
-      "hinweis": "Window “Assign faces”: name, ignore or decide later on faces found in the picture folder – with the whole photo in view. If photos have not been searched for faces yet, the button first asks whether to search."
-    },
-    "tageditor": {
-      "text": "Tag editor",
-      "hinweis": "Window “Tag editor”: edit tags, description and place of many photos at once. Written with a backup (undo under “Backups”)."
-    },
     "problemfotos": {
       "text": "Problem photos",
       "hinweis": "Photos worth a look (errors, blurred, too few tags …) from all runs in this folder (also comparison runs) – with preview, re-tag, tick off and recycle bin."
@@ -116,24 +109,50 @@
     "feste_knopf": "Folder details …"
   },
   "programm": {
-    "titel": "Program",
-    "hinweis": "“Export everything”: settings, all libraries, tag editor, pet data and on request the face data in ONE ZIP file – import it on a new computer with “Import everything” and carry on. “Settings: Save/Load”: only the settings (JSON). Before an import and a reset a backup is made automatically.",
-    "gruppe_umzug": "New computer:",
-    "gruppe_einstellungen": "Settings:",
-    "gruppe_beispielfotos": "Sample photos:",
-    "gruppe_sonstiges": "Other:",
     "export": "Export everything …",
     "import": "Import everything …",
     "sichern": "Save …",
     "laden": "Load …",
     "auto": "Open automatic backups",
-    "bibliotheken": "Open libraries",
     "zuruecksetzen": "Reset all settings …",
     "beispiel_holen": "Download …",
     "beispiel_loeschen": "Delete …",
     "beispiel_holen_hinweis": "{anzahl} photos without people and without tags for trying things out safely (approx. {groesse} MB from GitHub). They are saved in the “Documents” folder.",
     "beispiel_loeschen_hinweis": "Move the folder with the sample photos to the Recycle Bin.",
-    "ein_fenster": "Only one Fotiqueta window can be open – a second start brings the open one to the front."
+    "karten": {
+      "sprache": {
+        "titel": "Language",
+        "text": ""
+      },
+      "starten": {
+        "titel": "Starting Fotiqueta",
+        "text": "Shortcuts in the Start menu and on the desktop."
+      },
+      "umzug": {
+        "titel": "Moving to a new computer",
+        "text": "Everything in one ZIP file – import it on the new computer and carry on."
+      },
+      "einstellungen": {
+        "titel": "Back up settings",
+        "text": "Only the settings (JSON). Fotiqueta backs up by itself before an import and a reset."
+      },
+      "beispielfotos": {
+        "titel": "Sample photos",
+        "text": "For trying things out safely – your own photos stay untouched."
+      },
+      "albums": {
+        "titel": "Fotiqueta Albums",
+        "text": "A separate program that syncs the albums from Fotiqueta with Nextcloud."
+      },
+      "zuruecksetzen": {
+        "titel": "Reset",
+        "text": "All settings back to the defaults – picture folder, AI model and language stay. A backup is made automatically first."
+      }
+    },
+    "albums_oeffnen": "Open",
+    "albums_installieren": "Install …",
+    "albums_oeffnen_hinweis": "Starts Fotiqueta Albums.",
+    "albums_installieren_hinweis": "Opens the download page on GitHub."
   },
   "verknuepfung": {
     "startmenue": "Start menu",
@@ -345,7 +364,6 @@
       "allgemein": "Sample photos: {fehler}"
     }
   },
-  "schliessen_lauf": "A run is active. Stop after the current picture and close?\n(Log and CSV are saved.)",
   "sprache": {
     "text": "Language:",
     "zusatz": "takes effect after a restart",
@@ -372,5 +390,22 @@
   },
   "verzeichnis": {
     "fehlt": "There is no table of contents in the picture folder yet. It is created in the next run (tick “Table of contents” under “Save at the end”) or in the tag editor with “Table of contents …”."
-  }
+  },
+  "schliessen_frage": {
+    "lauf_kopf": "An AI run is active",
+    "lauf_text": "Stop after the current photo and close Fotiqueta?",
+    "lauf_klein": "Log and CSV are saved.",
+    "lauf_ja": "Stop and close",
+    "aufgabe_kopf": "“{titel}” is still running",
+    "aufgabe_text": "Cancel and close Fotiqueta?",
+    "aufgabe_klein": "What is already done stays done.",
+    "aufgabe_ja": "Cancel and close",
+    "weiter": "Keep running"
+  },
+  "pause": "Pause",
+  "fortsetzen": "▶  Resume",
+  "pausiert": "Paused · {stand}",
+  "stoppen_hinweis": "Ends the run after the current picture (log and CSV are saved) – also from a pause.",
+  "pause_hinweis": "Stops after the current photo – graphics card and disk are idle. “▶ Resume” continues exactly there.",
+  "nav_pause": "Something is paused here – “▶ Resume” on this page or below next to the status line."
 }

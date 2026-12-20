@@ -31,7 +31,10 @@ debajo lo resume y con **«Seguir con el paso N →»** lleva directamente al si
 «Caras» en la barra lateral muestra las caras pendientes en la carpeta de imágenes; cuando todo está buscado y asignado,
 muestra una ✓ verde.
 
-Mientras se aprende o se busca, aparece debajo el botón rojo **Detener aprendizaje/búsqueda**. Funciona también durante
+Mientras se aprende o se busca, aparece debajo una fila con **Pausa** (a la izquierda, en amarillo) y el botón rojo
+**Detener aprendizaje/búsqueda** (a la derecha). **Pausa** se detiene antes de la siguiente foto y **▶ Continuar** sigue
+desde allí; la pausa no cuenta para el tiempo restante ([Interfaz](03_Oberflaeche.md), «Iniciar, pausa y detener»).
+Detener funciona también durante
 la lectura de los nombres existentes; lo aprendido o buscado hasta ese momento queda guardado y la próxima vez continúa
 desde ahí. El progreso y el tiempo restante se muestran encima del registro, abajo, también durante la lectura de los
 nombres, que en carpetas grandes tarda unos minutos.
@@ -68,7 +71,7 @@ colecciones de fotos en alemán) es la rama bajo la que se guardan las etiquetas
 
 ## Ventana «Asignar caras»
 
-Se abre con el paso 3, con **Asignar caras** en la barra de acciones de «Etiquetar fotos» o desde la línea «Asignar
+Se abre con el paso 3 de la página **Caras** o desde la línea «Asignar
 ahora →». Si hay fotos aún no buscadas, Fotiqueta pregunta antes: **Buscar ahora** (después se abre la ventana),
 **Abrir ya** (esas fotos faltarán entonces en la ventana) o **Cancelar**.
 
@@ -139,7 +142,8 @@ grupo de animales parecidos; después, los mismos animales se proponen en las de
 
 El estado, los colores y la línea «Seguir con el paso N →» o «Asignar ahora →» funcionan como con las caras; el
 indicador numérico junto a «Mascotas» en la barra lateral muestra los animales pendientes (✓ cuando todo está hecho). Mientras se busca, aprende o
-escribe, aparece el botón rojo **Detener**; lo hecho hasta ese momento queda guardado.
+escribe, aparece el botón rojo **Detener**; lo hecho hasta ese momento queda guardado. Al buscar y aprender, a su
+izquierda está **Pausa** (al escribir los nombres, no: eso se hace de una vez).
 
 ### Al etiquetar
 

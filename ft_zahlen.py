@@ -64,6 +64,28 @@ def ersetze_sicher(tmp, ziel, versuche=None, pause=None):
             raise
 
 
+def wirklich_weg(pfad, listen=None):
+    """Schritt 493 (Code-Prüfung): True, wenn die Datei fehlt UND ihr nächster vorhandener Elternordner lesbar ist und sie bzw. ihren
+    Unterordner nicht (mehr) enthält - also gelöscht oder verschoben. False, wenn der Ordner gerade nicht lesbar ist
+    oder der Unterordner zwar aufgeführt, aber nicht erreichbar ist (getrenntes Laufwerk, Sperre). listen: Merker für
+    die Ordnerinhalte eines Durchgangs."""
+    listen = {} if listen is None else listen
+    p = os.path.abspath(pfad)
+    while True:
+        eltern = os.path.dirname(p)
+        if eltern == p:
+            return False
+        if os.path.isdir(eltern):
+            if eltern not in listen:
+                try:
+                    listen[eltern] = {n.lower() for n in os.listdir(eltern)}
+                except OSError:
+                    listen[eltern] = None
+            namen = listen[eltern]
+            return namen is not None and os.path.basename(p).lower() not in namen
+        p = eltern
+
+
 def zahl(n):
     """Ganze Zahl mit Tausenderzeichen der Sprache: 1352 -> '1.352', -2500 -> '-2.500', 999 -> '999'.
     Anderes bleibt, wie es ist."""

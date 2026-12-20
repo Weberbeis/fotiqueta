@@ -91,6 +91,7 @@ for f in de:                                     # auch die deutschen Links prü
 # Schritt 319 (Nutzer 11.12.2026: „In der Doku wird KEINE Version mehr gezeigt“ – es gibt nur die aktuelle Version)
 _mit_version = [f"{sp}/{f}" for sp in ("de", "en", "es") if os.path.isdir(os.path.join(anl, sp))
                 for f in os.listdir(os.path.join(anl, sp)) if f.endswith(".md")
+                and f != "Release_Notes.md"      # Schritt 465: nur die Release-Notes nennen Versionen (CLAUDE.md)
                 and re.search(r"(Stand: Version|Version: V|Versión: V|nächste Version|next version|próxima versión)",
                               open(os.path.join(anl, sp, f), encoding="utf-8").read())]
 check("Anleitung nennt keine Versionsnummer (de/en/es)", not _mit_version, _mit_version)

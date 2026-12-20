@@ -87,6 +87,13 @@ Buttons: **Start** (preselected), if applicable **Clean up folder first**, **Can
 Fotiqueta never starts without a backup. “Replace ALL existing tags” only starts with a backup folder, because it also
 removes your own tags ([Writing metadata](08_Metadaten_schreiben.md)).
 
+**During the run** **▶ Start** turns into **Pause**: Fotiqueta stops before the next photo (the current one is still
+finished), **▶ Resume** continues there. This lets you interrupt a long run on a laptop to save battery, or free the
+graphics card for something else for a while. The pause does not count towards the remaining time. **■ Stop** next to
+it ends the run after the current photo – also from a pause; log and report are saved, and everything written can be
+undone as always. The pause also applies to the face and pet search at the end of the run. More:
+[Interface](03_Oberflaeche.md), “Start, pause and stop”.
+
 **At the end of every run** the summary appears: duration, result (e.g. “Updated: 12, Skipped: 3”), how the run can be
 undone, place and the name of the report. What to do is shown by coloured boxes and labels in traffic-light colours:
 
@@ -147,7 +154,8 @@ reports …” ([Clean up folder](12_Ordner_bereinigen.md)); the table of conten
 5. **Trial run in comparison mode**, e.g. 50 photos – nothing is changed. Look at the result with *Run overview* or
    *Open comparison*.
 6. If it fits: **Normal run**, trial run with e.g. 20 photos – now it is written.
-7. Look at samples. If everything fits: trial run off, tag the whole folder.
+7. Look at samples. If everything fits: trial run off, tag the whole folder. If you need the computer in between (or
+   the laptop is on battery), press **Pause** and later **▶ Resume**.
 8. Look at the **run overview** and the **problem photos**, improve in the **tag editor**, sort photos into **albums**, confirm the suggestions under **Assign faces** and
    **Assign animals** and **Write to photos**.
 9. In your photo manager **re-read the metadata from the files** ([Your photo manager](13_digiKam.md)).

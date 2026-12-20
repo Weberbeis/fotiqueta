@@ -203,8 +203,12 @@ def entferne_fehlende(ordner, daten):
     if not os.path.isdir(ordner):
         return 0
     # Schritt 255: nur Einträge, die ein Foto im Ordner nennen, das es nicht mehr gibt - unbrauchbare bleiben stehen
+    # Schritt 493 (Code-Prüfung): nur, wenn das Foto WIRKLICH weg ist - ein Unterordner, der gerade nicht erreichbar ist,
+    # behält seine Einträge und Haken (ft_zahlen.wirklich_weg)
+    listen = {}
     weg = [k for k, e in daten["fotos"].items() if isinstance(e, dict) and not _foto_da(ordner, e)
-           and foto_im_ordner(ordner, e.get("rel")) is not None]
+           and foto_im_ordner(ordner, e.get("rel")) is not None
+           and ft_zahlen.wirklich_weg(foto_im_ordner(ordner, e.get("rel")), listen)]
     for k in weg:
         del daten["fotos"][k]
         daten["geprueft"].pop(k, None)

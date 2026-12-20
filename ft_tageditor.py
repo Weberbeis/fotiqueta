@@ -53,7 +53,10 @@ EDITOR_EINSTELLUNGS_DATEI = "tag_editor.json"   # Fenster-Einstellungen (Kachelg
 
 # ------------------------------------------------------------------ Einlesen
 def _editor_args_lesen(mit_unter):
-    args = ["-j", "-n"] + ft_exiftool.JSONQ               # Schritt 199: Schlagwörter wie „24.10“ bleiben Text
+    # Schritt 472 (Nutzer 19.12.2026, „Ordner prüfen“ hing ab 2025\05 je 250 Fotos 10-14 s statt 1,3 s): neuere Handyfotos
+    # tragen hinter dem Bild angehängte Daten (bewegte Fotos) - ExifTool liest ohne -fast bis zum Dateiende. Alle
+    # EDITOR_LESEFELDER stehen vorne; gemessen an 500 Fotos des Nutzers: Ergebnis gleich, 13,3 s -> 2,3 s.
+    args = ["-fast", "-j", "-n"] + ft_exiftool.JSONQ      # Schritt 199: Schlagwörter wie „24.10“ bleiben Text
     for e in E.ENDUNGEN:
         args += ["-ext", e.lstrip(".")]
     if mit_unter:
@@ -96,7 +99,8 @@ def editor_dateien(ordner, mit_unter=False, abbruch=None, fortschritt=None):
     for wurzel, verz, dateien in os.walk(basis):
         if abbruch and abbruch():
             raise ft_exiftool.ExifToolAbgebrochen(ft_sprache.text("tageditor", "lese_abgebrochen"))
-        verz[:] = sorted(v for v in verz if not v.startswith(".")
+        # Schritt 493 (Code-Prüfung): auch Papierkorb und Systemordner eines Laufwerks auslassen
+        verz[:] = sorted(v for v in verz if not v.startswith((".", "$RECYCLE", "System Volume Information"))
                          and not _editor_im_sicherungsordner(os.path.join(wurzel, v, "x"))) if mit_unter else []
         for d in sorted(dateien):
             if d.lower().endswith(E.ENDUNGEN) and not d.startswith("_"):

@@ -5,7 +5,7 @@
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
-import sys, types, os, json, tempfile, importlib.util
+import sys, types, os, json, time, tempfile, importlib.util
 
 for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
     try:
@@ -128,15 +128,35 @@ for k in ("de", "en", "es"):
     # Schritt 427: Zahl-Schilder der Seitenleiste mit fester Zahl prüfen - vorher hing es davon ab, wie viele Sicherungen
     # auf diesem PC liegen (bis 9 ging es, ab 10 war die Zahl im Spanischen abgeschnitten)
     _zu_schmal = []
+    # Schritt 498 (Windows 20.12.2026: dreimal „Haustiere“ zu schmal): die Seiten ermitteln ihren Stand im Hintergrund
+    # und setzen danach selbst ihre Zahl (z. B. „Haustiere“ = offene Tiere) - mitten in die Prüfung hinein. Während der
+    # Prüfung gelten nur die Zahlen des Tests.
+    _echt_zahl, _vom_test = app.setze_nav_zahl, [False]
+    app.setze_nav_zahl = lambda *a, **k: _echt_zahl(*a, **k) if _vom_test[0] else None
+    def _test_zahl(*a):
+        _vom_test[0] = True
+        try:
+            _echt_zahl(*a)
+        finally:
+            _vom_test[0] = False
     for _schl in [s for s in app.nav_zahl if s != "system"]:          # „Technik & System“ bekommt nie eine Zahl
         app.zeige_seite(_schl)
         # „Sicherungen“ zählt Läufe (bis 3 Stellen), alle anderen zählen Fotos (Schritt 428: bis 34.527)
         for _zahl in (7, 19, 188) + (() if _schl in ("sicherungen", "pruefen") else (34527,)):
-            app.setze_nav_zahl(_schl, _zahl); app.root.update()
+            _test_zahl(_schl, _zahl); app.root.update()
             _l, _t = app.nav_zahl[_schl], app.nav[_schl][2]
+            # Schritt 497/498: das Schild ist nach einem update() manchmal noch nicht neu vermessen (Windows 20.12.2026:
+            # es/7 „Ordner-Angaben“ Breite 1; en/19 „Haustiere“ noch die Breite der vorigen Zahl) - bis zu 2 s
+            # nachzeichnen lassen; bleibt es zu schmal, ist es ein echter Fehler
+            _bis = time.time() + 2.0                   # höchstens 2 s - unter Last zeichnet Windows später
+            while time.time() < _bis:
+                if _l.winfo_width() >= _l.winfo_reqwidth() and _t.winfo_width() >= _t.winfo_reqwidth():
+                    break
+                app.root.update_idletasks(); app.root.update(); time.sleep(0.05)
             if _l.winfo_width() < _l.winfo_reqwidth() or _t.winfo_width() < _t.winfo_reqwidth():
                 _zu_schmal.append((_schl, _zahl, _l.winfo_width(), _l.winfo_reqwidth(), _t.winfo_width(), _t.winfo_reqwidth()))
-        app.setze_nav_zahl(_schl, 19)
+        _test_zahl(_schl, 19)
+    app.setze_nav_zahl = _echt_zahl
     check(f"{k}: Seitenleiste – Zahl-Schild (Fotos bis 34.527, Läufe bis 188) neben jedem Titel ganz zu sehen", not _zu_schmal, _zu_schmal)
 
     # Schritt 430: „Ordner prüfen“ mit einem vollen Ergebnis (alle Punkte offen) muss ohne Scrollen passen
@@ -186,7 +206,9 @@ for k in ("de", "en", "es"):
           app.modell_box.winfo_width() >= _min, (app.modell_box.winfo_width(), _min))
     check(f"{k}: Links (Anleitung, Neuigkeiten, Updates) in der Zeile der ExifTool-Anzeige",
           abs(app.kopf_links.winfo_rooty() - app.et_status.winfo_rooty()) < gui.gui_stil.px(16)
-          and app.kopf_links.winfo_rooty() > app.lm_status.winfo_rooty(),
+          and app.kopf_links.winfo_rooty() < app.lm_status.winfo_rooty()        # Schritt 480: ExifTool + Links oben,
+          and app.et_status.winfo_rooty() < app.modell_box.winfo_rooty() - gui.gui_stil.px(8)  # KI-Schild unten neben
+          and abs(app.lm_status.winfo_rooty() - app.modell_box.winfo_rooty()) < gui.gui_stil.px(16),  # dem KI-Modell
           (app.kopf_links.winfo_rooty(), app.et_status.winfo_rooty(), app.lm_status.winfo_rooty()))
     check(f"{k}: Feld „Sprache“ zeigt die gewählte Sprache", app.sprache_box.get() == dict(SP.namen())[k]
           and app.vars["SPRACHE"].get() == k and breite_ok, app.sprache_box.get())

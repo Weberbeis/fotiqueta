@@ -131,10 +131,12 @@ try:
     check("Bestehende Einstellung: Häkchen aus, Auswahl frei, English gewählt",
           not app.vars["TAG_SPRACHE_FOLGT"].get() and str(app.tag_sprache_box.cget("state")) == "readonly"
           and app.tag_sprache_box.get() == "English" and not app.tag_sprache_folgt_info.winfo_manager())
-    # Schritt 296, Nachtrag 3 (Nutzer 08.12.2026): Häkchen rechts in derselben Zeile wie die Sprachauswahl
-    check("Häkchen steht unter „Technik & System › Programm“ in der Zeile der Sprache, rechts daneben",
-          app.tag_sprache_folgt_haken.master is app.sprache_box.master
-          and app.tag_sprache_folgt_haken.pack_info()["side"] == "left")
+    # Schritt 296, Nachtrag 3 (Nutzer 08.12.2026): Häkchen bei der Sprachauswahl - seit Schritt 495 in der Karte
+    # „Sprache“ in einer eigenen Zeile unter der Auswahl (die Karte ist nur noch halb so breit)
+    check("Häkchen steht unter „Technik & System › Sprache“ direkt unter der Sprachauswahl",
+          app.tag_sprache_folgt_haken.master is app.sprache_box.master.master
+          and app.tag_sprache_folgt_haken.master is app.programm_gruppen["sprache"].inhalt
+          and app.tag_sprache_folgt_haken.pack_info()["side"] == "top")
     meldungen.clear()
     app.vars["TAG_SPRACHE_FOLGT"].set(True); app.tag_sprache_folgt_geaendert()
     gespeichert = json.load(open(pfw, encoding="utf-8"))
