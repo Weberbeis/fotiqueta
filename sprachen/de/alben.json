@@ -34,6 +34,10 @@
     "umbenennen": {
       "text": "Umbenennen …",
       "hinweis": "Gibt dem Album (samt Unteralben) einen neuen Namen – in allen eingelesenen Fotos (gleich geschrieben, mit Sicherung) und in den Ordner-Angaben, die es enthalten."
+    },
+    "cloud": {
+      "text": "Mit Cloud abgleichen …",
+      "hinweis": "Öffnet Fotiqueta Albums mit diesem Ordner. Nur Fotiqueta Albums verbindet sich mit Nextcloud, Google und anderen Diensten – Fotiqueta bekommt nie Zugangsdaten."
     }
   },
   "export_nichts": "Im Tag-Editor gibt es noch keine Fotos im Album „{album}“ (geschriebene Alben zählen). Tipp: „mit Unterordnern“ einschalten oder die vorgemerkten Fotos zuerst schreiben.",
@@ -83,5 +87,20 @@
     "weiter": "Weiter",
     "lauf_laeuft": "Gerade läuft ein Lauf oder eine Aufgabe – bitte warten, bis sie fertig ist.",
     "korrigieren": "Bitte zuerst in den Einstellungen korrigieren:\n\n- {liste}"
+  },
+  "cloud": {
+    "kopf": "Mit Cloud abgleichen",
+    "frage": "Fotiqueta Albums öffnet sich mit dem Ordner",
+    "was": "Was möchten Sie tun?",
+    "hin": "Fotos → Cloud",
+    "zurueck": "Cloud → Fotos",
+    "google": "Google → Fotos",
+    "nur_ordner": "Fotiqueta übergibt nur diesen Ordner. Anmeldung und Dienste verwaltet allein Fotiqueta Albums.",
+    "offen": "Vorgemerkte Änderungen in {anzahl} Fotos stehen noch nicht in den Dateien. Fotiqueta Albums liest die Alben aus den Fotos – bitte zuerst schreiben und danach noch einmal „Mit Cloud abgleichen …“ wählen.",
+    "jetzt_schreiben": "Jetzt schreiben …",
+    "laeuft": "Fotiqueta schreibt gerade in die Fotos. Bitte warten, bis das fertig ist.",
+    "fehlt": "Fotiqueta Albums wurde auf diesem PC nicht gefunden (keine Verknüpfung im Startmenü oder auf dem Desktop).",
+    "installieren": "Installieren …",
+    "fehler": "Fotiqueta Albums ließ sich nicht öffnen: {grund}"
   }
 }

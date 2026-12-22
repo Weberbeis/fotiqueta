@@ -15,6 +15,8 @@ import ft_sprache
 import ft_alben
 import ft_tageditor
 import ft_ordnerangaben               # Schritt 350: Alben aus den Ordner-Angaben in der Auswahlliste
+import ft_verknuepfung                # Schritt 502: Fotiqueta Albums über seine Verknüpfung finden
+import uebergabe                      # Schritt 502: Übergabe an Fotiqueta Albums - nur der Ordner, nie Zugangsdaten
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox
@@ -81,6 +83,11 @@ class AlbenFenster:
         b.pack(side="left", padx=(8, 0))
         gui_dialoge.Hinweis(b, _ab_text("knoepfe", "umbenennen", "hinweis"))
         self.knoepfe["umbenennen"] = b
+        # Schritt 502 (Nutzer 19.12.2026): Übergabe an Fotiqueta Albums - nur dieses Programm spricht mit Diensten
+        b = ttk.Button(z2, text=_ab_text("knoepfe", "cloud", "text"), command=self.mit_cloud)
+        b.pack(side="left", padx=(8, 0))
+        gui_dialoge.Hinweis(b, _ab_text("knoepfe", "cloud", "hinweis"))
+        self.knoepfe["cloud"] = b
         ttk.Button(z2, text=_ab_text("knoepfe", "schliessen", "text"), command=self.schliessen).pack(side="right")
         d.bind("<Escape>", lambda e: self.schliessen())
         d.protocol("WM_DELETE_WINDOW", self.schliessen)
@@ -371,6 +378,51 @@ class AlbenFenster:
         self.export_arbeit = threading.Thread(target=arbeit, daemon=True, name="fotiqueta_schreibt_alben")
         self.export_arbeit.start()
         self.fenster.after(100, abholen)
+
+    def mit_cloud(self, exe=None, senden=None):
+        """Schritt 502: „Mit Cloud abgleichen …“ - Fotiqueta Albums mit dem Ordner des Tag-Editors öffnen (Richtung
+        wählbar). GRENZE (Nutzer 19.12.2026): Fotiqueta übergibt nur Ordner, Ziel und Album (uebergabe.FELDER) - nie
+        Zugangsdaten. Vorgemerkte Änderungen erst schreiben: Albums liest die Alben aus den Dateien.
+        exe / senden: zum Testen statt Verknüpfung und Programmstart. -> Ziel, wenn übergeben, sonst None"""
+        e = self.editor
+        titel = _ab_text("cloud", "kopf")
+        if e.app.lauf.laeuft():                  # nicht ausgeführt -> gelb (Regel 9, Schritt 440)
+            messagebox.showwarning(titel, _ab_text("cloud", "laeuft"), parent=self.fenster)
+            return None
+        if e.aenderung:
+            wahl = gui_dialoge.waehle_knopf(self.fenster, _ab_text("cloud", "offen", anzahl=len(e.aenderung)),
+                                            [(_ab_text("cloud", "jetzt_schreiben"), "schreiben"),
+                                             (ft_sprache.text("allgemein", "abbrechen"), None)],
+                                            kopf=titel, kopf_farbe=gui_stil.TITEL_BLAU, symbol="information", primaer=0)
+            if wahl == "schreiben":
+                e.schreiben(alle=True)
+            return None
+        exe = exe or ft_verknuepfung.albums_exe()
+        if not exe:
+            wahl = gui_dialoge.waehle_knopf(self.fenster, _ab_text("cloud", "fehlt"),
+                                            [(_ab_text("cloud", "installieren"), "installieren"),
+                                             (ft_sprache.text("allgemein", "abbrechen"), None)],
+                                            kopf=titel, kopf_farbe=gui_stil.TITEL_BLAU, symbol="information")
+            if wahl == "installieren":
+                gui_system.oeffne_adresse(ft.ALBUMS_URL)
+            return None
+        ordner = e.start
+        abschnitte = [("text", _ab_text("cloud", "frage")), ("ordnerliste", [ordner]), ("text", _ab_text("cloud", "was")),
+                      ("klein", _ab_text("cloud", "nur_ordner"))]
+        ziel = gui_dialoge.waehle_knopf(
+            self.fenster, gui_dialoge.abschnitte_text(titel, abschnitte),
+            [(_ab_text("cloud", r), r) for r in uebergabe.PROGRAMME["albums"]["ziele"]]
+            + [(ft_sprache.text("allgemein", "abbrechen"), None)], kopf=titel, kopf_farbe=gui_stil.TITEL_BLAU,
+            symbol="question", abschnitte=abschnitte, primaer=0)
+        if not ziel:
+            return None
+        try:
+            (senden or uebergabe.senden)("fotiqueta", "albums", ordner, ziel=ziel,
+                                         album=self.schluessel_aus_eingabe() or None, exe=exe)
+        except (OSError, uebergabe.UebergabeFehler) as fehler:
+            messagebox.showerror(titel, _ab_text("cloud", "fehler", grund=fehler), parent=self.fenster)
+            return None
+        return ziel
 
     def schliessen(self):
         try:

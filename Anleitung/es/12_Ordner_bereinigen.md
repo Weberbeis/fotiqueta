@@ -9,11 +9,15 @@ hacer antes de etiquetar. **Solo lee**; no necesita la IA y se puede **Detener**
 
 | Punto | Qué se comprueba | Botón |
 |---|---|---|
-| Archivos duplicados | Fotos y vídeos idénticos, también en carpetas distintas | **Buscar duplicados …** |
+| Archivos duplicados | Fotos y vídeos idénticos, también en carpetas distintas | **Ver duplicados …** |
 | Misma imagen, otros datos | La misma imagen JPEG en la que solo cambian los datos. Al lado se indica qué es diferente, p. ej. «diferente: etiquetas, lugar». Decida usted cuál se queda y borre la otra a mano. | **Ver en el editor** (muestra solo esas fotos; **Esc** vuelve a mostrarlas todas), **Abrir carpeta** |
 | Nombres de archivo | Nombres que «Limpiar carpeta» ordenaría | **Limpiar carpeta** |
 | Lugar | Fotos sin GPS que tampoco tienen un lugar indicado, ni en la foto ni en los datos de carpeta. Si lo indica antes de la pasada, la IA ya lo conoce al describir. Solo vale para fotos sin GPS; los datos GPS existentes no cambian. | **Indicar lugar …** |
 | Etiquetas | Fotos sin etiquetas y sin descripción | **Etiquetar fotos** |
+
+**Ver duplicados …** toma los pares que ha encontrado la comprobación y abre directamente la ventana **Revisión
+posterior** en «Duplicados», sin una segunda búsqueda. En el asistente «Limpiar carpeta», el paso 1 cuenta entonces como
+hecho.
 
 **Cómo transcurre la comprobación:** la línea de estado muestra «parte 1 de 3» (leer archivos, leer fotos, comparar) y
 el tiempo restante de esa parte. Al comparar, el tiempo restante se basa en la cantidad de datos (los vídeos grandes
@@ -234,6 +238,10 @@ una sola subcarpeta se agrupan, p. ej. `2026\12`); arriba se pueden filtrar por 
 conflicto aparecen abreviadas como «nombre original · conflicto de nombre el 13/01/2026». Un clic en un archivo muestra a
 la derecha la **vista previa** (en las copias en conflicto, copia y original uno al lado de otro) y debajo el
 **resultado**:
+
+La ventana se abre con los **grupos plegados** y sin ningún archivo seleccionado; a la derecha aparece un resumen de los
+grupos con su número. Un clic en un grupo (o en ▷) muestra sus archivos y los botones correspondientes; así el número de
+arriba coincide con lo que se ve.
 
 Las **fotos** duplicadas y los **vídeos** duplicados aparecen en grupos propios; en los vídeos pone «Vídeo» en lugar de
 «Foto», con la duración y una indicación para reproducirlo en lugar de una vista previa. **¿Por qué aparece aquí?**

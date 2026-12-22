@@ -1,9 +1,9 @@
 """
-Fotiqueta V26.12.20 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
+Fotiqueta V26.12.22 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.12.20, freigegeben am 20.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461, V26.12.20 = Schritt 462-498).
+Version V26.12.22, freigegeben am 22.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461, V26.12.20 = Schritt 462-498, V26.12.22 = Schritt 499-507).
 Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf, Release-Notes Release_Notes.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
@@ -23,7 +23,7 @@ import gc
 import types
 import time as _time                  # Schritt 484: Warten in der Pause
 
-VERSION = "26.12.20"
+VERSION = "26.12.22"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,

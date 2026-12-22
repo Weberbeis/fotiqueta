@@ -64,14 +64,29 @@ Dafür brauchen Sie kein zusätzliches Programm:
 |---|---|
 | **Fotos-App** – Foto öffnen, unten auf **ⓘ** (Info) klicken | Die **Beschreibung** direkt unter dem Dateinamen, dazu Aufnahmedatum und Kameradaten |
 | **Explorer** – Rechtsklick auf das Foto › **Eigenschaften** › **Details** | Die Tags unter **Markierungen**, die Beschreibung unter **Titel** (wenn das Foto keinen eigenen Titel hat) |
-| **Explorer** – Suchfeld oben rechts im Bilderordner | Fotos mit einem Tag: einfach das Wort eingeben, z. B. „Hafen“ |
+| **Explorer** – Suchfeld oben rechts im Bilderordner | Fotos mit einem Tag, Ort, Haustier, Album **oder einem Wort aus der Beschreibung**: einfach das Wort eingeben, z. B. „Hafen“ |
 
 - **Tags und Beschreibung in der Dateiliste:** im Explorer **Anzeigen › Details** wählen, mit Rechtsklick auf eine
   Spaltenüberschrift die Spalten **Titel** (Beschreibung) und **Markierungen** (Tags) einblenden.
 - **Nicht anklicken:** „Eigenschaften und persönliche Informationen entfernen“ in den Eigenschaften eines Fotos. Das kann Tags,
   Beschreibung und Ort aus dem Foto löschen.
-- Fotos, die nur in der Cloud liegen, findet die Suche nicht über ihre Tags. Dafür müssen sie auf dem Rechner sein.
+- Fotos, die nur in der Cloud liegen („nur online“), findet keine Suche über ihre Tags – auch kein anderes Programm. Stellen
+  Sie den Bilderordner im Sync-Programm auf „Immer auf diesem Gerät behalten“.
 - Nutzen Sie beides nur zum **Ansehen**. Ändern Sie Beschreibung und Tags im [Tag-Editor](06_Tag_Editor.md) – er schreibt alle
   Felder stimmig und legt vorher eine Sicherung an.
+
+## Suchen mit anderen Programmen
+
+Fotiqueta schreibt Tags und Beschreibung in die üblichen Felder der Fotos. Deshalb finden auch andere Programme sie
+wieder – geprüft mit den Beispielfotos (Tag, Wort nur in der Beschreibung, Ort, Haustier, Album: jeweils alle Fotos gefunden):
+
+| Programm | So suchen Sie |
+|---|---|
+| **Windows-Explorer** | Wort ins Suchfeld oben rechts – findet auch die Beschreibung (und Fotiquetas Berichte, die das Wort enthalten). |
+| **Everything** (1.5) | `"C:\Pfad\zum\Bilderordner\" tags:Hafen` für Tags, Ort, Haustier und Album; `title:Hafen` für die Beschreibung. Den Ordnerpfad voranstellen, sonst liest Everything die Eigenschaften aller Dateien des Rechners. |
+| **XnView MP** | **Werkzeuge › Suchen**, „In Unterordnern suchen“ an, Bedingung **IPTC-IIM › Stichwörter**; für die Beschreibung **IPTC-IIM › Objektbeschreibung** mit dem Vergleich **enthält** (sonst muss die ganze Beschreibung passen). Das Feld „Schnellsuche“ filtert nur Dateinamen. |
+| **Total Commander** | **Befehle › Suchen** (Alt+F7): Suchen nach `*.jpg`, **Text suchen** mit dem Wort, Häkchen **UTF8**. Findet Tags und Beschreibung im Inhalt der Fotos, liest dafür aber jede Datei (langsamer); ggf. „nur ganze Wörter“. |
+| **Directory Opus** | Strg+F, **Erweiterter Modus**, Bedingung **Tags**; für die Beschreibung **Bild › Bildbeschreibung** mit `*Hafen*`. Die Bedingung „Beschreibung“ allein ist der eigene Datei-Kommentar von Opus und findet nichts. |
+| **digiKam** | Linke Leiste **Suchen** (Lupe), Wort eingeben – sucht Tags und Beschreibung zugleich. |
 
 ---

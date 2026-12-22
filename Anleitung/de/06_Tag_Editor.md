@@ -38,6 +38,10 @@ Auf einem NAS oder in einem Cloud-Speicher, der die Fotos erst herunterlädt, da
 gewählten Ordner selbst keine Fotos, aber in Unterordnern, steht in der Mitte „In diesem Ordner selbst liegen keine
 Fotos – aber 580 in den Unterordnern.“ mit dem Knopf **Mit Unterordnern anzeigen**.
 
+**Sehr große Ordner:** Auch mit zehntausenden Fotos bleibt das Fenster stabil. Fotiqueta hält nur die Vorschaubilder
+rund um den sichtbaren Teil; rollen Sie weiter, erscheinen die Bilder kurz danach – erst die sichtbaren, dann die
+darunter.
+
 **Markieren:** Klick = ein Foto, Strg+Klick = dazu/weg, Umschalt+Klick = Bereich, **Rahmen aufziehen** = mehrere,
 **Strg+A** = alle, **Esc** = Auswahl und Filter aufheben. **Doppelklick** auf eine Kachel oder die Vorschau öffnet
 die Großansicht (←/→ blättern, Esc schließt).

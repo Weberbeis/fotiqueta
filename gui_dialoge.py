@@ -280,6 +280,10 @@ KOPF_HOECHSTENS = 110                      # Zeichen - längere erste Sätze ble
 ABKUERZUNGEN = (" bzw", " usw", " evtl", " inkl", " ca", " etc", " nr", " vgl", " sog", " aprox", " ej", " approx", " incl")
 
 
+# Schritt 504 (externe Prüfung): ein Apostroph zwischen zwei Buchstaben („can't“, „don't“) ist kein Anführungszeichen
+_APOSTROPH_IM_WORT = re.compile(r"(?<=[^\W\d_])'(?=[^\W\d_])")
+
+
 def meldung_teilen(text):
     """Text einer einfachen Meldung in (Überschrift, Rest) teilen: erster Satz bzw. der Teil vor „ – “ oder „: “. Nie
     innerhalb von Anführungszeichen oder Pfaden. Überschrift None = erster Satz zu lang (dann gilt die allgemeine)."""
@@ -291,7 +295,7 @@ def meldung_teilen(text):
 
     def ganz(t):
         return (t.count("„") == t.count("“") and t.count("«") == t.count("»") and t.count("(") == t.count(")")
-                and t.count("'") % 2 == 0 and "\\" not in t)
+                and _APOSTROPH_IM_WORT.sub("", t).count("'") % 2 == 0 and "\\" not in t)
     # Satzende: kein einzelner Buchstabe davor („z. B.“), danach Großbuchstabe; Gedankenstrich/Doppelpunkt mit Leerzeichen
     for m in re.finditer(r"(?<=[\w)“»]{2})[.](?=\s+[A-ZÄÖÜÁÉÍÓÚÑ¿¡„«“])|[!?](?=\s)|\s[–-](?=\s)|:(?=\s)", absatz):
         if m.group() == "." and absatz[:m.start()].lower().endswith(ABKUERZUNGEN):

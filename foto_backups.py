@@ -30,6 +30,7 @@ import ft_zahlen
 import ft_ausgabe                     # Schritt 211: Ausgabezeilen mit Kennung (nur Standardbibliothek)
 import ft_einstellungen as E
 import ft_sicherung
+import ft_exiftool                     # Schritt 502: gemeinsame Schreibsperre mit Fotiqueta Albums
 import ft_sprache                      # Schritt 224: Texte aus sprachen\<kürzel>\foto_backups.json (Regel 8)
 Z = ft_zahlen.zahl          # Tausenderpunkt in der Ausgabe (Schritt 66) - kurzer Name für die vielen Meldungen
 
@@ -618,7 +619,8 @@ def _kopiere_zurueck(sicherung, original):
             raise OSError(_fb_text("kopie_unvollstaendig"))
         for versuch in range(1, ERSETZEN_VERSUCHE + 1):
             try:
-                os.replace(tmp, _lp(original))
+                with ft_exiftool.schreib_sperre():          # Schritt 502: nicht, während Fotiqueta Albums schreibt
+                    os.replace(tmp, _lp(original))
                 break
             except PermissionError:
                 if versuch == ERSETZEN_VERSUCHE:

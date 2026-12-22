@@ -199,7 +199,8 @@ def datum_umbenennungen(wurzel):
     LETZTE_UEBRIG (kein Aufnahmedatum, Serienbild, Live-Foto, Konfliktkopie daneben)."""
     kandidaten, kopien = [], []
     for ordner, unterordner, dateien in os.walk(wurzel):
-        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))
+                          and not ft_zahlen.ist_verknuepfung(os.path.join(ordner, u))]     # Schritt 504
         namen = {os.path.splitext(d)[0].lower(): d for d in dateien if os.path.splitext(d)[1].lower() in VIDEO}
         fotos = {os.path.splitext(d)[0].lower(): d for d in dateien if os.path.splitext(d)[1].lower() in DATUM_ENDUNGEN}
         # Schritt 203: Originale mit einer Sync-Konfliktkopie daneben behalten ihren Namen, bis die Kopie von Hand
@@ -481,7 +482,8 @@ def plane(wurzel):
     del LETZTE_UEBRIG[:]
     nach_datum = datum_umbenennungen(wurzel) if NACH_DATUM_UMBENENNEN else {}    # Schritt 141
     for ordner, unterordner, dateien in os.walk(wurzel):
-        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))
+                          and not ft_zahlen.ist_verknuepfung(os.path.join(ordner, u))]     # Schritt 504
         belegt = {d.lower() for d in dateien}
         kandidaten = []
         ziel_ordner = video_ziel(wurzel, ordner) if VIDEOS_VERSCHIEBEN else None
@@ -1387,7 +1389,8 @@ def plane_berichte(wurzel):
     """(loeschen, behalten): Listen von {Ordner, Datei, Grund} für alle Berichte im Ordner und den Unterordnern."""
     loeschen, behalten = [], []
     for ordner, unterordner, dateien in os.walk(wurzel):
-        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))
+                          and not ft_zahlen.ist_verknuepfung(os.path.join(ordner, u))]     # Schritt 504
         auswertungen = sorted((d for d in dateien if AUSWERTUNG.fullmatch(d)),
                               key=lambda d, o=ordner: _berichts_zeit(o, d))      # Zeitstempel, mit oder ohne "_"
         for d in sorted(dateien):
@@ -1786,7 +1789,8 @@ def einsortier_stand(wurzel, max_ordner=5):
     datum = {os.path.normcase(p) for p in datum_ordner(wurzel)}
     lose, unter, in_datum, ordner = 0, 0, 0, []
     for pfad, unterordner, dateien in os.walk(wurzel):
-        unterordner[:] = sorted(u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information")))
+        unterordner[:] = sorted(u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))
+                               and not ft_zahlen.ist_verknuepfung(os.path.join(pfad, u)))     # Schritt 504
         n = sum(1 for d in dateien if os.path.splitext(d)[1].lower() in BILD_VIDEO and not SYNC_KONFLIKT.search(d))
         if os.path.normcase(pfad) == os.path.normcase(wurzel):
             lose = n

@@ -140,6 +140,7 @@ import gui_uebersicht
 import gui_seite_alben
 import gui_seite_pruefen
 import gui_haupt
+import uebergabe                      # Schritt 502: Übergabe von Fotiqueta Albums (nicht in _MODULE, nur uebergabe.NAME)
 _MODULE = (gui_einstellungen, gui_system, gui_dialoge, gui_texte, gui_stil, gui_problemfotos, gui_nacharbeiten, gui_gesichter, gui_alben, gui_tageditor, gui_seite_einstellungen, gui_seite_gesichter, gui_seite_sicherungen, gui_seite_bereinigen, gui_tiere, gui_seite_taggen, gui_seite_system, gui_lauf, gui_datenpflege, gui_uebersicht, gui_seite_alben, gui_seite_pruefen, gui_haupt)
 
 
@@ -271,16 +272,20 @@ def starte_gui():
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
             pass
+    # Schritt 502: Übergabe von Fotiqueta Albums (--ordner, --ziel) - nur ein Bilderordner, nie Zugangsdaten
+    start = uebergabe.argumente(sys.argv[1:], "fotiqueta", "albums")
     if programm_sperre_erwerben() == "laeuft":
         # Schritt 137: ein zweites Fenster würde dieselben Fotos, Sicherungen und KI-Protokolle beschreiben (Tag-Editor,
         # Gesichter, Ordner bereinigen haben keine eigene Sperre) - lieber das offene Fenster zeigen
         gezeigt = vorhandenes_fenster_zeigen()
+        if start:          # Schritt 502: das offene Fenster holt die Übergabe selbst ab (uebergabe.json) - ohne Meldung
+            return
         import ft_sprache                                      # Schritt 228: Startmeldung in der Programmsprache
         hinweis_im_vordergrund(gui_einstellungen.TITEL, ft_sprache.text("meldungen", "start", "offen")
                                + ft_sprache.text("meldungen", "start", "nach_vorne" if gezeigt else "taskleiste"))
         return
     root = tk.Tk()
-    gui_haupt.App(root)
+    gui_haupt.App(root, uebergabe_start=start)
     gui_dialoge.meldungen_im_stil()                            # Schritt 420: auch einfache Meldungen in unserem Stil
     root.mainloop()
     programm_beenden()

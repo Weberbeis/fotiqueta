@@ -18,6 +18,7 @@ import ft_inhalt                       # Schritt 239: Felder je Sprache der Tags
 import ft_ordnerangaben                # Schritt 308: Stand „Ordner-Angaben“ in der Seitenleiste
 import ft_alben                        # Schritt 340: Alben für ganze Ordner (Seite „Alben“)
 import ft_verzeichnis                  # Schritt 371: Inhaltsverzeichnis öffnen (Hauptfenster, Laufende, Alben)
+import uebergabe                       # Schritt 502: Übergabe von Fotiqueta Albums (nur ein Bilderordner)
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
     import tkinter as tk
     import tkinter.font as tkfont
@@ -58,7 +59,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
           gui_tiere.SeiteHaustiere, gui_seite_sicherungen.SeiteSicherungen, gui_seite_bereinigen.SeiteBereinigen,
           gui_seite_taggen.SeiteTaggen, gui_seite_system.SeiteSystem, gui_lauf.LaufSteuerung,
           gui_datenpflege.Datenpflege, gui_seite_alben.SeiteAlben, gui_seite_pruefen.SeitePruefen):   # Schritt 275: Teile ausgelagert; 340: Alben
-    def __init__(self, root, einstellungs_pfad=None):
+    def __init__(self, root, einstellungs_pfad=None, uebergabe_start=None):
         self.root = root
         self.einstellungs_pfad = einstellungs_pfad
         self.lauf = gui_lauf.Lauf()
@@ -149,6 +150,12 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.root.after(1500, self.verknuepfung_beim_start)
         self.root.after(800, self.sicherungen_zahl_zeigen)   # Schritt 158: Zahl-Schild „Sicherungen“
         self.root.after(2500, self.nacht_lauf_melden)        # Schritt 332: Lauf vor dem Herunterfahren
+        # Schritt 502: Übergabe von Fotiqueta Albums - beim Start mitgegeben (--ordner) oder vorher abgelegt (gleicher
+        # Inhalt, nur einmal anwenden); bei offenem Fenster holt _uebergabe_horchen sie ab
+        liegt = uebergabe.abholen("fotiqueta")
+        if uebergabe_start or liegt:
+            self.root.after(600, lambda: self.uebergabe_anwenden(uebergabe_start or liegt))
+        self.root.after(1000, self._uebergabe_horchen)
         # Zahl-Schild „Gesichter“ beim Start (Schritt 162): ermittelt baue_reiter_gesichter nach 0,5 s - Schritt 169:
         # kein zweiter Aufruf hier (beide rechneten parallel denselben Stand)
 
@@ -1639,6 +1646,32 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             pass
         self.uebersicht_fenster = gui_uebersicht.UebersichtFenster(self, ordner, csv_pfad)
         return self.uebersicht_fenster
+
+    # ---------- Übergabe von Fotiqueta Albums (Schritt 502, uebergabe.py) ----------
+    def _uebergabe_horchen(self):
+        """Etwa jede Sekunde: liegt eine Übergabe von Fotiqueta Albums im Eingang? Nicht, solange eine Rückfrage offen
+        ist (die Übergabe wartet dann im Eingang, längstens uebergabe.GUELTIG Sekunden)."""
+        try:
+            if os.path.exists(uebergabe.eingang("fotiqueta")) and self.root.grab_current() is None:
+                d = uebergabe.abholen("fotiqueta")
+                if d:
+                    self.uebergabe_anwenden(d)
+        except tk.TclError:
+            return
+        finally:
+            try:
+                self.root.after(1000, self._uebergabe_horchen)
+            except tk.TclError:
+                pass
+
+    def uebergabe_anwenden(self, d):
+        """Fotiqueta Albums übergibt einen Bilderordner (Ziel „editor“, „In Fotiqueta öffnen“): den Tag-Editor mit diesem
+        Ordner öffnen. Ist er schon offen, wechselt er dorthin bzw. liest ihn neu ein (Albums hat vielleicht Alben in die
+        Fotos geschrieben) - vorher die übliche Rückfrage zu ungeschriebenen Änderungen. Der Bilderordner im Hauptfenster
+        bleibt. GRENZE (Nutzer 19.12.2026): eine Übergabe trägt nur Ordner, Ziel und Album (uebergabe.FELDER), nie
+        Zugangsdaten."""
+        gui_dialoge.fenster_nach_vorne(self.root)
+        return self.tageditor_oeffnen(ordner=d["ordner"])
 
     # ---------- Tag-Editor (Schritt 129) ----------
     def tageditor_oeffnen(self, ordner=None, auswahl=None, nur=False):

@@ -11,6 +11,8 @@
     "duplikat_video": "The same video is already in the folder it belongs in (right). “Build folder structure” therefore does not move it, otherwise two identical videos would lie side by side. This copy can go to the recycle bin.",
     "duplikat_suche": "“Find duplicates” found this photo: it is the same file as the original on the right – same picture, same tags and details, only the name or folder differs. The copy on the right is the one to keep; this one can go to the recycle bin.",
     "duplikat_suche_video": "“Find duplicates” found this video: it is byte for byte the same file as the original on the right, only the name or folder differs. The copy on the right is the one to keep; this one can go to the recycle bin.",
+    "duplikat_pruefen": "“Check folder” found this photo: it is the same file as the original on the right – same picture, same tags and details, only the name or folder differs. The copy on the right is the one to keep; this one can go to the recycle bin.",
+    "duplikat_pruefen_video": "“Check folder” found this video: it is byte for byte the same file as the original on the right, only the name or folder differs. The copy on the right is the one to keep; this one can go to the recycle bin.",
     "anderes": "Stays unchanged until the reason given is resolved."
   },
   "gruppen": {
@@ -106,7 +108,9 @@
     "tasten": "Double-click to open the file · Space: tick off · Del: to the recycle bin · Ctrl+A: all in the folder · Ctrl/Shift: select several · Renamings: “Undo last change”",
     "quelle": "From the last plan of “Clean up folder” ({zeit}) · files already dealt with are left out",
     "quelle_duplikate": "From “Find duplicates” ({zeit}) · files already dealt with are left out",
+    "quelle_pruefen": "From “Check folder” ({zeit}) · files already dealt with are left out",
     "quelle_beide": "From the last plan of “Clean up folder” ({zeit}) and from “Find duplicates” ({zeit2}) · files already dealt with are left out",
+    "quelle_beide_pruefen": "From the last plan of “Clean up folder” ({zeit}) and from “Check folder” ({zeit2}) · files already dealt with are left out",
     "keine_listen": "No lists yet – first create a plan under “Clean up folder”.",
     "bilderordner": "(picture folder)",
     "info": {
@@ -142,6 +146,7 @@
     },
     "weitere": "  … and {anzahl} more\n",
     "anklicken": " Click a file on the left to view and edit it. \n",
+    "start_hinweis": " Open (▷) or click a group on the left – its files and the buttons for them then appear. \n",
     "explorer_ordner": {
       "text": "Open folder in Explorer",
       "hinweis": "Opens this folder in Windows Explorer."

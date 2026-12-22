@@ -6,6 +6,36 @@
 
 ## Über diese Version
 
+**V26.12.22** (freigegeben am 22.12.2026) behebt vor allem einen **Absturz des Tag-Editors bei sehr großen
+Ordnern** (zehntausende Fotos „mit Unterordnern“). Dazu kommen „Duplikate ansehen …“ direkt aus „Ordner prüfen“, ein
+übersichtlicher Start von „Nacharbeiten“ und der Knopf **„Mit Cloud abgleichen …“**, der Fotiqueta Albums mit dem
+Ordner öffnet – zusammen mit der gleichzeitig erschienenen neuen Version von Fotiqueta Albums. Die Anleitung zeigt
+jetzt, wie man getaggte Fotos mit Explorer, Everything, XnView MP, Total Commander, Directory Opus und digiKam findet.
+
+## Neu in V26.12.22 (gegenüber V26.12.20)
+
+- **Tag-Editor stürzt bei sehr großen Ordnern nicht mehr ab:** Mit zehntausenden Fotos „mit Unterordnern“ beendete sich
+  Fotiqueta nach einigen Minuten („Fotiqueta.exe funktioniert nicht mehr“). Grund war eine Grenze von Windows für
+  gleichzeitig angezeigte Bilder. Der Tag-Editor und das Fenster „Gesichter zuordnen“ halten jetzt nur die
+  Vorschaubilder rund um den sichtbaren Teil; beim Weiterrollen erscheinen sie kurz danach. Fotos waren nie gefährdet –
+  beim Einlesen wird nur gelesen.
+- **„Ordner prüfen“ → „Duplikate ansehen …“:** Der Knopf übernimmt die gefundenen Paare und öffnet gleich „Nacharbeiten“
+  bei „Duplikate“ – ohne zweite Suche. Im Assistenten „Ordner bereinigen“ ist Schritt 1 damit erledigt.
+- **„Nacharbeiten“ startet übersichtlich:** Die Gruppen sind zugeklappt, keine Datei ist gewählt, rechts steht eine
+  Übersicht der Gruppen mit ihrer Zahl.
+- **„Mit Cloud abgleichen …“:** Im Fenster „Alben“ öffnet der neue Knopf Fotiqueta Albums mit dem Ordner des
+  Tag-Editors; umgekehrt öffnet Fotiqueta Albums den Tag-Editor. Fotiqueta übergibt nur den Ordner und bekommt nie
+  Zugangsdaten. Schreiben beide Programme gleichzeitig in Fotos, wartet eines auf das andere.
+  **Dafür braucht es die gleichzeitig erschienene neue Version von Fotiqueta Albums** – mit einer älteren startet
+  Fotiqueta Albums nur, ohne den Ordner zu übernehmen.
+- **Verknüpfte Ordner:** Liegt im Bilderordner eine Verknüpfung (Junction) auf einen anderen Ordner, durchsuchen KI-Lauf,
+  „Ordner bereinigen“ und Tag-Editor diesen anderen Ordner nicht mehr mit.
+- **Anleitung:** neuer Abschnitt „Suchen mit anderen Programmen“ (Teil 13) – geprüft mit Explorer, Everything,
+  XnView MP, Total Commander, Directory Opus und digiKam.
+- Kleinere Korrekturen, u. a. Überschriften englischer Meldungen mit „can't“/„don't“.
+
+## Über V26.12.20
+
 **V26.12.20** (freigegeben am 20.12.2026) macht das **Aufräumen vor dem Taggen** zum geführten Ablauf: „Ordner
 bereinigen“ ist jetzt ein **Assistent** mit Checkliste – Duplikate suchen, Dateinamen bereinigen, Ordnerstruktur bauen,
 Übriggebliebene ansehen –, löscht auf Wunsch leere Ordner und nimmt den ganzen Durchgang mit „Alles rückgängig …“

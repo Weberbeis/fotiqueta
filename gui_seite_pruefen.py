@@ -267,11 +267,47 @@ class SeitePruefen:
         self.root.bind("<FocusIn>", lambda ev: ev.widget is self.root and zurueck(), add="+")
         self.pruefung_zurueck = zurueck
 
+    def pruefung_duplikate_ansehen(self):
+        """Schritt 501 (Nutzer 20.12.2026: „Dann steht aber rechts wieder ‚Duplikate suchen‘ … Das startet aber die Suche
+        dann erneut … Sollte das nicht sofort auf ‚Nacharbeiten‘ springen?“): die Prüfung hat die gleichen Dateien schon
+        über alle Ordner gefunden - sie gehen als Liste nach „Nacharbeiten“, das Fenster öffnet sich bei „Duplikate“.
+        Keine Rückfrage „selber Ordner/über Ordner“ und keine zweite Suche mehr (die fand bei „selber Ordner“ von 936
+        nur wenige). Schritt 1 des Assistenten „Ordner bereinigen“ übernimmt das Ergebnis. Gelöscht wird in
+        „Nacharbeiten“ nur nach erneutem Vergleich mit dem Gegenstück."""
+        e = self.pruefung_ergebnis or {}
+        if not e.get("gleich") or "ordner" not in e:
+            return
+        if self.lauf.laeuft():
+            messagebox.showwarning(gui_einstellungen.TITEL, _sp_text("fehler", "laeuft"))
+            return
+        f = getattr(self, "nacharbeiten_fenster", None)
+        try:
+            if f and f.fenster.winfo_exists() and f.papierkorb_laeuft_melden():
+                return                                   # dort wird gerade gelöscht - die Liste nicht austauschen
+        except tk.TclError:
+            pass
+        try:
+            n, angaben = ft_pruefung.pruefung_duplikate_uebernehmen(e)
+        except OSError as ex:
+            messagebox.showerror(gui_einstellungen.TITEL, _sp_text("fehler", "merken", fehler=ex))
+            return
+        if not n:                                        # alle schon weg - das Ergebnis stimmt nicht mehr
+            self.pruefung_veraltet()
+            messagebox.showinfo(gui_einstellungen.TITEL, _sp_text("fehler", "keine_mehr"))
+            return
+        if hasattr(self, "_ablauf_merken"):
+            self._ablauf_merken("duplikate", angaben, weiter=False, ordner=e["ordner"])
+        if hasattr(self, "uebrig_zeigen"):
+            self.uebrig_zeigen()
+        nf = self.nacharbeiten_oeffnen()
+        if nf is not None:
+            nf.filter.set("duplikat")
+            nf.fuelle()
+
     def pruefung_aktion(self, aktion, ziel=None):
         """Knopf einer Zeile: dorthin führen, wo es erledigt wird."""
         if aktion == "duplikate":
-            self.zeige_seite("bereinigen")
-            self.duplikate_suchen()
+            self.pruefung_duplikate_ansehen()
         elif aktion == "bereinigen":
             self.zeige_seite("bereinigen")
         elif aktion == "angaben":

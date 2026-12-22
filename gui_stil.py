@@ -1628,3 +1628,30 @@ REITER_ORT = {"Fotos taggen": ("taggen", "durchlauf"), "KI-Einstellungen": ("tag
               "Ordner prüfen": ("pruefen", None),                                               # Schritt 430
               "Alben": ("alben", None),                                                         # Schritt 340
               "Technik & System": ("system", None)}
+
+
+# Schritt 505: Tk hängt unter Windows ab ~4.500 gleichzeitig angezeigten Bildern und stürzt ab (am PC geprüft,
+# 22.12.2026: Tag-Editor mit 14.183 Fotos, nachgestellt ohne Fotiqueta). Kachel-Fenster halten deshalb nur die
+# Vorschaubilder um den sichtbaren Teil herum.
+VORSCHAU_SCHIRME_LADEN = 1          # so viele Bildschirmhöhen über/unter dem sichtbaren Teil vorab laden
+VORSCHAU_SCHIRME_HALTEN = 2         # was weiter weg ist, wird freigegeben
+VORSCHAU_HOECHSTENS = 2000          # harte Obergrenze, falls Fenster/Bildschirm sehr groß sind
+
+
+def kachel_bereich(cv, kh, spalten, anzahl, schirme=0):
+    """Schritt 505: Bereich [von, bis) der Kachel-Nummern, die im sichtbaren Teil des Canvas liegen - erweitert um
+    'schirme' Bildschirmhöhen nach oben und unten. kh = Kachelhöhe mit Abstand, Kacheln zeilenweise ab Nummer 0."""
+    try:
+        h = max(1, cv.winfo_height())
+        oben = cv.canvasy(0)
+    except (tk.TclError, AttributeError):
+        return 0, 0
+    kh, spalten = max(1, kh), max(1, spalten)
+    r0 = max(0, int((oben - schirme * h) // kh))
+    r1 = int((oben + h + schirme * h) // kh) + 1
+    von, bis = min(anzahl, r0 * spalten), min(anzahl, r1 * spalten)
+    if bis - von > VORSCHAU_HOECHSTENS:                       # zur Mitte hin kürzen
+        mitte = min(anzahl, int((oben + h / 2) // kh) * spalten)
+        von = max(0, mitte - VORSCHAU_HOECHSTENS // 2)
+        bis = min(anzahl, von + VORSCHAU_HOECHSTENS)
+    return von, bis

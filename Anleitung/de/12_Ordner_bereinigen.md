@@ -9,11 +9,15 @@ Taggen zu tun ist. Es wird **nur gelesen**; die KI wird nicht gebraucht, und **S
 
 | Punkt | Was geprüft wird | Knopf |
 |---|---|---|
-| Doppelte Dateien | Fotos und Videos, die gleich sind – auch in verschiedenen Ordnern | **Duplikate suchen …** |
+| Doppelte Dateien | Fotos und Videos, die gleich sind – auch in verschiedenen Ordnern | **Duplikate ansehen …** |
 | Gleiches Bild, andere Angaben | Dasselbe JPEG-Bild, bei dem sich nur Angaben unterscheiden. Daneben steht, was verschieden ist, z. B. „verschieden: Tags, Ort“. Bitte selbst entscheiden, welches bleibt, und das andere von Hand löschen. | **Im Tag-Editor ansehen** (zeigt nur diese Fotos, **Esc** zeigt wieder alle), **Ordner öffnen** |
 | Dateinamen | Namen, die „Ordner bereinigen“ aufräumen würde | **Ordner bereinigen** |
 | Ort | Fotos ohne GPS, für die auch kein Ort eingetragen ist – weder im Foto noch in den Ordner-Angaben. Tragen Sie ihn vor dem Lauf ein, kennt ihn die KI schon beim Beschreiben. Er gilt nur für Fotos ohne GPS; vorhandene GPS-Daten bleiben unverändert. | **Ort eintragen …** |
 | Tags | Fotos ohne Tags und ohne Beschreibung | **Fotos taggen** |
+
+**Duplikate ansehen …** übernimmt die Paare, die die Prüfung gefunden hat, und öffnet gleich das Fenster
+**Nacharbeiten** bei „Duplikate“ – ohne zweite Suche. Im Assistenten „Ordner bereinigen“ gilt Schritt 1 damit schon
+als erledigt.
 
 **Ablauf der Prüfung:** Die Statuszeile zeigt „Teil 1 von 3“ (Dateien lesen, Fotos lesen, Vergleichen) und die
 Restzeit dieses Teils. Beim Vergleichen richtet sich die Restzeit nach der Datenmenge – große Videos dauern länger – und
@@ -230,6 +234,10 @@ Links stehen die Dateien nach **Art** gruppiert, darunter die **Ordner als Baum*
 werden zusammengefasst, z. B. `2026\12`); oben lassen sie sich nach Art filtern. Konfliktkopien
 erscheinen kurz als „Originalname · Namenskonflikt am 13.01.2026“. Ein Klick auf eine Datei zeigt rechts die
 **Vorschau** – bei Konfliktkopien Kopie und Original nebeneinander – und darunter den **Befund**:
+
+Das Fenster öffnet mit **zugeklappten Gruppen** und ohne gewählte Datei; rechts steht eine Übersicht der Gruppen mit
+ihrer Zahl. Ein Klick auf eine Gruppe (oder ▷) zeigt ihre Dateien und die Knöpfe dafür – so stimmt die Zahl oben mit
+dem überein, was man sieht.
 
 Doppelte **Fotos** und doppelte **Videos** stehen als eigene Gruppen; bei Videos steht „Video“ statt „Foto“, die Länge und
 ein Hinweis zum Abspielen statt einer Vorschau. **Warum steht das hier?** sagt auch, ob die Datei von „Duplikate suchen“

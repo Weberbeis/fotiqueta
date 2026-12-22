@@ -25,7 +25,9 @@
     },
     "unvollstaendig": "ExifTool returned incomplete data ({fehler}) - please restart the run",
     "keine_ausgabe": "ExifTool error (no output)",
-    "original_da": " -> A '*_original' backup next to the picture already exists. For repeated tagging set SICHERUNG_ORDNER."
+    "original_da": " -> A '*_original' backup next to the picture already exists. For repeated tagging set SICHERUNG_ORDNER.",
+    "warten_albums": "Fotiqueta Albums is writing to the photos right now – Fotiqueta waits until it has finished …",
+    "warten_gestoppt": "stopped while Fotiqueta Albums was writing – this photo was left unchanged"
   },
   "sicherung": {
     "unsicher": "Backup target unsafe ({ziel}) - picture is not written",

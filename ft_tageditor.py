@@ -101,7 +101,8 @@ def editor_dateien(ordner, mit_unter=False, abbruch=None, fortschritt=None):
             raise ft_exiftool.ExifToolAbgebrochen(ft_sprache.text("tageditor", "lese_abgebrochen"))
         # Schritt 493 (Code-Prüfung): auch Papierkorb und Systemordner eines Laufwerks auslassen
         verz[:] = sorted(v for v in verz if not v.startswith((".", "$RECYCLE", "System Volume Information"))
-                         and not _editor_im_sicherungsordner(os.path.join(wurzel, v, "x"))) if mit_unter else []
+                         and not _editor_im_sicherungsordner(os.path.join(wurzel, v, "x"))
+                         and not ft_zahlen.ist_verknuepfung(os.path.join(wurzel, v))) if mit_unter else []   # Schritt 504
         for d in sorted(dateien):
             if d.lower().endswith(E.ENDUNGEN) and not d.startswith("_"):
                 erg.append(os.path.join(wurzel, d))

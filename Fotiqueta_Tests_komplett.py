@@ -5215,7 +5215,9 @@ try:
         with open(os.path.join(paket, "sprachen", l, "dateinamen_bereinigen.json"), encoding="utf-8-sig") as f:
             check(f"{l}: Text „verschoben“ vorhanden", bool(json.load(f)["uebrig"].get("verschoben")))
     q = lambda n: open(os.path.join(paket, n), encoding="utf-8").read()
-    check("ungenutzte Importe entfernt", "\nimport ft_zahlen" not in q("ft_exiftool.py")
+    # Schritt 504: ft_exiftool braucht ft_zahlen wieder (Junctions auslassen) - dann muss es auch genutzt werden
+    fx = q("ft_exiftool.py")
+    check("ungenutzte Importe entfernt", ("\nimport ft_zahlen" not in fx or "ft_zahlen." in fx)
           and "import ft_einstellungen as E" not in q("ft_verzeichnis.py") and "\nimport gui_dialoge" not in q("gui_seite_pruefen.py"))
 finally:
     db.PROTOKOLL_WURZEL, db.VIDEOS_VERSCHIEBEN, db.VIDEO_ZIEL, db.NACH_DATUM_UMBENENNEN = merk
@@ -5308,6 +5310,958 @@ check("danach wieder normal", k.cget("bg") == k.normal, k.cget("bg"))
 check("weiterhin kein Fehler", not fehler, fehler[:3])
 root.destroy()
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v124_duplikate_aus_pruefung.py
+# ====================================================================================================
+DATEIEN['test_v124_duplikate_aus_pruefung.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 501 (Nutzer 20.12.2026): (1) „Ordner prüfen“ zeigt die Duplikate, der Knopf daneben startete aber eine
+# zweite Suche unter „Ordner bereinigen“ (mit Rückfrage „selber Ordner/über Ordner“ - „selber Ordner“ fand von 936 nur
+# wenige). Jetzt „Duplikate ansehen …“: die gefundenen Paare gehen als Duplikate.csv (Herkunft „pruefen“) nach
+# „Nacharbeiten“, das Fenster öffnet sich bei „Duplikate“, Schritt 1 des Assistenten übernimmt das Ergebnis. (2)
+# „Nacharbeiten MUSS mit geschlossenem Ordnerbaum starten“ - alle Gruppen zu, nichts gewählt, rechts die Gruppen mit
+# ihrer Zahl, der Papierkorb-Knopf erst nach Wahl einer Gruppe/eines Ordners.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, io, json, gc, tempfile, importlib.util, contextlib
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+try:
+    from PIL import Image
+except ImportError:
+    print("ÜBERSPRUNGEN: Pillow fehlt"); sys.exit(0)
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+def lade(kuerzel, datei):
+    with open(os.path.join(paket, "sprachen", kuerzel, datei + ".json"), encoding="utf-8-sig") as f:
+        return json.load(f)
+
+J = os.path.join
+N = sys.modules["ft_nacharbeiten"]
+import ft_pruefung as P
+DBM = sys.modules["dateinamen_bereinigen"]
+FXM = sys.modules["ft_exiftool"]
+DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+_alt_run = FXM.run_exiftool
+FXM.run_exiftool = lambda a, **k: types.SimpleNamespace(stdout="[]", returncode=0)
+
+print("1) Texte in allen drei Sprachen")
+for k in ("de", "en", "es"):
+    sp, na = lade(k, "seite_pruefen"), lade(k, "nacharbeiten")
+    knopf = sp["knoepfe"]["duplikate"]
+    check(f"{k}: Knopf heißt „ansehen“, nicht mehr „suchen“", knopf != {"de": "Duplikate suchen …", "en": "Find duplicates …",
+          "es": "Buscar duplicados …"}[k] and knopf.endswith("…"), knopf)
+    check(f"{k}: Meldungen „merken“ (mit {{fehler}}) und „keine_mehr“", "{fehler}" in sp["fehler"].get("merken", "")
+          and sp["fehler"].get("keine_mehr"))
+    check(f"{k}: Erklärungen für Foto und Video aus „Ordner prüfen“",
+          na["warum"].get("duplikat_pruefen") and na["warum"].get("duplikat_pruefen_video")
+          and sp["lauf"]["aufgabe"] in na["warum"]["duplikat_pruefen"])
+    f = na["fenster"]
+    check(f"{k}: Quellzeilen „Ordner prüfen“", "{zeit}" in f.get("quelle_pruefen", "")
+          and "{zeit2}" in f.get("quelle_beide_pruefen", "") and sp["lauf"]["aufgabe"] in f["quelle_pruefen"])
+    check(f"{k}: Hinweis der Startansicht", f.get("start_hinweis", "").strip())
+check("de: Knopf „Duplikate ansehen …“", lade("de", "seite_pruefen")["knoepfe"]["duplikate"] == "Duplikate ansehen …")
+
+print("2) Logik: Paare aus „Ordner prüfen“ als Liste für „Nacharbeiten“")
+basis = tempfile.mkdtemp()
+w = J(basis, "Fotos+Videos")
+a, b, c = J(w, "Daniel"), J(w, "Kopie", "Daniel - Kopie"), J(w, "Videos")
+for o in (a, b, c):
+    os.makedirs(o)
+Image.new("RGB", (40, 30), (10, 120, 200)).save(J(a, "DSC_1.jpg"))
+Image.new("RGB", (40, 30), (200, 20, 10)).save(J(a, "DSC_2.jpg"))
+for name in ("DSC_1.jpg", "DSC_2.jpg"):
+    with open(J(a, name), "rb") as q, open(J(b, name), "wb") as z:
+        z.write(q.read())
+for p, inhalt in ((J(c, "VID_1.mp4"), b"V" * 3000), (J(b, "VID_1.mp4"), b"V" * 3000),
+                  (J(c, "VID_2.mp4"), b"W" * 2000), (J(b, "VID_2.mp4"), b"W" * 2000), (J(c, "VID_3.mp4"), b"X" * 2000),
+                  (J(a, "einmalig.jpg"), b"E" * 500)):
+    with open(p, "wb") as f:
+        f.write(inhalt)
+medien = list(N._medien_dateien(w))
+gleich, aehnlich = P.doppelte_finden(medien)
+check("Prüfung findet 2 Fotos + 2 Videos doppelt (über Ordner hinweg)", len(gleich) == 4 and not aehnlich, gleich)
+e = {"ordner": os.path.abspath(w), "gleich": gleich, "aehnlich": [], "medien": len(medien)}
+n, angaben = P.pruefung_duplikate_uebernehmen(e)
+check("4 Duplikate übernommen", n == 4, n)
+check("Angaben für Schritt 1: Zahl, „über Ordner“, so viele verglichen",
+      angaben["anzahl"] == 4 and angaben["ueber"] is True and angaben["gesucht"] == len(medien), angaben)
+liste = DBM.lies(J(DBM.ablage(w), N.DUPLIKATE_DATEI))
+check("Duplikate.csv: Spalte „Herkunft“ = pruefen, Art duplikat", len(liste) == 4
+      and all(z["Herkunft"] == "pruefen" and z["Art"] == "duplikat" for z in liste), liste)
+check("Grund in derselben Form wie bei „Duplikate suchen“", all(z["Grund"] == "Duplikat: identisch mit " + z["Original"]
+                                                                for z in liste))
+check("duplikate_herkunft = pruefen", N.duplikate_herkunft(w) == "pruefen")
+ein = N.lade_eintraege(w)
+check("Nacharbeiten liest 4 Einträge mit Herkunft „pruefen“", len(ein) == 4 and all(x["herkunft"] == "pruefen" for x in ein))
+na = lade("de", "nacharbeiten")["warum"]
+foto = next(x for x in ein if x["datei"].endswith(".jpg"))
+vid = next(x for x in ein if x["datei"].endswith(".mp4"))
+check("Erklärung „Ordner prüfen“ für Fotos", N.duplikat_warum(foto) == na["duplikat_pruefen"], N.duplikat_warum(foto))
+check("Erklärung „Ordner prüfen“ für Videos", N.duplikat_warum(vid) == na["duplikat_pruefen_video"])
+check("Herkunft „suche“ bleibt bei ihrem Text", N.duplikat_warum(dict(foto, herkunft="suche")) == na["duplikat_suche"])
+st = N.stand(w)
+check("Schild der Seite „Ordner bereinigen“ zählt 4 Duplikate", st and st["gruppen"] == {"duplikat": 4}, st)
+# ein Paar, dessen Datei inzwischen fehlt, und eines mit sich selbst fallen weg
+weg = J(basis, "gibt_es_nicht.jpg")
+n2 = N.duplikate_uebernehmen(w, gleich + [(weg, J(a, "DSC_1.jpg")), (J(a, "DSC_1.jpg"), J(a, "DSC_1.jpg")), gleich[0]])
+check("fehlende Datei, Paar mit sich selbst und doppelte Zeile fallen weg", n2 == 4, n2)
+# Sicherheit: gelöscht wird nur, was JETZT noch gleich ist
+ziel = next(x for x in ein if x["datei"] == "VID_2.mp4")
+with open(ziel["pfad"], "ab") as f:
+    f.write(b"neu")
+geloescht = []
+erledigt, fehler = N.papierkorb_eintraege([ziel], papierkorb_funktion=geloescht.append)
+check("inzwischen geänderte Datei bleibt (erneuter Vergleich beim Löschen)", not geloescht and fehler, (geloescht, fehler))
+# „Duplikate suchen“ schreibt seine Liste wie bisher - mit Herkunft „suche“
+with contextlib.redirect_stdout(io.StringIO()):
+    N.suche_duplikate(w, ueber_ordner=True)
+check("nach „Duplikate suchen“: Herkunft suche", N.duplikate_herkunft(w) == "suche"
+      and all(z["Herkunft"] == "suche" for z in DBM.lies(J(DBM.ablage(w), N.DUPLIKATE_DATEI))))
+alt_liste = J(DBM.ablage(w), N.DUPLIKATE_DATEI)
+DBM.schreibe(alt_liste, [{"Ordner": b, "Datei": "DSC_1.jpg", "Original": os.path.relpath(J(a, "DSC_1.jpg"), w),
+                          "Grund": "x", "Art": "duplikat"}], ["Ordner", "Datei", "Original", "Grund", "Art"])
+check("ältere Liste ohne Spalte „Herkunft“ gilt als „Duplikate suchen“", N.duplikate_herkunft(w) == "suche"
+      and N.lade_eintraege(w)[0]["herkunft"] == "suche")
+check("ohne Liste: Herkunft None", N.duplikate_herkunft(J(basis, "leer")) is None)
+
+print("3) Fenster: „Ordner prüfen“ → „Nacharbeiten“")
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw()
+    root.attributes("-alpha", 0.0)
+    _tl_init = tk.Toplevel.__init__
+    def _tl_unsichtbar(self, *a, **k):
+        _tl_init(self, *a, **k)
+        try:
+            self.attributes("-alpha", 0.0)
+        except tk.TclError:
+            pass
+    tk.Toplevel.__init__ = _tl_unsichtbar
+except Exception as ex:
+    print(f"Ohne Fenster: nur Teil 1 und 2 ({ex})")
+    FXM.run_exiftool = _alt_run
+    print(f"\n{ok} bestanden, {fail} fehlgeschlagen"); sys.exit(1 if fail else 0)
+gc.disable()                                      # Fallstrick Schritt 425: Tk-Schriften im Hintergrund-Thread
+os.environ["APPDATA"] = tempfile.mkdtemp()
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+meldungen = []
+gui.messagebox.showinfo = lambda *a, **k: meldungen.append(("INFO", a[1] if len(a) > 1 else ""))
+gui.messagebox.showwarning = lambda *a, **k: meldungen.append(("WARN", a[1] if len(a) > 1 else ""))
+gui.messagebox.showerror = lambda *a, **k: meldungen.append(("FEHLER", a[1] if len(a) > 1 else ""))
+fragen = []
+sys.modules["gui_dialoge"].dreifach_frage = lambda *a, **k: (fragen.append(a), None)[1]
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+fenster = tk.Toplevel(root); fenster.withdraw()
+app = gui.App(fenster, pf)
+fenster.update()
+N2, P2, DB2 = sys.modules["ft_nacharbeiten"], sys.modules["ft_pruefung"], sys.modules["dateinamen_bereinigen"]
+DB2.PROTOKOLL_WURZEL = DBM.PROTOKOLL_WURZEL
+sys.modules["ft_exiftool"].run_exiftool = FXM.run_exiftool
+# frischer Ordner: 2 doppelte Fotos (Ordner „Fotos“) und 3 doppelte Videos (Ordner „Videos“)
+w2 = J(basis, "Zwei")
+for o in ("Fotos", J("Fotos", "Kopie"), "Videos", J("Videos", "alt")):
+    os.makedirs(J(w2, o))
+for i in range(2):
+    Image.new("RGB", (30, 20), (40 * i, 90, 160)).save(J(w2, "Fotos", f"IMG_{i}.jpg"))
+    with open(J(w2, "Fotos", f"IMG_{i}.jpg"), "rb") as q, open(J(w2, "Fotos", "Kopie", f"IMG_{i}.jpg"), "wb") as z:
+        z.write(q.read())
+for i in range(3):
+    for o in ("Videos", J("Videos", "alt")):
+        with open(J(w2, o, f"V_{i}.mp4"), "wb") as f:
+            f.write(bytes([60 + i]) * (700 + i))
+m2 = list(N2._medien_dateien(w2))
+g2, _ = P2.doppelte_finden(m2)
+app.vars["BILD_ORDNER"].set(w2); fenster.update()
+app.zeige_seite("pruefen"); fenster.update()
+app.pruefung_ergebnis = {"ordner": os.path.abspath(w2), "gleich": g2, "aehnlich": [], "unterschiede": {}, "fotos": 4,
+                         "nur_online": 0, "namen": 0, "namen_getaggt": 0, "ohne_gps": 0, "ohne_ort": 0,
+                         "ohne_ort_ordner": [], "getaggt": 4, "medien": len(m2), "zeit": "14:06"}
+app.pruefung_zeigen(); fenster.update()
+kn = app.pruefung_knoepfe.get("doppelt")
+check("Zeile „5 Dateien sind doppelt“ mit Knopf „Duplikate ansehen …“ (blau)",
+      kn is not None and kn.cget("text") == "Duplikate ansehen …" and kn.art == "primaer",
+      kn and (kn.cget("text"), kn.art))
+_lauf = app.lauf.laeuft
+app.lauf.laeuft = lambda: True
+meldungen.clear()
+app.pruefung_aktion("duplikate")
+check("während eines Laufs: gelber Hinweis, keine Liste", meldungen and meldungen[0][0] == "WARN"
+      and not os.path.isfile(J(DB2.ablage(w2, anlegen=False), N2.DUPLIKATE_DATEI)), meldungen)
+app.lauf.laeuft = _lauf
+meldungen.clear()
+app.pruefung_aktion("duplikate")
+fenster.update()
+nf = getattr(app, "nacharbeiten_fenster", None)
+check("Klick: keine Rückfrage „selber Ordner/über Ordner“, keine zweite Suche", not fragen and not meldungen, (fragen, meldungen))
+check("… „Nacharbeiten“ ist offen", nf is not None and nf.fenster.winfo_exists())
+if nf is not None:
+    nf.fenster.withdraw(); nf.fenster.update()
+    check("… Seite „Ordner prüfen“ bleibt die aktive Seite", app.aktive_seite == "pruefen", app.aktive_seite)
+    check("… Filter „Duplikate“ gewählt", nf.filter.get() == "duplikat", nf.filter.get())
+    check("Quellzeile nennt „Ordner prüfen“", nf.quelle.cget("text").startswith("Aus „Ordner prüfen“"), nf.quelle.cget("text"))
+    check("Kopf: 5 Dateien", nf.info.cget("text") == "5 Dateien zum Nacharbeiten", nf.info.cget("text"))
+    stamm = nf.baum.get_children("")
+    texte = [nf.baum.item(i, "text") for i in stamm]
+    check("zwei Gruppen „Doppelte Fotos (2)“ und „Doppelte Videos (3)“",
+          texte == ["Doppelte Fotos – gleich wie eine andere Datei (2)", "Doppelte Videos – gleich wie eine andere Datei (3)"],
+          texte)
+    check("alle Gruppen ZUGEKLAPPT", not any(nf.baum.item(i, "open") for i in stamm),
+          [nf.baum.item(i, "open") for i in stamm])
+    check("nichts gewählt", not nf.baum.selection(), nf.baum.selection())
+    rechts = nf.details.get("1.0", "end")
+    check("rechts: Kopfzahl und beide Gruppen mit ihrer Zahl", "5 Dateien zum Nacharbeiten" in rechts
+          and all(t in rechts for t in texte), rechts[:300])
+    check("rechts: Hinweis zum Aufklappen", lade("de", "nacharbeiten")["fenster"]["start_hinweis"].strip() in rechts)
+    check("kein Papierkorb-Knopf, solange nichts gewählt", not nf.aktionen.winfo_children(),
+          [k.cget("text") for k in nf.aktionen.winfo_children()])
+    check("keine Vorschau", not nf.bild[0].winfo_manager())
+    ein2 = N2.lade_eintraege(w2)
+    check("Einträge stammen aus „Ordner prüfen“", ein2 and all(x["herkunft"] == "pruefen" for x in ein2))
+    # Gruppe „Doppelte Videos“ anklicken: Knopf mit genau ihrer Zahl
+    nf.baum.selection_set(stamm[1]); nf.fenster.update(); nf.zeige()
+    knoepfe = [k.cget("text") for k in nf.aktionen.winfo_children()]
+    check("Gruppe „Doppelte Videos“ gewählt: „Alle 3 Duplikate in den Papierkorb …“", knoepfe == [
+          "Alle 3 Duplikate in den Papierkorb …"], knoepfe)
+    # aufgeklappte Gruppe bleibt beim Neu-Füllen offen, die andere bleibt zu
+    nf.baum.item(stamm[1], open=True)
+    nf.fuelle()
+    stamm = nf.baum.get_children("")
+    check("aufgeklappte Gruppe bleibt beim Neu-Füllen offen, die andere zu",
+          [bool(nf.baum.item(i, "open")) for i in stamm] == [False, True], [nf.baum.item(i, "open") for i in stamm])
+    # eine Datei der zugeklappten Fotogruppe gewählt (z. B. nach Abhaken): ihre Gruppe geht auf
+    datei_id = next(i for i, x in nf.nach_id.items() if x["datei"].endswith(".jpg"))
+    nf.baum.selection_set(datei_id); nf.fenster.update()
+    nf.fuelle()
+    stamm = nf.baum.get_children("")
+    check("gewählte Datei bleibt gewählt und sichtbar (ihre Gruppe geht auf)",
+          len(nf.markierte()) == 1 and nf.markierte()[0]["datei"].endswith(".jpg") and nf.baum.item(stamm[0], "open"),
+          (nf.markierte(), [nf.baum.item(i, "open") for i in stamm]))
+    check("Datei gewählt: Erklärung „Ordner prüfen“", lade("de", "nacharbeiten")["warum"]["duplikat_pruefen"]
+          in nf.details.get("1.0", "end"))
+    nf.schliessen()
+    # neu geöffnet: wieder alles zu
+    nf = app.nacharbeiten_oeffnen()
+    nf.fenster.withdraw(); nf.fenster.update()
+    check("neu geöffnetes Fenster: wieder alle Gruppen zu, nichts gewählt",
+          not any(nf.baum.item(i, "open") for i in nf.baum.get_children("")) and not nf.baum.selection())
+    nf.schliessen()
+stand = DB2.assistent_lies(w2)
+d = stand["erledigt"].get("duplikate") or {}
+check("Assistent Schritt 1: Ergebnis aus „Ordner prüfen“ übernommen (5, über Ordner hinweg)",
+      d.get("anzahl") == 5 and d.get("ueber") is True and d.get("aus_pruefung"), stand)
+check("… der Assistent bleibt bei Schritt 1 (nicht weitergeschaltet)", stand["schritt"] == DB2.ASSISTENT_SCHRITTE[0], stand)
+# alle doppelten Dateien inzwischen weg: Ergebnis veraltet, blaue Meldung, keine leere Liste
+for x in N2.lade_eintraege(w2):
+    os.remove(x["pfad"])
+app.pruefung_ergebnis = dict(app.pruefung_ergebnis, veraltet=False)
+meldungen.clear()
+app.pruefung_aktion("duplikate")
+check("alle schon weg: blaue Meldung, Ergebnis veraltet", meldungen and meldungen[0][0] == "INFO"
+      and app.pruefung_ergebnis.get("veraltet"), (meldungen, app.pruefung_ergebnis.get("veraltet")))
+sys.modules["ft_exiftool"].run_exiftool = _alt_run
+FXM.run_exiftool = _alt_run
+try:
+    fenster.destroy(); root.destroy()
+except tk.TclError:
+    pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v125_uebergabe_albums.py
+# ====================================================================================================
+DATEIEN['test_v125_uebergabe_albums.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 502 (Nutzer 19.12.2026: „Die beiden Programme sollten sich Foto-Archive gegenseitig zuspielen können. Natürlich
+# nur lokal“ - „Fotiqueta darf nie die Zugangsdaten von einem Cloud-Sync oder anderen Diensten erhalten. NUR Fotiqueta
+# Albums ist die Schnittstelle zu anderen Diensten“): Übergabe zwischen Fotiqueta und Fotiqueta Albums (uebergabe.py),
+# Knopf „Mit Cloud abgleichen …“ im Fenster „Alben“, Empfang im Hauptfenster, gemeinsame Schreibsperre.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, ast, json, glob, time, shutil, tempfile, threading, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+tmp = tempfile.mkdtemp(prefix="Fotiqueta_Uebergabe_")
+os.environ["APPDATA"] = os.path.join(tmp, "AppData")          # Eingänge beider Programme nur hier
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw()
+    root.attributes("-alpha", 0.0)
+except Exception as e:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({e})")
+    print("\n0 bestanden, 0 fehlgeschlagen")
+    sys.exit(0)
+
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+sys.path.insert(0, paket)
+gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+import uebergabe as UG
+import ft_exiftool as FX
+import ft_einstellungen as E
+import ft_ausgabe
+import foto_backups as FB
+import gui_alben as GA
+import gui_haupt as GH
+import gui_dialoge as GD
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+
+# Was Fotiqueta nie bekommen darf: Zugangsdaten und Angaben einer Verbindung von Fotiqueta Albums
+GEHEIM = ("cloud.example.org", "erika", "app-passwort-123", "Zuhause", "Takeout")
+DIENST_MODULE = {"verbindungen", "tresor", "nc_schnittstelle", "dienste", "dienst_basis", "takeout", "uebertragung",
+                 "album_tags", "keyring"}
+
+print("1) Grenze: Fotiqueta kennt keine Dienste und keine Zugangsdaten")
+quellen = [p for p in glob.glob(os.path.join(paket, "*.py")) if "Tests" not in os.path.basename(p)]   # Programm, nicht die Tests
+gefunden = []
+for p in quellen:
+    with open(p, encoding="utf-8") as f:
+        baum = ast.parse(f.read())
+    for n in ast.walk(baum):
+        namen = [a.name for a in n.names] if isinstance(n, ast.Import) else \
+            [n.module or ""] if isinstance(n, ast.ImportFrom) else []
+        gefunden += [(os.path.basename(p), x) for x in namen if x.split(".")[0] in DIENST_MODULE]
+check("kein Modul von Fotiqueta bindet Dienst-/Tresor-Module von Fotiqueta Albums ein", not gefunden, gefunden)
+erwaehnt = []
+for p in quellen:
+    with open(p, encoding="utf-8") as f:
+        if "Nextcloud-Alben" in f.read():
+            erwaehnt.append(os.path.basename(p))
+check("Einstellungsordner von Fotiqueta Albums nur in uebergabe.py (Eingang) und bei den Sicherungsläufen",
+      set(erwaehnt) <= {"uebergabe.py", "ft_sicherung.py", "foto_backups.py"}, erwaehnt)
+check("Übergabe trägt nur Ordner, Ziel, Album (+ Version, Absender, Zeit)",
+      set(UG.FELDER) == {"version", "von", "ordner", "ziel", "album", "zeit"}, UG.FELDER)
+_d = UG.bauen("albums", "fotiqueta", tmp, "editor")
+for feld in ("server", "benutzer", "passwort", "token", "export", "verbindung"):
+    try:
+        UG.pruefen(dict(_d, **{feld: "x"}), "fotiqueta")
+        check(f"Feld „{feld}“ wird beim Empfang abgelehnt", False)
+    except UG.UebergabeFehler:
+        check(f"Feld „{feld}“ wird beim Empfang abgelehnt", True)
+check("Fotiqueta nimmt nur das Ziel „editor“ an", UG.PROGRAMME["fotiqueta"]["ziele"] == ("editor",))
+with open(os.path.join(paket, "EXE_erstellen.bat"), encoding="utf-8") as f:
+    check("EXE_erstellen.bat prüft uebergabe.py", 'if not exist "uebergabe.py"' in f.read())
+
+print("2) Knopf „Mit Cloud abgleichen …“ im Fenster „Alben“")
+bilder = os.path.join(tmp, "Fotos", "Urlaub")
+os.makedirs(bilder)
+dialoge, meldungen, geschrieben, adressen, gestartet = [], [], [], [], []
+antwort = {"wert": "hin"}
+_alt_wk, _alt_info, _alt_err, _alt_adr = GD.waehle_knopf, GA.messagebox.showinfo, GA.messagebox.showerror, \
+    GA.gui_system.oeffne_adresse
+_alt_warn = GA.messagebox.showwarning
+
+
+def _waehle(eltern, text, optionen, **k):
+    dialoge.append((text, [o[1] for o in optionen], k.get("abschnitte")))
+    return antwort["wert"]
+
+
+GD.waehle_knopf = _waehle
+GA.messagebox.showinfo = lambda *a, **k: meldungen.append(("info", a[1]))
+GA.messagebox.showwarning = lambda *a, **k: meldungen.append(("warn", a[1]))
+GA.messagebox.showerror = lambda *a, **k: meldungen.append(("fehler", a[1]))
+GA.gui_system.oeffne_adresse = lambda url: adressen.append(url)
+
+
+class _Lauf:
+    an = False
+
+    def laeuft(self):
+        return self.an
+
+
+editor = types.SimpleNamespace(start=bilder, aenderung={}, app=types.SimpleNamespace(lauf=_Lauf()),
+                               schreiben=lambda **k: geschrieben.append(k))
+fenster = types.SimpleNamespace(editor=editor, fenster=root, schluessel_aus_eingabe=lambda: "Italien 2024")
+exe = os.path.join(tmp, "Fotiqueta Albums", "Fotiqueta-Albums.exe")
+
+
+def _senden(*a, **k):
+    return UG.senden(*a, starten=lambda befehl: gestartet.append(befehl), **k)
+
+
+try:
+    editor.app.lauf.an = True
+    check("Schreibt Fotiqueta gerade: gelber Hinweis (nicht ausgeführt), nichts übergeben",
+          GA.AlbenFenster.mit_cloud(fenster, exe=exe, senden=_senden) is None and not gestartet and meldungen
+          and meldungen[0][0] == "warn", meldungen)
+    editor.app.lauf.an = False
+    meldungen.clear()
+
+    editor.aenderung = {os.path.join(bilder, "a.jpg"): {}, os.path.join(bilder, "b.jpg"): {}}
+    antwort["wert"] = "schreiben"
+    erg = GA.AlbenFenster.mit_cloud(fenster, exe=exe, senden=_senden)
+    check("Vorgemerkte Änderungen: erst schreiben (Albums liest die Fotos), nichts übergeben",
+          erg is None and not gestartet and geschrieben == [{"alle": True}] and "2" in dialoge[-1][0], (erg, geschrieben))
+    antwort["wert"] = None
+    geschrieben.clear()
+    GA.AlbenFenster.mit_cloud(fenster, exe=exe, senden=_senden)
+    check("… Abbrechen: nichts geschrieben, nichts übergeben", not geschrieben and not gestartet)
+    editor.aenderung = {}
+
+    _alt_exe = GA.ft_verknuepfung.albums_exe
+    GA.ft_verknuepfung.albums_exe = lambda ordner=None: None
+    antwort["wert"] = "installieren"
+    GA.AlbenFenster.mit_cloud(fenster, senden=_senden)
+    GA.ft_verknuepfung.albums_exe = _alt_exe
+    check("Fotiqueta Albums fehlt: „Installieren …“ öffnet die Download-Seite",
+          adressen == [ft.ALBUMS_URL] and not gestartet, adressen)
+
+    for ziel in ("hin", "zurueck", "google"):
+        gestartet.clear()
+        dialoge.clear()
+        antwort["wert"] = ziel
+        erg = GA.AlbenFenster.mit_cloud(fenster, exe=exe, senden=_senden)
+        with open(UG.eingang("albums"), encoding="utf-8") as f:
+            roh = f.read()
+        daten = json.loads(roh)
+        check(f"„{ziel}“: übergeben an Fotiqueta Albums (Eingang + Start mit --ordner/--ziel)",
+              erg == ziel and daten["ordner"] == bilder and daten["ziel"] == ziel and daten["von"] == "fotiqueta"
+              and gestartet and gestartet[0][0] == exe and gestartet[0][1:5] == ["--ordner", bilder, "--ziel", ziel],
+              (erg, daten, gestartet))
+        check(f"„{ziel}“: nur erlaubte Felder, Album mitgegeben", set(daten) <= set(UG.FELDER)
+              and daten.get("album") == "Italien 2024", daten)
+        check(f"„{ziel}“: Auswahl bietet genau die drei Richtungen", dialoge[-1][1] == ["hin", "zurueck", "google", None],
+              dialoge[-1][1])
+        os.remove(UG.eingang("albums"))
+    check("Rückfrage nennt den Ordner und dass nur er übergeben wird",
+          any(a == "ordnerliste" and t == [bilder] for a, t in dialoge[-1][2])
+          and any(a == "klein" for a, _ in dialoge[-1][2]), dialoge[-1][2])
+
+    antwort["wert"] = None
+    gestartet.clear()
+    check("Abbrechen bei der Richtung: nichts übergeben",
+          GA.AlbenFenster.mit_cloud(fenster, exe=exe, senden=_senden) is None and not gestartet
+          and not os.path.exists(UG.eingang("albums")))
+
+    antwort["wert"] = "hin"
+    meldungen.clear()
+
+    def _kaputt(*a, **k):
+        raise OSError("Zugriff verweigert")
+    check("Start schlägt fehl: Fehlermeldung statt Absturz",
+          GA.AlbenFenster.mit_cloud(fenster, exe=exe, senden=_kaputt) is None and meldungen
+          and meldungen[-1][0] == "fehler" and "Zugriff verweigert" in meldungen[-1][1], meldungen)
+finally:
+    GD.waehle_knopf, GA.messagebox.showinfo, GA.messagebox.showerror, GA.gui_system.oeffne_adresse = \
+        _alt_wk, _alt_info, _alt_err, _alt_adr
+    GA.messagebox.showwarning = _alt_warn
+with open(os.path.join(paket, "gui_alben.py"), encoding="utf-8") as f:
+    _ga = f.read()
+check("Knopf im Fenster „Alben“ mit Hinweis", 'command=self.mit_cloud' in _ga and '"knoepfe", "cloud", "hinweis"' in _ga)
+check("Fenster „Alben“ übergibt nur über uebergabe.senden", _ga.count("uebergabe.senden") == 1
+      and not any(w in _ga for w in ("passwort", "tresor", "server")))
+
+print("3) Empfang: Fotiqueta Albums übergibt einen Bilderordner")
+geoeffnet = []
+app = types.SimpleNamespace(root=root, tageditor_oeffnen=lambda ordner=None, **k: geoeffnet.append(ordner) or "editor")
+app.uebergabe_anwenden = lambda d: GH.App.uebergabe_anwenden(app, d)
+app._uebergabe_horchen = lambda: None
+_alt_after = root.after
+root.after = lambda ms, f=None, *a: None                            # kein weiteres Horchen im Test
+try:
+    check("Übergabe öffnet den Tag-Editor mit dem Ordner", GH.App.uebergabe_anwenden(app, {"ordner": bilder})
+          == "editor" and geoeffnet == [bilder], geoeffnet)
+    geoeffnet.clear()
+    UG.ablegen(UG.bauen("albums", "fotiqueta", bilder, "editor"), "fotiqueta")
+    _alt_grab = root.grab_current
+    root.grab_current = lambda: "rueckfrage"
+    GH.App._uebergabe_horchen(app)
+    check("Offene Rückfrage: Übergabe wartet im Eingang", not geoeffnet and os.path.exists(UG.eingang("fotiqueta")))
+    root.grab_current = _alt_grab
+    GH.App._uebergabe_horchen(app)
+    check("Offenes Fenster holt die Übergabe ab und löscht den Eingang",
+          geoeffnet == [bilder] and not os.path.exists(UG.eingang("fotiqueta")), geoeffnet)
+    geoeffnet.clear()
+    alt = UG.bauen("albums", "fotiqueta", bilder, "editor")
+    alt["zeit"] = time.time() - UG.GUELTIG - 5
+    with open(UG.eingang("fotiqueta"), "w", encoding="utf-8") as f:     # ablegen nähme sie gar nicht erst an
+        json.dump(alt, f)
+    GH.App._uebergabe_horchen(app)
+    check("Zu alte Übergabe wird verworfen", not geoeffnet and not os.path.exists(UG.eingang("fotiqueta")), geoeffnet)
+    with open(UG.eingang("fotiqueta"), "w", encoding="utf-8") as f:
+        json.dump(dict(UG.bauen("albums", "fotiqueta", bilder, "editor"), passwort="app-passwort-123"), f)
+    GH.App._uebergabe_horchen(app)
+    check("Übergabe mit Passwort-Feld wird nicht angenommen", not geoeffnet and not os.path.exists(UG.eingang("fotiqueta")))
+finally:
+    root.after = _alt_after
+
+print("4) Start mit --ordner: kein Hinweis „bereits geöffnet“")
+gesehen, gebaut = [], []
+_alt = (gui.programm_sperre_erwerben, gui.vorhandenes_fenster_zeigen, gui.hinweis_im_vordergrund, gui.App, sys.argv)
+try:
+    gui.programm_sperre_erwerben = lambda pfad=None: "laeuft"
+    gui.vorhandenes_fenster_zeigen = lambda: True
+    gui.hinweis_im_vordergrund = lambda titel, text: gesehen.append(text)
+    gui.App = lambda *a, **k: gebaut.append(k)
+    sys.argv = ["Fotiqueta.exe", "--ordner", bilder, "--ziel", "editor"]
+    gui.starte_gui()
+    check("Fotiqueta schon offen + Übergabe: kein Hinweis, kein zweites Fenster", not gesehen and not gebaut,
+          (gesehen, gebaut))
+    sys.argv = ["Fotiqueta.exe"]
+    gui.starte_gui()
+    check("… ohne Übergabe weiter der Hinweis „bereits geöffnet“", len(gesehen) == 1 and not gebaut, gesehen)
+    with open(os.path.join(paket, "Fotiqueta.py"), encoding="utf-8") as f:
+        _fq = f.read()
+    check("Erster Start reicht die Übergabe an das Hauptfenster weiter",
+          'uebergabe.argumente(sys.argv[1:], "fotiqueta", "albums")' in _fq
+          and "gui_haupt.App(root, uebergabe_start=start)" in _fq)
+    sys.argv = ["Fotiqueta.exe", "--ordner", bilder, "--server", "cloud.example.org"]
+    check("Befehlszeile mit fremdem Schalter (--server) wird nicht angenommen",
+          UG.argumente(sys.argv[1:], "fotiqueta", "albums") is None)
+finally:
+    gui.programm_sperre_erwerben, gui.vorhandenes_fenster_zeigen, gui.hinweis_im_vordergrund, gui.App, sys.argv = _alt
+
+print("5) Gemeinsame Schreibsperre beim Schreiben von Tags")
+ablauf = []
+
+
+class _Sperre:
+    def __init__(self, warten=None, stopp=None, abbruch=None, name=None):
+        self.warten, self.stopp, self.abbruch = warten, stopp, abbruch
+
+    def __enter__(self):
+        ablauf.append("sperre")
+        return self
+
+    def __exit__(self, *_):
+        ablauf.append("frei")
+        return False
+
+
+_alt_sp, _alt_run = UG.Schreibsperre, FX.run_exiftool
+try:
+    UG.Schreibsperre = _Sperre
+    FX.run_exiftool = lambda args, timeout=None, abbruch=None: (ablauf.append("exiftool"),
+                                                                 types.SimpleNamespace(returncode=0, stdout="1 image files updated", stderr=""))[1]
+    bild = os.path.join(tmp, "bild.jpg")
+    with open(bild, "wb") as f:
+        f.write(b"x" * 10)
+    FX.schreibe_mit_exiftool(["-XMP:Subject=Test", bild], bild)
+    check("ExifTool schreibt nur unter der Sperre", ablauf[:3] == ["sperre", "exiftool", "frei"], ablauf)
+    ablauf.clear()
+    quelle_ = os.path.join(tmp, "sicherung.jpg")
+    with open(quelle_, "wb") as f:
+        f.write(b"alt")
+    FB._kopiere_zurueck(quelle_, bild)
+    with open(bild, "rb") as f:
+        check("Sicherung zurücknehmen ersetzt das Foto unter der Sperre", ablauf == ["sperre", "frei"]
+              and f.read() == b"alt", ablauf)
+finally:
+    UG.Schreibsperre, FX.run_exiftool = _alt_sp, _alt_run
+check("Stopp beim Warten: eigener Fehler mit Text (Foto bleibt unverändert)",
+      "Fotiqueta Albums" in str(FX.WartenAufAlbumsGestoppt()) or "Albums" in str(FX.WartenAufAlbumsGestoppt()),
+      str(FX.WartenAufAlbumsGestoppt()))
+_s = FX.schreib_sperre()
+check("Sperre mit gemeinsamem Namen, Stopp über „Stoppen“",
+      _s.name == UG.SPERRE == "Local\\Fotiqueta-Tags-schreiben" and _s.abbruch is FX.WartenAufAlbumsGestoppt)
+
+if os.name == "nt":
+    print("6) Windows: echtes Mutex - Fotiqueta wartet, solange Fotiqueta Albums schreibt")
+    zeilen = []
+    _alt_zeile, _alt_run = ft_ausgabe.zeile, FX.run_exiftool
+    gehalten, los = threading.Event(), threading.Event()
+
+    def albums_schreibt():
+        with UG.Schreibsperre():
+            gehalten.set()
+            los.wait(10)
+
+    try:
+        ft_ausgabe.zeile = lambda text, **k: zeilen.append(str(text))
+        FX.run_exiftool = lambda args, timeout=None, abbruch=None: (zeilen.append("exiftool"),
+                                                                     types.SimpleNamespace(returncode=0, stdout="1 image files updated",
+                                                                                           stderr=""))[1]
+        t = threading.Thread(target=albums_schreibt)
+        t.start()
+        gehalten.wait(5)
+        E.ABBRUCH_ANGEFORDERT = False
+        threading.Timer(1.5, lambda: setattr(E, "ABBRUCH_ANGEFORDERT", True)).start()
+        try:
+            FX.schreibe_mit_exiftool(["-XMP:Subject=Test", bild], bild)
+            check("Stoppen während Albums schreibt: Abbruch", False)
+        except FX.WartenAufAlbumsGestoppt:
+            check("Stoppen während Albums schreibt: Abbruch, ExifTool nicht gestartet", "exiftool" not in zeilen, zeilen)
+        check("Meldung „Fotiqueta Albums schreibt gerade …“ (einmal)",
+              sum("Fotiqueta Albums" in z for z in zeilen) == 1, zeilen)
+        E.ABBRUCH_ANGEFORDERT = False
+        zeilen.clear()
+        threading.Timer(1.0, los.set).start()
+        start = time.monotonic()
+        FX.schreibe_mit_exiftool(["-XMP:Subject=Test", bild], bild)
+        check("Nach dem Freigeben schreibt Fotiqueta", "exiftool" in zeilen and time.monotonic() - start >= 0.8,
+              (zeilen, time.monotonic() - start))
+        t.join(5)
+    finally:
+        ft_ausgabe.zeile, FX.run_exiftool = _alt_zeile, _alt_run
+        E.ABBRUCH_ANGEFORDERT = False
+        los.set()
+
+shutil.rmtree(tmp, ignore_errors=True)
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v126_junction_apostroph.py
+# ====================================================================================================
+DATEIEN['test_v126_junction_apostroph.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 504 (externe Prüfung, Gemini 21.12.2026): (1) os.walk steigt unter Windows in Junctions hinab (am PC geprüft)
+# - „Dateinamen bereinigen“, Berichte aufräumen, Übersichten löschen, der Tag-Editor (mit Unterordnern) und die
+# Protokoll-Suche liefen damit in Ordner außerhalb des Bilderordners. Jetzt lassen alle diese Durchgänge Verknüpfungen
+# und Junctions aus (ft_zahlen.ist_verknuepfung). (2) Meldungen: ein Apostroph in „can't“/„don't“ zählte als
+# Anführungszeichen - englische Meldungen bekamen den ganzen Satz als Überschrift.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, json, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+Z = sys.modules["ft_zahlen"]
+DBM = sys.modules["dateinamen_bereinigen"]
+TE = sys.modules["ft_tageditor"]
+UE = sys.modules["ft_uebersicht"]
+DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+
+print("\n[1] Junction im Bilderordner")
+basis = tempfile.mkdtemp()
+bilder, aussen = J(basis, "Bilder"), J(basis, "Aussen")
+os.makedirs(J(bilder, "Echt")); os.makedirs(aussen)
+for o in (J(bilder, "Echt"), aussen):
+    for n in ("foto.jpg", "Tagging_Auswertung_2026-01-01_10-00-00.csv", "Tagging_Auswertung_2026-01-02_10-00-00.csv",
+              "Tagging_Auswertung_2026-01-01_10-00-00.html", "Tagging_Auswertung_2026-01-02_10-00-00.html"):
+        open(J(o, n), "wb").write(b"\xff\xd8\xff\xd9" if n.endswith(".jpg") else b"x")
+link = J(bilder, "Verknuepft")
+echt_junction = False
+if os.name == "nt":
+    import _winapi
+    _winapi.CreateJunction(aussen, link)
+    echt_junction = True
+else:                                        # Linux: echter Ordner, als Junction ausgegeben (os.walk folgt dort)
+    import shutil
+    shutil.copytree(aussen, link)
+    _alt = getattr(os.path, "isjunction", None)
+    os.path.isjunction = lambda p, _a=_alt: os.path.basename(os.path.normpath(p)) == "Verknuepft" or bool(_a and _a(p))
+check("Junction erkannt", Z.ist_verknuepfung(link) and not Z.ist_verknuepfung(J(bilder, "Echt")))
+check("ohne Schutz steigt os.walk hinein (Voraussetzung)",
+      any("Verknuepft" in w for w, _, _ in os.walk(bilder)), "echte Junction" if echt_junction else "Linux")
+
+def drin(liste):
+    return [x for x in liste if "Verknuepft" in str(x)]
+
+erg = TE.editor_dateien(bilder, mit_unter=True)
+check("Tag-Editor: Fotos aus dem echten Unterordner", any("Echt" in p for p in erg), erg)
+check("Tag-Editor: nichts aus der Junction", not drin(erg), drin(erg))
+loeschen, behalten = DBM.plane_berichte(bilder)
+check("Berichte: echter Unterordner geplant", any("Echt" in z["Ordner"] for z in loeschen + behalten))
+check("Berichte: nichts aus der Junction", not drin([z["Ordner"] for z in loeschen + behalten]))
+zeilen, konflikte = DBM.plane(bilder)
+check("Dateinamen bereinigen: nichts aus der Junction", not drin([z["Ordner"] for z in zeilen + konflikte]),
+      drin([z["Ordner"] for z in zeilen + konflikte]))
+check("Dateinamen bereinigen: echter Unterordner geplant", any("Echt" in z["Ordner"] for z in zeilen + konflikte))
+weg, bleiben = UE.plane_uebersichten_loeschen(bilder)
+check("Übersichten löschen: echter Unterordner", any("Echt" in str(x) for x in weg + bleiben), weg + bleiben)
+check("Übersichten löschen: nichts aus der Junction", not drin(weg + bleiben), drin(weg + bleiben))
+DBM.datum_umbenennungen(bilder)
+check("Datum-Umbenennung läuft ohne Fehler", True)
+DBM.einsortier_stand(bilder)
+check("Einsortier-Stand läuft ohne Fehler", True)
+check("Dateien außerhalb unverändert", sorted(os.listdir(aussen)) == sorted(os.listdir(J(bilder, "Echt"))))
+
+print("\n[1b] KI-Lauf: ExifTool liest die Junction nicht mit")
+FX = sys.modules["ft_exiftool"]
+check("Junctions gefunden", Z.verknuepfte_unterordner(bilder) == [os.path.abspath(link)], Z.verknuepfte_unterordner(bilder))
+gesehen = {}
+class _Res:
+    returncode = 0; stderr = ""
+def _falsch(args, **k):                 # wie ExifTool ohne Ausschluss: liefert auch das Foto hinter der Junction
+    gesehen["args"] = list(args)
+    r = _Res()
+    r.stdout = json.dumps([{"SourceFile": J(bilder, "Echt", "foto.jpg").replace("\\", "/")},
+                           {"SourceFile": J(link, "foto.jpg").replace("\\", "/")}])
+    return r
+_alt_run = FX.run_exiftool
+FX.run_exiftool = _falsch
+try:
+    erg = FX.lese_alle_metadaten(bilder)
+finally:
+    FX.run_exiftool = _alt_run
+a = gesehen.get("args", [])
+check("Aufruf schließt die Junction mit vollem Pfad und „/“ aus",
+      any(a[i] == "-i" and a[i + 1] == os.path.abspath(link).replace("\\", "/") for i in range(len(a) - 1)), a[:12])
+check("Ergebnis: Foto aus dem echten Ordner bleibt", any("Echt" in k for k in erg), list(erg))
+check("Ergebnis: Foto hinter der Junction verworfen", not drin(erg), list(erg))
+if echt_junction:                        # am PC: echtes ExifTool
+    try:
+        erg = FX.lese_alle_metadaten(bilder)
+        check("echtes ExifTool: nur das eigene Foto", any("Echt" in k for k in erg) and not drin(erg), list(erg))
+    except Exception as e:
+        check("echtes ExifTool lief", False, e)
+if echt_junction:
+    os.rmdir(link)
+
+print("\n[2] Überschrift von Meldungen mit Apostroph")
+import tkinter as tk
+try:
+    r = tk.Tk(); r.withdraw()
+except tk.TclError:
+    r = None
+import gui_dialoge as D
+k, rest = D.meldung_teilen("The folder can't be read. Please check the path and try again later.")
+check("„can't“ trennt die Überschrift ab", k == "The folder can't be read" and rest.startswith("Please"), (k, rest))
+k, rest = D.meldung_teilen("Nothing to do: the photos don't have tags yet in this folder. Choose another folder.")
+check("„don't“ nach dem Doppelpunkt", k == "Nothing to do", (k, rest))
+k, rest = D.meldung_teilen("Datei 'abc fehlt. Weiter geht es dann mit dem nächsten Foto im Ordner.")
+check("offenes Anführungszeichen: nicht mitten darin teilen", rest == "" or "'" not in k or k.count("'") % 2 == 0, (k, rest))
+k, rest = D.meldung_teilen("Datei 'a b' fehlt. Weiter.")
+check("echte einfache Anführungszeichen bleiben ganz", k == "Datei 'a b' fehlt", (k, rest))
+check("„l'été“ (Französisch/Spanisch-Wort) zählt nicht", D._APOSTROPH_IM_WORT.sub("", "l'été 'x'").count("'") == 2)
+if r:
+    r.destroy()
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v127_vorschau_grenze.py
+# ====================================================================================================
+DATEIEN['test_v127_vorschau_grenze.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 505: Tk hängt unter Windows ab ~4.500 gleichzeitig angezeigten Bildern und stürzt ab (Nutzer 22.12.2026:
+# Tag-Editor mit 14.183 Fotos „mit Unterordnern“ -> „Fotiqueta.exe funktioniert nicht mehr“; ohne Fotiqueta
+# nachgestellt). Tag-Editor und Fenster „Gesichter zuordnen“ halten jetzt nur die Bilder um den sichtbaren Teil
+# (gui_stil.kachel_bereich) und geben weiter entfernte frei.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, time, queue, tempfile, threading, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+try:
+    from PIL import Image
+except ImportError:
+    print("ÜBERSPRUNGEN: Pillow fehlt"); print("\n0 bestanden, 0 fehlgeschlagen"); sys.exit(0)
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+import gc
+gc.disable()                          # Fallstrick Schritt 425 (Tk-Schriften im Hintergrund-Thread)
+import gui_stil as S
+
+print("1) kachel_bereich")
+class Cv:
+    def __init__(self, h, oben): self.h, self.oben = h, oben
+    def winfo_height(self): return self.h
+    def canvasy(self, y): return self.oben + y
+check("oben, nur sichtbar: 4 Reihen à 5", S.kachel_bereich(Cv(600, 0), 166, 5, 3000, 0) == (0, 20), S.kachel_bereich(Cv(600, 0), 166, 5, 3000, 0))
+v, b = S.kachel_bereich(Cv(600, 166 * 100), 166, 5, 3000, 1)
+check("mitten, ±1 Bildschirm: um Reihe 100", 400 < v < 500 and 500 < b < 600 and b - v < 100, (v, b))
+check("am Ende: bis zur letzten Kachel", S.kachel_bereich(Cv(600, 166 * 599), 166, 5, 3000, 1)[1] == 3000)
+check("leere Liste", S.kachel_bereich(Cv(600, 0), 166, 5, 0, 2) == (0, 0))
+v, b = S.kachel_bereich(Cv(20000, 10 * 1000), 10, 40, 100000, 2)
+check("riesiges Fenster: höchstens VORSCHAU_HOECHSTENS", b - v <= S.VORSCHAU_HOECHSTENS and b > v, (v, b))
+check("Obergrenze weit unter der Tk-Grenze (~4.500)", S.VORSCHAU_HOECHSTENS <= 2500)
+
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.geometry("820x640+0+0")
+except Exception as e:
+    root = None
+    print(f"  (kein Fenster möglich: {e} - Teil übersprungen)")
+
+if root:
+    import gui_tageditor as G
+    ordner = tempfile.mkdtemp()
+    pfade = []
+    for n in range(1500):
+        p = os.path.join(ordner, f"f{n:05d}.jpg")
+        Image.new("RGB", (60, 40), (n % 255, 90, 140)).save(p)
+        pfade.append(p)
+    open(os.path.join(ordner, "kaputt.jpg"), "wb").write(b"kein Bild")
+    pfade.append(os.path.join(ordner, "kaputt.jpg"))
+
+    class Stub(G.TagEditorFenster):
+        def __init__(self):
+            import tkinter.font as tkf
+            self.fenster = root
+            self.cv = tk.Canvas(root, width=800, height=600, highlightthickness=0)
+            self.cv.pack()
+            self.cv.configure(yscrollcommand=lambda a, b: self.vorschau_spaeter())
+            self.kgr, self.geschlossen, self.ordner = tk.IntVar(value=120), False, ordner
+            self.kachel_pos, self.kachel_items, self.gefaerbt, self.bilder = {}, {}, {}, {}
+            self._kachel_liste, self._vorschau_halten, self._vorschau_kaputt, self._vorschau_nach = [], set(), set(), None
+            self.thumb_q, self.lese_q, self.zaehl_q = queue.Queue(), queue.Queue(), queue.Queue()
+            self.thumb_gen = self.lese_nr = self.zaehl_nr = 0
+            self._thumb_lock, self._thumb_warte = threading.Lock(), None
+            self.namen_schrift = tkf.Font(root, family="Segoe UI", size=9)
+            root.update()
+
+    f = Stub()
+    K = 120
+    kw, kh = max(K, 90) + 16, K + 46
+    f.spalten = sp = max(1, (800 - 10) // kw)
+    for n, p in enumerate(pfade):
+        f._kachel_malen(p, n, K, kw, kh, sp)
+    reihen = (len(pfade) + sp - 1) // sp
+    f.cv.configure(scrollregion=(0, 0, 790, reihen * kh + 10))
+    root.update()
+
+    def pumpen(sek=8):
+        ende = time.time() + sek
+        while time.time() < ende:
+            root.update(); f._abholen_jetzt()
+            w = f._thumb_warte
+            if f.thumb_q.empty() and (w is None or not w["laeuft"]) and f._vorschau_nach is None:
+                time.sleep(0.2); root.update(); f._abholen_jetzt()
+                if f.thumb_q.empty():
+                    break
+            time.sleep(0.02)
+
+    print("2) Tag-Editor: nur um den sichtbaren Teil")
+    f.thumb_gen += 1
+    f.vorschau_auffrischen(); pumpen()
+    sichtbar = pfade[:sp * 3]
+    check("sichtbare Kacheln haben ihr Bild", all((p, K) in f.bilder and f.cv.itemcget(f.kachel_items[p][1], "image")
+                                                  for p in sichtbar), len(f.bilder))
+    check(f"bei {len(pfade)} Fotos nur wenige Bilder geladen", 0 < len(f.bilder) < 200, len(f.bilder))
+    check("Fotos weit unten noch nicht geladen", not any(p == pfade[-10] for p, _ in f.bilder))
+    print("3) ans Ende rollen")
+    f.cv.yview_moveto(1.0); root.update(); pumpen()
+    check("unten geladen", (pfade[-10], K) in f.bilder and bool(f.cv.itemcget(f.kachel_items[pfade[-10]][1], "image")))
+    check("oben wieder freigegeben (Bild und Anzeige)", (pfade[0], K) not in f.bilder
+          and not f.cv.itemcget(f.kachel_items[pfade[0]][1], "image"))
+    check("Zahl bleibt klein", len(f.bilder) < 200, len(f.bilder))
+    check("kaputtes Foto gemerkt, nicht bei jedem Rollen erneut", pfade[-1] in f._vorschau_kaputt)
+    print("4) zurück nach oben: neu geladen")
+    f.cv.yview_moveto(0.0); root.update(); pumpen()
+    check("oben wieder da", (pfade[0], K) in f.bilder and bool(f.cv.itemcget(f.kachel_items[pfade[0]][1], "image")))
+    check("unten freigegeben", (pfade[-10], K) not in f.bilder)
+    print("5) Größe gewechselt: Bilder der alten Größe weg")
+    f.kgr.set(180)
+    f.vorschau_auffrischen()
+    check("keine Bilder der alten Größe", all(k[1] == 180 for k in f.bilder), {k[1] for k in f.bilder})
+    f.kgr.set(120)
+    print("6) Bild aus der Warteschlange, das inzwischen weggerollt ist, wird nicht angezeigt")
+    f._vorschau_halten = {pfade[0]}
+    f.thumb_q.put((pfade[700], K, f.thumb_gen, Image.new("RGB", (10, 10))))
+    f._abholen_jetzt()
+    check("verworfen", (pfade[700], K) not in f.bilder)
+    f.geschlossen = True
+    f.cv.destroy()
+
+    print("7) Fenster „Gesichter zuordnen“: dasselbe")
+    import gui_gesichter as GG
+    aus = tempfile.mkdtemp()
+    for n in range(1200):
+        Image.new("RGB", (40, 40), (n % 255, 100, 60)).save(os.path.join(aus, f"{n}.jpg"))
+
+    class GStub(GG.GesichterFenster):
+        def __init__(self):
+            self.cv = tk.Canvas(root, width=800, height=600, highlightthickness=0)
+            self.cv.pack()
+            self.cv.configure(yscrollcommand=lambda a, b: self.gesichter_vorschau_spaeter())
+            self.kgr = tk.IntVar(value=120)
+            self.bilder, self.ansicht, self.spalten = {}, list(range(1200)), 6
+            self.od = types.SimpleNamespace(ausschnitt_pfad=lambda i: os.path.join(aus, f"{i}.jpg"))
+            self.vs = types.SimpleNamespace(ids=list(range(1200)))
+            Kg = 120
+            kw, kh = max(Kg, 100) + 20, Kg + 58
+            self._bild_items = {k: self.cv.create_image(6 + (k % 6) * kw, 6 + (k // 6) * kh) for k in self.ansicht}
+            self.cv.configure(scrollregion=(0, 0, 790, (1200 // 6 + 1) * kh))
+            root.update()
+
+    g = GStub()
+    g.gesichter_vorschau()
+    check("Gruppe mit 1.200 Gesichtern: nur wenige Bilder", 0 < len(g.bilder) < 200, len(g.bilder))
+    check("erste Kachel hat ihr Bild", bool(g.cv.itemcget(g._bild_items[0], "image")))
+    g.cv.yview_moveto(1.0); root.update(); time.sleep(0.15); root.update()
+    check("nach dem Rollen: unten geladen, oben frei", (1199, 120) in g.bilder and (0, 120) not in g.bilder
+          and not g.cv.itemcget(g._bild_items[0], "image"), len(g.bilder))
+    root.destroy()
+
+print("8) Quelltext: kein Laden aller Bilder mehr")
+q = open(os.path.join(paket, "gui_gesichter.py"), encoding="utf-8").read()
+z = q[q.index("def zeichne_kacheln"):q.index("def gesichter_vorschau_spaeter")]
+check("Gesichter: zeichne_kacheln öffnet keine Bilddateien", "Image.open" not in z)
+q = open(os.path.join(paket, "gui_tageditor.py"), encoding="utf-8").read()
+z = q[q.index("    def kacheln_zeichnen"):q.index("    def _kachel_malen")]
+check("Tag-Editor: kacheln_zeichnen startet keinen Lader für alle", "_thumbs_laden" not in z and "vorschau_auffrischen" in z)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
 
@@ -6328,7 +7282,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.20", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.20")
+    check("Fenstertitel V26.12.22", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.22")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
@@ -15276,8 +16230,11 @@ check("Schritt 468: solange etwas offen ist, ist „Nacharbeiten …“ der blau
       str(app.nacharbeiten_knopf.cget("style")) == "Primaer.TButton")
 nf = app.nacharbeiten_oeffnen()
 nf.fenster.withdraw(); nf.fenster.update()
-check("Fenster zeigt 2 Dateien, Konfliktkopie zuerst gewählt", nf.info.cget("text") == "2 Dateien zum Nacharbeiten"
-      and nf.markierte()[0]["gruppe"] == "konflikt", nf.info.cget("text"))
+# Schritt 501: das Fenster startet mit zugeklappten Gruppen und ohne Auswahl - die Konfliktkopie (erste Gruppe) wählen
+check("Fenster zeigt 2 Dateien, Gruppen zu, nichts gewählt", nf.info.cget("text") == "2 Dateien zum Nacharbeiten"
+      and not nf.baum.selection() and not any(nf.baum.item(i, "open") for i in nf.baum.get_children("")), nf.info.cget("text"))
+nf.baum.selection_set(next(i for i, e in nf.nach_id.items() if e["gruppe"] == "konflikt")); nf.fenster.update(); nf.zeige()
+check("Konfliktkopie gewählt", nf.markierte() and nf.markierte()[0]["gruppe"] == "konflikt")
 inhalt = nf.details.get("1.0", "end")
 check("Befund identisch + Empfehlung + „Warum steht das hier?“", "identisch" in inhalt and "Empfehlung" in inhalt
       and "Warum steht das hier?" in inhalt, inhalt[:300])
@@ -15325,6 +16282,8 @@ check("Kopie löschen: Rückfrage, Papierkorb, Liste neu", any(m[0] == "FRAGE" f
       and nf.info.cget("text") == "1 Datei zum Nacharbeiten", (meldungen, nf.info.cget("text")))
 check("Schild auf der Seite aufgefrischt", "1 Datei übrig" in app.uebrig_schild.cget("text"),
       app.uebrig_schild.cget("text"))
+check("Schritt 501: nach dem Löschen ist nichts von selbst gewählt", not nf.baum.selection(), nf.baum.selection())
+nf.baum.selection_set(next(iter(nf.nach_id))); nf.fenster.update(); nf.zeige()
 nf.abhaken()
 check("Abhaken: nichts mehr offen, gespeichert", nf.info.cget("text").startswith("0 Dateien")
       and len(NM.lade_geprueft(g)) == 1 and "Nichts übrig" in app.uebrig_schild.cget("text"), nf.info.cget("text"))
@@ -26797,7 +27756,8 @@ import glob, re
 BLAU = {"fertig", "keine", "geloescht", "angelegt", "fehlt", "kein_bericht", "kein_vergleich", "keine_liste", "gewechselt",
         "nichts_nachzuarbeiten", "plan_erstellt", "nichts_umzubenennen", "kein_rueckgaengig", "nichts_zurueck", "keine_berichte", "leer",
         "keine_protokolle_ordner", "keine_protokolle", "nichts_geaendert",
-        "fertig_papierkorb"}      # erledigt, oder es ist nichts zu tun (Schritt 479: Duplikate im Papierkorb)
+        "fertig_papierkorb",      # erledigt, oder es ist nichts zu tun (Schritt 479: Duplikate im Papierkorb)
+        "keine_mehr"}             # Schritt 501: „Duplikate ansehen“ - die doppelten Dateien sind schon weg
 falsch = []
 for pfad in glob.glob(os.path.join(PAKET, "gui_*.py")):
     quelle = open(pfad, encoding="utf-8").read()

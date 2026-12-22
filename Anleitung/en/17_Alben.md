@@ -100,6 +100,13 @@ Fotiqueta, and Fotiqueta does not need it. It matches the album tags with the al
 - **Photos → Nextcloud:** the album tags become albums in Nextcloud. The photos are only linked there, not copied.
 - **Nextcloud → photos:** albums you created in Nextcloud are written into the photos as album tags – with a backup first.
 
+**Sync with cloud …** (in the window **Albums**) opens Fotiqueta Albums directly with the tag editor’s folder. There
+you choose “Photos → Cloud”, “Cloud → Photos” or “Google → Photos”. Fotiqueta hands over only the folder: sign-in and
+services are managed by Fotiqueta Albums alone, Fotiqueta never receives any credentials. If there are pending changes
+not yet written, Fotiqueta asks first (“Write now …”), because Fotiqueta Albums reads the albums from the photos. If
+Fotiqueta Albums is not installed, **Install …** leads to the project page. The other way round, “Open in Fotiqueta” in
+Fotiqueta Albums opens the tag editor with the folder. If both programs write at the same time, one waits for the other.
+
 For this the photos must be in the folder that the Nextcloud client synchronises. Renaming an album in Fotiqueta does not change
 Nextcloud. The program is not affiliated with Nextcloud GmbH. Its status and download are on the project page.
 

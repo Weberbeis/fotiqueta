@@ -131,6 +131,8 @@ class TagEditorFenster:
         self.alben_fenster = None                                 # Schritt 329
         self.verzeichnis_arbeit = None                            # Schritt 333: Inhaltsverzeichnis wird geschrieben
         self.kachel_pos, self.kachel_items, self.gefaerbt, self.bilder = {}, {}, {}, {}
+        # Schritt 505: Vorschaubilder nur um den sichtbaren Teil (vorschau_auffrischen)
+        self._kachel_liste, self._vorschau_halten, self._vorschau_kaputt, self._vorschau_nach = [], set(), set(), None
         self.thumb_q, self.lese_q, self.zaehl_q = queue.Queue(), queue.Queue(), queue.Queue()
         self.thumb_gen = self.lese_nr = 0
         self._thumb_lock, self._thumb_warte = threading.Lock(), None          # Schritt 321: ein Lader beim Einlesen
@@ -249,7 +251,8 @@ class TagEditorFenster:
         self.cv = tk.Canvas(rahmen, bg="white", highlightthickness=0)
         sb2 = ttk.Scrollbar(rahmen, orient="vertical", command=self.cv.yview, style="Duenn.Vertical.TScrollbar")
         self.sb_kacheln = sb2                    # Schritt 346: bei leerer Fläche ausgeblendet (kacheln_zeichnen)
-        self.cv.configure(yscrollcommand=sb2.set)
+        # Schritt 505: beim Rollen die Vorschaubilder um den sichtbaren Teil laden und weit entfernte freigeben
+        self.cv.configure(yscrollcommand=lambda a, b: (sb2.set(a, b), self.vorschau_spaeter()))
         sb2.pack(side="right", fill="y")
         self.cv.pack(side="left", fill="both", expand=True)
         self.cv.bind("<Configure>", self._breite_geaendert)
@@ -614,6 +617,7 @@ class TagEditorFenster:
         self.nur_hinweis_zeigen()
         self.thumb_gen += 1                            # Schritt 200: laufendes Laden der alten Vorschaubilder beenden
         self.bilder.clear()                            # … und sie freigeben (vorher wuchs der Speicher je Ordner)
+        self._vorschau_kaputt = set()                  # Schritt 505: im neuen Ordner neu versuchen
         self.neu_laden()
 
     def oa_laden(self):
@@ -895,25 +899,60 @@ class TagEditorFenster:
         """Kacheln hinten anfügen (gleiche Größe und Spalten wie kacheln_zeichnen), Vorschaubilder nachladen."""
         cv, K, sp = self.cv, self.kgr.get(), self.spalten
         kw, kh = max(K, 90) + 16, K + 46
-        fehlen = []
         for p in neu:
-            if self._kachel_malen(p, len(self.kachel_pos), K, kw, kh, sp):
-                fehlen.append(p)
+            self._kachel_malen(p, len(self.kachel_pos), K, kw, kh, sp)
         reihen = (len(self.kachel_pos) + sp - 1) // sp
         breite = max(1, cv.winfo_width() - 10)
         cv.configure(scrollregion=(0, 0, breite, max(reihen * kh + 10, cv.winfo_height())))
-        if fehlen and Image is not None:
+        self.vorschau_auffrischen()                     # Schritt 505: nur um den sichtbaren Teil
+
+    def vorschau_spaeter(self):
+        """Schritt 505: nach dem Rollen (gebündelt) die Vorschaubilder auffrischen."""
+        if getattr(self, "_vorschau_nach", None) is None and not self.geschlossen:
+            try:
+                self._vorschau_nach = self.fenster.after(80, self.vorschau_auffrischen)
+            except (tk.TclError, AttributeError):
+                self._vorschau_nach = None
+
+    def vorschau_auffrischen(self):
+        """Schritt 505: Tk hängt unter Windows ab ~4.500 angezeigten Bildern (Absturz mit 14.183 Fotos). Daher nur die
+        Vorschaubilder um den sichtbaren Teil laden (gui_stil.kachel_bereich) und weiter entfernte freigeben - beim
+        Zurückrollen werden sie neu geladen. Sichtbare zuerst, dann darunter, dann darüber."""
+        self._vorschau_nach = None
+        if self.geschlossen or Image is None:
+            return
+        liste, K = self._kachel_liste, self.kgr.get()
+        kh, sp, n = K + 46, max(1, getattr(self, "spalten", 1)), len(liste)        # wie kacheln_zeichnen
+        sa, sb = gui_stil.kachel_bereich(self.cv, kh, sp, n, 0)
+        la, lb = gui_stil.kachel_bereich(self.cv, kh, sp, n, gui_stil.VORSCHAU_SCHIRME_LADEN)
+        ha, hb = gui_stil.kachel_bereich(self.cv, kh, sp, n, gui_stil.VORSCHAU_SCHIRME_HALTEN)
+        halten = set(liste[ha:hb])
+        for schl in [k for k in self.bilder if k[1] != K or k[0] not in halten]:
+            it = self.kachel_items.get(schl[0]) if schl[1] == K else None
+            if it:
+                try:
+                    self.cv.itemconfigure(it[1], image="")        # erst die Anzeige lösen, dann freigeben
+                except tk.TclError:
+                    pass
+            del self.bilder[schl]
+        self._vorschau_halten = halten
+        kaputt = self._vorschau_kaputt
+        fehlen = [p for p in liste[sa:sb] + liste[sb:lb] + liste[la:sa][::-1]
+                  if (p, K) not in self.bilder and p not in kaputt]
+        if fehlen:
             self._thumbs_dazu(fehlen, K)
 
     def _thumbs_dazu(self, pfade, K):
-        """Schritt 321 (Code-Prüfung): Vorschaubilder der paketweise eingelesenen Fotos über EINEN Lader nachladen -
-        vorher startete jedes Paket einen eigenen (bei 17.502 Fotos rund 70 gleichzeitig, OneDrive lud parallel)."""
+        """Schritt 321 (Code-Prüfung): Vorschaubilder über EINEN Lader nachladen - vorher startete jedes Paket einen
+        eigenen (bei 17.502 Fotos rund 70 gleichzeitig, OneDrive lud parallel). Schritt 505: die Liste ist jeweils die
+        vollständige aktuelle Wunschliste (sichtbarer Teil zuerst) und ersetzt die vorige."""
         gen = self.thumb_gen
         if not hasattr(self, "_thumb_lock"):
             self._thumb_lock, self._thumb_warte = threading.Lock(), None
         with self._thumb_lock:
             w = self._thumb_warte
             if w is not None and w["laeuft"] and w["gen"] == gen and w["K"] == K:
+                w["liste"].clear()                       # Schritt 505: neue Wunschliste statt anhängen
                 w["liste"].extend(pfade)                 # der laufende Lader nimmt sie mit
                 return
             w = self._thumb_warte = {"gen": gen, "K": K, "liste": collections.deque(pfade), "laeuft": True}
@@ -926,6 +965,8 @@ class TagEditorFenster:
                     w["laeuft"] = False
                     return
                 p = w["liste"].popleft()
+            if p not in getattr(self, "_vorschau_halten", (p,)):   # Schritt 505: inzwischen weggerollt
+                continue
             self._thumbs_laden([p], w["K"], w["gen"])
 
     def lese_rahmen_entfernen(self):
@@ -1046,8 +1087,8 @@ class TagEditorFenster:
                 break
             n += 1
             self._abgeholt = n
-            if gen != self.thumb_gen:
-                continue
+            if gen != self.thumb_gen or K != self.kgr.get() or p not in getattr(self, "_vorschau_halten", (p,)):
+                continue                                 # Schritt 505: inzwischen weggerollt oder andere Größe
             ph = ImageTk.PhotoImage(im)
             self.bilder[(p, K)] = ph
             if K == self.kgr.get() and p in self.kachel_items:
@@ -1121,10 +1162,9 @@ class TagEditorFenster:
                 sb.pack_forget()
             elif sicht and not sb.winfo_manager():
                 sb.pack(side="right", fill="y", before=cv)
-        fehlen = []
+        self._kachel_liste = []                                  # Schritt 505: Reihenfolge für vorschau_auffrischen
         for n, p in enumerate(sicht):
-            if self._kachel_malen(p, n, K, kw, kh, sp):
-                fehlen.append(p)
+            self._kachel_malen(p, n, K, kw, kh, sp)
         reihen = (len(sicht) + sp - 1) // sp
         cv.configure(scrollregion=(0, 0, breite, max(reihen * kh + 10, cv.winfo_height())))
         if not sicht and self.liest and getattr(self, "lese_rahmen", None):
@@ -1145,10 +1185,9 @@ class TagEditorFenster:
                            justify="center", text=_te_text("lese_abgebrochen") if getattr(self, "_lese_abgebrochen", False)
                            else (_te_text("werden_gelesen") if self.liest else _te_text("keine_fotos")))
         self.farben()
-        # Vorschaubilder im Hintergrund nachladen (alte Ladung bricht ab)
+        # Vorschaubilder im Hintergrund nachladen (alte Ladung bricht ab) - Schritt 505: nur um den sichtbaren Teil
         self.thumb_gen += 1
-        if fehlen and Image is not None:
-            threading.Thread(target=self._thumbs_laden, args=(fehlen, K, self.thumb_gen), daemon=True).start()
+        self.vorschau_auffrischen()
 
     def _kachel_malen(self, p, n, K, kw, kh, sp):
         """Eine Kachel an Stelle n zeichnen. True = Vorschaubild fehlt noch."""
@@ -1163,6 +1202,7 @@ class TagEditorFenster:
         m = cv.create_text(x + 12, y + 11, text="", fill=self.GRUEN, font=("Segoe UI", 10, "bold"))
         self.kachel_items[p] = (r, i, m)
         self.kachel_pos[p] = (x, y, x + kw - 6, y + kh - 6)
+        self._kachel_liste.append(p)                             # Schritt 505
         return not bild
 
     def _thumbs_laden(self, pfade, K, gen):
@@ -1176,7 +1216,7 @@ class TagEditorFenster:
                     im.thumbnail((K, K))
                     self.thumb_q.put((p, K, gen, im.convert("RGB")))
             except Exception:
-                pass
+                self._vorschau_kaputt.add(p)             # Schritt 505: nicht bei jedem Rollen erneut versuchen
 
     @staticmethod
     def kurz(t, n=18):

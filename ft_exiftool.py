@@ -17,6 +17,8 @@ from datetime import datetime
 import ft_einstellungen as E
 import ft_sicherung
 import ft_tags
+import ft_zahlen                      # Schritt 504: Junctions auslassen
+import uebergabe                      # Schritt 502: gemeinsame Schreibsperre mit Fotiqueta Albums
 
 
 # ----------------------------------------------------------------------------
@@ -214,6 +216,12 @@ def json_laden(text):
 SYSTEM_ORDNER = ("$RECYCLE.BIN", "$Recycle.Bin", "System Volume Information")
 
 
+def _unter_verknuepfung(pfad, verknuepft):
+    """Schritt 504: liegt pfad unter einem der Ordner (Junction/Verknüpfung)?"""
+    p = os.path.normcase(os.path.abspath(pfad))
+    return any(p.startswith(os.path.normcase(v).rstrip("\\/") + os.sep) for v in verknuepft)
+
+
 def lese_alle_metadaten(ordner):
     """Liest Metadaten, digiKam-Felder, GPS und Marker aller Bilder in einem Durchlauf."""
     # Schritt 375 (externe Prüfung H1, wie Schritt 269 in „Ordner bereinigen“): Verknüpfungen auf andere Ordner nicht
@@ -221,7 +229,11 @@ def lese_alle_metadaten(ordner):
     # Schritt 493 (Code-Prüfung): Papierkorb und Systemordner des Laufwerks nie mitlesen - ist der Bilderordner ein
     # ganzes Laufwerk, kamen sonst gelöschte Fotos aus „$RECYCLE.BIN“ in den Lauf (alle anderen Durchgänge lassen
     # diese Ordner schon aus)
-    args = ["-r", "-i", "SYMLINKS"] + [x for o in SYSTEM_ORDNER for x in ("-i", o)] + ["-j", "-n"] + JSONQ
+    # Schritt 504: ExifTool steigt trotz „-i SYMLINKS“ in Junctions hinab (am PC geprüft, 21.12.2026) - jede einzeln mit
+    # vollem Pfad und „/“ ausschließen (nur so greift „-i“), und was trotzdem kommt, unten verwerfen
+    verknuepft = ft_zahlen.verknuepfte_unterordner(ordner, auslassen=SYSTEM_ORDNER)
+    args = (["-r", "-i", "SYMLINKS"] + [x for o in SYSTEM_ORDNER for x in ("-i", o)]
+            + [x for v in verknuepft for x in ("-i", v.replace("\\", "/"))] + ["-j", "-n"] + JSONQ)
     for e in E.ENDUNGEN:
         args += ["-ext", e.lstrip(".")]
     args += [
@@ -256,7 +268,7 @@ def lese_alle_metadaten(ordner):
         raise RuntimeError(_mt_text("exiftool", "unvollstaendig", fehler=e))
     for eintrag in daten:
         src = eintrag.get("SourceFile", "")
-        if src.lower().endswith(E.ENDUNGEN):
+        if src.lower().endswith(E.ENDUNGEN) and not _unter_verknuepfung(src, verknuepft):
             ergebnis[os.path.normpath(src)] = eintrag
     return ergebnis
 
@@ -433,36 +445,51 @@ def _bilder_aktualisiert(res):
     return int(treffer.group(1)) if treffer else 0
 
 
+class WartenAufAlbumsGestoppt(RuntimeError):
+    """Schritt 502: Stopp, während Fotiqueta Albums gerade in die Fotos schrieb - dieses Foto blieb unverändert."""
+
+    def __init__(self, *args):
+        super().__init__(*(args or (_mt_text("exiftool", "warten_gestoppt"),)))
+
+
+def schreib_sperre():
+    """Schritt 502: Sperre, die Fotiqueta und Fotiqueta Albums beim Schreiben von Tags teilen (uebergabe.Schreibsperre,
+    benanntes Mutex). Schreibt Albums gerade, wartet Fotiqueta (Meldung einmal je Foto); Stoppen bricht das Warten ab."""
+    return uebergabe.Schreibsperre(warten=lambda: ft_ausgabe.zeile(_mt_text("exiftool", "warten_albums"), stufe="info"),
+                                   stopp=lambda: E.ABBRUCH_ANGEFORDERT, abbruch=WartenAufAlbumsGestoppt)
+
+
 def schreibe_mit_exiftool(args, pfad):
     """Schreibaufruf (args enden mit pfad) mit Zeitlimit und Erfolgsprüfung. Auch für Gesichter (Schritt 107).
     Schritt 380: in synchronisierten Ordnern bei gleicher Größe danach das Dateidatum um 1 s anstoßen (siehe
-    SYNC_DATUM_ANSTOSSEN)."""
-    try:
-        groesse_vorher = os.path.getsize(ft_sicherung.lang_pfad(pfad))     # externe Prüfung 15.12.2026: Langpfade
-    except OSError:
-        groesse_vorher = None
-    try:
-        res = run_exiftool(args, timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN)
-    except ExifToolZeitueberschreitung:
-        # ExifTool schreibt erst in "<bild>_exiftool_tmp" und ersetzt dann das Bild. Wurde es mittendrin beendet,
-        # bleibt die halbe Zwischendatei liegen - und ließe jeden weiteren Schreibversuch dieses Bildes scheitern.
-        rest = ft_sicherung.lang_pfad(pfad) + "_exiftool_tmp"
-        if os.path.exists(rest):
-            try:
-                os.remove(rest)
-            except OSError:
-                pass
-        raise
-    pruefe_exiftool_ergebnis(res)
-    # nur wenn ExifTool die Datei wirklich neu geschrieben hat („unchanged“ = Inhalt gleich, nichts hochzuladen) und
-    # die Größe gleich blieb (sonst erkennt der Client die Änderung an der Größe)
-    if SYNC_DATUM_ANSTOSSEN and _bilder_aktualisiert(res) and sync_ordner(pfad):
+    SYNC_DATUM_ANSTOSSEN). Schritt 502: unter der gemeinsamen Schreibsperre mit Fotiqueta Albums (schreib_sperre)."""
+    with schreib_sperre():
         try:
-            gleich = groesse_vorher is not None and os.path.getsize(ft_sicherung.lang_pfad(pfad)) == groesse_vorher
+            groesse_vorher = os.path.getsize(ft_sicherung.lang_pfad(pfad))     # externe Prüfung 15.12.2026: Langpfade
         except OSError:
-            gleich = False
-        if gleich:
-            datum_anstossen(pfad)
+            groesse_vorher = None
+        try:
+            res = run_exiftool(args, timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN)
+        except ExifToolZeitueberschreitung:
+            # ExifTool schreibt erst in "<bild>_exiftool_tmp" und ersetzt dann das Bild. Wurde es mittendrin beendet,
+            # bleibt die halbe Zwischendatei liegen - und ließe jeden weiteren Schreibversuch dieses Bildes scheitern.
+            rest = ft_sicherung.lang_pfad(pfad) + "_exiftool_tmp"
+            if os.path.exists(rest):
+                try:
+                    os.remove(rest)
+                except OSError:
+                    pass
+            raise
+        pruefe_exiftool_ergebnis(res)
+        # nur wenn ExifTool die Datei wirklich neu geschrieben hat („unchanged“ = Inhalt gleich, nichts hochzuladen) und
+        # die Größe gleich blieb (sonst erkennt der Client die Änderung an der Größe)
+        if SYNC_DATUM_ANSTOSSEN and _bilder_aktualisiert(res) and sync_ordner(pfad):
+            try:
+                gleich = groesse_vorher is not None and os.path.getsize(ft_sicherung.lang_pfad(pfad)) == groesse_vorher
+            except OSError:
+                gleich = False
+            if gleich:
+                datum_anstossen(pfad)
 
 
 def pruefe_exiftool_marker(meta):

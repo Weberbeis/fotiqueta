@@ -12,7 +12,7 @@
     "start": "▶ Start check",
     "nochmal": "▶ Check again",
     "stopp": "■ Stop",
-    "duplikate": "Find duplicates …",
+    "duplikate": "View duplicates …",
     "paar_ansehen": "View in tag editor",
     "ordner_oeffnen": "Open folder",
     "bereinigen": "Clean up folder",
@@ -73,7 +73,9 @@
     "laeuft": "An operation is running. Please wait until it has finished.",
     "ordner": "Photo folder not found:\n{ordner}",
     "exiftool": "ExifTool is missing: {info}",
-    "korrigieren": "Please correct first:"
+    "korrigieren": "Please correct first:",
+    "merken": "The list of duplicates could not be saved:\n{fehler}",
+    "keine_mehr": "The duplicate files are no longer there – please check the folder again."
   },
   "punkte": {
     "fotos": {

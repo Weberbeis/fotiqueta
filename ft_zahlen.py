@@ -86,6 +86,33 @@ def wirklich_weg(pfad, listen=None):
         p = eltern
 
 
+def ist_verknuepfung(pfad):
+    """Schritt 504: Verknüpfung oder Junction (Windows) auf einen anderen Ordner? os.walk steigt in Junctions hinab
+    (am PC geprüft, 21.12.2026) - wer einen Bilderordner durchläuft, lässt sie damit aus."""
+    try:
+        return os.path.islink(pfad) or (hasattr(os.path, "isjunction") and os.path.isjunction(pfad))
+    except (OSError, ValueError):
+        return True
+
+
+def verknuepfte_unterordner(wurzel, auslassen=()):
+    """Schritt 504: alle Verknüpfungen/Junctions unter wurzel (volle Pfade) - ohne in sie hinabzusteigen. auslassen:
+    Ordnernamen, die gar nicht durchsucht werden (Papierkorb, System)."""
+    erg = []
+    for ordner, unter, _ in os.walk(wurzel):
+        behalten = []
+        for u in unter:
+            if u in auslassen:
+                continue
+            p = os.path.join(ordner, u)
+            if ist_verknuepfung(p):
+                erg.append(os.path.abspath(p))
+            else:
+                behalten.append(u)
+        unter[:] = behalten
+    return erg
+
+
 def zahl(n):
     """Ganze Zahl mit Tausenderzeichen der Sprache: 1352 -> '1.352', -2500 -> '-2.500', 999 -> '999'.
     Anderes bleibt, wie es ist."""

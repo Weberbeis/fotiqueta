@@ -20,7 +20,7 @@ carpetas y deshacer para cada pasada.
 
 ## Inicio rápido (Windows)
 
-1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.20_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
+1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.22_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
    carpetas `exiftool` y `modelle` deben quedarse juntas.
 2. Instale [LM Studio](https://lmstudio.ai), cargue un modelo de visión (icono del ojo), p. ej.
    *qwen3-vl-8b-nsfw-caption-v4.5*, e inicie el servidor local.

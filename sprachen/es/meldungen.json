@@ -25,7 +25,9 @@
     },
     "unvollstaendig": "ExifTool devolvió datos incompletos ({fehler}) - reinicie la pasada",
     "keine_ausgabe": "Error de ExifTool (sin salida)",
-    "original_da": " -> Ya existe una copia '*_original' junto a la imagen. Para volver a etiquetar, indique SICHERUNG_ORDNER."
+    "original_da": " -> Ya existe una copia '*_original' junto a la imagen. Para volver a etiquetar, indique SICHERUNG_ORDNER.",
+    "warten_albums": "Fotiqueta Albums está escribiendo en las fotos – Fotiqueta espera hasta que termine …",
+    "warten_gestoppt": "detenido mientras Fotiqueta Albums escribía – esta foto quedó sin cambios"
   },
   "sicherung": {
     "unsicher": "Destino de copia no seguro ({ziel}) - la imagen no se escribe",

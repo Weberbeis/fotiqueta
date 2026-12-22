@@ -262,8 +262,11 @@ check("Schritt 468: solange etwas offen ist, ist „Nacharbeiten …“ der blau
       str(app.nacharbeiten_knopf.cget("style")) == "Primaer.TButton")
 nf = app.nacharbeiten_oeffnen()
 nf.fenster.withdraw(); nf.fenster.update()
-check("Fenster zeigt 2 Dateien, Konfliktkopie zuerst gewählt", nf.info.cget("text") == "2 Dateien zum Nacharbeiten"
-      and nf.markierte()[0]["gruppe"] == "konflikt", nf.info.cget("text"))
+# Schritt 501: das Fenster startet mit zugeklappten Gruppen und ohne Auswahl - die Konfliktkopie (erste Gruppe) wählen
+check("Fenster zeigt 2 Dateien, Gruppen zu, nichts gewählt", nf.info.cget("text") == "2 Dateien zum Nacharbeiten"
+      and not nf.baum.selection() and not any(nf.baum.item(i, "open") for i in nf.baum.get_children("")), nf.info.cget("text"))
+nf.baum.selection_set(next(i for i, e in nf.nach_id.items() if e["gruppe"] == "konflikt")); nf.fenster.update(); nf.zeige()
+check("Konfliktkopie gewählt", nf.markierte() and nf.markierte()[0]["gruppe"] == "konflikt")
 inhalt = nf.details.get("1.0", "end")
 check("Befund identisch + Empfehlung + „Warum steht das hier?“", "identisch" in inhalt and "Empfehlung" in inhalt
       and "Warum steht das hier?" in inhalt, inhalt[:300])
@@ -311,6 +314,8 @@ check("Kopie löschen: Rückfrage, Papierkorb, Liste neu", any(m[0] == "FRAGE" f
       and nf.info.cget("text") == "1 Datei zum Nacharbeiten", (meldungen, nf.info.cget("text")))
 check("Schild auf der Seite aufgefrischt", "1 Datei übrig" in app.uebrig_schild.cget("text"),
       app.uebrig_schild.cget("text"))
+check("Schritt 501: nach dem Löschen ist nichts von selbst gewählt", not nf.baum.selection(), nf.baum.selection())
+nf.baum.selection_set(next(iter(nf.nach_id))); nf.fenster.update(); nf.zeige()
 nf.abhaken()
 check("Abhaken: nichts mehr offen, gespeichert", nf.info.cget("text").startswith("0 Dateien")
       and len(NM.lade_geprueft(g)) == 1 and "Nichts übrig" in app.uebrig_schild.cget("text"), nf.info.cget("text"))

@@ -19,7 +19,7 @@ pets, tag editor, problem photos, folder clean-up and undo for every run.
 
 ## Quick start (Windows)
 
-1. Under **Releases** download the file `Fotiqueta_V26.12.20_Windows.zip` and unpack it. `Fotiqueta.exe` and the
+1. Under **Releases** download the file `Fotiqueta_V26.12.22_Windows.zip` and unpack it. `Fotiqueta.exe` and the
    folders `exiftool` and `modelle` must stay next to each other.
 2. Install [LM Studio](https://lmstudio.ai), load a vision model (eye icon), e.g. *qwen3-vl-8b-nsfw-caption-v4.5*, and
    start the local server.

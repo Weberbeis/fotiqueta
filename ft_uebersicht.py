@@ -509,7 +509,8 @@ def plane_uebersichten_loeschen(wurzel, nur_aeltere=True):
     die neueste. Liefert (zu_loeschen, bleiben)."""
     loeschen, bleiben = [], []
     for ordner, unterordner, dateien in os.walk(wurzel):
-        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))
+                          and not ft_zahlen.ist_verknuepfung(os.path.join(ordner, u))]     # Schritt 504
         hier = sorted(((LAUF_UEBERSICHT.fullmatch(d).group(2), d) for d in dateien if LAUF_UEBERSICHT.fullmatch(d)),
                       reverse=True)
         for i, (_, d) in enumerate(hier):

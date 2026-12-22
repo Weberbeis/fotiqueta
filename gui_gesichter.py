@@ -183,7 +183,8 @@ class GesichterFenster:
         rahmen = ttk.Frame(mitte); rahmen.pack(fill="both", expand=True, pady=(4, 0))
         self.cv = tk.Canvas(rahmen, bg="white", highlightthickness=0)
         sb = ttk.Scrollbar(rahmen, orient="vertical", command=self.cv.yview, style="Duenn.Vertical.TScrollbar")
-        self.cv.configure(yscrollcommand=sb.set)
+        # Schritt 505: beim Rollen die Bilder um den sichtbaren Teil laden und weit entfernte freigeben
+        self.cv.configure(yscrollcommand=lambda a, b: (sb.set(a, b), self.gesichter_vorschau_spaeter()))
         sb.pack(side="right", fill="y"); self.cv.pack(side="left", fill="both", expand=True)
         self.cv.bind("<Configure>", lambda e: self.zeichne_kacheln())
         self.cv.bind("<MouseWheel>", lambda e: self.cv.yview_scroll(gui_stil.rad_schritte(e), "units"))
@@ -454,18 +455,10 @@ class GesichterFenster:
         K = self.kgr.get()
         kw, kh = max(K, 100) + 20, K + 58
         self.spalten = max(1, breite // kw)
-        self.kachel_pos = {}
+        self.kachel_pos, self._bild_items = {}, {}
         for n, k in enumerate(self.ansicht):
             x, y = 6 + (n % self.spalten) * kw, 6 + (n // self.spalten) * kh
             self.kachel_pos[k] = (x, y, x + kw - 6, y + kh - 6)
-            if (k, K) not in self.bilder:
-                try:
-                    img = Image.open(self.od.ausschnitt_pfad(self.vs.ids[k]))
-                    f = K / max(img.size)
-                    img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS)
-                    self.bilder[(k, K)] = ImageTk.PhotoImage(img)
-                except OSError:
-                    self.bilder[(k, K)] = None
             markiert, aktiv = k in self.markiert, k == self.aktiv
             if aktiv:
                 cv.create_rectangle(x - 2, y - 2, x + kw - 4, y + kh - 4, outline=self.AKTIV, width=4,
@@ -475,8 +468,9 @@ class GesichterFenster:
                                     width=2 if markiert else 1, fill="#e3edfa" if markiert else "white")
             if markiert:
                 cv.create_text(x + kw - 14, y + 10, text="✓", fill=self.BLAU, font=("Segoe UI", 10, "bold"))
-            if self.bilder[(k, K)]:
-                cv.create_image(x + (kw - 6) // 2, y + 4 + K // 2, image=self.bilder[(k, K)])
+            # Schritt 505: Bild erst, wenn die Kachel in der Nähe des sichtbaren Teils liegt (gesichter_vorschau)
+            bild = self.bilder.get((k, K))
+            self._bild_items[k] = cv.create_image(x + (kw - 6) // 2, y + 4 + K // 2, **({"image": bild} if bild else {}))
             z1, f1, z2 = self.kachel_texte(k)
             cv.create_text(x + (kw - 6) // 2, y + K + 8, text=z1, fill=f1, font=("Segoe UI", 9), anchor="n")
             cv.create_text(x + (kw - 6) // 2, y + K + 30, text=z2, fill="#999", font=("Segoe UI", 8), anchor="n")
@@ -490,6 +484,52 @@ class GesichterFenster:
             cv.create_text(breite // 2, 60, text=_gf_text("leer_gruppe"), fill="#888",
                            font=("Segoe UI", 11))
         self.knoepfe_beschriften()
+        self.gesichter_vorschau()
+
+    def gesichter_vorschau_spaeter(self):
+        """Schritt 505: nach dem Rollen (gebündelt) die Bilder auffrischen."""
+        if getattr(self, "_gv_nach", None) is None:
+            try:
+                self._gv_nach = self.cv.after(80, self.gesichter_vorschau)
+            except (tk.TclError, AttributeError):
+                self._gv_nach = None
+
+    def gesichter_vorschau(self):
+        """Schritt 505: Tk hängt unter Windows ab ~4.500 angezeigten Bildern - eine große Gruppe („Unbekannt“) lud
+        vorher alle Ausschnitte auf einmal. Jetzt nur um den sichtbaren Teil laden, weiter entfernte freigeben."""
+        self._gv_nach = None
+        try:
+            if not self.cv.winfo_exists():
+                return
+        except (tk.TclError, AttributeError):
+            return
+        K, folge, items = self.kgr.get(), list(self.ansicht), getattr(self, "_bild_items", {})
+        kh, sp, n = K + 58, max(1, getattr(self, "spalten", 1)), len(folge)
+        la, lb = gui_stil.kachel_bereich(self.cv, kh, sp, n, gui_stil.VORSCHAU_SCHIRME_LADEN)
+        ha, hb = gui_stil.kachel_bereich(self.cv, kh, sp, n, gui_stil.VORSCHAU_SCHIRME_HALTEN)
+        halten = set(folge[ha:hb])
+        for schl in [s for s in self.bilder if s[1] != K or s[0] not in halten]:
+            it = items.get(schl[0]) if schl[1] == K else None
+            if it and self.bilder[schl]:
+                try:
+                    self.cv.itemconfigure(it, image="")            # erst die Anzeige lösen, dann freigeben
+                except tk.TclError:
+                    pass
+            del self.bilder[schl]
+        for k in folge[la:lb]:
+            if (k, K) not in self.bilder:
+                try:
+                    img = Image.open(self.od.ausschnitt_pfad(self.vs.ids[k]))
+                    f = K / max(img.size)
+                    img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS)
+                    self.bilder[(k, K)] = ImageTk.PhotoImage(img)
+                except OSError:
+                    self.bilder[(k, K)] = None
+                if self.bilder[(k, K)] and k in items:
+                    try:
+                        self.cv.itemconfigure(items[k], image=self.bilder[(k, K)])
+                    except tk.TclError:
+                        pass
 
     def kachel_bei(self, e):
         x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)

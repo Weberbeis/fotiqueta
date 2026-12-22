@@ -11,6 +11,8 @@
     "duplikat_video": "El mismo vídeo ya está en la carpeta a la que pertenece (a la derecha). Por eso «Crear estructura de carpetas» no lo mueve; si no, habría dos vídeos iguales uno al lado del otro. Esta copia se puede enviar a la papelera.",
     "duplikat_suche": "«Buscar duplicados» encontró esta foto: es el mismo archivo que el original de la derecha, con la misma imagen, las mismas etiquetas y los mismos datos; solo cambian el nombre o la carpeta. La versión de la derecha es la que se conserva; esta se puede enviar a la papelera.",
     "duplikat_suche_video": "«Buscar duplicados» encontró este vídeo: es, byte a byte, el mismo archivo que el original de la derecha; solo cambian el nombre o la carpeta. La versión de la derecha es la que se conserva; esta se puede enviar a la papelera.",
+    "duplikat_pruefen": "«Comprobar carpeta» encontró esta foto: es el mismo archivo que el original de la derecha, con la misma imagen, las mismas etiquetas y los mismos datos; solo cambian el nombre o la carpeta. La versión de la derecha es la que se conserva; esta se puede enviar a la papelera.",
+    "duplikat_pruefen_video": "«Comprobar carpeta» encontró este vídeo: es, byte a byte, el mismo archivo que el original de la derecha; solo cambian el nombre o la carpeta. La versión de la derecha es la que se conserva; esta se puede enviar a la papelera.",
     "anderes": "Se mantiene sin cambios hasta que se resuelva el motivo indicado."
   },
   "gruppen": {
@@ -106,7 +108,9 @@
     "tasten": "Doble clic abre el archivo · Espacio: marcar como revisada · Supr: a la papelera · Ctrl+A: todos los de la carpeta · Ctrl/Mayús: seleccionar varias · Renombrados: «Deshacer el último cambio»",
     "quelle": "Del último plan de «Limpiar carpeta» ({zeit}) · los archivos ya resueltos no aparecen",
     "quelle_duplikate": "De «Buscar duplicados» ({zeit}) · los archivos ya resueltos no aparecen",
+    "quelle_pruefen": "De «Comprobar carpeta» ({zeit}) · los archivos ya resueltos no aparecen",
     "quelle_beide": "Del último plan de «Limpiar carpeta» ({zeit}) y de «Buscar duplicados» ({zeit2}) · los archivos ya resueltos no aparecen",
+    "quelle_beide_pruefen": "Del último plan de «Limpiar carpeta» ({zeit}) y de «Comprobar carpeta» ({zeit2}) · los archivos ya resueltos no aparecen",
     "keine_listen": "Aún no hay listas – primero cree un plan en «Limpiar carpeta».",
     "bilderordner": "(carpeta de imágenes)",
     "info": {
@@ -142,6 +146,7 @@
     },
     "weitere": "  … y {anzahl} más\n",
     "anklicken": " Haga clic en un archivo de la izquierda para verlo y editarlo. \n",
+    "start_hinweis": " Abra (▷) o haga clic en un grupo a la izquierda: aparecerán sus archivos y los botones correspondientes. \n",
     "explorer_ordner": {
       "text": "Abrir la carpeta en el Explorador",
       "hinweis": "Abre esta carpeta en el Explorador de Windows."

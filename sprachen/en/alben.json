@@ -34,6 +34,10 @@
     "umbenennen": {
       "text": "Rename …",
       "hinweis": "Gives the album (with its sub-albums) a new name – in all photos read (written right away, with backup) and in the folder details that contain it."
+    },
+    "cloud": {
+      "text": "Sync with cloud …",
+      "hinweis": "Opens Fotiqueta Albums with this folder. Only Fotiqueta Albums connects to Nextcloud, Google and other services – Fotiqueta never receives any credentials."
     }
   },
   "export_nichts": "The tag editor has no photos in the album “{album}” yet (written albums count). Tip: switch on “with subfolders” or write the marked photos first.",
@@ -83,5 +87,20 @@
     "weiter": "Next",
     "lauf_laeuft": "A run or task is in progress – please wait until it has finished.",
     "korrigieren": "Please correct this in the settings first:\n\n- {liste}"
+  },
+  "cloud": {
+    "kopf": "Sync with cloud",
+    "frage": "Fotiqueta Albums opens with the folder",
+    "was": "What would you like to do?",
+    "hin": "Photos → Cloud",
+    "zurueck": "Cloud → Photos",
+    "google": "Google → Photos",
+    "nur_ordner": "Fotiqueta hands over only this folder. Sign-in and services are managed by Fotiqueta Albums alone.",
+    "offen": "Pending changes in {anzahl} photos have not been written to the files yet. Fotiqueta Albums reads the albums from the photos – please write first, then choose “Sync with cloud …” again.",
+    "jetzt_schreiben": "Write now …",
+    "laeuft": "Fotiqueta is writing to the photos right now. Please wait until it has finished.",
+    "fehlt": "Fotiqueta Albums was not found on this PC (no shortcut in the Start menu or on the desktop).",
+    "installieren": "Install …",
+    "fehler": "Fotiqueta Albums could not be opened: {grund}"
   }
 }

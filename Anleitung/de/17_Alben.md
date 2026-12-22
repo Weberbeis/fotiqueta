@@ -102,6 +102,14 @@ Lieferumfang von Fotiqueta, und Fotiqueta braucht es nicht. Es gleicht die Album
 - **Fotos → Nextcloud:** Aus den Album-Tags entstehen Alben in Nextcloud. Die Fotos werden dort nur verknüpft, nicht kopiert.
 - **Nextcloud → Fotos:** Alben, die Sie in Nextcloud angelegt haben, kommen als Album-Tag in die Fotos – vorher gesichert.
 
+**Mit Cloud abgleichen …** (im Fenster **Alben**) öffnet Fotiqueta Albums direkt mit dem Ordner des Tag-Editors. Dort
+wählen Sie „Fotos → Cloud“, „Cloud → Fotos“ oder „Google → Fotos“. Fotiqueta übergibt nur den Ordner: Anmeldung und
+Dienste verwaltet allein Fotiqueta Albums, Fotiqueta bekommt nie Zugangsdaten. Gibt es noch vorgemerkte, nicht
+geschriebene Änderungen, fragt Fotiqueta zuerst nach („Jetzt schreiben …“), denn Fotiqueta Albums liest die Alben aus
+den Fotos. Ist Fotiqueta Albums nicht installiert, führt **Installieren …** zur Projektseite. Umgekehrt öffnet
+„In Fotiqueta öffnen“ in Fotiqueta Albums den Tag-Editor mit dem Ordner. Schreiben beide Programme gleichzeitig, wartet
+eines auf das andere.
+
 Die Fotos müssen dafür im Ordner liegen, den der Nextcloud-Client synchronisiert. Benennen Sie ein Album in Fotiqueta um, ändert
 das Nextcloud nicht. Das Programm ist nicht mit der Nextcloud GmbH verbunden. Stand und Download stehen auf der Projektseite.
 

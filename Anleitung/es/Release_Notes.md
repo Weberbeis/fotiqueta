@@ -7,6 +7,37 @@ V26.11.20) se describen en las [notas de la versión en alemán](../de/Release_N
 
 ## Sobre esta versión
 
+La **V26.12.22** (publicada el 22.12.2026) corrige sobre todo un **cierre inesperado del editor de etiquetas con
+carpetas muy grandes** (decenas de miles de fotos «con subcarpetas»). Además, «Ver duplicados …» directamente desde
+«Comprobar carpeta», un inicio más claro de «Revisión posterior» y el botón **«Sincronizar con la nube …»**, que abre
+Fotiqueta Albums con la carpeta, junto con la nueva versión de Fotiqueta Albums publicada al mismo tiempo. El manual
+muestra ahora cómo encontrar las fotos etiquetadas con el Explorador, Everything, XnView MP, Total Commander,
+Directory Opus y digiKam.
+
+## Novedades de la V26.12.22 (respecto a la V26.12.20)
+
+- **El editor de etiquetas ya no se cierra con carpetas muy grandes:** con decenas de miles de fotos «con subcarpetas»,
+  Fotiqueta se cerraba al cabo de unos minutos («Fotiqueta.exe ha dejado de funcionar»). El motivo era un límite de
+  Windows para las imágenes mostradas a la vez. El editor de etiquetas y la ventana «Asignar caras» conservan ahora solo
+  las miniaturas alrededor de la parte visible; al seguir desplazándose, aparecen poco después. Las fotos nunca
+  estuvieron en peligro: al leer, solo se lee.
+- **«Comprobar carpeta» → «Ver duplicados …»:** el botón toma los pares encontrados y abre directamente «Revisión
+  posterior» en «Duplicados», sin una segunda búsqueda. En el asistente «Limpiar carpeta», el paso 1 queda hecho.
+- **«Revisión posterior» empieza ordenada:** los grupos están plegados, no hay ningún archivo seleccionado y a la
+  derecha aparece un resumen de los grupos con su número.
+- **«Sincronizar con la nube …»:** en la ventana «Álbumes», el nuevo botón abre Fotiqueta Albums con la carpeta del
+  editor de etiquetas; a la inversa, Fotiqueta Albums abre el editor de etiquetas. Fotiqueta entrega solo la carpeta y
+  nunca recibe datos de acceso. Si ambos programas escriben a la vez en las fotos, uno espera al otro.
+  **Para ello hace falta la nueva versión de Fotiqueta Albums publicada al mismo tiempo**: una versión anterior solo se
+  abre, sin tomar la carpeta.
+- **Carpetas enlazadas:** si en la carpeta de fotos hay un enlace (junction) a otra carpeta, la pasada de IA, «Limpiar
+  carpeta» y el editor de etiquetas ya no recorren también esa otra carpeta.
+- **Manual:** nueva sección «Buscar con otros programas» (parte 13), comprobada con el Explorador, Everything,
+  XnView MP, Total Commander, Directory Opus y digiKam.
+- Correcciones menores, p. ej. los títulos de los mensajes en inglés con «can't»/«don't».
+
+## Sobre la V26.12.20
+
 La **V26.12.20** (publicada el 20.12.2026) convierte **la limpieza antes de etiquetar** en un proceso guiado:
 «Limpiar carpeta» es ahora un **asistente** con lista de control –buscar duplicados, limpiar nombres de archivo, crear
 la estructura de carpetas, ver lo que queda–, borra si lo desea las carpetas vacías y deshace toda la pasada con

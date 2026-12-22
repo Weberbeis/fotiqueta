@@ -7,6 +7,35 @@ in the [German release notes](../de/Release_Notes.md).
 
 ## About this version
 
+**V26.12.22** (released on 22.12.2026) above all fixes a **crash of the tag editor with very large folders** (tens
+of thousands of photos “with subfolders”). In addition there is “View duplicates …” directly from “Check folder”, a
+tidy start of “Follow-up” and the button **“Sync with cloud …”**, which opens Fotiqueta Albums with the folder –
+together with the new version of Fotiqueta Albums released at the same time. The manual now shows how to find tagged
+photos with Explorer, Everything, XnView MP, Total Commander, Directory Opus and digiKam.
+
+## New in V26.12.22 (compared with V26.12.20)
+
+- **The tag editor no longer crashes with very large folders:** with tens of thousands of photos “with subfolders”,
+  Fotiqueta closed after a few minutes (“Fotiqueta.exe has stopped working”). The reason was a Windows limit for images
+  shown at the same time. The tag editor and the window “Assign faces” now keep only the preview images around the
+  visible part; when you scroll on, they appear shortly afterwards. Photos were never at risk – reading only reads.
+- **“Check folder” → “View duplicates …”:** the button takes over the pairs found and opens “Follow-up” at
+  “Duplicates” right away – without a second search. In the assistant “Clean up folder”, step 1 is then done.
+- **“Follow-up” starts tidy:** the groups are collapsed, no file is selected, and the right side shows an overview of
+  the groups with their number.
+- **“Sync with cloud …”:** in the window “Albums” the new button opens Fotiqueta Albums with the tag editor’s folder;
+  the other way round, Fotiqueta Albums opens the tag editor. Fotiqueta hands over only the folder and never receives
+  credentials. If both programs write to photos at the same time, one waits for the other.
+  **This needs the new version of Fotiqueta Albums released at the same time** – an older one only starts, without
+  taking over the folder.
+- **Linked folders:** if the photo folder contains a link (junction) to another folder, the AI run, “Clean up folder”
+  and the tag editor no longer search that other folder as well.
+- **Manual:** new section “Searching with other programs” (part 13) – tested with Explorer, Everything, XnView MP,
+  Total Commander, Directory Opus and digiKam.
+- Smaller fixes, e.g. headings of English messages with “can't”/“don't”.
+
+## About V26.12.20
+
 **V26.12.20** (released on 20.12.2026) turns **tidying up before tagging** into a guided procedure: “Clean up
 folder” is now an **assistant** with a checklist – find duplicates, clean up file names, build the folder structure,
 look at what is left –, deletes empty folders if you wish and undoes the whole run with “Undo everything …”. Many

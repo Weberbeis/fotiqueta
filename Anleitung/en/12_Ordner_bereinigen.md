@@ -9,11 +9,14 @@ tagging. It **only reads**; the AI is not needed, and you can **Stop** at any ti
 
 | Item | What is checked | Button |
 |---|---|---|
-| Duplicate files | Photos and videos that are identical – also in different folders | **Find duplicates …** |
+| Duplicate files | Photos and videos that are identical – also in different folders | **View duplicates …** |
 | Same picture, different details | The same JPEG picture where only details differ. Next to it you see what is different, e.g. “different: tags, place”. Please decide yourself which one stays and delete the other by hand. | **View in tag editor** (shows only these photos, **Esc** shows all again), **Open folder** |
 | File names | Names that “Clean up folder” would tidy | **Clean up folder** |
 | Place | Photos without GPS that have no place entered either – neither in the photo nor in the folder details. If you enter it before the run, the AI already knows it when describing. It only applies to photos without GPS; existing GPS data stays unchanged. | **Enter place …** |
 | Tags | Photos without tags and without a description | **Tag photos** |
+
+**View duplicates …** takes over the pairs the check has found and opens the window **Follow-up** at “Duplicates”
+right away – without a second search. In the assistant “Clean up folder”, step 1 then counts as done.
 
 **How the check runs:** the status line shows “part 1 of 3” (reading files, reading photos, comparing) and the time
 left for this part. When comparing, the remaining time is based on the amount of data – large videos take longer – and
@@ -227,6 +230,10 @@ On the left the files are grouped by **kind**, below that the **folders as a tre
 merged, e.g. `2026\12`); at the top they can be filtered by kind. Conflict copies
 appear briefly as “original name · name clash on 13/01/2026”. A click on a file shows the **preview** on the right – for
 conflict copies copy and original side by side – and below it the **findings**:
+
+The window opens with **collapsed groups** and no file selected; on the right there is an overview of the groups with
+their number. A click on a group (or ▷) shows its files and the buttons for them – so the number at the top matches
+what you see.
 
 Duplicate **photos** and duplicate **videos** are listed as separate groups; for videos it says “Video” instead of
 “Photo”, with the length and a hint on how to play it instead of a preview. **Why is this listed?** also says whether

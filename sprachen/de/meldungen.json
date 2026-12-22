@@ -25,7 +25,9 @@
     },
     "unvollstaendig": "ExifTool lieferte unvollständige Daten ({fehler}) - bitte den Lauf neu starten",
     "keine_ausgabe": "ExifTool-Fehler (keine Ausgabe)",
-    "original_da": " -> Eine '*_original'-Sicherung neben dem Bild existiert schon. Für wiederholtes Taggen SICHERUNG_ORDNER setzen."
+    "original_da": " -> Eine '*_original'-Sicherung neben dem Bild existiert schon. Für wiederholtes Taggen SICHERUNG_ORDNER setzen.",
+    "warten_albums": "Fotiqueta Albums schreibt gerade in die Fotos – Fotiqueta wartet, bis es fertig ist …",
+    "warten_gestoppt": "gestoppt, während Fotiqueta Albums schrieb – dieses Foto blieb unverändert"
   },
   "sicherung": {
     "unsicher": "Sicherungsziel unsicher ({ziel}) - Bild wird nicht geschrieben",

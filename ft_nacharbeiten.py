@@ -34,6 +34,9 @@ except ImportError:                    # pragma: no cover
 
 GRUPPEN = ("konflikt", "duplikat", "serie", "ohne_datum", "live", "anderes")     # Reihenfolge in der Liste
 DUPLIKATE_DATEI = "Duplikate.csv"     # Schritt 386: Ergebnis von „Duplikate suchen“ (im Protokollordner)
+# Schritt 501: Spalte „Herkunft“ - „suche“ („Duplikate suchen“) oder „pruefen“ („Ordner prüfen“); ältere Listen ohne
+# die Spalte stammen aus „Duplikate suchen“. Fester Schlüssel, nie übersetzt.
+DUPLIKATE_FELDER = ["Ordner", "Datei", "Original", "Grund", "Art", "Herkunft"]
 GEPRUEFT_DATEI = "Nacharbeiten_geprueft.json"                       # im Protokollordner des Bilderordners
 UNWICHTIG = ("System:", "File:", "ExifTool:", "Composite:")
 # Kennungen, die Sync-Programme und Apps beim Speichern neu setzen - sagen nichts über Foto oder Tags
@@ -170,9 +173,10 @@ def anzeige_gruppe(e):
 
 def duplikat_warum(e):
     """Schritt 465: „Warum steht das hier?“ eines Duplikats je Herkunft und Art - „Ordnerstruktur bauen“ (Schritt 382)
-    oder „Duplikate suchen“ (Schritt 386, herkunft „suche“), Foto oder Video. Vorher galt für alle der Text von
+    oder „Duplikate suchen“ (Schritt 386, herkunft „suche“) bzw. „Ordner prüfen“ (Schritt 501, „pruefen“), Foto oder Video. Vorher galt für alle der Text von
     „Ordnerstruktur bauen“ und sprach auch bei Videos von „Foto“."""
-    schl = "duplikat" + ("_suche" if e.get("herkunft") == "suche" else "") + ("_video" if ist_video(e.get("pfad")) else "")
+    schl = "duplikat" + {"suche": "_suche", "pruefen": "_pruefen"}.get(e.get("herkunft"), "") \
+        + ("_video" if ist_video(e.get("pfad")) else "")
     return warum(schl) or warum("duplikat")
 
 
@@ -830,10 +834,8 @@ def suche_duplikate(wurzel, ueber_ordner=False, abbruch=None):
         gruppen += 1
         frei += groesse * len(rest)
         for p in rest:
-            zeilen.append({"Ordner": os.path.dirname(p), "Datei": os.path.basename(p),
-                           "Original": os.path.relpath(behalten, wurzel),
-                           "Grund": f"Duplikat: identisch mit {os.path.relpath(behalten, wurzel)}", "Art": "duplikat"})
-    db.schreibe(os.path.join(db.ablage(wurzel), DUPLIKATE_DATEI), zeilen, ["Ordner", "Datei", "Original", "Grund", "Art"])
+            zeilen.append(_duplikat_zeile(wurzel, p, behalten, "suche"))
+    db.schreibe(os.path.join(db.ablage(wurzel), DUPLIKATE_DATEI), zeilen, DUPLIKATE_FELDER)
     LETZTE_DUPLIKAT_SUCHE = {"gruppen": gruppen, "dateien": len(zeilen), "bytes": frei, "ueber_ordner": ueber_ordner,
                              "gesucht": gesucht, "nur_online": online}
     ft_ausgabe.zeile(_fehler_text_d("ergebnis", anzahl=len(zeilen), gruppen=z(gruppen), gesucht=z(gesucht),
@@ -845,6 +847,40 @@ def suche_duplikate(wurzel, ueber_ordner=False, abbruch=None):
     if online:
         ft_ausgabe.zeile(_fehler_text_d("nur_online", anzahl=online), stufe="warnung")
     return LETZTE_DUPLIKAT_SUCHE
+
+
+def _duplikat_zeile(wurzel, pfad, behalten, herkunft):
+    """Eine Zeile von Duplikate.csv: pfad ist doppelt, behalten bleibt (Pfad relativ zum Bilderordner)."""
+    rel = os.path.relpath(behalten, wurzel)
+    return {"Ordner": os.path.dirname(pfad), "Datei": os.path.basename(pfad), "Original": rel,
+            "Grund": f"Duplikat: identisch mit {rel}", "Art": "duplikat", "Herkunft": herkunft}
+
+
+def duplikate_uebernehmen(wurzel, paare):
+    """Schritt 501 (Nutzer 20.12.2026: „Sollte das nicht sofort auf ‚Nacharbeiten‘ springen?“): die gleichen Dateien,
+    die „Ordner prüfen“ gefunden hat (Paare (Datei, die Datei, die bleibt) - über alle Ordner, ohne Schreibzeit wie
+    „Duplikate suchen … über Ordner hinweg“), als Duplikate.csv übernehmen - ohne zweite Suche. Paare, bei denen eine
+    der beiden Dateien inzwischen fehlt, fallen weg. Gelöscht wird weiter nur nach erneutem Vergleich
+    (papierkorb_eintraege). Rückgabe: Anzahl der übernommenen Duplikate. Löscht nichts."""
+    wurzel = os.path.abspath(wurzel)
+    zeilen, gesehen = [], set()
+    for p, behalten in paare:
+        k = schluessel(p)
+        if k in gesehen or k == schluessel(behalten) or not (os.path.isfile(p) and os.path.isfile(behalten)):
+            continue
+        gesehen.add(k)
+        zeilen.append(_duplikat_zeile(wurzel, os.path.abspath(p), os.path.abspath(behalten), "pruefen"))
+    db.schreibe(os.path.join(db.ablage(wurzel), DUPLIKATE_DATEI), zeilen, DUPLIKATE_FELDER)
+    return len(zeilen)
+
+
+def duplikate_herkunft(wurzel):
+    """Schritt 501: woher die Duplikat-Liste stammt - „pruefen“, „suche“ oder None (keine Liste)."""
+    pfad = os.path.join(db.ablage(wurzel, anlegen=False), DUPLIKATE_DATEI)
+    if not os.path.isfile(pfad):
+        return None
+    zeilen = lies_csv(pfad)
+    return "pruefen" if zeilen and zeilen[0].get("Herkunft") == "pruefen" else "suche"
 
 
 def _fehler_text_d(*pfad, **werte):
@@ -864,5 +900,6 @@ def _duplikat_eintraege(wurzel, ablage):
             continue
         erg.append({"gruppe": "duplikat", "art": "duplikat", "ordner": z["Ordner"], "datei": z["Datei"],
                     "pfad": os.path.join(z["Ordner"], z["Datei"]), "grund": z.get("Grund", ""), "original": original,
-                    "herkunft": "suche"})                      # Schritt 465: eigene Erklärung je Herkunft
+                    # Schritt 465: eigene Erklärung je Herkunft; Schritt 501: auch aus „Ordner prüfen“
+                    "herkunft": "pruefen" if z.get("Herkunft") == "pruefen" else "suche"})
     return erg

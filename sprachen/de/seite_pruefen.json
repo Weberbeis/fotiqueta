@@ -12,7 +12,7 @@
     "start": "▶ Prüfung starten",
     "nochmal": "▶ Erneut prüfen",
     "stopp": "■ Stoppen",
-    "duplikate": "Duplikate suchen …",
+    "duplikate": "Duplikate ansehen …",
     "paar_ansehen": "Im Tag-Editor ansehen",
     "ordner_oeffnen": "Ordner öffnen",
     "bereinigen": "Ordner bereinigen",
@@ -73,7 +73,9 @@
     "laeuft": "Es läuft gerade ein Vorgang. Bitte warten, bis er fertig ist.",
     "ordner": "Bilderordner nicht gefunden:\n{ordner}",
     "exiftool": "ExifTool fehlt: {info}",
-    "korrigieren": "Bitte zuerst korrigieren:"
+    "korrigieren": "Bitte zuerst korrigieren:",
+    "merken": "Die Liste der Duplikate konnte nicht gespeichert werden:\n{fehler}",
+    "keine_mehr": "Die doppelten Dateien sind nicht mehr da – bitte den Ordner erneut prüfen."
   },
   "punkte": {
     "fotos": {

@@ -19,7 +19,7 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Fotiqueta_V26.12.20_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Fotiqueta_V26.12.22_Windows.zip` herunterladen und entpacken.
    `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
    *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.

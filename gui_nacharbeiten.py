@@ -66,6 +66,7 @@ class NacharbeitenFenster:
         self.eintraege, self.nach_id, self.bilder, self.vergleich, self.geprueft = [], {}, {}, {}, set()
         self.seiten = [None, None]
         self.laengen = {}                  # Schritt 465: Länge je Video (ExifTool, einmal je Datei)
+        self.offene_gruppen = set()        # Schritt 501: vom Nutzer aufgeklappte Gruppen (Start: alle zu)
         # Schritt 279 (Ampel, Nutzer 07.12.2026): „orange“ war bräunlich - jetzt gelbe Fläche mit dunkler Schrift
         NacharbeitenFenster.FARBEN = {"gelb": (S.TEXT, S.GELB_HELL), "gruen": (S.GRUEN, S.GRUEN_HELL),
                                       "blau": (S.AKZENT_DUNKEL, S.AKZENT_HELL), "rot": (S.ROT, S.ROT_HELL)}
@@ -237,12 +238,15 @@ class NacharbeitenFenster:
         # Schritt 465: nur „Duplikate suchen“ gelaufen - vorher stand „Noch keine Listen …“ neben „50 Dateien“
         dup = os.path.join(ablage, N.DUPLIKATE_DATEI)
         dzeit = os.path.getmtime(dup) if os.path.isfile(dup) else None
+        # Schritt 501: die Duplikat-Liste kann auch aus „Ordner prüfen“ stammen
+        aus_pruefung = bool(dzeit) and N.duplikate_herkunft(self.ordner) == "pruefen"
         if zeiten and dzeit:
-            quelle = _fw("quelle_beide", zeit=_zeit(max(zeiten)), zeit2=_zeit(dzeit))
+            quelle = _fw("quelle_beide_pruefen" if aus_pruefung else "quelle_beide", zeit=_zeit(max(zeiten)), zeit2=_zeit(dzeit))
         elif zeiten:
             quelle = _fw("quelle", zeit=_zeit(max(zeiten)))
         else:
-            quelle = _fw("quelle_duplikate", zeit=_zeit(dzeit)) if dzeit else _fw("keine_listen")
+            quelle = _fw("quelle_pruefen" if aus_pruefung else "quelle_duplikate", zeit=_zeit(dzeit)) if dzeit \
+                else _fw("keine_listen")
         self.quelle.configure(text=quelle)
         self.fuelle()
 
@@ -280,6 +284,16 @@ class NacharbeitenFenster:
     def fuelle(self):
         z = ft_zahlen.zahl
         vorher = {self.nach_id[i]["pfad"] for i in self.baum.selection() if i in self.nach_id}
+        # Schritt 501 (Nutzer 20.12.2026: „‚Nacharbeiten‘ MUSS mit geschlossenem Ordnerbaum starten. Sonst ergeben sich
+        # Diskrepanzen an der angezeigten Anzahl der Duplikate“ - die aufgeklappten „Doppelten Fotos (109)“ verdeckten
+        # „Doppelte Videos (827)“, der Knopf sagte „Alle 109 …“ bei 936 oben): die Gruppen stehen zugeklappt
+        # untereinander, nichts ist gewählt. Was der Nutzer aufklappt, bleibt beim Neu-Füllen offen.
+        for i, k in getattr(self, "knoten", {}).items():
+            if k[1] is None:
+                try:
+                    (self.offene_gruppen.add if self.baum.item(i, "open") else self.offene_gruppen.discard)(k[0])
+                except tk.TclError:
+                    pass
         self.baum.delete(*self.baum.get_children())
         self.nach_id.clear()
         self.knoten = {}                               # Gruppen- und Ordnerzeilen -> Übersicht beim Anklicken
@@ -304,7 +318,8 @@ class NacharbeitenFenster:
             if not teil:
                 continue
             gk = self.baum.insert("", "end", text=f"{nt_paar('gruppen', anzeige)[0] or anzeige} ({z(len(teil))})",
-                                  open=True, tags=("gruppe",))
+                                  open=anzeige in self.offene_gruppen, tags=("gruppe",))
+            schon_gewaehlt = len(auswahl)
             self.knoten[gk] = (anzeige, None, teil)
             # Schritt 279 (Nutzer 07.12.2026: „Ordner einzeln als echten Stamm“): Ordner als Baum unter dem Grund,
             # Ketten mit nur einem Unterordner zusammengefasst (ft_zahlen.ordner_baum); der Bilderordner selbst und
@@ -339,18 +354,18 @@ class NacharbeitenFenster:
             zweige(gk, ft_zahlen.ordner_baum(set(innen) - {()}))
             for ordner in sorted(aussen, key=str.lower):
                 dateien(ordnerzeile(gk, ordner, ordner, aussen[ordner]), aussen[ordner])
+            if len(auswahl) > schon_gewaehlt:            # Schritt 501: die gewählte Datei bleibt sichtbar
+                self.baum.item(gk, open=True)
+                self.offene_gruppen.add(anzeige)
         self._baum_breite = self._laengste_zeile()
         self._baumspalte_anpassen()
-        erstes = not auswahl
-        if not auswahl and self.nach_id:
-            auswahl = [next(iter(self.nach_id))]
+        # Schritt 501: keine Datei mehr von selbst wählen (sie lag in der ersten Gruppe und klappte sie auf)
         if auswahl:
             self.baum.selection_set(auswahl)
             self.baum.focus(auswahl[0])
-            if erstes:
-                self.baum.yview_moveto(0)
-            else:
-                self.baum.see(auswahl[0])
+            self.baum.see(auswahl[0])
+        else:
+            self.baum.yview_moveto(0)
         self.zeige()
 
     def _laengste_zeile(self):
@@ -370,10 +385,14 @@ class NacharbeitenFenster:
         return breite
 
     def _baumspalte_anpassen(self):
-        """Baumspalte nie schmaler als die Liste (sonst weißer Rand), bei langen Zeilen breiter (waagrechter Bildlauf)."""
+        """Baumspalte nie schmaler als die Liste (sonst weißer Rand), bei langen Zeilen breiter (waagrechter Bildlauf).
+        Schritt 501: Tk füllt die Breite selbst (stretch) und geht nie unter die längste Zeile (minwidth) - vorher
+        rechneten wir die Breite aus der Breite der Liste nach; die hängt aber an den Rollbalken und an der
+        Fensteraufteilung: mit zugeklappten Gruppen schaukelten sich Spalte, Rollbalken und Aufteilung auf, das Fenster
+        hing in einer Endlosschleife von <Configure>."""
         try:
-            sichtbar = self.baum.winfo_width()
-            self.baum.column("#0", width=max(self._baum_breite, sichtbar - 2), stretch=False)
+            breite = max(int(self._baum_breite or 0), 1)
+            self.baum.column("#0", width=breite, minwidth=breite, stretch=True)
         except tk.TclError:
             pass
 
@@ -536,6 +555,8 @@ class NacharbeitenFenster:
             auswahl = [i for i in self.baum.selection() if i in getattr(self, "knoten", {})]
             if auswahl:
                 self.zeige_uebersicht(d, *self.knoten[auswahl[0]])
+            else:
+                self.zeige_start(d)                      # Schritt 501
             d.configure(state="disabled")
             return
         e = m[0]
@@ -568,6 +589,18 @@ class NacharbeitenFenster:
         if len(m) > 1:
             d.insert("end", _fw("markiert", anzahl=len(m)), "abschnitt")
         d.configure(state="disabled")
+
+    def zeige_start(self, d):
+        """Schritt 501: nichts gewählt (so startet das Fenster) - rechts alle Gruppen mit ihrer Zahl, damit sichtbar ist,
+        wie sich die Zahl oben zusammensetzt (z. B. 109 Fotos + 827 Videos = 936), und wie es weitergeht."""
+        gruppen = [self.baum.item(i, "text") for i in self.baum.get_children("")]
+        if not gruppen:
+            return
+        d.insert("end", self.info.cget("text") + "\n\n", ("gross", "blau"))
+        for text in gruppen:
+            d.insert("end", "  " + text + "\n", "wert")
+        d.insert("end", "\n")
+        d.insert("end", _fw("start_hinweis"), "empf")
 
     def zeige_uebersicht(self, d, gruppe, ordner, eintraege):
         """Klick auf eine Gruppe oder einen Ordner (Nutzer 30.11.2026: „kommt gar nichts“): was darin liegt, mit

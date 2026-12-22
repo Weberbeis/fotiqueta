@@ -36,6 +36,10 @@ asks first: **Read all** or **Only this folder**. On a NAS or in a cloud storage
 reading takes longer. If the chosen folder itself contains no photos but its subfolders do, the middle shows “There are
 no photos in this folder itself – but 580 in the subfolders.” with the button **Show with subfolders**.
 
+**Very large folders:** even with tens of thousands of photos the window stays stable. Fotiqueta keeps only the
+preview images around the visible part; when you scroll on, the images appear shortly afterwards – first the visible
+ones, then those below.
+
 **Selecting:** click = one photo, Ctrl+click = add/remove, Shift+click = range, **drag a frame** = several, **Ctrl+A** =
 all, **Esc** = clear selection and filter. A **double-click** on a tile or on the preview opens the large view (←/→ to
 browse, Esc closes).

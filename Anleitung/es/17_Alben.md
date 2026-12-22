@@ -104,6 +104,14 @@ Fotiqueta, y Fotiqueta no lo necesita. Compara las etiquetas de álbum con los �
 - **Nextcloud → fotos:** los álbumes que haya creado en Nextcloud se escriben en las fotos como etiqueta de álbum, con una copia de
   seguridad previa.
 
+**Sincronizar con la nube …** (en la ventana **Álbumes**) abre Fotiqueta Albums directamente con la carpeta del editor de
+etiquetas. Allí elige «Fotos → Nube», «Nube → Fotos» o «Google → Fotos». Fotiqueta entrega solo la carpeta: el inicio
+de sesión y los servicios los gestiona únicamente Fotiqueta Albums, y Fotiqueta nunca recibe datos de acceso. Si hay
+cambios pendientes sin escribir, Fotiqueta pregunta primero («Escribir ahora …»), porque Fotiqueta Albums lee los álbumes
+de las fotos. Si Fotiqueta Albums no está instalado, **Instalar …** lleva a la página del proyecto. A la inversa, «Abrir
+en Fotiqueta» en Fotiqueta Albums abre el editor de etiquetas con la carpeta. Si ambos programas escriben a la vez, uno
+espera al otro.
+
 Para ello las fotos deben estar en la carpeta que sincroniza el cliente de Nextcloud. Cambiar el nombre de un álbum en Fotiqueta
 no cambia Nextcloud. El programa no está vinculado a Nextcloud GmbH. Su estado y la descarga están en la página del proyecto.
 

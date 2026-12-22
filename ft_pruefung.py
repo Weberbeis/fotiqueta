@@ -170,9 +170,19 @@ def ordner_pruefen(ordner, namen_zaehlen=None, nur_angaben=None, abbruch=None):
     info_von = lambda p: je_pfad.get(os.path.normcase(os.path.normpath(p)))
     unterschiede = {a: paar_unterschiede(info_von(a), info_von(b)) for a, b in aehnlich}
     return {"ordner": ordner, "unterschiede": unterschiede, "fotos": len(infos), "nur_online": len(fotos) - len(hier), "namen": namen,
+            "medien": len(medien),                  # Schritt 501: so viele Fotos/Videos wurden auf Doppelte verglichen
             "namen_getaggt": namen_getaggt,
             "gleich": gleich, "aehnlich": aehnlich, "ohne_gps": ohne_gps, "ohne_ort": ohne_ort,
             "ohne_ort_ordner": sorted(je_ordner.items(), key=lambda e: (-e[1], e[0].lower())), "getaggt": getaggt}
+
+
+def pruefung_duplikate_uebernehmen(e):
+    """Schritt 501 (Nutzer 20.12.2026: „Sollte das nicht sofort auf ‚Nacharbeiten‘ springen?“): die gleichen Dateien
+    dieses Prüfergebnisses für „Nacharbeiten“ übernehmen (Duplikate.csv, Herkunft „pruefen“) statt sie mit „Duplikate
+    suchen“ ein zweites Mal zu suchen - die Prüfung vergleicht schon über alle Ordner. Rückgabe (Anzahl, Angaben für
+    Schritt 1 des Assistenten „Ordner bereinigen“). Erst beim Klick geschrieben: „Ordner prüfen“ selbst ändert nichts."""
+    n = ft_nacharbeiten.duplikate_uebernehmen(e["ordner"], e.get("gleich") or [])
+    return n, {"anzahl": n, "ueber": True, "gesucht": e.get("medien", 0), "online": 0, "aus_pruefung": True}
 
 
 def paar_fotos(paare, hoechstens=50):

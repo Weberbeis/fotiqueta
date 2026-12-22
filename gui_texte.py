@@ -62,7 +62,8 @@ def bereinigen_zahlen(ordner):
     try:
         anzahl = getaggt = 0
         for wurzel, unterordner, dateien in os.walk(os.path.abspath(ordner)):
-            unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))]
+            unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))
+                              and not ft_zahlen.ist_verknuepfung(os.path.join(wurzel, u))]     # Schritt 504
             for d in dateien:
                 basis, ext = os.path.splitext(d)
                 if ext.lower() not in db.BILD_VIDEO or db.SYNC_KONFLIKT.search(basis) \

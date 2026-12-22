@@ -62,14 +62,29 @@ You do not need an additional program:
 |---|---|
 | **Photos app** – open a photo, click **ⓘ** (info) at the bottom | The **description** right below the file name, plus date taken and camera data |
 | **Explorer** – right-click the photo › **Properties** › **Details** | The tags under **Tags**, the description under **Title** (if the photo has no title of its own) |
-| **Explorer** – search box at the top right in the photo folder | Photos with a tag: simply type the word, e.g. “harbour” |
+| **Explorer** – search box at the top right in the photo folder | Photos with a tag, place, pet, album **or a word from the description**: simply type the word, e.g. “harbour” |
 
 - **Tags and description in the file list:** in Explorer choose **View › Details**, then right-click a column heading and show the
   columns **Title** (description) and **Tags**.
 - **Do not click** “Remove Properties and Personal Information” in the properties of a photo. It can delete tags, description and
   place from the photo.
-- Photos that are only in the cloud cannot be found by their tags. They have to be on the computer for that.
+- Photos that are only in the cloud (“online only”) cannot be found by their tags – not with any program. Set the photo
+  folder to “Always keep on this device” in the sync program.
 - Use both only for **viewing**. Change descriptions and tags in the [tag editor](06_Tag_Editor.md) – it writes all fields
   consistently and makes a backup first.
+
+## Searching with other programs
+
+Fotiqueta writes tags and descriptions into the usual fields of the photos. That is why other programs find them too –
+tested with the sample photos (tag, word only in the description, place, pet, album: all photos found each time):
+
+| Program | How to search |
+|---|---|
+| **Windows Explorer** | Type the word in the search box at the top right – also finds the description (and Fotiqueta’s reports that contain the word). |
+| **Everything** (1.5) | `"C:\path\to\photo folder\" tags:harbour` for tags, place, pet and album; `title:harbour` for the description. Put the folder path first, otherwise Everything reads the properties of every file on the computer. |
+| **XnView MP** | **Tools › Search**, “Search in subfolders” on, condition **IPTC-IIM › Keywords**; for the description **IPTC-IIM › Caption** with the comparison **contains** (otherwise the whole description must match). The “Quick search” box only filters file names. |
+| **Total Commander** | **Commands › Search** (Alt+F7): search for `*.jpg`, **Find text** with the word, tick **UTF8**. Finds tags and description inside the photos, but reads every file for it (slower); use “Whole words only” if needed. |
+| **Directory Opus** | Ctrl+F, **Advanced mode**, condition **Tags**; for the description **Image › Image description** with `*harbour*`. The condition “Description” on its own is Opus’s own file comment and finds nothing. |
+| **digiKam** | Left sidebar **Search** (magnifier), type the word – searches tags and description at the same time. |
 
 ---

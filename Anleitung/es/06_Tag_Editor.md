@@ -37,6 +37,10 @@ antes: **Leer todas** o **Solo esta carpeta**. En un NAS o en un almacenamiento 
 fotos, la lectura tarda más. Si en la carpeta elegida no hay fotos, pero sí en sus subcarpetas, en el centro aparece «En
 esta carpeta no hay fotos – pero sí 580 en las subcarpetas.» con el botón **Mostrar con subcarpetas**.
 
+**Carpetas muy grandes:** incluso con decenas de miles de fotos la ventana sigue estable. Fotiqueta conserva solo las
+miniaturas alrededor de la parte visible; si sigue desplazándose, las imágenes aparecen poco después: primero las
+visibles y luego las de debajo.
+
 **Seleccionar:** clic = una foto, Ctrl+clic = añadir/quitar, Mayús+clic = intervalo, **trazar un marco** = varias,
 **Ctrl+A** = todas, **Esc** = quitar selección y filtro. Un **doble clic** en una miniatura o en la vista previa abre la
 vista grande (←/→ para pasar, Esc cierra).

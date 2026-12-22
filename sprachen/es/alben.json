@@ -34,6 +34,10 @@
     "umbenennen": {
       "text": "Renombrar …",
       "hinweis": "Da un nombre nuevo al álbum (con sus subálbumes): en todas las fotos leídas (se escribe enseguida, con copia de seguridad) y en los datos de carpeta que lo contienen."
+    },
+    "cloud": {
+      "text": "Sincronizar con la nube …",
+      "hinweis": "Abre Fotiqueta Albums con esta carpeta. Solo Fotiqueta Albums se conecta con Nextcloud, Google y otros servicios – Fotiqueta nunca recibe datos de acceso."
     }
   },
   "export_nichts": "En el editor de etiquetas todavía no hay fotos en el álbum «{album}» (cuentan los álbumes ya escritos). Consejo: active «con subcarpetas» o escriba primero las fotos anotadas.",
@@ -83,5 +87,20 @@
     "weiter": "Continuar",
     "lauf_laeuft": "Hay una pasada o tarea en curso – espere, por favor, hasta que termine.",
     "korrigieren": "Corrija primero en la configuración, por favor:\n\n- {liste}"
+  },
+  "cloud": {
+    "kopf": "Sincronizar con la nube",
+    "frage": "Fotiqueta Albums se abre con la carpeta",
+    "was": "¿Qué desea hacer?",
+    "hin": "Fotos → Nube",
+    "zurueck": "Nube → Fotos",
+    "google": "Google → Fotos",
+    "nur_ordner": "Fotiqueta entrega solo esta carpeta. El inicio de sesión y los servicios los gestiona únicamente Fotiqueta Albums.",
+    "offen": "Hay cambios pendientes en {anzahl} fotos que aún no están en los archivos. Fotiqueta Albums lee los álbumes de las fotos – escriba primero y luego elija de nuevo «Sincronizar con la nube …».",
+    "jetzt_schreiben": "Escribir ahora …",
+    "laeuft": "Fotiqueta está escribiendo en las fotos. Espere hasta que termine.",
+    "fehlt": "No se encontró Fotiqueta Albums en este PC (no hay acceso directo en el menú Inicio ni en el escritorio).",
+    "installieren": "Instalar …",
+    "fehler": "No se pudo abrir Fotiqueta Albums: {grund}"
   }
 }

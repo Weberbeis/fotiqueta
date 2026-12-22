@@ -55,7 +55,9 @@ try:
         with open(os.path.join(paket, "sprachen", l, "dateinamen_bereinigen.json"), encoding="utf-8-sig") as f:
             check(f"{l}: Text „verschoben“ vorhanden", bool(json.load(f)["uebrig"].get("verschoben")))
     q = lambda n: open(os.path.join(paket, n), encoding="utf-8").read()
-    check("ungenutzte Importe entfernt", "\nimport ft_zahlen" not in q("ft_exiftool.py")
+    # Schritt 504: ft_exiftool braucht ft_zahlen wieder (Junctions auslassen) - dann muss es auch genutzt werden
+    fx = q("ft_exiftool.py")
+    check("ungenutzte Importe entfernt", ("\nimport ft_zahlen" not in fx or "ft_zahlen." in fx)
           and "import ft_einstellungen as E" not in q("ft_verzeichnis.py") and "\nimport gui_dialoge" not in q("gui_seite_pruefen.py"))
 finally:
     db.PROTOKOLL_WURZEL, db.VIDEOS_VERSCHIEBEN, db.VIDEO_ZIEL, db.NACH_DATUM_UMBENENNEN = merk

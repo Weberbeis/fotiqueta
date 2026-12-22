@@ -12,7 +12,7 @@
     "start": "▶ Iniciar comprobación",
     "nochmal": "▶ Comprobar de nuevo",
     "stopp": "■ Detener",
-    "duplikate": "Buscar duplicados …",
+    "duplikate": "Ver duplicados …",
     "paar_ansehen": "Ver en el editor",
     "ordner_oeffnen": "Abrir carpeta",
     "bereinigen": "Limpiar carpeta",
@@ -73,7 +73,9 @@
     "laeuft": "Hay una operación en curso. Espere a que termine.",
     "ordner": "No se encuentra la carpeta de fotos:\n{ordner}",
     "exiftool": "Falta ExifTool: {info}",
-    "korrigieren": "Corrija primero:"
+    "korrigieren": "Corrija primero:",
+    "merken": "No se pudo guardar la lista de duplicados:\n{fehler}",
+    "keine_mehr": "Los archivos duplicados ya no están: compruebe de nuevo la carpeta."
   },
   "punkte": {
     "fotos": {

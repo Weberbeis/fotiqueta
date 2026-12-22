@@ -11,6 +11,8 @@
     "duplikat_video": "Dasselbe Video liegt schon im Ordner, in den es gehört (rechts). „Ordnerstruktur bauen“ verschiebt es deshalb nicht, sonst lägen zwei gleiche Videos nebeneinander. Diese Fassung kann in den Papierkorb.",
     "duplikat_suche": "„Duplikate suchen“ hat dieses Foto gefunden: Es ist dieselbe Datei wie das Original rechts – gleiches Bild, gleiche Tags und Angaben, nur Name oder Ordner sind anders. Rechts steht die Fassung, die bleiben soll; diese kann in den Papierkorb.",
     "duplikat_suche_video": "„Duplikate suchen“ hat dieses Video gefunden: Es ist Byte für Byte dieselbe Datei wie das Original rechts, nur Name oder Ordner sind anders. Rechts steht die Fassung, die bleiben soll; diese kann in den Papierkorb.",
+    "duplikat_pruefen": "„Ordner prüfen“ hat dieses Foto gefunden: Es ist dieselbe Datei wie das Original rechts – gleiches Bild, gleiche Tags und Angaben, nur Name oder Ordner sind anders. Rechts steht die Fassung, die bleiben soll; diese kann in den Papierkorb.",
+    "duplikat_pruefen_video": "„Ordner prüfen“ hat dieses Video gefunden: Es ist Byte für Byte dieselbe Datei wie das Original rechts, nur Name oder Ordner sind anders. Rechts steht die Fassung, die bleiben soll; diese kann in den Papierkorb.",
     "anderes": "Bleibt unverändert, bis der genannte Grund erledigt ist."
   },
   "gruppen": {
@@ -106,7 +108,9 @@
     "tasten": "Doppelklick öffnet die Datei · Leertaste: abhaken · Entf: in den Papierkorb · Strg+A: alle im Ordner · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Änderung rückgängig“",
     "quelle": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) · bereits erledigte Dateien fallen weg",
     "quelle_duplikate": "Aus „Duplikate suchen“ ({zeit}) · bereits erledigte Dateien fallen weg",
+    "quelle_pruefen": "Aus „Ordner prüfen“ ({zeit}) · bereits erledigte Dateien fallen weg",
     "quelle_beide": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) und aus „Duplikate suchen“ ({zeit2}) · bereits erledigte Dateien fallen weg",
+    "quelle_beide_pruefen": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) und aus „Ordner prüfen“ ({zeit2}) · bereits erledigte Dateien fallen weg",
     "keine_listen": "Noch keine Listen – zuerst unter „Ordner bereinigen“ einen Plan erstellen.",
     "bilderordner": "(Bilderordner)",
     "info": {
@@ -142,6 +146,7 @@
     },
     "weitere": "  … und {anzahl} weitere\n",
     "anklicken": " Eine Datei links anklicken, um sie anzusehen und zu bearbeiten. \n",
+    "start_hinweis": " Links eine Gruppe aufklappen (▷) oder anklicken – dann erscheinen ihre Dateien und die Knöpfe dafür. \n",
     "explorer_ordner": {
       "text": "Ordner im Explorer öffnen",
       "hinweis": "Öffnet diesen Ordner im Windows-Explorer."
