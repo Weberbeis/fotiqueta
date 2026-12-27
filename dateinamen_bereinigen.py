@@ -616,12 +616,54 @@ def _anderes_laufwerk(e):
     return getattr(e, "winerror", None) == 17 or e.errno == errno.EXDEV
 
 
+def _kopie_festschreiben(tmp):
+    """Schritt 513: Kopie auf dem anderen Laufwerk fest auf die Platte bringen, BEVOR das Original gelöscht wird - für
+    Verschobenes gibt es keine Sicherung, ein Stromausfall gerade dann hätte die einzige Fassung gekostet. Pflicht:
+    klappt es nicht, bleibt das Original. Eine schreibgeschützte Kopie wird dafür kurz beschreibbar (Windows), danach wie vorher."""
+    rechte = stat.S_IMODE(os.stat(tmp).st_mode)
+    try:
+        if not rechte & stat.S_IWRITE:
+            os.chmod(tmp, rechte | stat.S_IWRITE)
+        ft_zahlen.auf_platte(tmp, versuche=3)
+        if not rechte & stat.S_IWRITE:
+            os.chmod(tmp, rechte)
+    except OSError as e:
+        raise OSError(_db_text("kopie_nicht_fest", fehler=e)) from e
+
+
+def _entferne_kopie(pfad):
+    """Schritt 513: die eigene Kopie wieder löschen - auch eine schreibgeschützte (Windows löscht sie sonst nicht, die Datei
+    läge danach doppelt)."""
+    try:
+        os.chmod(pfad, stat.S_IREAD | stat.S_IWRITE)
+        os.remove(pfad)
+    except OSError:
+        pass
+
+
+def _byte_gleich(a, b):
+    """Schritt 515: Byte für Byte derselbe Inhalt in ZWEI verschiedenen Dateien (Größe, dann Inhalt). Nie True für ein
+    und dieselbe Datei unter zwei Schreibweisen - sonst löschte der Aufrufer die einzige."""
+    try:
+        if os.path.samefile(a, b) or os.path.getsize(a) != os.path.getsize(b):
+            return False
+        with open(a, "rb") as fa, open(b, "rb") as fb_:
+            while True:
+                ta, tb = fa.read(1 << 20), fb_.read(1 << 20)
+                if ta != tb:
+                    return False
+                if not ta:
+                    return True
+    except (OSError, ValueError):
+        return False
+
+
 def verschiebe_sicher(alt, neu):
     """Schritt 377: wie benenne_sicher, aber auch auf ein anderes Laufwerk (eigener Video-Ordner): dort erst eine
-    Kopie unter einem Zwischennamen neben dem Ziel (copy2 behält das Dateidatum - Programmregel), Größe prüfen, dann
-    an den Platz (überschreibt nie: ist das Ziel inzwischen belegt, bleibt das Original und die Kopie verschwindet),
-    erst danach das Original löschen. Lässt sich das Original nicht löschen (gesperrt), wird die Kopie wieder
-    entfernt - es gibt die Datei nie doppelt und nie gar nicht."""
+    Kopie unter einem Zwischennamen neben dem Ziel (copy2 behält das Dateidatum - Programmregel), Größe prüfen, fest
+    auf die Platte (Schritt 513), dann an den Platz (überschreibt nie: ist das Ziel inzwischen belegt, bleibt das Original
+    und die Kopie verschwindet), erst danach das Original löschen. Lässt sich das Original nicht löschen (gesperrt), wird
+    die Kopie wieder entfernt - es gibt die Datei nie doppelt und nie gar nicht."""
     try:
         benenne_sicher(alt, neu)
         return
@@ -635,14 +677,12 @@ def verschiebe_sicher(alt, neu):
         shutil.copy2(alt, tmp)
         if os.path.getsize(tmp) != os.path.getsize(alt):
             raise OSError(_db_text("kopie_unvollstaendig"))
+        _kopie_festschreiben(tmp)
         if os.path.exists(neu):
             raise FileExistsError(_db_text("ziel_existiert"))
         os.rename(tmp, neu)
     except BaseException:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
+        _entferne_kopie(tmp)
         raise
     for i in range(ERSETZEN_VERSUCHE):
         try:
@@ -654,10 +694,10 @@ def verschiebe_sicher(alt, neu):
             # externe Prüfung 15.12.2026: auch bei anderen Fehlern als „gesperrt“ die Kopie wieder entfernen - sonst
             # lag die Datei danach doppelt (Quelle + Ziel), ohne Eintrag im Rückgängig-Protokoll
             if not isinstance(e, PermissionError) or i == ERSETZEN_VERSUCHE - 1:
-                try:
-                    os.remove(neu)
-                except OSError:
-                    pass
+                # Schritt 513: nur, wenn das Original wirklich noch da ist - bricht ein Netzlaufwerk gerade ab, kann es trotz
+                # Fehler schon gelöscht sein; dann ist die Kopie die einzige Fassung (lieber doppelt als weg)
+                if os.path.isfile(alt):
+                    _entferne_kopie(neu)
                 raise
             time.sleep(ERSETZEN_PAUSE)
 
@@ -802,7 +842,9 @@ def _rel_zur_wurzel(pfad, wurzel):
         return os.pardir
 
 
-def stelle_protokolle_um(erledigt, wurzel, sicherung):
+def stelle_protokolle_um(erledigt, wurzel, sicherung, nur_frei=False):
+    """nur_frei (Schritt 515, Nachholen): steht unter dem neuen Namen schon ein Eintrag (das Foto wurde inzwischen neu
+    getaggt), bleibt dieser - der alte fällt nur weg."""
     geladen, umgestellt, index = {}, 0, {}
 
     def lade(p):
@@ -860,7 +902,8 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung):
         for p in quellen:
             geladen[p].pop(schluessel(alt_pfad, p), None)
         # das Ziel war beim Umbenennen frei (benenne_sicher überschreibt nie) - ein Eintrag dort ist veraltet
-        geladen[ziel_p][schluessel(neu_pfad, ziel_p)] = eintrag
+        if not (nur_frei and schluessel(neu_pfad, ziel_p) in geladen[ziel_p]):
+            geladen[ziel_p][schluessel(neu_pfad, ziel_p)] = eintrag
         umgestellt += 1
         if ziel_p not in empfaenger:
             empfaenger.append(ziel_p)
@@ -970,6 +1013,90 @@ def _vorgang_zeile(vorgang, anzahl, fehler, rest):
             + ft_sprache.text("texte", "vorgang", "fehler_teil", fehler=Z(fehler)) + trenner + rest)
 
 
+# ----------------------------------------------------------------------------------------------------------------
+# Schritt 515 (Code-Prüfung 514, F3): los() stellt das KI-Protokoll erst am Ende um. Endete das Programm mittendrin
+# (Strom weg, Absturz) oder war das Protokoll gesperrt, behielten die schon umbenannten Fotos ihre Einträge unter dem
+# alten Namen - beim nächsten KI-Lauf galten sie als neu und ihre früheren KI-Tags als eigene. Jetzt liegt neben dem
+# Rückgängig-Protokoll ein Merker, bis das KI-Protokoll umgestellt ist; der nächste Plan, das nächste Anwenden und der
+# nächste KI-Lauf ziehen es nach (Gegenstück zur Begleitdatei „…_laufend.csv“ des Rückgängig, Schritt 247).
+# ----------------------------------------------------------------------------------------------------------------
+MERKER_ENDUNG = ".protokoll_offen"      # „Rueckgaengig_<Zeit>.protokoll_offen“ - keine CSV, kein Rückgängig-Protokoll
+
+
+def _offen_merker(log):
+    return log[:-4] + MERKER_ENDUNG
+
+
+def _merker_anlegen(log, wurzel):
+    """Legt den Merker an (fest auf der Platte). Gelingt das nicht, läuft alles wie bisher ohne Nachholen."""
+    try:
+        with open(_offen_merker(log), "w", encoding="utf-8") as f:
+            f.write(os.path.abspath(wurzel) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        return True
+    except OSError:
+        return False
+
+
+def _merker_weg(log):
+    try:
+        os.remove(_offen_merker(log))
+    except OSError:
+        pass
+
+
+def _journal_darueber(ordner_menge):
+    """Liegt in einem der Ordner oder darüber (bis zum Laufwerk) ein Journal eines KI-Laufs - auch ohne Protokolldatei?"""
+    gesehen = set()
+    for o in ordner_menge:
+        while o not in gesehen:
+            gesehen.add(o)
+            if os.path.exists(os.path.join(o, PROTOKOLL) + ".journal"):
+                return True
+            o = os.path.dirname(o)
+    return False
+
+
+def protokolle_nachholen(wurzel):
+    """Zieht das KI-Protokoll (und die Problemfotos) für alle Läufe dieses Bilderordners nach, deren Merker noch liegt.
+    Umgestellt wird nur, was wirklich noch umbenannt ist: die Datei liegt am neuen Platz und der alte ist frei - kein
+    Raten. Ein Eintrag, der unter dem neuen Namen schon steht, bleibt. Liegt noch ein Journal eines KI-Laufs neben
+    einem Protokoll, wartet der Merker (der KI-Lauf übernimmt es zuerst und ruft dann hier auf). Gibt die Zahl der
+    nachgezogenen Einträge zurück; Fehler werden gemeldet, der Merker bleibt dann für den nächsten Versuch."""
+    try:
+        ab = ablage(wurzel, anlegen=False)
+        merker = sorted(f for f in os.listdir(ab) if f.startswith("Rueckgaengig_") and f.endswith(MERKER_ENDUNG))
+    except OSError:
+        return 0
+    gesamt = 0
+    for name in merker:
+        m_pfad = os.path.join(ab, name)
+        log = m_pfad[:-len(MERKER_ENDUNG)] + ".csv"
+        try:
+            eintraege = alte_schreibweise(log, lies(log)) if os.path.isfile(log) else []
+            offen = [z for z in eintraege if all(isinstance(z.get(k), str) and z.get(k) for k in RUECK_FELDER)
+                     and os.path.isfile(os.path.join(z["Ordner"], z["Neu"]))
+                     and not os.path.exists(os.path.join(z["Ordner"], z["Alt"]))]
+            if offen:
+                if _journal_darueber({os.path.dirname(os.path.abspath(os.path.join(z["Ordner"], z[k])))
+                                      for z in offen for k in ("Alt", "Neu")}):
+                    continue                              # erst das Journal (KI-Lauf), dann wir
+                zeit = os.path.basename(log)[len("Rueckgaengig_"):-4]
+                gesamt += stelle_protokolle_um(offen, wurzel,
+                                               os.path.join(ab, f"KI_Protokoll_Sicherung_{zeit}_nachgeholt"), nur_frei=True)
+                try:
+                    stelle_problemfotos_um(offen, wurzel)
+                except Exception as e:
+                    ft_ausgabe.zeile(_db_text("problemfotos_neu", fehler=e), stufe="warnung")
+            os.remove(m_pfad)
+        except Exception as e:
+            ft_ausgabe.zeile(_db_text("nachholen_fehler", fehler=e), stufe="warnung")
+    if gesamt:
+        ft_ausgabe.zeile(_db_text("nachgeholt", anzahl=Z(gesamt)), stufe="info")
+    return gesamt
+
+
 LETZTES_ERGEBNIS = None       # 2. Code-Prüfung 468: Zahlen des letzten Laufs von los() (Dateien, Fehler, leere Ordner)
 
 
@@ -983,10 +1110,12 @@ def los(wurzel):
     if not plan and not leere:
         ft_ausgabe.zeile(_db_text("nichts"), art="plan", anzahl=0)
         return
+    protokolle_nachholen(wurzel)                         # Schritt 515: erst, was ein früherer Lauf schuldig blieb
     zeit = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     log = os.path.join(ablage(wurzel), f"Rueckgaengig_{zeit}.csv")
     sicherung = os.path.join(ablage(wurzel), f"KI_Protokoll_Sicherung_{zeit}")
     erledigt, fehler = [], []
+    merker = _merker_anlegen(log, wurzel)                # Schritt 515: bis das KI-Protokoll umgestellt ist
 
     def schluessel(o, n):
         return os.path.normcase(os.path.abspath(os.path.join(o, n)))
@@ -1060,8 +1189,10 @@ def los(wurzel):
     _verwerfe_leere_ordner_plan(wurzel)
     try:
         umgestellt = stelle_protokolle_um(erledigt, wurzel, sicherung)
+        _merker_weg(log)
     except Exception as e:
-        umgestellt = _db_text("protokoll_fehler", fehler=e)
+        # Schritt 515: der Merker bleibt - der nächste Plan, das nächste Anwenden oder der nächste KI-Lauf zieht nach
+        umgestellt = _db_text("protokoll_fehler", fehler=e) + (_db_text("protokoll_spaeter") if merker else "")
     try:
         stelle_problemfotos_um(erledigt, wurzel)
     except Exception as e:
@@ -1126,6 +1257,7 @@ def zurueck(wurzel):
     offen = list(reversed(eintraege_rest))
     spaeter = spaeter_zurueckgeholt(log)                 # Schritt 264
     schon_da = []                                        # lagen schon am alten Platz (für das KI-Protokoll)
+    nicht_da, listen = [], {}                            # Schritt 515: nichts mehr zurückzuholen / Ordnerinhalte
     fertig = False
     try:
         while offen:
@@ -1143,6 +1275,7 @@ def zurueck(wurzel):
                     ft_ausgabe.zeile(_db_text("uebersprungen", pfad=neu, grund=e), stufe="warnung")
                     uebersprungen.append(offen.pop(0))
                     continue
+                listen.clear()                  # Schritt 515: Ordnerinhalte haben sich geändert
                 # umgekehrte Richtung: im KI-Protokoll wird der jetzige (neue) Name wieder zum alten
                 eintrag = {"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]}
                 zurueck_ok.append(eintrag)
@@ -1164,6 +1297,27 @@ def zurueck(wurzel):
                 # Eintrag als „übersprungen“ stehen, und jeder weitere Klick hing an diesem Protokoll fest.
                 schon_da.append({"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]})
                 offen.pop(0)
+                listen.clear()
+                if ist_verschoben(z):
+                    entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), _rueck_wurzel(z, wurzel))
+            elif os.path.isfile(neu) and os.path.isfile(alt) and _byte_gleich(neu, alt):
+                # Schritt 515 (Code-Prüfung 514, F2): an beiden Orten liegt Byte für Byte dieselbe Datei - ein früheres
+                # Rückgängig endete, nachdem die Kopie am alten Platz fertig war und bevor die am neuen entfernt wurde
+                # (Absturz beim Zurückholen vom anderen Laufwerk), oder jemand hat sie von Hand zurückkopiert. Die
+                # Datei am neuen Platz entfernen = zurückgeholt. Vorher „alter Name inzwischen belegt“ bei jedem Klick
+                try:
+                    _entferne_kopie(neu)
+                except OSError as e:
+                    ft_ausgabe.zeile(_db_text("uebersprungen", pfad=neu, grund=e), stufe="warnung")
+                    uebersprungen.append(offen.pop(0))
+                    continue
+                listen.clear()
+                zurueck_ok.append({"Ordner": z["Ordner"], "Alt": z["Neu"], "Neu": z["Alt"]})
+                offen.pop(0)
+                try:
+                    log_zeile(laufend, {"Ordner": z["Ordner"], "Neu": z["Neu"], "Alt": z["Alt"]})
+                except OSError:
+                    pass
                 if ist_verschoben(z):
                     entferne_leere_ordner(os.path.dirname(os.path.abspath(neu)), _rueck_wurzel(z, wurzel))
             else:
@@ -1173,18 +1327,30 @@ def zurueck(wurzel):
                                           grund=_db_text("datei_fehlt" if not os.path.isfile(neu)
                                                          else "alter_name_belegt")),
                                  stufe="warnung")
-                uebersprungen.append(offen.pop(0))
+                # Schritt 515 (F2): die Datei gibt es am neuen Platz wirklich nicht mehr (gelöscht oder von Hand
+                # verschoben; der Ordner ist lesbar) - für sie ist nie mehr etwas zurückzuholen. Ihr Eintrag fällt aus
+                # dem Rückgängig-Protokoll; vorher blieb er für immer stehen, jeder Klick hing an diesem Protokoll und
+                # ältere Schritte ließen sich nicht mehr zurücknehmen. Das KI-Protokoll bleibt dafür, wie es ist (kein
+                # Raten, ob am alten Platz dieselbe oder eine fremde Datei liegt). Nicht erreichbar (Laufwerk getrennt)
+                # ist NICHT „weg“ - dann bleibt der Eintrag wie bisher für einen späteren Versuch
+                if not os.path.lexists(neu) and ft_zahlen.wirklich_weg(neu, listen):
+                    nicht_da.append(offen.pop(0))
+                else:
+                    uebersprungen.append(offen.pop(0))
         fertig = True
     finally:
         # Schritt 247 (externe Prüfung): auch bei einem Abbruch mittendrin das KI-Protokoll für alles Zurückbenannte
         # umstellen und den Rest im Rückgängig-Protokoll lassen (vorher erst nach der ganzen Schleife)
         if not fertig:
-            _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen + offen, still=True)
+            _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen + offen, still=True,
+                                verwerfen=bool(nicht_da))
     hatte_leere = os.path.isfile(leere_ordner_log(log))
     _leere_ordner_zurueck(log)                                               # Schritt 466
     if eintraege or zurueck_ok or uebersprungen or not hatte_leere:          # Schritt 466: Lauf nur mit leeren Ordnern
         _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege, schon=len(schon_da))
-    _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen)
+    if nicht_da:                                                             # Schritt 515
+        ft_ausgabe.zeile(_db_text("nicht_zurueckholbar", anzahl=len(nicht_da)), stufe="warnung")
+    _zurueck_protokolle(log, wurzel, zurueck_ok + schon_da, uebersprungen, verwerfen=bool(nicht_da))
 
 
 def _rueck_wurzel(z, wurzel):
@@ -1234,7 +1400,7 @@ def _zurueck_zusammenfassung(zurueck_ok, uebersprungen, eintraege, schon=0):
         print(_db_text("schon_zurueck", anzahl=schon))
 
 
-def _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen, still=False):
+def _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen, still=False, verwerfen=False):
     # KI-Protokoll NUR für tatsächlich zurückbenannte Dateien umstellen (Schritt 43). Früher wurde die ganze
     # Sicherung des Protokolls zurückkopiert - auch für übersprungene Dateien, deren alter Name inzwischen einer
     # ANDEREN Datei gehört (deren Einträge zeigten dann auf das falsche Foto), und Einträge aus späteren
@@ -1247,6 +1413,17 @@ def _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen, still=False):
             print(_db_text("zurueckgestellt", anzahl=Z(umgestellt)))
         except Exception as e:
             ft_ausgabe.zeile(_db_text("zurueck_fehler", fehler=e), stufe="fehler")
+            # Schritt 515 (Code-Prüfung 514, F4): das Rückgängig-Protokoll bleibt, wie es ist, und die Begleitdatei
+            # nennt ALLE zurückgeholten Dateien - der nächste Klick auf „Rückgängig“ zieht das KI-Protokoll nach (wie
+            # nach einem Absturz, Schritt 247). Vorher wurde das Protokoll trotzdem gelöscht: kein zweiter Versuch.
+            # Lässt sich die Begleitdatei nicht schreiben, geht es weiter wie bisher
+            try:
+                schreibe(log[:-4] + "_laufend.csv",
+                         [{"Ordner": z["Ordner"], "Neu": z["Alt"], "Alt": z["Neu"]} for z in zurueck_ok], RUECK_FELDER)
+                ft_ausgabe.zeile(_db_text("zurueck_nochmal"), stufe="warnung")
+                return
+            except OSError:
+                pass
         try:
             stelle_problemfotos_um(zurueck_ok, wurzel)
         except Exception as e:
@@ -1268,8 +1445,15 @@ def _zurueck_protokolle(log, wurzel, zurueck_ok, uebersprungen, still=False):
             ft_ausgabe.zeile(_db_text("uebersprungen_hinweis", anzahl=len(uebersprungen)), stufe="warnung")
     elif gesammelt_ok and os.path.isfile(gesammelt):
         os.remove(log)                                 # nicht versehentlich doppelt zurücknehmen
+        _merker_weg(log)                               # Schritt 515: nichts mehr umbenannt - nichts nachzuholen
+    elif verwerfen:
+        # Schritt 515: im Protokoll stehen nur noch Einträge, für die nichts zurückzuholen war (Datei gelöscht) - keine
+        # Sammeldatei „zurückgenommen“ daraus machen (ältere Protokolle läsen sie als „liegt wieder am alten Platz“)
+        os.remove(log)
+        _merker_weg(log)
     else:
         os.replace(log, gesammelt)                       # Notlösung wie bisher: das ganze Protokoll
+        _merker_weg(log)
     # Schritt 247: KI-Protokoll umgestellt und Rest-Protokoll geschrieben - die Begleitdatei wird nicht mehr gebraucht
     try:
         os.remove(log[:-4] + "_laufend.csv")
@@ -1490,6 +1674,7 @@ def zeige_uebrig(wurzel, was):
 
 
 def erstelle_plan(wurzel):
+    protokolle_nachholen(wurzel)                   # Schritt 515: was ein abgebrochener Lauf schuldig blieb
     _verwerfe_leere_ordner_plan(wurzel)            # Schritt 466: gehört nur zum Struktur-Plan
     zeilen, konflikte = plane(wurzel)
     schreibe(plan_datei(wurzel), zeilen, ["Ordner", "Alt", "Neu", "Grund", "Duplikat"])
@@ -2140,6 +2325,7 @@ LETZTE_EINSORTIER_STAND = None     # Schritt 269: (Ordner, einsortier_stand) des
 def erstelle_einsortier_plan(wurzel):
     global LETZTE_EINSORTIER_STAND
     LETZTE_EINSORTIER_STAND = None
+    protokolle_nachholen(wurzel)                   # Schritt 515: was ein abgebrochener Lauf schuldig blieb
     zeilen = plane_einsortieren(wurzel)
     if not zeilen:
         # Schritt 269 (Code-Prüfung): den Grund für den leeren Plan hier im Hintergrund ermitteln, nicht in der Oberfläche

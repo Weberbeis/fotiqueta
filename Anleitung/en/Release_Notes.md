@@ -7,6 +7,29 @@ in the [German release notes](../de/Release_Notes.md).
 
 ## About this version
 
+**V26.12.27** (released on 27.12.2026) makes **backing up and undoing more reliable**. It is based on a review of the
+whole program in which Fotiqueta was deliberately disturbed or stopped at every point in many hundreds of runs. No
+photo was lost; fixed are the cases in which undo got stuck or the AI log no longer matched the photos.
+
+## New in V26.12.27 (compared with V26.12.22)
+
+- **“Clean up folder” – undo no longer gets stuck:** if a renamed or sorted file had been deleted in the meantime,
+  earlier steps could no longer be undone. Fotiqueta now names such files and continues with the others.
+- **AI log after an interruption:** if “Clean up folder” ended in the middle of renaming (power failure, crash) or the
+  AI log was locked at that moment, Fotiqueta brings the entries up to date with the next plan, the next apply or before
+  the next AI run on that folder. The AI tags thus stay assigned to the right photos. If it does not work while undoing,
+  a second click is enough.
+- **“Backups” – single backup deleted:** the run can still be undone. Photos without a backup stay as they are and are
+  reported; older runs are no longer locked. Deleted backups no longer appear in the list with “0 bytes”.
+- **Better protected against power failure:** before Fotiqueta changes a photo, its backup is firmly stored on the disk.
+  Videos that move to another drive are deleted from their old place only when the copy is firmly stored there –
+  otherwise the original stays and Fotiqueta reports it.
+- **Clear message at the start of a run:** if the AI log is locked at the moment (e.g. by a sync program), Fotiqueta says
+  so instead of showing an error text. The photos stay untouched.
+- **“Technology & system”:** the card “Reset” is white like the others; only the button is red.
+
+## About V26.12.22
+
 **V26.12.22** (released on 22.12.2026) above all fixes a **crash of the tag editor with very large folders** (tens
 of thousands of photos “with subfolders”). In addition there is “View duplicates …” directly from “Check folder”, a
 tidy start of “Follow-up” and the button **“Sync with cloud …”**, which opens Fotiqueta Albums with the folder –

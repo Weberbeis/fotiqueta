@@ -53,6 +53,8 @@
     "mehr": "   [Warnung] {anzahl} Einträge dieser Sicherung sind ungültig und werden übergangen (fremder Pfad oder kein Foto)."
   },
   "nicht_am_ort": "   [Übersprungen] {pfad}: Foto nicht mehr an diesem Ort",
+  "sicherung_weg": "   [Übersprungen] {pfad}: Sicherung gelöscht - das Foto bleibt, wie es ist",
+  "ohne_sicherung": ", {anzahl} ohne Sicherung",
   "zurueckgesetzt": {
     "eins": "   1 Foto zurückgesetzt",
     "mehr": "   {anzahl} Fotos zurückgesetzt"

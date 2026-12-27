@@ -46,8 +46,9 @@ class SeiteSystem:
         # Schritt 495 (Nutzer 20.12.2026: „Mir gefällt die Seite nicht. Speziell der untere Bereich. Irgendwelche Buttons
         # in verschachtelter Anordnung“): statt EINER Karte „Programm“ mit Zeilen „Neuer Rechner:/Sonstiges:“ je Thema
         # eine eigene Karte wie „KI-Server“ und „Pfade“ darüber - fette Überschrift, ein Satz, wofür sie da ist, die
-        # Knöpfe darunter; zwei Spalten, damit alles ohne Scrollen passt. „Zurücksetzen“ steht allein in einer roten
-        # Karte (Regel 9: Gefahr rot, nicht neben harmlosen Knöpfen). Weg: „Bibliotheken öffnen“ (steht schon bei „Pfade“)
+        # Knöpfe darunter; zwei Spalten, damit alles ohne Scrollen passt. „Zurücksetzen“ steht allein in einer
+        # Karte, nicht neben harmlosen Knöpfen; seit Schritt 516 weiß wie die anderen, nur der Knopf ist rot (Nutzer
+        # 27.12.2026: „Es ist kein Fehler. Nur den Button … bitte rot, als Warnung“). Weg: „Bibliotheken öffnen“ (steht schon bei „Pfade“)
         # und der Satz über das zweite Fenster.
         # Schritt 220: programm_knoepfe hat Schlüssel (vorher die Beschriftung); programm_gruppen: Karte je Thema
         self.programm_knoepfe, self.programm_gruppen = {}, {}
@@ -64,7 +65,7 @@ class SeiteSystem:
                 ("beispielfotos", 4, 0, (("beispiel_holen", self.beispielfotos_holen, "sekundaer"),
                                          ("beispiel_loeschen", self.beispielfotos_loeschen, "sekundaer"))),
                 ("albums", 4, 1, (("albums", self.albums_klick, "sekundaer"),)),
-                ("zuruecksetzen", 5, "voll", (("zuruecksetzen", self.standardwerte, "gefahr"),))):
+                ("zuruecksetzen", 5, "voll", (("zuruecksetzen", self.standardwerte, "stopp"),))):
             g = self.programm_karte(seite, schl, zeile, spalte)
             knoepfe = tk.Frame(g.inhalt, bg=g.grund)
             knoepfe.pack(anchor="w")
@@ -106,25 +107,25 @@ class SeiteSystem:
 
     def programm_karte(self, seite, schl, zeile, spalte):
         """Schritt 495: Karte eines Themas auf „Technik & System“ - Überschrift, ein Satz (grau), darunter Platz für
-        Knöpfe (.inhalt). „zuruecksetzen“ rot (Gefahr)."""
+        Knöpfe (.inhalt). „voll“ = über beide Spalten: Satz links, Knopf rechts."""
         S = gui_stil
-        gefahr = schl == "zuruecksetzen"
+        voll = spalte == "voll"
         g = ttk.LabelFrame(seite, text=_hs_text("programm", "karten", schl, "titel"),
-                           style="Gefahr.Gruppe.TLabelframe" if gefahr else "Gruppe.TLabelframe")
-        g.grid(row=zeile, column=0 if spalte == "voll" else spalte, columnspan=2 if spalte == "voll" else 1,
+                           style="Gruppe.TLabelframe")
+        g.grid(row=zeile, column=0 if voll else spalte, columnspan=2 if voll else 1,
                sticky="nsew", padx=4, pady=3)
-        g.grund = S.ROT_HELL if gefahr else S.KARTE
+        g.grund = S.KARTE
         satz = _hs_text("programm", "karten", schl, "text")
         if satz:
             # width=1: der Satz bestimmt nie die Breite der Karte (sonst schaukeln Breite und Umbruch einander auf -
             # unter Windows hing test_v43 bei 1.000 Pixel Fensterbreite)
-            l = tk.Label(g, text=satz, font=(S.SCHRIFT, 9), fg=S.TEXT if gefahr else S.GRAU, bg=g.grund, justify="left",
+            l = tk.Label(g, text=satz, font=(S.SCHRIFT, 9), fg=S.GRAU, bg=g.grund, justify="left",
                          anchor="w", width=1)
-            # die rote Karte geht über die ganze Breite: Satz links, Knopf rechts in einer Zeile (passt ohne Scrollen)
-            l.pack(side="left", fill="x", expand=True) if gefahr else l.pack(anchor="w", fill="x", pady=(0, S.px(6)))
+            # Karte über die ganze Breite: Satz links, Knopf rechts in einer Zeile (passt ohne Scrollen)
+            l.pack(side="left", fill="x", expand=True) if voll else l.pack(anchor="w", fill="x", pady=(0, S.px(6)))
             l.bind("<Configure>", lambda e, l=l: self._satz_umbrechen(l, e.width), add="+")
         g.inhalt = tk.Frame(g, bg=g.grund)
-        g.inhalt.pack(side="right") if gefahr else g.inhalt.pack(anchor="w", fill="x")
+        g.inhalt.pack(side="right") if voll else g.inhalt.pack(anchor="w", fill="x")
         self.programm_gruppen[schl] = g
         return g
 

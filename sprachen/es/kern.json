@@ -108,6 +108,8 @@
     "exiftool": "[Interrupción] {fehler}\n          Revise la instalación de ExifTool (prueba: exiftool -ver).",
     "keine_bilder": "No se encontraron imágenes ({endungen}) en {ordner} - ¿es la carpeta correcta?",
     "protokoll_kaputt": "El registro de IA {pfad} está dañado ({fehler}). Se interrumpe para no etiquetar nada dos veces.",
+    "journal_fehler": "El registro de IA {pfad} no se puede escribir en este momento ({fehler}). La pasada no empieza - no se ha cambiado nada. Espere un momento (¿sincronización?) y vuelva a iniciar.",
+    "nachholen_fehler": "AVISO: el registro de IA aún no se ha actualizado después de «Limpiar carpeta» ({fehler}).",
     "journal": "Se encontró el diario de una pasada anterior (quizá interrumpida) - se incorpora al registro.",
     "weitere_protokolle": "Registros de IA de subcarpetas/carpetas superiores (pasadas anteriores con otra carpeta): {anzahl} entradas incorporadas.",
     "bibliotheken": "Bibliotecas: {dateien} archivos – {synonyme} sinónimos y marcas{eigene_syn}, {unerwuenscht} palabras no deseadas{eigene_unerw}, {bekannt} palabras conocidas, {regeln} reglas de IA{eigene_regeln}",

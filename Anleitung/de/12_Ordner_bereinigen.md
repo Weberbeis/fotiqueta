@@ -148,7 +148,7 @@ Die **Videos** haben eine eigene Wahl – nur hier, sie gilt für den ganzen Dur
 | Videos | Wirkung |
 |---|---|
 | **bei den Fotos** (Vorgabe) | Lose Videos kommen in den Unterordner „Videos“ ihres Datumsordners, neben die Fotos: `2024\07\Videos\clip.mp4`. |
-| **im eigenen Video-Ordner** | Die Videos verlassen den Bilderordner und kommen in Datumsordner im eigenen Video-Ordner: `Videos\2024\07\clip.mp4`. So wandern große Videos beim Kopieren, Sichern oder Synchronisieren der Fotos nicht mehr mit. Vorgeschlagen ist ein Ordner „Videos“ **neben** dem Bilderordner; mit **Ordner wählen …** geht jeder andere, auch auf einem anderen Laufwerk – nur nicht im Bilderordner selbst und kein ganzes Laufwerk. Über Laufwerksgrenzen wird erst kopiert, die Größe geprüft und dann das Original entfernt. |
+| **im eigenen Video-Ordner** | Die Videos verlassen den Bilderordner und kommen in Datumsordner im eigenen Video-Ordner: `Videos\2024\07\clip.mp4`. So wandern große Videos beim Kopieren, Sichern oder Synchronisieren der Fotos nicht mehr mit. Vorgeschlagen ist ein Ordner „Videos“ **neben** dem Bilderordner; mit **Ordner wählen …** geht jeder andere, auch auf einem anderen Laufwerk – nur nicht im Bilderordner selbst und kein ganzes Laufwerk. Über Laufwerksgrenzen wird erst kopiert, die Größe geprüft und die Kopie fest gespeichert, dann erst das Original entfernt. Gelingt das nicht, bleibt das Original. |
 | **nicht anfassen** | Videos bleiben liegen. |
 
 Videos in Ordnern mit eigenem Namen bleiben, wo sie sind; das Dateidatum bleibt erhalten.
@@ -324,6 +324,14 @@ Videos; leer gewordene Ordner werden entfernt, beim Umordnen entfernte Datumsord
 inzwischen von einer anderen Datei belegt, bleibt das Foto beim neuen Namen – samt seinem Eintrag im KI-Protokoll, damit
 die Tags nie einer fremden Datei zugeordnet werden. Nach dem Freimachen des Namens einfach erneut drücken; Fotiqueta
 merkt sich über alle Anläufe, was schon zurückgeholt ist.
+
+Gibt es eine Datei am neuen Platz nicht mehr (gelöscht oder von Hand verschoben), nennt Fotiqueta sie und nimmt sie aus dem
+Rückgängig-Protokoll – die übrigen Dateien und frühere Schritte lassen sich weiter zurücknehmen. Ist nur das Laufwerk
+gerade nicht erreichbar, bleibt der Eintrag für einen späteren Versuch.
+
+Konnte das KI-Protokoll nicht angepasst werden (gerade gesperrt, Stromausfall mitten im Umbenennen), holt Fotiqueta das nach:
+beim nächsten Plan, beim nächsten Anwenden oder vor dem nächsten KI-Lauf über diesen Ordner. Meldet es den Fehler beim
+Rückgängig, einfach noch einmal auf „Letzte Änderung rückgängig“ drücken.
 
 **Alles rückgängig …** (im Abschluss) nimmt alle Läufe des Durchgangs zurück, die neueste zuerst. Ist danach noch
 eine fremde, spätere Änderung im Ordner, sagt Fotiqueta, dass zuerst diese mit „Letzte Änderung rückgängig“

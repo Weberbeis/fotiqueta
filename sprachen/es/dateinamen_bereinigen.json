@@ -32,6 +32,7 @@
   "quelle_fehlt": "Falta el origen",
   "ziel_existiert": "El destino ya existe",
   "kopie_unvollstaendig": "Copia incompleta en la otra unidad – se conserva el original",
+  "kopie_nicht_fest": "La copia no se pudo grabar de forma segura en la otra unidad ({fehler}) – se conserva el original",
   "video_ziel_fehler": {
     "kein_pfad": "La carpeta de vídeos «{ziel}» no es una ruta completa (no se puede usar una unidad entera). Elija una carpeta, por favor.",
     "im_bilderordner": "La carpeta de vídeos «{ziel}» está dentro de la carpeta de imágenes «{ordner}». Debe estar fuera; si no, los vídeos vuelven a copiarse cada vez que se copian las fotos.",
@@ -65,6 +66,14 @@
   },
   "zurueckgestellt": "Entradas del registro de IA restablecidas: {anzahl}",
   "zurueck_fehler": "  ERROR: registro de IA no ajustado ({fehler}) - los archivos vuelven a tener los nombres antiguos.",
+  "zurueck_nochmal": "  Deshaga otra vez - entonces se actualiza el registro de IA.",
+  "protokoll_spaeter": " - se actualizará con el próximo plan, al aplicar o en la próxima pasada de IA",
+  "nachgeholt": "Entradas del registro de IA de una pasada anterior no terminada, actualizadas: {anzahl}",
+  "nachholen_fehler": "  AVISO: el registro de IA de una pasada anterior aún no se ha actualizado ({fehler}) - se intentará de nuevo la próxima vez.",
+  "nicht_zurueckholbar": {
+    "eins": "  AVISO: 1 archivo ya no existe en su sitio nuevo (borrado o movido a mano) - no hay nada que recuperar; su entrada se ha quitado del registro para deshacer.",
+    "mehr": "  AVISO: {anzahl} archivos ya no existen en su sitio nuevo (borrados o movidos a mano) - no hay nada que recuperar; sus entradas se han quitado del registro para deshacer."
+  },
   "problemfotos_alt": "  AVISO: fotos problemáticas no devueltas a los nombres antiguos ({fehler})",
   "uebersprungen_hinweis": {
     "eins": "  AVISO: 1 archivo omitido - su entrada del registro de IA se queda con el nombre nuevo. Libere el nombre antiguo y vuelva a deshacer.",

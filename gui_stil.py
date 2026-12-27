@@ -471,11 +471,6 @@ def richte_neuen_stil_ein(root):
                  labelmargins=(px(14), px(8), px(14), px(3)))         # enger: „ohne scrollen“ (Nutzer 27.11.2026)
     # Rahmentitel im dunkleren Akzent-Blau (Nutzer 27.11.2026), Seitentitel und Name im tiefen Blau (TITEL_BLAU)
     st.configure("Gruppe.TLabelframe.Label", background=KARTE, foreground=AKZENT_DUNKEL, font=(SCHRIFT, 10, "bold"))
-    # Schritt 495: Karte für Gefährliches („Alle Einstellungen zurücksetzen“) - ganz hellrot mit roter Überschrift
-    st.configure("Gefahr.Gruppe.TLabelframe", background=ROT_HELL, bordercolor=ROT_HELL, lightcolor=ROT_HELL,
-                 darkcolor=ROT_HELL, relief="flat", borderwidth=0, padding=(px(14), px(1), px(14), px(8)),
-                 labelmargins=(px(14), px(8), px(14), px(3)))
-    st.configure("Gefahr.Gruppe.TLabelframe.Label", background=ROT_HELL, foreground=ROT, font=(SCHRIFT, 10, "bold"))
     # Schritt 331 (Nutzer 13.12.2026: der aktive Filter „entspricht nicht unserem Design“): Filter-Leisten (Lauf-Übersicht,
     # Problemfotos, Nacharbeiten) wie der Modus-Umschalter auf „Fotos taggen“ - gewählt blau mit weißer, fetter Schrift,
     # sonst hellgrau, beim Darüberfahren etwas dunkler; in segment_leiste() mit Rand. Vorher je Fenster anders (grau)

@@ -32,6 +32,7 @@
   "quelle_fehlt": "Source missing",
   "ziel_existiert": "Target exists by now",
   "kopie_unvollstaendig": "Copy on the other drive incomplete – original kept",
+  "kopie_nicht_fest": "Copy could not be written safely to the other drive ({fehler}) – original kept",
   "video_ziel_fehler": {
     "kein_pfad": "The video folder “{ziel}” is not a complete folder path (a whole drive is not possible). Please choose a folder.",
     "im_bilderordner": "The video folder “{ziel}” is inside the picture folder “{ordner}”. It must be outside – otherwise the videos travel along again whenever the photos are copied.",
@@ -65,6 +66,14 @@
   },
   "zurueckgestellt": "AI log entries reset: {anzahl}",
   "zurueck_fehler": "  ERROR: AI log not adjusted ({fehler}) - the files carry their old names again.",
+  "zurueck_nochmal": "  Please undo once more - the AI log is then brought up to date.",
+  "protokoll_spaeter": " - will be made up for with the next plan, apply or AI run",
+  "nachgeholt": "AI log entries of an earlier, unfinished run brought up to date: {anzahl}",
+  "nachholen_fehler": "  NOTE: AI log of an earlier run not yet brought up to date ({fehler}) - it is tried again next time.",
+  "nicht_zurueckholbar": {
+    "eins": "  NOTE: 1 file no longer exists in its new place (deleted or moved by hand) - there is nothing to bring back for it; its entry was taken out of the undo log.",
+    "mehr": "  NOTE: {anzahl} files no longer exist in their new place (deleted or moved by hand) - there is nothing to bring back for them; their entries were taken out of the undo log."
+  },
   "problemfotos_alt": "  NOTE: problem photos not switched back to the old names ({fehler})",
   "uebersprungen_hinweis": {
     "eins": "  NOTE: 1 file skipped - its AI log entry stays with the new name. Free the old name, then undo again.",

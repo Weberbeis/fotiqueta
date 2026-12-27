@@ -31,7 +31,7 @@ set it again.
 | **Runs** | **Undo selected runs** | Sets the photos back to the state **before** the run – **including the AI log**. Several runs are automatically undone in the right order (newest first), runs already undone are skipped. Locked if a later run that is not selected changed the same photos. The confirmation gives the number of affected photos, e.g. “6 photos (9 backups)” if several runs changed the same photos, and the time and kind of each run. |
 | | Delete selected runs | Backups to the recycle bin (with number of photos and size). |
 | **Single photos** | **Restore selected** | Copies the backup over the photo; the backup stays. If several backups are selected for one photo, Fotiqueta asks: **Oldest backup** (state before the first run – usually the original), **Newest backup** (state before the last run) or **Cancel**. Photos that are briefly locked (e.g. by OneDrive) are retried up to six times. |
-| | Delete selected | Single backups to the recycle bin. |
+| | Delete selected | Single backups to the recycle bin. The run can still be undone afterwards: photos without a backup stay as they are and are reported. |
 | both | Select all | Selects all entries. If all are already selected, the button is called **Clear selection**. |
 | | Refresh list, Open backup folder | |
 

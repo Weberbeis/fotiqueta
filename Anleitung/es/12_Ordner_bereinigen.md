@@ -149,7 +149,7 @@ Los **vídeos** tienen su propia opción, solo aquí; vale para toda la pasada:
 | Vídeos | Efecto |
 |---|---|
 | **con las fotos** (por defecto) | Los vídeos sueltos van a la subcarpeta «Videos» de su carpeta de fecha, junto a las fotos: `2024\07\Videos\clip.mp4`. |
-| **en la carpeta de vídeos propia** | Los vídeos salen de la carpeta de imágenes y van a carpetas de fecha dentro de la carpeta de vídeos propia: `Videos\2024\07\clip.mp4`. Así los vídeos grandes ya no viajan con las fotos al copiarlas, hacer copias de seguridad o sincronizarlas. Se propone una carpeta «Videos» **junto a** la carpeta de imágenes; con **Elegir carpeta …** vale cualquier otra, también en otra unidad, salvo dentro de la propia carpeta de imágenes o una unidad entera. Entre unidades distintas primero se copia el archivo, se comprueba su tamaño y solo entonces se quita el original. |
+| **en la carpeta de vídeos propia** | Los vídeos salen de la carpeta de imágenes y van a carpetas de fecha dentro de la carpeta de vídeos propia: `Videos\2024\07\clip.mp4`. Así los vídeos grandes ya no viajan con las fotos al copiarlas, hacer copias de seguridad o sincronizarlas. Se propone una carpeta «Videos» **junto a** la carpeta de imágenes; con **Elegir carpeta …** vale cualquier otra, también en otra unidad, salvo dentro de la propia carpeta de imágenes o una unidad entera. Entre unidades distintas primero se copia el archivo, se comprueba su tamaño y se graba la copia de forma segura; solo entonces se quita el original. Si no se consigue, el original se conserva. |
 | **no tocar** | Los vídeos se quedan donde están. |
 
 Los vídeos de carpetas con nombre propio se quedan donde están; la fecha del archivo se conserva.
@@ -328,6 +328,14 @@ carpetas que han quedado vacías se eliminan y las carpetas de fecha eliminadas 
 entretanto otro archivo ocupa un nombre antiguo, la foto se queda con el nombre nuevo, junto con su entrada en el
 registro de IA, para que las etiquetas nunca se asignen a otro archivo. Tras liberar el nombre, simplemente vuelva a
 pulsar; Fotiqueta recuerda en todos los intentos lo que ya se ha recuperado.
+
+Si un archivo ya no existe en su sitio nuevo (borrado o movido a mano), Fotiqueta lo indica y lo quita del registro para
+deshacer; los demás archivos y los pasos anteriores se pueden seguir deshaciendo. Si solo ocurre que la unidad no está
+accesible en ese momento, la entrada se conserva para un intento posterior.
+
+Si no se pudo adaptar el registro de IA (bloqueado en ese momento, corte de luz en mitad del cambio de nombres), Fotiqueta lo
+hace más tarde: con el próximo plan, al aplicar o antes de la próxima pasada de IA sobre esa carpeta. Si indica el error
+al deshacer, simplemente pulse otra vez «Deshacer el último cambio».
 
 **Deshacer todo …** (en el final) deshace todas las ejecuciones de esta pasada, la más reciente primero. Si después
 queda en la carpeta otro cambio posterior, Fotiqueta indica que primero hay que deshacerlo con «Deshacer el último

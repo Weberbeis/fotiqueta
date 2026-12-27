@@ -153,6 +153,24 @@ def _eintrag(sicherung, original, lauf=ALTE_SICHERUNG, ki=None, sicherungs_ordne
             "lauf": lauf, "ki": ki, "ordnung": ordnung or lauf}
 
 
+def sicherung_geloescht(lauf_ordner, b, listen=None):
+    """Schritt 515 (Code-Prüfung 514, F1): die Sicherung dieses Eintrags gibt es nicht mehr - in der Ansicht „Fotos“ oder
+    von Hand gelöscht; ihr Ordner ist lesbar und enthält sie nicht. Ist der Sicherungsordner nur gerade nicht erreichbar,
+    gilt das NICHT (ft_zahlen.wirklich_weg). Vorher blieb das Foto im Lauf stehen: die Ansicht zeigte es mit „0 Bytes“,
+    „Rückgängig“ meldete jedes Mal einen Fehler, der Lauf galt nie als zurückgenommen und sperrte ältere Läufe derselben
+    Fotos. listen: Merker für die Ordnerinhalte eines Durchgangs. Die Lauf-Dateien bleiben, wie sie sind."""
+    try:
+        pfad = _lp(os.path.join(lauf_ordner, b["sicherung"]))
+        try:
+            os.stat(pfad)
+            return False                              # die Sicherung ist da
+        except FileNotFoundError:
+            pass
+        return ft_zahlen.wirklich_weg(pfad, listen)   # fehlt sie nur, weil der Ordner nicht erreichbar ist?
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
+
+
 def laeufe_basis(sicherungs_ordner):
     return os.path.join(sicherungs_ordner, LAEUFE_ORDNER)
 
@@ -310,12 +328,16 @@ def liste(sicherungs_ordner, bild_ordner=None, nur_bilderordner=True):
                     o = None
                 if passt(o):
                     ergebnis.append(_eintrag(s, o, sicherungs_ordner=sicherungs_ordner, bild_ordner=bild_ordner))
+        weg = {}                                                          # Schritt 515: Ordnerinhalte dieses Durchgangs
         for kopf, lauf_ordner, bilder in alle_laeufe(sicherungs_ordner):  # Sicherungen je Lauf
             for b in bilder:
                 if passt(b["original"]):
-                    ergebnis.append(_eintrag(os.path.join(lauf_ordner, b["sicherung"]), b["original"],
-                                             lauf=kopf["id"], ki=b, sicherungs_ordner=sicherungs_ordner,
-                                             ordnung=kopf["ordnung"], bild_ordner=bild_ordner))
+                    e = _eintrag(os.path.join(lauf_ordner, b["sicherung"]), b["original"],
+                                 lauf=kopf["id"], ki=b, sicherungs_ordner=sicherungs_ordner,
+                                 ordnung=kopf["ordnung"], bild_ordner=bild_ordner)
+                    if e["zeit"] is None and sicherung_geloescht(lauf_ordner, b, weg):
+                        continue                  # Schritt 515: gelöschte Sicherung - kein Eintrag mit „0 Bytes“ mehr
+                    ergebnis.append(e)
     elif bild_ordner and os.path.isdir(bild_ordner):
         for wurzel, _ordner, dateien in _walk(bild_ordner):
             for d in dateien:
@@ -346,15 +368,19 @@ def laeufe(sicherungs_ordner, bild_ordner=None, nur_bilderordner=True):
     """Übersicht der Läufe für die Oberfläche, neuester zuerst."""
     alle = alle_laeufe(sicherungs_ordner)
     ergebnis = []
+    weg = {}                                                 # Schritt 515: Ordnerinhalte dieses Durchgangs
     for kopf, ordner, bilder in alle:
         if nur_bilderordner and bild_ordner and not any(liegt_unter(b["original"], bild_ordner) for b in bilder):
             continue
-        groesse = 0
+        groesse, da = 0, []
         for b in bilder:
             try:
                 groesse += os.path.getsize(_lp(os.path.join(ordner, b["sicherung"])))
             except (OSError, ValueError):
-                pass
+                if sicherung_geloescht(ordner, b, weg):      # Schritt 515: zählt nicht mehr zum Lauf
+                    continue
+            da.append(b)
+        bilder = da
         fehlen = sum(1 for b in bilder if not (darf_nachsehen(b["original"], sicherungs_ordner, bild_ordner)
                                                and os.path.isfile(_lp(b["original"]))))
         ergebnis.append({"id": kopf["id"], "ordner": ordner, "kopf": kopf, "bilder": bilder, "art": lauf_art(kopf),
@@ -563,7 +589,9 @@ def _setze_ki_protokoll(aenderungen):
                         anzahl += 1
                 with open(_lp_lang(tmp), "w", encoding="utf-8") as f:
                     json.dump(daten, f, ensure_ascii=False, indent=1)
-                os.replace(_lp_lang(tmp), _lp_lang(p))
+                # Schritt 513: erst fest auf die Platte, dann ersetzen - gleich danach verschwindet das Journal, und nach einem
+                # Stromausfall wäre sonst beides weg. Ein Versuch: diese Schleife wiederholt selbst
+                ft_zahlen.ersetze_sicher(_lp_lang(tmp), _lp_lang(p), versuche=1)
                 # Das Journal MUSS weg (Schritt 43): Es enthält den Stand NACH dem Lauf und hat beim Laden Vorrang
                 # vor der JSON-Datei - bliebe es liegen, käme beim nächsten Start der alte Stand zurück. Scheitert
                 # das Löschen, gilt die Anpassung als fehlgeschlagen (neuer Versuch bzw. Fehlermeldung); ein
@@ -617,6 +645,12 @@ def _kopiere_zurueck(sicherung, original):
         shutil.copy2(_lp(sicherung), tmp)
         if os.path.getsize(tmp) != os.path.getsize(_lp(sicherung)):
             raise OSError(_fb_text("kopie_unvollstaendig"))
+        # Schritt 512: Inhalt auf die Platte, bevor er das Foto ersetzt (Stromausfall). Nach bestem Bemühen - manche
+        # Netzlaufwerke können es nicht, und das Zurücknehmen geht vor
+        try:
+            ft_zahlen.auf_platte(tmp)
+        except OSError:
+            pass
         for versuch in range(1, ERSETZEN_VERSUCHE + 1):
             try:
                 with ft_exiftool.schreib_sperre():          # Schritt 502: nicht, während Fotiqueta Albums schreibt
@@ -649,12 +683,15 @@ def _erkennung_neu_untersuchen(pfade):
 
 
 LETZTE_FEHLER = {"fotos": 0, "protokoll": 0, "laeufe": 0}   # Schritt 235: Fehler des letzten Vorgangs nach Art
+GESTOPPT = False         # Schritt 513: der letzte Vorgang hörte auf, weil beim Warten auf Fotiqueta Albums gestoppt wurde
 
 
 def wiederherstellen(eintraege, leise=False, sicherungs_ordner=None, bild_ordner=None):
     """Sicherungen über die Bilder kopieren und das KI-Protokoll passend zurücksetzen.
     Gibt (ok, fehler) zurück und schreibt einen Bericht in die Ausgabe. leise=True: nur Fehlerzeilen, keine
     Zusammenfassung (für das Zurücknehmen ganzer Läufe)."""
+    global GESTOPPT
+    GESTOPPT = False
     ok, fehler, aenderungen = 0, 0, []
     zurueck = []
     gesamt = len(eintraege)
@@ -688,6 +725,15 @@ def wiederherstellen(eintraege, leise=False, sicherungs_ordner=None, bild_ordner
             fehler += 1
             ft_ausgabe.zeile(_fb_text("bild", "fehler", nr=Z(nr), gesamt=Z(gesamt), pfad=o, fehler=ex), art="bild", nr=nr, gesamt=gesamt,
                              stufe="fehler")
+        except ft_exiftool.WartenAufAlbumsGestoppt as ex:
+            # Schritt 513: gestoppt (Programm wird geschlossen), während Albums schreibt - aufhören, aber für die schon
+            # zurückgeholten Fotos unten das KI-Protokoll anpassen. Vorher brach alles mit einem Fehlertext ab. Der Rest
+            # zählt als Fehler, damit der Lauf nicht als zurückgenommen gilt
+            GESTOPPT = True
+            fehler += gesamt - nr + 1
+            ft_ausgabe.zeile(_fb_text("bild", "fehler", nr=Z(nr), gesamt=Z(gesamt), pfad=o, fehler=ex), art="bild", nr=nr, gesamt=gesamt,
+                             stufe="fehler")
+            break
     if zurueck:
         _erkennung_neu_untersuchen(zurueck)
     protokoll, protokoll_fehler = _setze_ki_protokoll(aenderungen) if aenderungen else (0, [])
@@ -765,12 +811,20 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids, bild_ordner=None):
             teile["laeufe"] += 1
             continue
         print(_fb_text("lauf_start", zeit=lauf_zeit_text(lauf_id), anzahl=len(bilder)))
-        eintraege, fehlend = [], 0
+        eintraege, fehlend, ohne, weg = [], 0, 0, {}
         # Schritt 255: ungültige Einträge melden, aber nicht als Fehler zählen - sie lassen sich nie wiederherstellen,
         # der Lauf bliebe sonst für immer offen und sperrte alle älteren Läufe derselben Fotos
         if kopf.get("_ungueltig"):
             ft_ausgabe.zeile(_fb_text("ungueltig", anzahl=kopf["_ungueltig"]), stufe="warnung")
         for b in bilder:
+            # Schritt 515 (Code-Prüfung 514, F1): die Sicherung dieses Fotos wurde gelöscht - es lässt sich nie mehr
+            # zurücksetzen. Melden, aber nicht als Fehler zählen (wie ungültige Einträge, Schritt 255): sonst bliebe der
+            # Lauf für immer offen und sperrte alle älteren Läufe derselben Fotos. Zuerst geprüft - ohne Sicherung ist es
+            # gleich, ob das Foto noch an seinem Ort liegt
+            if sicherung_geloescht(ordner, b, weg):
+                ft_ausgabe.zeile(_fb_text("sicherung_weg", pfad=b["original"]), stufe="warnung")
+                ohne += 1
+                continue
             if not (darf_nachsehen(b["original"], sicherungs_ordner, bild_ordner) and os.path.isfile(_lp(b["original"]))):
                 ft_ausgabe.zeile(_fb_text("nicht_am_ort", pfad=b["original"]), stufe="warnung")
                 fehlend += 1
@@ -783,8 +837,9 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids, bild_ordner=None):
         fehler += fehlend                         # Schritt 43: übersprungene Fotos zählen für die Markierung mit
         gesamt_ok += ok
         gesamt_fehler += fehler
-        ft_ausgabe.zeile(_fb_text("zurueckgesetzt", anzahl=ok) + (_fb_text("fehler_anzahl", anzahl=Z(fehler)) if fehler else ""),
-                         stufe="warnung" if fehler else None)
+        ft_ausgabe.zeile(_fb_text("zurueckgesetzt", anzahl=ok) + (_fb_text("ohne_sicherung", anzahl=Z(ohne)) if ohne else "")
+                         + (_fb_text("fehler_anzahl", anzahl=Z(fehler)) if fehler else ""),
+                         stufe="warnung" if fehler or ohne else None)
         # Nur vollständig zurückgenommene Läufe markieren - sonst gälten übersprungene Fotos als zurückgesetzt
         # und ältere Läufe derselben Fotos würden freigegeben.
         if not fehler:
@@ -795,6 +850,8 @@ def laeufe_zuruecknehmen(sicherungs_ordner, lauf_ids, bild_ordner=None):
                 ft_ausgabe.zeile(_fb_text("fehler_zeile", pfad=os.path.join(ordner, "lauf.json"), fehler=ex), stufe="fehler")
                 gesamt_fehler += 1
                 teile["laeufe"] += 1
+        if GESTOPPT:                              # Schritt 513: die übrigen Läufe nicht mehr anfangen
+            break
     LETZTE_FEHLER = teile
     rest = _fb_text("laeufe_zurueck", anzahl=Z(zurueck))
     ft_ausgabe.zeile("\n" + _vorgang_zeile("wiederherstellen", gesamt_ok, gesamt_fehler, rest),

@@ -217,7 +217,7 @@ def sichere_original(pfad, bild_bearbeitet=False):
 LAEUFE_ORDNER = "Laeufe"
 
 
-LAUF = None          # während eines schreibenden Laufs: {"id", "ordner", "kopf", "anzahl"}
+LAUF = None          # während eines schreibenden Laufs: {"id", "ordner", "kopf", "anzahl", "fotos"}
 
 # Herkunft eines Laufs (Nutzer 28.11.2026: „woher die Sicherung kommt“) - steht im Kopf als "art" und in der
 # Spalte „Art“ unter „Sicherungen“. Ältere Läufe ohne "art": foto_backups.lauf_art leitet sie aus "modell" ab.
@@ -270,7 +270,7 @@ def starte_lauf_sicherung(modell, schreibt_immer=False, art=None):
     while os.path.exists(ordner):
         n += 1
         ordner = os.path.join(basis, f"{kennung}_{n}")
-    LAUF = {"id": os.path.basename(ordner), "ordner": ordner, "anzahl": 0, "angelegt": False,
+    LAUF = {"id": os.path.basename(ordner), "ordner": ordner, "anzahl": 0, "angelegt": False, "fotos": {},
             "kopf": {"id": os.path.basename(ordner), "start": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                      "ende": None, "bild_ordner": E.BILD_ORDNER, "modell": modell, "art": art or ART_TAGGEN,
                      "version": E.VERSION,
@@ -344,11 +344,23 @@ def _sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel):
         LAUF["angelegt"] = True
     ziel = sicherungs_ziel(pfad, LAUF["ordner"])
     lz = lang_pfad(ziel)
+    # Schritt 512: je Lauf zählt nur die ERSTE Sicherung eines Fotos - eine zweite hielte den schon geänderten Stand fest.
+    # LAUF["fotos"]: {Foto: True = Sicherung darf verworfen werden}; nach dem zweiten Aufruf False, weil das Foto dann
+    # schon geändert sein kann. Kommt im normalen Ablauf nicht vor (jeder Lauf geht jedes Foto einmal durch).
+    fotos, foto = LAUF.setdefault("fotos", {}), os.path.normcase(os.path.abspath(pfad))
+    schon_gesichert = foto in fotos
+    if schon_gesichert:
+        fotos[foto] = False
+        if os.path.isfile(lz):
+            return
     os.makedirs(os.path.dirname(lz), exist_ok=True)
     tmp = lz + ".fotiqueta_tmp"
     try:
         kopiere_geprueft(lang_pfad(pfad), tmp)     # Schritt 242: auch gegen Änderungen während des Kopierens
         os.chmod(tmp, 0o600)                      # Schreibschutz des Bildes nicht übernehmen (unter Windows wirkt chmod nur auf diesen Schreibschutz - Rechte setzt es nicht)
+        # Schritt 512: Pflicht wie beim Protokoll des Laufs (_lauf_zeile) - gleich danach wird das Foto geändert. Erst nach
+        # chmod: eine schreibgeschützte Kopie lässt sich nicht zum Schreiben öffnen
+        ft_zahlen.auf_platte(tmp, versuche=3)
         os.replace(tmp, lz)
     finally:
         if os.path.exists(tmp):
@@ -358,16 +370,24 @@ def _sichere_fuer_lauf(pfad, ki_vorher, protokoll_pfad, schluessel):
                 pass
     _lauf_zeile({"original": os.path.abspath(pfad), "sicherung": os.path.relpath(ziel, LAUF["ordner"]),
                  "protokoll": protokoll_pfad, "schluessel": schluessel, "ki_vorher": ki_vorher})
-    LAUF["anzahl"] += 1
+    if not schon_gesichert:
+        fotos[foto] = True
+        LAUF["anzahl"] += 1
 
 
 def verwirf_lauf_sicherung(pfad):
-    """Schreiben ist gescheitert, das Bild ist unverändert -> seine Lauf-Sicherung wird nicht gebraucht."""
+    """Schreiben ist gescheitert, das Bild ist unverändert -> seine Lauf-Sicherung wird nicht gebraucht.
+    Schritt 512: erst der Vermerk, dann löschen - scheitert der Vermerk (Platte voll), bleibt die Sicherung einfach liegen.
+    Vorher stand das Foto dann ohne Sicherung im Lauf, und „Zurücknehmen“ meldete jedes Mal einen Fehler."""
     try:
+        fotos, foto = LAUF.get("fotos", {}), os.path.normcase(os.path.abspath(pfad))
+        if not fotos.get(foto):           # nicht (mehr) gesichert oder schon einmal geändert - Sicherung nicht anfassen
+            return
         ziel = lang_pfad(sicherungs_ziel(pfad, LAUF["ordner"]))
+        _lauf_zeile({"original": os.path.abspath(pfad), "verworfen": True})
+        del fotos[foto]
+        LAUF["anzahl"] -= 1
         if os.path.exists(ziel):
             os.remove(ziel)
-        _lauf_zeile({"original": os.path.abspath(pfad), "verworfen": True})
-        LAUF["anzahl"] -= 1
     except (OSError, RuntimeError):
         pass

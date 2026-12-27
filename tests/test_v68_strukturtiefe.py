@@ -191,8 +191,11 @@ try:
     still(db.erstelle_einsortier_plan, w4); still(db.los, w4)
     os.remove(J(w4, "2026", "11", "06", "x.jpg")); leer(J(w4, "x.jpg"))       # fremde Datei unter dem alten Namen
     _, aus = still(db.zurueck, w4)
-    check("fremde Datei am alten Platz: übersprungen mit Grund „Datei fehlt“", "Datei fehlt" in aus
-          and db.letztes_log(w4) is not None, aus)
+    # Schritt 515 (Code-Prüfung 514, F2): der Eintrag fällt aus dem Protokoll - für die fehlende Datei ist nie mehr etwas
+    # zurückzuholen (vorher blieb er stehen und jeder weitere Klick hing an diesem Protokoll fest). Vorsichtig bleibt es
+    # trotzdem: die fremde Datei wird nicht angefasst und das KI-Protokoll nicht auf sie umgestellt
+    check("fremde Datei am alten Platz: Grund „Datei fehlt“, Protokoll erledigt, Datei bleibt", "Datei fehlt" in aus
+          and db.letztes_log(w4) is None and os.path.isfile(J(w4, "x.jpg")), aus)
 
     print("6) KI-Protokoll beim Umordnen")
     DATEN.clear()

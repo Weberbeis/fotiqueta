@@ -32,6 +32,7 @@
   "quelle_fehlt": "Quelle fehlt",
   "ziel_existiert": "Ziel existiert inzwischen",
   "kopie_unvollstaendig": "Kopie auf dem anderen Laufwerk unvollständig – Original bleibt",
+  "kopie_nicht_fest": "Kopie ließ sich nicht fest auf das andere Laufwerk schreiben ({fehler}) – Original bleibt",
   "video_ziel_fehler": {
     "kein_pfad": "Der Video-Ordner „{ziel}“ ist kein vollständiger Ordnerpfad (ein ganzes Laufwerk geht nicht). Bitte einen Ordner wählen.",
     "im_bilderordner": "Der Video-Ordner „{ziel}“ liegt im Bilderordner „{ordner}“. Er muss außerhalb liegen – sonst wandern die Videos beim Kopieren der Fotos wieder mit.",
@@ -65,6 +66,14 @@
   },
   "zurueckgestellt": "KI-Protokoll-Einträge zurückgestellt: {anzahl}",
   "zurueck_fehler": "  FEHLER: KI-Protokoll nicht angepasst ({fehler}) - die Dateien tragen wieder die alten Namen.",
+  "zurueck_nochmal": "  Bitte noch einmal rückgängig machen - dann wird das KI-Protokoll nachgezogen.",
+  "protokoll_spaeter": " - wird beim nächsten Plan, Anwenden oder KI-Lauf nachgezogen",
+  "nachgeholt": "KI-Protokoll-Einträge eines früheren, nicht abgeschlossenen Laufs nachgezogen: {anzahl}",
+  "nachholen_fehler": "  HINWEIS: KI-Protokoll eines früheren Laufs noch nicht nachgezogen ({fehler}) - wird beim nächsten Mal wieder versucht.",
+  "nicht_zurueckholbar": {
+    "eins": "  HINWEIS: 1 Datei gibt es am neuen Platz nicht mehr (gelöscht oder von Hand verschoben) - für sie ist nichts zurückzuholen, ihr Eintrag ist aus dem Rückgängig-Protokoll genommen.",
+    "mehr": "  HINWEIS: {anzahl} Dateien gibt es am neuen Platz nicht mehr (gelöscht oder von Hand verschoben) - für sie ist nichts zurückzuholen, ihre Einträge sind aus dem Rückgängig-Protokoll genommen."
+  },
   "problemfotos_alt": "  HINWEIS: Problemfotos nicht auf die alten Namen zurückgestellt ({fehler})",
   "uebersprungen_hinweis": {
     "eins": "  HINWEIS: 1 Datei übersprungen - ihr KI-Protokoll-Eintrag bleibt beim neuen Namen. Nach dem Freimachen des alten Namens erneut rückgängig machen.",

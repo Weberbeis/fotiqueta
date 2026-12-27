@@ -108,6 +108,8 @@
     "exiftool": "[Stopped] {fehler}\n          Check the ExifTool installation (test: exiftool -ver).",
     "keine_bilder": "No pictures ({endungen}) found in {ordner} - is the folder right?",
     "protokoll_kaputt": "AI log {pfad} is damaged ({fehler}). Stopping so that nothing is tagged twice.",
+    "journal_fehler": "AI log {pfad} cannot be written right now ({fehler}). The run does not start - nothing was changed. Please wait a moment (synchronisation?) and start again.",
+    "nachholen_fehler": "NOTE: AI log not yet brought up to date after “Clean up folder” ({fehler}).",
     "journal": "Journal of an earlier (possibly interrupted) run found - it is taken into the log.",
     "weitere_protokolle": "AI logs from sub/parent folders (earlier runs with a different folder): {anzahl} entries taken over.",
     "bibliotheken": "Libraries: {dateien} files – {synonyme} synonyms and brands{eigene_syn}, {unerwuenscht} unwanted words{eigene_unerw}, {bekannt} known words, {regeln} AI rules{eigene_regeln}",

@@ -53,6 +53,8 @@
     "mehr": "   [Warning] {anzahl} entries of this backup are invalid and are skipped (foreign path or not a photo)."
   },
   "nicht_am_ort": "   [Skipped] {pfad}: photo no longer at this place",
+  "sicherung_weg": "   [Skipped] {pfad}: backup deleted - the photo stays as it is",
+  "ohne_sicherung": ", {anzahl} without backup",
   "zurueckgesetzt": {
     "eins": "   1 photo reset",
     "mehr": "   {anzahl} photos reset"

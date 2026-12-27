@@ -32,7 +32,7 @@ wieder, sobald Sie ihn erneut einstellen.
 | **Läufe** | **Markierte Läufe rückgängig machen** | Setzt die Fotos auf den Stand **vor** dem Lauf zurück – **samt KI-Protokoll**. Mehrere Läufe werden automatisch in der richtigen Reihenfolge zurückgenommen (neuester zuerst), schon zurückgenommene übersprungen. Gesperrt, wenn ein späterer, nicht markierter Lauf dieselben Fotos geändert hat. Die Rückfrage nennt die Zahl der betroffenen Fotos, z. B. „6 Fotos (9 Sicherungen)“, wenn mehrere Läufe dieselben Fotos geändert haben, und je Lauf Zeit und Art. |
 | | Markierte Läufe löschen | Sicherungen in den Papierkorb (mit Anzahl Fotos und Größe). |
 | **Einzelne Fotos** | **Markierte wiederherstellen** | Kopiert die Sicherung über das Foto; die Sicherung bleibt. Sind für ein Foto mehrere Sicherungen markiert, fragt Fotiqueta: **Älteste Sicherung** (Stand vor dem ersten Lauf – meist das Original), **Neueste Sicherung** (Stand vor dem letzten Lauf) oder **Abbrechen**. Kurz gesperrte Fotos (z. B. von OneDrive) werden bis zu sechsmal neu versucht. |
-| | Markierte löschen | Einzelne Sicherungen in den Papierkorb. |
+| | Markierte löschen | Einzelne Sicherungen in den Papierkorb. Der Lauf lässt sich danach trotzdem zurücknehmen: Fotos ohne Sicherung bleiben, wie sie sind, und werden gemeldet. |
 | beide | Alle markieren | Markiert alle Einträge. Sind schon alle markiert, heißt der Knopf **Auswahl aufheben**. |
 | | Liste aktualisieren, Sicherungsordner öffnen | |
 

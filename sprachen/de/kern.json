@@ -108,6 +108,8 @@
     "exiftool": "[Abbruch] {fehler}\n          ExifTool-Installation prüfen (Test: exiftool -ver).",
     "keine_bilder": "Keine Bilder ({endungen}) gefunden in {ordner} - stimmt der Ordner?",
     "protokoll_kaputt": "KI-Protokoll {pfad} ist beschädigt ({fehler}). Abbruch, damit nichts doppelt getaggt wird.",
+    "journal_fehler": "KI-Protokoll {pfad} lässt sich gerade nicht schreiben ({fehler}). Der Lauf startet nicht - es wurde nichts geändert. Bitte kurz warten (Synchronisierung?) und noch einmal starten.",
+    "nachholen_fehler": "HINWEIS: KI-Protokoll nach „Ordner bereinigen“ noch nicht nachgezogen ({fehler}).",
     "journal": "Journal eines früheren (evtl. abgebrochenen) Laufs gefunden - wird ins Protokoll übernommen.",
     "weitere_protokolle": "KI-Protokolle aus Unter-/Elternordnern (frühere Läufe mit anderem Ordner): {anzahl} Einträge übernommen.",
     "bibliotheken": "Bibliotheken: {dateien} Dateien – {synonyme} Synonyme und Marken{eigene_syn}, {unerwuenscht} unerwünschte Wörter{eigene_unerw}, {bekannt} bekannte Wörter, {regeln} KI-Regeln{eigene_regeln}",

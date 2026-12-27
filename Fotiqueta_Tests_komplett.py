@@ -6266,6 +6266,493 @@ sys.exit(1 if fail else 0)
 '''
 
 # ====================================================================================================
+# tests/test_v128_sicherung_stromausfall.py
+# ====================================================================================================
+DATEIEN['test_v128_sicherung_stromausfall.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 512 (externe Prüfung von Fotiqueta Albums, 23.12.2026 - dieselben Stellen gibt es hier): (1) Verwerfen einer Lauf-Sicherung:
+# erst der Vermerk, dann löschen; (2) Kopien fest auf der Platte (fsync), bevor sie ihren Namen bekommen bzw. das Foto
+# ersetzen; (3) je Lauf zählt nur die erste Sicherung eines Fotos.
+import contextlib, errno, io, json, os, stat, sys, tempfile
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern
+M = sys.modules
+SI, E, Z = M["ft_sicherung"], M["ft_einstellungen"], M["ft_zahlen"]
+import foto_backups as fb
+tmp = tempfile.mkdtemp()
+bilder, sich = os.path.join(tmp, "Bilder"), os.path.join(tmp, "Sicherung")
+os.makedirs(bilder)
+E.SICHERUNG_ORDNER, E.SICHERUNG_ERSTELLEN, E.BILD_ORDNER, SI.PLATZ_RESERVE = sich, True, bilder, 0
+echt_fsync, echt_replace, echt_zeile, echt_remove = os.fsync, os.replace, SI._lauf_zeile, os.remove
+
+
+def foto(name, inhalt=b"VORHER"):
+    p = os.path.join(bilder, name)
+    schreib(p, inhalt)
+    return p
+
+
+def schreib(p, inhalt):
+    with open(p, "wb") as f:
+        f.write(inhalt)
+
+
+def lies(p):
+    with open(p, "rb") as f:
+        return f.read()
+
+
+def sichere(p, ki=None):
+    """Sichern -> None oder der Fehler."""
+    try:
+        SI.sichere_fuer_lauf(p, ki, None, None)
+    except Exception as e:
+        return e
+
+
+def kopie(p):
+    return SI.lang_pfad(SI.sicherungs_ziel(p, SI.LAUF["ordner"]))
+
+
+def start():
+    SI.starte_lauf_sicherung("Test", schreibt_immer=True)
+
+
+def zurueck():
+    """Lauf beenden und zurücknehmen -> (Fotos ok, Fehler, Läufe zurück)."""
+    kennung = SI.LAUF["id"]
+    SI.beende_lauf_sicherung()
+    with contextlib.redirect_stdout(io.StringIO()):
+        return fb.laeufe_zuruecknehmen(sich, [kennung], bilder)
+
+
+def voll(*a, **k):
+    raise OSError(errno.ENOSPC, "No space left on device")
+
+
+print("1) Verwerfen: erst der Vermerk, dann löschen")
+a, b = foto("a.jpg"), foto("b.jpg")
+start()
+check("beide gesichert", sichere(a) is None and sichere(b) is None and SI.LAUF["anzahl"] == 2)
+reihe = []
+SI._lauf_zeile = lambda d: (reihe.append(("vermerk", os.path.isfile(kopie(a)))), echt_zeile(d))
+SI.verwirf_lauf_sicherung(a)
+SI._lauf_zeile = echt_zeile
+check("beim Vermerk liegt die Sicherung noch da", reihe == [("vermerk", True)], reihe)
+check("... danach ist sie weg und zählt nicht mehr", not os.path.exists(kopie(a)) and SI.LAUF["anzahl"] == 1, SI.LAUF["anzahl"])
+SI._lauf_zeile = voll
+SI.verwirf_lauf_sicherung(b)
+SI._lauf_zeile = echt_zeile
+check("Vermerk scheitert (Platte voll): Sicherung bleibt, das Foto zählt weiter", os.path.isfile(kopie(b)) and SI.LAUF["anzahl"] == 1)
+r = zurueck()
+check("... der Lauf lässt sich ohne Fehler zurücknehmen", r == (1, 0, 1) and lies(b) == b"VORHER", r)
+
+c = foto("c.jpg")
+d = foto("d.jpg")
+start(); sichere(c); sichere(d)
+
+
+def gesperrt(p, *x, **k):
+    if os.path.basename(p) == "c.jpg":
+        raise PermissionError(errno.EACCES, "gesperrt")
+    return echt_remove(p, *x, **k)
+
+
+os.remove = gesperrt
+try:
+    SI.verwirf_lauf_sicherung(c)
+finally:
+    os.remove = echt_remove
+check("Löschen scheitert: Datei bleibt liegen, das Foto ist trotzdem aus dem Lauf", os.path.isfile(kopie(c))
+      and SI.LAUF["anzahl"] == 1 and [os.path.basename(x["original"]) for x in fb.lies_lauf(SI.LAUF["ordner"])[1]] == ["d.jpg"])
+r = zurueck()
+check("... Zurücknehmen ohne Fehler", r == (1, 0, 1), r)
+
+print("2) Kopie fest auf der Platte, bevor sie ihren Namen bekommt")
+spur = []
+
+
+def spur_fsync(nr):
+    spur.append("fsync")
+    return echt_fsync(nr)
+
+
+def spur_replace(von, nach):
+    spur.append(os.path.basename(nach))
+    return echt_replace(von, nach)
+
+
+e = foto("e.jpg")
+start()
+os.fsync, os.replace = spur_fsync, spur_replace
+try:
+    fehler = sichere(e)
+finally:
+    os.fsync, os.replace = echt_fsync, echt_replace
+i = spur.index("e.jpg") if "e.jpg" in spur else 0
+check("Sichern: fsync direkt vor dem Umbenennen", fehler is None and i > 0 and spur[i - 1] == "fsync", (fehler, spur))
+schreib(e, b"NACHHER")
+os.utime(kopie(e), (1_600_000_000, 1_600_000_000))
+spur.clear()
+os.fsync, os.replace = spur_fsync, spur_replace
+try:
+    r = zurueck()
+finally:
+    os.fsync, os.replace = echt_fsync, echt_replace
+i = spur.index("e.jpg") if "e.jpg" in spur else 0
+check("Zurücknehmen: ebenso", r == (1, 0, 1) and lies(e) == b"VORHER" and i > 0 and spur[i - 1] == "fsync", (r, spur))
+check("... das Dateidatum bleibt das der Sicherung", int(os.path.getmtime(e)) == 1_600_000_000, os.path.getmtime(e))
+
+
+def kein_fsync(nr):
+    raise OSError(errno.EIO, "Eingabe-/Ausgabefehler")
+
+
+g, h = foto("g.jpg"), foto("h.jpg")
+start(); sichere(h)                                        # Lauf ist angelegt, danach scheitert nur noch die Kopie
+os.fsync = kein_fsync
+try:
+    fehler = sichere(g)
+finally:
+    os.fsync = echt_fsync
+check("Sichern ist Pflicht: Fehler -> Ausnahme, das Foto wird nicht geschrieben", isinstance(fehler, OSError)
+      and not SI.LAUF.get("platz_fehlt"), fehler)
+check("... keine Kopie, keine Zwischendatei, kein Eintrag", os.listdir(os.path.dirname(kopie(g))) == ["h.jpg"]
+      and SI.LAUF["anzahl"] == 1 and len(fb.lies_lauf(SI.LAUF["ordner"])[1]) == 1, os.listdir(os.path.dirname(kopie(g))))
+os.fsync = voll
+try:
+    fehler = sichere(g)
+finally:
+    os.fsync = echt_fsync
+check("Laufwerk voll erst beim fsync -> SicherungPlatzFehlt (der Lauf hört auf)", isinstance(fehler, SI.SicherungPlatzFehlt), fehler)
+check("danach geht es wieder", sichere(g) is None and SI.LAUF["anzahl"] == 2)
+schreib(g, b"NACHHER")
+os.fsync = kein_fsync
+try:
+    fb._kopiere_zurueck(kopie(g), g); fehler = None
+except OSError as ex:
+    fehler = ex
+finally:
+    os.fsync = echt_fsync
+check("Zurückspielen nach bestem Bemühen: Laufwerk ohne fsync -> Foto kommt trotzdem zurück", fehler is None
+      and lies(g) == b"VORHER" and not os.path.exists(g + fb.TMP_ENDUNG), fehler)
+SI.beende_lauf_sicherung()
+
+s = foto("schutz.jpg")
+os.chmod(s, stat.S_IREAD)
+start()
+fehler = sichere(s)
+check("schreibgeschütztes Foto lässt sich sichern", fehler is None and lies(kopie(s)) == b"VORHER", fehler)
+os.chmod(s, stat.S_IREAD | stat.S_IWRITE)
+SI.beende_lauf_sicherung()
+
+import builtins
+echt_open, versuche = builtins.open, []
+
+
+def kurz_gesperrt(n):
+    def oeffne(p, modus="r", *x, **k):
+        if modus == "rb+":
+            versuche.append(1)
+            if len(versuche) <= n:
+                raise PermissionError(errno.EACCES, "gesperrt")
+        return echt_open(p, modus, *x, **k)
+    return oeffne
+
+
+v = foto("v.jpg")
+for n, soll in ((2, True), (99, False)):
+    versuche.clear()
+    builtins.open = kurz_gesperrt(n)
+    try:
+        Z.auf_platte(v, versuche=3, pause=0); geht = True
+    except PermissionError:
+        geht = False
+    finally:
+        builtins.open = echt_open
+    check(f"auf_platte: {'kurz' if soll else 'dauerhaft'} gesperrt (Virenscanner) -> {'geht' if soll else 'Fehler'}",
+          geht is soll and len(versuche) == 3, versuche)
+
+print("3) Je Lauf nur die erste Sicherung")
+k = foto("k.jpg")
+start()
+sichere(k, {"subject": ["alt"]})
+schreib(k, b"GEAENDERT")
+fehler = sichere(k, {"subject": ["neu"]})
+eintraege = fb.lies_lauf(SI.LAUF["ordner"])[1]
+check("zweiter Aufruf: Sicherung und Protokoll-Stand von vor dem Lauf bleiben", fehler is None and lies(kopie(k)) == b"VORHER"
+      and len(eintraege) == 1 and eintraege[0]["ki_vorher"] == {"subject": ["alt"]}, eintraege)
+check("... das Foto zählt einmal", SI.LAUF["anzahl"] == 1, SI.LAUF["anzahl"])
+SI.verwirf_lauf_sicherung(k)
+check("... Verwerfen danach lässt sie stehen (das Foto ist schon geändert)", os.path.isfile(kopie(k)) and SI.LAUF["anzahl"] == 1)
+r = zurueck()
+check("... Zurücknehmen bringt den Stand vor dem Lauf", r == (1, 0, 1) and lies(k) == b"VORHER", (r, lies(k)))
+
+m, n = foto("m.jpg"), foto("n.jpg")
+start(); sichere(n); sichere(m)
+SI.verwirf_lauf_sicherung(m); SI.verwirf_lauf_sicherung(m)
+check("zweimal verworfen zählt einmal", SI.LAUF["anzahl"] == 1, SI.LAUF["anzahl"])
+SI.verwirf_lauf_sicherung(os.path.join(bilder, "nie_gesichert.jpg"))
+check("nie gesichert: Verwerfen tut nichts", SI.LAUF["anzahl"] == 1, SI.LAUF["anzahl"])
+check("nach dem Verwerfen neu gesichert", sichere(m) is None and os.path.isfile(kopie(m)) and SI.LAUF["anzahl"] == 2)
+schreib(m, b"GEAENDERT")
+echt_remove(kopie(n)); schreib(n, b"ZWISCHENSTAND")
+check("Sicherung von außen gelöscht: nie ohne Sicherung weiterschreiben", sichere(n) is None and lies(kopie(n)) == b"ZWISCHENSTAND"
+      and SI.LAUF["anzahl"] == 2, SI.LAUF["anzahl"])
+with open(os.path.join(SI.LAUF["ordner"], "lauf.jsonl"), encoding="utf-8") as f:
+    zeilen = [json.loads(z) for z in f if z.strip()]
+check("Format der Läufe unverändert", all(set(z) in ({"original", "sicherung", "protokoll", "schluessel", "ki_vorher"},
+                                                    {"original", "verworfen"}) for z in zeilen), zeilen)
+lauf_ordner = SI.LAUF["ordner"]
+r = zurueck()
+check("... Zurücknehmen: beide zurück", r == (2, 0, 1) and lies(m) == b"VORHER", (r, lies(m)))
+with open(os.path.join(lauf_ordner, "lauf.json"), encoding="utf-8") as f:
+    kopf = json.load(f)
+check("die Merkliste steht nicht im Kopf des Laufs", "fotos" not in kopf, kopf)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v129_codepruefung_513.py
+# ====================================================================================================
+DATEIEN['test_v129_codepruefung_513.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 513 (Funde der Code-Prüfung nach Schritt 512): (A) Verschieben auf ein anderes Laufwerk: Kopie fest auf der Platte, bevor das
+# Original gelöscht wird; (B) Stoppen, während Fotiqueta Albums schreibt, bricht das Zurücknehmen nicht mehr mit einem
+# Fehlertext ab, und ein alter Stopp gilt nicht für die nächste Aufgabe; (C) KI-Protokoll beim Zurücknehmen: ebenso
+# erst auf die Platte, dann das Journal löschen.
+import contextlib, errno, io, json, os, stat, sys, tempfile
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern
+M = sys.modules
+SI, E, FX = M["ft_sicherung"], M["ft_einstellungen"], M["ft_exiftool"]
+import dateinamen_bereinigen as db
+import foto_backups as fb
+tmp = tempfile.mkdtemp()
+echt = {"rename": os.rename, "remove": os.remove, "fsync": os.fsync, "replace": os.replace}
+db.ERSETZEN_PAUSE = 0
+
+
+def schreib(p, inhalt):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.write(inhalt)
+    return p
+
+
+def lies(p):
+    with open(p, "rb") as f:
+        return f.read()
+
+
+print("A) Verschieben auf ein anderes Laufwerk")
+spur = []
+
+
+def verschiebe(name, fsync=None, remove=None, schutz=False):
+    """film von „Laufwerk 1“ nach „Laufwerk 2“ -> (Quelle, Ziel, Fehler)"""
+    q, z = schreib(os.path.join(tmp, "L1", name), b"FILM" * 1000), os.path.join(tmp, "L2", name)
+    os.makedirs(os.path.dirname(z), exist_ok=True)
+    os.utime(q, (1_600_000_000, 1_600_000_000))
+    if schutz:
+        os.chmod(q, stat.S_IREAD)
+    spur.clear()
+
+    def rename(a, b):
+        if a == q:
+            raise OSError(errno.EXDEV, "anderes Laufwerk")
+        spur.append("umbenennen")
+        echt["rename"](a, b)
+
+    def entferne(p, *a, **k):
+        if p == q:
+            spur.append("Original löschen")
+            if remove:
+                return remove(p)
+        if not os.stat(p).st_mode & stat.S_IWRITE:           # wie Windows: Schreibgeschütztes lässt sich nicht löschen
+            raise PermissionError(errno.EACCES, "Zugriff verweigert", p)
+        return echt["remove"](p, *a, **k)
+
+    def fest(nr):
+        spur.append("fsync")
+        return (fsync or echt["fsync"])(nr)
+    os.rename, os.remove, os.fsync = rename, entferne, fest
+    try:
+        db.verschiebe_sicher(q, z)
+        fehler = None
+    except OSError as e:
+        fehler = e
+    finally:
+        os.rename, os.remove, os.fsync = echt["rename"], echt["remove"], echt["fsync"]
+    return q, z, fehler
+
+
+def kein_fsync(nr):
+    raise OSError(errno.EIO, "Eingabe-/Ausgabefehler")
+
+
+def weg_trotz_fehler(p):
+    echt["remove"](p)
+    raise OSError(errno.EIO, "Netzlaufwerk weg")
+
+
+q, z, f = verschiebe("a.mp4")
+check("fest auf der Platte, dann der Name, dann erst das Original löschen", f is None
+      and spur == ["fsync", "umbenennen", "Original löschen"], (f, spur))
+check("... Datei angekommen, Dateidatum gleich, nichts doppelt", lies(z) == b"FILM" * 1000 and not os.path.exists(q)
+      and int(os.path.getmtime(z)) == 1_600_000_000 and os.listdir(os.path.dirname(z)) == ["a.mp4"], os.listdir(os.path.dirname(z)))
+q, z, f = verschiebe("b.mp4", fsync=kein_fsync)
+check("Laufwerk schreibt nicht fest: Original bleibt, keine Kopie, keine Zwischendatei", f is not None and lies(q) == b"FILM" * 1000
+      and os.listdir(os.path.dirname(z)) == ["a.mp4"] and "Original löschen" not in spur, (f, spur, os.listdir(os.path.dirname(z))))
+check("... die Meldung sagt, was los ist", str(f) == db._db_text("kopie_nicht_fest", fehler="[Errno 5] Eingabe-/Ausgabefehler"), f)
+q, z, f = verschiebe("c.mp4", remove=weg_trotz_fehler)
+check("Original trotz Fehlermeldung schon gelöscht: die Kopie bleibt (einzige Fassung)", f is not None
+      and not os.path.exists(q) and lies(z) == b"FILM" * 1000, f)
+q, z, f = verschiebe("d.mp4", schutz=True)
+check("schreibgeschützt, Original nicht löschbar: Original bleibt, Kopie wieder weg (nie doppelt)", isinstance(f, PermissionError)
+      and os.path.isfile(q) and not os.path.exists(z) and not [n for n in os.listdir(os.path.dirname(z)) if "tmp" in n],
+      (f, os.listdir(os.path.dirname(z))))
+os.chmod(q, stat.S_IREAD | stat.S_IWRITE)
+
+print("B) Stoppen, während Fotiqueta Albums schreibt")
+bilder, sich = os.path.join(tmp, "Bilder"), os.path.join(tmp, "Sicherung")
+os.makedirs(bilder)
+E.SICHERUNG_ORDNER, E.SICHERUNG_ERSTELLEN, E.BILD_ORDNER, SI.PLATZ_RESERVE = sich, True, bilder, 0
+prot = os.path.join(bilder, E.KI_PROTOKOLL_DATEI)
+
+
+def lauf(namen):
+    SI.starte_lauf_sicherung("Test", schreibt_immer=True)
+    for n in namen:
+        p = schreib(os.path.join(bilder, n), b"VORHER")
+        SI.sichere_fuer_lauf(p, {"subject": ["vorher"]}, prot, n)
+        schreib(p, b"NACHHER")
+    kennung = SI.LAUF["id"]
+    SI.beende_lauf_sicherung()
+    return kennung
+
+
+def protokoll():
+    with open(prot, encoding="utf-8") as f:
+        return {k: v["subject"][0] for k, v in json.load(f).items()}
+
+
+def zurueck(laeufe):
+    aus = io.StringIO()
+    with contextlib.redirect_stdout(aus):
+        return fb.laeufe_zuruecknehmen(sich, laeufe, bilder), aus.getvalue()
+
+
+alt, neu = lauf(["x.jpg"]), lauf(["a.jpg", "b.jpg", "c.jpg"])
+schreib(prot, json.dumps({n: {"subject": ["nachher"]} for n in ("a.jpg", "b.jpg", "c.jpg", "x.jpg")}).encode())
+echte_sperre, gerufen = FX.schreib_sperre, []
+
+
+def sperre():
+    gerufen.append(1)
+    if len(gerufen) >= 2:
+        raise FX.WartenAufAlbumsGestoppt()
+    return echte_sperre()
+
+
+FX.schreib_sperre = sperre
+try:
+    r, aus = zurueck([alt, neu])
+except RuntimeError as e:
+    r, aus = e, ""
+finally:
+    FX.schreib_sperre = echte_sperre
+stand = [lies(os.path.join(bilder, n)) for n in ("a.jpg", "b.jpg", "c.jpg", "x.jpg")]
+check("kein Absturz: 1 Foto zurück, 2 nicht, kein Lauf zurückgenommen", r == (1, 2, 0), r)
+check("... Fotos und KI-Protokoll passen zusammen", stand == [b"VORHER"] + [b"NACHHER"] * 3
+      and protokoll() == {"a.jpg": "vorher", "b.jpg": "nachher", "c.jpg": "nachher", "x.jpg": "nachher"}, (stand, protokoll()))
+check("... der ältere Lauf wird nicht mehr angefangen", len(gerufen) == 2, len(gerufen))
+check("... Grund steht in der Ausgabe, Fehler stimmen fürs Abschlussfenster", "b.jpg" in aus and "Albums" in aus
+      and fb.LETZTE_FEHLER == {"fotos": 2, "protokoll": 0, "laeufe": 0}, (fb.LETZTE_FEHLER, aus))
+r, aus = zurueck([alt, neu])
+check("erneutes Zurücknehmen holt alles", r == (4, 0, 2) and set(protokoll().values()) == {"vorher"}
+      and all(lies(os.path.join(bilder, n)) == b"VORHER" for n in ("a.jpg", "b.jpg", "c.jpg", "x.jpg")), (r, protokoll()))
+
+try:
+    import gui_lauf
+except ImportError as e:
+    gui_lauf = None
+    print(f"  (ohne Oberfläche: {e})")
+if gui_lauf:
+    gesehen = []
+    l = gui_lauf.Lauf()
+    l.stoppe()
+    check("Stopp gesetzt", E.ABBRUCH_ANGEFORDERT is True)
+    l.starte(lambda: gesehen.append(E.ABBRUCH_ANGEFORDERT))
+    l.thread.join(10)
+    check("alter Stopp gilt nicht für die nächste Aufgabe", gesehen == [False], gesehen)
+    E.ABBRUCH_ANGEFORDERT = False
+
+print("C) KI-Protokoll beim Zurücknehmen")
+schreib(prot + ".journal", b"")
+spur.clear()
+
+
+def ersetze(a, b):
+    spur.append("ersetzen")
+    return echt["replace"](a, b)
+
+
+def entferne(p, *a, **k):
+    if str(p).endswith(".journal"):
+        spur.append("Journal löschen")
+    return echt["remove"](p, *a, **k)
+
+
+def fest(nr):
+    spur.append("fsync")
+    return echt["fsync"](nr)
+
+
+os.replace, os.remove, os.fsync = ersetze, entferne, fest
+try:
+    r = fb._setze_ki_protokoll([(prot, "a.jpg", {"subject": ["neu"]})])
+finally:
+    os.replace, os.remove, os.fsync = echt["replace"], echt["remove"], echt["fsync"]
+check("fest auf der Platte, dann ersetzen, dann das Journal löschen", spur == ["fsync", "ersetzen", "Journal löschen"], spur)
+check("... Eintrag gesetzt, keine Zwischendatei", r == (1, []) and protokoll()["a.jpg"] == "neu"
+      and not [n for n in os.listdir(bilder) if n.endswith(fb.TMP_ENDUNG)], (r, os.listdir(bilder)))
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
 # tests/test_v12_vergleich_grenzen.py
 # ====================================================================================================
 DATEIEN['test_v12_vergleich_grenzen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
@@ -6490,6 +6977,415 @@ check("MAX_BILDSEITE 1536, TAG_ANZAHL 4-6, MAX_VORLAGE_TAGS 40, KI_MIN_TAGS 3, K
       (frisch.MAX_BILDSEITE, frisch.TAG_ANZAHL, frisch.MAX_VORLAGE_TAGS, frisch.KI_MIN_TAGS, frisch.KI_MAX_TAGS) == (1536, "4-6", 40, 3, 10))
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v130_codepruefung_515.py
+# ====================================================================================================
+DATEIEN['test_v130_codepruefung_515.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 515 (Funde F1-F5 der Code-Prüfung des ganzen Programms, Schritt 514):
+# F1 „Sicherungen“: eine gelöschte einzelne Sicherung hält den Lauf nicht mehr offen und steht nicht mehr mit „0 Bytes“ da.
+# F2 „Ordner bereinigen“: Rückgängig hängt nicht mehr an einer gelöschten Datei fest; liegt an beiden Orten dieselbe
+#    Datei (Absturz beim Zurückholen), wird die Kopie am neuen Platz entfernt.
+# F3 Das KI-Protokoll wird nach einem Abbruch von „Anwenden“ nachgezogen (Merker neben dem Rückgängig-Protokoll).
+# F4 Scheitert beim Rückgängig das Umstellen des KI-Protokolls, zieht der nächste Klick es nach.
+# F5 Lauf-Start: gesperrtes KI-Protokoll beim Übernehmen eines Journals -> Meldung statt Fehlertext.
+import contextlib, io, json, os, sys, tempfile, time
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern
+M = sys.modules
+SI, E, PR, FX, FZ = M["ft_sicherung"], M["ft_einstellungen"], M["ft_protokoll"], M["ft_exiftool"], M["ft_zahlen"]
+import dateinamen_bereinigen as db
+import foto_backups as fb
+tmp = tempfile.mkdtemp()
+db.ERSETZEN_PAUSE = 0
+db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
+db.VIDEOS_VERSCHIEBEN = db.NACH_DATUM_UMBENENNEN = False
+J, K = os.path.join, os.path.normcase
+
+
+def schreib(p, inhalt):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "wb") as f:
+        f.write(inhalt)
+    return p
+
+
+def lies(p):
+    with open(p, "rb") as f:
+        return f.read()
+
+
+def still(funktion, *a, **k):
+    aus = io.StringIO()
+    with contextlib.redirect_stdout(aus), contextlib.redirect_stderr(aus):
+        r = funktion(*a, **k)
+    return r, aus.getvalue()
+
+
+class Strom(BaseException):
+    """wie Strom weg: kein except Exception fängt das ab"""
+
+
+# ---------------------------------------------------------------------------------------------------------------
+print("F1) Sicherungen: eine einzelne Sicherung wurde gelöscht")
+bilder = J(tmp, "F1", "Bilder")
+E.SICHERUNG_ORDNER, E.SICHERUNG_ERSTELLEN, E.BILD_ORDNER, SI.PLATZ_RESERVE = J(tmp, "F1", "Sicherung"), True, bilder, 0
+S = E.SICHERUNG_ORDNER
+
+
+def lauf(namen, inhalt):
+    SI.starte_lauf_sicherung("Test", schreibt_immer=True)
+    for n in namen:
+        SI.sichere_fuer_lauf(J(bilder, n), None, None, None)
+        schreib(J(bilder, n), inhalt)
+    kennung = SI.LAUF["id"]
+    SI.beende_lauf_sicherung()
+    return kennung
+
+
+def sicherungen(kennung, name):
+    return [e for e in fb.liste(S, bilder, False) if e["lauf"] == kennung and e["original"].endswith(name)]
+
+
+def stand(kennung):
+    return next(l for l in fb.laeufe(S, bilder) if l["id"] == kennung)
+
+
+for n in ("a.jpg", "b.jpg"):
+    schreib(J(bilder, n), b"0")
+A = lauf(["a.jpg", "b.jpg"], b"1")
+B = lauf(["a.jpg", "b.jpg"], b"2")
+still(fb.loeschen, sicherungen(B, "a.jpg"), S, endgueltig=True)          # Ansicht „Fotos“: Sicherung von a aus Lauf B
+check("Ansicht „Fotos“: kein Eintrag ohne Datei mehr", not sicherungen(B, "a.jpg")
+      and all(e["zeit"] is not None for e in fb.liste(S, bilder, False)), fb.liste(S, bilder, False))
+check("... die übrigen Sicherungen stehen weiter da", len(sicherungen(B, "b.jpg")) == 1 and len(sicherungen(A, "a.jpg")) == 1)
+check("Lauf B zählt nur noch 1 Foto, Lauf A weiter 2", stand(B)["anzahl"] == 1 and stand(A)["anzahl"] == 2,
+      (stand(B)["anzahl"], stand(A)["anzahl"]))
+r, aus = still(fb.laeufe_zuruecknehmen, S, [B], bilder)
+check("Lauf B zurück: 1 Foto, kein Fehler, als zurückgenommen vermerkt", r == (1, 0, 1) and stand(B)["zurueckgenommen"], (r, aus))
+check("... b auf dem Stand vor B, a bleibt, wie es ist", lies(J(bilder, "b.jpg")) == b"1" and lies(J(bilder, "a.jpg")) == b"2")
+check("... gemeldet: Sicherung gelöscht, 1 ohne Sicherung", "Sicherung gelöscht" in aus and "1 ohne Sicherung" in aus, aus)
+r, aus = still(fb.laeufe_zuruecknehmen, S, [A], bilder)
+check("der ältere Lauf A ist nicht mehr gesperrt: beide Fotos auf dem Ausgangsstand",
+      r == (2, 0, 1) and lies(J(bilder, "a.jpg")) == b"0" and lies(J(bilder, "b.jpg")) == b"0", (r, aus))
+
+schreib(J(bilder, "c.jpg"), b"0")
+C = lauf(["c.jpg"], b"1")
+os.remove(sicherungen(C, "c.jpg")[0]["sicherung"])
+echt_weg = FZ.wirklich_weg
+FZ.wirklich_weg = lambda *a, **k: False                                   # Sicherungsordner gerade nicht erreichbar
+try:
+    check("nicht erreichbar ist NICHT gelöscht: Eintrag bleibt stehen", len(sicherungen(C, "c.jpg")) == 1 and stand(C)["anzahl"] == 1)
+    r, aus = still(fb.laeufe_zuruecknehmen, S, [C], bilder)
+    check("... Zurücknehmen meldet den Fehler, der Lauf bleibt offen", r[1] == 1 and r[2] == 0 and not stand(C)["zurueckgenommen"], (r, aus))
+finally:
+    FZ.wirklich_weg = echt_weg
+r, aus = still(fb.laeufe_zuruecknehmen, S, [C], bilder)
+check("wirklich gelöscht: 0 Fotos, kein Fehler, Lauf erledigt", r == (0, 0, 1) and lies(J(bilder, "c.jpg")) == b"1", (r, aus))
+
+schreib(J(bilder, "d.jpg"), b"0")
+D = lauf(["d.jpg"], b"1")
+os.remove(sicherungen(D, "d.jpg")[0]["sicherung"])
+os.remove(J(bilder, "d.jpg"))
+r, aus = still(fb.laeufe_zuruecknehmen, S, [D], bilder)
+check("Sicherung gelöscht UND Foto weg: kein Fehler (nichts zurückzusetzen)", r == (0, 0, 1), (r, aus))
+check("sicherung_geloescht: vorhandene Sicherung = False, unbrauchbarer Eintrag = False",
+      not fb.sicherung_geloescht(stand(A)["ordner"], stand(A)["bilder"][0]) and not fb.sicherung_geloescht(S, {}))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+def welt(name, dateien):
+    """Bilderordner mit Dateien „x  1.jpg“ (zwei Leerzeichen -> werden umbenannt) und KI-Protokoll dazu."""
+    w = J(tmp, name)
+    for n in dateien:
+        schreib(J(w, n), b"FOTO " + n.encode())
+    with open(J(w, db.PROTOKOLL), "w", encoding="utf-8") as f:
+        json.dump({K(n): {"subject": [n]} for n in dateien}, f)
+    return w
+
+
+def protokoll(w):
+    with open(J(w, db.PROTOKOLL), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def offene(w):
+    return sorted(f for f in os.listdir(db.ablage(w)) if f.startswith("Rueckgaengig_") and f.endswith(".csv")
+                  and "_zurueckgenommen" not in f and not f.endswith("_laufend.csv"))
+
+
+def merker(w):
+    return sorted(f for f in os.listdir(db.ablage(w)) if f.endswith(db.MERKER_ENDUNG))
+
+
+def fotos(w):
+    return sorted(n for n in os.listdir(w) if n.endswith(".jpg"))
+
+
+def umbenennen(w):
+    still(db.erstelle_plan, w)
+    return still(db.los, w)[1]
+
+
+print("F2) Rückgängig hängt nicht mehr an einer gelöschten Datei fest")
+w = welt("F2a", ["a  1.jpg", "b  2.jpg"])
+umbenennen(w)                                                              # Schritt 1: a_1, b_2
+time.sleep(1.1)                                                           # Protokollname nach Sekunden
+schreib(J(w, "c  3.jpg"), b"FOTO c")
+umbenennen(w)                                                              # Schritt 2: c_3
+check("zwei offene Rückgängig-Protokolle", len(offene(w)) == 2 and fotos(w) == ["a_1.jpg", "b_2.jpg", "c_3.jpg"], (offene(w), fotos(w)))
+os.remove(J(w, "c_3.jpg"))                                                # der Nutzer löscht die umbenannte Datei
+_, aus = still(db.zurueck, w)
+check("Schritt 2: Datei fehlt -> Eintrag fällt aus dem Protokoll, Protokoll erledigt",
+      len(offene(w)) == 1 and "Datei fehlt" in aus and "gibt es am neuen Platz nicht mehr" in aus, (offene(w), aus))
+check("... kein Hinweis „alten Namen freimachen“", "Freimachen" not in aus, aus)
+_, aus = still(db.zurueck, w)
+check("Schritt 1 lässt sich danach zurücknehmen (vorher für immer gesperrt)",
+      fotos(w) == ["a  1.jpg", "b  2.jpg"] and not offene(w), (fotos(w), offene(w), aus))
+check("... KI-Protokoll wieder bei den alten Namen", {K("a  1.jpg"), K("b  2.jpg")} <= set(protokoll(w)), sorted(protokoll(w)))
+
+w = welt("F2b", ["x  1.jpg"])
+umbenennen(w)
+os.remove(J(w, "x_1.jpg"))
+schreib(J(w, "x  1.jpg"), b"FREMD")                                       # fremde Datei unter dem alten Namen
+_, aus = still(db.zurueck, w)
+check("fremde Datei am alten Platz: nichts zurückzuholen, Protokoll erledigt, Datei unberührt",
+      not offene(w) and lies(J(w, "x  1.jpg")) == b"FREMD" and "Datei fehlt" in aus, (offene(w), aus))
+check("... KI-Eintrag zeigt NICHT auf die fremde Datei", K("x  1.jpg") not in protokoll(w) and K("x_1.jpg") in protokoll(w),
+      sorted(protokoll(w)))
+
+w = welt("F2c", ["y  1.jpg"])
+umbenennen(w)
+os.remove(J(w, "y_1.jpg"))
+FZ.wirklich_weg = lambda *a, **k: False                                   # Laufwerk gerade nicht erreichbar
+try:
+    _, aus = still(db.zurueck, w)
+finally:
+    FZ.wirklich_weg = echt_weg
+check("nicht erreichbar ist NICHT weg: Eintrag bleibt für einen späteren Versuch",
+      len(offene(w)) == 1 and "gibt es am neuen Platz nicht mehr" not in aus, (offene(w), aus))
+
+w = welt("F2d", ["z  1.jpg"])
+umbenennen(w)
+schreib(J(w, "z  1.jpg"), lies(J(w, "z_1.jpg")))                          # Absturz beim Zurückholen: an beiden Orten
+_, aus = still(db.zurueck, w)
+check("dieselbe Datei an beiden Orten: Kopie am neuen Platz entfernt = zurückgeholt",
+      fotos(w) == ["z  1.jpg"] and not offene(w) and "übersprungen" not in aus, (fotos(w), offene(w), aus))
+check("... Inhalt unverändert, KI-Eintrag wieder beim alten Namen",
+      lies(J(w, "z  1.jpg")) == b"FOTO z  1.jpg" and K("z  1.jpg") in protokoll(w) and K("z_1.jpg") not in protokoll(w))
+
+w = welt("F2e", ["v  1.jpg"])
+umbenennen(w)
+schreib(J(w, "v  1.jpg"), b"ANDERE DATEI!")                                # gleiche Länge, anderer Inhalt
+_, aus = still(db.zurueck, w)
+check("verschiedene Dateien an beiden Orten: wie bisher beide behalten, Protokoll bleibt",
+      fotos(w) == ["v  1.jpg", "v_1.jpg"] and len(offene(w)) == 1 and "alter Name inzwischen belegt" in aus, (fotos(w), aus))
+p = schreib(J(tmp, "gleich", "eins.jpg"), b"12345")
+q = schreib(J(tmp, "gleich", "zwei.jpg"), b"12345")
+r3 = schreib(J(tmp, "gleich", "drei.jpg"), b"12346")
+check("_byte_gleich: gleicher Inhalt ja, anderer Inhalt nein, dieselbe Datei NIE (sonst würde die einzige gelöscht)",
+      db._byte_gleich(p, q) and not db._byte_gleich(p, r3) and not db._byte_gleich(p, p)
+      and not db._byte_gleich(p, J(tmp, "gleich", "fehlt.jpg")))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+print("F3) KI-Protokoll nach einem Abbruch von „Anwenden“ nachziehen")
+echt_vs = db.verschiebe_sicher
+
+
+def abbruch_nach(w, anzahl):
+    """Plan erstellen, anwenden - nach `anzahl` Dateien endet das Programm (wie Strom weg)."""
+    still(db.erstelle_plan, w)
+    n = [0]
+
+    def vs(a, b):
+        if n[0] == anzahl:
+            raise Strom()
+        n[0] += 1
+        return echt_vs(a, b)
+    db.verschiebe_sicher = vs
+    try:
+        still(db.los, w)
+    except Strom:
+        pass
+    finally:
+        db.verschiebe_sicher = echt_vs
+
+
+NAMEN = ["a  1.jpg", "b  2.jpg", "c  3.jpg"]
+w = welt("F3a", NAMEN)
+abbruch_nach(w, 2)
+umbenannt = [n for n in fotos(w) if "  " not in n]
+check("Abbruch nach 2 Dateien: Merker liegt, KI-Protokoll noch bei den alten Namen",
+      len(umbenannt) == 2 and len(merker(w)) == 1 and set(protokoll(w)) == {K(n) for n in NAMEN}, (fotos(w), merker(w)))
+n, aus = still(db.protokolle_nachholen, w)
+check("Nachholen: 2 Einträge umgestellt, Merker weg, gemeldet",
+      n == 2 and not merker(w) and "nachgezogen: 2" in aus, (n, merker(w), aus))
+check("... jedes Foto hat wieder seinen Eintrag, keiner ohne Foto", set(protokoll(w)) == {K(n) for n in fotos(w)},
+      (sorted(protokoll(w)), fotos(w)))
+check("... Inhalt der Einträge unverändert", all(protokoll(w)[K(n)]["subject"] == [n.replace("_", "  ")] for n in umbenannt),
+      protokoll(w))
+check("... KI-Protokoll vorher gesichert", any(f.endswith("_nachgeholt") for f in os.listdir(db.ablage(w))), os.listdir(db.ablage(w)))
+check("zweiter Aufruf: nichts mehr zu tun", still(db.protokolle_nachholen, w)[0] == 0)
+
+w = welt("F3b", NAMEN)
+abbruch_nach(w, 1)
+_, aus = still(db.erstelle_plan, w)                                        # der Nutzer macht einfach weiter
+check("„Plan erstellen“ zieht nach", "nachgezogen: 1" in aus and not merker(w), aus)
+still(db.los, w)
+check("... nach dem zweiten Anwenden: alle umbenannt, Protokoll passt, kein Merker",
+      fotos(w) == ["a_1.jpg", "b_2.jpg", "c_3.jpg"] and set(protokoll(w)) == {K(n) for n in fotos(w)} and not merker(w),
+      (fotos(w), sorted(protokoll(w)), merker(w)))
+
+w = welt("F3c", NAMEN)
+abbruch_nach(w, 2)
+d = protokoll(w)
+d[K("a_1.jpg")] = {"subject": ["neu getaggt"]}                             # inzwischen neu getaggt
+with open(J(w, db.PROTOKOLL), "w", encoding="utf-8") as f:
+    json.dump(d, f)
+still(db.protokolle_nachholen, w)
+check("neuerer Eintrag unter dem neuen Namen bleibt, der alte fällt weg",
+      protokoll(w)[K("a_1.jpg")]["subject"] == ["neu getaggt"] and K("a  1.jpg") not in protokoll(w), protokoll(w))
+
+w = welt("F3d", NAMEN)
+abbruch_nach(w, 2)
+schreib(J(w, db.PROTOKOLL + ".journal"), b"{}\n")                         # KI-Lauf noch nicht abgeschlossen
+n, _ = still(db.protokolle_nachholen, w)
+check("Journal eines KI-Laufs liegt daneben: Merker wartet, nichts geändert",
+      n == 0 and len(merker(w)) == 1 and set(protokoll(w)) == {K(x) for x in NAMEN}, (n, merker(w)))
+os.remove(J(w, db.PROTOKOLL + ".journal"))
+os.rename(J(w, "a_1.jpg"), J(w, "a  1.jpg"))                              # von Hand zurückbenannt
+n, _ = still(db.protokolle_nachholen, w)
+check("von Hand zurückbenannt: dieser Eintrag bleibt, nur der noch umbenannte wird umgestellt",
+      n == 1 and K("a  1.jpg") in protokoll(w) and K("b_2.jpg") in protokoll(w) and not merker(w), (n, sorted(protokoll(w))))
+
+w = welt("F3e", NAMEN)
+abbruch_nach(w, 2)
+still(db.zurueck, w)                                                       # statt weiterzumachen: Rückgängig
+check("Rückgängig nach dem Abbruch: alte Namen, Protokoll passt, Merker weg",
+      fotos(w) == sorted(NAMEN) and set(protokoll(w)) == {K(x) for x in NAMEN} and not merker(w) and not offene(w),
+      (fotos(w), merker(w), offene(w)))
+
+w = welt("F3f", NAMEN)
+umbenennen(w)
+check("gewöhnlicher Lauf: kein Merker bleibt liegen", not merker(w) and set(protokoll(w)) == {K(n) for n in fotos(w)}, merker(w))
+
+w = welt("F3g", NAMEN)
+still(db.erstelle_plan, w)
+echt_um = db.stelle_protokolle_um
+db.stelle_protokolle_um = lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "gesperrt"))
+try:
+    _, aus = still(db.los, w)
+finally:
+    db.stelle_protokolle_um = echt_um
+check("KI-Protokoll beim Anwenden gesperrt: Meldung nennt das Nachholen, Merker bleibt",
+      "KI-Protokoll unverändert" in aus and "nachgezogen" in aus and len(merker(w)) == 1, (aus, merker(w)))
+_, aus = still(db.erstelle_plan, w)
+check("... der nächste Plan zieht nach", not merker(w) and set(protokoll(w)) == {K(n) for n in fotos(w)}, (aus, sorted(protokoll(w))))
+
+print("F3) ... und vor dem KI-Lauf")
+
+
+class Halt(Exception):
+    """der Lauf ist an der Stelle nach dem Protokoll angekommen"""
+
+
+def kern_lauf(w, halt=True):
+    """_lauf() bis hinter das Laden des KI-Protokolls -> (Ausgabe, Protokoll im Speicher oder None, Fehler)."""
+    gesehen = {}
+
+    def weitere(protokoll_, pfad):
+        gesehen["protokoll"] = dict(protokoll_)
+        raise Halt()
+    alt = (FX.lese_alle_metadaten, PR.lade_weitere_protokolle, E.BILD_ORDNER, E.KI_TAGS_ERSETZEN)
+    FX.lese_alle_metadaten = lambda ordner: [{"SourceFile": J(w, n)} for n in fotos(w)]
+    PR.lade_weitere_protokolle, E.BILD_ORDNER, E.KI_TAGS_ERSETZEN = weitere, w, True
+    aus, fehler = io.StringIO(), None
+    try:
+        with contextlib.redirect_stdout(aus), contextlib.redirect_stderr(aus):
+            Fotiqueta_kern._lauf()
+    except Halt:
+        pass
+    except Exception as e:                                                # das darf nicht mehr vorkommen
+        fehler = e
+    finally:
+        FX.lese_alle_metadaten, PR.lade_weitere_protokolle, E.BILD_ORDNER, E.KI_TAGS_ERSETZEN = alt
+    return aus.getvalue(), gesehen.get("protokoll"), fehler
+
+
+E.NUR_ANALYSIEREN = E.NUR_VERGLEICHEN = False
+w = welt("F3h", NAMEN)
+abbruch_nach(w, 2)
+E.NUR_VERGLEICHEN = True
+aus, im_speicher, fehler = kern_lauf(w)
+E.NUR_VERGLEICHEN = False
+check("Vergleichslauf schreibt nichts: Merker bleibt, Protokoll unverändert",
+      fehler is None and len(merker(w)) == 1 and set(protokoll(w)) == {K(x) for x in NAMEN}, (fehler, merker(w)))
+aus, im_speicher, fehler = kern_lauf(w)
+check("KI-Lauf zieht vor dem Start nach und arbeitet mit dem neuen Stand",
+      fehler is None and not merker(w) and im_speicher is not None and set(im_speicher) == {K(n) for n in fotos(w)}
+      and "nachgezogen: 2" in aus, (fehler, merker(w), im_speicher and sorted(im_speicher), aus))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+print("F4) Rückgängig: KI-Protokoll gesperrt -> der nächste Klick zieht nach")
+w = welt("F4", NAMEN)
+umbenennen(w)
+db.stelle_protokolle_um = lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "gesperrt"))
+try:
+    _, aus = still(db.zurueck, w)
+finally:
+    db.stelle_protokolle_um = echt_um
+laufend = [f for f in os.listdir(db.ablage(w)) if f.endswith("_laufend.csv")]
+check("Dateien zurück, Fehler gemeldet, Hinweis „noch einmal rückgängig“",
+      fotos(w) == sorted(NAMEN) and "KI-Protokoll nicht angepasst" in aus and "noch einmal rückgängig" in aus, (fotos(w), aus))
+check("... Rückgängig-Protokoll bleibt, Begleitdatei nennt alle 3 Dateien, KI-Protokoll noch bei den neuen Namen",
+      len(offene(w)) == 1 and len(laufend) == 1 and len(db.lies(J(db.ablage(w), laufend[0]))) == 3
+      and set(protokoll(w)) == {K(n.replace("  ", "_")) for n in NAMEN}, (offene(w), laufend, sorted(protokoll(w))))
+_, aus = still(db.zurueck, w)
+check("zweiter Klick: KI-Protokoll nachgezogen, Protokoll und Begleitdatei erledigt",
+      set(protokoll(w)) == {K(x) for x in NAMEN} and not offene(w)
+      and not [f for f in os.listdir(db.ablage(w)) if f.endswith("_laufend.csv")] and "übersprungen" not in aus,
+      (sorted(protokoll(w)), offene(w), aus))
+check("... Dateien unverändert an ihrem alten Platz", fotos(w) == sorted(NAMEN) and "3 von 3" in aus, (fotos(w), aus))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+print("F5) Lauf-Start: KI-Protokoll gesperrt, während ein altes Journal übernommen wird")
+w = welt("F5", ["a.jpg"])
+schreib(PR.journal_pfad(J(w, db.PROTOKOLL)), b"")
+echt_komp = PR.kompaktiere_ki_protokoll
+PR.kompaktiere_ki_protokoll = lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "Zugriff verweigert"))
+try:
+    aus, im_speicher, fehler = kern_lauf(w)
+finally:
+    PR.kompaktiere_ki_protokoll = echt_komp
+check("Meldung statt Fehlertext, der Lauf beginnt nicht",
+      fehler is None and im_speicher is None and "lässt sich gerade nicht schreiben" in aus and "Traceback" not in aus,
+      (fehler, aus))
+check("... Foto und Journal unberührt", lies(J(w, "a.jpg")) == b"FOTO a.jpg" and os.path.exists(PR.journal_pfad(J(w, db.PROTOKOLL))))
+aus, im_speicher, fehler = kern_lauf(w)
+check("ohne Sperre: Journal übernommen, der Lauf geht weiter", fehler is None and im_speicher is not None
+      and not os.path.exists(PR.journal_pfad(J(w, db.PROTOKOLL))), (fehler, aus))
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
 
@@ -7282,7 +8178,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.22", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.22")
+    check("Fenstertitel V26.12.27", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.27")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
@@ -8929,9 +9825,9 @@ check("… jeder Knopf steht in der Karte seines Themas", all(
           ("starten", ("verknuepfung_startmenue", "verknuepfung_desktop")), ("umzug", ("export", "import")),
           ("einstellungen", ("sichern", "laden", "auto")), ("beispielfotos", ("beispiel_holen", "beispiel_loeschen")),
           ("albums", ("albums",)), ("zuruecksetzen", ("zuruecksetzen",))) for k in ks))
-check("… „Zurücksetzen“ als Gefahren-Knopf (rot) allein in einer roten Karte",
-      app.programm_knoepfe["zuruecksetzen"].art == "gefahr"
-      and str(app.programm_gruppen["zuruecksetzen"].cget("style")) == "Gefahr.Gruppe.TLabelframe")
+check("… „Zurücksetzen“: weiße Karte wie die anderen, nur der Knopf ist rot (Schritt 516)",
+      app.programm_knoepfe["zuruecksetzen"].art == "stopp"
+      and str(app.programm_gruppen["zuruecksetzen"].cget("style")) == "Gruppe.TLabelframe")
 # Schritt 495 (Nutzer 20.12.2026: „Und Fotiqueta Albums installieren“): Karte „Fotiqueta Albums“
 _VK = sys.modules["ft_verknuepfung"]
 _echt_exe, _echt_adr, _echt_oe = _VK.albums_exe, gui.oeffne_adresse, gui.oeffne
@@ -21903,8 +22799,11 @@ try:
     still(db.erstelle_einsortier_plan, w4); still(db.los, w4)
     os.remove(J(w4, "2026", "11", "06", "x.jpg")); leer(J(w4, "x.jpg"))       # fremde Datei unter dem alten Namen
     _, aus = still(db.zurueck, w4)
-    check("fremde Datei am alten Platz: übersprungen mit Grund „Datei fehlt“", "Datei fehlt" in aus
-          and db.letztes_log(w4) is not None, aus)
+    # Schritt 515 (Code-Prüfung 514, F2): der Eintrag fällt aus dem Protokoll - für die fehlende Datei ist nie mehr etwas
+    # zurückzuholen (vorher blieb er stehen und jeder weitere Klick hing an diesem Protokoll fest). Vorsichtig bleibt es
+    # trotzdem: die fremde Datei wird nicht angefasst und das KI-Protokoll nicht auf sie umgestellt
+    check("fremde Datei am alten Platz: Grund „Datei fehlt“, Protokoll erledigt, Datei bleibt", "Datei fehlt" in aus
+          and db.letztes_log(w4) is None and os.path.isfile(J(w4, "x.jpg")), aus)
 
     print("6) KI-Protokoll beim Umordnen")
     DATEN.clear()

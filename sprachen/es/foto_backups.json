@@ -53,6 +53,8 @@
     "mehr": "   [Advertencia] {anzahl} entradas de esta copia no son válidas y se omiten (ruta ajena o no son fotos)."
   },
   "nicht_am_ort": "   [Omitida] {pfad}: la foto ya no está en este lugar",
+  "sicherung_weg": "   [Omitida] {pfad}: copia de seguridad borrada - la foto se queda como está",
+  "ohne_sicherung": ", {anzahl} sin copia de seguridad",
   "zurueckgesetzt": {
     "eins": "   1 foto restablecida",
     "mehr": "   {anzahl} fotos restablecidas"

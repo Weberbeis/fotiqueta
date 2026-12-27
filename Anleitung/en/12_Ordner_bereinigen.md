@@ -145,7 +145,7 @@ The **videos** have a choice of their own – only here; it applies to the whole
 | Videos | Effect |
 |---|---|
 | **with the photos** (default) | Loose videos go into the subfolder “Videos” of their date folder, next to the photos: `2024\07\Videos\clip.mp4`. |
-| **in the separate video folder** | The videos leave the picture folder and go into date folders inside the separate video folder: `Videos\2024\07\clip.mp4`. Large videos then no longer travel along when you copy, back up or sync your photos. Suggested is a folder “Videos” **next to** the picture folder; **Choose folder …** allows any other, also on another drive – just not inside the picture folder and not a whole drive. Across drives the file is copied first, its size checked, and only then the original removed. |
+| **in the separate video folder** | The videos leave the picture folder and go into date folders inside the separate video folder: `Videos\2024\07\clip.mp4`. Large videos then no longer travel along when you copy, back up or sync your photos. Suggested is a folder “Videos” **next to** the picture folder; **Choose folder …** allows any other, also on another drive – just not inside the picture folder and not a whole drive. Across drives the file is copied first, its size checked and the copy firmly stored, and only then the original removed. If that fails, the original stays. |
 | **leave alone** | Videos stay where they are. |
 
 Videos in folders with their own name stay where they are; the file date is kept.
@@ -319,6 +319,14 @@ empty are removed, date folders removed while rearranging are created again. If 
 another file, the photo keeps the new name – together with its entry in the AI log, so that the tags are never assigned
 to a different file. After freeing the name, simply press it again; Fotiqueta remembers across all attempts what has
 already been brought back.
+
+If a file no longer exists in its new place (deleted or moved by hand), Fotiqueta names it and takes it out of the undo log
+– the other files and earlier steps can still be undone. If only the drive cannot be reached at the moment, the entry
+stays for a later attempt.
+
+If the AI log could not be adjusted (locked at that moment, power failure in the middle of renaming), Fotiqueta makes up for
+it: with the next plan, the next apply or before the next AI run on that folder. If it reports the error while undoing,
+simply press “Undo last change” once more.
 
 **Undo everything …** (in the finish) takes back all runs of this pass, the newest first. If there is another, later
 change in the folder, Fotiqueta says that it has to be undone first with “Undo last change”.

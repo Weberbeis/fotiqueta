@@ -6,6 +6,32 @@
 
 ## Über diese Version
 
+**V26.12.27** (freigegeben am 27.12.2026) macht das **Sichern und Zurücknehmen zuverlässiger**. Grundlage ist eine
+Prüfung des ganzen Programms, bei der Fotiqueta in vielen hundert Durchgängen an jeder Stelle absichtlich gestört oder
+abgebrochen wurde. Kein Foto ging dabei verloren; behoben sind die Fälle, in denen „Rückgängig“ hängen blieb oder das
+KI-Protokoll nicht mehr zu den Fotos passte.
+
+## Neu in V26.12.27 (gegenüber V26.12.22)
+
+- **„Ordner bereinigen“ – Rückgängig bleibt nicht mehr hängen:** Wurde eine umbenannte oder einsortierte Datei
+  inzwischen gelöscht, ließen sich frühere Schritte nicht mehr zurücknehmen. Jetzt nennt Fotiqueta solche Dateien und
+  macht mit den übrigen weiter.
+- **KI-Protokoll nach einem Abbruch:** Endete „Ordner bereinigen“ mitten im Umbenennen (Stromausfall, Absturz) oder war
+  das KI-Protokoll gerade gesperrt, zieht Fotiqueta die Einträge beim nächsten Plan, beim nächsten Anwenden oder vor
+  dem nächsten KI-Lauf über diesen Ordner nach. Die KI-Tags bleiben so den richtigen Fotos zugeordnet. Klappt es beim
+  Rückgängig nicht, genügt ein zweiter Klick.
+- **„Sicherungen“ – einzelne Sicherung gelöscht:** Der Lauf lässt sich trotzdem zurücknehmen. Fotos ohne Sicherung
+  bleiben, wie sie sind, und werden gemeldet; ältere Läufe sind nicht mehr gesperrt. Gelöschte Sicherungen stehen
+  nicht mehr mit „0 Bytes“ in der Liste.
+- **Besser gegen Stromausfall geschützt:** Bevor Fotiqueta ein Foto ändert, ist seine Sicherung fest auf der Platte
+  gespeichert. Videos, die auf ein anderes Laufwerk wandern, werden am alten Platz erst gelöscht, wenn die Kopie dort
+  fest gespeichert ist – sonst bleibt das Original und Fotiqueta meldet es.
+- **Klare Meldung beim Start eines Laufs:** Ist das KI-Protokoll gerade gesperrt (z. B. durch ein Sync-Programm), sagt
+  Fotiqueta das, statt einen Fehlertext zu zeigen. Die Fotos bleiben dabei unberührt.
+- **„Technik & System“:** Die Karte „Zurücksetzen“ ist weiß wie die anderen; nur der Knopf ist rot.
+
+## Über V26.12.22
+
 **V26.12.22** (freigegeben am 22.12.2026) behebt vor allem einen **Absturz des Tag-Editors bei sehr großen
 Ordnern** (zehntausende Fotos „mit Unterordnern“). Dazu kommen „Duplikate ansehen …“ direkt aus „Ordner prüfen“, ein
 übersichtlicher Start von „Nacharbeiten“ und der Knopf **„Mit Cloud abgleichen …“**, der Fotiqueta Albums mit dem

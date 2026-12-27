@@ -32,7 +32,7 @@ cuanto la elija de nuevo.
 | **Pasadas** | **Deshacer pasadas seleccionadas** | Devuelve las fotos al estado **anterior** a la pasada, **incluido el registro de IA**. Varias pasadas se deshacen automáticamente en el orden correcto (la más reciente primero) y se saltan las ya deshechas. Queda bloqueado si una pasada posterior no seleccionada cambió las mismas fotos. La pregunta indica el número de fotos afectadas, p. ej. «6 fotos (9 copias)», si varias pasadas cambiaron las mismas fotos, y la hora y el tipo de cada pasada. |
 | | Borrar pasadas seleccionadas | Copias a la papelera (con número de fotos y tamaño). |
 | **Fotos sueltas** | **Restaurar seleccionadas** | Copia la copia de seguridad sobre la foto; la copia se conserva. Si para una foto hay varias copias seleccionadas, Fotiqueta pregunta: **Copia más antigua** (estado antes de la primera pasada, normalmente el original), **Copia más reciente** (estado antes de la última pasada) o **Cancelar**. Las fotos bloqueadas brevemente (p. ej. por OneDrive) se reintentan hasta seis veces. |
-| | Borrar seleccionadas | Copias sueltas a la papelera. |
+| | Borrar seleccionadas | Copias sueltas a la papelera. Después la pasada se puede deshacer de todos modos: las fotos sin copia de seguridad se quedan como están y se indican. |
 | ambas | Seleccionar todo | Selecciona todas las entradas. Si ya están todas seleccionadas, el botón se llama **Quitar selección**. |
 | | Actualizar lista, Abrir carpeta de copias | |
 

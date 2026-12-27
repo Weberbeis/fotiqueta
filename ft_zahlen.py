@@ -38,6 +38,23 @@ def datei_gesperrt(pfad, versuche=3, pause=0.15):
     return True
 
 
+def auf_platte(pfad, versuche=1, pause=0.15):
+    """Schritt 512 (externe Prüfung 23.12.2026): fertig geschriebene Datei fest auf die Platte bringen (fsync), bevor sie eine
+    andere ersetzt - sonst kann nach einem Stromausfall der Name stimmen, der Inhalt aber fehlen. Größe und Dateidatum
+    bleiben. Windows verlangt dafür Schreibzugriff („rb+“) - eine schreibgeschützte Datei ergibt PermissionError.
+    versuche: so oft öffnen, wenn sie gerade gesperrt ist (Virenscanner). Ein Fehler von fsync selbst gilt sofort."""
+    for versuch in range(versuche):
+        try:
+            f = open(pfad, "rb+")
+            break
+        except PermissionError:
+            if versuch >= versuche - 1:
+                raise
+            time.sleep(pause)
+    with f:
+        os.fsync(f.fileno())
+
+
 def ersetze_sicher(tmp, ziel, versuche=None, pause=None):
     """Zwischendatei atomar an ihren Platz schieben; wiederholt kurz bei PermissionError (OneDrive/Virenscanner)
     und räumt die Zwischendatei im Fehlerfall auf (keine verwaiste .tmp im Fotoordner). Der Fehler wird weitergereicht."""
@@ -46,8 +63,7 @@ def ersetze_sicher(tmp, ziel, versuche=None, pause=None):
     # externe Prüfung 15.12.2026: Inhalt erst auf die Platte bringen, dann ersetzen - bei Stromausfall/Absturz direkt
     # nach dem Ersetzen stand sonst womöglich eine leere Datei an der Stelle des Protokolls
     try:
-        with open(tmp, "rb+") as f:
-            os.fsync(f.fileno())
+        auf_platte(tmp)
     except OSError:
         pass
     for i in range(versuche):

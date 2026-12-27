@@ -1,9 +1,9 @@
 """
-Fotiqueta V26.12.22 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
+Fotiqueta V26.12.27 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.12.22, freigegeben am 22.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461, V26.12.20 = Schritt 462-498, V26.12.22 = Schritt 499-507).
+Version V26.12.27, freigegeben am 27.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461, V26.12.20 = Schritt 462-498, V26.12.22 = Schritt 499-507, V26.12.27 = Schritt 508-518).
 Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf, Release-Notes Release_Notes.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
@@ -23,7 +23,7 @@ import gc
 import types
 import time as _time                  # Schritt 484: Warten in der Pause
 
-VERSION = "26.12.22"
+VERSION = "26.12.27"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -1140,7 +1140,29 @@ def _lauf():
         return
     if os.path.exists(ft_protokoll.journal_pfad(protokoll_pfad)) and E.schreibt_dateien():
         print(_kt_text("start", "journal"))
-        ft_protokoll.kompaktiere_ki_protokoll(protokoll, protokoll_pfad)
+        # Schritt 515 (Code-Prüfung 514, F5): ist das Protokoll gerade gesperrt (Synchronisierung) oder die Platte voll,
+        # endete der Start mit einem Python-Fehlertext - jetzt mit einer Meldung; die Fotos sind noch unberührt
+        try:
+            ft_protokoll.kompaktiere_ki_protokoll(protokoll, protokoll_pfad)
+        except OSError as e:
+            ft_ausgabe.zeile(_kt_text("start", "journal_fehler", pfad=protokoll_pfad, fehler=e), art="abbruch", stufe="fehler")
+            return
+    if E.schreibt_dateien():
+        # Schritt 515 (F3): was „Ordner bereinigen“ nach einem Abbruch nicht mehr ins KI-Protokoll schreiben konnte, vor
+        # dem Lauf nachziehen - sonst gälten die umbenannten Fotos als neu und ihre früheren KI-Tags als eigene
+        try:
+            import dateinamen_bereinigen
+            nachgeholt = dateinamen_bereinigen.protokolle_nachholen(E.BILD_ORDNER)
+        except Exception as e:
+            nachgeholt = 0
+            ft_ausgabe.zeile(_kt_text("start", "nachholen_fehler", fehler=e), stufe="warnung")
+        if nachgeholt:
+            try:
+                protokoll = ft_protokoll.lade_ki_protokoll(protokoll_pfad)
+            except Exception as e:
+                ft_ausgabe.zeile(_kt_text("start", "protokoll_kaputt", pfad=protokoll_pfad, fehler=e), art="abbruch",
+                                 stufe="fehler")
+                return
     weitere = ft_protokoll.lade_weitere_protokolle(protokoll, protokoll_pfad) if E.KI_TAGS_ERSETZEN else 0
     if weitere:
         print(_kt_text("start", "weitere_protokolle", anzahl=ft_zahlen.zahl(weitere)))

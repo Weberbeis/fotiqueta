@@ -258,9 +258,9 @@ check("… jeder Knopf steht in der Karte seines Themas", all(
           ("starten", ("verknuepfung_startmenue", "verknuepfung_desktop")), ("umzug", ("export", "import")),
           ("einstellungen", ("sichern", "laden", "auto")), ("beispielfotos", ("beispiel_holen", "beispiel_loeschen")),
           ("albums", ("albums",)), ("zuruecksetzen", ("zuruecksetzen",))) for k in ks))
-check("… „Zurücksetzen“ als Gefahren-Knopf (rot) allein in einer roten Karte",
-      app.programm_knoepfe["zuruecksetzen"].art == "gefahr"
-      and str(app.programm_gruppen["zuruecksetzen"].cget("style")) == "Gefahr.Gruppe.TLabelframe")
+check("… „Zurücksetzen“: weiße Karte wie die anderen, nur der Knopf ist rot (Schritt 516)",
+      app.programm_knoepfe["zuruecksetzen"].art == "stopp"
+      and str(app.programm_gruppen["zuruecksetzen"].cget("style")) == "Gruppe.TLabelframe")
 # Schritt 495 (Nutzer 20.12.2026: „Und Fotiqueta Albums installieren“): Karte „Fotiqueta Albums“
 _VK = sys.modules["ft_verknuepfung"]
 _echt_exe, _echt_adr, _echt_oe = _VK.albums_exe, gui.oeffne_adresse, gui.oeffne

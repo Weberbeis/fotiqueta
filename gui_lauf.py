@@ -85,6 +85,9 @@ class Lauf:
             raise RuntimeError("Lauf.starte: es läuft schon eine Aufgabe")
         self.reserviert = False
         self.stopp_gewuenscht = False
+        # Schritt 513: ein Stopp aus der vorigen Aufgabe gilt nicht für diese - für ALLE Aufgaben (bisher setzte ihn nur ein
+        # Teil zurück; beim Zurücknehmen nach einem gestoppten Lauf brach das Warten auf Fotiqueta Albums sofort ab)
+        ft.ABBRUCH_ANGEFORDERT = False
         self.ziel = ziel or ft.main
         self.thread = threading.Thread(target=self._arbeite, daemon=True)
         self.thread.start()

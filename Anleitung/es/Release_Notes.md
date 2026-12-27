@@ -7,6 +7,31 @@ V26.11.20) se describen en las [notas de la versión en alemán](../de/Release_N
 
 ## Sobre esta versión
 
+La **V26.12.27** (publicada el 27.12.2026) hace **más fiables las copias de seguridad y el deshacer**. Se basa en una
+revisión de todo el programa en la que se perturbó o interrumpió Fotiqueta a propósito en cada punto, en muchos
+cientos de pasadas. No se perdió ninguna foto; se han corregido los casos en los que el deshacer se quedaba atascado o
+el registro de IA ya no correspondía a las fotos.
+
+## Novedades de la V26.12.27 (respecto a la V26.12.22)
+
+- **«Limpiar carpeta»: el deshacer ya no se queda atascado.** Si entretanto se había borrado un archivo renombrado u
+  ordenado, ya no se podían deshacer los pasos anteriores. Ahora Fotiqueta indica esos archivos y sigue con los demás.
+- **Registro de IA tras una interrupción:** si «Limpiar carpeta» terminó en mitad del cambio de nombres (corte de luz,
+  cierre inesperado) o el registro de IA estaba bloqueado en ese momento, Fotiqueta actualiza las entradas con el
+  próximo plan, al aplicar o antes de la próxima pasada de IA sobre esa carpeta. Así las etiquetas de IA siguen
+  asignadas a las fotos correctas. Si no lo consigue al deshacer, basta con un segundo clic.
+- **«Copias de seguridad»: copia suelta borrada.** La pasada se puede deshacer de todos modos. Las fotos sin copia de
+  seguridad se quedan como están y se indican; las pasadas anteriores ya no quedan bloqueadas. Las copias borradas ya no
+  aparecen en la lista con «0 bytes».
+- **Mejor protección ante un corte de luz:** antes de que Fotiqueta cambie una foto, su copia de seguridad está grabada
+  de forma segura en el disco. Los vídeos que pasan a otra unidad solo se borran de su sitio anterior cuando la copia
+  está grabada allí de forma segura; si no, se conserva el original y Fotiqueta lo indica.
+- **Mensaje claro al iniciar una pasada:** si el registro de IA está bloqueado en ese momento (p. ej. por un programa de
+  sincronización), Fotiqueta lo dice en lugar de mostrar un texto de error. Las fotos no se tocan.
+- **«Técnica y sistema»:** la tarjeta «Restablecer» es blanca como las demás; solo el botón es rojo.
+
+## Sobre la V26.12.22
+
 La **V26.12.22** (publicada el 22.12.2026) corrige sobre todo un **cierre inesperado del editor de etiquetas con
 carpetas muy grandes** (decenas de miles de fotos «con subcarpetas»). Además, «Ver duplicados …» directamente desde
 «Comprobar carpeta», un inicio más claro de «Revisión posterior» y el botón **«Sincronizar con la nube …»**, que abre
