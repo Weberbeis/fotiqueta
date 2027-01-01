@@ -39,6 +39,8 @@
   "protokoll": {
     "alte_auswertung": "   [Aviso] Evaluación antigua ilegible ({datei}): {fehler}",
     "nicht_lesbar": "   [Aviso] Registro {pfad} ilegible ({fehler}) - se ignora.",
+    "umbenennen": "Registro de IA no renombrado; sigue valiendo el nombre anterior: {pfad} ({fehler})",
+    "umbenennen_rest": "Registro de IA con el nombre anterior aún no incorporado del todo; la próxima pasada lo intenta de nuevo: {pfad} ({fehler})",
     "keine_tabelle": "El archivo no contiene una tabla válida de entradas (fue modificado o está dañado)."
   },
   "verknuepfung": "Fotiqueta – etiquetado local de fotos con IA",

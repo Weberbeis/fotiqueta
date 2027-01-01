@@ -133,7 +133,7 @@ eigen["f"].fenster.destroy()
 
 print("3) Meldung am Laufende")
 open(os.path.join(tmp, "b.csv"), "w").close()
-open(app.inhaltsverzeichnis_pfad(tmp), "w").close()
+open(M["ft_verzeichnis"].verzeichnis_pfad(tmp), "w").close()
 geoeffnet = []
 app.inhaltsverzeichnis_oeffnen = lambda o=None: geoeffnet.append(("verzeichnis", o)) or True
 app.abschluss_fenster_oeffnen = lambda w, b=None, o=None: geoeffnet.append((w, o)) or eigenes()
@@ -141,13 +141,12 @@ M["ft_einstellungen"].BILD_ORDNER = tmp
 app.lauf_info = {"ergebnis": "Ergebnis: Aktualisiert: 2", "ansehen": 2, "csv": os.path.join(tmp, "b.csv")}
 app.lauf_modus, app.lauf_sicherung_an = "normal", True
 erg, fehler = ablauf(lambda: app.zeige_zusammenfassung("1 min", False),
-                     lambda d, k: stand.__setitem__("anzahl", len(k)), drueck(2), merke("verzeichnis"),
-                     drueck(1), merke("uebersicht"), lambda d, k: eigen["f"].fenster.destroy(), merke("wieder"), drueck(3))
-check("Problemfotos, Übersicht, Inhaltsverzeichnis, OK", stand["anzahl"] == 4, stand)
-check("„Inhaltsverzeichnis“: Meldung bleibt", stand["verzeichnis"] == (True, "normal"), stand)
+                     lambda d, k: stand.__setitem__("anzahl", len(k)), drueck(1), merke("uebersicht"),
+                     lambda d, k: eigen["f"].fenster.destroy(), merke("wieder"), drueck(2))
+check("Problemfotos, Übersicht, OK (Schritt 560: kein Inhaltsverzeichnis)", stand["anzahl"] == 3, stand)
 check("„Übersicht ansehen“: tritt zurück und kommt wieder", stand["uebersicht"] == (True, "withdrawn")
       and stand["wieder"] == (True, "normal"), stand)
-check("alles geöffnet, erst OK schließt", [g[0] for g in geoeffnet] == ["verzeichnis", "uebersicht"] and erg is None
+check("alles geöffnet, erst OK schließt", [g[0] for g in geoeffnet] == ["uebersicht"] and erg is None
       and not fehler, (geoeffnet, erg, fehler))
 
 print("3b) Schritt 429: nach „Problemfotos ansehen“ zieht die Meldung mit")
@@ -190,9 +189,9 @@ erg, fehler = ablauf(lambda: app.zeige_zusammenfassung("1 min", False), lies("vo
                      drueck(0), haken("p2.jpg", "p3.jpg"), lies("alle"), lambda d, k: k[-1].invoke())
 check("vorher: „Problemfotos ansehen (3)“ blau, Symbol gelb", stand["vor"][0][0].endswith("(3)") and stand["vor"][1] == [0]
       and stand["vor"][2] == ["gelb"], (stand.get("vor"), fehler))
-check("eines abgehakt: noch (2), jetzt ist OK blau", stand["teil"][0][0].endswith("(2)") and stand["teil"][1] == [3]
+check("eines abgehakt: noch (2), jetzt ist OK blau", stand["teil"][0][0].endswith("(2)") and stand["teil"][1] == [2]
       and "2 Fotos" in stand["teil"][3], stand.get("teil"))
-check("alle abgehakt: Knopf und gelber Kasten weg, grün, OK blau", len(stand["alle"][0]) == 3 and stand["alle"][1] == [2]
+check("alle abgehakt: Knopf und gelber Kasten weg, grün, OK blau", len(stand["alle"][0]) == 2 and stand["alle"][1] == [1]
       and stand["alle"][2] == ["gruen"] and "Bitte ansehen" not in stand["alle"][3], stand.get("alle"))
 check("OK schließt", erg is None and not fehler, fehler)
 

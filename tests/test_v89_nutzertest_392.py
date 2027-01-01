@@ -5,7 +5,8 @@
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
-import sys, types, os, csv, json, time, tempfile, importlib.util
+import sys, types, os, csv, gc, json, time, tempfile, importlib.util
+gc.disable()          # Schritt 563: Fensterreste nie im Hintergrund-Thread aufräumen (Test ohne mainloop, siehe CLAUDE.md „Fallstrick“)
 
 for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
     try:

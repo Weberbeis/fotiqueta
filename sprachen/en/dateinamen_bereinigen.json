@@ -90,6 +90,7 @@
     "aelter": "older report (newer one exists)",
     "nur_windows": "recycle bin only under Windows",
     "papierkorb_fehler": "recycle bin failed (code {code})",
+    "papierkorb_grund": {"verweigert": "The file is locked, e.g. by Nextcloud (padlock in Explorer). Please delete it in Explorer with the Del key. (Windows code {code})", "benutzt": "The file is open in another program. Please close it there and try again. (Windows code {code})"},
     "plan": "Old reports for the recycle bin: {anzahl}",
     "zeile": "    {datei}  -  {grund}",
     "bleiben": "Staying: {anzahl}",

@@ -293,6 +293,7 @@ HILFE_TEILE = {("taggen", "durchlauf"): "04_Fotos_taggen", ("taggen", "ki"): "10
                ("ordnerangaben", None): "06_Tag_Editor",          # Schritt 307: feste Tags & Ort stehen in Teil 06
                ("pruefen", None): "12_Ordner_bereinigen",         # Schritt 430
                ("alben", None): "17_Alben",                       # Schritt 376: eigener Teil (Schritt 340: vorher 06)
+               ("verzeichnis", None): "18_Inhaltsverzeichnis",    # Schritt 560
                ("system", None): "10_KI"}
 
 

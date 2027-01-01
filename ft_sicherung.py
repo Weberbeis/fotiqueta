@@ -194,6 +194,8 @@ def sichere_original(pfad, bild_bearbeitet=False):
     tmp = ziel + ".fotiqueta_tmp"
     try:
         kopiere_geprueft(lp, tmp)                  # Schritt 242: auch gegen Änderungen während des Kopierens
+        os.chmod(tmp, 0o600)                       # Schritt 564: wie _sichere_fuer_lauf - ohne Schreibschutz, fest auf die Platte
+        ft_zahlen.auf_platte(tmp, versuche=3)
         os.replace(tmp, ziel)
     finally:
         if os.path.exists(tmp):

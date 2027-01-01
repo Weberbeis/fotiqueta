@@ -25,7 +25,7 @@ What cannot work in the chosen mode is greyed out – e.g. the label outside com
 |---|---|
 | Comparison mode: label (optional) | Only in comparison mode: addition to the model name in the comparison overview. |
 | Trial run: stop after [N] processed pictures | **On** with 3 pictures on the first start. Only photos actually processed are counted (in comparison mode: analysed ones); skipped ones do not count. Switch off for the whole folder. |
-| Save at the end: ✓ Run overview ✓ Table of contents | Default: both on. The **run overview** (HTML next to the CSV report) shows what the run changed per photo; the **table of contents** shows what is in the photos now (see “Run overview and table of contents” below). With “Analyse only” the run overview is greyed out – the table of contents is created in all modes. |
+| Save at the end: ✓ Run overview | Default: on. The **run overview** (HTML next to the CSV report) shows what the run changed per photo (see below). Greyed out with “Analyse only”. |
 | Search for faces right away while tagging | Searches for faces after the last photo. The same tick box as on the page “Faces” ([Faces & pets](05_Gesichter.md)) – a change applies in both places. Greyed out with “Analyse only”; in comparison mode “not in comparison mode” is shown next to it unless it is switched on separately on the page “Faces”. |
 | Search for pets right away while tagging | The same for dogs and cats – the same tick box as on the page “Pets”. |
 | Shut down the computer at the end | For long runs overnight. Applies **only to the next run** (not saved). The computer only shuts down after a run that finished normally – not if you press *Stop* yourself – with a **2-minute warning** and the button **Cancel shutdown** (after that the summary appears). Result and report are saved. **On the next start** Fotiqueta shows the summary of this run once – “The last run finished tonight at 03:12 …” – with the same buttons as at the end of a run. |
@@ -78,7 +78,7 @@ is written, so there is no confirmation there. It is deliberately short: at the 
 that the **folder** (shortened, the full path appears when hovering) and a list with ticks – **✓** on, **–** off: trial
 run (if on), place names from GPS, search faces and pets too, **everything that changes existing content** (replace
 earlier AI tags and descriptions, unwanted words and synonyms on existing tags too, replace all tags),
-folder details (if any apply), run overview and table of contents, shut down (if on); skip options
+folder details (if any apply), run overview, shut down (if on); skip options
 only if they differ from the default. Then the **tag language**. If **“Replace ALL existing tags”** is on, a red box
 appears below. If a new folder still has untidy file names (“(1)”, spaces), there is a yellow **tip** with the button
 **“Clean up folder first”**.
@@ -105,9 +105,9 @@ undone, place and the name of the report. What to do is shown by coloured boxes 
 | 🔵 blue | Information, e.g. “Comparison mode – no photos were changed” or “Run stopped after …” – stopping is not a warning; it only turns yellow or red if there is something to look at or errors occurred. After closing the message the status line below shows “Ready.” again; if you choose a different picture folder, the numbers and the output of the last run are cleared as well. |
 
 If there are problem photos, **“View problem photos (N)”** is the highlighted button; next to it **View overview**
-(window “Run overview” with exactly this run), **Contents** and **OK**. After a comparison run, **Open comparison**
+(window “Run overview” with exactly this run) and **OK**. After a comparison run, **Open comparison**
 opens the comparison table; the result then reads e.g. “Compared: 10 photos”. The message stays open until you press
-**OK** – so you can look at the overview and the table of contents one after the other. In case of errors or a
+**OK**. In case of errors or a
 cancellation the heading is red.
 
 If the AI gives a photo too few tags, Fotiqueta asks once more. If that is still not enough and the photo had no AI tags
@@ -124,10 +124,11 @@ Two overviews answer two different questions:
 | | Run overview | Table of contents |
 |---|---|---|
 | **Question** | What did **this run** do? | What is in my photos **now**? |
-| **File** | One per run, next to the CSV report (`_Tagging_Auswertung_<time>.html`) | One per folder: `Fotiqueta_Inhaltsverzeichnis.html` (replaced each time) |
+| **File** | One per run, next to the CSV report (`_Tagging_Auswertung_<time>.html`) | `_Fotiqueta_Inhaltsverzeichnis.html`, one per subfolder or one for everything (replaced each time) |
 | **Source** | The CSV report of the run | The photos themselves – including what was changed afterwards in the tag editor |
 | **Content** | Summary, problem photos, tags and description per photo **before / after** (new in green, removed struck through in red) | Photos, with/without tags, people, pets, **photos per album**, places, most frequent tags, photos without tags, every photo per folder |
-| **Open** | Button **Run overview** or **View overview** at the end of a run | Button **Contents** at the end of a run and in the action bar, page “Albums”, in the tag editor **Table of contents …** (creates it anew) |
+| **Open** | Button **Run overview** or **View overview** at the end of a run | Button **Contents** in the action bar or page “Table of contents” |
+| **Created** | At the end of every run | On the page “Table of contents” or in the tag editor, whenever you want ([Table of contents](18_Inhaltsverzeichnis.md)) |
 
 Both are simple HTML files for any browser – without scripts, with links to the photos that still work after the
 folder has moved. Previews are only included if you want them (“with previews”; the file then becomes larger).
@@ -141,7 +142,8 @@ previews if wanted, with progress) and **Open CSV report**. After a comparison r
 nothing was written.
 
 **Tidying up:** Older run overviews can be deleted together with the reports under “Clean up folder › Clean up old
-reports …” ([Clean up folder](12_Ordner_bereinigen.md)); the table of contents is never “old” and stays.
+reports …” ([Clean up folder](12_Ordner_bereinigen.md)). Tables of contents are deleted on their own
+page.
 
 ## Recommended workflow
 

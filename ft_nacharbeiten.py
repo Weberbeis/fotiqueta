@@ -12,6 +12,7 @@ Texte und Erkennungsmuster stehen in sprachen\\<kürzel>\\<modul>.json (ft_sprac
 nie an Texten.
 Vorlage: Prototyp Foto_tagger_Werkzeuge\\nacharbeiten_prototyp.py (vom Nutzer am 30.11.2026 erprobt).
 """
+import difflib
 import os
 import re
 import json
@@ -32,11 +33,16 @@ try:
 except ImportError:                    # pragma: no cover
     Image = None
 
-GRUPPEN = ("konflikt", "duplikat", "serie", "ohne_datum", "live", "anderes")     # Reihenfolge in der Liste
+GRUPPEN = ("konflikt", "duplikat", "aehnlich", "serie", "ohne_datum", "live", "anderes")     # Reihenfolge in der Liste
 DUPLIKATE_DATEI = "Duplikate.csv"     # Schritt 386: Ergebnis von „Duplikate suchen“ (im Protokollordner)
 # Schritt 501: Spalte „Herkunft“ - „suche“ („Duplikate suchen“) oder „pruefen“ („Ordner prüfen“); ältere Listen ohne
 # die Spalte stammen aus „Duplikate suchen“. Fester Schlüssel, nie übersetzt.
 DUPLIKATE_FELDER = ["Ordner", "Datei", "Original", "Grund", "Art", "Herkunft"]
+# Schritt 530: gleiches Bild, andere Tags/Angaben (aus „Ordner prüfen“). „Original“ = die Fassung, die bleiben soll;
+# „Vollstaendig“ = ja: sie enthält alles, was die andere hat. Werte fest deutsch, nie übersetzt.
+AEHNLICH_DATEI = "Gleiches_Bild.csv"
+AEHNLICH_FELDER = ["Ordner", "Datei", "Original", "Vollstaendig", "Art"]
+PAAR_ARTEN = ("duplikat", "aehnlich")
 GEPRUEFT_DATEI = "Nacharbeiten_geprueft.json"                       # im Protokollordner des Bilderordners
 UNWICHTIG = ("System:", "File:", "ExifTool:", "Composite:")
 # Kennungen, die Sync-Programme und Apps beim Speichern neu setzen - sagen nichts über Foto oder Tags
@@ -45,14 +51,21 @@ TECHNISCH = re.compile(r"InstanceID|DocumentID|MetadataDate|C2PA|Cawg|Signature|
 # Prüfliste Kopie <-> Original: (Schlüssel, Tag-Namen ohne Gruppe)
 PRUEFLISTE = (
     ("datum", re.compile(r"^(DateTimeOriginal|CreateDate|SubSecTimeOriginal|OffsetTimeOriginal)$")),
-    ("tags", re.compile(r"^(Subject|Keywords|TagsList|HierarchicalSubject|LastKeywordXMP|CatalogSets)$")),
-    ("beschreibung", re.compile(r"^(Description|Caption-Abstract|ImageDescription|Title|ObjectName|Headline)$")),
+    ("tags", re.compile(r"^(Subject|Keywords|XPKeywords|TagsList|HierarchicalSubject|LastKeywordXMP|CatalogSets)$")),
+    ("beschreibung", re.compile(r"^(Description|Caption-Abstract|ImageDescription|Title|ObjectName|Headline|UserComment|"
+                                r"XPTitle|XPSubject|XPComment|AltTextAccessibility|ExtDescrAccessibility)$")),
     ("ort", re.compile(r"^(GPS(Latitude|Longitude|Altitude|Position)|City|State|Country|Province-State|"
                        r"Country-PrimaryLocationName|Sub-location|Location)$")),
     ("personen", re.compile(r"^(RegionName|RegionPersonDisplayName|PersonInImage)$")),
-    ("bewertung", re.compile(r"^(Rating|RatingPercent)$")),
+    ("bewertung", re.compile(r"^(Rating|RatingPercent|Label|ColorLabel|PickLabel)$")),
+    # Schritt 540: in „Gleiches Bild“ nur gezeigt, wenn verschieden
+    ("drehung", re.compile(r"^Orientation$")),
+    ("kamera", re.compile(r"^(Make|Model|LensModel|ExposureTime|FNumber|ISO|FocalLength)$")),
+    ("urheber", re.compile(r"^(Artist|Creator|Copyright|Rights)$")),
+    ("farbprofil", re.compile(r"^ProfileDescription$")),
 )
-TAG_FELDER = re.compile(r"^(Subject|Keywords)$")
+DREHUNG = {"Horizontal (normal)": "0°", "Rotate 90 CW": "90°", "Rotate 180": "180°", "Rotate 270 CW": "270°"}
+TAG_FELDER = re.compile(r"^(Subject|Keywords|XPKeywords)$")
 _DATUM = re.compile(r"(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})")
 _VERBOTEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
@@ -245,7 +258,7 @@ def stand(wurzel):
     nur noch vorhandener Dateien - oder None, wenn es noch keine Listen gibt."""
     ablage = db.ablage(wurzel, anlegen=False)
     if not any(os.path.isfile(os.path.join(ablage, n)) for n in ("Konfliktkopien.csv", "Nicht_umbenannt.csv",
-                                                                 DUPLIKATE_DATEI)):
+                                                                 DUPLIKATE_DATEI, AEHNLICH_DATEI)):
         return None
     paare = [("konflikt", os.path.join(z["Ordner"], z["Datei"]))
              for z in lies_csv(os.path.join(ablage, "Konfliktkopien.csv"))
@@ -253,6 +266,7 @@ def stand(wurzel):
     paare += [(gruppe_von(z.get("Art") or _art_aus_grund(z.get("Grund", ""))), os.path.join(z["Ordner"], z["Datei"]))
               for z in lies_csv(os.path.join(ablage, "Nicht_umbenannt.csv"))]
     paare += [("duplikat", e["pfad"]) for e in _duplikat_eintraege(wurzel, ablage)]      # Schritt 386
+    paare += [("aehnlich", e["pfad"]) for e in _aehnlich_eintraege(wurzel, ablage)]      # Schritt 530
     geprueft = lade_geprueft(wurzel)
     erg, gesehen = {"offen": 0, "abgehakt": 0, "gruppen": {}}, set()
     for gruppe, pfad in paare:
@@ -291,6 +305,7 @@ def lade_eintraege(wurzel):
             if not os.path.isfile(eintraege[-1]["original"]):
                 eintraege.pop()
     eintraege += _duplikat_eintraege(wurzel, ablage)                                # Schritt 386
+    eintraege += _aehnlich_eintraege(wurzel, ablage)                                # Schritt 530
     gesehen, erg = set(), []
     for e in eintraege:
         k = schluessel(e["pfad"])
@@ -341,7 +356,9 @@ def serien_vorbereiten(serie):
 def _werte(daten, muster):
     erg = []
     for k, v in daten.items():
-        if muster.match(k.split(":", 1)[-1]):
+        gruppe, _, feld = k.rpartition(":")
+        if gruppe != "IFD1" and muster.match(feld):            # IFD1: Angaben der kleinen Vorschau
+            v = str(v).split(";") if feld == "XPKeywords" else v
             erg += [str(x).strip() for x in (v if isinstance(v, list) else [v])]
     return sorted(set(x for x in erg if x))
 
@@ -392,11 +409,13 @@ def vergleiche(a_pfad, b_pfad):
                         ("bytes", bytes_a == bytes_b, (bytes_a, bytes_b))]
     try:
         r = ft_exiftool.run_exiftool(["-j", "-G1", "-a", "-s", "-q", "-q", a_pfad, b_pfad], timeout=60)
-        a, b = json.loads(r.stdout or "[]")
+        a, b = (ft_exiftool.iptc_texte_lesen(m) for m in json.loads(r.stdout or "[]"))          # Schritt 568
     except Exception:
         return erg
     for name, muster in PRUEFLISTE:
         wa, wb = _werte(a, muster), _werte(b, muster)
+        if name == "drehung" and (wa or wb):                     # fehlt die Angabe, zeigt jedes Programm das Bild ungedreht
+            wa, wb = ([DREHUNG.get(w, w) for w in x] or ["0°"] for x in (wa, wb))
         erg["pruefung"].append((name, None if not wa and not wb else wa == wb, ""))
         erg["werte"][name] = (wa, wb)
     ta, tb = set(_werte(a, TAG_FELDER)), set(_werte(b, TAG_FELDER))
@@ -498,23 +517,40 @@ def papierkorb_eintraege(eintraege, papierkorb_funktion=None, fortschritt=None, 
     Duplikat von X) oder eine inzwischen bearbeitete Datei. Rückgabe (erledigt, fehler).
     Schritt 479: fortschritt(fertig, gesamt) nach jeder Datei, abbruch() -> True hält vor der nächsten an."""
     erledigt, fehler = [], []
+    # Schritt 530: „nur_vollstaendig“ - die Angaben beider Fotos jetzt frisch lesen, nicht der Liste glauben
+    # (Schritt 540: paketweise kurz vorher statt alle am Anfang - „Anhalten“ wirkt auch beim Lesen, der Balken bewegt sich)
+    streng = [e for e in eintraege if e.get("art") == "aehnlich" and e.get("nur_vollstaendig")]
+    frisch, gelesen, streng_nr = {}, 0, -1
     for nr, e in enumerate(eintraege):
+        ist_streng = e.get("art") == "aehnlich" and bool(e.get("nur_vollstaendig"))
+        streng_nr += ist_streng
         if abbruch and abbruch():
             break
         if fortschritt:
             fortschritt(nr, len(eintraege))
-        orig = e.get("original") if e.get("art") == "duplikat" else None
+        orig = e.get("original") if e.get("art") in PAAR_ARTEN else None
+        vergleich = bild_gleich if e.get("art") == "aehnlich" else db.gleich
         if orig:
             try:
                 # Schritt 493 (Code-Prüfung): nie, wenn „Duplikat“ und Gegenstück DIESELBE Datei sind (von Hand
                 # geänderte Duplikate.csv, zwei Schreibweisen desselben Pfads) - sonst wäre die einzige Fassung weg
                 gleich = (os.path.isfile(orig) and os.path.isfile(e["pfad"])
                           and schluessel(e["pfad"]) != schluessel(orig) and not os.path.samefile(e["pfad"], orig)
-                          and db.gleich(e["pfad"], orig))
+                          and vergleich(e["pfad"], orig))
             except OSError:
                 gleich = False
             if not gleich:
-                fehler.append(_fehler_text("duplikat_nicht_mehr", datei=e["datei"]))
+                fehler.append(_fehler_text("aehnlich_nicht_mehr" if e.get("art") == "aehnlich" else "duplikat_nicht_mehr",
+                                           datei=e["datei"]))
+                continue
+            while ist_streng and gelesen <= streng_nr:
+                paket, gelesen = streng[gelesen:gelesen + ANGABEN_PAKET], gelesen + ANGABEN_PAKET
+                try:
+                    frisch.update(angaben_lesen([p for x in paket for p in (x["pfad"], x["original"])], abbruch))
+                except ft_exiftool.ExifToolAbgebrochen:
+                    return erledigt, fehler
+            if e.get("nur_vollstaendig") and not enthaelt_alles(frisch.get(schluessel(orig)), frisch.get(schluessel(e["pfad"]))):
+                fehler.append(_fehler_text("aehnlich_mehr_angaben", datei=e["datei"]))
                 continue
         er, fe = papierkorb([e["pfad"]], papierkorb_funktion)
         erledigt += er
@@ -549,6 +585,92 @@ def papierkorb_protokoll(wurzel, eintraege, erledigt):
     except OSError:
         return None
     return pfad
+
+
+def pfad_baum(eigen, anderer="", hoechstens=6):
+    """Ordnerpfad als Zeilen eines Baums: [(Ebene, Name, abweichend)]. Schritt 520 (Nutzer 28.12.2026: „ich kann das
+    Duplikat im Explorer nicht finden“ - beide hießen gleich, nur „…\\Videos“ am Ende war anders): was im anderen Pfad nicht
+    vorkommt, ist abweichend; ohne Gegenstück oder im selben Ordner nichts. Schritt 536 (Nutzer 29.12.2026: „als vertikaler
+    Baum … besser lesbar“): untereinander, höchstens so viele Zeilen - oben fehlende Ebenen stehen als „…“, bei beiden Pfaden
+    gleich viele, damit gleiche Ebenen nebeneinander stehen."""
+    a, b = ([x for x in p.split(os.sep) if x] for p in (eigen, anderer or ""))
+    # Schritt 537: Ebene für Ebene vergleichen - ein zusätzlicher Ordner in der Mitte („Reise\\Videos\\Filme“ gegen
+    # „Reise\\Filme“) ist die einzige Abweichung, nicht auch alles darunter
+    gleich = set()
+    for x in difflib.SequenceMatcher(None, *([os.path.normcase(y) for y in z] for z in (a, b)), autojunk=False).get_matching_blocks():
+        gleich.update(range(x.a, x.a + x.size))
+    zeilen = [(name, bool(b) and k not in gleich) for k, name in enumerate(a)]
+    weg = max(len(a), len(b)) - hoechstens
+    if weg > 0:                                                # „…“ braucht selbst eine Zeile
+        zeilen = [("…", False)] + zeilen[min(weg + 1, len(zeilen) - 1):]
+    return [(k, name, ab) for k, (name, ab) in enumerate(zeilen)]
+
+
+def name_kuerzen(name, passt):
+    """Zu langen Ordnernamen hinten mit „…“ kürzen; passt(text) sagt, ob er in die Breite passt."""
+    kurz = name
+    while len(kurz) > 2 and not passt(kurz):
+        kurz = kurz[:-2].rstrip() + "…"
+    return kurz
+
+
+def originale_ordner(eintraege):
+    """Schritt 520: Ordner, in denen die Gegenstücke dieser Duplikate liegen - [(ordner, Zahl der Originale)], die mit
+    den meisten zuerst. Ein Original mit mehreren Kopien zählt einmal."""
+    je_ordner, gesehen = {}, set()
+    for e in eintraege:
+        o = e.get("original") if e.get("art") in PAAR_ARTEN else None
+        if not o or schluessel(o) in gesehen:
+            continue
+        gesehen.add(schluessel(o))
+        ordner = os.path.dirname(os.path.normpath(o))
+        eintrag = je_ordner.setdefault(os.path.normcase(ordner), [ordner, 0])
+        eintrag[1] += 1
+    return sorted((tuple(x) for x in je_ordner.values()), key=lambda x: (-x[1], x[0].lower()))
+
+
+def ordner_andere_dateien(ordner, eintraege):
+    """Schritt 522 („Ordner löschen“): was samt Unterordnern sonst noch in ordner liegt - alles außer den Dateien von
+    eintraege und reinen Cache-Dateien (Thumbs.db), relativ zu ordner. Nur wenn das leer ist, darf der Ordner weg.
+    Verknüpfungen und nicht lesbare Unterordner zählen als Inhalt (lieber stehen lassen)."""
+    weg = {schluessel(e["pfad"]) for e in eintraege}
+    andere = []
+
+    def verknuepft(p):
+        return os.path.islink(p) or (hasattr(os.path, "isjunction") and os.path.isjunction(p))
+    for hier, unter, dateien in os.walk(ordner, onerror=lambda f: andere.append(f.filename or ordner)):
+        for u in list(unter):
+            if verknuepft(os.path.join(hier, u)):
+                andere.append(os.path.join(hier, u))
+                unter.remove(u)
+        for d in dateien:
+            p = os.path.join(hier, d)
+            if d.lower() not in db.NUR_CACHE and schluessel(p) not in weg:
+                andere.append(p)
+    return sorted((os.path.relpath(p, ordner) for p in andere), key=str.lower)
+
+
+def leere_ordner_entfernen(wurzel, geloescht):
+    """Schritt 523: Ordner, die durch das Löschen dieser Dateien leer wurden, entfernen - von ihrem Ordner aufwärts, nie den
+    Bilderordner und nie einen mit Inhalt (db.loesche_leere_ordner). Rückgabe: gelöschte Ordner."""
+    liste = set()
+    for p in geloescht:
+        try:
+            rel = os.path.relpath(os.path.dirname(p), wurzel)
+        except ValueError:                                  # anderes Laufwerk
+            continue
+        while rel and rel != "." and not rel.startswith(".."):
+            liste.add(rel)
+            rel = os.path.dirname(rel)
+    return db.loesche_leere_ordner(wurzel, liste)[0]
+
+
+def ordner_entfernen(wurzel, ordner):
+    """Schritt 522: den geleerten ordner samt leeren Unterordnern löschen - nie einen mit Inhalt, nie den Bilderordner
+    selbst (db.loesche_leere_ordner). True, wenn er weg ist."""
+    liste = [os.path.relpath(hier, wurzel) for hier, _, _ in os.walk(ordner)]
+    db.loesche_leere_ordner(wurzel, liste)
+    return not os.path.isdir(ordner)
 
 
 def papierkorb_groesse(eintraege):
@@ -746,6 +868,24 @@ def _behalten_reihenfolge(pfad):
     return (_hat_zusatz(datei), len(os.path.splitext(datei)[0]), pfad.count(os.sep), pfad.lower())
 
 
+def bleibt_weil(kopie, original):
+    """Schritt 523 (Nutzer 28.12.2026: „Was wird als ‚original‘ und was als ‚Kopie‘ definiert?“): welche Regel von
+    _behalten_reihenfolge entschieden hat - „zusatz“, „name“, „ordner“ oder „alphabet“. None, wenn die Reihenfolge nicht
+    dazu passt (Datei inzwischen umbenannt)."""
+    a, b = _behalten_reihenfolge(original), _behalten_reihenfolge(kopie)
+    if a >= b:
+        return None
+    return next(name for name, x, y in zip(("zusatz", "name", "ordner", "alphabet"), a, b) if x != y)
+
+
+def gemeinsamer_grund(eintraege):
+    """Schritt 523: die Regel, wenn sie für alle Duplikate dieselbe ist - sonst None. Duplikate aus „Ordnerstruktur
+    bauen“ haben keine (dort bleibt die Datei im Zielordner)."""
+    gruende = {bleibt_weil(e["pfad"], e["original"]) if e.get("herkunft") in ("suche", "pruefen") and e.get("original")
+               and e.get("art") != "aehnlich" else None for e in eintraege}
+    return gruende.pop() if len(gruende) == 1 else None
+
+
 # Windows: Datei liegt nur in der Cloud (OneDrive/Nextcloud „nur online“) - Lesen würde sie erst herunterladen
 _NUR_ONLINE = 0x00400000 | 0x00040000 | 0x00001000      # RECALL_ON_DATA_ACCESS | RECALL_ON_OPEN | OFFLINE
 
@@ -888,6 +1028,69 @@ def _fehler_text_d(*pfad, **werte):
     return ft_sprache.text("nacharbeiten", "duplikate", *pfad, **werte)
 
 
+def getauscht(eintraege):
+    """Schritt 528 (Nutzer 28.12.2026: „Wenn ich lieber ‚Urlaub_IMG_2041.jpg‘ behalten will?“): dieselben Paare mit
+    vertauschten Rollen - das Original kommt weg, das Duplikat bleibt. Ein Original mit mehreren Duplikaten nur einmal.
+    Damit gelten Prüfung vor dem Löschen, Protokoll und Papierkorb unverändert (papierkorb_eintraege)."""
+    erg, gesehen = [], set()
+    for e in eintraege:
+        o = e.get("original")
+        if e.get("art") not in PAAR_ARTEN or not o or schluessel(o) in gesehen:
+            continue
+        gesehen.add(schluessel(o))
+        o = os.path.normpath(o)
+        erg.append({"gruppe": e["art"], "art": e["art"], "ordner": os.path.dirname(o), "datei": os.path.basename(o),
+                    "pfad": o, "original": e["pfad"], "herkunft": e.get("herkunft", "")})
+    return erg
+
+
+def duplikate_umhaengen(wurzel, behalten, erledigt):
+    """Schritt 528: nach getauschtem Löschen Duplikate.csv nachziehen. behalten["original"]: {Schlüssel des
+    Originals: Datei, die bleibt}, behalten["dateien"]: Schlüssel aller bewusst behaltenen Dateien - sie fallen aus der
+    Liste. Weitere Duplikate desselben Originals gelten jetzt als Duplikat der behaltenen Datei - sonst verschwänden sie
+    bis zur nächsten Prüfung."""
+    weg = {schluessel(p) for p in erledigt}
+    neu_fuer = {k: v for k, v in behalten["original"].items() if k in weg}
+    if not neu_fuer:
+        return
+    ablage = db.ablage(wurzel, anlegen=False)
+    # Schritt 530: dieselbe Umstellung in der Liste „gleiches Bild“ - ob die neue Fassung alles enthält, ist offen
+    zeilen, geaendert = [], False
+    for z in lies_csv(os.path.join(ablage, AEHNLICH_DATEI)):
+        if not z.get("Ordner") or not z.get("Datei") or not z.get("Original"):
+            continue
+        o = schluessel(os.path.join(os.path.abspath(wurzel), z["Original"]))
+        if o in neu_fuer:
+            geaendert = True
+            if schluessel(os.path.join(z["Ordner"], z["Datei"])) in behalten["dateien"]:
+                continue
+            z = dict(z, Original=os.path.relpath(neu_fuer[o], os.path.abspath(wurzel)), Vollstaendig="nein")
+        zeilen.append(z)
+    if geaendert:
+        try:
+            db.schreibe(os.path.join(ablage, AEHNLICH_DATEI), zeilen, AEHNLICH_FELDER)
+        except OSError:
+            pass
+    if behalten.get("art") == "aehnlich":
+        return
+    pfad = os.path.join(ablage, DUPLIKATE_DATEI)
+    zeilen = []
+    for z in lies_csv(pfad):
+        if not z.get("Ordner") or not z.get("Datei") or not z.get("Original"):
+            continue
+        datei = os.path.join(z["Ordner"], z["Datei"])
+        o = schluessel(os.path.join(os.path.abspath(wurzel), z["Original"]))
+        if o in neu_fuer:
+            if schluessel(datei) in behalten["dateien"]:
+                continue
+            z = _duplikat_zeile(os.path.abspath(wurzel), datei, neu_fuer[o], z.get("Herkunft") or "suche")
+        zeilen.append(z)
+    try:
+        db.schreibe(pfad, zeilen, DUPLIKATE_FELDER)
+    except OSError:
+        pass                            # Liste gerade offen - die Einträge ohne Original fallen beim Einlesen weg
+
+
 def _duplikat_eintraege(wurzel, ablage):
     """Einträge aus Duplikate.csv - nur solange die Datei UND ihr Gegenstück noch da sind (sonst ist es kein Duplikat
     mehr: wer das Gegenstück löscht, behält die Kopie als einzige Fassung)."""
@@ -903,3 +1106,157 @@ def _duplikat_eintraege(wurzel, ablage):
                     # Schritt 465: eigene Erklärung je Herkunft; Schritt 501: auch aus „Ordner prüfen“
                     "herkunft": "pruefen" if z.get("Herkunft") == "pruefen" else "suche"})
     return erg
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Schritt 530 (Nutzer 28.12.2026: „was machen wir mit den 144 Fotos?“): gleiches Bild, andere Tags oder Angaben
+# ---------------------------------------------------------------------------------------------------------------
+# Was beim Löschen verloren ginge: je Bereich die Felder (ohne Gruppe). „aufnahme“: ein Messenger-Bild hat keine Kameradaten.
+# Schritt 540 (Code-Prüfung): Drehung, Windows-Felder, Höhe, Farbmarkierung, Alternativtext, Belichtung und Farbprofil fehlten -
+# ein Foto, das nur dort mehr enthielt, galt als überflüssig.
+ANGABEN_FELDER = {
+    "datum": ("DateTimeOriginal", "CreateDate", "SubSecTimeOriginal", "OffsetTimeOriginal"),
+    "tags": ("Subject", "Keywords", "XPKeywords"),
+    "zweige": ("TagsList", "HierarchicalSubject", "LastKeywordXMP", "CatalogSets"),
+    "beschreibung": ("Description", "Caption-Abstract", "ImageDescription", "UserComment", "Title", "ObjectName", "Headline",
+                     "XPTitle", "XPSubject", "XPComment", "AltTextAccessibility", "ExtDescrAccessibility"),
+    "gps": ("GPSLatitude", "GPSLongitude", "GPSLatitudeRef", "GPSLongitudeRef", "GPSAltitude", "GPSImgDirection",
+            "GPSDateStamp", "GPSTimeStamp"),
+    "ort": ("City", "State", "Country", "Province-State", "Country-PrimaryLocationName", "Sub-location", "Location"),
+    "personen": ("RegionName", "RegionPersonDisplayName", "PersonInImage"),
+    "bewertung": ("Rating", "RatingPercent", "Label", "ColorLabel", "PickLabel"),
+    "aufnahme": ("Make", "Model", "LensModel", "ExposureTime", "FNumber", "ISO", "FocalLength", "Artist", "Creator", "Copyright",
+                 "Rights"),
+    "farbprofil": ("ProfileDescription",),
+    "drehung": ("Orientation",),                             # steht immer da (fehlt = 1): nur gleich gedreht ist „enthalten“
+    "warnung": ("Warning",),                                 # beschädigte Angaben: vielleicht nicht alles gelesen
+}
+ANGABEN_PAKET = 50                                           # Schritt 540: so viele Paare je ExifTool-Aufruf vor dem Löschen
+_ANGABEN_BEREICH = {feld: bereich for bereich, felder in ANGABEN_FELDER.items() for feld in felder}
+
+
+def angaben_lesen(pfade, abbruch=None):
+    """Tags und Angaben dieser Fotos -> {Schlüssel: {Bereich: Menge der Werte}}. Was ExifTool nicht lesen konnte, fehlt."""
+    erg, pfade = {}, list(dict.fromkeys(pfade))
+    for i in range(0, len(pfade), 200):
+        r = ft_exiftool.run_exiftool(["-fast", "-j", "-n", "-G1", "-a", "-s", "-q", "-q", "-Error", ft_exiftool.IPTC_ANGABE]
+                                     + ["-" + f for f in _ANGABEN_BEREICH]
+                                     + pfade[i:i + 200], abbruch=abbruch)
+        try:
+            liste = ft_exiftool.json_laden(r.stdout or "[]")
+        except ValueError:
+            continue
+        for m in liste:
+            je = {b: set() for b in ANGABEN_FELDER}
+            if "ExifTool:Error" in m:                        # nicht lesbar
+                continue
+            for k, v in m.items():
+                gruppe, _, feld = k.rpartition(":")
+                if feld not in _ANGABEN_BEREICH or gruppe in ("Composite", "IFD1"):          # IFD1: die kleine Vorschau
+                    continue
+                bereich = _ANGABEN_BEREICH[feld]
+                if feld == "XPKeywords":
+                    v = str(v).split(";")
+                for w in v if isinstance(v, list) else [v]:
+                    w = " ".join(str(w).split()).lower().replace("|", "/")
+                    if feld in ("DateTimeOriginal", "CreateDate"):
+                        w = w[:19]                           # XMP hängt Bruchteile und Zeitzone an
+                    if w and not (w == "0" and bereich in ("bewertung", "drehung")) and not (bereich == "warnung"
+                                                                                                  and w.startswith("[minor]")):
+                        je[bereich].add(w)
+            je["drehung"] = je["drehung"] or {"1"}
+            erg[schluessel(m["SourceFile"])] = je
+    return erg
+
+
+def enthaelt_alles(bleibt, weg):
+    """Hat das Foto, das bleibt, jede Angabe des anderen? Im Zweifel (nicht lesbar) nein."""
+    return bool(bleibt) and bool(weg) and all(weg[b] <= bleibt[b] for b in ANGABEN_FELDER)
+
+
+def aehnlich_ordnen(paare, angaben):
+    """Je Gruppe gleicher Bilder die Fassung mit den meisten Angaben behalten statt der mit dem kürzeren Namen.
+    paare [(Datei, bleibt)] -> ([(Datei, bleibt)], [Dateien, deren Gegenstück alles enthält])."""
+    gruppen = defaultdict(list)
+    for p, bleibt in paare:
+        gruppen[bleibt].append(p)
+    neu, voll = [], []
+    for bleibt, andere in gruppen.items():
+        alle = [bleibt] + andere
+        a = {p: angaben.get(schluessel(p)) for p in alle}
+        if all(a.values()):
+            zaehlt = lambda p: [w for b, w in a[p].items() if b != "warnung"]
+            bleibt = min(alle, key=lambda p: (-sum(enthaelt_alles(a[p], a[q]) for q in alle),
+                                              -sum(bool(w) for w in zaehlt(p)), -sum(len(w) for w in zaehlt(p)),
+                                              _behalten_reihenfolge(p)))
+        for p in alle:
+            if p != bleibt:
+                neu.append((p, bleibt))
+                if enthaelt_alles(a[bleibt], a[p]):
+                    voll.append(p)
+    return sorted(neu), sorted(voll)
+
+
+def bild_gleich(a, b):
+    """Dasselbe JPEG-Bild? Verglichen wird nur der Bildteil - Tags und andere Angaben dürfen verschieden sein."""
+    def teil(pfad):
+        ab = db.jpeg_bilddaten_ab(pfad) if pfad.lower().endswith(db.JPEG_ENDUNGEN) else None
+        if not ab:
+            return None
+        with open(pfad, "rb") as f:
+            f.seek(ab)
+            h = hashlib.md5()
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+        return h.digest()
+    try:
+        erste = teil(a)
+        return erste is not None and erste == teil(b)
+    except OSError:
+        return False
+
+
+def aehnlich_uebernehmen(wurzel, paare, vollstaendig=()):
+    """Funde von „Ordner prüfen“ als Gleiches_Bild.csv für „Nacharbeiten“ - Rückgabe: Anzahl. Löscht nichts."""
+    wurzel, voll, zeilen = os.path.abspath(wurzel), {schluessel(p) for p in vollstaendig}, []
+    for p, bleibt in paare:
+        if schluessel(p) != schluessel(bleibt) and os.path.isfile(p) and os.path.isfile(bleibt):
+            p = os.path.abspath(p)
+            zeilen.append({"Ordner": os.path.dirname(p), "Datei": os.path.basename(p),
+                           "Original": os.path.relpath(os.path.abspath(bleibt), wurzel),
+                           "Vollstaendig": "ja" if schluessel(p) in voll else "nein", "Art": "aehnlich"})
+    db.schreibe(os.path.join(db.ablage(wurzel), AEHNLICH_DATEI), zeilen, AEHNLICH_FELDER)
+    return len(zeilen)
+
+
+def _aehnlich_eintraege(wurzel, ablage):
+    """Einträge aus Gleiches_Bild.csv, solange beide Fotos noch da sind."""
+    erg = []
+    for z in lies_csv(os.path.join(ablage, AEHNLICH_DATEI)):
+        if not z.get("Ordner") or not z.get("Datei") or not z.get("Original"):
+            continue
+        original = os.path.normpath(os.path.join(os.path.abspath(wurzel), z["Original"]))
+        if os.path.isfile(original):
+            erg.append({"gruppe": "aehnlich", "art": "aehnlich", "ordner": z["Ordner"], "datei": z["Datei"],
+                        "pfad": os.path.join(z["Ordner"], z["Datei"]), "grund": "", "original": original,
+                        "vollstaendig": z.get("Vollstaendig") == "ja", "herkunft": "pruefen"})
+    return erg
+
+
+def offene_paare(wurzel):
+    """Schritt 529: was von den Funden aus „Ordner prüfen“ noch offen ist (beide Dateien da, nicht abgehakt), für die
+    Zahlen dort -> {"gleich": [(Datei, bleibt)] oder None (keine Liste aus der Prüfung), "aehnlich": …, "vollstaendig": […],
+    "geprueft": Schlüssel der abgehakten Dateien, "abgehakt": [Schlüssel der abgehakten in diesen Listen]}."""
+    ablage, geprueft = db.ablage(wurzel, anlegen=False), lade_geprueft(wurzel)
+
+    def offen(eintraege):
+        return [e for e in eintraege if schluessel(e["pfad"]) not in geprueft and os.path.isfile(e["pfad"])]
+    dup, aehn = os.path.join(ablage, DUPLIKATE_DATEI), os.path.join(ablage, AEHNLICH_DATEI)
+    aus_pruefung = os.path.isfile(dup) and all(z.get("Herkunft") == "pruefen" for z in lies_csv(dup))
+    d_alle, a_alle = _duplikat_eintraege(wurzel, ablage) if aus_pruefung else [], _aehnlich_eintraege(wurzel, ablage)
+    ae = offen(a_alle)
+    paar = lambda e: (e["pfad"], os.path.normpath(e["original"]))
+    return {"gleich": [paar(e) for e in offen(d_alle)] if aus_pruefung else None,
+            "abgehakt": [schluessel(e["pfad"]) for e in d_alle + a_alle if schluessel(e["pfad"]) in geprueft],
+            "aehnlich": [paar(e) for e in ae] if os.path.isfile(aehn) else None,
+            "vollstaendig": [e["pfad"] for e in ae if e["vollstaendig"]], "geprueft": geprueft}

@@ -291,6 +291,40 @@ def neuerer_eintrag(a, b):
     return b if str(zb) > str(za) else a
 
 
+def protokoll_umbenennen(ordner):
+    """Schritt 562: KI-Protokoll mit altem Namen auf den neuen („_“ vorne) umstellen, der Inhalt bleibt. -> Pfad, der ab jetzt gilt.
+    Gibt es beide (ein anderer PC hat noch eine ältere Version), je Foto der neuere Eintrag; die alte Datei bleibt als
+    „_Fotiqueta_KI_Tags_alt.json“ liegen. Ist etwas gesperrt oder unlesbar, bleibt alles, wie es ist."""
+    neu, alt = (os.path.join(ordner, n) for n in (ft_zahlen.KI_DATEI_NEU, ft_zahlen.KI_DATEI_ALT))
+    weg = os.path.join(ordner, "_Fotiqueta_KI_Tags_alt.json")
+    da = ft_zahlen.ki_dateien(ordner)
+    if alt not in da:
+        return neu
+    try:
+        if neu in da:
+            daten = lade_ki_protokoll(neu)
+            for k, eintrag in lade_ki_protokoll(alt).items():
+                daten[k] = neuerer_eintrag(daten[k], eintrag) if k in daten else eintrag
+            kompaktiere_ki_protokoll(daten, neu)
+            if os.path.exists(alt):
+                ft_zahlen.ersetze_sicher(alt, weg, behalten=True)
+            if os.path.exists(journal_pfad(alt)):
+                # Schritt 566: beschädigte Zeilen aufheben wie kompaktiere_ki_protokoll (Schritt 259)
+                if _VERWORFEN.pop(os.path.normcase(os.path.abspath(alt)), None):
+                    os.replace(journal_pfad(alt), journal_pfad(weg) + ".defekt")
+                else:
+                    os.remove(journal_pfad(alt))
+        else:                                        # erst die Datei, dann das Journal: bricht es dazwischen ab, führt der
+            for a, n in ((alt, neu), (journal_pfad(alt), journal_pfad(neu))):         # nächste Start beides zusammen
+                if os.path.exists(a):
+                    ft_zahlen.ersetze_sicher(a, n, behalten=True)      # Schritt 566: kurz gesperrt - wiederholen
+    except (OSError, ValueError) as e:
+        # Schritt 566: gilt schon die neue Datei, blieb nur ein Rest liegen - das ist nicht „nicht umbenannt“
+        ft_ausgabe.zeile(_mt_text("protokoll", "umbenennen" if ft_zahlen.ki_datei(ordner) == alt else "umbenennen_rest",
+                                  pfad=alt, fehler=e), stufe="warnung")
+    return ft_zahlen.ki_datei(ordner)
+
+
 def _im_ordner(schluessel, ordner):
     """Schritt 257 (Sicherheit): Schlüssel aus einem fremden Protokoll nur, wenn er innerhalb des Ordners dieses
     Protokolls bleibt (relativ zum Bilderordner). Ein Schlüssel wie „..\\anderes.jpg“ in einem Unterordner hätte sonst
@@ -323,16 +357,17 @@ def lade_weitere_protokolle(protokoll, protokoll_pfad):
         # externe Prüfung 15.12.2026: keine Verknüpfungen/Junctions auf andere Ordner (wie Schritt 269/375)
         unter[:] = [u for u in unter if not os.path.islink(os.path.join(wurzel, u))
                     and not (hasattr(os.path, "isjunction") and os.path.isjunction(os.path.join(wurzel, u)))]
-        if E.KI_PROTOKOLL_DATEI in dateien or os.path.basename(journal_pfad(E.KI_PROTOKOLL_DATEI)) in dateien:
-            pfad = os.path.join(wurzel, E.KI_PROTOKOLL_DATEI)
+        for name in (ft_zahlen.KI_DATEI_NEU, ft_zahlen.KI_DATEI_ALT):                # Schritt 562: beide Namen
+            if name not in dateien and journal_pfad(name) not in dateien:
+                continue
+            pfad = os.path.join(wurzel, name)
             if os.path.normcase(os.path.abspath(pfad)) == eigenes:
                 continue
             praefix = os.path.relpath(wurzel, basis)
             gefunden.append((pfad, lambda k, p=praefix: _im_ordner(os.path.join(p, k), p)))
 
     for eltern in uebergeordnete_ordner(basis):
-        pfad = os.path.join(eltern, E.KI_PROTOKOLL_DATEI)
-        if os.path.exists(pfad) or os.path.exists(journal_pfad(pfad)):
+        for pfad in ft_zahlen.ki_dateien(eltern):
             praefix = os.path.normcase(os.path.relpath(basis, eltern)) + os.sep
             gefunden.append((pfad, lambda k, p=praefix: _im_ordner(os.path.normcase(k)[len(p):], ".")
                              if os.path.normcase(k).startswith(p) else None))

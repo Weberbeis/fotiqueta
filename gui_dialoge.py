@@ -81,6 +81,14 @@ def _abschnitte_zeigen(rahmen, abschnitte):
     }
     schmal = ("ok", "rechtschreibung")          # Schild nur so breit wie der Text; die übrigen als Kasten
     for art, text in abschnitte:
+        if art == "haken":                       # Schritt 530: (Beschriftung, BooleanVar, Erklärung) - Option zum Ankreuzen
+            tk.Checkbutton(rahmen, text=text[0], variable=text[1], font=(S.SCHRIFT, 9, "bold"), fg=S.TEXT, bg=S.KARTE,
+                           activebackground=S.KARTE, selectcolor=S.KARTE, bd=0, highlightthickness=0, justify="left",
+                           wraplength=breite - S.px(24),
+                           anchor="w").pack(anchor="w", pady=(S.px(12), 0))
+            tk.Label(rahmen, text=text[2], font=(S.SCHRIFT, 8), fg=S.GRAU, bg=S.KARTE, justify="left", anchor="w",
+                     wraplength=breite - S.px(24)).pack(anchor="w", padx=(S.px(22), 0))
+            continue
         text = abschnitt_kurz(text)
         # Schritt 284 (Nutzer 07.12.2026: Start-Rückfrage „zuviel an Informationen“ - „eine einfache Liste mit kleinen
         # Haken“): Ordner gekürzt mit vollem Pfad als Hinweis, Optionen als Liste ✓ an / – aus
@@ -235,21 +243,24 @@ def abschnitte_text(kopf, abschnitte):
             zeilen.append("\n".join(f"{n}: {a}" if a else n for n, a in t))
         elif art == "ordnerliste":
             zeilen.append("\n".join(t))
+        elif art == "haken":
+            zeilen.append(("☑ " if t[1].get() else "☐ ") + t[0] + "\n" + t[2])
         elif t:
             zeilen.append(str(t))
     return "\n\n".join(zeilen)
 
 
-def rueckfrage(eltern, kopf, abschnitte, ja, nein=None, farbe=None, symbol="question", fokus=0):
+def rueckfrage(eltern, kopf, abschnitte, ja, nein=None, farbe=None, symbol="question", fokus=0, gefahr=False):
     """Schritt 285 (Nutzer 07.12.2026: Rückfragen wie die neue Start-Rückfrage): Ja/Nein-Frage im Stil des Programms -
     Überschrift mit gezeichnetem Symbol, gegliederte Abschnitte, beschriftete Knöpfe („Rückgängig machen“ statt
-    „Ja“). Gibt True zurück, wenn der erste Knopf gewählt wurde."""
+    „Ja“). Gibt True zurück, wenn der erste Knopf gewählt wurde. gefahr (Schritt 533): er löscht viel - rote Schrift."""
     text = abschnitte_text(kopf, abschnitte)
     if messagebox and messagebox.askyesno is not _ASKYESNO:
         return bool(messagebox.askyesno(gui_einstellungen.TITEL, text, parent=eltern))
     wahl = waehle_knopf(eltern, text, [(ja, True), (nein or ft_sprache.text("allgemein", "abbrechen"), False)],
                         kopf=kopf, kopf_farbe=farbe or REITER_FARBE, symbol=symbol, fokus=fokus,
-                        abschnitte=abschnitte, primaer=0 if fokus == 0 else None)
+                        abschnitte=abschnitte, primaer=0 if fokus == 0 and not gefahr else None,
+                        gefahr=(0,) if gefahr else ())
     return wahl is True
 
 
@@ -581,10 +592,11 @@ class Hinweis:
 
     def __init__(self, widget, text):
         self.widget, self.text, self.fenster, self._plan = widget, text, None, None
-        if text:
-            widget.bind("<Enter>", self._geplant, add="+")
-            widget.bind("<Leave>", self.verstecke, add="+")
-            widget.bind("<ButtonPress>", self.verstecke, add="+")
+        # Schritt 548 (Nutzer 30.12.2026: „das ist so nicht möglich“ - der Hinweis auf „Bestätigen“ kam nie): immer binden,
+        # auch wenn der Text erst später gesetzt wird; ohne Text zeigt zeige() nichts
+        widget.bind("<Enter>", self._geplant, add="+")
+        widget.bind("<Leave>", self.verstecke, add="+")
+        widget.bind("<ButtonPress>", self.verstecke, add="+")
 
     def _geplant(self, e=None):
         self._maus_x = getattr(e, "x_root", None)
@@ -671,7 +683,11 @@ def werkzeug_vorne(fenster, sofort=True):
                 return
             f = fenster.focus_get()
             oben = f.winfo_toplevel() if f is not None else None
-            if oben is None or oben is fenster.winfo_toplevel().master:
+            eltern = fenster.winfo_toplevel().master
+            # Schritt 543 (Nutzer 30.12.2026: „dass die Detailansicht nicht in den Vordergrund kommt“): auch wenn es den Fokus
+            # hat, aber noch unter dem Fenster liegt, aus dem es geöffnet wurde
+            if oben is None or oben is eltern or (_sichtbar_normal(eltern) and int(fenster.tk.call(
+                    "wm", "stackorder", fenster.winfo_toplevel()._w, "isbelow", eltern.winfo_toplevel()._w))):
                 fenster_nach_vorne(fenster)
         except (tk.TclError, KeyError, AttributeError):       # Fenster schon zu; KeyError: Fokus in einer Auswahlliste
             pass

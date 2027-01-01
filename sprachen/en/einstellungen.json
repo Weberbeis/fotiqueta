@@ -33,10 +33,6 @@
       "text": "Save run overview as HTML",
       "hinweis": "At the end of every run, put an easy-to-read overview as an HTML file next to the CSV report (same name, extension .html): summary, problem photos and, per photo, tags and description before/after. Opens in any browser, can be printed or saved as PDF. Needs the CSV report (tab “Metadata”). The window “Run overview” also works without this file."
     },
-    "INHALTSVERZEICHNIS_ERSTELLEN": {
-      "text": "Update table of contents as HTML",
-      "hinweis": "At the end of every run – also with “Analyse only” and comparison runs – read the photos of the run once more and write the file “Fotiqueta_Inhaltsverzeichnis.html” in the folder: what is in the photos now (tags, description, people, pets, albums, place), plus the photos without tags and the photos per album. One file per folder, replaced every time it is created. Also at any time in the tag editor with “Table of contents …”. Reading takes from seconds to a few minutes, depending on the folder. What a run changed is shown in the run overview instead."
-    },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Skip already tagged pictures",
       "hinweis": "Pictures with subject tags or a description (also from other programs) are left out. Faces/persons alone or folder details alone do not count as tagged. Switch on to add only new photos."
@@ -75,7 +71,7 @@
     },
     "SICHERUNG_ORDNER": {
       "text": "Backup folder",
-      "hinweis": "Outside the picture folder and outside synced folders (NAS, cloud). Empty = 'bild.jpg_original' next to the picture (is synced along and blocks repeated tagging)."
+      "hinweis": "Best on another drive. Not in the picture folder and not in a synced folder. Empty = 'bild.jpg_original' next to the picture (is synced along and blocks repeated tagging)."
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Replace earlier AI tags instead of piling them up",

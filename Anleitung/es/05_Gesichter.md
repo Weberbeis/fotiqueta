@@ -31,13 +31,16 @@ debajo lo resume y con **«Seguir con el paso N →»** lleva directamente al si
 «Caras» en la barra lateral muestra las caras pendientes en la carpeta de imágenes; cuando todo está buscado y asignado,
 muestra una ✓ verde.
 
-Mientras se aprende o se busca, aparece debajo una fila con **Pausa** (a la izquierda, en amarillo) y el botón rojo
-**Detener aprendizaje/búsqueda** (a la derecha). **Pausa** se detiene antes de la siguiente foto y **▶ Continuar** sigue
+Mientras se aprende, se busca o se escribe, aparece debajo una fila con **Pausa** (a la izquierda, en amarillo) y el botón
+rojo **Detener** (a la derecha). **Pausa** se detiene antes de la siguiente foto y **▶ Continuar** sigue
 desde allí; la pausa no cuenta para el tiempo restante ([Interfaz](03_Oberflaeche.md), «Iniciar, pausa y detener»).
 Detener funciona también durante
 la lectura de los nombres existentes; lo aprendido o buscado hasta ese momento queda guardado y la próxima vez continúa
 desde ahí. El progreso y el tiempo restante se muestran encima del registro, abajo, también durante la lectura de los
 nombres, que en carpetas grandes tarda unos minutos.
+
+Mientras haya una pasada o una tarea en marcha en cualquier sitio, los botones de las páginas «Caras» y «Mascotas»
+están en gris («Hay una tarea en curso»); después vuelven los números.
 
 **Orden recomendado:** deje que **Aprender nombres** se ejecute una vez completo; después etiquete o busque caras: así
 las sugerencias llegan enseguida. Aprender más tarde también funciona hacia atrás: al abrir la ventana, las sugerencias
@@ -79,8 +82,18 @@ ahora →». Si hay fotos aún no buscadas, Fotiqueta pregunta antes: **Buscar a
 |---|---|
 | Cabecera | Nombre de la carpeta de imágenes, «Pendientes: N caras en M fotos»; **Volver a leer**, **Ajustes …**, **Cerrar**. |
 | Grupos (izquierda) | **Sugerencias**, por persona con su imagen; **Desconocidos**: «Desconocido 1, 2 …» (caras desconocidas parecidas de la misma persona) y «Sueltos»; **Ya nombradas en las fotos**: primero «Revisar» (nombres existentes que se parecen claramente más a otra persona; tecla B «Mantener el nombre existente»; solo aparece si hay algo que revisar) y debajo **un grupo por persona** con imagen y número, p. ej. «Anna (12)», para ver quién está ya nombrado en la carpeta (también los nombres mantenidos con B); **Hechos / aplazados**: Más tarde, Confirmados, Ignorados, No es una cara. |
-| Caras (centro) | Miniaturas con «seguro» (verde) o «revisar» (amarillo) y la similitud; «nuevo» marca sugerencias recién calculadas. Tamaño Pequeño/Mediano/Grande. Si solo se ha aprendido **una** persona, como mucho hay «revisar»: «seguro» necesita la comparación con una segunda. |
-| Vista previa (derecha) | **La foto entera** con todas las caras y sus nombres o sugerencias; un clic abre la vista grande, en la que también funcionan las teclas. Debajo, sugerencia, similitud y la siguiente persona más parecida. |
+| Caras (centro) | Miniaturas con la similitud en un distintivo arriba a la izquierda de la imagen y, debajo, el nombre y el estado en el color del tipo (véase más abajo). Tamaño de imagen Pequeño/Mediano/Grande arriba a la derecha; para «Grande», Fotiqueta recorta imágenes más nítidas de las fotos. «nuevo» marca sugerencias recién calculadas. Si solo se ha aprendido **una** persona, como mucho hay «revisar»: «seguro» necesita la comparación con una segunda. |
+| Vista previa (derecha) | **La foto entera** con todas las caras y sus nombres o sugerencias; un clic abre la vista grande con zoom, en la que también funcionan las teclas. Debajo, sugerencia, similitud y la siguiente persona más parecida; los botones están fijos abajo. |
+
+**Colores de las miniaturas:**
+
+| Indicación | Significado |
+|---|---|
+| **seguro** – texto verde, sin marco | La sugerencia encaja muy bien. |
+| **revisar** – marco amarillo | Parecida, pero no clara: mírela. |
+| **desconocido** – marco gris | No se conoce ningún nombre que encaje. |
+| **✓ confirmado** – marco verde oscuro | Ya decidido; puede que aún no esté escrito en las fotos. |
+| **otro nombre** – marco rojo grueso | La sugerencia ha cambiado entretanto y ya no corresponde al grupo abierto. |
 
 | Acción | Tecla | Efecto |
 |---|---|---|
@@ -92,9 +105,18 @@ ahora →». Si hay fotos aún no buscadas, Fotiqueta pregunta antes: **Buscar a
 | No es una cara (detección errónea) | K | Se detectó una cara donde no la hay. |
 | De nuevo pendiente | O | Restablecer la decisión. |
 | Deshacer | Ctrl+Z | Deshacer la última decisión (sobrevive incluso a un reinicio). |
-| Seleccionar | Ctrl+A, trazar un marco, Ctrl/Mayús+clic | Varias caras a la vez; los botones muestran el número («Confirmar (3)»). |
+| Seleccionar | Ctrl+A, trazar un marco, Ctrl/Mayús+clic, barra espaciadora | Varias caras a la vez; los botones muestran el número («Confirmar (3)»). |
+| **Marcar seguros** | – | Selecciona solo las caras verdes del grupo; después confírmelas juntas con Enter. Útil en grupos grandes que también contienen sugerencias dudosas. |
 
 Las teclas son letras fijas (de las palabras alemanas) en todos los idiomas; los botones las muestran.
+
+**Otro nombre en el grupo:** encima de las imágenes pone entonces, p. ej., «1 nombre distinto: Ben – mostrar». Un clic
+lleva a la cara; con la barra espaciadora la quita de la selección. Si pasa el ratón por **Confirmar**, ve todos los
+nombres con su número.
+
+**Vista grande con zoom:** la rueda del ratón amplía en el punto donde está el puntero (hasta ocho veces); con el
+botón del ratón pulsado se mueve la vista. Abajo a la derecha están además **−**, **+** e **Imagen completa** (teclas
+−, +, 0). Un clic en otra cara la selecciona.
 
 Tras cada decisión se recalculan las sugerencias: **ponga una vez un nombre nuevo y la misma persona se propone enseguida
 en las demás fotos.** (Probado: una persona nueva nombrada una vez, 62 caras más propuestas al momento, 67 fotos
@@ -109,9 +131,9 @@ existentes.
 
 - **Siempre con copia de seguridad**, sea cual sea el modo de «Etiquetar fotos»; se deshace en «Copias de seguridad»
   (tipo «Asignar caras»; sin carpeta de copias, como archivo `…_original` junto a la foto).
-- La ventana se cierra y la escritura sigue en la ventana principal (progreso con barra y tiempo restante, «Foto 3 de
-  64», en el registro de la página «Caras»). La ventana principal pasa al frente.
-- **Detener** actúa antes de la siguiente foto; los demás nombres siguen confirmados y se pueden escribir más tarde.
+- La ventana desaparece mientras tanto y la escritura sigue en la ventana principal (progreso con barra y tiempo restante, «Foto 3 de
+  64», en el registro de la página «Caras»). La ventana principal pasa al frente; al terminar vuelve la ventana de asignación.
+- **Pausa** y **Detener** actúan antes de la siguiente foto; los demás nombres siguen confirmados y se pueden escribir más tarde.
 - Al cerrar con nombres confirmados aún sin escribir: pregunta **Escribir ahora / Más tarde (queda guardado) /
   Cancelar**. **Esc** también cierra (con la misma pregunta).
 - **Después, vuelva a leer los metadatos en el gestor de fotos** (digiKam: «Volver a leer los metadatos de los
@@ -142,8 +164,7 @@ grupo de animales parecidos; después, los mismos animales se proponen en las de
 
 El estado, los colores y la línea «Seguir con el paso N →» o «Asignar ahora →» funcionan como con las caras; el
 indicador numérico junto a «Mascotas» en la barra lateral muestra los animales pendientes (✓ cuando todo está hecho). Mientras se busca, aprende o
-escribe, aparece el botón rojo **Detener**; lo hecho hasta ese momento queda guardado. Al buscar y aprender, a su
-izquierda está **Pausa** (al escribir los nombres, no: eso se hace de una vez).
+escribe, aparece el botón rojo **Detener**; lo hecho hasta ese momento queda guardado. A su izquierda está **Pausa**.
 
 ### Al etiquetar
 
@@ -188,7 +209,7 @@ La estructura, las teclas, la vista grande, la selección y deshacer son los mis
 | Primer inicio | Aún no hay sugerencias. Seleccione un grupo en «Desconocidos» (Ctrl+A) y póngale nombre con **Nombre nuevo …** (Ctrl+N); las fotos parecidas de la misma situación suelen acabar juntas en un grupo. Después llegan sugerencias en otras fotos. |
 | Ignorar | **I**: un animal real, pero no suyo (perro ajeno, animal del zoo); no vuelve a aparecer. «Ignorar todos los desconocidos restantes …» quita de una vez los animales ajenos. |
 | No es un animal | **K**: el buscador de animales se equivocó (piedra, sombra, cojín …). |
-| «¿doble?» | Miniatura naranja «¿doble? – como Cora 0,91»: el animal se parece mucho a un nombre que **ya está asignado en esta foto**; normalmente es el mismo animal encontrado dos veces. Ignórelo con **I** (o K); si de verdad es otro animal, asígnele un nombre. |
+| «¿doble?» | Miniatura con marco amarillo, «¿doble?» y «como Cora»: el animal se parece mucho a un nombre que **ya está asignado en esta foto**; normalmente es el mismo animal encontrado dos veces. Ignórelo con **I** (o K); si de verdad es otro animal, asígnele un nombre. |
 | Escribir en las fotos | Solo escribe la etiqueta «Haustiere/Nombre» (TagsList, jerarquía de Lightroom «Haustiere\|Nombre», Subject, IPTC), **sin marco**. Siempre con copia de seguridad; se deshace en «Copias de seguridad» (tipo «Asignar animales»). Una corrección quita el nombre antiguo, salvo que otro animal de la foto se siga llamando así; una persona con el mismo nombre conserva su palabra clave. |
 
 Después, vuelva a leer los **metadatos** en el gestor de fotos (digiKam: «Volver a leer los metadatos de los archivos»).

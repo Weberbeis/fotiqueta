@@ -74,7 +74,7 @@
     "aus_quelle": "from the tag",
     "benannt": "Named in photo",
     "quelle_sagt": "The photo says",
-    "hinweis_u": "These animals look alike – naming or ignoring once applies to all selected. Similar photos of the same situation often end up here together.",
+    "hinweis_u": "These animals look alike – naming or ignoring once applies to all selected.",
     "hinweis_e": "Animals without similar animals. Ignore other people's with I, false finds with K.",
     "hinweis_pruefen": "Name from the photo, but clearly more similar to another animal. Enter = change, B = keep.",
     "hinweis_vorhanden": "Already named in the photo – for viewing only.",
@@ -139,6 +139,10 @@
   "neu_einlesen": "Reload",
   "gruppen_titel": "Groups",
   "alle_markieren": "Select all",
+  "sichere_markieren": {
+    "text": "Select certain ones",
+    "tip": "Selects only the faces whose suggestion is certain (green). Have a look, then confirm them together with Enter."
+  },
   "auswahl_aufheben": "Clear selection",
   "als_bild": "As {bild}",
   "bild_tip": "The active {einer} becomes the {bild}.",
@@ -194,7 +198,8 @@
   },
   "bestaetigt": "confirmed",
   "doppelt": "double?",
-  "wie": "like {name} {wert}",
+  "wie_name": "like {name}",
+  "anderer_name": "different name",
   "neu_marke": "new",
   "leer_gruppe": "This group is empty – choose the next group on the left.",
   "ok": {
@@ -202,12 +207,21 @@
     "zuweisen_tip": "No suggestion – opens the name selection.",
     "name": "Confirm: {name}",
     "viele": "Confirm: {anzahl} suggestions ({namen} names)",
+    "viele_kurz": "Confirm: {anzahl} ({namen} names)",
     "plus": " + {anzahl}× name …",
     "tip_zeile": "{anzahl}× {name}",
     "ohne_vorschlag_tip": "\nWithout suggestion: the name selection opens."
   },
   "pbild_tip_name": "The active {einer} becomes the picture for “{name}” (group list, name selection).",
   "pbild_tip_ohne": "The active {einer} has no name yet.",
+  "andere_namen": {
+    "text": {
+      "eins": "1 different name: {name} – show",
+      "mehr": "{zahl} different names – show next"
+    },
+    "tip": "Fotiqueta now suggests a different name here. Click to jump to the picture; press the space bar to remove it from the selection."
+  },
+  "uebernehme": "Applying …",
   "markiert": {
     "eins": "1 selected",
     "mehr": "{anzahl} selected"
@@ -215,7 +229,7 @@
   "gruppe_kopf": "{titel} ({anzahl})",
   "gruppe_kopf_vorschlag": "Suggestion: {titel} ({anzahl})",
   "hinweise": {
-    "v": "Certain ones first, “please check” after them. The group stays; “new” = the suggestion has changed.",
+    "v": "Certain ones first, then “please check”. “new” = suggestion changed, number = similarity.",
     "spaeter": "Put back – still counts as open.",
     "name": "Confirmed, but not yet written to the photos. Take back wrong ones with O."
   },
@@ -232,7 +246,13 @@
   "naechster": "; next most similar: {name} {wert})",
   "gruppe_erledigt": "Group done",
   "gruppe_erledigt_hinweis": "Group done – choose the next group on the left.",
-  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Click on an {einer} to select it, Esc closes.",
+  "zoom": {
+    "ganz": "Whole picture",
+    "ganz_tip": "Show the whole photo (key 0)",
+    "kleiner_tip": "Zoom out (mouse wheel or key −)",
+    "groesser_tip": "Zoom in (mouse wheel or key +). Hold the mouse button and drag to move the view."
+  },
+  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Click on an {einer} to select it, mouse wheel zooms, Esc closes.",
   "name_zuweisen": "Assign name",
   "zuweisen": "Assign",
   "am_aehnlichsten": "Most similar",

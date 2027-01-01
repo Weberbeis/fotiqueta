@@ -16,7 +16,8 @@ die gewählte **Seite**. Die Seitenleiste folgt dem Arbeitsablauf – erst ordne
 | | **Gesichter** | Benannte Gesichter lernen, Gesichter suchen, Vorschläge bestätigen ([Gesichter](05_Gesichter.md)). | Offene Gesichter im Bilderordner; ✓ wenn alles durchsucht und zugeordnet ist. |
 | | **Haustiere** | Hunde und Katzen suchen, die eigenen Tiere benennen und wiedererkennen ([Gesichter & Haustiere](05_Gesichter.md)). | Offene Tiere; ✓ wie bei den Gesichtern. |
 | **NACHARBEIT** | **Tags bearbeiten** | Öffnet gleich den Tag-Editor: Tags, Beschreibung und Ort vieler Fotos von Hand bearbeiten ([Tags bearbeiten](06_Tag_Editor.md)). | – |
-| | **Alben** | Alben als Tag in der Datei: einzelne Fotos einordnen, Alben für ganze Ordner, Inhaltsverzeichnis ([Alben](17_Alben.md)). | Zahl der verschiedenen Alben aus den Ordner-Angaben; gelbes **!**, solange eine Änderung noch nicht in allen Fotos steht. |
+| | **Alben** | Alben als Tag in der Datei: einzelne Fotos einordnen, Alben für ganze Ordner ([Alben](17_Alben.md)). | Zahl der verschiedenen Alben aus den Ordner-Angaben; gelbes **!**, solange eine Änderung noch nicht in allen Fotos steht. |
+| | **Inhaltsverzeichnis** | HTML-Dateien für den Browser: was in den Fotos steht, je Unterordner oder für alle zusammen ([Inhaltsverzeichnis](18_Inhaltsverzeichnis.md)). | – |
 | **WERKZEUGE** | **Sicherungen** | Läufe und einzelne Fotos zurückholen ([Sicherungen](11_Sicherungen.md)). | Läufe, die sich noch rückgängig machen lassen. |
 | **SYSTEM** | **Technik & System** | Einmal-Einstellungen: KI-Server, Modell-Parameter, Pfade, Programm (Sprache, Sichern, Umzug, Beispielfotos, Fotiqueta Albums, Zurücksetzen) ([KI & Kontext, Modelle, Technik](10_KI.md)). | – |
 
@@ -106,7 +107,7 @@ Unten folgt die **Aktionsleiste**:
 | **Einklappen** / **Ausklappen** | Optionen ein- oder ausklappen – eingeklappt hat das Protokoll die ganze Höhe. Beim Start eines Laufs klappen sie von selbst ein, danach wieder aus. |
 | Ordner öffnen | Öffnet den Bilderordner im Explorer. |
 | Vergleich öffnen | Öffnet die neueste Vergleichsübersicht ([Ergebnisse prüfen](14_Hilfe.md)). |
-| Inhalt | Öffnet das **Inhaltsverzeichnis** des Bilderordners im Browser – was jetzt in den Fotos steht. Grau, solange es keines gibt ([Fotos taggen](04_Fotos_taggen.md)). |
+| Inhalt | Öffnet das **Inhaltsverzeichnis** des Bilderordners im Browser – was beim letzten Erstellen in den Fotos stand. Grau, solange es keines gibt ([Inhaltsverzeichnis](18_Inhaltsverzeichnis.md)). |
 | Lauf-Übersicht | Fenster „Lauf-Übersicht“: was ein Lauf je Foto geändert hat, vorher und nachher ([Fotos taggen](04_Fotos_taggen.md)). |
 | Problemfotos | Fenster „Problemfotos“ ([Problemfotos](07_Problemfotos.md)). |
 

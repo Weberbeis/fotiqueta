@@ -135,7 +135,7 @@ def neuer_lauf(meta, ki_tags, schreib_verhalten="ok"):
     z = ft.verarbeite_bild(os.path.join(tmp, "img.jpg"), meta, "m", "p", kx, 1, 1)
     return z, kx
 
-pp2 = os.path.join(tmp, "Fotiqueta_KI_Tags.json")
+pp2 = os.path.join(tmp, "_Fotiqueta_KI_Tags.json")
 meta = {"Subject": ["Urlaub2020", "Müller, Anna"], "Keywords": ["Urlaub2020", "Müller, Anna"],
         "TagsList": ["Reisen/Italien"], "RegionName": ["Anna"]}
 z, kx = neuer_lauf(meta, ["Hund", "Wiese"])

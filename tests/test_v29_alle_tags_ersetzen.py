@@ -140,9 +140,9 @@ try:
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
         # Doku-Runde 201: dazu die Einleitung als eigenes Dokument 00_Einleitung (neben 00_Uebersicht)
         # Schritt 280: neuer Teil 16 „Für Experten“ (EXE selbst bauen, Modelle, Tests); Schritt 376: Teil 17 „Alben“
-        check("Teile 00-17 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten, 17 = Alben",
-              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(18)] and len(mds) == 19
-              and "16_Fuer_Experten.md" in mds and "17_Alben.md" in mds
+        check("Teile 00-18 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten, 17 = Alben, 18 = Inhaltsverzeichnis",
+              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(19)] and len(mds) == 20
+              and "16_Fuer_Experten.md" in mds and "17_Alben.md" in mds and "18_Inhaltsverzeichnis.md" in mds
               and "06_Tag_Editor.md" in mds and "00_Einleitung.md" in mds, mds)
         import re as _re
         kaputt = [(m, z) for m in mds for z in _re.findall(r"\]\(([\w.-]+\.md)\)",

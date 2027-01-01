@@ -1,5 +1,5 @@
 {
-  "_info": "Table of contents (step 333): HTML file Fotiqueta_Inhaltsverzeichnis.html per folder – what is in the photos now (ft_verzeichnis)",
+  "_info": "Table of contents (step 333): HTML file _Fotiqueta_Inhaltsverzeichnis.html per folder – what is in the photos now (ft_verzeichnis)",
   "titel": "Table of contents – {ordner}",
   "ordner": "Folder: {ordner}",
   "stand": "As of {zeit} – the tags as they were in the photos when this file was created",
@@ -36,11 +36,10 @@
     "alben": "Albums:",
     "ort": "Place:"
   },
-  "fuss": "Created with Fotiqueta. To update, create it again – at the end of a run or in the tag editor with “Table of contents …”. What a run changed is shown in the run overview.",
-  "lauf": {
-    "erstellt": "Creating table of contents (reading {anzahl} photos) …",
-    "gespeichert": "Table of contents saved: {pfad}",
-    "fehler": "Table of contents not created: {fehler}",
-    "nichts_gelesen": "Table of contents not created – nothing could be read from the photos."
-  }
+  "fuss": "Created with Fotiqueta. To update, create it again on the page “Table of contents” or in the tag editor. What a run changed is shown in the run overview.",
+  "zurueck": "← To the start page of the table of contents",
+  "unterordner": "Subfolders",
+  "spalte_ordner": "Folder",
+  "keine_fotos": "No photos in this folder.",
+  "gesperrt": "The file is locked, e.g. by Nextcloud (padlock in Explorer)."
 }

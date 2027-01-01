@@ -55,7 +55,15 @@
     },
     "berichte": {
       "text": "Alte Berichte aufräumen …",
-      "hinweis": "Verschiebt alte Berichte von Fotiqueta in den Windows-Papierkorb – im Bilderordner und allen Unterordnern. CSV-Berichte: je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das KI-Protokoll; ein älterer bleibt auch, solange Fotiqueta ihn noch braucht. Die Problemfotos aus den alten Berichten merkt sich Fotiqueta vorher (Fenster „Problemfotos“). Lauf-Übersichten (HTML): Sie wählen in der Rückfrage – nur ältere (je Ordner bleibt die neueste) oder alle. Zeigt zuerst alle Dateien und fragt dann nach."
+      "hinweis": "Verschiebt alte Berichte von Fotiqueta in den Windows-Papierkorb – im Bilderordner und allen Unterordnern. CSV-Berichte: je Ordner bleibt der neueste Auswertungsbericht, ebenso die Vergleichsübersicht und das KI-Protokoll; ein älterer bleibt auch, solange Fotiqueta ihn noch braucht. Die Problemfotos aus den alten Berichten merkt sich Fotiqueta vorher (Fenster „Problemfotos“). Lauf-Übersichten (HTML): Sie wählen in der Rückfrage – nur ältere (je Ordner bleibt die neueste) oder alle. Zeigt zuerst alle Dateien und fragt dann nach. Das Inhaltsverzeichnis bleibt – löschen auf der Seite „Inhaltsverzeichnis“."
+    },
+    "fotiqueta_dateien": {
+      "text": "Alle Fotiqueta-Dateien löschen …",
+      "hinweis": "Alles, was Fotiqueta im Bilderordner und allen Unterordnern angelegt hat: Berichte (CSV, HTML), Inhaltsverzeichnis, KI-Protokoll, Problemfotos und Ordner-Angaben. Fotos und Videos bleiben. Zeigt zuerst, was gefunden wurde, und fragt dann nach."
+    },
+    "tags_loeschen": {
+      "text": "Vorhandene Tags löschen …",
+      "hinweis": "Entfernt Tags, Titel und Beschreibung aus allen Fotos im Bilderordner und allen Unterordnern, damit sie neu getaggt werden können. GPS, Ort, Aufnahmedatum, Alben, Personen, Haustiere und Herkunftsnachweise (Content Credentials) bleiben. Zählt zuerst und fragt dann nach."
     }
   },
   "aufbau_label": "Ordner:",
@@ -86,8 +94,8 @@
     "hinweis": "Videos werden nur umbenannt und bleiben, wo sie sind (außer dem Video eines Live-Fotos – das geht immer mit seinem Foto)."
   },
   "voranstellen": {
-    "text": "Alte CSV-Berichte mit „_“ vorne benennen (im Explorer vor den Fotos)",
-    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… und Modellvergleich_Uebersicht.csv werden zu „_Tagging_Auswertung_…“ usw. – beim nächsten „Plan ausführen“. Neue Berichte heißen schon so. Fotiqueta findet beide Schreibweisen. Andere CSV-Dateien bleiben unverändert."
+    "text": "Alte Berichte und KI-Protokoll mit „_“ vorne benennen (im Explorer vor den Fotos)",
+    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… und Modellvergleich_Uebersicht.csv werden zu „_Tagging_Auswertung_…“ usw. – beim nächsten „Plan ausführen“. Auch das KI-Protokoll „Fotiqueta_KI_Tags.json“ bekommt das „_“; sein Inhalt bleibt gleich. Neue Berichte heißen schon so. Fotiqueta findet beide Schreibweisen. Andere CSV-Dateien bleiben unverändert."
   },
   "uebrig": {
     "keine_liste": "Noch keine Liste – sie entsteht mit „Plan erstellen“ in Schritt 2 oder 3.",
@@ -113,7 +121,11 @@
     "rueckgaengig": "Ordner bereinigen: Rückgängig",
     "berichte_plan": "Alte Berichte: Plan wird erstellt",
     "berichte": "Alte Berichte: Papierkorb",
-    "duplikate": "Duplikate suchen"
+    "duplikate": "Duplikate suchen",
+    "fotiqueta": "Alle Fotiqueta-Dateien: Papierkorb",
+    "fotiqueta_suche": "Fotiqueta-Dateien suchen",
+    "tags": "Vorhandene Tags löschen",
+    "tags_suche": "Fotos mit Tags suchen"
   },
   "nichts_einzusortieren": {
     "ist_datumsordner": "Nichts einzusortieren – der Bilderordner ist selbst schon der Datumsordner „{ordner}“. Fotos ohne Aufnahmedatum oder mit anderem Datum stehen unter „Nacharbeiten“.\n\nUm eine ganze Sammlung zu ordnen, wählen Sie den Ordner über dem Jahr als Bilderordner.",
@@ -153,6 +165,11 @@
     "eins": "\n\nDavon 1 Datei aus einem vorhandenen Datumsordner (andere Ordnertiefe).",
     "mehr": "\n\nDavon {anzahl} Dateien aus vorhandenen Datumsordnern (andere Ordnertiefe) – diese Ordner werden neu aufgeteilt."
   },
+  "struktur_videos_innen": {
+    "eins": "1 Video wird in den Unterordner „{videos}“ bei den Fotos verschoben.",
+    "mehr": "{zahl} Videos werden in Unterordner „{videos}“ bei den Fotos verschoben."
+  },
+  "struktur_videos_nicht_eigener": "Ihr eigener Video-Ordner „{ziel}“ ist gerade nicht gewählt.",
   "struktur_videos_extern": {
     "eins": "\n\nDavon 1 Video in den eigenen Video-Ordner „{ziel}“ (gleicher Aufbau wie die Fotos).",
     "mehr": "\n\nDavon {anzahl} Videos in den eigenen Video-Ordner „{ziel}“ (gleicher Aufbau wie die Fotos)."
@@ -228,6 +245,55 @@
     "alles": {
       "kopf": "Alle Änderungen dieses Durchgangs zurücknehmen?",
       "knopf": "Alles rückgängig machen"
+    },
+    "fotiqueta": {
+      "kopf": {
+        "eins": "1 Fotiqueta-Datei löschen?",
+        "mehr": "Alle {anzahl} Fotiqueta-Dateien löschen?"
+      },
+      "knopf": "Alle in den Papierkorb",
+      "keine": "In diesem Ordner gibt es keine Dateien von Fotiqueta.",
+      "arten": {
+        "berichte": "Berichte und Übersichten (CSV, HTML)",
+        "verzeichnis": "Inhaltsverzeichnis (HTML)",
+        "ki": "KI-Protokoll",
+        "problemfotos": "Problemfotos",
+        "angaben": "Ordner-Angaben"
+      },
+      "folge_ki": "Ohne KI-Protokoll gelten alle Tags als Ihre eigenen: „Frühere KI-Tags ersetzen“ wirkt bei diesen Fotos nicht mehr, und der nächste Lauf taggt sie noch einmal.",
+      "folge_angaben": "Feste Tags, Alben und Orte aus den Ordner-Angaben, die noch nicht in den Fotos stehen, gehen verloren.",
+      "sicher": "Fotos und Videos bleiben unverändert, samt ihren Tags.",
+      "bleibt": "Alles kommt in den Papierkorb. Nicht betroffen: Sicherungen, Einstellungen und die Rückgängig-Listen, sie liegen außerhalb des Bilderordners. In einem Sync-Ordner (Nextcloud, OneDrive …) wird auch dort gelöscht."
+    },
+    "tags": {
+      "kopf": {
+        "eins": "Tags von 1 Foto löschen?",
+        "mehr": "Tags von {anzahl} Fotos löschen?"
+      },
+      "knopf": "Tags löschen",
+      "stand": "Fotos lesen: {nr} von {gesamt}",
+      "gestoppt": "Gestoppt. Es wurde nichts geändert.",
+      "lesefehler": "Die Fotos konnten nicht gelesen werden. Es wurde nichts geändert. Einzelheiten stehen im Protokoll.",
+      "keine": "Kein Foto in diesem Ordner hat Tags oder eine Beschreibung.",
+      "online": {
+        "eins": "1 Foto liegt nur in der Cloud und bleibt, wie es ist.",
+        "mehr": "{anzahl} Fotos liegen nur in der Cloud und bleiben, wie sie sind."
+      },
+      "folge": "Alle Tags, Titel und Beschreibungen gehen weg, egal ob von Fotiqueta, von einem anderen Programm (z. B. ChatGPT oder Claude) oder von Ihnen selbst.",
+      "bleibt": "GPS, Ort, Aufnahmedatum, Alben, Personen und Haustiere bleiben",
+      "neu": "Der nächste Lauf taggt diese Fotos neu",
+      "rueckgaengig": "Rückgängig unter „Sicherungen“: Jedes Foto wird vorher gesichert",
+      "platz": "Die Sicherung braucht {groesse}, frei sind {frei}.",
+      "platz_eng": "Die Sicherung braucht {groesse}, frei sind nur {frei}. Fotiqueta hört auf, bevor der Platz ausgeht; die übrigen Fotos bleiben dann unverändert.",
+      "ohne_sicherung": "Es ist kein Sicherungsordner eingestellt (Seite „Sicherungen“).",
+      "teilweise": {
+        "eins": "Tags von 1 von {gesamt} Fotos gelöscht. Die übrigen sind unverändert, Einzelheiten stehen im Protokoll.",
+        "mehr": "Tags von {anzahl} von {gesamt} Fotos gelöscht. Die übrigen sind unverändert, Einzelheiten stehen im Protokoll."
+      },
+      "fertig": {
+        "eins": "Tags von 1 Foto gelöscht. Der nächste Lauf taggt es neu.",
+        "mehr": "Tags von {anzahl} Fotos gelöscht. Der nächste Lauf taggt sie neu."
+      }
     }
   },
   "duplikate_frage": {
@@ -316,9 +382,9 @@
     "plan_titel": "Plan",
     "uebrig_rahmen": "Übrig",
     "geaendert_titel": "Was geändert wurde",
-    "berichte_titel": "Alte Berichte",
-    "berichte_text": "Alte Berichte von Fotiqueta (CSV-Auswertungen und Lauf-Übersichten) in den Ordnern in den Papierkorb – je Ordner bleibt der neueste. Zeigt zuerst alle Dateien und fragt dann nach.",
+    "berichte_titel": "Aufräumen",
     "kein_plan": "Noch kein Plan – „Plan erstellen“ zeigt, was sich ändern würde. Es ändert noch nichts.",
+    "plan_pruefen": "Der Plan wird vor dem Anwenden noch einmal geprüft. Danach kommt eine Rückfrage, vorher ändert sich nichts.",
     "plan_veraltet_text": "Die Auswahl hat sich geändert – bitte den Plan neu erstellen.",
     "plan_struktur": {
       "eins": "1 Datei wird einsortiert",

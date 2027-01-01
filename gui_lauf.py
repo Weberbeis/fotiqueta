@@ -698,6 +698,9 @@ class LaufSteuerung:
                 LaufSteuerung._kpi_aufgabe(self, gesamt)
             text = _hl_text("fortschritt", "foto" if aufgabe else "bild", nr=ft_zahlen.zahl(nr),
                             gesamt=ft_zahlen.zahl(gesamt))
+            vergangen = jetzt - self.erstes_bild_zeit
+            if aufgabe and getattr(self, "aufgabe_restzeit", False) and 1 < nr < gesamt and vergangen >= 3:
+                text += " · " + ft_zahlen.restzeit_text(self.aufgabe_uhr.schaetze(vergangen, nr - 1, gesamt - 1))
             LaufSteuerung._kpi_noch(self, gesamt - nr)
             if nr > 1:                         # Schritt 363: Restzeit und „je Bild“ nur noch in den Kacheln
                 pro_bild = (jetzt - self.erstes_bild_zeit) / (nr - 1)
@@ -799,9 +802,6 @@ class LaufSteuerung:
         weitere = (([(_hl_text("abschluss", "vergleich"), "vergleich")] if vergleich else [])
                    # Schritt 328: „Übersicht ansehen“ statt „Bericht öffnen“ (der CSV-Bericht ist im Fenster einen Klick weit)
                    + ([(_hl_text("abschluss", "uebersicht"), "uebersicht")] if bericht else [])
-                   # Schritt 371: das Inhaltsverzeichnis gleich öffnen (wenn es geschrieben wurde)
-                   + ([(_hl_text("abschluss", "verzeichnis"), "verzeichnis")]
-                      if os.path.isfile(self.inhaltsverzeichnis_pfad(ordner)) else [])
                    + [(ft_sprache.text("allgemein", "ok"), None)])
         kopf, angaben = aufbau(info)
         rest = "\n\n".join(t if isinstance(t, str) else t[0] for _, t in angaben["abschnitte"])
@@ -823,7 +823,6 @@ class LaufSteuerung:
                                 "problemfotos": lambda: self.abschluss_fenster_oeffnen("problemfotos", bericht,
                                                                                       ordner if gemerkt else None),
                                 "uebersicht": lambda: self.abschluss_fenster_oeffnen("uebersicht", bericht),
-                                "verzeichnis": lambda: self.inhaltsverzeichnis_oeffnen(ordner),
                                 "vergleich": lambda: self.vergleich_oeffnen(ordner if gemerkt else None)},
                             vorbei=self.lauf.laeuft)
         if not gemerkt and not getattr(self, "beendet", False) and not self.lauf.laeuft():   # 425: Programm schon zu
@@ -980,7 +979,9 @@ class LaufSteuerung:
         if hasattr(self, "nav_arbeit_zeigen"):
             self.nav_arbeit_zeigen(None)                          # Schritt 442
         try:
-            self.verzeichnis_knopf_schalten()                     # Schritt 371: der Lauf hat es vielleicht geschrieben
+            self.verzeichnis_knopf_schalten()                     # Schritt 371
+            if getattr(self, "aktive_seite", None) == "verzeichnis":
+                self.vz_suchen()                                  # Schritt 561: Knöpfe wieder frei, Zahlen und Liste neu
         except (AttributeError, tk.TclError):
             pass
         if str(self.balken.cget("mode")) == "indeterminate":         # Dateinamen-Aufgabe: Balken voll stehen lassen
@@ -1063,6 +1064,8 @@ class LaufSteuerung:
         nachher, self.nach_ende = getattr(self, "nach_ende", None), None
         if nachher:
             nachher()
+        if hasattr(self, "sicherungen_nach_aufgabe") and not self.lauf.laeuft():      # Schritt 538
+            self.sicherungen_nach_aufgabe()
 
     def _ausgabe_fuer(self, art, nur_zeigen=False):
         """Schritt 86: Ausgabe „lauf“ oder „gesichter“ sichtbar machen (an derselben Stelle, gleicher Rollbalken);
@@ -1113,6 +1116,8 @@ class LaufSteuerung:
         self.log.configure(state="disabled")
         self.aufgabe_art = "aufgabe"                           # keine Lauf-Zusammenfassung am Ende
         self.aufgabe_pausierbar = False                        # Schritt 489: setzen die Aufgaben mit Pause danach
+        self.aufgabe_stopp_unten, self.aufgabe_uhr = False, ft_zahlen.Restzeit()      # Schritt 534: aufgabe_mit_stopp
+        self.aufgabe_restzeit = False                          # Schritt 547: auch beim Schreiben der Namen
         ft.LAUF_PAUSE = False                                  # Schritt 484
         self.aufgabe_titel = titel                             # Schritt 482: für die Rückfrage beim Schließen
         self.balken.configure(mode="indeterminate", value=0, maximum=100)
@@ -1134,12 +1139,21 @@ class LaufSteuerung:
         self.lauf.starte(funktion)
         self._arbeit_in_seitenleiste(ausgabe)
 
+    def aufgabe_mit_stopp(self):
+        """Schritt 534 (Nutzer 28.12.2026: „Beim Löschen der Tags kommt ein Fortschrittsbalken? Oder das Statusfeld?“): nach
+        _starte_aufgabe - „❚❚ Pause“ und „■ Stoppen“ neben der Statuszeile auch auf der eigenen Seite, dazu die Restzeit. Der Knopf auf
+        der Seite rutschte aus dem Bild, sobald das Protokoll aufging."""
+        self.aufgabe_stopp_unten = self.aufgabe_pausierbar = self.aufgabe_restzeit = True
+        self.stopp_knopf.configure(state="normal")
+        self.status_knoepfe_zeigen()
+
     def _arbeit_in_seitenleiste(self, ausgabe):
         """Schritt 442: „…“ in der Seitenleiste. „werkzeuge“ gehört mehreren Seiten - dort gilt die, die gleich zu sehen ist
         (nach „In die Fotos schreiben …“ wechselt das Programm erst noch die Seite)."""
         if not hasattr(self, "nav_arbeit_zeigen"):
             return
-        fest = {"lauf": "taggen", "gesichter": "gesichter", "tiere": "haustiere", "pruefen": "pruefen"}.get(ausgabe)
+        fest = {"lauf": "taggen", "gesichter": "gesichter", "tiere": "haustiere", "pruefen": "pruefen",
+                "verzeichnis": "verzeichnis"}.get(ausgabe)
 
         def zeigen():
             if self.lauf.laeuft():

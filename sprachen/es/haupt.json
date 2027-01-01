@@ -1,6 +1,10 @@
 {
   "_info": "Ventana principal (gui_haupt): cabecera, iniciar/detener, barra de acciones, avisos de modo, páginas «Editor de etiquetas» y «Técnica y sistema» (programa), pregunta de inicio, progreso, resumen, apagado, acceso directo, guardar/cargar/restablecer ajustes, exportar/importar todo.",
   "nav_arbeit": "Aquí se está trabajando ahora.",
+  "nav_namen": {
+    "eins": "1 nombre de archivo por limpiar",
+    "mehr": "{anzahl} nombres de archivo por limpiar"
+  },
   "abbruch": "[Interrupción] Programa o archivo no encontrado: {fehler}\n          ¿Está instalado ExifTool? Indique la carpeta de ExifTool en «Técnica y sistema».",
   "start_hinweis": "Iniciar: pasada con las opciones elegidas. Durante la pasada, «Pausa» se detiene antes de la siguiente imagen (la tarjeta gráfica y el disco descansan) y «▶ Continuar» sigue allí.",
   "start": "▶  Iniciar",
@@ -81,7 +85,7 @@
     "ordner": "Abrir carpeta",
     "verzeichnis": {
       "text": "Índice",
-      "hinweis": "Abre «Fotiqueta_Inhaltsverzeichnis.html» de la carpeta de imágenes en el navegador: lo que hay ahora en las fotos (álbumes, personas, mascotas, lugares, contenido). Se vuelve a escribir tras cada pasada y en el editor de etiquetas."
+      "hinweis": "Abre «_Fotiqueta_Inhaltsverzeichnis.html» de la carpeta de imágenes en el navegador: lo que había en las fotos cuando se creó por última vez (álbumes, personas, mascotas, lugares, contenido). Se crea y se actualiza en la página «Índice de contenido»."
     }
   },
   "modus": {
@@ -103,6 +107,8 @@
     "schritt2": "Editar a la derecha: quitar etiquetas, añadirlas o reemplazarlas en todas las fotos seleccionadas (p. ej. «talar árbol» → «talar tilo»); corregir el lugar; con una foto también la descripción.",
     "schritt3": "«Escribir en las fotos seleccionadas» – solo entonces cambia algo, siempre con copia de seguridad (deshacer en «Copias de seguridad»).",
     "oeffnen": "Abrir el editor de etiquetas",
+    "verzeichnis": "Crear índice de contenido …",
+    "verzeichnis_hinweis": "Ver en el navegador lo que hay en las fotos, con miniaturas y enlaces a las fotos.",
     "personen": "Las personas se editan en «Caras». Después, en su gestor de fotos, volver a leer los metadatos de los archivos para que vea los cambios.",
     "feste_titel": "Editar datos de carpeta",
     "feste_untertitel": "Para una carpeta – y todas sus subcarpetas – fijar lo que va en CADA foto: etiquetas fijas (p. ej. «atún») y el lugar de captura para fotos sin GPS. Vale en cada pasada posterior y ayuda a la IA (atún en vez de «carpa»). Se trata de la carpeta de imágenes de arriba o de una de sus subcarpetas – no se elige otra carpeta. El editor de etiquetas muestra abajo a la izquierda lo que vale para la carpeta elegida.",
@@ -227,8 +233,7 @@
     "bericht": "Abrir informe",
     "uebersicht": "Ver resumen",
     "bericht_fehlt": "No se encontró el informe:\n{pfad}",
-    "vergleich": "Abrir comparación",
-    "verzeichnis": "Ver índice"
+    "vergleich": "Abrir comparación"
   },
   "herunterfahren": {
     "fehler_zeile": "[Aviso] No es posible apagar: {fehler}",
@@ -368,6 +373,8 @@
     "text": "Idioma:",
     "zusatz": "tiene efecto tras reiniciar",
     "neustart": "El idioma «{sprache}» se usará a partir del próximo inicio de Fotiqueta.\n\nCierre Fotiqueta y vuelva a iniciarlo.",
+    "tags_trennen": "¿Etiquetas en otro idioma? Entonces quite esta marca.",
+    "tags_aendern": "Idioma de las etiquetas: {sprache} – cambiar en «Etiquetar fotos»",
     "neustart_tags": "El idioma «{sprache}» se usará a partir del próximo inicio de Fotiqueta, también como idioma de las etiquetas.\n\nLas etiquetas y descripciones nuevas estarán entonces en este idioma; las etiquetas que ya tienen las fotos se quedan como están.\n\nCierre Fotiqueta y vuelva a iniciarlo."
   },
   "nacht": {
@@ -389,7 +396,7 @@
     "pruefen": "Comprobando el espacio para la copia …"
   },
   "verzeichnis": {
-    "fehlt": "En la carpeta de imágenes aún no hay índice. Se crea en la próxima pasada (casilla «Índice de contenido» en «Guardar al final») o en el editor de etiquetas con «Índice de contenido …»."
+    "fehlt": "En la carpeta de imágenes aún no hay índice. Para crearlo, haga clic en «Índice de contenido» en el menú de la izquierda."
   },
   "schliessen_frage": {
     "lauf_kopf": "Hay una pasada de IA activa",

@@ -23,6 +23,7 @@ import urllib.request
 import zipfile
 
 import ft_einstellungen as E
+import ft_zahlen                       # Schritt 564: ersetze_sicher
 import ft_ort                          # programm_kennung() - dieselbe Kennung wie bei OpenStreetMap und GitHub
 
 RELEASE_TAG = "beispielfotos"
@@ -195,7 +196,12 @@ def holen(basis=None, url=None, sha256=None, oeffnen=None, ersetzen=False):
         ordner, anzahl = entpacken(zip_pfad, neu_basis)
         if alt_da:
             loeschen(ziel)                               # nur ein echter Beispielordner, in den Papierkorb
-            os.replace(ordner, ziel)
+            # Schritt 564 (externe Prüfung 31.12.2026): hält Windows den neuen Ordner kurz fest (Virenscanner, Synchronisierung),
+            # wiederholen, sonst kopieren - vorher waren die neuen Fotos dann weg und die alten im Papierkorb
+            try:
+                ft_zahlen.ersetze_sicher(ordner, ziel, behalten=True)
+            except OSError:
+                shutil.copytree(ordner, ziel, dirs_exist_ok=True)
             ordner = ziel
         return ordner, anzahl
     finally:

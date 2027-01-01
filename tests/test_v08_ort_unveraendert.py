@@ -37,7 +37,7 @@ def szenario():
     ft.merke_ki_eintrag = ORIG_MERKE
     ft.ermittle_ortsdaten = ORIG_ORT
     ft.time.sleep = ORIG_SLEEP
-    return tmp, os.path.join(tmp, "Fotiqueta_KI_Tags.json")
+    return tmp, os.path.join(tmp, "_Fotiqueta_KI_Tags.json")
 
 def lauf(tmp, pp, meta, ki_tags, ortsdaten=None, protokoll=None, beschreibung="Beschreibung", schreib="ok"):
     aufrufe = []

@@ -27,7 +27,7 @@ mientras un cambio aún no esté en todas las fotos.
 
 | Zona | Contenido |
 |---|---|
-| **Álbumes que perduran** | Explica brevemente qué es un álbum en Fotiqueta. **Ordenar fotos en álbumes …** abre el editor de etiquetas para la carpeta de imágenes; en cuanto seleccione fotos allí, la ventana «Álbumes» se abre sola. **Abrir índice ↗** muestra en el navegador qué fotos están en qué álbum. |
+| **Álbumes que perduran** | Explica brevemente qué es un álbum en Fotiqueta. **Ordenar fotos en álbumes …** abre el editor de etiquetas para la carpeta de imágenes; en cuanto seleccione fotos allí, la ventana «Álbumes» se abre sola. **Índice de contenido …** lleva a la página [Índice de contenido](18_Inhaltsverzeichnis.md). |
 | **Álbumes para carpetas enteras** | Las carpetas cuyos datos de carpeta contienen un álbum, con sus álbumes como fichas; los álbumes quitados aparecen tachados en rojo hasta que hayan salido de las fotos. Mientras quede algo pendiente, encima aparece en amarillo «Aún no en todas las fotos …». **Fijar álbumes para carpetas enteras …** abre la ventana «Datos de carpeta». |
 
 ## Fotos sueltas: la ventana «Álbumes» del editor de etiquetas
@@ -117,8 +117,5 @@ no cambia Nextcloud. El programa no está vinculado a Nextcloud GmbH. Su estado 
 
 ## Índice de contenido: qué fotos están en qué álbum
 
-El **índice de contenido** (`Fotiqueta_Inhaltsverzeichnis.html` en la carpeta de imágenes) enumera cada álbum con sus
-fotos en **«Fotos por álbum»** (desplegable; los subálbumes cuentan con el álbum superior). Se crea al final de cada
-pasada y en el editor de etiquetas con **Índice de contenido …**; se abre con un clic en **Índice** en la barra de
-acciones de «Etiquetar fotos» o en la página «Álbumes» ([Etiquetar fotos](04_Fotos_taggen.md), «Resumen de la pasada e
-índice de contenido»).
+El **índice de contenido** enumera cada álbum con sus fotos en **«Fotos por álbum»** (desplegable; los subálbumes cuentan
+con el álbum superior). Se crea en la página [Índice de contenido](18_Inhaltsverzeichnis.md).

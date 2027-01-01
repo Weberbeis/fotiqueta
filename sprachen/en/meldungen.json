@@ -39,6 +39,8 @@
   "protokoll": {
     "alte_auswertung": "   [Note] Old evaluation not readable ({datei}): {fehler}",
     "nicht_lesbar": "   [Note] Log {pfad} not readable ({fehler}) - ignored.",
+    "umbenennen": "AI log not renamed, the old name stays in use: {pfad} ({fehler})",
+    "umbenennen_rest": "AI log with the old name not completely taken over yet, the next run tries again: {pfad} ({fehler})",
     "keine_tabelle": "The file does not contain a valid table of entries (it was changed or is damaged)."
   },
   "verknuepfung": "Fotiqueta – local AI tagging for photos",

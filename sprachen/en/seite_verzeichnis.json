@@ -1,0 +1,112 @@
+{
+  "_info": "Page “Table of contents” under FOLLOW-UP (step 560, gui_seite_verzeichnis)",
+  "erstellen": {
+    "titel": "Create",
+    "untertitel": "An HTML file for the browser: tags, description, place, people, pets and albums – as they are in the photos now. The photos are only read."
+  },
+  "bilderordner": "(picture folder)",
+  "ordner_waehlen": "Choose the folder for the table of contents",
+  "arten": {
+    "start": {
+      "text": "A separate file in every subfolder",
+      "erklaerung": "Plus a start page in the chosen folder with links to all subfolders."
+    },
+    "alles": {
+      "text": "One file for everything",
+      "erklaerung": "Good for searching all photos for a word at once (Ctrl+F in the browser)."
+    }
+  },
+  "bilder": "with thumbnails",
+  "bilder_grenze": "– with “One file for everything” only up to {zahl} photos",
+  "umfang": {
+    "laeuft": "Counting photos …",
+    "keine": "There are no photos in this folder.",
+    "fotos": {
+      "eins": "1 photo",
+      "mehr": "{anzahl} photos"
+    },
+    "ordner": {
+      "eins": "1 folder",
+      "mehr": "{anzahl} folders"
+    },
+    "groesse": "about {groesse} in total"
+  },
+  "liste": {
+    "titel": "Existing tables of contents",
+    "laeuft": "Searching …",
+    "keine": "There are none in this folder yet.",
+    "dieser": "(this folder)",
+    "spalten": {
+      "ordner": "Folder",
+      "art": "Content",
+      "fotos": "Photos",
+      "zeit": "As of"
+    },
+    "arten": {
+      "start": "start page with links",
+      "alles": "everything in one file",
+      "ordner": "this folder only",
+      "alt": "older version",
+      "cloud": "only in the cloud"
+    }
+  },
+  "knoepfe": {
+    "waehlen": {
+      "text": "Choose another folder …",
+      "hinweis": "Only for this page – the picture folder at the top stays as it is."
+    },
+    "zurueck": "Back to the picture folder",
+    "erstellen": "Create",
+    "oeffnen": {
+      "text": "Open in browser",
+      "hinweis": "Open the selected file (also by double-clicking)."
+    },
+    "aktualisieren": {
+      "text": "Update selected",
+      "hinweis": "Write the selected files again, the way they were created. A start page includes all its subfolders. Select several: Ctrl or Shift click, all: Ctrl+A."
+    },
+    "loeschen": {
+      "text": "Delete HTML files …",
+      "hinweis": "Only the selected HTML files, or all in the list if none is selected. Folders, photos and tags stay. Asks first."
+    }
+  },
+  "lauf": {
+    "aufgabe": "Create table of contents",
+    "lesen": "Reading photos …",
+    "lesen_stand": "Reading photos: {nr}/{gesamt}",
+    "schreiben": "Writing files …",
+    "schreiben_stand": "Writing files: photo {nr}/{gesamt}"
+  },
+  "gestoppt": "Stopped. Finished files are kept.",
+  "cloud": {
+    "eins": "1 photo is only in the cloud and is not included.",
+    "mehr": "{anzahl} photos are only in the cloud and are not included."
+  },
+  "ohne_bilder": "Without thumbnails: one file for more than {zahl} photos would be too large.",
+  "fertig": {
+    "eins": "1 file saved ({groesse}).",
+    "mehr": "{anzahl} files saved ({groesse})."
+  },
+  "unveraendert": {
+    "eins": "1 file was already up to date.",
+    "mehr": "{anzahl} files were already up to date."
+  },
+  "nichts": "Nothing saved.",
+  "nicht_alle": {
+    "eins": "In 1 folder the table of contents could not be saved:\n{liste}",
+    "mehr": "In {anzahl} folders the table of contents could not be saved:\n{liste}"
+  },
+  "loeschen": {
+    "kopf": {
+      "eins": "Delete 1 HTML file?",
+      "mehr": "Delete {anzahl} HTML files?"
+    },
+    "was": "Only the file “{datei}” in the folders concerned is deleted.",
+    "was_beide": "Only the files “{datei}” and “{alt}” (old name) in the folders concerned are deleted.",
+    "bleibt": "Folders, photos and tags stay unchanged.",
+    "papierkorb": "The files go to the recycle bin and can be created again at any time.",
+    "knopf": "Delete HTML files",
+    "aufgabe": "Delete HTML files"
+  },
+  "fehler": "The table of contents could not be created:\n{fehler}"
+}

@@ -8,6 +8,9 @@ import ast
 import collections
 import hashlib
 import os
+import queue
+import threading
+import time
 import Fotiqueta_kern as ft
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import ft_gesichter                    # Gesichtserkennung (Schritt 71): Fenster „Gesichter“, Reiter „Gesichter“
@@ -32,12 +35,15 @@ import gui_stil
 
 
 def kurzname(name, laenge=16):
-    """Name für Kacheln: „Anna Muster“ -> „Anna M.“ (Klammerzusätze zählen nicht)."""
+    """Name für Kacheln: „Anna Muster“ -> „Anna M.“ (Klammerzusätze zählen nicht). Schritt 554: ein „✓ “ davor und ein „?“
+    dahinter bleiben stehen (aus „✓ Anna Muster“ wurde „✓ M.“)."""
     if len(name) <= laenge:
         return name
-    teile = [t for t in name.split() if not t.startswith("(")] or name.split()
-    k = f"{teile[0]} {teile[-1][0]}." if len(teile) > 1 else name
-    return k if len(k) <= laenge else k[:laenge - 1] + "…"
+    vor, nach = "✓ " if name.startswith("✓ ") else "", "?" if name.endswith("?") else ""
+    kern, laenge = name[len(vor):len(name) - len(nach)], laenge - len(vor) - len(nach)
+    teile = [t for t in kern.split() if not t.startswith("(")] or kern.split()
+    k = f"{teile[0]} {teile[-1][0]}." if len(teile) > 1 else kern
+    return vor + (k if len(k) <= laenge else k[:laenge - 1] + "…") + nach
 
 
 def _gf_text(*pfad, **werte):
@@ -68,10 +74,16 @@ class GesichterFenster:
     Mitte die Gesichter der Gruppe, rechts Vorschau mit allen Namen, Aktionen, Rückgängig und „In Fotos schreiben“.
     Nach jeder Entscheidung werden die Vorschläge neu berechnet; die offene Gruppe bleibt stehen („neu“-Markierung)."""
     VH = 290
-    GROESSEN = ((_gf_text("groessen", "klein"), 80), (_gf_text("groessen", "mittel"), 120), (_gf_text("groessen", "gross"), 160))
+    GROESSEN = ((_gf_text("groessen", "klein"), 120), (_gf_text("groessen", "mittel"), 160), (_gf_text("groessen", "gross"), 220))   # Schritt 551: je eine Stufe größer
     # Designregel 9 (Nutzer 30.11.2026): Farbsinn aus gui_stil (vorher eigene Grün-/Orange-/Grautöne); Schritt 457: gelb statt Orange
     BLAU, AKTIV, GRUEN, WARNFARBE, GRAU = (gui_stil.AKZENT_DUNKEL, "#1e88e5", gui_stil.GRUEN, gui_stil.WARN,
                                         gui_stil.GRAU)
+    # Schritt 550 (Nutzer 30.12.2026: „Die Farben sind gut zu erkennen, aber auch heftig … Kräftige, färbige Schrift und einen Rahmen
+    # um das Bild“, Variante B): (Farbe, Schrift, Rahmenbreite) je Typ - „sicher“ ohne Rahmen, damit nur auffällt, was zu tun ist.
+    # Schritt 551: die Farbe trägt auch das Schild mit der Ähnlichkeit links oben im Bild
+    TYPEN = {"sicher": ("#1b7f3f", "#14692f", 0), "pruefen": ("#e6a700", "#8a5800", 3), "unbekannt": ("#667085", "#5a6478", 3),
+             "bestaetigt": (gui_stil.GRUEN, gui_stil.GRUEN, 3), "anders": (gui_stil.ROT, "#b71c1c", 5)}
+    KACHEL_UNTEN = 66                                          # Platz unter der Bildkante: Rand, zwei Textzeilen, Abstand
     # Schritt 188: alles, was das Tier-Fenster (gui_tiere.TiereFenster) anders macht, steht hier an EINER Stelle
     SEITE = "gesichter"
     # Schritt 215: alle Texte je Art aus sprachen\<kürzel>\gesichter.json („personen“) - Tier-Fenster: „tiere“
@@ -95,7 +107,9 @@ class GesichterFenster:
         return ft_gesichter.schreibe_namen(od, vs)
 
     def aufgabe(self, funktion, titel, nach_ende=None):
-        self.app._gesichter_aufgabe(funktion, titel, nach_ende=nach_ende)
+        # Schritt 547: das Schreiben der Namen lässt sich anhalten und zeigt die Restzeit (wie Suchen und Lernen)
+        self.app._gesichter_aufgabe(funktion, titel, nach_ende=nach_ende, pause=True)
+        self.app.aufgabe_restzeit = True
 
     def seite_auffrischen(self):
         self.app.gesichter_status_zeigen(erzwingen=True)
@@ -120,7 +134,8 @@ class GesichterFenster:
         self.bilder, self.pbilder, self.kachel_pos = {}, {}, {}
         self.vorschau_cache = (None, None)
         self.gross, self.zug, self.spalten = None, None, 1
-        self.kgr = tk.IntVar(value=120)
+        self.kgr = tk.IntVar(value=160)
+        self._gross_liste, self._gross_fertig, self._gross_faden, self._gross_ohne = [], queue.Queue(), None, set()     # Schritt 551
         self.baue()
         self.liste_fuellen()
         erste = next((s for s, t, ks in self.gruppen_liste if ks), None)
@@ -147,6 +162,9 @@ class GesichterFenster:
         b.pack(side="right", padx=6)
         gui_dialoge.Hinweis(b, self.T["neu_einlesen_tip"])
 
+        # Schritt 546: vor den drei Karten gepackt - sonst verdrängte langer Text diese Zeile, und die Knöpfe rutschten mit
+        self.l_datenschutz = tk.Label(top, text=self.T["datenschutz"], font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.BG, padx=S.px(12), pady=S.px(4))
+        self.l_datenschutz.pack(side="bottom", anchor="w")
         pw = ttk.PanedWindow(top, orient="horizontal")
         pw.pack(fill="both", expand=True, padx=S.px(10), pady=(S.px(10), S.px(4)))
         links, mitte, rechts = S.karte_bereich(pw), S.karte_bereich(pw), S.karte_bereich(pw)
@@ -162,21 +180,36 @@ class GesichterFenster:
         self.baum.tag_configure("pruefen", foreground=gui_stil.ROT)
 
         k = ttk.Frame(mitte); k.pack(fill="x")
+        # Schritt 553: Bildgröße rechts in der Titelzeile - die Knopfreihe bekam „Sichere markieren“ dazu
+        for text, wert in reversed(self.GROESSEN):
+            ttk.Radiobutton(k, text=text, value=wert, variable=self.kgr,
+                            command=lambda: (self.zeichne_kacheln(), self.cv.focus_set())).pack(side="right")
+        ttk.Label(k, text=_gf_text("bildgroesse"), foreground=gui_stil.GRAU).pack(side="right", padx=(10, 2))
         self.l_pbild = ttk.Label(k); self.l_pbild.pack(side="left", padx=(0, 6))
         self.l_gruppe = ttk.Label(k, text="", style="Titel.TLabel"); self.l_gruppe.pack(side="left")
         k2 = ttk.Frame(mitte); k2.pack(fill="x", pady=(4, 0))
-        ttk.Button(k2, text=taste_text(_gf_text("alle_markieren"), _gf_text("tasten", "strg_a")),
-                   command=self.alle_markieren).pack(side="left")
+        # Schritt 563 (Nutzer): zuerst „Sichere markieren“, dann „Alle markieren“; feste Breite, damit die Knöpfe daneben nicht
+        # wandern, wenn sich die Zahl ändert. Der Platz dafür kommt von „[Strg+A]“ - das steht jetzt im Hinweis des Knopfs
+        text = _gf_text("sichere_markieren", "text")
+        schrift = tkfont.Font(root=k2, font=ttk.Style(k2).lookup("TButton", "font") or "TkDefaultFont")
+        breite = -(-schrift.measure(text + " (999)") // max(1, schrift.measure("0")))           # aufgerundet, in Ziffernbreiten
+        self.b_sichere = ttk.Button(k2, text=text, width=-breite, command=self.sichere_markieren)
+        self.b_sichere.pack(side="left", padx=(0, 6))
+        alle = ttk.Button(k2, text=_gf_text("alle_markieren"), command=self.alle_markieren)
+        alle.pack(side="left")
+        gui_dialoge.Hinweis(alle, taste_text(_gf_text("alle_markieren"), _gf_text("tasten", "strg_a")))
+        gui_dialoge.Hinweis(self.b_sichere, _gf_text("sichere_markieren", "tip"))
         ttk.Button(k2, text=_gf_text("auswahl_aufheben"), command=self.auswahl_aufheben).pack(side="left", padx=6)
         self.b_pbild = ttk.Button(k2, text=_gf_text("als_bild", bild=self.T["bild"]), command=self.bild_vom_aktiven)
         self.b_pbild.pack(side="left")
         self.t_pbild = gui_dialoge.Hinweis(self.b_pbild, _gf_text("bild_tip", einer=self.T["einer"], bild=self.T["bild"]))
-        self.l_info = ttk.Label(k2, text="", foreground=gui_stil.GRAU); self.l_info.pack(side="left", padx=8)
-        for text, wert in reversed(self.GROESSEN):
-            ttk.Radiobutton(k2, text=text, value=wert, variable=self.kgr,
-                            command=lambda: (self.zeichne_kacheln(), self.cv.focus_set())).pack(side="right")
-        ttk.Label(k2, text=_gf_text("bildgroesse"), foreground=gui_stil.GRAU).pack(side="right", padx=(10, 2))
         k3 = ttk.Frame(mitte); k3.pack(fill="x", pady=(4, 0))
+        self.l_info = ttk.Label(k3, text="", foreground=gui_stil.GRAU); self.l_info.pack(side="left")
+        # Schritt 548: Gesichter der offenen Gruppe, deren Vorschlag inzwischen anders heißt - Klick springt zum nächsten
+        self.l_andere = tk.Label(k3, text="", font=(S.SCHRIFT, 9, "underline"), fg=S.AKZENT, bg=S.KARTE, cursor="hand2")
+        self.l_andere.pack(side="left", padx=(S.px(8), 0))
+        self.l_andere.bind("<Button-1>", lambda e: self.zum_anderen_namen())
+        gui_dialoge.Hinweis(self.l_andere, _gf_text("andere_namen", "tip"))
         self.b_alle_ign = ttk.Button(k3, text=_gf_text("alle_ign"),
                                      command=self.alle_unbekannten_ignorieren)
         gui_dialoge.Hinweis(self.b_alle_ign, self.T["alle_ign_tip"])
@@ -204,14 +237,17 @@ class GesichterFenster:
         ttk.Separator(unten).pack(side="bottom", fill="x", pady=6)
         self.b_zurueck = ttk.Button(unten, text=_gf_text("rueckgaengig"), command=self.rueckgaengig)
         self.b_zurueck.pack(side="bottom", fill="x")
+        # Schritt 546 (Nutzer 30.12.2026: „Die Buttons rechts springen – je nach Textlänge …“): Knöpfe unten verankert, der Text unter
+        # dem Foto nutzt den freien Platz darüber; vor dem Foto gepackt - in einem niedrigen Fenster weicht der Text, kein Knopf
+        block = ttk.Frame(rechts); block.pack(side="bottom", fill="x", pady=(0, 14))
         self.vorschau = tk.Canvas(rechts, width=440, height=self.VH, bg=S.BG, highlightthickness=0, cursor="hand2")
         self.vorschau.pack()
         self.vorschau.bind("<Button-1>", lambda e: self.grossansicht())
         gui_dialoge.Hinweis(self.vorschau, self.T["vorschau_tip"])
         self.l_foto = ttk.Label(rechts, text="", foreground=gui_stil.GRAU, wraplength=440, justify="left")
-        self.l_foto.pack(anchor="w", pady=(4, 2))
+        self.l_foto.pack(fill="x", pady=(4, 2))
         self.l_vorschlag = ttk.Label(rechts, text="", wraplength=440, justify="left")
-        self.l_vorschlag.pack(anchor="w", pady=(0, 6))
+        self.l_vorschlag.pack(fill="x", pady=(0, 6))               # Schritt 579: ganze Spalte - sonst fehlte kurz das Zeilenende
         self.knoepfe = {}
         # Schritt 215: Beschriftungen aus der Sprachdatei, die Tasten bleiben feste Buchstaben (Regel 8)
         for schl, text, taste, tip, stil in (
@@ -223,14 +259,18 @@ class GesichterFenster:
                 ("ignoriert", _gf_text("knoepfe", "ignoriert", "text"), "I", self.T["ignor_tip"], "TButton"),
                 ("kein", self.T["kein"], "K", self.T["kein_tip"], "TButton"),
                 ("offen", _gf_text("knoepfe", "offen", "text"), "O", self.T["offen_tip"], "TButton")):
-            b = ttk.Button(rechts, text=text, style=stil, command=lambda s=schl: self.aktion(s))
+            b = ttk.Button(block, text=text, style=stil, command=lambda s=schl: self.aktion(s))
             b.pack(fill="x", pady=2, ipady=4 if schl == "ok" else 0)
             self.knoepfe[schl] = (b, text, taste, gui_dialoge.Hinweis(b, tip))
-        ttk.Label(rechts, text=_gf_text("mehrere_tip"),
+        ttk.Label(block, text=_gf_text("mehrere_tip"),
                   foreground=gui_stil.GRAU, wraplength=440).pack(anchor="w", pady=(6, 0))
-        tk.Label(top, text=self.T["datenschutz"],
-                 font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.BG, padx=S.px(12), pady=S.px(4)).pack(anchor="w")
+        # Schritt 558: Umbruch nach dem wirklichen Platz - die Spalte ist oft etwas schmaler als 440, das Zeilenende fehlte dann
+        self.vorschau.bind("<Configure>", lambda e: self.umbruch_rechts(e.width), add="+")
         self.tasten_binden(top)
+
+    def umbruch_rechts(self, breite):
+        for label in (self.l_foto, self.l_vorschlag):
+            label.configure(wraplength=max(200, breite - 4))
 
     def tasten_binden(self, w):
         for taste, fn in (("<Return>", lambda: self.aktion("ok")), ("n", lambda: self.aktion("anders")),
@@ -325,8 +365,8 @@ class GesichterFenster:
                                    activebackground="#14532d" if z else "#e9edf3",
                                    activeforeground="white" if z else gui_stil.HELLGRAU)
         if self.od.rueck:
-            self.b_zurueck.configure(text=taste_text(_gf_text("rueckgaengig_text", text=self.vs.rueck_text(self.od.rueck[-1])),
-                                                     _gf_text("tasten", "strg_z")))
+            self.b_zurueck.configure(text=self.passender_text(self.b_zurueck, [_gf_text(
+                "rueckgaengig_text", text=self.vs.rueck_text(self.od.rueck[-1]))], _gf_text("tasten", "strg_z")))
             self.b_zurueck.state(["!disabled"])
         else:
             self.b_zurueck.configure(text=taste_text(_gf_text("rueckgaengig"), _gf_text("tasten", "strg_z")))
@@ -428,34 +468,81 @@ class GesichterFenster:
             st, (_gf_text("wort", "unbekannt"), self.GRAU))
 
     def kachel_texte(self, k):
+        """(Name, Farbsinn, Status, Ähnlichkeit) - Schritt 551: die Ähnlichkeit steht im Bild, darunter Name und Status."""
         vs, g = self.vs, (self.gruppe[0] if self.gruppe else "")
         st = vs.status(k)
         komma = ft_sprache.dezimal                     # Schritt 215: Dezimalzeichen der Sprache
         if g == "pruefen":
             _, wer, s, eigen = vs.verdacht(k)
-            return f"{kurzname(wer)}?", self.WARNFARBE, f"{self.T['quelle']}: {kurzname(str(vs.vorh[k]), 13)}"
+            return f"{wer}?", self.WARNFARBE, f"{self.T['quelle']}: {kurzname(str(vs.vorh[k]), 13)}", komma(s)
         if st == "name":
-            return kurzname(self.od.entsch[vs.ids[k]]["n"]), self.GRUEN, _gf_text("bestaetigt")
+            n = str(self.od.entsch[vs.ids[k]]["n"])    # Wert nur, wenn er zu diesem Namen gehört
+            return n, self.GRUEN, _gf_text("bestaetigt"), komma(vs.s1[k]) if str(vs.p1[k]) == n and vs.s1[k] > -1 else ""
         if st in ("vorhanden", "behalten"):
-            return kurzname(str(vs.vorh[k])), self.GRUEN, self.T["aus_quelle"]
+            return str(vs.vorh[k]), self.GRUEN, self.T["aus_quelle"], ""
         doppelt = getattr(vs, "doppelt", {}).get(k)            # Schritt 194
         if doppelt and st in (None, "spaeter"):
-            return _gf_text("doppelt"), self.WARNFARBE, _gf_text("wie", name=kurzname(doppelt[0], 12), wert=komma(doppelt[1]))
+            return _gf_text("doppelt"), self.WARNFARBE, _gf_text("wie_name", name=kurzname(doppelt[0], 16)), komma(doppelt[1])
+        wert = komma(vs.s1[k]) if vs.s1[k] > -1 else ""
         if vs.stufe(k) == "keine":
-            return _gf_text("wort", "unbekannt"), self.GRAU, komma(vs.s1[k]) if vs.s1[k] > -1 else ""
+            return _gf_text("wort", "unbekannt"), self.GRAU, "", wert
         wort, farbe = self.wort(k)
-        if g == "v" and str(vs.p1[k]) == self.gruppe[1]:
-            return wort, farbe, komma(vs.s1[k])
-        return kurzname(str(vs.p1[k])) + "?", farbe, f"{wort} · {komma(vs.s1[k])}"
+        return str(vs.p1[k]), farbe, wort, wert
+
+    def kachel_typ(self, k, farbe, anders):
+        """Schritt 550: Schlüssel in TYPEN; farbe = Farbsinn aus kachel_texte (Grün sicher, Gelb prüfen, Grau unbekannt)."""
+        if anders:
+            return "anders"
+        if self.vs.status(k) == "name":
+            return "bestaetigt"
+        return "pruefen" if farbe == self.WARNFARBE else "sicher" if farbe == self.GRUEN else "unbekannt"
+
+    def bildrahmen_setzen(self, k, bild):
+        """Schritt 550/551: Rahmen genau um das Bild, Schild mit der Ähnlichkeit in seiner linken oberen Ecke - die Größe
+        steht erst fest, wenn das Bild geladen ist."""
+        r = getattr(self, "_rahmen_items", {}).get(k)
+        if not r or not bild:
+            return
+        cv, d = self.cv, r["dicke"]
+        # Schritt 554: erst hier anlegen - in Gruppen mit Tausenden sind nur die Kacheln in der Nähe des Sichtbaren geladen
+        if d and not r["rahmen"]:
+            r["rahmen"] = cv.create_rectangle(0, 0, 0, 0, fill=r["ton"], outline="", state="normal")
+            cv.tag_lower(r["rahmen"], self._bild_items[k])
+        if r["wert"] and not r["schild"]:
+            r["schild"] = (cv.create_rectangle(0, 0, 0, 0, fill=r["ton"], outline=""),
+                           cv.create_text(0, 0, text=r["wert"], fill=r["zahl"], font=self._kachel_schriften[1], anchor="nw",
+                                          state="normal"))
+        b, h = bild.width(), bild.height()
+        x, y = r["mx"] - b // 2, r["my"] - h // 2
+        if r["rahmen"]:
+            cv.coords(r["rahmen"], x - d, y - d, x + b + d, y + h + d)
+        if r["schild"]:
+            grund, zahl = r["schild"]
+            cv.coords(zahl, x - d + 6, y - d + 2)
+            _, _, x1, y1 = cv.bbox(zahl)
+            cv.coords(grund, x - d, y - d, x1 + 5, y1 + 2)
+
+    def kachel_schrift(self, text, breite, schriften):
+        """Schritt 551: (Text, Schrift) - ganzer Name, wenn er passt, sonst kleiner, zuletzt „Anna M.“."""
+        merker = self.__dict__.setdefault("_schrift_merker", {})
+        if (text, breite) not in merker:
+            wahl = [(t, s) for t in (text, kurzname(text, 20), kurzname(text)) for s in schriften]
+            merker[text, breite] = next((w for w in wahl if w[1].measure(w[0]) <= breite), wahl[-1])
+        return merker[text, breite]
 
     def zeichne_kacheln(self):
         cv = self.cv
         cv.delete("all")
         breite = max(1, cv.winfo_width() - 10)
         K = self.kgr.get()
-        kw, kh = max(K, 100) + 20, K + 58
+        kw, kh = max(K, 100) + 20, K + self.KACHEL_UNTEN
         self.spalten = max(1, breite // kw)
-        self.kachel_pos, self._bild_items = {}, {}
+        self.kachel_pos, self._bild_items, self._rahmen_items = {}, {}, {}
+        if not hasattr(self, "_kachel_schriften"):             # einmal je Fenster, Breiten gemerkt (Gruppen mit Tausenden Kacheln)
+            self._kachel_schriften = tuple(tkfont.Font(root=cv, font=("Segoe UI", *g)) for g in ((10, "bold"), (9, "bold"), (9,)))
+            self._schrift_merker = {}
+        gross, klein, zeile = self._kachel_schriften
+        alle_anderen = set(self.andere_namen())
         for n, k in enumerate(self.ansicht):
             x, y = 6 + (n % self.spalten) * kw, 6 + (n // self.spalten) * kh
             self.kachel_pos[k] = (x, y, x + kw - 6, y + kh - 6)
@@ -466,18 +553,29 @@ class GesichterFenster:
             else:
                 cv.create_rectangle(x, y, x + kw - 6, y + kh - 6, outline=self.BLAU if markiert else "#ddd",
                                     width=2 if markiert else 1, fill="#e3edfa" if markiert else "white")
-            if markiert:
-                cv.create_text(x + kw - 14, y + 10, text="✓", fill=self.BLAU, font=("Segoe UI", 10, "bold"))
-            # Schritt 505: Bild erst, wenn die Kachel in der Nähe des sichtbaren Teils liegt (gesichter_vorschau)
-            bild = self.bilder.get((k, K))
-            self._bild_items[k] = cv.create_image(x + (kw - 6) // 2, y + 4 + K // 2, **({"image": bild} if bild else {}))
-            z1, f1, z2 = self.kachel_texte(k)
-            cv.create_text(x + (kw - 6) // 2, y + K + 8, text=z1, fill=f1, font=("Segoe UI", 9), anchor="n")
-            cv.create_text(x + (kw - 6) // 2, y + K + 30, text=z2, fill="#999", font=("Segoe UI", 8), anchor="n")
+            name, farbe, status, wert = self.kachel_texte(k)
+            typ = self.kachel_typ(k, farbe, k in alle_anderen)
+            ton, schrift, dicke = self.TYPEN[typ]
+            if typ == "bestaetigt":
+                name = "✓ " + name
+            elif typ == "anders":
+                status = _gf_text("anderer_name")
             if k in self.vorher and self.vs.status(k) in (None, "spaeter") and \
                     self.vorher[k] != (str(self.vs.p1[k]), self.vs.stufe(k)):
-                cv.create_rectangle(x + 4, y + 4, x + 36, y + 20, fill="#ffb300", outline="")
-                cv.create_text(x + 20, y + 12, text=_gf_text("neu_marke"), fill="black", font=("Segoe UI", 8, "bold"))
+                status = " · ".join(t for t in (_gf_text("neu_marke"), status) if t)       # Schritt 551: vorher Marke im Bild
+            mx, my = x + (kw - 6) // 2, y + 8 + K // 2
+            # Schritt 505: Bild erst, wenn die Kachel in der Nähe des sichtbaren Teils liegt (gesichter_vorschau)
+            bild = self.bilder.get((k, K))
+            self._bild_items[k] = cv.create_image(mx, my, **({"image": bild} if bild else {}))
+            self._rahmen_items[k] = {"rahmen": None, "schild": None, "dicke": dicke, "ton": ton, "mx": mx, "my": my, "wert": wert,
+                                     "zahl": "black" if typ == "pruefen" else "white"}
+            self.bildrahmen_setzen(k, bild)
+            if markiert:
+                cv.create_text(x + kw - 14, y + 10, text="✓", fill=self.BLAU, font=("Segoe UI", 10, "bold"))
+            t, s = self.kachel_schrift(name, kw - 14, (gross, klein))
+            cv.create_text(mx, y + K + 13, text=t, fill=schrift, font=s, anchor="n")
+            passt = self.kachel_schrift(status + " ", kw - 14, (zeile,))[0] == status + " "          # sonst eine Stufe kleiner
+            cv.create_text(mx, y + K + 36, text=status, fill=schrift, font=zeile if passt else ("Segoe UI", 8), anchor="n")
         reihen = (len(self.ansicht) + self.spalten - 1) // self.spalten
         cv.configure(scrollregion=(0, 0, breite, max(reihen * kh + 10, cv.winfo_height())))
         if not self.ansicht:
@@ -504,7 +602,7 @@ class GesichterFenster:
         except (tk.TclError, AttributeError):
             return
         K, folge, items = self.kgr.get(), list(self.ansicht), getattr(self, "_bild_items", {})
-        kh, sp, n = K + 58, max(1, getattr(self, "spalten", 1)), len(folge)
+        kh, sp, n = K + getattr(self, "KACHEL_UNTEN", 66), max(1, getattr(self, "spalten", 1)), len(folge)
         la, lb = gui_stil.kachel_bereich(self.cv, kh, sp, n, gui_stil.VORSCHAU_SCHIRME_LADEN)
         ha, hb = gui_stil.kachel_bereich(self.cv, kh, sp, n, gui_stil.VORSCHAU_SCHIRME_HALTEN)
         halten = set(folge[ha:hb])
@@ -518,18 +616,84 @@ class GesichterFenster:
             del self.bilder[schl]
         for k in folge[la:lb]:
             if (k, K) not in self.bilder:
-                try:
-                    img = Image.open(self.od.ausschnitt_pfad(self.vs.ids[k]))
-                    f = K / max(img.size)
-                    img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS)
-                    self.bilder[(k, K)] = ImageTk.PhotoImage(img)
-                except OSError:
-                    self.bilder[(k, K)] = None
+                self.bilder[(k, K)] = GesichterFenster.kachelbild(self, k, K)
                 if self.bilder[(k, K)] and k in items:
                     try:
                         self.cv.itemconfigure(items[k], image=self.bilder[(k, K)])
+                        GesichterFenster.bildrahmen_setzen(self, k, self.bilder[(k, K)])
                     except tk.TclError:
                         pass
+
+        if K > ft_gesichter.AUSSCHNITT_PX and hasattr(self, "_gross_liste"):
+            self.grosse_anfordern(folge[la:lb], K)
+
+    def kachelbild(self, k, K):
+        i = self.vs.ids[k]
+        datei = self.od.ausschnitt_datei(i, K) if hasattr(self.od, "ausschnitt_datei") else self.od.ausschnitt_pfad(i)
+        try:
+            with Image.open(datei) as img:
+                f = K / max(img.size)
+                return ImageTk.PhotoImage(img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS))
+        except OSError:
+            return None
+
+    def grosse_anfordern(self, ks, K):
+        """Schritt 551: für „Groß“ die fehlenden größeren Ausschnitte im Hintergrund aus den Fotos schneiden - bis dahin steht
+        der kleine da. Immer nur, was gerade in der Nähe des sichtbaren Teils liegt (nach dem Rollen zählt die neue Stelle)."""
+        od, vs = self.od, self.vs
+        liste = []
+        for k in ks:
+            i = vs.ids[k]
+            if (od.ordner, i) not in self._gross_ohne and i in od.g and od.ausschnitt_datei(i, K) != od.gross_pfad(i):
+                g = od.g[i]
+                liste.append((k, i, K, od, od.voll(g["rel"]), tuple(float(v) for v in g["box"]), tuple(g["groesse"]), od.gross_pfad(i)))
+        self._gross_liste[:] = liste
+        if liste and not (self._gross_faden and self._gross_faden.is_alive()):
+            self.grosse_starten()
+
+    def grosse_starten(self):
+        auftraege, fertig = self._gross_liste, self._gross_fertig
+
+        def arbeit():                                      # kein Tk in diesem Faden
+            while True:
+                try:
+                    a = auftraege.pop(0)
+                except IndexError:
+                    return
+                try:
+                    gut = ft_gesichter.schneide_gross(a[4], a[5], a[6], a[7], a[3].AUSSCHNITT_RAND)
+                except Exception:                          # z. B. beschädigtes Bild: dieses Gesicht bleibt beim kleinen
+                    gut = False
+                fertig.put((a, gut))
+        self._gross_faden = threading.Thread(target=arbeit, daemon=True)
+        self._gross_faden.start()
+        self.cv.after(60, self.grosse_abholen)
+
+    def grosse_abholen(self):
+        try:
+            if not self.cv.winfo_exists():
+                self._gross_liste[:] = []
+                return
+        except tk.TclError:
+            return
+        laeuft = self._gross_faden is not None and self._gross_faden.is_alive()        # vor dem Leeren fragen
+        while True:
+            try:
+                (k, i, K, od, *_), gut = self._gross_fertig.get_nowait()
+            except queue.Empty:
+                break
+            if not gut:
+                self._gross_ohne.add((od.ordner, i))
+            elif od is self.od and K == self.kgr.get() and k < len(self.vs.ids) and self.vs.ids[k] == i and (k, K) in self.bilder:
+                neu = self.kachelbild(k, K)
+                if neu and k in self._bild_items:
+                    self.cv.itemconfigure(self._bild_items[k], image=neu)
+                    self.bilder[(k, K)] = neu
+                    self.bildrahmen_setzen(k, neu)
+        if laeuft:
+            self.cv.after(60, self.grosse_abholen)
+        elif self._gross_liste:                                # kam dazu, als der Faden gerade endete
+            self.grosse_starten()
 
     def kachel_bei(self, e):
         x, y = self.cv.canvasx(e.x), self.cv.canvasy(e.y)
@@ -589,6 +753,21 @@ class GesichterFenster:
     def alle_markieren(self):
         self.markiert = set(self.ansicht); self.zeichne_kacheln()
 
+    def sichere(self):
+        """Schritt 553: die „sicheren“ (grünen) der offenen Gruppe - ohne anderen Namen, doppelte und schon entschiedene."""
+        vs, andere, doppelt = self.vs, set(self.andere_namen()), getattr(self.vs, "doppelt", {})
+        return [k for k in self.ansicht if vs.status(k) in (None, "spaeter") and vs.stufe(k) == "hoch" and k not in andere and k not in doppelt]
+
+    def sichere_markieren(self):
+        """Schritt 553 (Nutzer 30.12.2026: „‚Sichere markieren‘ einbauen“): nur die grünen - statt der bisherigen Auswahl."""
+        ks = self.sichere()
+        if not ks:
+            return
+        self.markiert = set(ks)
+        self.aktiv = self.anker = ks[0]
+        self.zeichne_kacheln(); self.zeige_aktiv(); self.sichtbar(self.aktiv)
+        self.cv.focus_set()
+
     def auswahl_aufheben(self):
         self.markiert = set(); self.zeichne_kacheln()
 
@@ -613,6 +792,39 @@ class GesichterFenster:
             return [k for k in self.ansicht if k in self.markiert]
         return [self.aktiv] if self.aktiv is not None else []
 
+    def passender_text(self, knopf, texte, taste):
+        """Schritt 548: der erste Text, der samt Taste auf den Knopf passt; sonst der letzte mit „…“ gekürzt - die Taste bleibt."""
+        breite = knopf.winfo_width() if knopf.winfo_width() > 1 else 440
+        st = ttk.Style(self.fenster)
+        stil = str(knopf.cget("style")) or "TButton"
+        schrift = tkfont.Font(root=self.fenster, font=st.lookup(stil, "font") or "TkDefaultFont")
+        platz = breite - 28                                    # Innenabstand 2 × 10 und Rand
+        for t in texte:
+            if schrift.measure(taste_text(t, taste)) <= platz:
+                return taste_text(t, taste)
+        t = texte[-1]
+        while len(t) > 4 and schrift.measure(taste_text(t + " …", taste)) > platz:
+            t = t[:-1].rstrip()
+        return taste_text(t + " …", taste)
+
+    def andere_namen(self):
+        """Schritt 548: noch offene Gesichter einer Vorschlags-Gruppe, die inzwischen einen anderen Vorschlag haben."""
+        if not self.gruppe or self.gruppe[0] != "v":
+            return []
+        vs = self.vs
+        return [k for k in self.ansicht if vs.stufe(k) != "keine" and vs.status(k) in (None, "spaeter") and str(vs.p1[k]) != self.gruppe[1]]
+
+    def zum_anderen_namen(self):
+        """Zum nächsten davon springen (nach dem letzten wieder zum ersten); die Markierung bleibt."""
+        andere = self.andere_namen()
+        if not andere:
+            return
+        stelle = {k: n for n, k in enumerate(self.ansicht)}
+        hier = stelle.get(self.aktiv, -1) if self.aktiv in andere else -1
+        self.aktiv = self.anker = next((k for k in andere if stelle[k] > hier), andere[0])
+        self.zeichne_kacheln(); self.zeige_aktiv(); self.sichtbar(self.aktiv)
+        self.cv.focus_set()
+
     def vorschlaege_fuer(self, ks):
         vs = self.vs
         if self.gruppe and self.gruppe[0] == "pruefen":
@@ -636,21 +848,19 @@ class GesichterFenster:
             tip.text = _gf_text("ok", "zuweisen_tip")
         else:
             rest = n - len(mit)
+            plus = _gf_text("ok", "plus", anzahl=z(rest)) if rest else ""
             if len(namen) == 1:
-                txt = _gf_text("ok", "name", name=kurzname(next(iter(namen)), 24)) + (f" ({z(len(mit))})" if len(mit) > 1 else "")
+                # Schritt 548: kürzerer Name, wenn der Knopf sonst abgeschnitten wäre
+                texte = [_gf_text("ok", "name", name=kurzname(next(iter(namen)), l)) + (f" ({z(len(mit))})" if len(mit) > 1 else "") + plus
+                         for l in (24, 18, 12)]
             else:
-                txt = _gf_text("ok", "viele", anzahl=z(len(mit)), namen=z(len(namen)))
-            if rest:
-                txt += _gf_text("ok", "plus", anzahl=z(rest))
-            b.configure(text=taste_text(txt, ok_taste)); b.state(["!disabled"])
+                texte = [_gf_text("ok", s, anzahl=z(len(mit)), namen=z(len(namen))) + plus for s in ("viele", "viele_kurz")]
+            b.configure(text=self.passender_text(b, texte, ok_taste)); b.state(["!disabled"])
             tip.text = "\n".join(_gf_text("ok", "tip_zeile", anzahl=z(anz), name=nm) for nm, anz in namen.most_common()) + \
                 (_gf_text("ok", "ohne_vorschlag_tip") if rest else "")
         self.knoepfe["offen"][0].state(["!disabled"] if g in ("spaeter", "name", "ignoriert", "kein") else ["disabled"])
-        bb = self.knoepfe["behalten"][0]
-        if g == "pruefen" and not bb.winfo_ismapped():
-            bb.pack(fill="x", pady=2, before=self.knoepfe["spaeter"][0])
-        elif g != "pruefen" and bb.winfo_ismapped():
-            bb.pack_forget()
+        # Schritt 546: immer da und sonst grau - ein- und ausgeblendet verschob er die übrigen Knöpfe
+        self.knoepfe["behalten"][0].state(["!disabled"] if g == "pruefen" else ["disabled"])
         if g in ("u", "e") and not self.b_alle_ign.winfo_ismapped():
             self.b_alle_ign.pack(side="left")
         elif g not in ("u", "e") and self.b_alle_ign.winfo_ismapped():
@@ -664,7 +874,14 @@ class GesichterFenster:
         self.b_pbild.state(["!disabled"] if name else ["disabled"])
         self.t_pbild.text = (_gf_text("pbild_tip_name", einer=self.T["einer"], name=name)
                              if name else _gf_text("pbild_tip_ohne", einer=self.T["einer"]))
-        self.l_info.configure(text=_gf_text("markiert", anzahl=len(self.markiert)) if self.markiert else "")
+        self.l_info.configure(text=_gf_text("markiert", anzahl=len(self.markiert)) if self.markiert else getattr(self, "_meldung", ""),
+                              foreground=gui_stil.GRAU if self.markiert else gui_stil.GRUEN)
+        sichere = len(self.sichere())
+        self.b_sichere.configure(text=_gf_text("sichere_markieren", "text") + (f" ({z(sichere)})" if sichere else ""))
+        self.b_sichere.state(["!disabled" if sichere else "disabled"])
+        andere = self.andere_namen()
+        self.l_andere.configure(text=_gf_text("andere_namen", "text", anzahl=len(andere), zahl=z(len(andere)),
+                                              name=kurzname(str(self.vs.p1[andere[0]]), 24)) if andere else "")
         self.l_hinweis.configure(text={
             "v": _gf_text("hinweise", "v"),
             "u": self.T["hinweis_u"],
@@ -677,8 +894,31 @@ class GesichterFenster:
     # ---------- Vorschau und Großansicht
     def foto_laden(self, pfad):
         if self.vorschau_cache[0] != pfad:
-            self.vorschau_cache = (pfad, ft_gesichter.lade_bild(pfad)[0])
+            faden, vor = getattr(self, "_vorladen", None) or (None, {})
+            if faden and vor.get("pfad") == pfad:              # wird gerade geladen: darauf warten statt ein zweites Mal lesen
+                faden.join()
+            bild = vor.get("bild") if vor.get("pfad") == pfad else None
+            self.vorschau_cache = (pfad, bild or ft_gesichter.lade_bild(pfad)[0])
         return self.vorschau_cache[1]
+
+    def naechstes_foto_vorladen(self):
+        """Schritt 579: das Foto des übernächsten Gesichts schon im Hintergrund lesen - nach dem nächsten Klick steht es sofort da."""
+        if self.aktiv not in self.ansicht or (getattr(self, "_vorladen", None) and self._vorladen[0].is_alive()):
+            return
+        n = self.ansicht.index(self.aktiv) + 1
+        if n >= len(self.ansicht):
+            return
+        vor = {"pfad": self.od.voll(str(self.vs.foto[self.ansicht[n]])), "bild": None}
+        if vor["pfad"] == self.vorschau_cache[0]:
+            return
+
+        def lesen():                                           # kein Tk in diesem Faden
+            try:
+                vor["bild"] = ft_gesichter.lade_bild(vor["pfad"])[0]
+            except Exception:                                  # nicht lesbar: beim Anzeigen kommt die Meldung
+                pass
+        self._vorladen = threading.Thread(target=lesen, daemon=True), vor
+        self._vorladen[0].start()
 
     def beschriftung(self, k):
         vs = self.vs
@@ -780,18 +1020,40 @@ class GesichterFenster:
         if self.aktiv is None:
             return
         if self.gross and self.gross.winfo_exists():
-            self.gross.lift(); self.gross.focus_force(); return
+            gui_dialoge.werkzeug_vorne(self.gross)             # Schritt 543: auch aus minimiert, und danach noch einmal nachsehen
+            return
         top = tk.Toplevel(self.fenster)
         top.geometry(f"{self.fenster.winfo_screenwidth() - 200}x{self.fenster.winfo_screenheight() - 200}+60+40")
         self.gross = top
         self.gross_cv = tk.Canvas(top, bg="#222", highlightthickness=0, cursor="hand2")
+        # Schritt 545: Zoom - Knöpfe rechts unten, Mausrad an der Stelle des Mauszeigers, Ziehen verschiebt den Ausschnitt
+        self.gross_zoom, self.gross_stand, self.gross_voll, self.gross_zug = ft_zahlen.ZoomAusschnitt(), None, None, None
+        unten = ttk.Frame(top); unten.pack(side="bottom", fill="x")
         self.gross_cv.pack(fill="both", expand=True)
-        self.gross_l = ttk.Label(top, padding=(8, 4)); self.gross_l.pack(fill="x")
+        leiste = ttk.Frame(unten, padding=(4, 4, 8, 4)); leiste.pack(side="right")
+        self.gross_knoepfe = {}
+        for schl, zeichen, fn in (("kleiner", "−", lambda: self.gross_zoomen(1 / 1.5)), ("stufe", None, None),
+                                  ("groesser", "+", lambda: self.gross_zoomen(1.5)),
+                                  ("ganz", _gf_text("zoom", "ganz"), lambda: self.gross_zoomen(0))):
+            if fn is None:
+                x = ttk.Label(leiste, width=7, anchor="center")
+            else:
+                x = ttk.Button(leiste, text=zeichen, command=fn, takefocus=False, **({} if schl == "ganz" else {"width": 3}))
+                gui_dialoge.Hinweis(x, _gf_text("zoom", schl + "_tip"))
+            x.pack(side="left", padx=2)
+            self.gross_knoepfe[schl] = x
+        self.gross_l = ttk.Label(unten, padding=(8, 4)); self.gross_l.pack(side="left", fill="x", expand=True)
         self.gross_cv.bind("<Configure>", lambda e: self.gross_zeichnen())
-        self.gross_cv.bind("<Button-1>", self.gross_klick)
+        self.gross_cv.bind("<Button-1>", lambda e: setattr(self, "gross_zug", [e.x, e.y, False]))
+        self.gross_cv.bind("<B1-Motion>", lambda e: self.gross_ziehen(e))
+        self.gross_cv.bind("<ButtonRelease-1>", lambda e: self.gross_loslassen(e))
+        self.gross_cv.bind("<MouseWheel>", lambda e: self.gross_zoomen(1.25 ** -gui_stil.rad_schritte(e), e.x, e.y) or "break")
         self.tasten_binden(top)
-        top.bind("<Destroy>", lambda e: setattr(self, "gross", None) if e.widget is top else None)
-        top.focus_force()
+        for tasten, faktor in ((("<plus>", "<KP_Add>"), 1.5), (("<minus>", "<KP_Subtract>"), 1 / 1.5), (("<Key-0>", "<KP_0>"), 0)):
+            for taste in tasten:
+                top.bind(taste, lambda e, f=faktor: self.gross_zoomen(f))
+        top.bind("<Destroy>", lambda e: (setattr(self, "gross", None), setattr(self, "gross_voll", None)) if e.widget is top else None)
+        gui_dialoge.werkzeug_vorne(top)                        # Schritt 543
 
     def gross_zeichnen(self):
         top = self.gross
@@ -799,6 +1061,7 @@ class GesichterFenster:
             return
         cv = self.gross_cv
         cv.delete("all")
+        self.gross_flaechen, self.gross_mass = [], None
         k = self.aktiv
         if k is None:
             top.title(_gf_text("gruppe_erledigt")); return
@@ -809,17 +1072,83 @@ class GesichterFenster:
             top.title(rel)
             return
         W, H = max(cv.winfo_width(), 100), max(cv.winfo_height(), 100)
-        f = min(W / bild.width, H / bild.height)
-        gross = bild.resize((max(1, int(bild.width * f)), max(1, int(bild.height * f))))
-        self.gross_bild = ImageTk.PhotoImage(gross)
-        ox, oy = (W - gross.width) // 2, (H - gross.height) // 2
-        cv.create_image(ox, oy, image=self.gross_bild, anchor="nw")
+        zoom, mass = self.gross_zoom, (W, H, bild.width, bild.height)
+        self.gross_mass = mass
+        if self.gross_stand != (rel, k):                       # Schritt 545: neues Foto ganz; anderes Gesicht im Foto sichtbar
+            if self.gross_stand and self.gross_stand[0] == rel:
+                g = self.od.g[self.vs.ids[k]]
+                b = np.asarray(g["box"]) * (bild.width / g["groesse"][0] if g["groesse"][0] else 1)
+                zoom.hinzeigen(b[0], b[1], b[0] + b[2], b[1] + b[3], *mass)
+            else:
+                zoom.ganz(); self.gross_voll = None
+            self.gross_stand = (rel, k)
+        f, ox, oy = zoom.lage(*mass)
+        # nur den sichtbaren Ausschnitt rechnen - auch bei achtfacher Vergrößerung flott
+        x0, y0, x1, y1 = max(0, ox), max(0, oy), min(W, ox + bild.width * f), min(H, oy + bild.height * f)
+        quelle = self.gross_quelle(rel, bild) if f > 1 else bild
+        fx, fy = quelle.width / bild.width / f, quelle.height / bild.height / f
+        teil = quelle.resize((max(1, round(x1 - x0)), max(1, round(y1 - y0))),
+                             box=(max(0, (x0 - ox) * fx), max(0, (y0 - oy) * fy),
+                                  min(quelle.width, (x1 - ox) * fx), min(quelle.height, (y1 - oy) * fy)))
+        self.gross_bild = ImageTk.PhotoImage(teil)
+        cv.create_image(round(x0), round(y0), image=self.gross_bild, anchor="nw")
+        kn = self.gross_knoepfe
+        kn["stufe"].configure(text=f"{round(zoom.stufe * 100)} %")
+        for schl, geht in (("kleiner", zoom.stufe > 1), ("ganz", zoom.stufe > 1), ("groesser", zoom.stufe < zoom.HOECHSTENS)):
+            kn[schl].state(["!disabled" if geht else "disabled"])
         _, self.gross_flaechen = self.zeichne_gesichter(cv, rel, k, f, ox, oy, schrift=10)
         top.title(rel)
         b = self.knoepfe["ok"][0].cget("text")
         # die Taste steht nach „   [“ (taste_text) - abgeschnitten wird die von uns gebaute Form, nicht übersetzter Text
         self.gross_l.configure(text=_gf_text("gross_zeile", vorschlag=self.l_vorschlag.cget("text"),
                                                   knopf=b.split("   [")[0], einer=self.T["einer"]))
+
+    def gross_quelle(self, rel, bild):
+        """Schritt 545: beim Hineinzoomen die volle Auflösung (die Vorschau lädt große JPEGs verkleinert)."""
+        if not self.gross_voll or self.gross_voll[0] != rel:
+            try:
+                self.gross_voll = (rel, ft_gesichter.lade_bild(self.od.voll(rel), voll=True)[0])
+            except (OSError, ValueError, MemoryError):
+                self.gross_voll = (rel, bild)
+        return self.gross_voll[1]
+
+    def gross_zoomen(self, faktor, x=None, y=None):
+        """Schritt 545: um (x, y) größer/kleiner, ohne Stelle um die Mitte; 0 = ganzes Bild."""
+        mass = getattr(self, "gross_mass", None)
+        if not mass or not self.gross or not self.gross.winfo_exists():
+            return
+        if not faktor:
+            self.gross_zoom.ganz()
+        elif not self.gross_zoom.zoomen(faktor, mass[0] / 2 if x is None else x, mass[1] / 2 if y is None else y, *mass):
+            return
+        self.gross_spaeter()
+
+    def gross_spaeter(self):
+        """Neu zeichnen, sobald gerade keine Eingaben mehr anstehen - sonst ruckelt es beim Drehen und Ziehen."""
+        if not getattr(self, "_gross_wartet", False):
+            self._gross_wartet = True
+
+            def zeichnen():
+                self._gross_wartet = False
+                self.gross_zeichnen()
+            self.fenster.after_idle(zeichnen)
+
+    def gross_ziehen(self, e):
+        z = self.gross_zug
+        if not z or not getattr(self, "gross_mass", None) or self.gross_zoom.stufe <= 1:
+            return
+        if not z[2] and abs(e.x - z[0]) + abs(e.y - z[1]) < 5:
+            return                                             # ein leicht verwackelter Klick bleibt ein Klick
+        self.gross_cv.configure(cursor="fleur")
+        self.gross_zoom.schieben(e.x - z[0], e.y - z[1], *self.gross_mass)
+        self.gross_zug = [e.x, e.y, True]
+        self.gross_spaeter()
+
+    def gross_loslassen(self, e):
+        z, self.gross_zug = self.gross_zug, None
+        self.gross_cv.configure(cursor="hand2")
+        if z and not z[2]:
+            self.gross_klick(e)
 
     def gross_klick(self, e):
         for k, x0, y0, x1, y1 in getattr(self, "gross_flaechen", []):
@@ -834,10 +1163,27 @@ class GesichterFenster:
                 return
 
     # ---------- Aktionen
+    def dialog_eltern(self):
+        """Schritt 552 (Nutzer 30.12.2026: „‚anderer Name‘ funktioniert gerade nicht – warum?“): an welches Fenster eine Rückfrage
+        gehört. An die Großansicht nur, wenn dort gearbeitet wird - war sie minimiert, blieb die Rückfrage mit ihr unsichtbar."""
+        g = self.gross
+        if g and g.winfo_exists() and gui_dialoge._sichtbar_normal(g):
+            try:
+                f = self.fenster.focus_get()
+            except KeyError:                                   # Fokus in einer Auswahlliste
+                f = None
+            if f is not None and f.winfo_toplevel() is g:
+                return g
+        return self.fenster
+
     def namen_waehlen(self, ks):
         """Namensauswahl: oben die ähnlichsten Personen, darunter alle (Suche), je Zeile Bild + „Zuweisen“."""
-        eltern = self.gross if self.gross and self.gross.winfo_exists() else self.fenster
-        dlg = tk.Toplevel(eltern)
+        offen = getattr(self, "_namen_dlg", None)
+        if offen is not None and offen.winfo_exists():         # Schritt 552: nie zwei Auswahlfenster übereinander
+            gui_dialoge.werkzeug_vorne(offen)
+            return None
+        eltern = self.dialog_eltern()
+        self._namen_dlg = dlg = tk.Toplevel(eltern)
         dlg.title(_gf_text("name_zuweisen")); dlg.transient(eltern)
         gui_dialoge.dialog_vorne_halten(dlg, eltern)  # externe Prüfung 15.12.2026: Schritt-145-Schutz
         # Schritt 97: Größe mit der Windows-Skalierung (125/150 %) mitwachsen lassen - sonst war der Knopf abgeschnitten
@@ -929,10 +1275,52 @@ class GesichterFenster:
         ein.focus_set(); self.fenster.wait_window(dlg)
         return erg["name"]
 
+    # ---------- Entscheidungen
+    WARTEN_AB = 0.25                       # Sekunden: ab hier zählen Klicks und Tasten aus der Wartezeit nicht mehr
+
+    def meldung(self, text, bleibt=0):
+        """Schritt 579: Rückmeldung über den Bildern (nur, solange nichts markiert ist); bleibt = Millisekunden, 0 = bis zur nächsten."""
+        self._meldung = text
+        if getattr(self, "_meldung_nach", None):
+            self.fenster.after_cancel(self._meldung_nach)
+        self._meldung_nach = self.fenster.after(bleibt, self.meldung_weg) if bleibt else None
+        self.l_info.configure(text=text, foreground=gui_stil.GRUEN if bleibt else gui_stil.AKZENT_DUNKEL)
+
+    def meldung_weg(self):
+        self._meldung, self._meldung_nach = "", None
+        try:
+            if self.l_info.winfo_exists() and not self.markiert:
+                self.l_info.configure(text="")
+        except tk.TclError:
+            pass
+
+    def ausfuehren(self, was):
+        """Schritt 579 (Nutzer 31.12.2026: „… nimmt dann mehrere Klicks an. Ohne einen ‚Status‘ zu liefern“): sofort zeigen, dass der Klick
+        ankam, dann was() ausführen. Dauert es länger, gelten weitere Klicks von dieser Zeit nicht - sie träfen schon das nächste Gesicht."""
+        if getattr(self, "_beschaeftigt", False):
+            return
+        self._beschaeftigt, start = True, time.monotonic()
+        try:
+            self.meldung(_gf_text("uebernehme"))
+            self.fenster.configure(cursor="watch")
+            self.fenster.update_idletasks()
+            was()
+            if time.monotonic() - start > self.WARTEN_AB:
+                self.fenster.update()                          # wartende Klicks und Tasten laufen hier ins Leere (_beschaeftigt)
+        finally:
+            self._beschaeftigt = False
+            if self._meldung == _gf_text("uebernehme"):        # Fehler unterwegs: nicht stehen lassen
+                self.meldung_weg()
+            try:
+                self.fenster.configure(cursor="")
+            except tk.TclError:                                # inzwischen geschlossen
+                pass
+
     def aktion(self, art):
         ks = self.ziele()
-        if not ks:
+        if not ks or getattr(self, "_beschaeftigt", False):
             return
+        self._aktion_in = self.dialog_eltern()
         g = self.gruppe[0]
         vs = self.vs
         if art == "ok":
@@ -945,34 +1333,38 @@ class GesichterFenster:
                 if not n:
                     return
                 mit.update({k: n for k in ohne})
-            vs.setze(ks, "name", mit)
+            setzen = ("name", mit)
         elif art == "anders":
             n = self.namen_waehlen(ks)
             if not n:
                 return
-            vs.setze(ks, "name", n)
+            setzen = ("name", n)
         elif art == "neu":
             # Schritt 425: im Programmstil statt des Windows-Fensters mit „OK/Cancel“ (wie Schritt 367)
-            n = gui_stil.namen_fragen(self.gross if self.gross and self.gross.winfo_exists() else self.fenster,
+            n = gui_stil.namen_fragen(self.dialog_eltern(),
                                       _gf_text("neuer_name"), "", self.T["wer_ist"], "", _gf_text("zuweisen"),
                                       lambda t: " ".join(t.split()) or None)
             if not n:
                 return
             # denselben Namen, nur anders geschrieben („luna“), nicht als zweite Person anlegen (wie in der Namensauswahl)
-            vs.setze(ks, "name", next((p for p in vs.personen() if p.lower() == n.lower()), n))
+            setzen = ("name", next((p for p in vs.personen() if p.lower() == n.lower()), n))
         elif art == "offen":
             if g not in ("spaeter", "name", "ignoriert", "kein"):
                 return
-            vs.setze(ks, "offen")
+            setzen = ("offen",)
         elif art == "behalten":
             if g != "pruefen":
                 return
-            vs.setze(ks, "behalten")
+            setzen = ("behalten",)
         else:
             if g == "vorhanden":
                 return
-            vs.setze(ks, art)
-        self.nach_aktion(ks)
+            setzen = (art,)
+
+        def uebernehmen():
+            vs.setze(ks, *setzen)
+            self.nach_aktion(ks)
+        self.ausfuehren(uebernehmen)
 
     def nach_aktion(self, ks):
         n = self.ansicht.index(ks[0]) if ks[0] in self.ansicht else 0
@@ -980,10 +1372,17 @@ class GesichterFenster:
         self.markiert -= set(ks)
         self.aktiv = self.ansicht[min(n, len(self.ansicht) - 1)] if self.ansicht else None
         self.anker = self.aktiv
-        self.liste_fuellen(); self.zeichne_kacheln(); self.zeige_aktiv()
+        self.liste_fuellen(); self.zeichne_kacheln()
+        if self.od.rueck and hasattr(self, "l_info"):
+            self.meldung("✓ " + self.vs.rueck_text(self.od.rueck[-1]), bleibt=4000)
+            self.fenster.update_idletasks()                    # Schritt 579: das Ergebnis steht da, bevor das nächste Foto geladen ist
+        self.zeige_aktiv()
+        self.naechstes_foto_vorladen()
         if not self.ansicht:
             self.l_hinweis.configure(text=_gf_text("gruppe_erledigt_hinweis"))
-        (self.gross_cv if self.gross and self.gross.winfo_exists() else self.cv).focus_set()
+        # dort weiter, wo die Aktion begann (nach einer Rückfrage ist der Fokus noch unterwegs)
+        wo = getattr(self, "_aktion_in", None) or self.dialog_eltern()
+        (self.gross_cv if wo is self.gross and self.gross and self.gross.winfo_exists() else self.cv).focus_set()
 
     def alle_unbekannten_ignorieren(self):
         ks = [k for s, t, g in self.gruppen_liste if s[0] in ("u", "e") for k in g]
@@ -993,17 +1392,27 @@ class GesichterFenster:
         if not messagebox.askyesno(gui_einstellungen.TITEL, self.art_text("ohne_vorschlag_ign", anzahl=len(ks))
                                    + _gf_text("ign_zusatz"), parent=self.fenster):
             return
-        self.vs.setze(ks, "ignoriert")
-        self.liste_fuellen()
-        erste = next((s for s, t, g in self.gruppen_liste if g), None)
-        if erste:
-            self.oeffne_gruppe(erste)
+
+        def uebernehmen():
+            self.vs.setze(ks, "ignoriert")
+            self.liste_fuellen()
+            erste = next((s for s, t, g in self.gruppen_liste if g), None)
+            if erste:
+                self.oeffne_gruppe(erste)
+            self.meldung("✓ " + self.vs.rueck_text(self.od.rueck[-1]), bleibt=4000)
+        self.ausfuehren(uebernehmen)
 
     def rueckgaengig(self):
-        if not self.vs.rueckgaengig():
+        if not self.od.rueck or getattr(self, "_beschaeftigt", False):
             return
-        self.liste_fuellen()
-        self.oeffne_gruppe(self.gruppe)
+        text = self.vs.rueck_text(self.od.rueck[-1])
+
+        def uebernehmen():
+            if self.vs.rueckgaengig():
+                self.liste_fuellen()
+                self.oeffne_gruppe(self.gruppe)
+                self.meldung("✓ " + _gf_text("rueckgaengig_text", text=text), bleibt=4000)
+        self.ausfuehren(uebernehmen)
 
     def schreiben(self, bestaetigt=False, danach_schliessen=False):
         ids = self.vs.zu_schreiben()
@@ -1033,6 +1442,10 @@ class GesichterFenster:
             return False
         od, vs = self.od, self.vs
         self.fenster.withdraw()                                 # während des Schreibens nichts ändern
+        getattr(self, "_gross_liste", [])[:] = []               # Schritt 554: und keine Ausschnitte mehr aus diesen Fotos schneiden
+        if getattr(self, "_vorladen", None):
+            self._vorladen[0].join()                            # Schritt 579: kein Foto offen halten, das gleich geschrieben wird
+            self._vorladen = None
         if self.gross and self.gross.winfo_exists():
             self.gross.destroy()
         def fertig():
@@ -1081,6 +1494,8 @@ class GesichterFenster:
     def _bei_zerstoeren(self, e):
         """Schritt 162: Fenster zu -> Stand der Seite „Gesichter“ und Zahl-Schild in der Seitenleiste auffrischen
         (Zuordnen ändert die Zahl der offenen Gesichter). Nicht beim Beenden des Programms."""
+        if e.widget is self.fenster:
+            getattr(self, "_gross_liste", [])[:] = []          # Schritt 551: keine weiteren Ausschnitte schneiden
         if e.widget is not self.fenster or getattr(self.app, "beendet", False):
             return
         try:

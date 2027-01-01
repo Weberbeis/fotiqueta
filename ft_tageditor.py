@@ -39,7 +39,7 @@ import ft_ordnerangaben                # Schritt 339: geltende Ordner-Angaben je
 
 EDITOR_ORT_FELDER = ("ort", "bundesland", "land")
 EDITOR_LESEFELDER = (
-    "-XMP:Subject", "-IPTC:Keywords", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
+    "-XMP:Subject", "-IPTC:Keywords", ft_exiftool.IPTC_ANGABE, "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
     "-XMP-microsoft:LastKeywordXMP", "-XMP-mediapro:CatalogSets", "-XMP:RegionName", "-XMP:PersonInImage",
     "-XMP:Description", "-IPTC:Caption-Abstract",
     "-XMP:City", "-XMP:State", "-XMP:Country", "-IPTC:Province-State", "-IPTC:Country-PrimaryLocationName",
@@ -49,6 +49,29 @@ EDITOR_HIERARCHIE_FELDER = (("XMP:TagsList", "TagsList", "/"), ("XMP-lr:Hierarch
                             ("XMP-microsoft:LastKeywordXMP", "LastKeywordXMP", "/"),
                             ("XMP-mediapro:CatalogSets", "CatalogSets", "|"))
 EDITOR_EINSTELLUNGS_DATEI = "tag_editor.json"   # Fenster-Einstellungen (Kachelgröße) in %APPDATA%\Fotiqueta
+
+
+# Schritt 532 (Nutzer 28.12.2026: „ich möchte ein Tagging von Claude oder ChatGPT … rückgängig“): Textfelder, in die andere
+# Programme Titel, Beschreibung oder Schlagwörter schreiben - Fotiqueta selbst benutzt sie nicht. Name im JSON -> Felder zum
+# Leeren. Herkunftsangaben (Content Credentials, DigitalSourceType, Software) gehören NICHT dazu und bleiben.
+FREMDE_TEXTFELDER = {
+    "Title": ("XMP-dc:Title",), "ObjectName": ("IPTC:ObjectName",), "Headline": ("XMP-photoshop:Headline", "IPTC:Headline"),
+    "ImageDescription": ("IFD0:ImageDescription",), "UserComment": ("ExifIFD:UserComment",),
+    "XPTitle": ("IFD0:XPTitle",), "XPSubject": ("IFD0:XPSubject",), "XPComment": ("IFD0:XPComment",),
+    "XPKeywords": ("IFD0:XPKeywords",), "AltTextAccessibility": ("XMP-iptcCore:AltTextAccessibility",),
+    "ExtDescrAccessibility": ("XMP-iptcCore:ExtDescrAccessibility",)}
+
+
+def fremde_texte_von(meta):
+    """Welche FREMDE_TEXTFELDER dieses Fotos Text tragen. Kameras füllen zwei davon selbst („OLYMPUS DIGITAL CAMERA“, technische
+    Kommentare) - dort zählt nur, was wie ein Satz aussieht."""
+    erg = []
+    for feld in FREMDE_TEXTFELDER:
+        text = ft_tags.text_aus(meta.get(feld)).strip()
+        if text and (feld not in ("ImageDescription", "UserComment")
+                     or (" " in text and any(z.islower() for z in text) and text[0] not in "{[<")):
+            erg.append(feld)
+    return erg
 
 
 # ------------------------------------------------------------------ Einlesen
@@ -126,7 +149,7 @@ def editor_anzahl_je_ordner(pfade, basis):
     return erg
 
 
-def editor_lies_dateien(pfade, abbruch=None, fortschritt=None, paket=None):
+def editor_lies_dateien(pfade, abbruch=None, fortschritt=None, paket=None, dazu=()):
     """Schritt 301: Metadaten der Fotos in Paketen lesen (je EDITOR_PAKET Fotos ein ExifTool-Aufruf über die
     Argumentdatei) -> {pfad: info}. fortschritt(gelesen, gesamt, teil) nach jedem Paket (teil = {pfad: info} dieses
     Pakets - der Tag-Editor zeigt die Fotos schon während des Lesens); abbruch() beendet ExifTool."""
@@ -139,7 +162,7 @@ def editor_lies_dateien(pfade, abbruch=None, fortschritt=None, paket=None):
         paket = groessen.pop(0) if len(groessen) > 1 else groessen[0]
         if abbruch and abbruch():
             raise ft_exiftool.ExifToolAbgebrochen(ft_sprache.text("tageditor", "lese_abgebrochen"))
-        res = ft_exiftool.run_exiftool(_editor_args_lesen(False) + list(pfade[i:i + paket]), abbruch=abbruch)
+        res = ft_exiftool.run_exiftool(_editor_args_lesen(False) + ["-" + f for f in dazu] + list(pfade[i:i + paket]), abbruch=abbruch)
         teil = {}
         for meta in _editor_json(res):
             pfad = os.path.normpath(meta.get("SourceFile", ""))
@@ -226,7 +249,8 @@ def editor_aenderung_neu():
 
 def editor_leer(a):
     return not a or (not a["weg"] and not a["neu"] and not a["umbenannt"] and a["beschreibung"] is None
-                     and a["ort"] is None and not a.get("alben_neu") and not a.get("alben_weg"))
+                     and a["ort"] is None and not a.get("alben_neu") and not a.get("alben_weg")
+                     and not a.get("marker_weg") and not a.get("texte_weg"))
 
 
 # ------------------------------------------------------------------ Alben (Schritt 329)
@@ -742,11 +766,13 @@ def editor_plan(meta, a, hierarchie=None):
             if feld != "XMP:Subject":
                 listen[feld] = werte
     return {"listen": listen, "beschreibung": beschreibung, "ort": ort, "tags_geaendert": tags_geaendert,
-            "tags": [t for t in subject_neu if t.lower() not in personen]}
+            "tags": [t for t in subject_neu if t.lower() not in personen], "marker_weg": bool(a.get("marker_weg")),
+            "texte_weg": list(a.get("texte_weg") or ())}
 
 
 def editor_plan_leer(plan):
-    return not plan["listen"] and plan["beschreibung"] is None and plan["ort"] is None
+    return not plan["listen"] and plan["beschreibung"] is None and plan["ort"] is None and not plan.get("marker_weg") \
+        and not plan.get("texte_weg")
 
 
 def editor_args(pfad, plan):
@@ -772,6 +798,10 @@ def editor_args(pfad, plan):
             args.append(f"-{xmp}={o[k]}")
             if mit_iptc:
                 args.append(f"-{iptc}={ft_exiftool.iptc_wert(iptc.split(':')[1], o[k]) if o[k] else ''}")
+    for name in plan.get("texte_weg") or ():
+        args += [f"-{feld}=" for feld in FREMDE_TEXTFELDER[name] if mit_iptc or not feld.startswith("IPTC:")]
+    if plan.get("marker_weg"):                       # Schritt 532: nur Fotiquetas eigenen Vermerk, fremde Verläufe bleiben
+        args.append(f"-XMP:HistorySoftwareAgent-={E.MARKER}")
     args.append(f"-XMP:MetadataDate={datetime.now().strftime('%Y:%m:%d %H:%M:%S')}")
     args.append(pfad)
     return args
@@ -784,7 +814,9 @@ def editor_protokoll_fuer(pfad, cache=None):
     einmal gelesen (vorher je Foto neu - bei großen Protokollen und vielen Fotos spürbar)."""
     ordner = os.path.dirname(os.path.abspath(pfad))
     while True:
-        p = os.path.join(ordner, E.KI_PROTOKOLL_DATEI)
+        p = ft_zahlen.ki_datei(ordner)
+        if cache is not None and not os.path.isfile(p):       # eben angelegtes Protokoll steht erst im Merker
+            p = next((c for c in (os.path.join(ordner, n) for n in (ft_zahlen.KI_DATEI_NEU, ft_zahlen.KI_DATEI_ALT)) if c in cache), p)
         if (cache is not None and p in cache) or os.path.isfile(p) or os.path.isfile(ft_protokoll.journal_pfad(p)):
             schl = os.path.normcase(os.path.relpath(os.path.abspath(pfad), ordner))
             try:
@@ -900,6 +932,8 @@ def editor_schreiben(ordner, aenderungen, infos=None, fortschritt=print, abbruch
                 if feste is not None:              # Schritt 425: Foto mit Marker, aber ohne Eintrag (Kopie) - so lassen
                     eintrag_schreiben = plan["tags_geaendert"] and p_pfad is not None and (
                         isinstance(eintrag, dict) or not editor_braucht_eintrag(meta))
+                if plan.get("marker_weg"):         # Schritt 532: Tags geleert - kein neuer Eintrag für Fotos, die keinen haben
+                    eintrag_schreiben = eintrag_schreiben and isinstance(eintrag, dict)
                 if p_pfad is None:                     # neues Protokoll im Ordner des Fotos (nur wenn nötig)
                     p_pfad = os.path.join(os.path.dirname(os.path.abspath(pfad)), E.KI_PROTOKOLL_DATEI)
                     schl = os.path.normcase(os.path.basename(pfad))
@@ -952,6 +986,60 @@ def editor_schreiben(ordner, aenderungen, infos=None, fortschritt=print, abbruch
     return ok, fehler, fertig
 
 
+def tags_vorhanden(ordner, abbruch=None, fortschritt=None):
+    """Schritt 532: Fotos im Bilderordner samt Unterordnern, die Tags oder eine Beschreibung haben -> ({Pfad: info}, Zahl
+    aller Fotos, Zahl der Fotos nur in der Cloud - die werden nicht heruntergeladen)."""
+    import ft_nacharbeiten
+    alle = editor_dateien(ordner, mit_unter=True, abbruch=abbruch)
+    hier = []
+    for p in alle:
+        try:
+            if not ft_nacharbeiten._nur_online(os.stat(p)):
+                hier.append(p)
+        except OSError:
+            pass
+    infos = editor_lies_dateien(hier, abbruch, lambda n, g, _teil: fortschritt(n, g) if fortschritt else None,
+                                dazu=FREMDE_TEXTFELDER)
+    return {p: i for p, i in infos.items() if ft_tags.hat_sach_tags_oder_beschreibung(i["meta"]) or fremde_texte_von(i["meta"])}, len(alle), len(alle) - len(hier)
+
+
+def editor_tags_leeren(ordner, pfade, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORDERT, gelesen=None):
+    """Schritt 530 (Nutzer 28.12.2026: „‚Vorhandene Tags löschen‘. Damit es neu getaggt werden kann“ – „natürlich ohne
+    GPS-Koordinaten“): Tags und Beschreibung entfernen - mit Lauf-Sicherung, rückgängig machbar. GPS, Ort, Aufnahmedatum,
+    Alben, Personen und Haustiere bleiben. Im KI-Protokoll fällt das Modell weg, sonst übersprünge der nächste Lauf das
+    Foto als „schon mit diesem Modell getaggt“. -> (ok, fehler)
+    Schritt 540: „Stoppen“ wirkt schon beim Einlesen (dann (0, 0), nichts geändert); gelesen(nr, gesamt) nach jedem Paket."""
+    try:
+        infos = editor_lies_dateien(pfade, abbruch, lambda n, g, _teil: gelesen(n, g) if gelesen else None, dazu=FREMDE_TEXTFELDER)
+    except ft_exiftool.ExifToolAbgebrochen:
+        return 0, 0
+    aenderungen, fehlt = {}, len(pfade) - len(infos)
+    for p, info in infos.items():
+        a, bleibt = editor_aenderung_neu(), ft_tags.personennamen_von(info["meta"])        # samt Tieren und Alben
+        for tag in info["tags"]:
+            if tag.lower() not in bleibt:
+                editor_tag_entfernen(info, a, tag)
+        editor_beschreibung_setzen(info, a, "")
+        a["texte_weg"] = fremde_texte_von(info["meta"])
+        a["marker_weg"] = any(E.MARKER in str(x) for x in ft_tags.als_liste(info["meta"].get("HistorySoftwareAgent")))
+        aenderungen[p] = a
+    _, fehler, fertig = editor_schreiben(ordner, aenderungen, infos, fortschritt, abbruch)
+    fertig = set(fertig) | {p for p, a in aenderungen.items() if editor_leer(a)}
+    protokolle, beruehrt = {}, set()
+    for p in sorted(fertig):
+        p_pfad, schl, eintrag = editor_protokoll_fuer(p, protokolle)
+        if isinstance(eintrag, dict) and eintrag.get("modell"):
+            neu = {k: v for k, v in eintrag.items() if k != "modell"}
+            ft_protokoll.merke_ki_eintrag({"protokoll_pfad": p_pfad, "protokoll": protokolle[p_pfad]}, schl, neu)
+            beruehrt.add(p_pfad)
+    for p in sorted(beruehrt):
+        try:
+            ft_protokoll.kompaktiere_ki_protokoll(protokolle[p], p)
+        except OSError:
+            pass                                    # gerade gesperrt: das Journal bleibt und gilt weiter
+    return len(fertig), fehler + fehlt
+
+
 # ------------------------------------------------------------------ Fenster-Einstellungen
 def _editor_einstellungs_pfad():
     basis = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
@@ -983,6 +1071,6 @@ def editor_einstellung_setzen(schluessel, wert):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p + ".tmp", "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=1)
-        os.replace(p + ".tmp", p)
+        ft_zahlen.ersetze_sicher(p + ".tmp", p)           # Schritt 564: kurz gesperrt - wiederholen
     except OSError:
         pass

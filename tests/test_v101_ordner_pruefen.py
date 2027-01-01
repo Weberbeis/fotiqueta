@@ -83,7 +83,7 @@ check("kein Foto verändert", vorher == {os.path.join(w, x): hashlib.md5(open(os
 fertig = dict(e, gleich=[], aehnlich=[], namen=0, ohne_ort=0, ohne_ort_ordner=[])
 check("nur noch taggen", P.pruefung_empfehlung(P.pruefung_punkte(fertig))[0] == "Alles bereit – Sie können die Fotos taggen.")
 check("alles erledigt", P.pruefung_empfehlung(P.pruefung_punkte(dict(fertig, getaggt=6)))[1] == "ok")
-check("leerer Ordner", [p["schl"] for p in P.pruefung_punkte(dict(fertig, fotos=0))] == ["fotos"])
+check("leerer Ordner", [p["schl"] for p in P.pruefung_punkte(dict(fertig, fotos=0, verglichen=0))] == ["fotos"])
 _no = NA._nur_online
 gelesen = []
 _alt = TE.editor_lies_dateien
@@ -131,7 +131,8 @@ if root:
           app.pruefung_stopp_knopf is not None and app.pruefung_stopp_knopf.winfo_exists() and app.pruefung_stopp_knopf.aktiv
           and "Pause" in app.pruefung_start_knopf.cget("text"))
     warte(lambda: "ordner" in (app.pruefung_ergebnis or {}))
-    check("Ergebnis: Schild zählt die offenen Punkte", schild() == "3", (schild(), app.pruefung_ergebnis))
+    check("Ergebnis: „!“ (Schritt 529), die offenen Punkte stehen im Hinweis",
+          schild() == "!" and len(app.nav_zahl["pruefen"].hinweis.text.splitlines()) == 3, (schild(), app.pruefung_ergebnis))
     blau = [s for s, k in app.pruefung_knoepfe.items() if k.art == "primaer"]
     check("genau der nächste Schritt ist blau", blau == ["doppelt"] and app.pruefung_start_knopf.art == "sekundaer", blau)
     app.root.geometry("2400x900+-4000+0"); warte(lambda: False, 0.3)

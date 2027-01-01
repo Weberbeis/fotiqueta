@@ -39,13 +39,17 @@
       "titel": "Albums",
       "untertitel": "Sort photos into albums – as a tag in the file, visible in every photo manager."
     },
+    "verzeichnis": {
+      "titel": "Table of contents",
+      "untertitel": "See in the browser what is in the photos – with thumbnails and links to the photos."
+    },
     "sicherungen": {
       "titel": "Backups",
       "untertitel": "Restore runs and single photos to their state before tagging."
     },
     "pruefen": {
       "titel": "Check folder",
-      "untertitel": "Before tagging: look at duplicate photos, file names, place and tags. Changes nothing."
+      "untertitel": "Before tagging: look at duplicate photos and videos, file names, place and tags. Changes nothing."
     },
     "bereinigen": {
       "titel": "Clean up folder",
@@ -53,7 +57,7 @@
     },
     "system": {
       "titel": "Technology & system",
-      "untertitel": "Set up once – keeps the everyday pages simple."
+      "untertitel": "Set AI, folders and language – usually just once."
     }
   },
   "unterreiter": {

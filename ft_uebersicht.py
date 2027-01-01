@@ -366,6 +366,12 @@ def _nachher_chips(f):
 
 def vorschau_daten(pfad, kante=VORSCHAU_KANTE):
     """Kleines Vorschaubild als data:-Adresse (JPEG) - oder '' (kein Pillow, kein Bild, Fehler)."""
+    return vorschau_mit_grund(pfad, kante)[0]
+
+
+def vorschau_mit_grund(pfad, kante=VORSCHAU_KANTE):
+    """Schritt 566: (Vorschaubild, später noch einmal?). Kam nur gerade nichts von der Platte (gesperrt, Laufwerk weg, wenig Speicher),
+    lohnt ein neuer Versuch; ein beschädigtes Foto ergibt dagegen nie ein Bild - Pillow meldet das ohne Fehlernummer."""
     try:
         from PIL import Image, ImageOps
         with Image.open(pfad) as roh:
@@ -375,9 +381,9 @@ def vorschau_daten(pfad, kante=VORSCHAU_KANTE):
                 bild = bild.convert("RGB")
             puffer = io.BytesIO()
             bild.save(puffer, "JPEG", quality=VORSCHAU_QUALITAET)
-        return "data:image/jpeg;base64," + base64.b64encode(puffer.getvalue()).decode("ascii")
-    except Exception:
-        return ""
+        return "data:image/jpeg;base64," + base64.b64encode(puffer.getvalue()).decode("ascii"), False
+    except Exception as e:
+        return "", isinstance(e, MemoryError) or isinstance(e, OSError) and e.errno is not None
 
 
 def _foto_zeile(f, wurzel, mit_vorschau):

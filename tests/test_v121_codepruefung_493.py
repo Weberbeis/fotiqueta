@@ -100,7 +100,7 @@ try:
 
     print("B5) KI-Protokoll beim Schreiben der Namen nur einmal laden")
     po = os.path.join(h, "proto"); os.makedirs(po)
-    E.KI_PROTOKOLL_DATEI = getattr(E, "KI_PROTOKOLL_DATEI", "Fotiqueta_KI_Tags.json")
+    E.KI_PROTOKOLL_DATEI = getattr(E, "KI_PROTOKOLL_DATEI", "_Fotiqueta_KI_Tags.json")
     ft_protokoll.speichere_ki_protokoll({"a.jpg": {"subject": ["x"]}}, os.path.join(po, E.KI_PROTOKOLL_DATEI))
     geladen = []
     echt_lade = ft_protokoll.lade_ki_protokoll

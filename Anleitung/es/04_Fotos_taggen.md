@@ -25,7 +25,7 @@ Lo que no puede funcionar en el modo elegido aparece en gris, p. ej. el nombre f
 |---|---|
 | Modo comparación: nombre (opcional) | Solo en modo comparación: añadido al nombre del modelo en el resumen de comparación. |
 | Pasada de prueba: parar tras [N] imágenes procesadas | **Activada** con 3 imágenes en el primer inicio. Se cuentan las fotos realmente procesadas (en modo comparación, las analizadas); las omitidas no cuentan. Desactívela para la carpeta entera. |
-| Guardar al final: ✓ Resumen de la pasada ✓ Índice de contenido | Por defecto: ambos activos. El **resumen de la pasada** (HTML junto al informe CSV) muestra lo que la pasada cambió en cada foto; el **índice de contenido** muestra lo que hay ahora en las fotos (vea más abajo «Resumen de la pasada e índice de contenido»). Con «Solo analizar» el resumen de la pasada está en gris; el índice de contenido se crea en todos los modos. |
+| Guardar al final: ✓ Resumen de la pasada | Por defecto: activo. El **resumen de la pasada** (HTML junto al informe CSV) muestra lo que la pasada cambió en cada foto (vea más abajo). En gris con «Solo analizar». |
 | Buscar las caras al etiquetar | Busca las caras tras la última foto. Es la misma casilla que en la página «Caras» ([Caras y mascotas](05_Gesichter.md)): un cambio vale en los dos sitios. Con «Solo analizar» está en gris; en modo comparación aparece al lado «no en modo comparación» mientras no se active aparte en la página «Caras». |
 | Buscar las mascotas al etiquetar | Lo mismo para perros y gatos: la misma casilla que en la página «Mascotas». |
 | Apagar el ordenador al terminar | Para pasadas largas de noche. Vale **solo para la siguiente pasada** (no se guarda). Solo se apaga tras una pasada terminada con normalidad, no si usted pulsa *Detener*, con **2 minutos de aviso** y el botón **Cancelar apagado** (después aparece el resumen). El resultado y el informe quedan guardados. **En el siguiente inicio** Fotiqueta muestra una vez el resumen de esa pasada –«La última pasada terminó esta noche a las 03:12 …»– con los mismos botones que al final de una pasada. |
@@ -80,7 +80,7 @@ SEGURIDAD ESTÁ ACTIVADA»**, debajo la **carpeta** (abreviada; la ruta completa
 marcas – **✓** activado, **–** desactivado: pasada de prueba (si está activa), nombres de lugares desde el GPS, buscar
 también caras y mascotas, **todo lo que cambia contenido existente** (reemplazar etiquetas de IA y descripciones
 anteriores, palabras no deseadas y sinónimos también en etiquetas existentes, reemplazar todas las etiquetas),
-datos de carpeta (si hay), resumen de la pasada e índice de contenido, apagar el
+datos de carpeta (si hay), resumen de la pasada, apagar el
 ordenador (si está activo); las opciones de omitir solo si difieren del valor por
 defecto. Después el **idioma de las etiquetas**. Si está activado **«Reemplazar TODAS las
 etiquetas existentes»**, aparece además un recuadro rojo. Si una carpeta nueva aún tiene nombres de archivo poco limpios
@@ -109,7 +109,7 @@ colores de un semáforo:
 | 🔵 azul | Información, p. ej. «Modo comparación – no se ha cambiado ninguna foto» o «Pasada detenida tras …»: detener no es una advertencia; solo pasa a amarillo o rojo si hay algo que revisar o hubo errores. Al cerrar el mensaje, la línea de estado de abajo vuelve a mostrar «Listo.»; si elige otra carpeta de imágenes, también se borran las cifras y la salida de la última pasada. |
 
 Si hay fotos problemáticas, **«Ver fotos problemáticas (N)»** es el botón destacado; al lado, **Ver resumen** (ventana
-«Resumen de la pasada» con justo esa pasada), **Ver índice** y **Aceptar**. Tras una pasada de comparación, **Abrir
+«Resumen de la pasada» con justo esa pasada) y **Aceptar**. Tras una pasada de comparación, **Abrir
 comparación** abre la tabla comparativa; el resultado dice entonces p. ej. «Comparadas: 10 fotos». El mensaje queda
 abierto hasta que pulse **Aceptar**, así que puede ver uno tras otro el resumen y el índice. Con errores o una
 interrupción, el título aparece en rojo.
@@ -130,10 +130,11 @@ Dos resúmenes responden a dos preguntas distintas:
 | | Resumen de la pasada | Índice de contenido |
 |---|---|---|
 | **Pregunta** | ¿Qué hizo **esta pasada**? | ¿Qué hay **ahora** en mis fotos? |
-| **Archivo** | Uno por pasada, junto al informe CSV (`_Tagging_Auswertung_<hora>.html`) | Uno por carpeta: `Fotiqueta_Inhaltsverzeichnis.html` (se sustituye) |
+| **Archivo** | Uno por pasada, junto al informe CSV (`_Tagging_Auswertung_<hora>.html`) | `_Fotiqueta_Inhaltsverzeichnis.html`, uno por subcarpeta o uno para todo (se sustituye) |
 | **Origen** | El informe CSV de la pasada | Las propias fotos, también lo que se cambió después en el editor de etiquetas |
 | **Contenido** | Resumen, fotos problemáticas, etiquetas y descripción de cada foto **antes / después** (lo nuevo en verde, lo quitado tachado en rojo) | Fotos, con/sin etiquetas, personas, mascotas, **fotos por álbum**, lugares, etiquetas más frecuentes, fotos sin etiquetas, cada foto por carpeta |
-| **Abrir** | Botón **Ver resumen** en la barra de acciones y al final de la pasada | Botón **Índice** en la barra de acciones o **Ver índice** al final de la pasada, página «Álbumes», en el editor de etiquetas **Índice de contenido …** (lo crea de nuevo) |
+| **Abrir** | Botón **Ver resumen** en la barra de acciones y al final de la pasada | Botón **Índice** en la barra de acciones o página «Índice de contenido» |
+| **Se crea** | Al final de cada pasada | En la página «Índice de contenido» o en el editor de etiquetas, cuando usted quiera ([Índice de contenido](18_Inhaltsverzeichnis.md)) |
 
 Los dos son archivos HTML sencillos para cualquier navegador, sin scripts y con enlaces a las fotos que siguen
 funcionando aunque la carpeta cambie de sitio. Las vistas previas solo se incluyen si usted quiere («con vistas
@@ -149,8 +150,8 @@ previas si se desea, con indicación de progreso) y **Abrir informe CSV**. Tras 
 llama «Propuesta»: no se escribió nada.
 
 **Limpiar:** los resúmenes de pasada antiguos se pueden borrar junto con los informes en «Limpiar carpeta › Limpiar
-informes antiguos …» ([Limpiar carpeta](12_Ordner_bereinigen.md)); el índice de contenido nunca es «antiguo» y se
-queda.
+informes antiguos …» ([Limpiar carpeta](12_Ordner_bereinigen.md)). Los índices de
+contenido se eliminan en su propia página.
 
 ## Flujo de trabajo recomendado
 

@@ -3,7 +3,7 @@
   "was": {
     "titel": "¿Qué hay que hacer antes de etiquetar?",
     "untertitel": "Fotiqueta examina la carpeta de fotos con sus subcarpetas y le propone qué conviene hacer primero. Solo lee: no cambia ninguna foto y no necesita la IA.",
-    "punkt1": "Fotos duplicadas: archivos idénticos, y también imágenes idénticas en las que solo cambian las etiquetas u otros datos.",
+    "punkt1": "Fotos y vídeos duplicados: archivos idénticos, y también imágenes idénticas en las que solo cambian las etiquetas u otros datos.",
     "punkt2": "Nombres de archivo: nombres como «IMG_1234 (1).jpg», que «Limpiar carpeta» ordena.",
     "punkt3": "Lugar: fotos sin GPS que tampoco tienen un lugar indicado. Si lo indica antes de la pasada, la IA ya lo conoce al describir.",
     "punkt4": "Etiquetas: cuántas fotos no tienen todavía etiquetas ni descripción."
@@ -13,6 +13,7 @@
     "nochmal": "▶ Comprobar de nuevo",
     "stopp": "■ Detener",
     "duplikate": "Ver duplicados …",
+    "paare_vergleichen": "Comparar …",
     "paar_ansehen": "Ver en el editor",
     "ordner_oeffnen": "Abrir carpeta",
     "bereinigen": "Limpiar carpeta",
@@ -27,6 +28,8 @@
     "leer": "Aún sin comprobar.",
     "laeuft": "Comprobando …",
     "geprueft": "Comprobado a las {zeit} · {fotos}",
+    "geprueft_am": "Comprobado el {zeit} · {fotos}",
+    "nachgezogen": "Los duplicados están al día. Lugar y etiquetas: según la comprobación.",
     "fotos": {
       "eins": "1 foto",
       "mehr": "{anzahl} fotos"
@@ -38,8 +41,8 @@
     "aufgabe": "Comprobar carpeta",
     "dateien": "Revisando archivos …",
     "dateien_stand": "Revisando archivos: {nr}/{gesamt}",
-    "doppelte": "Buscando fotos duplicadas …",
-    "doppelte_stand": "Buscando fotos duplicadas: {nr}/{gesamt} archivos comparados",
+    "doppelte": "Buscando fotos y vídeos duplicados …",
+    "doppelte_stand": "Buscando fotos y vídeos duplicados: {nr} de {gesamt} posibles duplicados comparados",
     "fotos": "Leyendo fotos: GPS, lugar y etiquetas …",
     "fotos_stand": "Leyendo fotos: {nr}/{gesamt}",
     "teil": "parte {nr} de {gesamt}"
@@ -86,12 +89,16 @@
         "eins": "1 archivo está duplicado",
         "mehr": "{anzahl} archivos están duplicados"
       },
-      "ok": "No hay fotos duplicadas"
+      "ok": "No hay fotos ni vídeos duplicados",
+      "info": {
+        "eins": "No hay duplicados pendientes: 1 está marcado como revisado",
+        "mehr": "No hay duplicados pendientes: {anzahl} están marcados como revisados"
+      }
     },
     "aehnlich": {
       "offen": {
-        "eins": "1 foto: misma imagen, otros datos; bórrela a mano",
-        "mehr": "{anzahl} fotos: misma imagen, otros datos; bórrelas a mano"
+        "eins": "1 foto: misma imagen, otros datos",
+        "mehr": "{anzahl} fotos: misma imagen, otros datos"
       }
     },
     "namen": {

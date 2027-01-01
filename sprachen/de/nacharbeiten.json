@@ -28,6 +28,10 @@
       "Doppelte Videos – gleich wie eine andere Datei",
       "Duplikate"
     ],
+    "aehnlich": [
+      "Gleiches Bild – andere Tags oder Angaben",
+      "Gleiches Bild"
+    ],
     "serie": [
       "Serienbilder – mehrere Fotos in derselben Sekunde",
       "Serienbilder"
@@ -54,7 +58,11 @@
     "beschreibung": "Beschreibung",
     "ort": "Ort",
     "personen": "Personen",
-    "bewertung": "Bewertung"
+    "bewertung": "Bewertung, Markierung",
+    "drehung": "Drehung",
+    "kamera": "Kamera, Belichtung",
+    "urheber": "Urheber",
+    "farbprofil": "Farbprofil"
   },
   "befund": {
     "identisch": [
@@ -105,7 +113,7 @@
     "vorschau": "Vorschau & Befund",
     "schliessen": "Schließen",
     "neu_einlesen": "Neu einlesen",
-    "tasten": "Doppelklick öffnet die Datei · Leertaste: abhaken · Entf: in den Papierkorb · Strg+A: alle im Ordner · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Änderung rückgängig“",
+    "tasten": "Doppelklick öffnet die Datei · Rechtsklick: Menü · Leertaste: abhaken · Entf: in den Papierkorb · Strg+A: alle im Ordner · Strg/Umschalt: mehrere markieren · Umbenennungen: „Letzte Änderung rückgängig“",
     "quelle": "Aus dem letzten Plan von „Ordner bereinigen“ ({zeit}) · bereits erledigte Dateien fallen weg",
     "quelle_duplikate": "Aus „Duplikate suchen“ ({zeit}) · bereits erledigte Dateien fallen weg",
     "quelle_pruefen": "Aus „Ordner prüfen“ ({zeit}) · bereits erledigte Dateien fallen weg",
@@ -147,10 +155,72 @@
     "weitere": "  … und {anzahl} weitere\n",
     "anklicken": " Eine Datei links anklicken, um sie anzusehen und zu bearbeiten. \n",
     "start_hinweis": " Links eine Gruppe aufklappen (▷) oder anklicken – dann erscheinen ihre Dateien und die Knöpfe dafür. \n",
+    "start": {
+      "ordner": {
+        "eins": "in 1 Ordner",
+        "mehr": "in {anzahl} Ordnern"
+      },
+      "frei": "{groesse} werden frei",
+      "tun_titel": "Was tun?",
+      "was": {
+        "konflikt": "Ein Sync-Programm (Nextcloud, OneDrive …) hat zwei Fassungen derselben Datei nebeneinander gelegt.",
+        "duplikat": "Diese Fotos gibt es noch ein zweites Mal mit gleichem Inhalt. Aufgeführt ist die Fassung, die weg kann; das Original bleibt.",
+        "duplikat_video": "Diese Videos gibt es noch ein zweites Mal mit gleichem Inhalt. Aufgeführt ist die Fassung, die weg kann; das Original bleibt.",
+        "aehnlich": "Diese Fotos zeigen dasselbe Bild wie ein anderes, haben aber andere Tags oder Angaben. Aufgeführt ist die Fassung mit weniger Angaben.",
+        "serie": "Mehrere Fotos aus derselben Sekunde. Nach dem Datum bekämen sie denselben Namen, deshalb wurden sie nicht umbenannt.",
+        "ohne_datum": "In diesen Dateien steht kein Aufnahmedatum – oft sind es Bilder aus einem Messenger, Scans oder Bildschirmfotos.",
+        "live": "Foto und kurzes Video gehören zusammen und bleiben deshalb unverändert.",
+        "anderes": "Diese Dateien blieben aus verschiedenen Gründen unverändert."
+      },
+      "tun": {
+        "konflikt": "Eine Datei anklicken, beide Fassungen vergleichen und entscheiden, welche bleibt.",
+        "duplikat": "Links die Gruppe oder einen Ordner anklicken, dann unten „Alle … Duplikate in den Papierkorb …“. Vor jedem Löschen wird noch einmal verglichen. Lieber die andere Fassung behalten? Datei anklicken, dann „Diese behalten …“ unter ihrer Vorschau. Beide behalten? Dann „Beide behalten“ oder für mehrere „Als geprüft abhaken“.",
+        "duplikat_video": "Links die Gruppe oder einen Ordner anklicken, dann unten „Alle … Duplikate in den Papierkorb …“. Vor jedem Löschen wird noch einmal verglichen. Lieber die andere Fassung behalten? Datei anklicken, dann „Diese behalten …“ unter ihrer Vorschau. Beide behalten? Dann „Beide behalten“ oder für mehrere „Als geprüft abhaken“.",
+        "aehnlich": "Links ein Foto anklicken und beide vergleichen, dann unter einer Vorschau „Diese behalten …“ oder „Beide behalten“. Wo das andere Foto alles enthält, geht es für alle auf einmal: Gruppe anklicken, Knopf unten. Auf Wunsch werden im Foto, das bleibt, die Tags gelöscht, damit es neu getaggt wird.",
+        "serie": "Ein Foto anklicken: trotzdem umbenennen (mit „_1“, „_2“ …) oder, wenn beide gleich sind, eines löschen.",
+        "ohne_datum": "Auf Wunsch von Hand umbenennen, sonst abhaken.",
+        "live": "Meist nichts – abhaken genügt.",
+        "anderes": "Eine Datei anklicken – der Grund steht dann hier."
+      },
+      "sicher": "Gelöscht wird nur nach Rückfrage, und zwar in den Windows-Papierkorb. Ein Rechtsklick in der Liste zeigt alle Möglichkeiten und eine Hilfe.",
+      "leer": "Hier ist nichts zu tun",
+      "leer_text": "Es gibt keine offenen Dateien. Neue Funde kommen aus „Ordner prüfen“ und „Ordner bereinigen“.",
+      "leer_abgehakt": "Alle Dateien sind abgehakt. „Abgehakte wieder einblenden“ zeigt sie noch einmal.",
+      "anleitung_hinweis": "Teil 12 der Anleitung: Ordner bereinigen und Nacharbeiten."
+    },
     "explorer_ordner": {
       "text": "Ordner im Explorer öffnen",
       "hinweis": "Öffnet diesen Ordner im Windows-Explorer."
     },
+    "original_im_explorer": "Original im Explorer zeigen",
+    "originale_oeffnen": "Ordner der Originale öffnen",
+    "dieser_ordner": "Dieser Ordner",
+    "originale": "Originale",
+    "doppelte_fotos": {
+      "eins": "1 doppeltes Foto",
+      "mehr": "{anzahl} doppelte Fotos"
+    },
+    "doppelte_videos": {
+      "eins": "1 doppeltes Video",
+      "mehr": "{anzahl} doppelte Videos"
+    },
+    "originale_zahl": {
+      "eins": "1 Original",
+      "mehr": "{anzahl} Originale"
+    },
+    "in_ordnern": {
+      "eins": "in 1 Ordner",
+      "mehr": "in {anzahl} Ordnern"
+    },
+    "originale_liegen": "Hier liegen die Originale (Klick öffnet den Ordner)",
+    "weitere_ordner": {
+      "eins": "  … und 1 weiterer Ordner",
+      "mehr": "  … und {anzahl} weitere Ordner"
+    },
+    "fotos_hier": "Doppelte Fotos in diesem Ordner",
+    "videos_hier": "Doppelte Videos in diesem Ordner",
+    "dateien_hier": "Dateien in diesem Ordner",
+    "ordner_weg": "Der Ordner ist nicht mehr da:\n{ordner}",
     "nur_kopie": "nur in der Kopie",
     "nur_original": "nur im Original",
     "beide_fehlen": "–  in beiden nicht vorhanden\n",
@@ -197,6 +267,72 @@
     "im_explorer": {
       "text": "Im Explorer zeigen",
       "hinweis": "Ordner öffnen und die Datei markieren."
+    },
+    "behalten": {
+      "text": "Diese behalten …",
+      "hinweis": "Diese Datei bleibt, die andere kommt in den Papierkorb.",
+      "menue": {
+        "eins": "Duplikat behalten, Original löschen …",
+        "mehr": "{anzahl} Duplikate behalten, Originale löschen …"
+      },
+      "menue_hilfe": "Umgekehrt wie sonst: Das Duplikat bleibt mit Namen und Ordner, das Original kommt in den Papierkorb.",
+      "kopf": {
+        "eins": "Diese Datei behalten, die andere löschen?",
+        "mehr": "Duplikate behalten und {anzahl} Originale löschen?"
+      },
+      "bleibt": "Bleibt",
+      "weg": "Papierkorb",
+      "viele": "Die Duplikate bleiben mit ihrem Namen und in ihrem Ordner. In den Papierkorb kommen die Originale aus:",
+      "beide": "Beide behalten",
+      "beide_hinweis": "Es wird nichts gelöscht. Das Paar gilt als geprüft und wird nicht mehr angezeigt.",
+      "ja": {
+        "eins": "Behalten und die andere löschen",
+        "mehr": "Duplikate behalten, Originale löschen"
+      }
+    },
+    "aehnlich": {
+      "links": "Diese Fassung",
+      "rechts": "Vorschlag: bleibt",
+      "voll": "Das rechte Foto enthält alles, was im linken steht.",
+      "teils": "Im linken Foto steht etwas, das im rechten fehlt. Bitte vergleichen.",
+      "nur_links": "nur links",
+      "nur_rechts": "nur rechts",
+      "seite_links": "Links",
+      "seite_rechts": "Rechts",
+      "papierkorb_hinweis": "Das linke Foto in den Papierkorb, das rechte bleibt.",
+      "alle": {
+        "eins": "1 Foto mit vollständigem Gegenstück löschen …",
+        "mehr": "{anzahl} Fotos mit vollständigem Gegenstück löschen …"
+      },
+      "alle_hinweis": "Gesammelt gelöscht werden nur Fotos, deren Gegenstück alle ihre Tags und Angaben enthält. Die übrigen bitte einzeln ansehen.",
+      "keine_vollen": "Jedes dieser Fotos hat Angaben, die im anderen fehlen. Bitte einzeln ansehen und entscheiden.",
+      "pruefung": "Vor dem Löschen werden die Bilder noch einmal verglichen",
+      "viele": "Das gleiche Bild bleibt an der anderen Stelle, mit allen Tags und Angaben dieser Fotos. In den Papierkorb kommen Fotos aus:",
+      "kopf": {
+        "eins": "1 Foto in den Papierkorb?",
+        "mehr": "{anzahl} Fotos in den Papierkorb?"
+      },
+      "bleiben": {
+        "eins": "1 weiteres Foto bleibt: Es hat eigene Angaben",
+        "mehr": "{anzahl} weitere Fotos bleiben: Sie haben eigene Angaben"
+      }
+    },
+    "neu_taggen": {
+      "text": {
+        "eins": "Tags im Foto, das bleibt, löschen: {datei}",
+        "mehr": "Tags in den {anzahl} Fotos, die bleiben, löschen"
+      },
+      "hinweis": "Damit wird neu getaggt: Der nächste Lauf vergibt Tags und Beschreibung neu. GPS, Ort, Aufnahmedatum, Alben, Personen und Haustiere bleiben. Rückgängig unter „Sicherungen“. Was in den Papierkorb kommt, wird nicht verändert.",
+      "nicht_bereit": "Die Tags können so nicht gelöscht werden:",
+      "aufgabe": "Vorhandene Tags löschen",
+      "fehler": {
+        "eins": "Bei 1 Foto konnten die Tags nicht gelöscht werden.",
+        "mehr": "Bei {anzahl} Fotos konnten die Tags nicht gelöscht werden."
+      },
+      "fertig": {
+        "eins": "✓ Tags gelöscht. Das Foto wird beim nächsten Lauf neu getaggt.",
+        "mehr": "✓ Tags von {anzahl} Fotos gelöscht. Sie werden beim nächsten Lauf neu getaggt."
+      }
     },
     "abhaken": {
       "text": "Als geprüft abhaken",
@@ -270,8 +406,81 @@
         "mehr": "… und {anzahl} weitere Ordner"
       },
       "sync": "In einem Sync-Ordner (Nextcloud, OneDrive …) wird auch dort gelöscht – dort meist ebenfalls im Papierkorb.",
-      "ja": "In den Papierkorb"
+      "ja": "In den Papierkorb",
+      "leere": "Ordner, die dabei leer werden, werden gelöscht"
     },
+    "hilfe": {
+      "text": "Hilfe",
+      "kopf": "Was die Menüpunkte tun",
+      "kopf_duplikate": "Hilfe zu Duplikaten",
+      "regel": "Gleiche Dateien haben denselben Inhalt. Eine davon bleibt („Original“), die anderen gelten als Duplikate. Es bleibt, der Reihe nach:",
+      "regeln": "1. die Datei ohne Zusatz wie „_1“, „ (2)“ oder „ - Kopie“\n2. die mit dem kürzeren Namen\n3. die im weniger tiefen Ordner\n4. die erste nach dem Alphabet",
+      "datum": "Das Datum zählt nicht. Bei Funden aus „Ordnerstruktur bauen“ bleibt die Datei im Zielordner.",
+      "original_im_explorer": "Den Ordner der Datei öffnen, die bleibt, und sie markieren.",
+      "originale_oeffnen": "Den Ordner mit den Dateien öffnen, die bleiben.",
+      "alle_papierkorb": "Alle Duplikate darin, samt Unterordnern. Die Originale bleiben. Ordner, die dabei leer werden, werden gelöscht.",
+      "ordner_loeschen": "Duplikate in den Papierkorb und den Ordner löschen – nur, wenn alles darin doppelt ist. Sonst bleibt der Ordner.",
+      "anleitung": "Anleitung öffnen",
+      "andere": "Lieber die andere behalten, z. B. wegen des Namens? Datei anklicken und unter ihrer Vorschau „Diese behalten …“ drücken. Sollen beide bleiben: „Beide behalten“ (hakt das Paar als geprüft ab)."
+    },
+    "bleibt": {
+      "titel": {
+        "eins": "Warum bleibt das Original?",
+        "mehr": "Warum bleiben die Originale?"
+      },
+      "zusatz": {
+        "eins": "Sein Name hat keinen Zusatz wie „_1“, „ (2)“ oder „ - Kopie“.",
+        "mehr": "Ihre Namen haben keinen Zusatz wie „_1“, „ (2)“ oder „ - Kopie“."
+      },
+      "name": {
+        "eins": "Sein Name ist kürzer.",
+        "mehr": "Ihre Namen sind kürzer."
+      },
+      "ordner": {
+        "eins": "Es liegt in einem weniger tiefen Ordner.",
+        "mehr": "Sie liegen in weniger tiefen Ordnern."
+      },
+      "alphabet": {
+        "eins": "Es kommt nach dem Alphabet zuerst.",
+        "mehr": "Sie kommen nach dem Alphabet zuerst."
+      }
+    },
+    "leere_weg": {
+      "eins": "1 leer gewordener Ordner wurde gelöscht.",
+      "mehr": "{anzahl} leer gewordene Ordner wurden gelöscht."
+    },
+    "ordner_loeschen": "Ordner löschen …",
+    "ordner_frage": {
+      "kopf": "Diesen Ordner löschen?",
+      "text": {
+        "eins": "Die Datei darin gibt es noch ein zweites Mal. Sie kommt in den Papierkorb, der leere Ordner wird gelöscht.",
+        "mehr": "Alle {anzahl} Dateien darin gibt es noch ein zweites Mal. Sie kommen in den Papierkorb, der leere Ordner wird gelöscht."
+      },
+      "ja": "Ordner löschen"
+    },
+    "ordner_andere": {
+      "kopf": {
+        "eins": "Der Ordner enthält noch 1 andere Datei",
+        "mehr": "Der Ordner enthält noch {anzahl} andere Dateien"
+      },
+      "text": "Zu den weiteren Dateien ist kein Duplikat bekannt – vielleicht gibt es sie nur hier:",
+      "weitere": {
+        "eins": "… und 1 weitere",
+        "mehr": "… und {anzahl} weitere"
+      },
+      "ja": "Nur die Duplikate löschen …",
+      "kopf_originale": "Der Ordner bleibt – darin liegen auch Originale",
+      "originale": {
+        "eins": "1 Original bleibt",
+        "mehr": "{anzahl} Originale bleiben"
+      },
+      "bleiben": {
+        "eins": "1 weitere Datei bleibt",
+        "mehr": "{anzahl} weitere Dateien bleiben"
+      }
+    },
+    "ordner_geloescht": "Der Ordner ist gelöscht.",
+    "ordner_geblieben": "Der Ordner blieb stehen – er ist nicht leer oder gerade gesperrt.",
     "alle_laeuft": "In den Papierkorb: {anzahl} von {gesamt} …",
     "anhalten": {
       "text": "Anhalten",
@@ -296,7 +505,9 @@
     "gibt_es_schon": "„{name}“ gibt es schon",
     "ki_protokoll": "KI-Protokoll nicht umgestellt: {fehler}",
     "problemfotos": "Problemfotos nicht umgestellt: {fehler}",
-    "duplikat_nicht_mehr": "„{datei}“ nicht gelöscht: die gleiche Datei ist nicht mehr da oder nicht mehr gleich"
+    "duplikat_nicht_mehr": "„{datei}“ nicht gelöscht: die gleiche Datei ist nicht mehr da oder nicht mehr gleich",
+    "aehnlich_nicht_mehr": "„{datei}“ nicht gelöscht: das andere Foto ist nicht mehr da oder zeigt nicht mehr dasselbe Bild",
+    "aehnlich_mehr_angaben": "„{datei}“ nicht gelöscht: es hat Angaben, die im anderen Foto fehlen"
   },
   "duplikate": {
     "ordner": "Duplikate suchen in: {ordner}",

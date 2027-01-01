@@ -30,8 +30,8 @@
       "hinweis": "Öffnet die Ordner-Angaben – dort im Feld „Alben“ eintragen, was für alle Fotos eines Ordners und seiner Unterordner gilt, und mit „In die Fotos schreiben …“ gleich in die Fotos übernehmen."
     },
     "verzeichnis": {
-      "text": "Inhaltsverzeichnis öffnen ↗",
-      "hinweis": "Darin „Fotos je Album“: welche Fotos in welchem Album sind – so, wie es zuletzt in den Fotos stand."
+      "text": "Inhaltsverzeichnis …",
+      "hinweis": "Zur Seite „Inhaltsverzeichnis“: Die HTML-Datei zeigt unter „Fotos je Album“, welche Fotos in welchem Album sind."
     }
   }
 }

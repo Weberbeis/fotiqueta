@@ -19,7 +19,7 @@ Haustiere, Tag-Editor, Problemfotos, Ordner bereinigen und Rückgängig für jed
 
 ## Schnellstart (Windows)
 
-1. Unter **Releases** die Datei `Fotiqueta_V26.12.27_Windows.zip` herunterladen und entpacken.
+1. Unter **Releases** die Datei `Fotiqueta_V27.01.01_Windows.zip` herunterladen und entpacken.
    `Fotiqueta.exe` und die Ordner `exiftool` und `modelle` müssen nebeneinander bleiben.
 2. [LM Studio](https://lmstudio.ai) installieren, ein Bildmodell (Augen-Symbol) laden, z. B.
    *qwen3-vl-8b-nsfw-caption-v4.5*, und den lokalen Server starten.
@@ -115,7 +115,7 @@ Anleitung auch auf [Englisch](Anleitung/en/00_Uebersicht.md) und [Spanisch](Anle
 - **Probelauf** machen – Fotiqueta schreibt in die Bilddateien (immer mit Sicherung).
 - **Fotoverwaltung (z. B. digiKam) und Fotiqueta nicht gleichzeitig** laufen lassen (beide nutzen die Grafikkarte und
   die Dateien).
-- Die „Gedächtnis“-Dateien (`Fotiqueta_KI_Tags.json` im Bilderordner, CSV-Berichte, Sicherungen,
+- Die „Gedächtnis“-Dateien (`_Fotiqueta_KI_Tags.json` im Bilderordner, CSV-Berichte, Sicherungen,
   `%APPDATA%\Fotiqueta`) nicht löschen – Details in der Anleitung.
 
 ## Weitere Screenshots

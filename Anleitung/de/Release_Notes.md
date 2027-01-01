@@ -6,6 +6,90 @@
 
 ## Über diese Version
 
+**V27.01.01** (freigegeben am 01.01.2027) hilft vor allem beim **Aufräumen doppelter Dateien**: „Nacharbeiten“ erklärt jede Gruppe,
+zeigt die Fotos nebeneinander und lässt Sie wählen, welche Fassung bleibt. Das **Inhaltsverzeichnis** hat eine eigene
+Seite und legt auf Wunsch in jedem Unterordner eine Datei an. Beim **Zuordnen von Gesichtern und Haustieren** reagiert
+Fotiqueta viel schneller, und die Großansicht lässt sich zoomen.
+
+## Neu in V27.01.01 (gegenüber V26.12.27)
+
+**Doppelte Dateien aufräumen („Nacharbeiten“)**
+
+- **Lieber die andere Fassung behalten:** Unter jeder Vorschau gibt es **Diese behalten …**, in der Mitte **Beide
+  behalten** – für mehrere Dateien oder ganze Ordner per Rechtsklick.
+- **Dasselbe Foto mit anderen Angaben:** Die neue Gruppe „Gleiches Bild“ zeigt beide Fotos nebeneinander mit ihren
+  Unterschieden. Gesammelt gelöscht wird nur, was im anderen Foto ganz enthalten ist. Auf Wunsch werden im Foto, das
+  bleibt, die Tags gelöscht, damit es neu getaggt wird.
+- **Ordner und Explorer:** Unter jeder Vorschau steht der Ordner als Baum, dazu „Im Explorer zeigen“ – auch für das
+  Original und für ganze Ordner. Neu ist ein Rechtsklick-Menü mit Hilfe und **Ordner löschen …**.
+- **Verständlicher:** Das Fenster erklärt jede Gruppe und sagt, warum ein Original bleibt. Beim Löschen vieler Dateien
+  gibt es Balken und Restzeit; leer gewordene Ordner gehen mit. Nach jeder Entscheidung ist gleich die nächste Datei
+  gewählt.
+
+**„Ordner prüfen“ und „Ordner bereinigen“**
+
+- **Das Ergebnis der Prüfung bleibt gemerkt**, auch nach einem Neustart, und zählt beim Löschen und Abhaken mit.
+  Ordner nur mit Videos lassen sich ebenfalls prüfen.
+- **Aufräumen bei jedem Schritt:** Eine Zeile ganz unten bietet „Alte Berichte aufräumen …“ und neu **Vorhandene Tags
+  löschen …** (mit Sicherung; GPS, Ort, Datum, Alben, Personen und Haustiere bleiben) und **Alle Fotiqueta-Dateien
+  löschen …** (in den Papierkorb).
+- **Optionen gelten für alle Bilderordner** und bleiben gespeichert. Videos werden nie unbemerkt verschoben: Plan und
+  Rückfrage nennen ihre Zahl.
+- **Schneller:** „Anwenden“ liest nur neue und geänderte Dateien noch einmal.
+
+**Inhaltsverzeichnis auf einer eigenen Seite**
+
+- **Je Unterordner eine Datei**, dazu eine Startseite mit Links zu allen Ordnern – mit Vorschaubildern auch bei
+  großen Archiven. Oder wie bisher eine Datei für alles.
+- **Vorhandene** Inhaltsverzeichnisse stehen in einer Liste: öffnen, aktualisieren, löschen (nur die HTML-Dateien).
+- **Nur Geändertes wird neu geschrieben** – Nextcloud & Co. laden unveränderte Dateien nicht noch einmal hoch.
+- **Der Lauf schreibt keines mehr.** Vorher ersetzte er eine Fassung mit Bildern durch eine ohne; die Lauf-Übersicht bleibt.
+
+**Dateien von Fotiqueta stehen im Ordner oben**
+
+- Inhaltsverzeichnis und KI-Protokoll beginnen jetzt ebenfalls mit „_“ (`_Fotiqueta_KI_Tags.json`). Vorhandene Dateien gelten
+  weiter; umbenannt werden sie beim nächsten Lauf oder mit „Dateinamen bereinigen“. Ältere Versionen von Fotiqueta kennen
+  den neuen Namen nicht – bitte auf allen PCs dieselbe Version verwenden.
+
+**Gesichter und Haustiere zuordnen**
+
+- **„Ignorieren“, „Bestätigen“ und die anderen Entscheidungen reagieren viel schneller**, vor allem bei Tausenden offenen Gesichtern.
+  Fotiqueta zeigt sofort „Wird übernommen …“ und danach, was geschehen ist, zum Beispiel „✓ 1× ignoriert“. Klicks während einer
+  längeren Wartezeit treffen nicht mehr das nächste Gesicht.
+- **Großansicht mit Zoom:** Mausrad oder Tasten −, +, 0; mit gedrückter Maustaste verschieben. Sie kommt jetzt immer
+  nach vorne.
+- **Besser zu erkennen:** größere Bilder, die Ähnlichkeit als Schild im Bild, farbige Rahmen je Stand. Hat sich ein
+  Vorschlag geändert, führt „1 anderer Name … – anzeigen“ direkt dorthin.
+- **Sichere markieren** wählt nur die sicheren Vorschläge einer Gruppe aus.
+- **Ruhiger:** Die Knöpfe rechts bleiben an ihrem Platz.
+- **Namen schreiben** lässt sich anhalten und stoppen und zeigt die Restzeit. Solange etwas läuft, sind die Knöpfe der
+  Seiten „Gesichter“ und „Haustiere“ grau.
+
+**Weiteres**
+
+- **„Technik & System“:** Unter dem Häkchen „Sprache der Tags folgt der Programmsprache“ steht jetzt, wie Sie eine andere Sprache für die
+  Tags wählen; ein Klick führt direkt dorthin.
+
+**Behoben**
+
+- Im Tag-Editor waren in der normalen Fenstergröße die Bildgröße („Klein“, „Mittel“) und die Hinweiszeile unter den
+  Bildern abgeschnitten.
+- „Anderer Name …“ und „Neuer Name …“ öffneten sich unsichtbar, wenn die Großansicht minimiert war.
+- Das Fenster konnte beim Aufbau von „Ordner bereinigen“ hängen bleiben.
+- „Ordner bereinigen“ bekam einen Rollbalken, solange eine Aufgabe lief.
+- Hinweise beim Darüberfahren fehlten an einigen Stellen, z. B. bei „Bestätigen“.
+- „Sicherungen“ blieb leer, wenn man die Seite während einer Aufgabe öffnete; die Zahl links ist jetzt grau und
+  erklärt sich beim Darüberfahren.
+- Waren Dateien nur kurz gesperrt (z. B. durch die Synchronisierung), gab Fotiqueta bei der Vergleichsübersicht, bei
+  Bibliotheken, beim Tag-Editor und beim Neuladen der Beispielfotos zu früh auf.
+- **Umlaute aus anderen Programmen:** Manche ältere Programme schreiben Beschreibung, Titel und Ort in das IPTC-Feld, ohne
+  den Zeichensatz anzugeben. Schrieb Fotiqueta danach in ein solches Foto, waren die Umlaute dort nicht mehr lesbar
+  („Gr?ße“), oder ein Schlagwort kam als „KÃ¶ln“ dazu. Jetzt bleiben alle Texte erhalten.
+
+**Anleitung:** Teil 12 erklärt mit einer Grafik, welche von gleichen Dateien bleibt. Teil 18 ist neu (Inhaltsverzeichnis).
+
+## Über V26.12.27
+
 **V26.12.27** (freigegeben am 27.12.2026) macht das **Sichern und Zurücknehmen zuverlässiger**. Grundlage ist eine
 Prüfung des ganzen Programms, bei der Fotiqueta in vielen hundert Durchgängen an jeder Stelle absichtlich gestört oder
 abgebrochen wurde. Kein Foto ging dabei verloren; behoben sind die Fälle, in denen „Rückgängig“ hängen blieb oder das

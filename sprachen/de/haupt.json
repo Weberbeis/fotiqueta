@@ -1,6 +1,10 @@
 {
   "_info": "Hauptfenster (gui_haupt): Kopf, Start/Stopp, Aktionsleiste, Modus-Hinweise, Seiten „Tag-Editor“ und „Technik & System“ (Programm), Start-Rückfrage, Fortschritt, Abschluss, Herunterfahren, Desktop-Verknüpfung, Einstellungen sichern/laden/zurücksetzen, Alles exportieren/importieren.",
   "nav_arbeit": "Hier wird gerade gearbeitet.",
+  "nav_namen": {
+    "eins": "1 Dateiname zu bereinigen",
+    "mehr": "{anzahl} Dateinamen zu bereinigen"
+  },
   "abbruch": "[Abbruch] Programm oder Datei nicht gefunden: {fehler}\n          Ist ExifTool installiert? Unter „Technik & System“ den ExifTool-Ordner angeben.",
   "start_hinweis": "Start: Lauf mit den gewählten Optionen. Während des Laufs hält „Pause“ vor dem nächsten Bild an (Grafikkarte und Platte haben Ruhe), „▶ Fortsetzen“ macht dort weiter.",
   "start": "▶  Start",
@@ -81,7 +85,7 @@
     "ordner": "Ordner öffnen",
     "verzeichnis": {
       "text": "Inhalt",
-      "hinweis": "Öffnet „Fotiqueta_Inhaltsverzeichnis.html“ des Bilderordners im Browser – was jetzt in den Fotos steht (Alben, Personen, Haustiere, Orte, Inhalt). Es wird nach jedem Lauf und im Tag-Editor neu geschrieben."
+      "hinweis": "Öffnet „_Fotiqueta_Inhaltsverzeichnis.html“ des Bilderordners im Browser – was beim letzten Erstellen in den Fotos stand (Alben, Personen, Haustiere, Orte, Inhalt). Erstellt und aktualisiert wird es auf der Seite „Inhaltsverzeichnis“."
     }
   },
   "modus": {
@@ -103,6 +107,8 @@
     "schritt2": "Rechts bearbeiten: Tags entfernen, hinzufügen oder in allen markierten Fotos ersetzen (z. B. „Baum fällen“ → „Linde fällen“); den Ort korrigieren; bei einem Foto auch die Beschreibung.",
     "schritt3": "„In ausgewählte Fotos schreiben“ – erst dann ändert sich etwas, immer mit Sicherung (rückgängig unter „Sicherungen“).",
     "oeffnen": "Tag-Editor öffnen",
+    "verzeichnis": "Inhaltsverzeichnis erstellen …",
+    "verzeichnis_hinweis": "Im Browser ansehen, was in den Fotos steht – mit Vorschaubildern und Links zu den Fotos.",
     "personen": "Personen bearbeiten Sie unter „Gesichter“. Danach in Ihrer Fotoverwaltung die Metadaten aus den Dateien neu einlesen, damit sie die Änderungen sieht.",
     "feste_titel": "Ordner-Angaben bearbeiten",
     "feste_untertitel": "Für einen Ordner – und alle seine Unterordner – festlegen, was in JEDES Foto kommt: feste Tags (z. B. „Thunfisch“) und den Aufnahmeort für Fotos ohne GPS. Gilt bei jedem späteren Lauf und hilft der KI (Thunfisch statt „Karpfen“). Gemeint ist der Bilderordner oben oder einer seiner Unterordner – es wird kein anderer Ordner gewählt. Der Tag-Editor zeigt links unten, was für den gewählten Ordner gilt.",
@@ -227,8 +233,7 @@
     "bericht": "Bericht öffnen",
     "uebersicht": "Übersicht ansehen",
     "bericht_fehlt": "Bericht nicht gefunden:\n{pfad}",
-    "vergleich": "Vergleich öffnen",
-    "verzeichnis": "Inhaltsverzeichnis"
+    "vergleich": "Vergleich öffnen"
   },
   "herunterfahren": {
     "fehler_zeile": "[Hinweis] Herunterfahren nicht möglich: {fehler}",
@@ -368,6 +373,8 @@
     "text": "Sprache:",
     "zusatz": "gilt nach einem Neustart",
     "neustart": "Die Sprache „{sprache}“ wird beim nächsten Start von Fotiqueta übernommen.\n\nBitte Fotiqueta schließen und neu starten.",
+    "tags_trennen": "Tags in einer anderen Sprache? Dann das Häkchen wegnehmen.",
+    "tags_aendern": "Sprache der Tags: {sprache} – auf „Fotos taggen“ ändern",
     "neustart_tags": "Die Sprache „{sprache}“ wird beim nächsten Start von Fotiqueta übernommen – auch als Sprache der Tags.\n\nNeue Tags und Beschreibungen stehen dann in dieser Sprache; die Tags, die schon in den Fotos stehen, bleiben, wie sie sind.\n\nBitte Fotiqueta schließen und neu starten."
   },
   "nacht": {
@@ -389,7 +396,7 @@
     "pruefen": "Platz für die Sicherung wird geprüft …"
   },
   "verzeichnis": {
-    "fehlt": "Im Bilderordner gibt es noch kein Inhaltsverzeichnis. Es entsteht beim nächsten Lauf (Häkchen „Inhaltsverzeichnis“ unter „Am Ende speichern“) oder im Tag-Editor mit „Inhaltsverzeichnis …“."
+    "fehlt": "Im Bilderordner gibt es noch kein Inhaltsverzeichnis. Erstellen: links im Menü auf „Inhaltsverzeichnis“."
   },
   "schliessen_frage": {
     "lauf_kopf": "Ein KI-Lauf ist aktiv",

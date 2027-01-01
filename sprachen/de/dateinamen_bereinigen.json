@@ -90,6 +90,7 @@
     "aelter": "älterer Bericht (neuerer vorhanden)",
     "nur_windows": "Papierkorb nur unter Windows",
     "papierkorb_fehler": "Papierkorb fehlgeschlagen (Code {code})",
+    "papierkorb_grund": {"verweigert": "Die Datei ist gesperrt, z. B. von Nextcloud (Schloss im Explorer). Bitte im Explorer mit der Entf-Taste löschen. (Windows-Code {code})", "benutzt": "Die Datei ist in einem anderen Programm geöffnet. Bitte dort schließen und noch einmal versuchen. (Windows-Code {code})"},
     "plan": "Alte Berichte für den Papierkorb: {anzahl}",
     "zeile": "    {datei}  -  {grund}",
     "bleiben": "Bleiben: {anzahl}",

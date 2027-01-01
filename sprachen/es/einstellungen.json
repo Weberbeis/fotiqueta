@@ -33,10 +33,6 @@
       "text": "Guardar resumen de la pasada en HTML",
       "hinweis": "Al final de cada pasada, guarda un resumen fácil de leer como archivo HTML junto al informe CSV (mismo nombre, extensión .html): resumen, fotos problemáticas y, por foto, etiquetas y descripción antes/después. Se abre en cualquier navegador y se puede imprimir o guardar como PDF. Necesita el informe CSV (pestaña «Metadatos»). La ventana «Resumen de la pasada» funciona también sin este archivo."
     },
-    "INHALTSVERZEICHNIS_ERSTELLEN": {
-      "text": "Actualizar el índice de contenido en HTML",
-      "hinweis": "Al final de cada pasada – también con «Solo analizar» y en la pasada de comparación – volver a leer las fotos de la pasada y escribir en la carpeta el archivo «Fotiqueta_Inhaltsverzeichnis.html»: lo que hay ahora en las fotos (etiquetas, descripción, personas, mascotas, álbumes, lugar), además de las fotos sin etiquetas y las fotos por álbum. Un archivo por carpeta, que se sustituye cada vez que se crea. También en cualquier momento en el editor de etiquetas con «Índice de contenido …». La lectura tarda de unos segundos a pocos minutos, según la carpeta. Lo que cambió una pasada lo muestra, en cambio, el resumen de la pasada."
-    },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Omitir imágenes ya etiquetadas",
       "hinweis": "Se omiten las imágenes con etiquetas de contenido o descripción (también de otros programas). Las caras/personas solas o los datos de carpeta solos no cuentan como etiquetado. Activar para añadir solo fotos nuevas."
@@ -75,7 +71,7 @@
     },
     "SICHERUNG_ORDNER": {
       "text": "Carpeta de copias",
-      "hinweis": "Fuera de la carpeta de imágenes y fuera de carpetas sincronizadas (NAS, nube). Vacío = 'bild.jpg_original' junto a la imagen (se sincroniza también y bloquea volver a etiquetar)."
+      "hinweis": "Mejor en otra unidad. No en la carpeta de imágenes ni en una carpeta sincronizada. Vacío = 'bild.jpg_original' junto a la imagen (se sincroniza también y bloquea volver a etiquetar)."
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Reemplazar etiquetas de IA anteriores en vez de acumularlas",
@@ -142,7 +138,7 @@
       "hinweis": "Activada = las etiquetas protegidas (campo de abajo y «{bib_geschuetzt}») se mantienen siempre. Desactivada = como antes (la lista queda guardada)."
     },
     "TAG_SYNONYME": {
-      "text": "Sinónimos propios (una línea por entrada: antiguo = nuevo)",
+      "text": "Sinónimos propios (uno por línea: antiguo = nuevo)",
       "hinweis": "Además de las bibliotecas (sinónimos, marcas) - las entradas propias tienen prioridad, p. ej. 'perros = Perro'. Una entrada propia vale escrita exactamente así, aunque sus etiquetas usen otras mayúsculas/minúsculas (p. ej. 'homag = HOMAG'). Si no, vale la forma más frecuente de sus etiquetas."
     },
     "BESTAND_ANGLEICHEN": {

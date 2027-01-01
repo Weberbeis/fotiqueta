@@ -74,7 +74,7 @@ if root:
     for n in ("showinfo", "showwarning", "showerror"):
         setattr(gui.messagebox, n, lambda *a, **k: print("Meldung:", a[1:]))
     M["gui_system"].finde_exiftool = lambda *a, **k: ("exiftool", "13.66")
-    with open(os.path.join(h, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(h, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
         json.dump({"IMG_1234 (1).jpg": {}}, f)
     T = M["gui_texte"]
     check("Namen: noch nie getaggt und schon getaggt getrennt", T.bereinigen_zahlen(b) == (1, 1) and T.bereinigen_vorschlag(b) == 1,
@@ -120,7 +120,8 @@ if root:
     app.pruefung_aktion("ordner_oeffnen", h); app.pruefung_zurueck()
     check("geöffnet und nichts gelöscht: Ergebnis gilt weiter", not app.pruefung_ergebnis.get("veraltet"))
     os.remove(paar[0]); app.pruefung_zurueck()
-    check("Foto gelöscht: bitte erneut prüfen", app.pruefung_ergebnis.get("veraltet") is True)
+    check("Foto gelöscht: Zahl nachgeführt statt „bitte erneut prüfen“ (Schritt 529)", not app.pruefung_ergebnis.get("veraltet")
+          and not app.pruefung_ergebnis["aehnlich"] and app.pruefung_ergebnis.get("nachgezogen"), app.pruefung_ergebnis)
     print("Schritt 446: Tag-Editor nur mit den betroffenen Fotos")
     unter = os.path.join(h, "Unter"); os.makedirs(unter)
     zwei = [os.path.join(h, "Baum.jpg"), os.path.join(unter, "Baum2.jpg")]
@@ -128,11 +129,11 @@ if root:
         f.write(b"\xff\xd8\xff\xda" + b"x" * 50 + b"\xff\xd9")
     pk = PR.pruefung_punkte(dict(app.pruefung_ergebnis, aehnlich=[(zwei[1], zwei[0])]))
     pp = next(p for p in pk if p["schl"] == "aehnlich")
-    check("Knöpfe: Tag-Editor zuerst, Ordner als zweiter", pp["aktion"] == "paar_ansehen" and pp["ziel"] == [zwei[1], zwei[0]]
-          and pp["zweite"] == ("ordner_oeffnen", unter), pp)
+    check("Knöpfe: „Vergleichen“ zuerst (Schritt 530), Tag-Editor als zweiter", pp["aktion"] == "paare_vergleichen"
+          and pp["zweite"] == ("paar_ansehen", [zwei[1], zwei[0]]), pp)
     check("gemeinsamer Ordner", PR.gemeinsamer_ordner(zwei) == h and PR.gemeinsamer_ordner([zwei[0]]) == h)
     app.ordner_angaben_schliessen = lambda: True
-    app.pruefung_aktion("paar_ansehen", pp["ziel"])
+    app.pruefung_aktion(*pp["zweite"])
     te = app.tageditor_fenster
     te.fenster.geometry("900x600+-4000+0")
     warte(lambda: not te.liest and te.fotos)

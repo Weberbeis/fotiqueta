@@ -140,7 +140,7 @@ class SeiteGesichter:
         g = self.gruppe(seite, _sg_text("gruppe_datenschutz"), 2, "voll")    # Doku-Runde 201: allgemeiner
         ttk.Label(g, text=_sg_text("datenschutz"),
                   wraplength=gui_stil.px(900), foreground=gui_stil.GRAU).grid(row=0, column=0, columnspan=3, sticky="w")
-        b = ttk.Button(g, text=_sg_text("loeschen", "text"), command=self.gesichter_daten_loeschen)
+        b = self.gs_loeschen_knopf = ttk.Button(g, text=_sg_text("loeschen", "text"), command=self.gesichter_daten_loeschen)
         b.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 4))
         gui_dialoge.Hinweis(b, _sg_text("loeschen", "hinweis"))
         self.feld(g, "PERSONEN_ELTERNTAG", 2, werte, breite=14, beschriftung=gui_einstellungen.BESCHRIFTUNG["PERSONEN_ELTERNTAG"] + ":")
@@ -410,6 +410,50 @@ class SeiteGesichter:
         self.gesichter_status.configure(text=text, fg=fg, wraplength=S.px(820))
         self.gs_weiter.configure(text=weiter)
         self._gs_weiter_aktion = aktion
+        if getattr(self, "_erkennen_gesperrt", False):           # Schritt 542: Ergebnis kam erst nach dem Start an
+            self.erkennen_sperren(True)
+
+    def erkennen_sperren(self, gesperrt):
+        """Schritt 542 (Nutzer 30.12.2026: „‚Tiere suchen‘ ist aktiv, obwohl das gar nicht möglich wäre. Da ‚Gesichter suchen‘
+        läuft“): solange ein Lauf oder eine Aufgabe arbeitet, sind die Knöpfe der Seiten „Gesichter“ und „Haustiere“ grau
+        (Regel 9). Die Zahlen verschwinden so lange - sie konnten noch vom vorigen Bilderordner stammen. Danach steht der letzte
+        Stand wieder da, bis lauf_beendet ihn neu ermittelt hat."""
+        self._erkennen_gesperrt = gesperrt
+        S = gui_stil
+        for karten, zeile, status, weiter, stand, zeigen, knoepfe in (
+                ("gs_karten", "gs_status_zeile", "gesichter_status", "gs_weiter", "_gs_stand", self.gesichter_schritte_zeigen,
+                 ("gs_loeschen_knopf",)),
+                ("ts_karten", "ts_status_zeile", "tiere_status", "ts_weiter", "_ts_stand", self.tiere_schritte_zeigen,
+                 ("ts_lernen_knopf", "ts_loeschen_knopf"))):
+            if not hasattr(self, karten):
+                continue
+            try:
+                for n in knoepfe:
+                    if hasattr(self, n):
+                        getattr(self, n).configure(state="disabled" if gesperrt else "normal")
+                if not gesperrt:
+                    if getattr(self, stand, None):
+                        zeigen(getattr(self, stand))
+                    else:                                        # noch nie ermittelt
+                        for k in getattr(self, karten).values():
+                            k[5].sperren(False)
+                        getattr(self, status).configure(text="")
+                    continue
+                for f, kopf, l_nr, schild, l_text, knopf in getattr(self, karten).values():
+                    f.configure(bg=S.KPI_GRUND, highlightthickness=1, highlightbackground=S.RAND)
+                    for w in (kopf, l_text):
+                        w.configure(bg=S.KPI_GRUND)
+                    l_nr.configure(bg=S.KPI_GRUND, fg="#7f8aa0")
+                    schild.configure(text="", bg=S.KPI_GRUND)
+                    knopf.farbe("sekundaer")
+                    knopf.sperren(True)
+                for w in (zeile, status, weiter):
+                    getattr(self, w).configure(bg=S.KPI_GRUND)
+                getattr(self, status).configure(text=_sg_text("status", "gesperrt"), fg=S.GRAU)
+                getattr(self, weiter).configure(text="")
+                setattr(self, "_gs_weiter_aktion" if weiter == "gs_weiter" else "_ts_weiter_aktion", None)
+            except tk.TclError:
+                pass
 
     def gesichter_lernen(self):
         if not self._gesichter_vorbereiten(ordner_noetig=False):

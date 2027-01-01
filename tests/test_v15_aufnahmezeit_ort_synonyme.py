@@ -258,7 +258,7 @@ ft.TAGESZEIT_PRUEFEN = True
 def tz(tags, zeit):
     return ft.pruefe_tageszeit(list(tags), {"DateTimeOriginal": zeit} if zeit else {})
 r, h = tz(["Flugzeug", "Sonnenuntergang"], "2020:02:15 07:33:07")
-check("07:33 Sonnenuntergang -> Sonnenaufgang", r == ["Flugzeug", "Sonnenaufgang"] and "07" not in h[:0], (r, h))
+check("07:33 Sonnenuntergang -> Sonnenaufgang", r == ["Flugzeug", "Sonnenaufgang"] and "Sonnenaufgang" in str(h), (r, h))
 r, h = tz(["Strand", "Sonnenuntergang"], "2020:02:16 12:37:56")
 check("12:37 Sonnenuntergang entfernt", r == ["Strand"] and "entfernt" in h, (r, h))
 r, h = tz(["Banknote", "Sonnenaufgang"], "2020:02:16 10:42:06")
@@ -428,7 +428,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.27", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.27")
+    check("Fenstertitel V27.01.01", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V27.01.01")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text

@@ -194,8 +194,8 @@
     "trenner": " | ",
     "ohne_fehler": "{vorgang}: terminado sin errores.",
     "mit_fehler": {
-      "eins": "{vorgang}: terminado - 1 archivo no se pudo {verb} (los motivos están arriba).",
-      "mehr": "{vorgang}: terminado - {anzahl} archivos no se pudieron {verb} (los motivos están arriba)."
+      "eins": "{vorgang}: terminado - 1 archivo no se pudo {verb} (los motivos están en las líneas «ERROR»).",
+      "mehr": "{vorgang}: terminado - {anzahl} archivos no se pudieron {verb} (los motivos están en las líneas «ERROR»)."
     }
   }
 }

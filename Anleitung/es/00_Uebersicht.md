@@ -36,6 +36,7 @@
 | [15 Licencia y fuentes](15_Lizenz.md) | Licencia, responsabilidad, componentes de terceros, datos de lugar. |
 | [16 Para expertos](16_Fuer_Experten.md) | Iniciar desde el código fuente o compilar el programa, pruebas automáticas, comentarios y colaboración. |
 | [17 Álbumes](17_Alben.md) | Álbumes como etiqueta en el archivo: fotos sueltas en el editor de etiquetas, carpetas enteras en los datos de carpeta, exportar, renombrar, álbumes en otros programas y en Nextcloud. |
+| [18 Índice de contenido](18_Inhaltsverzeichnis.md) | Ver en el navegador lo que hay en las fotos: por subcarpeta o para todas, con miniaturas; actualizar y eliminar. |
 
 > **Sobre esta traducción:** el manual alemán es el original; esta versión en español describe la misma versión del
 > programa. Los nombres de botones y páginas se escriben como aparecen en la interfaz en español.

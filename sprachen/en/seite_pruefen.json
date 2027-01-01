@@ -3,7 +3,7 @@
   "was": {
     "titel": "What needs doing before tagging?",
     "untertitel": "Fotiqueta looks through the photo folder and its subfolders and suggests what to do first. It only reads – no photo is changed, and the AI is not needed.",
-    "punkt1": "Duplicate photos: identical files – and identical pictures where only tags or other details differ.",
+    "punkt1": "Duplicate photos and videos: identical files – and identical pictures where only tags or other details differ.",
     "punkt2": "File names: names such as “IMG_1234 (1).jpg” that “Clean up folder” tidies.",
     "punkt3": "Place: photos without GPS that have no place entered either. Entered before the run, the AI already knows it when describing.",
     "punkt4": "Tags: how many photos have no tags and no description yet."
@@ -13,6 +13,7 @@
     "nochmal": "▶ Check again",
     "stopp": "■ Stop",
     "duplikate": "View duplicates …",
+    "paare_vergleichen": "Compare …",
     "paar_ansehen": "View in tag editor",
     "ordner_oeffnen": "Open folder",
     "bereinigen": "Clean up folder",
@@ -27,6 +28,8 @@
     "leer": "Not checked yet.",
     "laeuft": "Checking …",
     "geprueft": "Checked at {zeit} · {fotos}",
+    "geprueft_am": "Checked on {zeit} · {fotos}",
+    "nachgezogen": "Duplicates are up to date. Place and tags: as of the check.",
     "fotos": {
       "eins": "1 photo",
       "mehr": "{anzahl} photos"
@@ -38,8 +41,8 @@
     "aufgabe": "Check folder",
     "dateien": "Looking at files …",
     "dateien_stand": "Looking at files: {nr}/{gesamt}",
-    "doppelte": "Searching for duplicate photos …",
-    "doppelte_stand": "Searching for duplicate photos: {nr}/{gesamt} files compared",
+    "doppelte": "Searching for duplicate photos and videos …",
+    "doppelte_stand": "Searching for duplicate photos and videos: {nr} of {gesamt} possible duplicates compared",
     "fotos": "Reading photos: GPS, place and tags …",
     "fotos_stand": "Reading photos: {nr}/{gesamt}",
     "teil": "part {nr} of {gesamt}"
@@ -86,12 +89,16 @@
         "eins": "1 file is a duplicate",
         "mehr": "{anzahl} files are duplicates"
       },
-      "ok": "No duplicate photos"
+      "ok": "No duplicate photos or videos",
+      "info": {
+        "eins": "No open duplicates – 1 is ticked off",
+        "mehr": "No open duplicates – {anzahl} are ticked off"
+      }
     },
     "aehnlich": {
       "offen": {
-        "eins": "1 photo: same picture, different details – please delete by hand",
-        "mehr": "{anzahl} photos: same picture, different details – please delete by hand"
+        "eins": "1 photo: same picture, different details",
+        "mehr": "{anzahl} photos: same picture, different details"
       }
     },
     "namen": {

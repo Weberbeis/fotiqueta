@@ -90,6 +90,7 @@
     "aelter": "informe antiguo (hay uno más reciente)",
     "nur_windows": "papelera solo en Windows",
     "papierkorb_fehler": "fallo de la papelera (código {code})",
+    "papierkorb_grund": {"verweigert": "El archivo está bloqueado, p. ej. por Nextcloud (candado en el Explorador). Elimínelo en el Explorador con la tecla Supr. (código de Windows {code})", "benutzt": "El archivo está abierto en otro programa. Ciérrelo allí e inténtelo de nuevo. (código de Windows {code})"},
     "plan": "Informes antiguos para la papelera: {anzahl}",
     "zeile": "    {datei}  -  {grund}",
     "bleiben": "Se quedan: {anzahl}",

@@ -28,6 +28,10 @@
       "Vídeos duplicados: idénticos a otro archivo",
       "Duplicados"
     ],
+    "aehnlich": [
+      "Misma imagen: otras etiquetas u otros datos",
+      "Misma imagen"
+    ],
     "serie": [
       "Ráfagas – varias fotos en el mismo segundo",
       "Ráfagas"
@@ -54,7 +58,11 @@
     "beschreibung": "Descripción",
     "ort": "Lugar",
     "personen": "Personas",
-    "bewertung": "Valoración"
+    "bewertung": "Valoración, marca",
+    "drehung": "Rotación",
+    "kamera": "Cámara, exposición",
+    "urheber": "Autor, derechos",
+    "farbprofil": "Perfil de color"
   },
   "befund": {
     "identisch": [
@@ -87,7 +95,7 @@
     ],
     "serie": [
       "Ráfaga – tomas distintas",
-      "Recomendación: «Renombrar por fecha igualmente»: todas se conservan, diferenciadas con «_1», «_2» …"
+      "Recomendación: «Renombrar por fecha de todos modos»: todas se conservan, diferenciadas con «_1», «_2» …"
     ]
   },
   "technisch": "Solo difieren {anzahl} identificadores internos (p. ej. {beispiele}). Los programas de sincronización y las apps los cambian al guardar: no importan para la imagen, las etiquetas ni la gestión de fotos.",
@@ -105,7 +113,7 @@
     "vorschau": "Vista previa y resultado",
     "schliessen": "Cerrar",
     "neu_einlesen": "Volver a leer",
-    "tasten": "Doble clic abre el archivo · Espacio: marcar como revisada · Supr: a la papelera · Ctrl+A: todos los de la carpeta · Ctrl/Mayús: seleccionar varias · Renombrados: «Deshacer el último cambio»",
+    "tasten": "Doble clic abre el archivo · Clic derecho: menú · Espacio: marcar como revisada · Supr: a la papelera · Ctrl+A: todos los de la carpeta · Ctrl/Mayús: seleccionar varias · Renombrados: «Deshacer el último cambio»",
     "quelle": "Del último plan de «Limpiar carpeta» ({zeit}) · los archivos ya resueltos no aparecen",
     "quelle_duplikate": "De «Buscar duplicados» ({zeit}) · los archivos ya resueltos no aparecen",
     "quelle_pruefen": "De «Comprobar carpeta» ({zeit}) · los archivos ya resueltos no aparecen",
@@ -147,10 +155,72 @@
     "weitere": "  … y {anzahl} más\n",
     "anklicken": " Haga clic en un archivo de la izquierda para verlo y editarlo. \n",
     "start_hinweis": " Abra (▷) o haga clic en un grupo a la izquierda: aparecerán sus archivos y los botones correspondientes. \n",
+    "start": {
+      "ordner": {
+        "eins": "en 1 carpeta",
+        "mehr": "en {anzahl} carpetas"
+      },
+      "frei": "se liberan {groesse}",
+      "tun_titel": "¿Qué hacer?",
+      "was": {
+        "konflikt": "Un programa de sincronización (Nextcloud, OneDrive …) ha dejado dos versiones del mismo archivo una junto a otra.",
+        "duplikat": "Estas fotos existen otra vez con el mismo contenido. Se muestra la versión que puede eliminarse; el original se queda.",
+        "duplikat_video": "Estos vídeos existen otra vez con el mismo contenido. Se muestra la versión que puede eliminarse; el original se queda.",
+        "aehnlich": "Estas fotos muestran la misma imagen que otra, pero tienen otras etiquetas u otros datos. Aquí aparece la versión con menos datos.",
+        "serie": "Varias fotos del mismo segundo. Por fecha recibirían el mismo nombre, por eso no se renombraron.",
+        "ohne_datum": "Estos archivos no contienen fecha de captura: suelen ser imágenes de un servicio de mensajería, escaneos o capturas de pantalla.",
+        "live": "La foto y el vídeo corto van juntos y por eso no se modifican.",
+        "anderes": "Estos archivos no se modificaron por distintos motivos."
+      },
+      "tun": {
+        "konflikt": "Haga clic en un archivo, compare las dos versiones y decida cuál se queda.",
+        "duplikat": "Haga clic a la izquierda en el grupo o en una carpeta y luego abajo en «Mover los … duplicados a la papelera …». Antes de cada eliminación se vuelve a comparar. ¿Prefiere conservar la otra versión? Haga clic en un archivo y luego en «Conservar este …» debajo de su vista previa. ¿Conservar ambos? Entonces «Conservar ambos» o, para varios, «Marcar como revisado».",
+        "duplikat_video": "Haga clic a la izquierda en el grupo o en una carpeta y luego abajo en «Mover los … duplicados a la papelera …». Antes de cada eliminación se vuelve a comparar. ¿Prefiere conservar la otra versión? Haga clic en un archivo y luego en «Conservar este …» debajo de su vista previa. ¿Conservar ambos? Entonces «Conservar ambos» o, para varios, «Marcar como revisado».",
+        "aehnlich": "Haga clic en una foto de la izquierda y compare las dos; después pulse «Conservar este …» o «Conservar ambos» debajo de las vistas previas. Cuando la otra foto lo contiene todo, puede hacerlo de una vez: haga clic en el grupo y pulse el botón de abajo. Si lo desea, se borran las etiquetas de la foto que se queda para que se etiquete de nuevo.",
+        "serie": "Haga clic en una foto: renómbrela de todos modos (con «_1», «_2» …) o, si las dos son iguales, elimine una.",
+        "ohne_datum": "Si lo desea, renómbrelos a mano; si no, márquelos como revisados.",
+        "live": "Normalmente nada: basta con marcarlos como revisados.",
+        "anderes": "Haga clic en un archivo: el motivo aparecerá aquí."
+      },
+      "sicher": "Solo se elimina tras confirmarlo, y siempre a la papelera de Windows. Un clic derecho en la lista muestra todas las opciones y una ayuda.",
+      "leer": "Aquí no hay nada que hacer",
+      "leer_text": "No hay archivos pendientes. Los nuevos hallazgos vienen de «Comprobar carpeta» y «Limpiar carpeta».",
+      "leer_abgehakt": "Todos los archivos están marcados como revisados. «Volver a mostrar las revisadas» los muestra otra vez.",
+      "anleitung_hinweis": "Parte 12 del manual: limpiar carpetas y revisión posterior."
+    },
     "explorer_ordner": {
       "text": "Abrir la carpeta en el Explorador",
       "hinweis": "Abre esta carpeta en el Explorador de Windows."
     },
+    "original_im_explorer": "Mostrar el original en el Explorador",
+    "originale_oeffnen": "Abrir la carpeta de los originales",
+    "dieser_ordner": "Esta carpeta",
+    "originale": "Originales",
+    "doppelte_fotos": {
+      "eins": "1 foto duplicada",
+      "mehr": "{anzahl} fotos duplicadas"
+    },
+    "doppelte_videos": {
+      "eins": "1 vídeo duplicado",
+      "mehr": "{anzahl} vídeos duplicados"
+    },
+    "originale_zahl": {
+      "eins": "1 original",
+      "mehr": "{anzahl} originales"
+    },
+    "in_ordnern": {
+      "eins": "en 1 carpeta",
+      "mehr": "en {anzahl} carpetas"
+    },
+    "originale_liegen": "Aquí están los originales (un clic abre la carpeta)",
+    "weitere_ordner": {
+      "eins": "  … y 1 carpeta más",
+      "mehr": "  … y {anzahl} carpetas más"
+    },
+    "fotos_hier": "Fotos duplicadas en esta carpeta",
+    "videos_hier": "Vídeos duplicados en esta carpeta",
+    "dateien_hier": "Archivos en esta carpeta",
+    "ordner_weg": "La carpeta ya no existe:\n{ordner}",
     "nur_kopie": "solo en la copia",
     "nur_original": "solo en el original",
     "beide_fehlen": "–  no está en ninguno\n",
@@ -197,6 +267,72 @@
     "im_explorer": {
       "text": "Mostrar en el Explorador",
       "hinweis": "Abrir la carpeta y seleccionar el archivo."
+    },
+    "behalten": {
+      "text": "Conservar este …",
+      "hinweis": "Este archivo se queda; el otro va a la papelera.",
+      "menue": {
+        "eins": "Conservar el duplicado, eliminar el original …",
+        "mehr": "Conservar {anzahl} duplicados, eliminar los originales …"
+      },
+      "menue_hilfe": "Al revés de lo habitual: el duplicado se queda con su nombre y su carpeta; el original va a la papelera.",
+      "kopf": {
+        "eins": "¿Conservar este archivo y eliminar el otro?",
+        "mehr": "¿Conservar los duplicados y eliminar {anzahl} originales?"
+      },
+      "bleibt": "Se queda",
+      "weg": "Papelera",
+      "viele": "Los duplicados se quedan con su nombre y en su carpeta. A la papelera van los originales de:",
+      "beide": "Conservar ambos",
+      "beide_hinweis": "No se elimina nada. La pareja se marca como revisada y ya no se muestra.",
+      "ja": {
+        "eins": "Conservarlo y eliminar el otro",
+        "mehr": "Conservar duplicados, eliminar originales"
+      }
+    },
+    "aehnlich": {
+      "links": "Esta versión",
+      "rechts": "Propuesta: se queda",
+      "voll": "La foto de la derecha contiene todo lo que tiene la de la izquierda.",
+      "teils": "La foto de la izquierda tiene algo que falta en la de la derecha. Compárelas.",
+      "nur_links": "solo a la izquierda",
+      "nur_rechts": "solo a la derecha",
+      "seite_links": "Izquierda",
+      "seite_rechts": "Derecha",
+      "papierkorb_hinweis": "La foto de la izquierda va a la papelera; la de la derecha se queda.",
+      "alle": {
+        "eins": "Eliminar 1 foto con pareja completa …",
+        "mehr": "Eliminar {anzahl} fotos con pareja completa …"
+      },
+      "alle_hinweis": "Solo se eliminan juntas las fotos cuya pareja contiene todas sus etiquetas y datos. Las demás, revíselas una por una.",
+      "keine_vollen": "Cada una de estas fotos tiene datos que faltan en la otra. Revíselas una por una y decida.",
+      "pruefung": "Antes de eliminar se vuelven a comparar las imágenes",
+      "viele": "La misma imagen se queda en el otro lugar, con todas las etiquetas y datos de estas fotos. A la papelera van fotos de:",
+      "kopf": {
+        "eins": "¿Mover 1 foto a la papelera?",
+        "mehr": "¿Mover {anzahl} fotos a la papelera?"
+      },
+      "bleiben": {
+        "eins": "1 foto más se queda: tiene datos propios",
+        "mehr": "{anzahl} fotos más se quedan: tienen datos propios"
+      }
+    },
+    "neu_taggen": {
+      "text": {
+        "eins": "Borrar las etiquetas de la foto que se queda: {datei}",
+        "mehr": "Borrar las etiquetas de las {anzahl} fotos que se quedan"
+      },
+      "hinweis": "Para etiquetar de nuevo: la próxima pasada asigna otras etiquetas y otra descripción. El GPS, el lugar, la fecha de toma, los álbumes, las personas y las mascotas se quedan. Se puede deshacer en «Copias de seguridad». Lo que va a la papelera no se modifica.",
+      "nicht_bereit": "Así no se pueden borrar las etiquetas:",
+      "aufgabe": "Borrar las etiquetas existentes",
+      "fehler": {
+        "eins": "No se pudieron borrar las etiquetas de 1 foto.",
+        "mehr": "No se pudieron borrar las etiquetas de {anzahl} fotos."
+      },
+      "fertig": {
+        "eins": "✓ Etiquetas borradas. La foto se etiquetará de nuevo en la próxima pasada.",
+        "mehr": "✓ Etiquetas de {anzahl} fotos borradas. Se etiquetarán de nuevo en la próxima pasada."
+      }
     },
     "abhaken": {
       "text": "Marcar como revisado",
@@ -270,8 +406,81 @@
         "mehr": "… y {anzahl} carpetas más"
       },
       "sync": "En una carpeta sincronizada (Nextcloud, OneDrive …) también se elimina allí, por lo general también a una papelera.",
-      "ja": "Mover a la papelera"
+      "ja": "Mover a la papelera",
+      "leere": "Las carpetas que quedan vacías se eliminan"
     },
+    "hilfe": {
+      "text": "Ayuda",
+      "kopf": "Qué hacen las opciones del menú",
+      "kopf_duplikate": "Ayuda sobre los duplicados",
+      "regel": "Los archivos idénticos tienen el mismo contenido. Uno de ellos se queda («original»), los demás cuentan como duplicados. Se queda, por este orden:",
+      "regeln": "1. el archivo sin sufijo como «_1», « (2)» o « - Copia»\n2. el de nombre más corto\n3. el que está en la carpeta menos profunda\n4. el primero por orden alfabético",
+      "datum": "La fecha no cuenta. En los hallazgos de «Crear estructura de carpetas» se queda el archivo de la carpeta de destino.",
+      "original_im_explorer": "Abrir la carpeta del archivo que se queda y seleccionarlo.",
+      "originale_oeffnen": "Abrir la carpeta con los archivos que se quedan.",
+      "alle_papierkorb": "Todos los duplicados que contiene, también en las subcarpetas. Los originales se quedan. Las carpetas que quedan vacías se eliminan.",
+      "ordner_loeschen": "Mover los duplicados a la papelera y eliminar la carpeta, solo si todo lo que contiene está duplicado. Si no, la carpeta se queda.",
+      "anleitung": "Abrir el manual",
+      "andere": "¿Prefiere conservar el otro, por ejemplo por su nombre? Haga clic en el archivo y pulse «Conservar este …» debajo de su vista previa. Si quiere que se queden los dos: «Conservar ambos» (marca la pareja como revisada)."
+    },
+    "bleibt": {
+      "titel": {
+        "eins": "¿Por qué se queda el original?",
+        "mehr": "¿Por qué se quedan los originales?"
+      },
+      "zusatz": {
+        "eins": "Su nombre no lleva un sufijo como «_1», « (2)» o « - Copia».",
+        "mehr": "Sus nombres no llevan un sufijo como «_1», « (2)» o « - Copia»."
+      },
+      "name": {
+        "eins": "Su nombre es más corto.",
+        "mehr": "Sus nombres son más cortos."
+      },
+      "ordner": {
+        "eins": "Está en una carpeta menos profunda.",
+        "mehr": "Están en carpetas menos profundas."
+      },
+      "alphabet": {
+        "eins": "Es el primero por orden alfabético.",
+        "mehr": "Son los primeros por orden alfabético."
+      }
+    },
+    "leere_weg": {
+      "eins": "Se eliminó 1 carpeta que quedó vacía.",
+      "mehr": "Se eliminaron {anzahl} carpetas que quedaron vacías."
+    },
+    "ordner_loeschen": "Eliminar carpeta …",
+    "ordner_frage": {
+      "kopf": "¿Eliminar esta carpeta?",
+      "text": {
+        "eins": "El archivo que contiene existe otra vez. Va a la papelera y la carpeta vacía se elimina.",
+        "mehr": "Los {anzahl} archivos que contiene existen otra vez. Van a la papelera y la carpeta vacía se elimina."
+      },
+      "ja": "Eliminar carpeta"
+    },
+    "ordner_andere": {
+      "kopf": {
+        "eins": "La carpeta contiene 1 archivo más",
+        "mehr": "La carpeta contiene {anzahl} archivos más"
+      },
+      "text": "De los demás archivos no se conoce ningún duplicado; puede que solo existan aquí:",
+      "weitere": {
+        "eins": "… y 1 más",
+        "mehr": "… y {anzahl} más"
+      },
+      "ja": "Eliminar solo los duplicados …",
+      "kopf_originale": "La carpeta se queda: también contiene originales",
+      "originale": {
+        "eins": "1 original se queda",
+        "mehr": "{anzahl} originales se quedan"
+      },
+      "bleiben": {
+        "eins": "1 archivo más se queda",
+        "mehr": "{anzahl} archivos más se quedan"
+      }
+    },
+    "ordner_geloescht": "La carpeta se ha eliminado.",
+    "ordner_geblieben": "La carpeta se conserva: no está vacía o está bloqueada en este momento.",
     "alle_laeuft": "Moviendo a la papelera: {anzahl} de {gesamt} …",
     "anhalten": {
       "text": "Detener",
@@ -296,7 +505,9 @@
     "gibt_es_schon": "«{name}» ya existe",
     "ki_protokoll": "Registro de IA no actualizado: {fehler}",
     "problemfotos": "Fotos problemáticas no actualizadas: {fehler}",
-    "duplikat_nicht_mehr": "«{datei}» no se ha borrado: el archivo idéntico ya no está o ya no es idéntico"
+    "duplikat_nicht_mehr": "«{datei}» no se ha borrado: el archivo idéntico ya no está o ya no es idéntico",
+    "aehnlich_nicht_mehr": "«{datei}» no se ha eliminado: la otra foto ya no está o ya no muestra la misma imagen",
+    "aehnlich_mehr_angaben": "«{datei}» no se ha eliminado: tiene datos que faltan en la otra foto"
   },
   "duplikate": {
     "ordner": "Buscando duplicados en: {ordner}",

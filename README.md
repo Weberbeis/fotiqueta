@@ -19,7 +19,7 @@ pets, tag editor, problem photos, folder clean-up and undo for every run.
 
 ## Quick start (Windows)
 
-1. Under **Releases** download the file `Fotiqueta_V26.12.27_Windows.zip` and unpack it. `Fotiqueta.exe` and the
+1. Under **Releases** download the file `Fotiqueta_V27.01.01_Windows.zip` and unpack it. `Fotiqueta.exe` and the
    folders `exiftool` and `modelle` must stay next to each other.
 2. Install [LM Studio](https://lmstudio.ai), load a vision model (eye icon), e.g. *qwen3-vl-8b-nsfw-caption-v4.5*, and
    start the local server.
@@ -110,7 +110,7 @@ In detail: **[Manual – overview of all parts](Anleitung/en/00_Uebersicht.md)**
 - Do a **trial run** – Fotiqueta writes into the picture files (always with a backup).
 - **Do not run your photo manager (e.g. digiKam) and Fotiqueta at the same time** (both use the graphics card and the
   files).
-- Do not delete the “memory” files (`Fotiqueta_KI_Tags.json` in the picture folder, CSV reports, backups,
+- Do not delete the “memory” files (`_Fotiqueta_KI_Tags.json` in the picture folder, CSV reports, backups,
   `%APPDATA%\Fotiqueta`) – details in the manual.
 
 ## More screenshots

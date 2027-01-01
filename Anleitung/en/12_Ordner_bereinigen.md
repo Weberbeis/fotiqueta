@@ -10,13 +10,18 @@ tagging. It **only reads**; the AI is not needed, and you can **Stop** at any ti
 | Item | What is checked | Button |
 |---|---|---|
 | Duplicate files | Photos and videos that are identical – also in different folders | **View duplicates …** |
-| Same picture, different details | The same JPEG picture where only details differ. Next to it you see what is different, e.g. “different: tags, place”. Please decide yourself which one stays and delete the other by hand. | **View in tag editor** (shows only these photos, **Esc** shows all again), **Open folder** |
+| Same picture, different details | The same JPEG picture where only details differ. Next to it you see what is different, e.g. “different: tags, place”. You decide which one stays in the window “Follow-up” (group “Same picture”, below). | **Compare …**, **View in tag editor** (shows only these photos, **Esc** shows all again) |
 | File names | Names that “Clean up folder” would tidy | **Clean up folder** |
 | Place | Photos without GPS that have no place entered either – neither in the photo nor in the folder details. If you enter it before the run, the AI already knows it when describing. It only applies to photos without GPS; existing GPS data stays unchanged. | **Enter place …** |
 | Tags | Photos without tags and without a description | **Tag photos** |
 
 **View duplicates …** takes over the pairs the check has found and opens the window **Follow-up** at “Duplicates”
 right away – without a second search. In the assistant “Clean up folder”, step 1 then counts as done.
+
+**The result is remembered** – for each picture folder, also after a restart (“Checked on …”). If you delete or tick
+off something in “Follow-up”, the page updates its numbers by itself. In the sidebar, “Check folder” shows a **!** as
+long as items are open; hover over the number next to “Clean up folder” to see what it consists of. Folders that
+contain only videos can be checked too.
 
 **How the check runs:** the status line shows “part 1 of 3” (reading files, reading photos, comparing) and the time
 left for this part. When comparing, the remaining time is based on the amount of data – large videos take longer – and
@@ -25,8 +30,7 @@ details at the beginning of the file. On the left there is **Start check** (afte
 check **Pause** and, while paused, **▶ Resume**; on the right **■ Stop**. The pause stops between two files and does not
 count towards the remaining time ([Interface](03_Oberflaeche.md), “Start, pause and stop”).
 
-At the top is the **recommendation**: what first, what next. The button for the next step is blue. If you change something
-afterwards, it says “please check again”. Photos that are only in the cloud are counted, but neither downloaded nor checked. The
+At the top is the **recommendation**: what first, what next. The button for the next step is blue. If files are renamed, tagged or sorted afterwards, it says “please check again”. Photos that are only in the cloud are counted, but neither downloaded nor checked. The
 complete lists are in the log.
 
 ## Page “Clean up folder”
@@ -46,12 +50,14 @@ already have face or pet data, it warns before renaming. The page has its own lo
 - At the **bottom** there are only **← Back**, **Apply and continue →** (or **Next →** if there is nothing to do) and, on
   the right, **Skip step**. Blue is always the action that is possible right now – first “Create plan”, then “Apply and
   continue →”.
-- Fotiqueta remembers the progress **for each picture folder**; with another picture folder, its progress appears.
+- Fotiqueta remembers the **step for each picture folder**. The **options** (folder depth, videos, tick boxes), however, apply
+  to all picture folders and stay as you last chose them, also after a restart and after “Start over”.
+- At the **very bottom**, in every step, is the row **Tidy up** with three buttons (see “Tidy up” at the end of this part).
 
 **First the plan, then carry it out:** “Open plan” and “Apply and continue →” only apply as long as the plan created
 last matches this step and your selection. If you change something afterwards – a tick box, the folder depth, the
 choice for videos or the picture folder – the plan box says “please create the plan again”. When carrying it out,
-Fotiqueta calculates the plan again to be safe and asks first; everything can be undone.
+Fotiqueta calculates the plan again to be safe – reading only new and changed files once more – and asks first; everything can be undone.
 
 > **Tip:** try it on a **copy** of the folder the first time.
 
@@ -73,8 +79,7 @@ confirmation lets you choose:
 identical photos are still duplicates if both were given the same tags one after the other.
 
 Fotiqueta first compares the file size and only reads files of the same size in full; the progress line shows how far
-it has got. In each group of identical files one stays – the one **without** a suffix like `_1`, ` (2)` or ` - Copy` in
-its name, otherwise the one with the shorter name. The others appear in step 4 and in the “Follow-up” window in the
+it has got. In each group of identical files one stays (rules below). The others appear in step 4 and in the “Follow-up” window in the
 group **Duplicates**. The search changes nothing; a new search replaces the previous list (`Duplikate.csv` in the log
 folder). Not compared are files other than photos/videos, empty files and sync conflict copies (they have their own
 group). Cloud-only files (OneDrive/Nextcloud “online-only”) are not compared – Windows would otherwise download them
@@ -86,6 +91,22 @@ to **Follow-up …**; Stop cancels, and the list from the last completed search 
 duplicates found (N photos/videos searched)” (green) or “N duplicates found – please decide in “Follow-up”” (yellow). As
 long as duplicates are open, **Follow-up …** is blue instead of “Next →”; once they are done, **Next →** leads to step 2.
 “Next →” without a search skips the step.
+
+#### Which of the identical files stays?
+
+The first rule in which the files differ decides:
+
+| Rule | Example: stays | Duplicate |
+|---|---|---|
+| 1. Name **without a suffix** like `_1`, ` (2)` or ` - Copy` | `Photo.jpg` | `Photo (1).jpg` |
+| 2. **Shorter name** | `IMG_2041.jpg` | `Holiday_IMG_2041.jpg` |
+| 3. **Less deep folder** | `2020\01\clip.mp4` | `2020\01\Videos\clip.mp4` |
+| 4. **Alphabet** (whole path) | `Beach\Garden.jpg` | `Holiday\Garden.jpg` |
+
+**The date does not count.** The file that stays is called “original” in the program – that does not say whether it is
+the first recording. The rules apply to “Check folder”, “Find duplicates” and “Follow-up”; for finds from “Build
+folder structure” the file in the target folder stays. Would you rather keep the other file? Use **Keep this one …**
+in the window “Follow-up”.
 
 ### Step 2 – Clean up file names
 
@@ -116,7 +137,8 @@ One tick box extends this step (videos are only renamed here, never moved – st
 
 **New CSV reports** start with “_” (`_Tagging_Auswertung_…`, `_Tagging_Vergleich_…`, `_Modellvergleich_Uebersicht.csv`)
 and appear before the photos in Explorer when sorted by name. This step also renames older reports without “_” as long as
-**“Name old CSV reports with “_” at the front”** is ticked (default).
+**“Name old reports and the AI log with “_” at the front”** is ticked (default), and an AI log with the old name
+(`Fotiqueta_KI_Tags.json`).
 
 Buttons: **Create plan** (changes nothing, the badge gives the number), **Open plan** (CSV with old and new name, reason and –
 if a name was already taken – whether both files are **byte-identical**), **Apply and continue →** (with confirmation). The AI log
@@ -136,7 +158,7 @@ Sorts **loose** photos and videos directly in the picture folder into date folde
 | **YYYY\MM** (default) | year, with one folder per month inside: `2024\07` |
 | **YYYY\MM\DD** | year and month, with one folder per day inside: `2024\07\15` |
 
-The choice is not saved – after a restart it is back on YYYY\MM. Folders with their own name (e.g. “2016-06-18
+The choice is saved and applies to all picture folders. Folders with their own name (e.g. “2016-06-18
 Outing”) and their contents stay unchanged. Without a capture date the file stays where it is (the file date is
 deliberately not used) and appears in the list of step 4. Photos that are already sorted correctly are not touched.
 
@@ -149,6 +171,10 @@ The **videos** have a choice of their own – only here; it applies to the whole
 | **leave alone** | Videos stay where they are. |
 
 Videos in folders with their own name stay where they are; the file date is kept.
+
+**Videos are never moved without you noticing:** the plan gives their number, and the confirmation shows it in yellow,
+e.g. “12 videos will be moved to “Videos” subfolders next to the photos.” If you once chose your own video folder that
+is not selected at the moment, it says so.
 
 The video of a **Live Photo** always stays with the photo (same folder, same name).
 
@@ -167,7 +193,7 @@ picture folder. The result reads “Sorted in: 142”, when undoing “Brought b
 
 **Delete empty folders** (tick box in the frame “Folders” next to the depth, on by default): afterwards Fotiqueta deletes all empty folders in
 the picture folder – including those that were already empty before, those with their own name and those containing
-only `Thumbs.db`. A folder with `desktop.ini` stays (it holds e.g. the display name and icon of “My Pictures”), as do
+only `Thumbs.db` or a table of contents. A folder with `desktop.ini` stays (it holds e.g. the display name and icon of “My Pictures”), as do
 the picture folder itself, hidden folders and links. The plan box and “Open plan” list the folders beforehand; the
 confirmation shows the top ones with a folder icon (“and N more – “Open plan” shows all”). If there is nothing to sort
 in but there are empty folders, Fotiqueta asks **“Delete empty folders now?”** with the button **Delete**. “Undo last
@@ -222,7 +248,7 @@ locked), the step stays with a yellow “!”.
 | **Start over** | Starts again at step 1; the changes stay. |
 | **Next: Tag photos →** | To the page “Tag photos”. |
 
-If there are old reports in the picture folder, a blue box offers **Clean up old reports …** (see below).
+If there are old reports in the picture folder, a blue box offers **Clean up old reports …** (see “Tidy up”).
 
 ### Window “Follow-up”
 
@@ -231,9 +257,19 @@ merged, e.g. `2026\12`); at the top they can be filtered by kind. Conflict copie
 appear briefly as “original name · name clash on 13/01/2026”. A click on a file shows the **preview** on the right – for
 conflict copies copy and original side by side – and below it the **findings**:
 
-The window opens with **collapsed groups** and no file selected; on the right there is an overview of the groups with
-their number. A click on a group (or ▷) shows its files and the buttons for them – so the number at the top matches
-what you see.
+The window opens with **collapsed groups** and no file selected. On the right you see for each group what it means,
+how many files and folders there are, how much space would be freed and what to do. A click on a group (or ▷) shows
+its files and the buttons for them; collapse the group again and the explanation is back.
+
+**Below each preview** is the folder of the file as a small tree – what is missing in the other path is bold and blue
+– and below it **Show in Explorer**, for the original as well. For a whole folder there is “This folder” on the left
+and “Originals” on the right, each with **Open folder in Explorer**.
+
+**Right-click** a file or a folder for a menu with everything that is possible there. **Help** in the menu explains
+every item and, for duplicates, the four rules.
+
+**After each decision** the next file of the group is already selected. A double-click or a held space bar ticks off
+only one file.
 
 Duplicate **photos** and duplicate **videos** are listed as separate groups; for videos it says “Video” instead of
 “Photo”, with the length and a hint on how to play it instead of a preview. **Why is this listed?** also says whether
@@ -242,10 +278,13 @@ the file comes from “Find duplicates” or from “Build folder structure”.
 **Many duplicates at once:** a click on a **group** or a **folder** shows, next to “Open folder in Explorer”, the red
 button **Move all N duplicates to the recycle bin …** (all open duplicates in it, including subfolders). The
 confirmation gives the space freed and the folders affected; the counterpart of each duplicate stays, and before each
-deletion Fotiqueta compares the two files byte for byte once more. Deleting runs in the background with a counter and a
-**Stop** button. **Ctrl+A** selects all files of the chosen group or folder (never the whole list). Every move to the
+deletion Fotiqueta compares the two files byte for byte once more. Deleting runs in the background with a progress bar, the time left and a **Stop** button. Folders that become empty are deleted as well. **Ctrl+A** selects all files of the chosen group or folder (never the whole list). Every move to the
 recycle bin – also single ones – is recorded in the list `Papierkorb_<time>.csv` in the log folder (folder, file,
 counterpart, time).
+
+**Deleting a whole folder:** right-click a folder → **Delete folder …** moves all duplicates in it to the recycle bin
+and then deletes the folder – but only if everything in it is a duplicate. If there is anything else in it, the folder
+stays; Fotiqueta names the files and offers **Delete only the duplicates …**.
 
 - **Why is this listed?** – in plain words, e.g. that during synchronisation a photo of the same name was added and the
   sync program placed the second version next to it with the suffix. The suffix is shown below the picture.
@@ -259,7 +298,7 @@ counterpart, time).
 | same picture, different tags or details | the same photo, but other tags or description | keep the version with the right tags |
 | different picture | other picture size or other pixels (edited?) | look at both large (double-click), if in doubt keep both |
 
-- **Checklist:** picture content, picture size, file size, capture date, tags, description, place, people and rating,
+- **Checklist:** picture content, picture size, file size, capture date, tags, description, place, people and rating/label,
   each with ✓ same, ✗ different or “not present in either”. Where there are differences, the values are shown below –
   for tags, which are **only in the copy** and which **only in the original**.
 
@@ -301,18 +340,43 @@ here” and the photo then counts as checked. With **several** photos selected, 
 same name and content is already in the target, Fotiqueta offers to move the copy to the recycle
 bin; with different content the photo gets the suffix `_1`.
 
-**Duplicates** (from step 3 or **Find duplicates …**): the same file is shown next to it (green) – usually **To the
-recycle bin** is all that is needed; with several files selected it applies to all of them. If you delete the file on
-the right instead, the entry disappears: the remaining file is then the only version and no longer a duplicate.
+#### Duplicates: keep this one, the other one or both
+
+On the left is the duplicate, on the right (green) the original, which stays according to the rules in step 1; “Why
+does the original stay?” names the rule.
+
+| You want to | How |
+|---|---|
+| delete the duplicate | **To the recycle bin**; with several files selected it applies to all of them |
+| rather keep the other version, e.g. because of its name | **Keep this one …** below the version that should stay – it keeps its name and folder, the other one goes to the recycle bin after a confirmation |
+| keep both | **Keep both** in the middle – nothing is deleted, the pair counts as checked and does not appear again after a new search |
+| do this for several files or a whole folder | right-click → **Keep … duplicates, delete originals …** or, if all should stay, select the files and **Tick off as checked** |
+
 Before deleting, Fotiqueta checks each duplicate once more: if the identical file is gone or has been changed in the
 meantime, it stays and is reported – so both versions never end up in the recycle bin, even with several selected.
+
+#### Group “Same picture”: the same photo with different details
+
+These are photos whose **picture is the same** but whose tags or details differ – found by “Check folder”. Both are
+shown side by side with the differences below. The suggestion “stays” is the version with the most details. **Keep
+this one …** and **Keep both** work as with duplicates.
+
+- **Compared are** tags including branches, title, description and comments (also the Windows fields and the
+  alternative text), GPS including altitude, place, people, capture date, rating and colour label, camera and
+  exposure, author, colour profile and rotation.
+- **Many at once:** the red button **Delete … photos with a complete counterpart …** only takes photos whose
+  counterpart contains **all** of this. Picture and details are read again shortly before; if in doubt, the photo
+  stays. Look at the others one by one.
+- **Have it tagged again:** the tick box **Delete the tags in the photo that stays** in the confirmation (also for
+  duplicates) removes tags and description there so that the next run tags the photo again. The same things stay as
+  with “Delete existing tags …” (see “Tidy up”), here too with a backup.
 
 **Undo:** get deleted files back from the **Windows recycle bin**. **Undo last change** (at the bottom of the page)
 takes back renamings – each action separately, the newest first; AI log and problem photos are switched as when
 renaming. With “Keep copy instead of original” there are two steps: undo the renaming and restore the original from the
 recycle bin. While an operation is running, the window changes nothing.
 
-### Undo & clean up
+### Undo
 
 **Undo last change** takes back the last execution of step 2 or step 3, including moved videos; folders that became
 empty are removed, date folders removed while rearranging are created again. If an old name has meanwhile been taken by
@@ -343,11 +407,32 @@ undoing try again for a few seconds.
 `Nicht_umbenannt.csv`, the list of ticked-off files and all undo logs, also of older renamings and of the actions in the
 window “Follow-up”; it is located under `%APPDATA%\Fotiqueta\Dateinamen_Protokolle\<folder name>_<identifier>`.
 
-**Clean up old reports …** (in the finish): after several runs or model comparisons many CSV reports and run overviews (`.html`)
-collect in the picture folder. The button searches the picture folder and all subfolders and first shows a plan with
-reasons in the log; after a confirmation with the number, the files go into the **Windows recycle bin** (can be
-restored). If there are run overviews, the confirmation asks **Clean up older** (the newest per folder stays) or
-**Delete all overviews**; the table of contents always stays.
+### Tidy up
+
+The row **Tidy up** is at the very bottom of the page, in every step. All three buttons search first, then show the
+number and ask; “Cancel” is preselected, and red means that something is deleted here. While deleting, the bar shows
+the progress with the time left; **Pause** and **■ Stop** are below it on the left. Nothing starts here while
+“Follow-up” is deleting in the background.
+
+| Button | What goes | What stays | Getting it back |
+|---|---|---|---|
+| **Clean up old reports …** | older reports and run overviews | the newest report, AI log, folder details | Windows recycle bin |
+| **Delete existing tags …** (red) | tags, titles and descriptions of all photos in the picture folder including subfolders – no matter which program they come from or whether they are your own | GPS, place, capture date, albums, people, pets and proofs of origin (Content Credentials) | page “Backups”: each photo is backed up first |
+| **Delete all Fotiqueta files …** (red) | everything Fotiqueta has created in the picture folder: reports, overviews, table of contents, AI log, problem photos, folder details | photos and videos including their tags, backups, settings, undo lists | Windows recycle bin |
+
+**Delete existing tags …** is meant for a fresh start: the next run tags these photos again. The confirmation also
+says how much space the backup needs. Photos that are only in the cloud stay as they are.
+
+**Delete all Fotiqueta files …** has two consequences: without the AI log all tags count as your own – “Replace
+earlier AI tags” no longer works for these photos, and the next run tags them again. Fixed tags, albums and places
+from the folder details that are not yet in the photos are lost. In a sync folder (Nextcloud, OneDrive …) the files
+are deleted there too.
+
+**Clean up old reports …** in detail: after several runs or model comparisons many CSV reports and run overviews
+(`.html`) collect in the picture folder. The button first shows a plan with reasons in the log; after a confirmation
+with the number, the files go into the **Windows recycle bin** (can be restored). If there are run overviews, the
+confirmation asks **Clean up older** (the newest per folder stays) or **Delete all overviews**; the table of contents
+always stays – delete it on its own page ([Table of contents](18_Inhaltsverzeichnis.md)).
 
 | File | What happens |
 |---|---|
@@ -356,7 +441,7 @@ restored). If there are run overviews, the confirmation asks **Clean up older** 
 | Older run overviews (`_Tagging_Auswertung_…html`, `_Tagging_Vergleich_…html`) | are suggested (or all of them, depending on the answer) |
 | Comparison overview (`_Modellvergleich_Uebersicht.csv`), AI log, problem photos, folder details, table of contents, other CSV and HTML files | always stay |
 
-**Protection:** older evaluations in folders without an AI log stay as long as they contain AI tags of a photo that
+**Protection with “Clean up old reports …”:** older evaluations in folders without an AI log stay as long as they contain AI tags of a photo that
 still exists and that are not recorded anywhere else – Fotiqueta recognises earlier AI tags from them. With an open
 journal (interrupted run) all older evaluations stay. The files in `%APPDATA%\Fotiqueta` (settings, libraries, undo
 logs) are never touched.

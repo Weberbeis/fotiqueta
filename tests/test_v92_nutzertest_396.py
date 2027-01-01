@@ -223,7 +223,10 @@ check("Seite ganz zu sehen, Protokoll offen darunter", app.protokoll_offen[S] an
 app.ablauf_aktualisieren(); warte()                   # setzt den Text zurück und misst selbst neu
 check("… und nach „ablauf_aktualisieren“ wieder passend", not inhalt.rollbar()
       and inhalt.cv.winfo_height() >= inhalt.inhalt.winfo_reqheight())
+zeilen = lambda: int(app.ausgaben["werkzeuge"].cget("height"))
+check("genug Platz: Protokoll mit 5 Zeilen", zeilen() == 5, zeilen())
 app.root.geometry(f"1500x{knapp}+-4000+0"); warte(0.8)
+check("wenig Platz: Protokoll gibt Zeilen ab, damit die Seite nicht rollt (Schritt 536)", 2 <= zeilen() < 5, zeilen())
 unten = app.werkzeug_teile[S][1]
 check("wenig Platz, Protokoll offen: es nimmt der Seite keinen Platz weg (nur eigene Höhe)",
       app.protokoll_offen[S] and str(unten.pack_info().get("expand")) in ("0", "False", "false"), unten.pack_info())

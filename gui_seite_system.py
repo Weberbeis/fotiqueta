@@ -201,8 +201,35 @@ class SeiteSystem:
         h.pack(anchor="w", pady=(S.px(6), 0))                  # Schritt 495: eigene Zeile (Karte halb so breit)
         gui_dialoge.Hinweis(h, next(f[3] for f in gui_einstellungen.FELDER if f[0] == "TAG_SPRACHE_FOLGT"))
         self.tag_sprache_folgt_haken = h
+        # Schritt 581 (Nutzer 31.12.2026: „Wie könnte ich eine deutsche Programmsprache mit spanischen Tags machen?“): sagen, wo es weitergeht
+        self.tag_sprache_weg = tk.Label(eltern, bg=S.KARTE, anchor="w", justify="left")
+        self.tag_sprache_weg.pack(anchor="w", padx=(S.px(22), 0))
+        self.tag_sprache_weg.bind("<Button-1>", self._zur_tag_sprache)
         self.vars["TAG_SPRACHE_FOLGT"].trace_add("write", lambda *_: self.tag_sprache_sperre_zeigen())
         self.tag_sprache_sperre_zeigen()
+
+    def tag_sprache_weg_zeigen(self):
+        """Schritt 581: Zeile unter dem Häkchen - mit Häkchen, wie man es trennt; ohne die geltende Sprache als Link zur Auswahl."""
+        l = getattr(self, "tag_sprache_weg", None)
+        if l is None:
+            return
+        S = gui_stil
+        if self.tag_sprache_folgt():
+            l.configure(text=_hs_text("sprache", "tags_trennen"), font=(S.SCHRIFT, 9), fg=S.GRAU, cursor="")
+        else:
+            v = self.vars.get("TAG_SPRACHE")
+            code = v.get() if v is not None else ft_inhalt.sprache()
+            l.configure(text=_hs_text("sprache", "tags_aendern", sprache=dict(ft_inhalt.namen()).get(code, code)),
+                        font=(S.SCHRIFT, 9, "underline"), fg=S.AKZENT, cursor="hand2")
+
+    def _zur_tag_sprache(self, _=None):
+        """Schritt 581: Klick auf die Zeile - zur Auswahl „Sprache der Tags“ auf „Fotos taggen“."""
+        if self.tag_sprache_folgt():
+            return
+        self.zeige_seite("taggen")
+        box = getattr(self, "tag_sprache_box", None)
+        if box is not None:
+            box.focus_set()
 
     def tag_sprache_folgt_geaendert(self):
         """Schritt 250: Häkchen gesetzt -> Sprache der Tags gleich auf die Programmsprache, die gerade gilt (mit dem

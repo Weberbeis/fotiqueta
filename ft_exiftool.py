@@ -8,6 +8,7 @@ import sys
 import ft_sprache                    # Schritt 227: Meldungen aus sprachen\<kürzel>\
 import ft_ausgabe                     # Schritt 228: Hinweise mit Kennung (Farbe) statt Wort-Erkennung
 import re
+import codecs
 import json
 import tempfile
 import subprocess
@@ -202,11 +203,60 @@ def _wie_frueher(wert):
     return wert
 
 
+# Schritt 568 (Hinweis aus dem Albums-Chat, 31.12.2026): IPTC-Texte ohne Angabe des Zeichensatzes (CodedCharacterSet) sind Latin
+# oder UTF-8 - manche Programme lassen die Angabe weg. ExifTool nimmt Latin an.
+IPTC_ANGABE = "-IPTC:CodedCharacterSet"                      # beim Lesen von IPTC-Texten immer mitlesen (iptc_texte_lesen)
+IPTC_LAENGEN = (32, 64, 128, 256, 2000)                     # Feldgrenzen in Bytes, an denen Programme Texte abschneiden
+IPTC_NUR = ("Keywords", "Caption-Abstract", "ObjectName", "Province-State", "Country-PrimaryLocationName", "Sub-location")
+
+
+def _als_utf8(text):
+    """IPTC-Text, den ExifTool als Latin gelesen hat, aus denselben Bytes als UTF-8 -> (Text, ganz?, gekürzt?); ganz=False: das
+    letzte Zeichen ist abgeschnitten; gekürzt: genau an einer Feldgrenze von IPTC. (None, False, False): es ist kein UTF-8."""
+    try:
+        roh = b"".join(z.encode("latin-1") if ord(z) < 256 else z.encode("cp1252") for z in text)
+        kurz = codecs.getincrementaldecoder("utf-8")().decode(roh)
+        return kurz, len(kurz.encode("utf-8")) == len(roh), len(roh) in IPTC_LAENGEN
+    except UnicodeError:
+        return None, False, False
+
+
+def _iptc_utf8(texte):
+    """{Text: richtig gelesener Text} für alle Texte eines Fotos, die in Wahrheit UTF-8 sind. Ein abgeschnittenes Zeichen am Ende
+    zählt nur, wenn davor ganze Umlaute stehen, oder an einer Feldgrenze, wenn ein anderer Text UTF-8 ist - „Café“ und „Zoë“ in Latin
+    sehen sonst genauso aus."""
+    gelesen = {t: _als_utf8(t) for t in texte if not t.isascii()}
+    sicher = any(ganz for _, ganz, _ in gelesen.values())
+    return {t: neu for t, (neu, ganz, gekuerzt) in gelesen.items()
+            if neu is not None and (ganz or not neu.isascii() or (sicher and gekuerzt))}
+
+
+def _hat_utf8_angabe(wert):
+    return str(wert) in ("UTF8", "\x1b%G")                   # mit „-n“ kommt die Angabe roh
+
+
+def iptc_texte_lesen(eintrag):
+    """Schritt 568: UTF-8 ohne Angabe wurde als „KÃ¶ln“ gelesen - und so als Tag weitergeschrieben. Berichtigt die IPTC-Texte eines
+    JSON-Eintrags von ExifTool (Schlüssel „Keywords“ oder mit Gruppe „IPTC:Keywords“)."""
+    angabe = eintrag.pop("CodedCharacterSet", None) or eintrag.get("IPTC:CodedCharacterSet")
+    if _hat_utf8_angabe(angabe):
+        return eintrag
+    felder = [k for k in eintrag if k in IPTC_NUR or (k.startswith("IPTC:") and k != "IPTC:CodedCharacterSet")]
+    texte = [t for k in felder for t in (eintrag[k] if isinstance(eintrag[k], list) else [eintrag[k]]) if isinstance(t, str)]
+    neu = _iptc_utf8(texte)
+    for k in felder if neu else ():
+        w = eintrag[k]
+        eintrag[k] = [neu.get(t, t) if isinstance(t, str) else t for t in w] if isinstance(w, list) else (
+            neu.get(w, w) if isinstance(w, str) else w)
+    return eintrag
+
+
 def json_laden(text):
     """JSON einer Ausgabe mit JSONQ lesen: Textfelder (TEXT_FELDER) bleiben Text, alle anderen wie ohne JSONQ."""
     daten = json.loads(text)
     for eintrag in daten if isinstance(daten, list) else []:
         if isinstance(eintrag, dict):
+            iptc_texte_lesen(eintrag)
             for k in list(eintrag):
                 if k.split(":")[-1] not in TEXT_FELDER:
                     eintrag[k] = _wie_frueher(eintrag[k])
@@ -237,7 +287,7 @@ def lese_alle_metadaten(ordner):
     for e in E.ENDUNGEN:
         args += ["-ext", e.lstrip(".")]
     args += [
-        "-XMP:Subject", "-IPTC:Keywords", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
+        "-XMP:Subject", "-IPTC:Keywords", IPTC_ANGABE, "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
         # externe Prüfung 15.12.2026: auch diese Album-Felder (Tag-Editor, Windows) - ein per Lauf entferntes Album
         # blieb sonst darin stehen und tauchte im Inhaltsverzeichnis wieder auf
         "-XMP-microsoft:LastKeywordXMP", "-XMP-mediapro:CatalogSets",
@@ -459,6 +509,75 @@ def schreib_sperre():
                                    stopp=lambda: E.ABBRUCH_ANGEFORDERT, abbruch=WartenAufAlbumsGestoppt)
 
 
+def _iptc_ansehen(pfad):
+    """Schritt 568: Könnte dieses Foto IPTC-Texte ohne Angabe des Zeichensatzes tragen? Nur ein Blick auf den Dateikopf - fast
+    alle Fotos haben kein IPTC oder schon die Angabe, und ein zusätzlicher ExifTool-Aufruf je Foto kostete Zeit."""
+    try:
+        with open(ft_sicherung.lang_pfad(pfad), "rb") as f:
+            kopf = f.read(8)
+            if kopf[:2] == b"\xff\xd8":                       # JPEG: IPTC steht im Abschnitt APP13
+                f.seek(2)
+                teile = []
+                while True:
+                    m = f.read(2)
+                    while len(m) == 2 and m[0] == 0xff and m[1] == 0xff:             # Füllbytes
+                        m = m[1:] + f.read(1)
+                    if len(m) < 2 or m[0] != 0xff or m[1] in (0xda, 0xd9):
+                        break
+                    laenge = int.from_bytes(f.read(2), "big") - 2
+                    if laenge < 0:
+                        break
+                    if m[1] == 0xed:
+                        teile.append(f.read(laenge))
+                    else:
+                        f.seek(laenge, os.SEEK_CUR)
+                daten = b"".join(teile)
+                return b"\x1c\x02" in daten and b"\x1c\x01\x5a\x00\x03\x1b%G" not in daten
+            if kopf == b"\x89PNG\r\n\x1a\n":                   # PNG: als gepackter Text - ob mit Angabe, sieht erst ExifTool
+                while True:
+                    b = f.read(8)
+                    if len(b) < 8:
+                        return False
+                    laenge = int.from_bytes(b[:4], "big")
+                    if b[4:] in (b"tEXt", b"zTXt", b"iTXt"):
+                        name = f.read(min(laenge, 40)).lower()
+                        if name.startswith(b"raw profile type") and any(n in name for n in (b"iptc", b"app13", b"8bim")):
+                            return True
+                        laenge -= min(laenge, 40)
+                    f.seek(laenge + 4, os.SEEK_CUR)
+    except OSError:
+        pass                                                 # das Schreiben meldet den Fehler selbst
+    return False
+
+
+def _iptc_latin_mitnehmen(args, pfad):
+    """Schritt 568: Fotiqueta schreibt IPTC als UTF-8 samt Angabe. Alte Texte in Latin (Beschreibung, Titel, Ort) blieben dabei
+    Byte für Byte stehen - aus „Grüße aus Köln“ wurde „Gr?ße aus K?ln“. Sie werden jetzt im selben Schreibvorgang umgeschrieben
+    (-tagsfromfile @, Zeilenumbrüche bleiben). Was ohnehin neu geschrieben wird, bleibt außen vor. -> args"""
+    if "iptc=UTF8" not in args or not iptc_moeglich(pfad) or not _iptc_ansehen(pfad):
+        return args
+    res = run_exiftool(["-j", "-s", "-G0"] + JSONQ + ["-IPTC:all", pfad], timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN)
+    try:
+        meta = json.loads(res.stdout)[0]
+    except (ValueError, IndexError, TypeError) as e:          # nicht blind schreiben: dabei gingen Texte verloren
+        raise RuntimeError(_mt_text("exiftool", "unvollstaendig", fehler=e))
+    if _hat_utf8_angabe(meta.get("IPTC:CodedCharacterSet")):
+        return args
+    texte = {k: [t for t in (w if isinstance(w, list) else [w]) if isinstance(t, str) and not t.isascii()]
+             for k, w in meta.items() if k.startswith("IPTC:") and k != "IPTC:CodedCharacterSet"}
+    utf8 = _iptc_utf8([t for w in texte.values() for t in w])
+    neu = {a[1:].split("=")[0].rstrip("+-").lower() for a in args if a.lower().startswith("-iptc:")}
+    alt = [k for k, w in texte.items() if any(t not in utf8 for t in w) and k.lower() not in neu]
+    if not alt:
+        return args
+    # Listenfeld mit Latin UND UTF-8 („Müll“ und „Köln“): Kopieren zerstörte die UTF-8-Einträge - mit den richtigen Werten neu
+    listen = [k for k in alt if any(t in utf8 for t in texte[k])]
+    kopieren = [k for k in alt if k not in listen]
+    neue = [a for k in listen for a in listen_args(k, [utf8.get(t, t) if isinstance(t, str) else t for t in meta[k]])]
+    i = args.index("iptc=UTF8")
+    return (args[:i] + ["iptc=Latin"] + (["-tagsfromfile", "@"] + ["-" + k for k in kopieren] if kopieren else []) + neue + args[i + 1:])
+
+
 def schreibe_mit_exiftool(args, pfad):
     """Schreibaufruf (args enden mit pfad) mit Zeitlimit und Erfolgsprüfung. Auch für Gesichter (Schritt 107).
     Schritt 380: in synchronisierten Ordnern bei gleicher Größe danach das Dateidatum um 1 s anstoßen (siehe
@@ -468,6 +587,7 @@ def schreibe_mit_exiftool(args, pfad):
             groesse_vorher = os.path.getsize(ft_sicherung.lang_pfad(pfad))     # externe Prüfung 15.12.2026: Langpfade
         except OSError:
             groesse_vorher = None
+        args = _iptc_latin_mitnehmen(args, pfad)              # Schritt 568: alte IPTC-Texte ohne Angabe des Zeichensatzes
         try:
             res = run_exiftool(args, timeout=E.EXIFTOOL_TIMEOUT_SCHREIBEN)
         except ExifToolZeitueberschreitung:

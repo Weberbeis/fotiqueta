@@ -1,5 +1,5 @@
 {
-  "_info": "Índice de contenido (paso 333): archivo HTML Fotiqueta_Inhaltsverzeichnis.html por carpeta – lo que hay ahora en las fotos (ft_verzeichnis)",
+  "_info": "Índice de contenido (paso 333): archivo HTML _Fotiqueta_Inhaltsverzeichnis.html por carpeta – lo que hay ahora en las fotos (ft_verzeichnis)",
   "titel": "Índice de contenido – {ordner}",
   "ordner": "Carpeta: {ordner}",
   "stand": "Estado: {zeit} – las etiquetas tal como estaban en las fotos al crear este archivo",
@@ -36,11 +36,10 @@
     "alben": "Álbumes:",
     "ort": "Lugar:"
   },
-  "fuss": "Creado con Fotiqueta. Para actualizarlo, créelo de nuevo: al final de una pasada o en el editor de etiquetas con «Índice de contenido …». Lo que cambió una pasada lo muestra el resumen de la pasada.",
-  "lauf": {
-    "erstellt": "Creando el índice de contenido (leyendo {anzahl} fotos) …",
-    "gespeichert": "Índice de contenido guardado: {pfad}",
-    "fehler": "No se ha creado el índice de contenido: {fehler}",
-    "nichts_gelesen": "No se ha creado el índice de contenido: no se pudo leer nada de las fotos."
-  }
+  "fuss": "Creado con Fotiqueta. Para actualizarlo, créelo de nuevo en la página «Índice de contenido» o en el editor de etiquetas. Lo que cambió una pasada lo muestra el resumen de la pasada.",
+  "zurueck": "← A la página de inicio del índice",
+  "unterordner": "Subcarpetas",
+  "spalte_ordner": "Carpeta",
+  "keine_fotos": "No hay fotos en esta carpeta.",
+  "gesperrt": "El archivo está bloqueado, p. ej. por Nextcloud (candado en el Explorador)."
 }

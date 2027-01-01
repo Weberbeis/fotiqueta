@@ -1,7 +1,7 @@
 # Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 333 (Nutzer 13.12.2026): Inhaltsverzeichnis - „was steht jetzt in den Fotos“, eine Datei je Ordner
-# (Fotiqueta_Inhaltsverzeichnis.html, wird ersetzt), getrennt von der Lauf-Übersicht („was hat der Lauf gemacht“).
-# Am Ende jedes Laufs (alle Modi, liest die Fotos frisch) und im Tag-Editor (Knopf „Inhaltsverzeichnis …“).
+# (_Fotiqueta_Inhaltsverzeichnis.html, wird ersetzt), getrennt von der Lauf-Übersicht („was hat der Lauf gemacht“).
+# Seit Schritt 560 nur noch im Tag-Editor (Knopf „Inhaltsverzeichnis …“), mit Vorschaubildern je Ordner eine Datei + Startseite.
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
@@ -105,7 +105,7 @@ check("kein Vorher/Nachher (das ist die Lauf-Übersicht)", "Vorher" not in h and
 
 print("4) Schreiben: eine Datei je Ordner, ersetzt")
 p1 = V.verzeichnis_schreiben(d)
-check("Name fest im Ordner", p1 == os.path.join(os.path.abspath(ordner), "Fotiqueta_Inhaltsverzeichnis.html"), p1)
+check("Name fest im Ordner", p1 == os.path.join(os.path.abspath(ordner), "_Fotiqueta_Inhaltsverzeichnis.html"), p1)
 d2 = V.verzeichnis_daten({k: v for k, v in infos.items() if not k.endswith("leer.jpg")}, ordner)
 p2 = V.verzeichnis_schreiben(d2)
 with open(p2, encoding="utf-8") as f:
@@ -113,49 +113,80 @@ with open(p2, encoding="utf-8") as f:
 check("zweites Erstellen ersetzt (gleicher Pfad, neuer Inhalt)", p1 == p2 and "Fotos ohne Tags (0)" in inhalt)
 check("keine .tmp übrig", not os.path.exists(p2 + ".tmp"))
 
-print("5) Am Laufende (Kern): liest die Fotos frisch, Fehler stören den Lauf nicht")
-gelesen = []
-alt = TE.editor_lies_dateien
+print("5) Schritt 560: mit Vorschaubildern je Ordner eine Datei, dazu die Startseite")
+from PIL import Image
+bild_ordner = os.path.join(tmp, "Archiv")
+namen = ["oben.jpg", os.path.join("Urlaub 2026", "u1.jpg"), os.path.join("Urlaub 2026", "u2.jpg"),
+         os.path.join("Daniel", "2019", "d ü.jpg")]
+for n in namen:
+    os.makedirs(os.path.dirname(os.path.join(bild_ordner, n)), exist_ok=True)
+    Image.new("RGB", (60, 40), "red").save(os.path.join(bild_ordner, n))
+viele = {os.path.join(bild_ordner, n): TE.editor_info({"SourceFile": os.path.join(bild_ordner, n),
+                                                       "Subject": [] if "u2" in n else ["Tag" + str(i)]})
+         for i, n in enumerate(namen)}
+gruppen = V.verzeichnis_ordner(viele, bild_ordner)
+check("Ordner mit Fotos: hier, Urlaub 2026, Daniel/2019 (nicht der leere Zwischenordner)",
+      set(gruppen) == {".", "Urlaub 2026", os.path.join("Daniel", "2019")}, gruppen)
+schritte = []
+erg = V.verzeichnisse_schreiben(viele, bild_ordner, fortschritt=lambda nr, g: schritte.append((nr, g)))
+name = "_Fotiqueta_Inhaltsverzeichnis.html"
 
 
-def lies(pfade, abbruch=None, **k):
-    gelesen.append(list(pfade))
-    return infos
+def lies_html(*teile):
+    with open(os.path.join(bild_ordner, *teile, name), encoding="utf-8") as f:
+        return f.read()
 
 
-TE.editor_lies_dateien = lies
+start, urlaub, daniel = lies_html(), lies_html("Urlaub 2026"), lies_html("Daniel", "2019")
+check("3 Dateien, Startseite im gewählten Ordner", erg["anzahl"] == 3 and erg["pfad"] == os.path.join(bild_ordner, name)
+      and not erg["fehler"] and erg["bytes"] > 0, erg)
+check("kein Verzeichnis im Zwischenordner ohne Fotos", not os.path.exists(os.path.join(bild_ordner, "Daniel", name)))
+check("Unterordner: nur die eigenen Fotos, mit Bildern", urlaub.count("data:image") == 2 and "u1.jpg" in urlaub and "d ü.jpg" not in urlaub)
+check("Unterordner: Link zurück zur Startseite, passend zur Tiefe", f'href="../{name}"' in urlaub and f'href="../../{name}"' in daniel)
+check("Startseite: Links zu den Unterordnern", f'href="Urlaub%202026/{name}"' in start and f'href="Daniel/2019/{name}"' in start)
+check("Startseite: Unterordner stehen oben, vor der Zusammenfassung", 0 < start.index("Unterordner") < start.index("Zusammenfassung"))
+check("Startseite: nur die Bilder der eigenen Fotos", start.count("data:image") == 1 and "oben.jpg" in start)
+check("Startseite: Zusammenfassung über alle 4 Fotos", "<td><b>4</b></td>" in start and "Fotos ohne Tags (1)" in start)
+check("Fortschritt über alle Fotos, zuletzt 4 von 4 oder darüber hinaus nie", schritte and max(n for n, _ in schritte) == 4
+      and all(g == 4 for _, g in schritte), schritte)
+vor = {n: os.path.getmtime(os.path.join(bild_ordner, n)) for n in namen}
+echt = V.verzeichnis_schreiben
+
+
+def gesperrt(daten, **k):
+    if daten["wurzel"].endswith("Urlaub 2026"):
+        raise PermissionError("gesperrt")
+    return echt(daten, **k)
+
+
+V.verzeichnis_schreiben = gesperrt
 try:
-    p = V.verzeichnis_nach_lauf(sorted(infos), ordner, abbruch=lambda: False)
-    check("geschrieben und alle Fotos gelesen", p and os.path.exists(p) and gelesen and len(gelesen[0]) == 3, gelesen)
-    check("nach Abbruch keins", V.verzeichnis_nach_lauf(sorted(infos), ordner, abbruch=lambda: True) is None)
-    check("ohne Fotos keins", V.verzeichnis_nach_lauf([], ordner) is None)
-    vorher = open(p, encoding="utf-8").read()
-    TE.editor_lies_dateien = lambda pfade, abbruch=None, **k: {}
-    check("nichts gelesen -> vorhandenes nicht leer überschrieben",
-          V.verzeichnis_nach_lauf(sorted(infos), ordner) is None and open(p, encoding="utf-8").read() == vorher)
-
-    def kaputt(*a, **k):
-        raise RuntimeError("ExifTool fehlt")
-    TE.editor_lies_dateien = kaputt
-    check("Lesefehler -> None, keine Ausnahme", V.verzeichnis_nach_lauf(sorted(infos), ordner) is None)
+    erg = V.verzeichnisse_schreiben(viele, bild_ordner, mit_vorschau=False)          # andere Art: alle neu (Schritt 561)
 finally:
-    TE.editor_lies_dateien = alt
-kern = quelltext("Fotiqueta_kern.py")
-check("Kern ruft es in allen Modi auf (nicht an NUR_ANALYSIEREN/Vergleich gebunden)",
-      "if zeilen and E.INHALTSVERZEICHNIS_ERSTELLEN and not E.ABBRUCH_ANGEFORDERT:" in kern
-      and "ft_verzeichnis.verzeichnis_nach_lauf(sorted(alle_meta)" in kern)
-check("Einstellung INHALTSVERZEICHNIS_ERSTELLEN, Standard an", getattr(E, "INHALTSVERZEICHNIS_ERSTELLEN", None) is True)
+    V.verzeichnis_schreiben = echt
+start = lies_html()
+check("gesperrter Ordner hält die übrigen nicht auf, wird gemeldet und nicht verlinkt", erg["anzahl"] == 2
+      and [o for o, _ in erg["fehler"]] == ["Urlaub 2026"] and f'href="Urlaub%202026/{name}"' not in start and "Urlaub 2026" in start, erg)
+os.remove(os.path.join(bild_ordner, name))
+check("Abbruch: keine Startseite, keine .tmp", V.verzeichnisse_schreiben(viele, bild_ordner, abbruch=lambda: True) is None
+      and not os.path.exists(os.path.join(bild_ordner, name))
+      and not [f for _, _, fs in os.walk(bild_ordner) for f in fs if f.endswith(".tmp")])
+nur_unten = {p: i for p, i in viele.items() if "oben" not in p}
+V.verzeichnisse_schreiben(nur_unten, bild_ordner)
+check("ohne eigene Fotos: Startseite nur mit Liste, vollständiges HTML", "data:image" not in lies_html()
+      and lies_html().rstrip().endswith("</html>") and lies_html().count("<div") == lies_html().count("</div>"))
+check("Startseite mit eigenen Fotos: div ausgeglichen", start.count("<div") == start.count("</div>"))
+check("Fotos unverändert", vor == {n: os.path.getmtime(os.path.join(bild_ordner, n)) for n in namen})
 
-print("6) Oberfläche (Quelltext)")
-check("Ablauf: eine Zeile „Am Ende speichern: Lauf-Übersicht, Inhaltsverzeichnis“",
-      'self.kurzfeld(hz, "INHALTSVERZEICHNIS_ERSTELLEN"' in quelltext("gui_seite_einstellungen.py")
-      and '("INHALTSVERZEICHNIS_ERSTELLEN", "bool", "Fotos taggen")' in quelltext("gui_einstellungen.py"))
-check("Start-Rückfrage nennt es", '_feld_text("INHALTSVERZEICHNIS_ERSTELLEN")' in quelltext("gui_texte.py"))
+print("6) Oberfläche: Tag-Editor (Seite „Inhaltsverzeichnis“: test_v149)")
+check("Schritt 560: der Lauf schreibt keines mehr, keine Einstellung dafür",
+      "verzeichnis_nach_lauf" not in quelltext("Fotiqueta_kern.py") + quelltext("ft_verzeichnis.py")
+      and not hasattr(E, "INHALTSVERZEICHNIS_ERSTELLEN")
+      and not any("INHALTSVERZEICHNIS_ERSTELLEN" in quelltext(d) for d in os.listdir(paket) if d.endswith(".py") and "Tests_komplett" not in d))
 gt = quelltext("gui_tageditor.py")
 check("Tag-Editor: Knopf im Kopf, ohne neues Lesen", 'self.verzeichnis_erstellen' in gt
-      and "ft_verzeichnis.verzeichnis_daten(self.fotos, self.ordner)" in gt)
-check("Analyse-Modus graut nur die Lauf-Übersicht aus, nicht das Inhaltsverzeichnis",
-      "INHALTSVERZEICHNIS_ERSTELLEN" not in quelltext("gui_seite_taggen.py"))
+      and "fotos, wurzel = dict(self.fotos), self.ordner" in gt)
+check("mit Vorschaubildern und mehreren Ordnern: je Ordner", "if mit and viele:" in gt and "ft_verzeichnis.verzeichnisse_schreiben(" in gt)
 check("EXE-Prüfung kennt das Modul", " verzeichnis " in quelltext("EXE_erstellen.bat"))
 
 print("7) Texte in de/en/es")

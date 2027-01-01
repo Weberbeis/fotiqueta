@@ -25,7 +25,7 @@ Was im gewählten Modus nicht wirken kann, ist ausgegraut – z. B. die Bezeichn
 |---|---|
 | Vergleichsmodus: Bezeichnung (optional) | Nur im Vergleichsmodus: Zusatz zum Modellnamen in der Vergleichsübersicht. |
 | Probelauf: nach [N] verarbeiteten Bildern stoppen | Beim ersten Start **an** mit 3 Bildern. Gezählt werden tatsächlich bearbeitete Fotos (im Vergleichsmodus analysierte); übersprungene zählen nicht. Für den ganzen Ordner ausschalten. |
-| Am Ende speichern: ✓ Lauf-Übersicht ✓ Inhaltsverzeichnis | Standard: beide an. Die **Lauf-Übersicht** (HTML neben dem CSV-Bericht) zeigt, was der Lauf je Foto geändert hat; das **Inhaltsverzeichnis** zeigt, was jetzt in den Fotos steht (siehe unten „Lauf-Übersicht und Inhaltsverzeichnis“). Bei „Nur analysieren“ ist die Lauf-Übersicht ausgegraut – das Inhaltsverzeichnis entsteht in allen Modi. |
+| Am Ende speichern: ✓ Lauf-Übersicht | Standard: an. Die **Lauf-Übersicht** (HTML neben dem CSV-Bericht) zeigt, was der Lauf je Foto geändert hat (siehe unten). Bei „Nur analysieren“ ausgegraut. |
 | Beim Taggen die Gesichter gleich mitsuchen | Sucht nach dem letzten Foto die Gesichter. Dasselbe Häkchen wie auf der Seite „Gesichter“ ([Gesichter](05_Gesichter.md)) – eine Änderung gilt an beiden Stellen. Bei „Nur analysieren“ ausgegraut; im Vergleichsmodus steht „nicht im Vergleichsmodus“ daneben, solange das auf der Seite „Gesichter“ nicht eigens eingeschaltet ist. |
 | Beim Taggen die Tiere gleich mitsuchen | Ebenso für Hunde und Katzen – dasselbe Häkchen wie auf der Seite „Haustiere“. |
 | Am Ende den Rechner herunterfahren | Für lange Läufe über Nacht. Gilt **nur für den nächsten Lauf** (wird nicht gespeichert). Heruntergefahren wird nur nach einem normal beendeten Lauf – nicht, wenn Sie selbst *Stoppen* drücken – mit **2 Minuten Vorwarnung** und dem Knopf **Herunterfahren abbrechen** (danach erscheint die Zusammenfassung). Ergebnis und Bericht sind gespeichert. **Beim nächsten Start** zeigt Fotiqueta einmal die Zusammenfassung dieses Laufs – „Der letzte Lauf ist heute Nacht um 03:12 fertig geworden …“ – mit denselben Knöpfen wie am Laufende. |
@@ -77,7 +77,7 @@ Seitenleiste; im Tag-Editor stehen die Angaben links unter dem Ordnerbaum.
 **„SICHERUNG IST AN“**, darunter der **Ordner** (gekürzt, der volle Pfad erscheint beim Darüberfahren) und eine Liste
 mit Haken – **✓** an, **–** aus: Probelauf (wenn an), Ortsnamen aus GPS, Gesichter und Tiere mitsuchen, **alles, was
 vorhandene Inhalte ändert** (frühere KI-Tags und Beschreibungen ersetzen, Unerwünschte und Synonyme auch auf vorhandene
-Tags, Alle Tags ersetzen), Ordner-Angaben (wenn welche gelten), Lauf-Übersicht und Inhaltsverzeichnis,
+Tags, Alle Tags ersetzen), Ordner-Angaben (wenn welche gelten), Lauf-Übersicht,
 Herunterfahren (wenn an); Überspring-Optionen nur, wenn sie vom Standard abweichen. Dann die **Sprache der Tags**. Ist **„ALLE vorhandenen Tags ersetzen“** an, steht zusätzlich ein roter Kasten darunter. Hat ein neuer Ordner
 noch unsaubere Dateinamen („(1)“, Leerzeichen), steht dort ein gelber **Tipp** mit dem Knopf **„Zuerst Ordner
 bereinigen“**. Knöpfe: **Starten** (vorausgewählt), ggf. **Zuerst Ordner bereinigen**, **Abbrechen**.
@@ -104,9 +104,9 @@ Schilder in Ampelfarben:
 | 🔵 blau | Information, z. B. „Vergleichsmodus – es wurden keine Fotos verändert“ oder „Lauf gestoppt nach …“ – ein Stopp ist keine Warnung; gelb oder rot wird es nur, wenn es etwas anzusehen gibt oder Fehler auftraten. Nach dem Schließen der Meldung steht unten wieder „Bereit.“; wählen Sie einen anderen Bilderordner, werden auch die Zahlen und die Ausgabe des letzten Laufs geleert. |
 
 Gibt es Problemfotos, ist **„Problemfotos ansehen (N)“** der hervorgehobene Knopf; daneben **Übersicht ansehen**
-(Fenster „Lauf-Übersicht“ mit genau diesem Lauf), **Inhaltsverzeichnis** und **OK**. Nach einem Vergleichslauf öffnet
+(Fenster „Lauf-Übersicht“ mit genau diesem Lauf) und **OK**. Nach einem Vergleichslauf öffnet
 **Vergleich öffnen** die Vergleichstabelle; als Ergebnis steht dort z. B. „Verglichen: 10 Fotos“. Die Meldung bleibt
-offen, bis Sie **OK** drücken – Sie können also nacheinander Übersicht und Inhaltsverzeichnis ansehen. Bei Fehlern oder
+offen, bis Sie **OK** drücken. Bei Fehlern oder
 einem Abbruch ist die Überschrift rot.
 
 Bekommt ein Foto von der KI zu wenige Tags, fragt Fotiqueta einmal nach. Reicht es danach immer noch nicht und hatte
@@ -125,10 +125,11 @@ Zwei Übersichten beantworten zwei verschiedene Fragen:
 | | Lauf-Übersicht | Inhaltsverzeichnis |
 |---|---|---|
 | **Frage** | Was hat **dieser Lauf** gemacht? | Was steht **jetzt** in meinen Fotos? |
-| **Datei** | Eine je Lauf, neben dem CSV-Bericht (`_Tagging_Auswertung_<Zeit>.html`) | Eine je Ordner: `Fotiqueta_Inhaltsverzeichnis.html` (wird ersetzt) |
+| **Datei** | Eine je Lauf, neben dem CSV-Bericht (`_Tagging_Auswertung_<Zeit>.html`) | `_Fotiqueta_Inhaltsverzeichnis.html`, je Unterordner eine oder eine für alles (wird ersetzt) |
 | **Quelle** | Der CSV-Bericht des Laufs | Die Fotos selbst – auch, was danach im Tag-Editor geändert wurde |
 | **Inhalt** | Zusammenfassung, Problemfotos, je Foto Tags und Beschreibung **vorher / nachher** (neu grün, entfernt rot durchgestrichen) | Fotos, mit/ohne Tags, Personen, Haustiere, **Fotos je Album**, Orte, häufigste Tags, Fotos ohne Tags, je Ordner jedes Foto |
-| **Öffnen** | Knopf **Lauf-Übersicht** bzw. **Übersicht ansehen** am Laufende | Knopf **Inhalt** bzw. **Inhaltsverzeichnis** am Laufende, Seite „Alben“, im Tag-Editor **Inhaltsverzeichnis …** (neu erstellen) |
+| **Öffnen** | Knopf **Lauf-Übersicht** bzw. **Übersicht ansehen** am Laufende | Knopf **Inhalt** in der Aktionsleiste oder Seite „Inhaltsverzeichnis“ |
+| **Entsteht** | Am Ende jedes Laufs | Auf der Seite „Inhaltsverzeichnis“ oder im Tag-Editor, wenn Sie es möchten ([Inhaltsverzeichnis](18_Inhaltsverzeichnis.md)) |
 
 Beide sind einfache HTML-Dateien für jeden Browser – ohne Skripte, mit Links zu den Fotos, die auch nach einem Umzug
 des Ordners stimmen. Vorschaubilder kommen nur auf Wunsch hinein („mit Vorschaubildern“; die Datei wird dann größer).
@@ -142,7 +143,8 @@ HTML-Datei, auf Wunsch mit Vorschaubildern, mit Fortschrittsanzeige) und **CSV-B
 Vergleichslauf heißt die Spalte „Vorschlag“ – geschrieben wurde nichts.
 
 **Aufräumen:** Ältere Lauf-Übersichten lassen sich mit den Berichten unter „Ordner bereinigen › Alte Berichte
-aufräumen …“ löschen ([Ordner bereinigen](12_Ordner_bereinigen.md)); das Inhaltsverzeichnis ist nie „alt“ und bleibt.
+aufräumen …“ löschen ([Ordner bereinigen](12_Ordner_bereinigen.md)). Inhaltsverzeichnisse löschen Sie auf
+ihrer eigenen Seite.
 
 ## Empfohlener Arbeitsablauf
 

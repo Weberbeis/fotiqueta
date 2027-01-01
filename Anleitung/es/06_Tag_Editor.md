@@ -172,10 +172,10 @@ cuanto hay algo pendiente) los traslada a las fotos seleccionadas; una pregunta 
 - El editor de etiquetas se abre aunque en otras páginas haya ajustes de IA no válidos: no necesita IA.
 
 **Índice de contenido …** (en la cabecera) escribe, a partir de las fotos leídas, el archivo
-`Fotiqueta_Inhaltsverzeichnis.html` en la carpeta y lo abre en el navegador: lo que hay ahora en las fotos, con
+`_Fotiqueta_Inhaltsverzeichnis.html` en la carpeta y lo abre en el navegador: lo que hay ahora en las fotos, con
 álbumes, personas, mascotas, lugares y las fotos sin etiquetas. La pregunta indica carpeta y número y avisa en amarillo
-de cambios aún sin escribir; **Crear con miniaturas** incluye imágenes pequeñas ([Etiquetar fotos](04_Fotos_taggen.md),
-«Resumen de la pasada e índice de contenido»).
+de cambios aún sin escribir; **Crear con miniaturas** incluye imágenes pequeñas; si hay subcarpetas, cada una
+recibe entonces su propio archivo. Hay más opciones en la página [Índice de contenido](18_Inhaltsverzeichnis.md).
 
 > **Consejo:** antes de la pasada de IA, indique unas pocas buenas etiquetas: para toda la carpeta con los datos de
 > carpeta y para fotos sueltas en el editor de etiquetas. Con el «contexto» activado (por defecto), la IA las usa y describe con

@@ -50,7 +50,7 @@ def _vorgang_zeile(vorgang, anzahl, fehler, rest):
 
 ENDUNG_ORIGINAL = "_original"
 TMP_ENDUNG = ".fotiqueta_tmp"
-KI_PROTOKOLL = "Fotiqueta_KI_Tags.json"
+KI_PROTOKOLL = "_Fotiqueta_KI_Tags.json"         # Schritt 562: „_“ vorne; Läufe davor nennen den alten Namen
 LAEUFE_ORDNER = "Laeufe"                 # wie Fotiqueta_kern.LAEUFE_ORDNER
 LAUF_DATEIEN = {"lauf.json", "lauf.jsonl", "lauf.json.tmp"}
 ALTE_SICHERUNG = "Einmal-Sicherung (vor V26.11.20)"
@@ -203,7 +203,7 @@ def _protokoll_gueltig(d):
     o, p, s, vorher = d.get("original"), d.get("protokoll"), d.get("schluessel"), d.get("ki_vorher")
     if not p:
         return True
-    if not (isinstance(p, str) and "\0" not in p and os.path.isabs(p) and os.path.basename(p) == KI_PROTOKOLL
+    if not (isinstance(p, str) and "\0" not in p and os.path.isabs(p) and os.path.basename(p) in (KI_PROTOKOLL, ft_zahlen.KI_DATEI_ALT)
             and isinstance(s, str) and (vorher is None or isinstance(vorher, dict))):
         return False
     try:
@@ -568,8 +568,11 @@ def _setze_ki_protokoll(aenderungen):
     wird nicht verschluckt, damit ein Lauf dann nicht als "zurückgenommen" gilt (Schritt 29)."""
     nach_protokoll = {}
     for p, k, wert in aenderungen:
-        nach_protokoll.setdefault(p, []).append((k, wert))
-    geaendert, fehlgeschlagen = 0, []
+        # Schritt 562: die Datei kann seit dem Lauf umbenannt sein (oder nach dem Rückgängig wieder den alten Namen haben)
+        # Schritt 566: liegen beide Namen nebeneinander, in beiden - sonst holte das Zusammenführen beim nächsten Lauf den Eintrag zurück
+        for q in ft_zahlen.ki_dateien(os.path.dirname(p), _lp_lang) or [ft_zahlen.ki_datei(os.path.dirname(p), _lp_lang)]:
+            nach_protokoll.setdefault(q, []).append((k, wert))
+    je_ordner, fehlgeschlagen = {}, []                     # Ordner -> geänderte Einträge (zwei Dateien zählen einmal)
     for p, liste_ in nach_protokoll.items():
         # Schritt 200 (externe Prüfung): auch ein allein stehendes Journal (erster Lauf abgestürzt) zählt
         if not os.path.isfile(_lp_lang(p)) and not os.path.isfile(_lp_lang(p + ".journal")) \
@@ -598,9 +601,12 @@ def _setze_ki_protokoll(aenderungen):
                 # späterer Versuch liest JSON + Journal erneut und setzt den gewünschten Stand wieder darüber.
                 if os.path.isfile(_lp_lang(p + ".journal")):
                     os.remove(_lp_lang(p + ".journal"))
-                geaendert += anzahl
+                o = os.path.normcase(os.path.dirname(p))
+                je_ordner[o] = max(je_ordner.get(o, 0), anzahl)
                 break
             except ValueError as e:                # Protokoll unlesbar - ein neuer Versuch hilft nicht
+                if os.path.basename(p) == ft_zahlen.KI_DATEI_ALT and os.path.join(os.path.dirname(p), KI_PROTOKOLL) in nach_protokoll:
+                    break                          # Schritt 566: es gilt die neue; die unlesbare alte wird nie übernommen
                 ft_ausgabe.zeile(_fb_text("protokoll_fehler", pfad=p, fehler=e), stufe="fehler")
                 fehlgeschlagen.append(p)
                 break
@@ -615,7 +621,7 @@ def _setze_ki_protokoll(aenderungen):
                     continue
                 ft_ausgabe.zeile(_fb_text("protokoll_fehler", pfad=p, fehler=e), stufe="fehler")
                 fehlgeschlagen.append(p)
-    return geaendert, fehlgeschlagen
+    return sum(je_ordner.values()), fehlgeschlagen
 
 
 def _alte_protokoll_aenderungen(original):
@@ -623,7 +629,7 @@ def _alte_protokoll_aenderungen(original):
     aenderungen = []
     ordner = os.path.dirname(os.path.abspath(original))
     while True:
-        p = os.path.join(ordner, KI_PROTOKOLL)
+        p = ft_zahlen.ki_datei(ordner, _lp_lang)
         if os.path.isfile(_lp_lang(p)) or os.path.isfile(_lp_lang(p + ".journal")):   # Schritt 200: auch nur ein Journal
             aenderungen.append((p, os.path.normcase(os.path.relpath(original, ordner)), None))
         eltern = os.path.dirname(ordner)

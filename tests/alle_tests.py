@@ -73,7 +73,7 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
     else:
         summe_fehler += 1
         print(f"  {name:<40} ABGEBROCHEN")
-        probleme.append((name, text.strip().splitlines()[-15:]))
+        probleme.append((name, text.strip().splitlines()[-15:] + [f"(Ende mit Code {rc}, {len(text)} Zeichen Ausgabe)"]))
 
 print(f"\nGesamt: {summe_ok} bestanden, {summe_fehler} fehlgeschlagen")
 if infos:

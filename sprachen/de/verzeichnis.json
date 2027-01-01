@@ -1,5 +1,5 @@
 {
-  "_info": "Inhaltsverzeichnis (Schritt 333): HTML-Datei Fotiqueta_Inhaltsverzeichnis.html je Ordner – was jetzt in den Fotos steht (ft_verzeichnis)",
+  "_info": "Inhaltsverzeichnis (Schritt 333): HTML-Datei _Fotiqueta_Inhaltsverzeichnis.html je Ordner – was jetzt in den Fotos steht (ft_verzeichnis)",
   "titel": "Inhaltsverzeichnis – {ordner}",
   "ordner": "Ordner: {ordner}",
   "stand": "Stand: {zeit} – so standen die Tags beim Erstellen in den Fotos",
@@ -36,11 +36,10 @@
     "alben": "Alben:",
     "ort": "Ort:"
   },
-  "fuss": "Erstellt mit Fotiqueta. Zum Aktualisieren neu erstellen – am Ende eines Laufs oder im Tag-Editor mit „Inhaltsverzeichnis …“. Was ein Lauf geändert hat, zeigt die Lauf-Übersicht.",
-  "lauf": {
-    "erstellt": "Inhaltsverzeichnis wird erstellt ({anzahl} Fotos lesen) …",
-    "gespeichert": "Inhaltsverzeichnis gespeichert: {pfad}",
-    "fehler": "Inhaltsverzeichnis nicht erstellt: {fehler}",
-    "nichts_gelesen": "Inhaltsverzeichnis nicht erstellt – aus den Fotos war nichts zu lesen."
-  }
+  "fuss": "Erstellt mit Fotiqueta. Zum Aktualisieren auf der Seite „Inhaltsverzeichnis“ oder im Tag-Editor neu erstellen. Was ein Lauf geändert hat, zeigt die Lauf-Übersicht.",
+  "zurueck": "← Zur Startseite des Inhaltsverzeichnisses",
+  "unterordner": "Unterordner",
+  "spalte_ordner": "Ordner",
+  "keine_fotos": "Keine Fotos in diesem Ordner.",
+  "gesperrt": "Die Datei ist gesperrt, z. B. von Nextcloud (Schloss im Explorer)."
 }

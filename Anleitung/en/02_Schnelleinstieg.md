@@ -27,7 +27,7 @@ Ollama and “Without AI” and asks the server again.
 ## 3. Check the backup
 
 Fotiqueta **always** makes a backup before it changes a photo – every run can be undone. The default backup folder is
-`Fotiqueta_Sicherung` in your user folder (not in a cloud or sync folder); change it under **Technology & system › Paths**.
+`Fotiqueta_Sicherung` in your user folder. Another drive with plenty of space is better; change it under **Technology & system › Paths**.
 *More: [Backups and undo](11_Sicherungen.md).*
 
 ## 4. Clean up the folder

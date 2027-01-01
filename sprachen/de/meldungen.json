@@ -39,6 +39,8 @@
   "protokoll": {
     "alte_auswertung": "   [Hinweis] Alte Auswertung nicht lesbar ({datei}): {fehler}",
     "nicht_lesbar": "   [Hinweis] Protokoll {pfad} nicht lesbar ({fehler}) - wird ignoriert.",
+    "umbenennen": "KI-Protokoll nicht umbenannt, der alte Name gilt weiter: {pfad} ({fehler})",
+    "umbenennen_rest": "KI-Protokoll mit altem Namen noch nicht ganz übernommen, der nächste Lauf versucht es wieder: {pfad} ({fehler})",
     "keine_tabelle": "Die Datei enthält keine gültige Tabelle von Einträgen (sie wurde verändert oder ist beschädigt)."
   },
   "verknuepfung": "Fotiqueta – lokale KI-Verschlagwortung für Fotos",

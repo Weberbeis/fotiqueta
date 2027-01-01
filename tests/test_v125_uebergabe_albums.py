@@ -342,6 +342,60 @@ if os.name == "nt":
         E.ABBRUCH_ANGEFORDERT = False
         los.set()
 
+print("Schritt 565: meldet Windows beim Warten einen Fehler, geht es ohne Sperre weiter statt endlos zu kreisen")
+import ctypes
+
+
+class _Windows:
+    """Nachgestelltes kernel32: WaitForSingleObject liefert die Antworten der Reihe nach, danach immer die letzte."""
+    def __init__(self, *antworten):
+        self.antworten, self.rufe, self.zu, self.frei = list(antworten), 0, 0, 0
+        self.CreateMutexW = _Ruf(lambda *a: 4711)
+
+    def WaitForSingleObject(self, griff, ms):
+        self.rufe += 1
+        if self.rufe > 50:
+            raise AssertionError("Endlosschleife")
+        return self.antworten.pop(0) if len(self.antworten) > 1 else self.antworten[0]
+
+    def CloseHandle(self, griff):
+        self.zu += 1
+
+    def ReleaseMutex(self, griff):
+        self.frei += 1
+
+
+class _Ruf:
+    def __init__(self, f):
+        self.f = f
+
+    def __call__(self, *a):
+        return self.f(*a)
+
+
+_da, _windll, _os = hasattr(ctypes, "windll"), getattr(ctypes, "windll", None), UG.os
+UG.os = types.SimpleNamespace(name="nt")
+try:
+    for name, antworten, rufe, gewartet, frei in (("sofort frei", (0,), 1, 0, 1), ("Fehler sofort", (-1,), 1, 0, 0),
+                                                  ("erst belegt, dann Fehler", (0x102, 0x102, -1), 3, 1, 0),
+                                                  ("erst belegt, dann frei", (0x102, 0), 2, 1, 1), ("anderes abgestürzt", (0x80,), 1, 0, 1)):
+        k = _Windows(*antworten)
+        ctypes.windll = types.SimpleNamespace(kernel32=k)
+        gemeldet = []
+        try:
+            with UG.Schreibsperre(warten=lambda: gemeldet.append(1)):
+                drin = True
+        except AssertionError as e:
+            drin = str(e)
+        check(f"{name}: geschrieben, Griff einmal geschlossen", drin is True and (k.rufe, len(gemeldet), k.frei, k.zu) == (rufe, gewartet, frei, 1),
+              (drin, k.rufe, len(gemeldet), k.frei, k.zu))
+finally:
+    UG.os = _os
+    if _da:
+        ctypes.windll = _windll
+    else:
+        del ctypes.windll
+
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)

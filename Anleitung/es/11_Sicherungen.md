@@ -10,8 +10,9 @@ etiquetar fotos, volver a etiquetar fotos problemáticas, asignar caras, asignar
 de etiquetas. No se puede desactivar.
 
 **Ajustes de copia de seguridad:** la *carpeta de copias* viene predefinida como `Fotiqueta_Sicherung` en su carpeta de
-usuario (el mismo valor que en «Técnica y sistema»). Elija una carpeta **fuera de carpetas de la nube o sincronizadas** y fuera de la carpeta de
-imágenes. Las copias ocupan lo mismo que las fotos modificadas.
+usuario (el mismo valor que en «Técnica y sistema»). Lo mejor es ponerla en **otra unidad** con mucho espacio libre: las copias
+ocupan lo mismo que las fotos modificadas. Tiene que estar fuera de la carpeta de imágenes y no debe estar en una carpeta
+sincronizada (Nextcloud, OneDrive …); de lo contrario, las copias también se suben.
 
 **¿Hay espacio suficiente?** Antes de una pasada que escribe, Fotiqueta compara el tamaño de las fotos con el espacio
 libre en la carpeta de copias. Si no basta, aparece el mensaje «No hay espacio suficiente para la copia»: **Elegir otra
@@ -50,7 +51,9 @@ borrado o movido fotos). El **tipo** indica de dónde viene la pasada:
 | Datos de carpeta | «Escribir en las fotos …» en la ventana «Datos de carpeta» |
 | Fotiqueta Albums | el programa independiente [Fotiqueta Albums](17_Alben.md), si usa la misma carpeta de copias. Si allí se cambió el nombre de un álbum –también en Nextcloud o en los datos de carpeta–, solo Fotiqueta Albums deshace la pasada por completo. Fotiqueta la rechaza entonces con un aviso; las fotos sueltas se pueden seguir restaurando, pero Nextcloud y los datos de carpeta conservan el nombre nuevo. |
 
-El indicador numérico junto a «Copias de seguridad» en la barra lateral muestra las pasadas que aún se pueden deshacer.
+El número gris junto a «Copias de seguridad» en la barra lateral muestra las pasadas que aún se pueden deshacer; no es
+una tarea pendiente. Si abre la página mientras hay algo en marcha, en la lista vacía pone «La lista se cargará cuando
+termine la tarea en curso.»; después se llena por sí sola.
 
 **Seleccionar:** un clic selecciona una entrada o vuelve a quitar la selección; así, tras *Seleccionar todo* se pueden
 deseleccionar entradas sueltas. Mayús+clic selecciona un intervalo, Ctrl+A todo.

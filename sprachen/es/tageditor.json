@@ -31,7 +31,7 @@
   "mit_unter": "con subcarpetas",
   "alle_markieren": "Seleccionar todo (Ctrl+A)",
   "auswahl_aufheben": "Quitar selección",
-  "tasten_mitte": "Ctrl/Mayús+clic o arrastrar un marco: varias · Doble clic: grande · Esc: quitar selección y filtro",
+  "tasten_mitte": "Ctrl/Mayús+clic o marco: varias · Doble clic: grande · Esc: quitar selección/filtro",
   "schreiben": {
     "text": "Escribir en las fotos seleccionadas ({anzahl})",
     "hinweis": "Escribe los cambios de las fotos seleccionadas – con copia de seguridad, se puede deshacer en «Copias de seguridad». Gestor de fotos: después volver a leer los metadatos de los archivos."
@@ -193,7 +193,7 @@
   },
   "verzeichnis": {
     "text": "Índice de contenido …",
-    "hinweis": "Escribe en esta carpeta el archivo «Fotiqueta_Inhaltsverzeichnis.html»: lo que hay ahora en las fotos leídas – etiquetas, descripción, personas, mascotas, álbumes y lugar, además de las fotos sin etiquetas y las fotos por álbum. Después se abre en el navegador; un archivo existente se sustituye.",
+    "hinweis": "Escribe en esta carpeta el archivo «_Fotiqueta_Inhaltsverzeichnis.html»: lo que hay ahora en las fotos leídas – etiquetas, descripción, personas, mascotas, álbumes y lugar, además de las fotos sin etiquetas y las fotos por álbum. Con miniaturas, cada subcarpeta recibe su propio archivo y esta carpeta, una página de inicio con enlaces. Después se abre en el navegador; los archivos existentes se sustituyen. Aquí solo para la carpeta abierta; más opciones en la página «Índice de contenido».",
     "kopf": "Crear índice de contenido",
     "info": {
       "eins": "1 foto – con las etiquetas tal como están ahora en el archivo.",
@@ -204,7 +204,16 @@
       "eins": "1 foto tiene cambios aún no escritos – no están incluidos.",
       "mehr": "{anzahl} fotos tienen cambios aún no escritos – no están incluidos."
     },
-    "datei": "Archivo «Fotiqueta_Inhaltsverzeichnis.html» en esta carpeta – uno existente se sustituye.",
+    "datei": "Archivo «_Fotiqueta_Inhaltsverzeichnis.html» en esta carpeta – uno existente se sustituye.",
+    "ohne_bilder": "Sin miniaturas: un archivo para todas las fotos, práctico para buscar.",
+    "je_ordner": "Con miniaturas: cada carpeta recibe su propio archivo y esta, además, una página de inicio con enlaces ({anzahl} archivos, unos {groesse} en total).",
+    "dateien": "Nombre del archivo: «_Fotiqueta_Inhaltsverzeichnis.html»; los existentes se sustituyen.",
+    "oeffnet_viele": "{zahl} archivos guardados ({groesse}); se abre la página de inicio en el navegador …",
+    "unveraendert": "El índice de contenido ya está actualizado; se abre en el navegador …",
+    "nicht_alle": {
+      "eins": "En 1 carpeta no se ha podido guardar el índice de contenido:\n{liste}",
+      "mehr": "En {anzahl} carpetas no se ha podido guardar el índice de contenido:\n{liste}"
+    },
     "erstellen": "Crear",
     "mit_vorschau": "Crear con miniaturas",
     "liest": "Espere, por favor, hasta que se hayan leído todas las fotos.",

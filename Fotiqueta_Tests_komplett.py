@@ -100,7 +100,7 @@ for datei in sorted(glob.glob(os.path.join(hier, "test_*.py"))):
     else:
         summe_fehler += 1
         print(f"  {name:<40} ABGEBROCHEN")
-        probleme.append((name, text.strip().splitlines()[-15:]))
+        probleme.append((name, text.strip().splitlines()[-15:] + [f"(Ende mit Code {rc}, {len(text)} Zeichen Ausgabe)"]))
 
 print(f"\nGesamt: {summe_ok} bestanden, {summe_fehler} fehlgeschlagen")
 if infos:
@@ -599,7 +599,7 @@ def neuer_lauf(meta, ki_tags, schreib_verhalten="ok"):
     z = ft.verarbeite_bild(os.path.join(tmp, "img.jpg"), meta, "m", "p", kx, 1, 1)
     return z, kx
 
-pp2 = os.path.join(tmp, "Fotiqueta_KI_Tags.json")
+pp2 = os.path.join(tmp, "_Fotiqueta_KI_Tags.json")
 meta = {"Subject": ["Urlaub2020", "Müller, Anna"], "Keywords": ["Urlaub2020", "Müller, Anna"],
         "TagsList": ["Reisen/Italien"], "RegionName": ["Anna"]}
 z, kx = neuer_lauf(meta, ["Hund", "Wiese"])
@@ -711,7 +711,7 @@ def szenario():
     ft.merke_ki_eintrag = ORIG_MERKE
     ft.ermittle_ortsdaten = ORIG_ORT
     ft.time.sleep = ORIG_SLEEP
-    return tmp, os.path.join(tmp, "Fotiqueta_KI_Tags.json")
+    return tmp, os.path.join(tmp, "_Fotiqueta_KI_Tags.json")
 
 def lauf(tmp, pp, meta, ki_tags, ortsdaten=None, protokoll=None, beschreibung="Beschreibung", schreib="ok"):
     aufrufe = []
@@ -1451,7 +1451,7 @@ check("kein Foto verändert", vorher == {os.path.join(w, x): hashlib.md5(open(os
 fertig = dict(e, gleich=[], aehnlich=[], namen=0, ohne_ort=0, ohne_ort_ordner=[])
 check("nur noch taggen", P.pruefung_empfehlung(P.pruefung_punkte(fertig))[0] == "Alles bereit – Sie können die Fotos taggen.")
 check("alles erledigt", P.pruefung_empfehlung(P.pruefung_punkte(dict(fertig, getaggt=6)))[1] == "ok")
-check("leerer Ordner", [p["schl"] for p in P.pruefung_punkte(dict(fertig, fotos=0))] == ["fotos"])
+check("leerer Ordner", [p["schl"] for p in P.pruefung_punkte(dict(fertig, fotos=0, verglichen=0))] == ["fotos"])
 _no = NA._nur_online
 gelesen = []
 _alt = TE.editor_lies_dateien
@@ -1499,7 +1499,8 @@ if root:
           app.pruefung_stopp_knopf is not None and app.pruefung_stopp_knopf.winfo_exists() and app.pruefung_stopp_knopf.aktiv
           and "Pause" in app.pruefung_start_knopf.cget("text"))
     warte(lambda: "ordner" in (app.pruefung_ergebnis or {}))
-    check("Ergebnis: Schild zählt die offenen Punkte", schild() == "3", (schild(), app.pruefung_ergebnis))
+    check("Ergebnis: „!“ (Schritt 529), die offenen Punkte stehen im Hinweis",
+          schild() == "!" and len(app.nav_zahl["pruefen"].hinweis.text.splitlines()) == 3, (schild(), app.pruefung_ergebnis))
     blau = [s for s, k in app.pruefung_knoepfe.items() if k.art == "primaer"]
     check("genau der nächste Schritt ist blau", blau == ["doppelt"] and app.pruefung_start_knopf.art == "sekundaer", blau)
     app.root.geometry("2400x900+-4000+0"); warte(lambda: False, 0.3)
@@ -1715,7 +1716,7 @@ if root:
     for n in ("showinfo", "showwarning", "showerror"):
         setattr(gui.messagebox, n, lambda *a, **k: print("Meldung:", a[1:]))
     M["gui_system"].finde_exiftool = lambda *a, **k: ("exiftool", "13.66")
-    with open(os.path.join(h, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(h, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
         json.dump({"IMG_1234 (1).jpg": {}}, f)
     T = M["gui_texte"]
     check("Namen: noch nie getaggt und schon getaggt getrennt", T.bereinigen_zahlen(b) == (1, 1) and T.bereinigen_vorschlag(b) == 1,
@@ -1761,7 +1762,8 @@ if root:
     app.pruefung_aktion("ordner_oeffnen", h); app.pruefung_zurueck()
     check("geöffnet und nichts gelöscht: Ergebnis gilt weiter", not app.pruefung_ergebnis.get("veraltet"))
     os.remove(paar[0]); app.pruefung_zurueck()
-    check("Foto gelöscht: bitte erneut prüfen", app.pruefung_ergebnis.get("veraltet") is True)
+    check("Foto gelöscht: Zahl nachgeführt statt „bitte erneut prüfen“ (Schritt 529)", not app.pruefung_ergebnis.get("veraltet")
+          and not app.pruefung_ergebnis["aehnlich"] and app.pruefung_ergebnis.get("nachgezogen"), app.pruefung_ergebnis)
     print("Schritt 446: Tag-Editor nur mit den betroffenen Fotos")
     unter = os.path.join(h, "Unter"); os.makedirs(unter)
     zwei = [os.path.join(h, "Baum.jpg"), os.path.join(unter, "Baum2.jpg")]
@@ -1769,11 +1771,11 @@ if root:
         f.write(b"\xff\xd8\xff\xda" + b"x" * 50 + b"\xff\xd9")
     pk = PR.pruefung_punkte(dict(app.pruefung_ergebnis, aehnlich=[(zwei[1], zwei[0])]))
     pp = next(p for p in pk if p["schl"] == "aehnlich")
-    check("Knöpfe: Tag-Editor zuerst, Ordner als zweiter", pp["aktion"] == "paar_ansehen" and pp["ziel"] == [zwei[1], zwei[0]]
-          and pp["zweite"] == ("ordner_oeffnen", unter), pp)
+    check("Knöpfe: „Vergleichen“ zuerst (Schritt 530), Tag-Editor als zweiter", pp["aktion"] == "paare_vergleichen"
+          and pp["zweite"] == ("paar_ansehen", [zwei[1], zwei[0]]), pp)
     check("gemeinsamer Ordner", PR.gemeinsamer_ordner(zwei) == h and PR.gemeinsamer_ordner([zwei[0]]) == h)
     app.ordner_angaben_schliessen = lambda: True
-    app.pruefung_aktion("paar_ansehen", pp["ziel"])
+    app.pruefung_aktion(*pp["zweite"])
     te = app.tageditor_fenster
     te.fenster.geometry("900x600+-4000+0")
     warte(lambda: not te.liest and te.fotos)
@@ -1874,6 +1876,7 @@ def arbeit():
 
 warte(lambda: not getattr(app, "_wf_laeuft", False), 5)
 app.workflow_stand_pruefen = lambda *a: None             # Stand hier von Hand setzen
+app.vars["SICHERUNG_ORDNER"].set(tempfile.mkdtemp())     # Schritt 538: sonst zählt der echte Sicherungsordner mit (Windows-Lauf)
 app.alben_liste_zeigen = lambda *a, **k: None            # Schritt 491: späte Alben-Liste setzt sonst „alben“ (Windows-Lauf)
 for ausgabe, seite, eintrag in (("gesichter", "gesichter", "gesichter"), ("tiere", "haustiere", "haustiere"),
                                 ("pruefen", "pruefen", "pruefen"), ("werkzeuge", "sicherungen", "sicherungen"),
@@ -3070,6 +3073,18 @@ for k, d in texte.items():
                                                                        + d["warum"]["duplikat_suche_video"]).lower()
                                                                  for w in ("foto", "photo")))
 check("de: Tastenzeile ohne „Bild“", "Bild" not in texte["de"]["fenster"]["tasten"], texte["de"]["fenster"]["tasten"])
+# Schritt 521 (Nutzer 28.12.2026: „Doppelte ‚Fotos‘ suchen, wenn Videos auch gesucht werden?“): „Ordner prüfen“ vergleicht
+# Fotos UND Videos - alle Texte dazu nennen beide
+for _sp, _video in (("de", "Videos"), ("en", "videos"), ("es", "vídeos")):
+    _ordner = os.path.join(os.path.dirname(os.path.abspath(SKRIPT)), "sprachen", _sp)
+    _p = json.load(open(os.path.join(_ordner, "seite_pruefen.json"), encoding="utf-8"))
+    _s = json.load(open(os.path.join(_ordner, "stil.json"), encoding="utf-8"))
+    _t = [_p["was"]["punkt1"], _p["lauf"]["doppelte"], _p["lauf"]["doppelte_stand"], _p["punkte"]["doppelt"]["ok"]]
+    check(f"{_sp}: „Ordner prüfen“ nennt bei Doppelten Fotos und Videos", all(_video in x for x in _t), _t)
+    check(f"{_sp}: … und „von … möglichen Duplikaten“ wie bei „Duplikate suchen“ (Schritt 469)",
+          {"de": "möglichen Duplikaten", "en": "possible duplicates", "es": "posibles duplicados"}[_sp]
+          in _p["lauf"]["doppelte_stand"], _p["lauf"]["doppelte_stand"])
+    check(f"{_sp}: … auch der Untertitel der Seite", _video in json.dumps(_s, ensure_ascii=False).split("pruefen", 1)[1][:260])
 check("de: Stämme heißen „Doppelte Fotos“ / „Doppelte Videos“",
       texte["de"]["gruppen"]["duplikat"][0].startswith("Doppelte Fotos")
       and texte["de"]["gruppen"]["duplikat_video"][0].startswith("Doppelte Videos"))
@@ -3913,9 +3928,10 @@ if root is not None:
     check("anderer Ordner: eigener Stand (Anfang)", app.ablauf_schritt == "duplikate")
     app.einsortier_tiefe.set("monat"); app.leere_ordner_loeschen.set(True)
     app.vars["BILD_ORDNER"].set(w5)
-    check("zurück zum ersten Ordner: Schritt und Optionen wieder da", app.ablauf_schritt == "ende"
-          and app.einsortier_tiefe.get() == "jahr" and app.leere_ordner_loeschen.get() is False,
+    check("zurück zum ersten Ordner: Schritt wieder da; Optionen bleiben wie gewählt (Schritt 544)", app.ablauf_schritt == "ende"
+          and app.einsortier_tiefe.get() == "monat" and app.leere_ordner_loeschen.get() is True,
           (app.ablauf_schritt, app.einsortier_tiefe.get()))
+    app.einsortier_tiefe.set("jahr"); app.leere_ordner_loeschen.set(False); app.ablauf_aktualisieren()
     check("Optionen links folgen der Auswahl", "Ordner: JJJJ" in app.ablauf_optionen.cget("text")
           and "– Leere Ordner löschen" in app.ablauf_optionen.cget("text"), app.ablauf_optionen.cget("text"))
     gestartet = []
@@ -4158,10 +4174,10 @@ try:
             check(f"{sp}: Text {k}", k in d)
         check(f"{sp}: Knopf mit Anzahl", "{anzahl}" in d["alle_papierkorb"]["text"]["mehr"])
     quelle = open(J(paket, "gui_nacharbeiten.py"), encoding="utf-8").read()
-    check("Knopf nur bei Duplikat-Gruppen", 'gruppe in ("duplikat", "duplikat_video") and offen' in quelle)
+    check("Knopf nur bei Duplikat-Gruppen", 'if gruppe not in ("duplikat", "duplikat_video"):' in quelle)
     check("Knopf in Gefahr-Farbe", 'lambda: self.alle_in_papierkorb(offen), art="gefahr"' in quelle)
     check("im Hintergrund mit Anhalten", "threading.Thread(target=arbeit" in quelle and 'art="stopp"' in quelle)
-    check("auch einzelnes Löschen schreibt die Liste", quelle.count("N.papierkorb_protokoll(") == 2)
+    check("auch einzelnes Löschen schreibt die Liste", quelle.count("N.papierkorb_protokoll(") == 3)
 
     print("5) Fenster: Ordner anklicken, Knopf, Strg+A, Hintergrund")
     try:
@@ -4208,7 +4224,9 @@ try:
         check("Ordner angeklickt: roter Knopf „Alle 25 Duplikate in den Papierkorb …“",
               "Alle 25 Duplikate in den Papierkorb …" in knoepfe
               and knoepfe["Alle 25 Duplikate in den Papierkorb …"].art == "gefahr", list(knoepfe))
-        check("… neben „Ordner im Explorer öffnen“", "Ordner im Explorer öffnen" in knoepfe)
+        check("„Ordner im Explorer öffnen“ steht beim Ordner statt unten (Schritt 520)",
+              "Ordner im Explorer öffnen" not in knoepfe
+              and nf.pfad_knopf[0].cget("text") == "Ordner im Explorer öffnen", list(knoepfe))
         nf.baum.selection_set(ordner_id); nf.alle_markieren()
         check("Strg+A: alle 25 Dateien des Ordners markiert", len(nf.markierte()) == 25, len(nf.markierte()))
         nf.baum.selection_set(next(iter(nf.nach_id))); nf.alle_markieren()
@@ -4225,8 +4243,8 @@ try:
         knoepfe["Alle 25 Duplikate in den Papierkorb …"].invoke()
         check("Rückfrage kam", any(m[0] == "FRAGE" and "25 Duplikate in den Papierkorb?" in m[1] for m in meldungen),
               meldungen)
-        check("während des Löschens: Knopf „Anhalten“", [k.cget("text") for k in nf.aktionen.winfo_children()]
-              == ["Anhalten"], [k.cget("text") for k in nf.aktionen.winfo_children()])
+        check("während des Löschens: Knopf „Anhalten“", [k.cget("text") for k in nf.aktionen.winfo_children() if hasattr(k, "befehl")]
+              == ["Anhalten"], nf.aktionen.winfo_children())
         nf.schliessen()
         check("Schließen während des Löschens: nur Hinweis", app.nacharbeiten_fenster is nf
               and any(m[0] == "WARN" for m in meldungen))
@@ -4767,7 +4785,7 @@ check("E.pause_abwarten wartet in der Pause", t.is_alive() and not erg)
 ft.LAUF_PAUSE = False
 t.join(2)
 check("… und meldet die gewartete Zeit", erg and erg[0] >= 0.4, erg)
-for datei, anzahl in (("ft_gesichter.py", 2), ("ft_tiere.py", 1), ("ft_nacharbeiten.py", 2)):
+for datei, anzahl in (("ft_gesichter.py", 3), ("ft_tiere.py", 2), ("ft_nacharbeiten.py", 2)):
     q = open(os.path.join(paket, datei), encoding="utf-8").read()
     check(f"{datei}: Pause in den Schleifen ({anzahl})", q.count("E.pause_abwarten()") == anzahl, q.count("E.pause_abwarten()"))
 for name, stopp, pause in (("Gesichter", app._gesichter_stopp, "gesichter_pause_knopf"),
@@ -4994,7 +5012,7 @@ try:
 
     print("B5) KI-Protokoll beim Schreiben der Namen nur einmal laden")
     po = os.path.join(h, "proto"); os.makedirs(po)
-    E.KI_PROTOKOLL_DATEI = getattr(E, "KI_PROTOKOLL_DATEI", "Fotiqueta_KI_Tags.json")
+    E.KI_PROTOKOLL_DATEI = getattr(E, "KI_PROTOKOLL_DATEI", "_Fotiqueta_KI_Tags.json")
     ft_protokoll.speichere_ki_protokoll({"a.jpg": {"subject": ["x"]}}, os.path.join(po, E.KI_PROTOKOLL_DATEI))
     geladen = []
     echt_lade = ft_protokoll.lade_ki_protokoll
@@ -5534,9 +5552,42 @@ if nf is not None:
     check("rechts: Kopfzahl und beide Gruppen mit ihrer Zahl", "5 Dateien zum Nacharbeiten" in rechts
           and all(t in rechts for t in texte), rechts[:300])
     check("rechts: Hinweis zum Aufklappen", lade("de", "nacharbeiten")["fenster"]["start_hinweis"].strip() in rechts)
-    check("kein Papierkorb-Knopf, solange nichts gewählt", not nf.aktionen.winfo_children(),
+    check("kein Papierkorb-Knopf, solange nichts gewählt (Schritt 526: nur „Anleitung öffnen“)",
+          [k.cget("text") for k in nf.aktionen.winfo_children()] == ["Anleitung öffnen"],
           [k.cget("text") for k in nf.aktionen.winfo_children()])
     check("keine Vorschau", not nf.bild[0].winfo_manager())
+    # Schritt 526 (Nutzer 28.12.2026: „rechts fehlt auch eine Erklärung“)
+    check("rechts: je Gruppe Ordner und frei werdender Platz", rechts.count("werden frei") == 2 and "Ordner" in rechts, rechts)
+    check("rechts: Erklärung und was zu tun ist, für Fotos und Videos", "Diese Fotos gibt es noch ein zweites Mal" in rechts
+          and "Diese Videos gibt es noch ein zweites Mal" in rechts and rechts.count("Was tun?") == 2, rechts)
+    nf.gruppe_oeffnen(stamm[0]); nf.fenster.update()
+    check("Klick auf eine Überschrift öffnet und wählt die Gruppe", nf.baum.selection() == (stamm[0],) and nf.baum.item(stamm[0], "open"))
+    # Schritt 527: angeklickte Gruppe mit Infotext, nach dem Zuklappen wieder die Startansicht
+    def zu(i):                                               # wie ttk beim Klick auf das Dreieck
+        nf.baum.item(i, open=False); nf.baum.focus(i); nf.baum.event_generate("<<TreeviewClose>>"); nf.fenster.update()
+    text = lambda: nf.details.get("1.0", "end")
+    check("Gruppe angeklickt: Infotext über der Dateiliste", "Was tun?" in text() and "werden frei" in text() and ".jpg" in text(), text())
+    zu(stamm[0])
+    check("Gruppe zugeklappt: nichts gewählt, wieder alle Gruppen erklärt", not nf.baum.selection()
+          and text().count("Was tun?") == 2 and "5 Dateien zum Nacharbeiten" in text(), text())
+    datei_id = next(i for i, x in nf.nach_id.items() if x["datei"].endswith(".jpg"))
+    nf.baum.item(stamm[0], open=True); nf.baum.selection_set(datei_id); nf.fenster.update()
+    zu(nf.baum.parent(datei_id))
+    check("nur Unterordner zugeklappt: Auswahl bleibt", nf.baum.selection() == (datei_id,))
+    zu(stamm[1])
+    check("andere Gruppe zugeklappt: Auswahl bleibt", nf.baum.selection() == (datei_id,))
+    zu(stamm[0])
+    check("Gruppe mit gewählter Datei zugeklappt: Startansicht, keine Vorschau", not nf.baum.selection()
+          and text().count("Was tun?") == 2 and not nf.bild[0].winfo_manager())
+    alle_e, nf.eintraege = nf.eintraege, []
+    nf.fuelle(); nf.fenster.update()
+    check("nichts offen: grünes Schild statt leerer Fläche", "Hier ist nichts zu tun" in nf.details.get("1.0", "end"))
+    nf.eintraege = alle_e; nf.offene_gruppen.clear(); nf.fuelle(); nf.fenster.update()
+    stamm = nf.baum.get_children("")
+    for sp in ("de", "en", "es"):
+        st = lade(sp, "nacharbeiten")["fenster"]["start"]
+        soll = set(N2.GRUPPEN) | {"duplikat_video"}
+        check(f"{sp}: Erklärung für jede Gruppe", set(st["was"]) == soll and set(st["tun"]) == soll, soll ^ set(st["was"]))
     ein2 = N2.lade_eintraege(w2)
     check("Einträge stammen aus „Ordner prüfen“", ein2 and all(x["herkunft"] == "pruefen" for x in ein2))
     # Gruppe „Doppelte Videos“ anklicken: Knopf mit genau ihrer Zahl
@@ -5937,6 +5988,60 @@ if os.name == "nt":
         E.ABBRUCH_ANGEFORDERT = False
         los.set()
 
+print("Schritt 565: meldet Windows beim Warten einen Fehler, geht es ohne Sperre weiter statt endlos zu kreisen")
+import ctypes
+
+
+class _Windows:
+    """Nachgestelltes kernel32: WaitForSingleObject liefert die Antworten der Reihe nach, danach immer die letzte."""
+    def __init__(self, *antworten):
+        self.antworten, self.rufe, self.zu, self.frei = list(antworten), 0, 0, 0
+        self.CreateMutexW = _Ruf(lambda *a: 4711)
+
+    def WaitForSingleObject(self, griff, ms):
+        self.rufe += 1
+        if self.rufe > 50:
+            raise AssertionError("Endlosschleife")
+        return self.antworten.pop(0) if len(self.antworten) > 1 else self.antworten[0]
+
+    def CloseHandle(self, griff):
+        self.zu += 1
+
+    def ReleaseMutex(self, griff):
+        self.frei += 1
+
+
+class _Ruf:
+    def __init__(self, f):
+        self.f = f
+
+    def __call__(self, *a):
+        return self.f(*a)
+
+
+_da, _windll, _os = hasattr(ctypes, "windll"), getattr(ctypes, "windll", None), UG.os
+UG.os = types.SimpleNamespace(name="nt")
+try:
+    for name, antworten, rufe, gewartet, frei in (("sofort frei", (0,), 1, 0, 1), ("Fehler sofort", (-1,), 1, 0, 0),
+                                                  ("erst belegt, dann Fehler", (0x102, 0x102, -1), 3, 1, 0),
+                                                  ("erst belegt, dann frei", (0x102, 0), 2, 1, 1), ("anderes abgestürzt", (0x80,), 1, 0, 1)):
+        k = _Windows(*antworten)
+        ctypes.windll = types.SimpleNamespace(kernel32=k)
+        gemeldet = []
+        try:
+            with UG.Schreibsperre(warten=lambda: gemeldet.append(1)):
+                drin = True
+        except AssertionError as e:
+            drin = str(e)
+        check(f"{name}: geschrieben, Griff einmal geschlossen", drin is True and (k.rufe, len(gemeldet), k.frei, k.zu) == (rufe, gewartet, frei, 1),
+              (drin, k.rufe, len(gemeldet), k.frei, k.zu))
+finally:
+    UG.os = _os
+    if _da:
+        ctypes.windll = _windll
+    else:
+        del ctypes.windll
+
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
@@ -6239,7 +6344,7 @@ if root:
             self.od = types.SimpleNamespace(ausschnitt_pfad=lambda i: os.path.join(aus, f"{i}.jpg"))
             self.vs = types.SimpleNamespace(ids=list(range(1200)))
             Kg = 120
-            kw, kh = max(Kg, 100) + 20, Kg + 58
+            kw, kh = max(Kg, 100) + 20, Kg + 66
             self._bild_items = {k: self.cv.create_image(6 + (k % 6) * kw, 6 + (k // 6) * kh) for k in self.ansicht}
             self.cv.configure(scrollregion=(0, 0, 790, (1200 // 6 + 1) * kh))
             root.update()
@@ -7390,6 +7495,1469 @@ sys.exit(1 if fail else 0)
 '''
 
 # ====================================================================================================
+# tests/test_v131_explorer_je_seite.py
+# ====================================================================================================
+DATEIEN['test_v131_explorer_je_seite.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 520 (Nutzer 28.12.2026: „ich kann das Duplikat im Explorer nicht finden“): in „Nacharbeiten“ steht unter jeder
+# Vorschau der Ordner (abweichender Teil hervorgehoben) mit eigenem Explorer-Knopf, ebenso beim Klick auf einen ganzen
+# Ordner („Dieser Ordner“ / „Originale“); Rechtsklick-Menü für Dateien und Ordner.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, io, json, shutil, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+import ft_nacharbeiten as N
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J, S = os.path.join, os.sep
+def datei(pfad, inhalt):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(inhalt)
+
+print("1) Pfade als Baum, vergleichen und kürzen")
+a, b = J("Videos", "2016 Berge", "Videos"), J("Videos", "2016 Berge")
+check("Duplikat eine Ebene tiefer", N.pfad_baum(a, b) == [(0, "Videos", False), (1, "2016 Berge", False), (2, "Videos", True)], N.pfad_baum(a, b))
+check("Original: nichts abweichend", N.pfad_baum(b, a) == [(0, "Videos", False), (1, "2016 Berge", False)], N.pfad_baum(b, a))
+check("Unterschied in der Mitte", [x[2] for x in N.pfad_baum(J("A", "x", "C"), J("A", "y", "C"))] == [False, True, False])
+tief = N.pfad_baum(J("Videos", "Reise", "Videos", "Filme", "2014"), J("Videos", "Reise", "Filme", "2014"))
+check("zusätzlicher Ordner in der Mitte: nur er hervorgehoben (Schritt 537)", [x[1] for x in tief if x[2]] == ["Videos"] and tief[2][2]
+      and len(tief) == 5 and not any(x[2] for x in N.pfad_baum(J("Videos", "Reise", "Filme", "2014"), J("Videos", "Reise", "Videos", "Filme", "2014"))), tief)
+check("ganz verschieden", N.pfad_baum("Alt", "Neu") == [(0, "Alt", True)])
+check("ähnlicher Name ist kein gemeinsamer Ordner", N.pfad_baum(J("A", "Foto2"), J("A", "Foto"))[1] == (1, "Foto2", True))
+check("gleicher Ordner / kein Gegenstück", not any(x[2] for x in N.pfad_baum(a, a) + N.pfad_baum(a, "")))
+lang, kurz = J("A", "B", "C", "D", "E", "F"), J("A", "B", "C", "D", "E")
+z1, z2 = N.pfad_baum(lang, kurz, 4), N.pfad_baum(kurz, lang, 4)
+check("tief: höchstens so viele Zeilen wie verlangt, oben „…“", [x[1] for x in z1] == ["…", "D", "E", "F"] and z1[-1][2], z1)
+check("… gleiche Ebenen nebeneinander", [x[1] for x in z2] == ["…", "D", "E"], z2)
+g = N.name_kuerzen("x" * 100, lambda t: len(t) <= 20)
+check("langer Name wird gekürzt", len(g) == 20 and g.endswith("…"), g)
+check("nichts passt: kein Hängen", N.name_kuerzen(a, lambda t: False) and N.name_kuerzen("Kurz", lambda t: True) == "Kurz")
+
+print("2) Ordner der Originale")
+def e(o, art="duplikat"): return {"art": art, "original": o}
+z = N.originale_ordner([e(J("a", "1.jpg")), e(J("b", "1.jpg")), e(J("b", "2.jpg")), e(J("b", "2.jpg")),
+                        e(J("c", "9.jpg"), "abweichend"), e(None)])
+check("nach Zahl sortiert, Original nur einmal, nur Duplikate", z == [("b", 2), ("a", 1)], z)
+check("ohne Duplikate leer", N.originale_ordner([{"art": "serie"}]) == [])
+
+print("3) Texte")
+for sp in ("de", "en", "es"):
+    d = json.load(open(J(paket, "sprachen", sp, "nacharbeiten.json"), encoding="utf-8"))["fenster"]
+    fehlt = [k for k in ("original_im_explorer", "originale_oeffnen", "dieser_ordner", "originale", "doppelte_fotos",
+                         "doppelte_videos", "originale_zahl", "in_ordnern", "originale_liegen", "weitere_ordner",
+                         "fotos_hier", "videos_hier", "dateien_hier", "ordner_weg") if k not in d]
+    check(f"{sp}: alle Texte da", not fehlt, fehlt)
+
+print("4) Fenster")
+try:
+    import gc, importlib.util, tkinter as tk
+    gc.disable()                                              # Schritt 425
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    root = None
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+if root is not None:
+    basis = tempfile.mkdtemp()
+    os.environ["APPDATA"] = tempfile.mkdtemp()
+    spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+    ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+    gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+    gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+    gui.lade_modelle = lambda url: []
+    NM, DBM = sys.modules["ft_nacharbeiten"], sys.modules["dateinamen_bereinigen"]
+    DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+    meldungen, gezeigt, geoeffnet = [], [], []
+    gui.messagebox.showwarning = lambda *a, **k: meldungen.append(a[1])
+    sys.modules["gui_problemfotos"].im_explorer_zeigen = lambda p: gezeigt.append([os.path.normpath(x) for x in p])
+    sys.modules["gui_system"].oeffne = lambda p: geoeffnet.append(os.path.normpath(p))
+    w = J(basis, "Bilder")
+    for nr, name in enumerate(("2016 Berge", "2020 Garten")):
+        for i in range(3):
+            for unter in ("", "Videos"):
+                datei(J(w, "Videos", name, unter, f"C_{i}.mp4"), bytes([65 + i + 5 * nr]) * (900 + i))
+    datei(J(w, "Fotos", "a.jpg"), b"F" * 700)
+    datei(J(w, "Fotos", "Kopie", "a.jpg"), b"F" * 700)
+    with contextlib.redirect_stdout(io.StringIO()):
+        NM.suche_duplikate(w, ueber_ordner=True)
+    pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+    fenster = tk.Toplevel(root); fenster.withdraw()
+    app = gui.App(fenster, pf)
+    app.vars["BILD_ORDNER"].set(w)
+    nf = app.nacharbeiten_oeffnen(); nf.fenster.update()
+    sichtbar = lambda x: bool(x.winfo_manager())
+    check("Start: keine Pfade und Knöpfe", not any(sichtbar(k) for k in nf.pfad_knopf + nf.pfad_zeile))
+
+    berge = J(w, "Videos", "2016 Berge")
+    zeile = next(i for i, x in nf.nach_id.items() if x["pfad"].startswith(J(berge, "Videos")))
+    e0 = nf.nach_id[zeile]
+    nf.baum.selection_set(zeile); nf.fenster.update()
+    ebenen = lambda i: [t.cget("text") for t in nf.pfad_teile[i] if t.zeile.winfo_manager()]
+    fett = lambda i: [t.cget("text") for t in nf.pfad_teile[i] if t.zeile.winfo_manager() and "bold" in str(t.cget("font"))]
+    check("Datei: Ordner als Baum links, „Videos“ hervorgehoben", ebenen(0) == ["Videos", "2016 Berge", "Videos"]
+          and fett(0) == ["Videos"], (ebenen(0), fett(0)))
+    check("Original: Baum ohne Hervorhebung", ebenen(1) == ["Videos", "2016 Berge"] and not fett(1), (ebenen(1), fett(1)))
+    check("… ohne Hintergrund, je Ebene Ordnersymbol, dunkle Schrift, eingerückt (Schritt 536)",
+          str(nf.pfad_zeile[0].cget("bg")) == str(nf.pfad_zeile[0].master.cget("bg"))
+          and nf.pfad_teile[0][0].cget("fg") == sys.modules["gui_stil"].TEXT
+          and all(t.zeile.symbol.winfo_manager() and t.zeile.symbol.cget("image") for t in nf.pfad_teile[0][:3])
+          and nf.pfad_teile[0][0].winfo_rootx() < nf.pfad_teile[0][1].winfo_rootx() < nf.pfad_teile[0][2].winfo_rootx())
+    hoch = nf._rechts.winfo_height
+    nf._rechts.winfo_height = lambda: 440; klein = nf._mass()
+    nf._rechts.winfo_height = lambda: 5000; gross = nf._mass(); nf._rechts.winfo_height = hoch
+    check("niedriges Fenster: kleinere Vorschau, sonst volle Höhe", klein[1] < gross[1] and klein[0] == gross[0], (klein, gross))
+    check("voller Pfad als Hinweis", nf.pfad_hinweis[0][0].text == J(berge, "Videos"), nf.pfad_hinweis[0][0].text)
+    nf.pfad_knopf[0].invoke(); nf.pfad_knopf[1].invoke()
+    check("Knopf links zeigt das Duplikat, rechts das Original", gezeigt == [[e0["pfad"]], [e0["original"]]], gezeigt)
+    texte = [p and p[0] for p in nf.menue_punkte(zeile)]
+    check("Rechtsklick Datei", texte == ["Öffnen", None, "Im Explorer zeigen", "Original im Explorer zeigen", None,
+                                          "Als geprüft abhaken", "In den Papierkorb",
+                                          "Duplikat behalten, Original löschen …", None, "Hilfe"], texte)
+    gezeigt.clear()
+    nf.menue_punkte(zeile)[2][1](); nf.menue_punkte(zeile)[3][1](); nf.menue_punkte(zeile)[0][1]()
+    check("… Explorer mit Datei bzw. Original, Öffnen", gezeigt == [[e0["pfad"]], [e0["original"]]]
+          and geoeffnet == [e0["pfad"]], (gezeigt, geoeffnet))
+
+    ordner_id = nf.baum.parent(zeile)
+    nf.baum.selection_set(ordner_id); nf.fenster.update()
+    check("Ordner: „Dieser Ordner“ und „Originale“", [t.cget("text") for t in nf.titel] == ["Dieser Ordner", "Originale"])
+    check("… mit Anzahl", [u.cget("text") for u in nf.unter] == ["3 doppelte Videos", "3 Originale"],
+          [u.cget("text") for u in nf.unter])
+    check("… Doppelklick auf das Symbol öffnet nichts", nf.seiten == [None, None])
+    geoeffnet.clear(); nf.pfad_knopf[0].invoke(); nf.pfad_knopf[1].invoke()
+    check("… Knöpfe öffnen beide Ordner", geoeffnet == [J(berge, "Videos"), berge], geoeffnet)
+    texte = [p and p[0] for p in nf.menue_punkte(ordner_id)]
+    check("Rechtsklick Ordner", texte == ["Ordner im Explorer öffnen", "Ordner der Originale öffnen", None,
+                                           "Alle 3 Duplikate in den Papierkorb …",
+                                           "3 Duplikate behalten, Originale löschen …", "Ordner löschen …", None, "Hilfe"], texte)
+
+    ober = nf.baum.parent(ordner_id)
+    nf.baum.selection_set(ober); nf.fenster.update()
+    check("Oberordner: Originale in 2 Ordnern, rechts kein Knopf", nf.unter[1].cget("text") == "6 Originale\nin 2 Ordnern"
+          and sichtbar(nf.pfad_knopf[0]) and not sichtbar(nf.pfad_knopf[1]), nf.unter[1].cget("text"))
+    inhalt = nf.details.get("1.0", "end")
+    check("… beide Ordner als Liste", "2016 Berge   (3)" in inhalt and "2020 Garten   (3)" in inhalt, inhalt)
+    check("… anklickbar", all(nf.details.tag_bind(f"ordner_{n}", "<Button-1>", None) for n in range(2)))
+    texte = [p and p[0] for p in nf.menue_punkte(ober)]
+    check("… im Menü kein „Ordner der Originale“", "Ordner der Originale öffnen" not in texte, texte)
+    gruppe = nf.baum.parent(ober)
+    nf.baum.selection_set(gruppe); nf.fenster.update()
+    check("Gruppe: keine Ordnerseiten", not any(sichtbar(k) for k in nf.pfad_knopf))
+    check("Rechtsklick Gruppe: Papierkorb und Hilfe", [p and p[0] for p in nf.menue_punkte(gruppe)]
+          == ["Alle 6 Duplikate in den Papierkorb …", None, "Hilfe"], nf.menue_punkte(gruppe))
+
+    nf.baum.selection_set(zeile); nf.fenster.update()
+    check("zurück zur Datei: Reihenfolge und Text wie vorher", nf.unter[0].grid_info()["row"] == 3
+          and nf.pfad_zeile[0].grid_info()["row"] == 5 and nf.pfad_knopf[0].cget("text") == "Im Explorer zeigen")
+    geoeffnet.clear(); nf.ordner_oeffnen(J(w, "gibt es nicht"))
+    check("Ordner weg: gelber Hinweis statt Fehler", len(meldungen) == 1 and not geoeffnet, meldungen)
+    nf._loescht = True
+    ereignis = type("E", (), {"y": 5, "x_root": 0, "y_root": 0})()
+    nf.rechtsklick(ereignis)
+    check("während des Löschens kein Menü", getattr(nf, "_menue", None) is None)
+    nf._loescht = False
+    nf.schliessen()
+    shutil.rmtree(basis, ignore_errors=True)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v132_ordner_loeschen.py
+# ====================================================================================================
+DATEIEN['test_v132_ordner_loeschen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 522 (Nutzer 28.12.2026: „mir fehlt noch ‚gesamten Ordner löschen‘“): in „Nacharbeiten“ einen Ordner löschen, in
+# dem ALLES doppelt ist - liegt noch etwas anderes darin, bleibt er. Originale bleiben immer.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, io, time, shutil, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+import ft_nacharbeiten as N
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+def datei(pfad, inhalt):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(inhalt)
+
+basis = tempfile.mkdtemp()
+print("1) Was liegt sonst noch im Ordner?")
+o = J(basis, "L", "Videos")
+for n in ("a.mp4", J("tief", "b.mp4"), "Thumbs.db"):
+    datei(J(o, n), b"x")
+ein = [{"pfad": J(o, "a.mp4")}, {"pfad": J(o, "tief", "b.mp4")}]
+check("nur Duplikate und Thumbs.db: nichts anderes", N.ordner_andere_dateien(o, ein) == [], N.ordner_andere_dateien(o, ein))
+check("nicht gemeldete Datei im Unterordner zählt", N.ordner_andere_dateien(o, ein[:1]) == [J("tief", "b.mp4")])
+datei(J(o, "Notiz.txt"), b"n"); datei(J(o, "desktop.ini"), b"n")
+check("auch Dateien, die kein Foto/Video sind", N.ordner_andere_dateien(o, ein) == ["desktop.ini", "Notiz.txt"],
+      N.ordner_andere_dateien(o, ein))
+check("Ordner mit Inhalt wird nie entfernt", not N.ordner_entfernen(J(basis, "L"), o) and os.path.isfile(J(o, "a.mp4")))
+for n in ("a.mp4", J("tief", "b.mp4"), "Notiz.txt", "desktop.ini"):
+    os.remove(J(o, n))
+check("leer (samt Unterordner und Thumbs.db): weg", N.ordner_entfernen(J(basis, "L"), o) and not os.path.exists(o))
+check("der Bilderordner selbst bleibt", not N.ordner_entfernen(J(basis, "L"), J(basis, "L")) and os.path.isdir(J(basis, "L")))
+
+print("2) Fenster")
+try:
+    import gc, importlib.util, tkinter as tk
+    gc.disable()                                              # Schritt 425
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    root = None
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+if root is not None:
+    os.environ["APPDATA"] = tempfile.mkdtemp()
+    spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+    ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+    gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+    gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+    gui.lade_modelle = lambda url: []
+    NM, DBM = sys.modules["ft_nacharbeiten"], sys.modules["dateinamen_bereinigen"]
+    DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+    m, antwort, papierkorb = [], [True], []
+    gui.messagebox.showinfo = lambda *a, **k: m.append(("INFO", a[1]))
+    gui.messagebox.showwarning = lambda *a, **k: m.append(("WARN", a[1]))
+    gui.messagebox.showerror = lambda *a, **k: m.append(("FEHLER", a[1]))
+    gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+    DBM.in_papierkorb = lambda p: (papierkorb.append(p), os.remove(p))
+    w = J(basis, "Bilder")
+    for monat, bytes_ in (("01", b"A"), ("02", b"B"), ("03", b"C")):
+        for i in range(2):
+            datei(J(w, monat, f"V_{i}.mp4"), bytes_ * (900 + i))
+            datei(J(w, monat, "Videos", f"V_{i}.mp4"), bytes_ * (900 + i))
+    datei(J(w, "01", "f.jpg"), b"F" * 700); datei(J(w, "01", "Videos", "f.jpg"), b"F" * 700)
+    datei(J(w, "02", "Videos", "nur_hier.mp4"), b"Z" * 333)
+    with contextlib.redirect_stdout(io.StringIO()):
+        NM.suche_duplikate(w, ueber_ordner=True)
+    pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+    fenster = tk.Toplevel(root); fenster.withdraw()
+    app = gui.App(fenster, pf)
+    app.vars["BILD_ORDNER"].set(w)
+    nf = app.nacharbeiten_oeffnen(); nf.fenster.update()
+    def warte():
+        ende = time.time() + 30
+        while getattr(nf, "_loescht", False) and time.time() < ende:
+            nf.fenster.update(); time.sleep(0.05)
+        nf.fenster.update()
+    def loesche(monat):
+        m.clear(); papierkorb.clear()
+        i = next(i for i, k in nf.knoten.items() if k[1] and os.path.normcase(k[1]) == os.path.normcase(J(w, monat, "Videos"))
+                 and k[0] == "duplikat_video")
+        next(p for p in nf.menue_punkte(i) if p and p[0] == "Ordner löschen …")[1]()
+        warte()
+
+    antwort[0] = False
+    loesche("01")
+    check("Abbrechen: nichts passiert", not papierkorb and os.path.isdir(J(w, "01", "Videos")) and len(m) == 1, m)
+    antwort[0] = True
+    loesche("01")
+    check("Rückfrage nennt Ordner und Zahl (Videos UND Foto)", "Diesen Ordner löschen?" in m[0][1]
+          and J("01", "Videos") in m[0][1] and "Alle 3 Dateien" in m[0][1], m[:1])
+    check("Dateien im Papierkorb, Ordner weg", len(papierkorb) == 3 and not os.path.exists(J(w, "01", "Videos")), papierkorb)
+    check("Originale bleiben", all(os.path.isfile(J(w, "01", n)) for n in ("V_0.mp4", "V_1.mp4", "f.jpg")))
+    check("Meldung blau: Ordner ist gelöscht", m[-1][0] == "INFO" and "Der Ordner ist gelöscht." in m[-1][1], m[-1])
+
+    antwort[0] = False
+    loesche("02")
+    check("andere Datei darin: gesagt und genannt", "enthält noch 1 andere Datei" in m[0][1] and "nur_hier.mp4" in m[0][1], m)
+    check("… nichts gelöscht", not papierkorb)
+    antwort[0] = True
+    loesche("02")
+    check("„Nur die Duplikate“: Ordner und einmalige Datei bleiben", len(papierkorb) == 2
+          and os.path.isfile(J(w, "02", "Videos", "nur_hier.mp4")), papierkorb)
+
+    datei(J(w, "03", "V_1.mp4"), b"geaendert")                  # Original inzwischen anders -> die Kopie ist einmalig
+    loesche("03")
+    check("Original geändert: Kopie und Ordner bleiben, Fehler gemeldet", m[-1][0] == "FEHLER"
+          and os.path.isfile(J(w, "03", "Videos", "V_1.mp4")), m)
+    nf.schliessen()
+
+    w2 = J(basis, "Zwei")
+    datei(J(w2, "x.mp4"), b"Q" * 400); datei(J(w2, "Kopie von x.mp4"), b"Q" * 400)
+    with contextlib.redirect_stdout(io.StringIO()):
+        NM.suche_duplikate(w2, ueber_ordner=True)
+    app.vars["BILD_ORDNER"].set(w2)
+    nf = app.nacharbeiten_oeffnen(); nf.fenster.update()
+    i = next(i for i, k in nf.knoten.items() if k[1])
+    check("für den Bilderordner selbst kein „Ordner löschen“", "Ordner löschen …" not in [p and p[0] for p in nf.menue_punkte(i)])
+    nf.schliessen()
+shutil.rmtree(basis, ignore_errors=True)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v133_hilfe_und_grund.py
+# ====================================================================================================
+DATEIEN['test_v133_hilfe_und_grund.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 523 (Nutzer 28.12.2026): „Nacharbeiten“ - Hilfe im Rechtsklick-Menü, Begründung, warum das Original bleibt,
+# Originale in der Rückfrage getrennt genannt, leer gewordene Ordner weg; „Ordner prüfen“ zeigt Duplikate auch in
+# Ordnern nur mit Videos.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, io, time, shutil, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+import ft_nacharbeiten as N
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+def datei(pfad, inhalt):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(inhalt)
+
+basis = tempfile.mkdtemp()
+print("1) Welche Datei bleibt - und warum")
+v = J("Videos", "2020", "01")
+for name, kopie, original, soll in (
+        ("Ordner weniger tief", J(v, "Videos", "a.mp4"), J(v, "a.mp4"), "ordner"),
+        ("ohne Zusatz", J(v, "a_1.jpg"), J(v, "Videos", "a.jpg"), "zusatz"),
+        ("kürzerer Name", J(v, "Urlaub.jpg"), J(v, "x", "Url.jpg"), "name"),
+        ("Alphabet", J("B", "a.jpg"), J("A", "a.jpg"), "alphabet"),
+        ("passt nicht zur Regel", J(v, "a.jpg"), J(v, "a_1.jpg"), None),
+        ("dieselbe Datei", J(v, "a.jpg"), J(v, "a.jpg"), None)):
+    check(name, N.bleibt_weil(kopie, original) == soll, N.bleibt_weil(kopie, original))
+    check(f"… gleich entschieden wie bei der Suche ({name})", soll is None
+          or sorted([kopie, original], key=N._behalten_reihenfolge)[0] == original)
+def e(k, o, h="pruefen"): return {"pfad": k, "original": o, "herkunft": h, "art": "duplikat"}
+tief, zusatz = e(J(v, "Videos", "a.mp4"), J(v, "a.mp4")), e(J(v, "b_1.jpg"), J(v, "b.jpg"))
+check("alle mit derselben Regel", N.gemeinsamer_grund([tief, tief]) == "ordner")
+check("verschiedene Regeln: keine Aussage", N.gemeinsamer_grund([tief, zusatz]) is None)
+check("aus „Ordnerstruktur bauen“: keine Aussage", N.gemeinsamer_grund([dict(tief, herkunft="")]) is None)
+
+print("2) Leer gewordene Ordner")
+w = J(basis, "L")
+for p in (J("A", "Videos", "x.mp4"), J("A", "x.mp4"), J("B", "tief", "y.mp4"), J("C", "z.mp4"), J("C", "Notiz.txt")):
+    datei(J(w, p), b"1")
+os.makedirs(J(w, "Schon_leer"))
+weg = [J(w, "A", "Videos", "x.mp4"), J(w, "B", "tief", "y.mp4"), J(w, "C", "z.mp4")]
+for p in weg:
+    os.remove(p)
+geloescht = N.leere_ordner_entfernen(w, weg)
+check("geleerte Ordner weg, auch der Elternordner", len(geloescht) == 3 and not os.path.exists(J(w, "B")), geloescht)
+check("Ordner mit Inhalt bleiben", os.path.isfile(J(w, "A", "x.mp4")) and os.path.isfile(J(w, "C", "Notiz.txt")))
+check("schon vorher leere Ordner bleiben", os.path.isdir(J(w, "Schon_leer")))
+datei(J(basis, "M", "a.mp4"), b"1"); os.remove(J(basis, "M", "a.mp4"))
+check("der Bilderordner selbst bleibt", N.leere_ordner_entfernen(J(basis, "M"), [J(basis, "M", "a.mp4")]) == []
+      and os.path.isdir(J(basis, "M")))
+check("nichts gelöscht: nichts zu tun", N.leere_ordner_entfernen(w, []) == [])
+
+print("3) Fenster")
+try:
+    import gc, importlib.util, tkinter as tk
+    gc.disable()                                              # Schritt 425
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    root = None
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+if root is not None:
+    os.environ["APPDATA"] = tempfile.mkdtemp()
+    spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+    ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+    gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+    gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+    gui.lade_modelle = lambda url: []
+    NM, DBM, P = (sys.modules[n] for n in ("ft_nacharbeiten", "dateinamen_bereinigen", "ft_pruefung"))
+    DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+    m, antwort, hilfe = [], [False], []
+    gui.messagebox.showinfo = lambda *a, **k: m.append(("INFO", a[1]))
+    gui.messagebox.showwarning = lambda *a, **k: m.append(("WARN", a[1]))
+    gui.messagebox.showerror = lambda *a, **k: m.append(("FEHLER", a[1]))
+    gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+    sys.modules["gui_system"].oeffne_hilfe = lambda teil: hilfe.append(teil)
+    DBM.in_papierkorb = os.remove
+    w = J(basis, "Bilder")
+    for monat, b in (("01", b"A"), ("02", b"B")):
+        for i in range(2):
+            datei(J(w, "2020", monat, f"V_{i}.mp4"), b * (900 + i))
+            datei(J(w, "2020", monat, "Videos", f"V_{i}.mp4"), b * (900 + i))
+    datei(J(w, "2020", "nur_hier.mp4"), b"Z" * 333)
+    with contextlib.redirect_stdout(io.StringIO()):
+        NM.suche_duplikate(w, ueber_ordner=True)
+    pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+    fenster = tk.Toplevel(root); fenster.withdraw()
+    app = gui.App(fenster, pf)
+    app.vars["BILD_ORDNER"].set(w)
+    nf = app.nacharbeiten_oeffnen(); nf.fenster.update()
+    zeile = next(iter(nf.nach_id))
+    nf.baum.selection_set(zeile); nf.fenster.update()
+    text = nf.details.get("1.0", "end")
+    check("Datei: Grund steht dabei", "Warum bleibt das Original?" in text and "weniger tiefen Ordner" in text, text)
+    jahr = next(i for i, k in nf.knoten.items() if k[1] and k[1].endswith("2020"))
+    nf.baum.selection_set(jahr); nf.fenster.update()
+    text = nf.details.get("1.0", "end")
+    check("Ordner: Grund für alle", "Warum bleiben die Originale?" in text and "weniger tiefen Ordnern" in text, text)
+
+    for i, was in ((zeile, "Datei"), (jahr, "Ordner")):
+        nf.baum.selection_set(i); nf.fenster.update()
+        punkte = nf.menue_punkte(i)
+        m.clear(); punkte[-1][1]()
+        check(f"Hilfe ({was}): Regeln und jeder Menüpunkt erklärt", "3. die im weniger tiefen Ordner" in m[0][1]
+              and all(p[0] in m[0][1] and p[3] and p[3] in m[0][1] for p in punkte[:-2] if p), m)
+    check("Schließen öffnet nichts", hilfe == [])
+    antwort[0] = True; nf.menue_punkte(jahr)[-1][1]()
+    check("„Anleitung öffnen“ zeigt Teil 12", hilfe == ["12_Ordner_bereinigen"], hilfe)
+    m.clear(); nf.menue_hilfe([("Öffnen", "x")], False)
+    check("ohne Duplikat keine Duplikat-Regeln", "Alphabet" not in m[0][1], m)
+
+    antwort[0] = False; m.clear()
+    nf.ordner_loeschen(J(w, "2020"))
+    check("Rückfrage trennt Originale und weitere Dateien", "4 Originale bleiben" in m[0][1] and "1 weitere Datei bleibt" in m[0][1]
+          and "nur_hier.mp4" in m[0][1] and "V_0.mp4" not in m[0][1], m)
+    antwort[0] = True; m.clear()
+    nf.ordner_loeschen(J(w, "2020"))
+    ende = time.time() + 30
+    while getattr(nf, "_loescht", False) and time.time() < ende:
+        nf.fenster.update(); time.sleep(0.05)
+    check("danach sind die leeren „Videos“-Ordner weg", not any(os.path.exists(J(w, "2020", x, "Videos")) for x in ("01", "02")))
+    check("… Originale und einmalige Datei da", all(os.path.isfile(J(w, "2020", x, f"V_{i}.mp4")) for x in ("01", "02")
+                                                    for i in range(2)) and os.path.isfile(J(w, "2020", "nur_hier.mp4")))
+    check("… und es steht in der Meldung", "2 leer gewordene Ordner wurden gelöscht." in m[-1][1], m[-1])
+    nf.schliessen()
+
+    print("4) „Ordner prüfen“ in Ordnern nur mit Videos")
+    leer = {"ordner": w, "fotos": 0, "nur_online": 0, "gleich": [], "aehnlich": [], "namen": 0, "namen_getaggt": 0, "ohne_ort": 0,
+            "ohne_gps": 0, "getaggt": 0, "ohne_ort_ordner": [], "medien": 0, "verglichen": 0}
+    paar = [(J(w, "Videos", "a.mp4"), J(w, "a.mp4"))]
+    pk = P.pruefung_punkte(dict(leer, gleich=paar, medien=2))
+    check("Duplikate werden gezeigt, mit Knopf", [p["schl"] for p in pk] == ["doppelt", "fotos"] and pk[0]["aktion"] == "duplikate", pk)
+    check("… und empfohlen", P.pruefung_empfehlung(pk)[1] == "offen")
+    check("keine Duplikate: grün", [(p["schl"], p["stufe"]) for p in P.pruefung_punkte(dict(leer, medien=2, verglichen=2))]
+          == [("doppelt", "ok"), ("fotos", "info")])
+    check("nur Dateien in der Cloud: nichts verglichen, also kein grünes „Keine doppelten …“",
+          [p["schl"] for p in P.pruefung_punkte(dict(leer, medien=3, nur_online=3))] == ["online"])
+    check("ganz leerer Ordner wie bisher", [p["schl"] for p in P.pruefung_punkte(leer)] == ["fotos"])
+    app.pruefung_ergebnis = dict(leer, gleich=paar, medien=2, zeit="18:00", unterschiede={})
+    app.pruefung_zeigen(); fenster.update()
+    check("Knopf „Duplikate ansehen …“ auf der Seite", "doppelt" in app.pruefung_knoepfe)
+shutil.rmtree(basis, ignore_errors=True)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v134_loeschbalken.py
+# ====================================================================================================
+DATEIEN['test_v134_loeschbalken.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 525 (Nutzer 28.12.2026: „Fortschrittsbalken beim Löschen vieler Duplikate fehlt“): grüner Balken und Restzeit
+# neben „Anhalten“, nur während des Löschens; ein Klick in die Liste nimmt sie nicht weg.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, io, time, shutil, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+import ft_nacharbeiten as N
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+def datei(pfad, inhalt):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(inhalt)
+
+basis = tempfile.mkdtemp()
+import ft_sprache
+for sp in ("de", "en", "es"):
+    zeichen = ft_sprache.text("allgemein", "zahl_tausender", _sprache=sp)
+    t = ft_sprache.text("nacharbeiten", "fenster", "alle_laeuft", _sprache=sp, anzahl=1045, gesamt="x")
+    check(f"{sp}: ab 1.000 mit Tausenderzeichen", f"1{zeichen}045" in t, t)
+
+try:
+    import gc, importlib.util, tkinter as tk
+    from tkinter import ttk
+    gc.disable()                                              # Schritt 425
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    root = None
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+if root is not None:
+    os.environ["APPDATA"] = tempfile.mkdtemp()
+    spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+    ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+    gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+    gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+    gui.lade_modelle = lambda url: []
+    NM, DBM = sys.modules["ft_nacharbeiten"], sys.modules["dateinamen_bereinigen"]
+    DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+    m = []
+    for n in ("showinfo", "showwarning", "showerror"):
+        setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+    gui.messagebox.askyesno = lambda *a, **k: True
+    DBM.in_papierkorb = lambda p: (time.sleep(0.15), os.remove(p))
+    w = J(basis, "Bilder")
+    for i in range(24):
+        datei(J(w, "2020", f"V_{i:02}.mp4"), bytes([65 + i]) * (900 + i))
+        datei(J(w, "2020", "Videos", f"V_{i:02}.mp4"), bytes([65 + i]) * (900 + i))
+    with contextlib.redirect_stdout(io.StringIO()):
+        NM.suche_duplikate(w, ueber_ordner=True)
+    pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+    fenster = tk.Toplevel(root); fenster.withdraw()
+    app = gui.App(fenster, pf)
+    app.vars["BILD_ORDNER"].set(w)
+    nf = app.nacharbeiten_oeffnen(); nf.fenster.update()
+    nf.RESTZEIT_AB = 0
+    balken = lambda: [x for x in nf.aktionen.winfo_children() if isinstance(x, ttk.Progressbar)]
+    texte = lambda: [x.cget("text") for x in nf.aktionen.winfo_children() if hasattr(x, "befehl")]
+    check("vorher kein Balken", not balken())
+
+    alle = [e for e in nf.eintraege if e["art"] == "duplikat"]
+    nf.alle_in_papierkorb(alle[:12]); nf.fenster.update()
+    b = balken()
+    check("beim Löschen: Balken neben „Anhalten“", len(b) == 1 and bool(b[0].winfo_manager()) and texte() == ["Anhalten"], texte())
+    check("grün wie im Hauptfenster, bis zur Zahl der Dateien", str(b[0].cget("style")) == "Fort.Horizontal.TProgressbar"
+          and float(b[0].cget("maximum")) == 12)
+    werte, reste = [], set()
+    ende, geklickt = time.time() + 30, False
+    while nf._loescht and time.time() < ende:
+        nf.fenster.update(); time.sleep(0.03)
+        if nf._loescht and nf.loesch_balken.winfo_exists():
+            werte.append(float(nf.loesch_balken.cget("value"))); reste.add(nf.loesch_rest.cget("text"))
+            if len(werte) > 15 and not geklickt:             # andere Zeile anklicken: Knopf und Balken bleiben
+                geklickt = True
+                nf.baum.selection_set(next(i for i, k in nf.knoten.items() if k[1])); nf.fenster.update()
+                check("Klick in die Liste: „Anhalten“ und Balken bleiben", texte() == ["Anhalten"] and len(balken()) == 1, texte())
+    check("Wert steigt und fällt nie", werte == sorted(werte) and werte[-1] > werte[0] and len(set(werte)) >= 4, sorted(set(werte)))
+    check("Restzeit daneben", "gleich fertig" in reste, reste)
+    check("Kopfzeile zählt mit gleichen Zahlen", geklickt and werte[-1] <= 12)
+    check("danach weg, alle 12 gelöscht", not balken() and "Anhalten" not in texte() and sum(os.path.isfile(e["pfad"]) for e in alle) == 12)
+
+    m.clear()
+    rest = [e for e in nf.eintraege if e["art"] == "duplikat"]
+    nf.alle_in_papierkorb(rest)
+    ende = time.time() + 30
+    while nf.loesch_balken.cget("value") in (0, 0.0, "0") and time.time() < ende:
+        nf.fenster.update(); time.sleep(0.03)
+    next(x for x in nf.aktionen.winfo_children() if hasattr(x, "befehl")).invoke()
+    while nf._loescht and time.time() < ende:
+        nf.fenster.update(); time.sleep(0.03)
+    check("nach „Anhalten“: Balken weg, Rest noch da", not balken() and 0 < sum(os.path.isfile(e["pfad"]) for e in rest) < 12
+          and m and m[-1][0] == "showwarning", m)
+    nf.schliessen()
+shutil.rmtree(basis, ignore_errors=True)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v135_diese_behalten.py
+# ====================================================================================================
+DATEIEN['test_v135_diese_behalten.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 528 (Nutzer 28.12.2026: „Wenn ich lieber ‚Urlaub_IMG_2041.jpg‘ behalten will, weil ich es so benannt habe?“):
+# „Diese behalten …“ unter beiden Vorschauen, „Duplikat behalten, Original löschen …“ im Rechtsklick-Menü.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, io, time, shutil, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+import ft_nacharbeiten as N
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+def datei(pfad, inhalt):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(inhalt)
+
+basis = tempfile.mkdtemp()
+try:
+    import gc, importlib.util, tkinter as tk
+    gc.disable()                                              # Schritt 425
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+    sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+NM, DBM = sys.modules["ft_nacharbeiten"], sys.modules["dateinamen_bereinigen"]
+DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [True]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+DBM.in_papierkorb = os.remove
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+fenster = tk.Toplevel(root); fenster.withdraw()
+app = gui.App(fenster, pf)
+
+def oeffne(name, dateien):
+    w = J(basis, name)
+    for p, inhalt in dateien.items():
+        datei(J(w, *p.split("/")), inhalt)
+    with contextlib.redirect_stdout(io.StringIO()):
+        NM.suche_duplikate(w, ueber_ordner=True)
+    app.vars["BILD_ORDNER"].set(w)
+    nf = app.nacharbeiten_oeffnen(); nf.neu_laden(w); nf.fenster.update()
+    m.clear()
+    return w, nf
+def waehle(nf, *namen):
+    nf.baum.selection_set([i for i, e in nf.nach_id.items() if e["pfad"].replace(os.sep, "/").endswith(namen)]); nf.fenster.update()
+def warte(nf):
+    ende = time.time() + 30
+    while getattr(nf, "_loescht", False) and time.time() < ende:
+        nf.fenster.update(); time.sleep(0.03)
+    nf.fenster.update()
+sichtbar = lambda nf: [bool(b.winfo_manager()) for b in nf.behalten_knopf]
+
+print("1) Eine Datei: das selbst benannte Foto behalten")
+w, nf = oeffne("Eins", {"IMG_2041.jpg": b"A" * 700, "Urlaub_IMG_2041.jpg": b"A" * 700})
+check("nichts gewählt: kein „Diese behalten“", sichtbar(nf) == [False, False])
+waehle(nf, "Urlaub_IMG_2041.jpg")
+check("Knopf unter beiden Vorschauen", sichtbar(nf) == [True, True])
+antwort[0] = False; nf.behalten_knopf[0].invoke()
+frage = m[-1][1]
+check("Rückfrage zeigt, was bleibt und was wegkommt", "Bleibt: Urlaub_IMG_2041.jpg" in frage.replace("(Bilderordner)" + os.sep, "")
+      and "Papierkorb: IMG_2041.jpg" in frage.replace("(Bilderordner)" + os.sep, ""), frage)
+check("Abbrechen: beide noch da", sorted(os.listdir(w)) == ["IMG_2041.jpg", "Urlaub_IMG_2041.jpg"])
+antwort[0] = True; nf.behalten_knopf[0].invoke(); nf.fenster.update()
+check("links „Diese behalten“: Urlaub_… bleibt, das Original ist weg", os.listdir(w) == ["Urlaub_IMG_2041.jpg"], os.listdir(w))
+check("danach nichts mehr offen, keine Fehlermeldung", not nf.eintraege and not any(x[0] == "showerror" for x in m), m)
+listen = [n for n in os.listdir(DBM.ablage(w)) if n.startswith("Papierkorb_")]
+inhalt = open(J(DBM.ablage(w), listen[0]), encoding="utf-8-sig").read() if listen else ""
+check("Protokoll nennt das gelöschte Original und die behaltene Datei", ";IMG_2041.jpg;" in inhalt and "Urlaub_IMG_2041.jpg" in inhalt, inhalt)
+
+print("2) Rechts „Diese behalten“ = wie bisher")
+w, nf = oeffne("Zwei", {"a.jpg": b"B" * 700, "lang_a.jpg": b"B" * 700})
+waehle(nf, "lang_a.jpg"); nf.behalten_knopf[1].invoke(); nf.fenster.update()
+check("das Original bleibt", os.listdir(w) == ["a.jpg"], os.listdir(w))
+
+print("3) Original mit mehreren Duplikaten")
+w, nf = oeffne("Drei", {"a.jpg": b"C" * 700, "bb.jpg": b"C" * 700, "ccc.jpg": b"C" * 700})
+waehle(nf, "ccc.jpg"); nf.behalten_knopf[0].invoke(); nf.fenster.update()
+check("nur das Original ist weg", sorted(os.listdir(w)) == ["bb.jpg", "ccc.jpg"], os.listdir(w))
+check("das zweite Duplikat bleibt in der Liste - jetzt gleich wie die behaltene Datei", [(e["datei"], os.path.basename(e["original"]))
+      for e in nf.eintraege] == [("bb.jpg", "ccc.jpg")], nf.eintraege)
+waehle(nf, "bb.jpg"); nf.behalten_knopf[1].invoke(); nf.fenster.update()
+check("auch das lässt sich danach löschen, die behaltene Datei bleibt", os.listdir(w) == ["ccc.jpg"], os.listdir(w))
+w, nf = oeffne("Vier", {"a.jpg": b"D" * 700, "bb.jpg": b"D" * 700, "ccc.jpg": b"D" * 700})
+waehle(nf, "bb.jpg", "ccc.jpg"); nf.duplikate_behalten(nf.markierte()); warte(nf)
+check("beide Duplikate markiert: beide bleiben, Original einmal gelöscht", sorted(os.listdir(w)) == ["bb.jpg", "ccc.jpg"]
+      and not nf.eintraege, (os.listdir(w), nf.eintraege))
+
+print("4) Ganzer Ordner")
+dateien = {}
+for i in range(4):
+    dateien[f"Kamera/tief/IMG_{i}00{i}.jpg"] = dateien[f"Sortiert/Urlaub Kreta {i}.jpg"] = bytes([70 + i]) * 800
+w, nf = oeffne("Fuenf", dateien)
+ordner_id = next(i for i, k in nf.knoten.items() if k[1] and k[1].endswith("Sortiert"))
+nf.baum.selection_set(ordner_id); nf.fenster.update()
+check("Ordner: keine Knöpfe je Datei", sichtbar(nf) == [False, False])
+punkt = next(p for p in nf.menue_punkte(ordner_id) if p and p[0] == "4 Duplikate behalten, Originale löschen …")
+punkt[1](); warte(nf)
+check("alle benannten Fotos bleiben, die Kamera-Namen sind weg", len(os.listdir(J(w, "Sortiert"))) == 4 and not os.path.exists(J(w, "Kamera")),
+      os.listdir(w))
+gruppe = nf.baum.get_children("")
+check("nichts mehr offen", not gruppe)
+
+print("5) Sicherheit")
+w, nf = oeffne("Sechs", {"a.jpg": b"E" * 700, "lang_a.jpg": b"E" * 700})
+waehle(nf, "lang_a.jpg")
+datei(J(w, "lang_a.jpg"), b"anders")                          # Duplikat inzwischen bearbeitet
+nf.behalten_knopf[0].invoke(); nf.fenster.update()
+check("Dateien nicht mehr gleich: nichts gelöscht, Fehler gemeldet", sorted(os.listdir(w)) == ["a.jpg", "lang_a.jpg"]
+      and m[-1][0] == "showerror", m[-1])
+print("6) Beide behalten")
+w, nf = oeffne("Sieben", {"a.jpg": b"G" * 700, "lang_a.jpg": b"G" * 700, "b.jpg": b"H" * 800, "lang_b.jpg": b"H" * 800})
+mitte = lambda: bool(nf.beide_knopf.winfo_manager())
+check("nichts gewählt: kein Knopf in der Mitte", not mitte())
+waehle(nf, "lang_a.jpg")
+check("bei einem Duplikat: „Beide behalten“ in der Mitte", mitte() and nf.beide_knopf.cget("text") == "Beide behalten")
+nf.beide_knopf.invoke(); nf.fenster.update()
+check("nichts gelöscht, keine Rückfrage", len(os.listdir(w)) == 4 and not m, (os.listdir(w), m))
+check("das Paar ist abgehakt und nicht mehr in der Liste", [e["datei"] for e in nf.nach_id.values()] == ["lang_b.jpg"])
+nf.neu_laden(w); nf.fenster.update()
+check("bleibt nach „Neu einlesen“ abgehakt", [e["datei"] for e in nf.nach_id.values()] == ["lang_b.jpg"])
+with contextlib.redirect_stdout(io.StringIO()):
+    NM.suche_duplikate(w, ueber_ordner=True)
+nf.neu_laden(w); nf.fenster.update()
+check("und auch nach einer neuen Suche", [e["datei"] for e in nf.nach_id.values()] == ["lang_b.jpg"])
+nf.wieder.set(True); nf.fuelle(); waehle(nf, "lang_a.jpg")
+check("wieder eingeblendet: schon geprüft, kein „Beide behalten“, aber „Diese behalten …“", not mitte() and sichtbar(nf) == [True, True])
+gruppe = nf.baum.get_children("")[0]
+nf.baum.selection_set(gruppe); nf.fenster.update()
+check("„Alle … in den Papierkorb“ lässt das abgehakte Paar aus", len(nf.offene_duplikate("duplikat", nf.eintraege)) == 1 and not mitte())
+nf.wieder.set(False)
+print("7) Danach ist gleich das nächste Foto gewählt (Schritt 539, Nutzer 29.12.2026: „Man ‚fliegt‘ aus dem Ordnerbaum“)")
+w, nf = oeffne("Acht", {**{f"{o}/IMG_{k}.jpg": f"{o}{k}".encode() * 200 for o in ("A", "B") for k in (1, 2, 3)},
+                        **{f"Kopien/{o}/x_IMG_{k}.jpg": f"{o}{k}".encode() * 200 for o in ("A", "B") for k in (1, 2, 3)},
+                        "v.mp4": b"V" * 900, "Kopien/v_kopie.mp4": b"V" * 900})
+nf.NACH_SPRUNG = 0                                         # Schritt 540: hier wird schneller geklickt, als jemand hinsehen kann
+gewaehlt = lambda: [nf.nach_id[i]["pfad"][len(w) + 1:].replace(os.sep, "/") for i in nf.baum.selection() if i in nf.nach_id]
+waehle(nf, "Kopien/A/x_IMG_2.jpg"); antwort[0] = False; nf.behalten_knopf[1].invoke(); nf.fenster.update()
+check("abgebrochen: Auswahl bleibt", gewaehlt() == ["Kopien/A/x_IMG_2.jpg"], gewaehlt())
+antwort[0] = True; nf.behalten_knopf[1].invoke(); nf.fenster.update()
+check("„Diese behalten“: das nächste ist gewählt und rechts zu sehen", gewaehlt() == ["Kopien/A/x_IMG_3.jpg"]
+      and str(nf.seiten[0]).endswith("x_IMG_3.jpg") and sichtbar(nf) == [True, True], (gewaehlt(), nf.seiten))
+nf.beide_knopf.invoke(); nf.fenster.update()
+check("„Beide behalten“: weiter im nächsten Ordner", gewaehlt() == ["Kopien/B/x_IMG_1.jpg"], gewaehlt())
+nf.behalten_knopf[0].invoke(); nf.fenster.update()
+check("die andere Seite behalten: ebenso", gewaehlt() == ["Kopien/B/x_IMG_2.jpg"], gewaehlt())
+nf.abhaken(); nf.fenster.update(); nf.papierkorb(); nf.fenster.update()
+check("nach dem letzten: das übersprungene davor", gewaehlt() == ["Kopien/A/x_IMG_1.jpg"], gewaehlt())
+nf.behalten_knopf[1].invoke(); nf.fenster.update()
+check("Gruppe fertig: Übersicht, die Videos klappen nicht von selbst auf", not gewaehlt()
+      and [e["datei"] for e in nf.nach_id.values()] == ["v_kopie.mp4"] and not nf.baum.item(nf.baum.get_children("")[0], "open"),
+      ([e["datei"] for e in nf.nach_id.values()], [(nf.baum.item(i, "text"), nf.baum.item(i, "open")) for i in nf.baum.get_children("")], nf.offene_gruppen))
+nf.schliessen()
+shutil.rmtree(basis, ignore_errors=True)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v136_gemerkt_und_gleiches_bild.py
+# ====================================================================================================
+DATEIEN['test_v136_gemerkt_und_gleiches_bild.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 529 (Nutzer 28.12.2026: „ich muss immer wieder neu suchen - warum?“): „Ordner prüfen“ merkt sich das Ergebnis,
+# die Zahlen links passen zusammen. Schritt 530 („was machen wir mit den 144 Fotos?“): Gruppe „Gleiches Bild“ in
+# „Nacharbeiten“, beim Behalten auf Wunsch „Vorhandene Tags löschen“ (ohne GPS). Mit echtem ExifTool.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, io, json, time, shutil, tempfile, contextlib
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()                                              # Schritt 425
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+    sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+N, DB, P, TE, E, EX = (M[n] for n in ("ft_nacharbeiten", "dateinamen_bereinigen", "ft_pruefung", "ft_tageditor",
+                                      "ft_einstellungen", "ft_exiftool"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden")
+    sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort, tut = [], [True], [None]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+def frage(*a, **k):
+    if tut[0]: tut[0]()
+    m.append(("FRAGE", a[1])); return antwort[0]
+gui.messagebox.askyesno = frage
+DB.in_papierkorb = os.remove
+
+w = J(tempfile.mkdtemp(), "Bilder"); os.makedirs(J(w, "Kopie"))
+nr = [0]
+def bild(pfad):
+    nr[0] += 1
+    Image.effect_noise((60, 40), 40 + nr[0]).convert("RGB").save(pfad, quality=90)
+def zwilling(name, a=(), b=(), name_b=None):
+    """Zwei Fotos mit gleichem Bild: w\\name mit Angaben a, w\\Kopie\\name_b mit Angaben b."""
+    x, y = J(w, name), J(w, "Kopie", name_b or name)
+    bild(x); shutil.copy(x, y)
+    for p, args in ((x, a), (y, b)):
+        if args:
+            EX.run_exiftool(["-overwrite_original", "-m", "-codedcharacterset=utf8"] + list(args) + [p])
+    return x, y
+GPS = ("-GPSLatitude=48.2", "-GPSLatitudeRef=N", "-GPSLongitude=14.3", "-GPSLongitudeRef=E")
+# 1: die Kopie hat mehr -> sie soll bleiben, obwohl der Name des anderen kürzer ist
+v1, v1k = zwilling("voll.jpg", ["-XMP:Subject=Torte"], ["-XMP:Subject=Torte", "-XMP:Subject=Kerze", "-XMP:Description=Ein Fest", *GPS],
+                   "voll_lang.jpg")
+# 2: jedes hat etwas Eigenes
+v2, v2k = zwilling("eigen.jpg", ["-XMP:Subject=Hund"], ["-XMP:Subject=Katze"])
+# 3: zum Tags-Löschen: Tags, Beschreibung, GPS, Ort, Album, Person, Haustier
+v3, v3k = zwilling("neu.jpg", ["-XMP:Subject=Wiese", "-XMP:Subject=Rex", "-XMP:Subject=Fest", "-IPTC:Keywords=Wiese", "-XMP:TagsList=Natur/Wiese",
+                               "-XMP:TagsList=Haustiere/Rex", "-XMP:TagsList=Album/Fest", "-XMP:Description=Eine Wiese",
+                               "-XMP:City=Musterdorf", "-XMP:PersonInImage=Luna", "-DateTimeOriginal=2020:01:02 03:04:05", *GPS],
+                   ["-XMP:Subject=Wiese"])
+# 4: Byte für Byte gleich
+bild(J(w, "dop.jpg")); shutil.copy(J(w, "dop.jpg"), J(w, "Kopie", "dop.jpg"))
+
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+sich = tempfile.mkdtemp()
+json.dump({"BILD_ORDNER": w, "SICHERUNG_ORDNER": sich}, open(pf, "w", encoding="utf-8"))
+def neue_app():
+    f = tk.Toplevel(root); f.withdraw()
+    a = gui.App(f, pf); a.vars["BILD_ORDNER"].set(w); a.vars["SICHERUNG_ORDNER"].set(sich)
+    return a
+def warte(bed, sek=60):
+    ende = time.time() + sek
+    while time.time() < ende and not bed():
+        root.update(); time.sleep(0.02)
+    for _ in range(10):
+        root.update(); time.sleep(0.02)
+app = neue_app(); warte(lambda: False, 0.2)
+
+print("1) Prüfen: Listen und Ergebnis sind sofort gemerkt")
+check("vorher nichts gemerkt", app.pruefung_ergebnis is None)
+app.pruefung_starten(); warte(lambda: "ordner" in (app.pruefung_ergebnis or {}))
+e = app.pruefung_ergebnis
+check("1 doppelt, 3 mit gleichem Bild", (len(e["gleich"]), len(e["aehnlich"])) == (1, 3), e)
+bleibt = {a: b for a, b in e["aehnlich"]}
+check("die Fassung mit mehr Angaben bleibt, nicht die mit dem kürzeren Namen", bleibt.get(v1) == v1k, bleibt)
+check("„vollständig“ nur, wo nichts verloren geht", sorted(e["vollstaendig"]) == sorted([v1, v3k]), e["vollstaendig"])
+st = N.stand(w)
+check("Zahl bei „Ordner bereinigen“ ohne weiteren Klick da", st["gruppen"] == {"duplikat": 1, "aehnlich": 3}, st)
+l = app.nav_zahl["pruefen"]
+check("„Ordner prüfen“ zeigt „!“ mit den offenen Punkten", l.cget("text") == "!" and "gleiches Bild" in l.hinweis.text, l.hinweis.text)
+warte(lambda: app.nav_zahl["bereinigen"].winfo_manager() and app.nav_zahl["bereinigen"].hinweis.text, 10)
+h = app.nav_zahl["bereinigen"]
+check("Hinweis an der Zahl erklärt sie", "1 Duplikate" in h.hinweis.text and "3 Gleiches Bild" in h.hinweis.text, h.hinweis.text)
+check("… und die Teile ergeben die Zahl", sum(int(z.split()[0]) for z in h.hinweis.text.splitlines()) == int(h.cget("text")),
+      (h.cget("text"), h.hinweis.text))
+
+check("Schritt 1 von „Ordner bereinigen“ gilt als gesucht", DB.assistent_lies(w)["erledigt"].get("duplikate", {}).get("anzahl") == 1,
+      DB.assistent_lies(w))
+
+print("2) Nach dem Neustart steht das Ergebnis noch da")
+app2 = neue_app(); warte(lambda: app2.pruefung_ergebnis, 5)
+check("Ergebnis wieder da, nicht veraltet", app2.pruefung_ergebnis and len(app2.pruefung_ergebnis["aehnlich"]) == 3
+      and not app2.pruefung_ergebnis.get("veraltet") and not app2.pruefung_ergebnis.get("nachgezogen"), app2.pruefung_ergebnis)
+check("heute: nur Uhrzeit; an einem anderen Tag mit Datum", app2._pruefung_wann(e).startswith("Geprüft um")
+      and "28.12.2025" in app2._pruefung_wann(dict(e, datum="2025-12-28")), app2._pruefung_wann(dict(e, datum="2025-12-28")))
+datei = J(DB.ablage(w), P.PRUEFUNG_DATEI); inhalt = open(datei, encoding="utf-8").read()
+for kaputt in ("", "[]", "{", '{"ordner": 5}', json.dumps({"ordner": w, "zeit": "1:1", "datum": "x"})):
+    open(datei, "w", encoding="utf-8").write(kaputt)
+    if P.pruefung_gemerkt(w) is not None: check("beschädigte Datei", False, kaputt); break
+else:
+    check("beschädigte Datei: wie nie geprüft", True)
+open(datei, "w", encoding="utf-8").write(inhalt)
+check("anderer Ordner: nichts", P.pruefung_gemerkt(J(w, "Kopie")) is None)
+
+print("3) Gleiches Bild vergleichen")
+app.pruefung_aktion("paare_vergleichen")
+nf = app.nacharbeiten_fenster; nf.fenster.update()
+check("„Vergleichen …“ öffnet „Nacharbeiten“ bei dieser Gruppe", nf.filter.get() == "aehnlich" and len(nf.nach_id) == 3)
+def waehle(pfad):
+    nf.baum.selection_set([i for i, x in nf.nach_id.items() if x["pfad"] == pfad]); nf.fenster.update()
+waehle(v1); text = nf.details.get("1.0", "end")
+check("rechts steht der Vorschlag, der Unterschied darunter", nf.seiten == [v1, v1k] and "alles" in text and "nur rechts" in text, text)
+check("Knöpfe unter beiden Vorschauen", all(b.winfo_manager() for b in nf.behalten_knopf) and bool(nf.beide_knopf.winfo_manager()))
+eigen = next(x for x in nf.eintraege if N.schluessel(x["pfad"]) in (N.schluessel(v2), N.schluessel(v2k)))
+waehle(eigen["pfad"])
+check("beide haben Eigenes: Hinweis statt Empfehlung", "Bitte vergleichen" in nf.details.get("1.0", "end"))
+
+waehle(v1); _rf, knopf = M["gui_dialoge"].rueckfrage, []
+M["gui_dialoge"].rueckfrage = lambda eltern, kopf, abschnitte, ja, *a, **k: knopf.append(ja)
+nf.behalten_knopf[1].invoke(); M["gui_dialoge"].rueckfrage = _rf
+check("Knopf sagt „Behalten …“, nicht „In den Papierkorb“", knopf == ["Behalten und die andere löschen"], knopf)
+
+print("4) Gesammelt nur, wo nichts verloren geht")
+nf.baum.selection_set(list(nf.nach_id)); nf.fenster.update(); m.clear(); antwort[0] = False; nf.papierkorb()
+check("Strg+A und Entf: 2 Fotos, 1 bleibt", m and "2 Fotos" in m[-1][1] and "1 weiteres Foto bleibt" in m[-1][1], m)
+check("abgebrochen: nichts gelöscht", all(map(os.path.isfile, (v1, v1k, v2, v2k, v3, v3k))))
+EX.run_exiftool(["-overwrite_original", "-XMP:Subject+=Neu", v1])        # inzwischen von Hand ergänzt
+x1 = next(x for x in nf.eintraege if x["pfad"] == v1)
+er, fe = N.papierkorb_eintraege([dict(x1, nur_vollstaendig=True)])
+check("inzwischen eigene Angaben: wird nicht gelöscht", not er and fe and os.path.isfile(v1), (er, fe))
+fremd = J(w, "fremd.jpg"); bild(fremd)
+er, fe = N.papierkorb_eintraege([dict(x1, original=fremd)])
+check("anderes Bild als Gegenstück: wird nicht gelöscht", not er and fe and os.path.isfile(v1), (er, fe))
+er, fe = N.papierkorb_eintraege([dict(x1, original=v1)])
+check("dieselbe Datei als Gegenstück: wird nicht gelöscht", not er and fe and os.path.isfile(v1), (er, fe))
+os.remove(fremd)
+
+print("5) Behalten und vorhandene Tags löschen")
+prot = J(w, E.KI_PROTOKOLL_DATEI)
+json.dump({"neu.jpg": {"status": "done", "modell": "testmodell", "subject": ["Wiese"], "tagslist": ["Natur/Wiese"]}},
+          open(prot, "w", encoding="utf-8"))
+vorher = open(v3, "rb").read(); zeit3 = os.path.getmtime(v3)
+waehle(v3k); m.clear(); antwort[0] = True; tut[0] = lambda: nf.neu_taggen.set(True)
+nf.behalten_knopf[1].invoke(); nf.fenster.update(); tut[0] = None
+check("Rückfrage nennt das Foto, dessen Tags gelöscht werden (das bleibt), und dass GPS bleibt",
+      "Tags im Foto, das bleibt, löschen: neu.jpg" in m[0][1] and "GPS" in m[0][1], m)
+check("die andere Fassung ist weg, keine Fehlermeldung", not os.path.isfile(v3k) and os.path.isfile(v3) and len(m) == 1, m)
+meta = json.loads(EX.run_exiftool(["-j", "-n", "-a", "-Subject", "-Keywords", "-TagsList", "-Description", "-Caption-Abstract", "-City",
+                                   "-PersonInImage", "-GPSLatitude", "-GPSLongitude", "-DateTimeOriginal", v3]).stdout)[0]
+alles = json.dumps(meta, ensure_ascii=False)
+check("Tags und Beschreibung sind weg", "Wiese" not in alles, meta)
+check("GPS-Koordinaten bleiben", abs(meta.get("GPSLatitude", 0) - 48.2) < 1e-6 and abs(meta.get("GPSLongitude", 0) - 14.3) < 1e-6, meta)
+check("Ort, Aufnahmedatum, Person, Haustier und Album bleiben", meta.get("City") == "Musterdorf" and "2020:01:02" in alles
+      and "Luna" in alles and "Haustiere/Rex" in alles and "Album/Fest" in alles, meta)
+gelesen = M["ft_tageditor"].editor_lies_foto(v3)
+check("ein Lauf sieht das Foto als ungetaggt", not M["ft_tags"].hat_sach_tags_oder_beschreibung(gelesen))
+eintrag = M["ft_protokoll"].lade_ki_protokoll(prot)["neu.jpg"]
+check("… und überspringt es nicht als „schon mit diesem Modell getaggt“", not eintrag.get("modell"), eintrag)
+check("Dateidatum erhalten", abs(os.path.getmtime(v3) - zeit3) <= 1.1)
+gesichert = [J(o, d) for o, _, ds in os.walk(sich) for d in ds if d.endswith(".jpg")]
+check("Sicherung mit der alten Fassung", any(open(p, "rb").read() == vorher for p in gesichert), gesichert)
+
+print("6) „Ordner prüfen“ läuft mit")
+nf.NACH_SPRUNG = 0                              # Schritt 540: der Test klickt schneller, als jemand hinsehen kann
+e = app.pruefung_ergebnis
+check("Zahl nachgeführt, ohne „bitte erneut prüfen“", len(e["aehnlich"]) == 2 and not e.get("veraltet") and e["nachgezogen"], e)
+waehle(v1); nf.neu_taggen.set(False); antwort[0] = True; nf.behalten_knopf[0].invoke(); nf.fenster.update()
+check("„Diese behalten“ links: das Foto mit weniger Angaben bleibt", os.path.isfile(v1) and not os.path.isfile(v1k))
+check("ohne Haken bleiben die Tags", "Torte" in EX.run_exiftool(["-Subject", v1]).stdout)
+waehle(eigen["pfad"]); nf.beide_knopf.invoke(); nf.fenster.update()
+check("„Beide behalten“ hakt ab", not app.pruefung_ergebnis["aehnlich"] and N.stand(w)["gruppen"] == {"duplikat": 1}, N.stand(w))
+nf.filter.set("duplikat"); nf.fuelle(); waehle(J(w, "Kopie", "dop.jpg")); nf.beide_knopf.invoke(); nf.fenster.update()
+pk = P.pruefung_punkte(app.pruefung_ergebnis)[0]
+check("alles abgehakt: nicht „Keine doppelten“, sondern abgehakt", pk["stufe"] == "info" and "abgehakt" in pk["titel"], pk)
+app3 = neue_app(); warte(lambda: app3.pruefung_ergebnis, 5)
+check("auch das ist nach dem Neustart noch so", app3.pruefung_ergebnis and not app3.pruefung_ergebnis["gleich"], app3.pruefung_ergebnis)
+try:
+    root.destroy()
+except tk.TclError:
+    pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v137_fotiqueta_dateien.py
+# ====================================================================================================
+DATEIEN['test_v137_fotiqueta_dateien.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 531 (Nutzer 28.12.2026): „Alte Berichte aufräumen …“ bei jedem Schritt erreichbar, dazu „Alle Fotiqueta-Dateien
+# löschen …“ - alles, was Fotiqueta im Bilderordner angelegt hat, und nichts anderes.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import importlib.util
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+db = sys.modules["dateinamen_bereinigen"]
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+VON_UNS = ["_Tagging_Auswertung_2026-03-01_10-00-00.csv", "Tagging_Auswertung_2026-01-01_10-00-00.csv",
+           "_Tagging_Vergleich_2026-03-02_10-00-00_test.csv", "_Tagging_Auswertung_2026-03-01_10-00-00.html",
+           "_Modellvergleich_Uebersicht.csv", "_Modellvergleich_Uebersicht_2026-03-03_10-00-00.csv",
+           "_Fotiqueta_Inhaltsverzeichnis.html", "Fotiqueta_Inhaltsverzeichnis.html", "Fotiqueta_Inhaltsverzeichnis.html.tmp", "Fotiqueta_KI_Tags.json", "_Fotiqueta_KI_Tags.json", "_Fotiqueta_KI_Tags.json.journal", "_Fotiqueta_KI_Tags_alt.json",
+           "Fotiqueta_KI_Tags.json.journal", "Fotiqueta_KI_Tags.json.journal.defekt", "Foto_tagger_KI_Tags.json",
+           "_Fotiqueta_Problemfotos.json", "_Fotiqueta_Ordner.json", "_Fotiqueta_Ordner.json.defekt1"]
+FREMD = ["a.jpg", "a.jpg_original", "clip.mp4", "Reise.csv", "Tagging_Notizen.html", "Fotiqueta_Album.jpg", "Fotiqueta.txt",
+         "index.html", "Fotiqueta_Beispielfotos.zip", "Fotiqueta_KI_Tags.json.jpg", "mein_Fotiqueta_KI_Tags.json"]
+print("1) Welche Dateien")
+for n in VON_UNS:
+    if not db.fotiqueta_art(n): check("erkannt: " + n, False)
+check("alle eigenen Dateien erkannt", all(map(db.fotiqueta_art, VON_UNS)))
+check("nichts Fremdes erkannt, auch keine Originalfotos „…_original“", not any(map(db.fotiqueta_art, FREMD)),
+      [n for n in FREMD if db.fotiqueta_art(n)])
+import ft_einstellungen as E, ft_ordnerangaben as OA, ft_verzeichnis as V
+check("feste Namen aus dem Programm passen zu den Mustern", all(map(db.fotiqueta_art, (E.KI_PROTOKOLL_DATEI, E.PROBLEMFOTOS_DATEI,
+      E.VERGLEICH_DATEI, E.VERGLEICH_DATEI_ALT, OA.ORDNER_ANGABEN_DATEI, V.VERZEICHNIS_DATEI))))
+w = J(tempfile.mkdtemp(), "Bilder"); u, sich = J(w, "Urlaub"), J(w, "Sicherung")
+for o in (u, sich): os.makedirs(o)
+for o in (w, u):
+    for n in VON_UNS + FREMD: open(J(o, n), "w").write("x")
+open(J(sich, "Fotiqueta_KI_Tags.json"), "w").write("x")
+check("mit Unterordnern, ohne den Sicherungsordner", len(db.fotiqueta_dateien(w, [sich])) == 2 * len(VON_UNS))
+
+print("2) Seite „Ordner bereinigen“")
+try:
+    import gc, tkinter as tk
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"Ohne Fenster: nur Teil 1 ({ex})\n{ok} bestanden, {fail} fehlgeschlagen")
+    sys.exit(1 if fail else 0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+DB = sys.modules["dateinamen_bereinigen"]; DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+DB.in_papierkorb = os.remove
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+f = tk.Toplevel(root); app = gui.App(f, pf); f.geometry("1300x900+0+0")
+app.vars["BILD_ORDNER"].set(w); app.vars["SICHERUNG_ORDNER"].set(sich)
+def warte(sek=20):
+    ende = time.time() + sek
+    for _ in range(5): root.update(); time.sleep(0.02)
+    while time.time() < ende and app.lauf.laeuft(): root.update(); time.sleep(0.02)
+    for _ in range(25): root.update(); time.sleep(0.02)
+app.zeige_seite("bereinigen"); warte()
+sichtbar = []
+for s in DB.ASSISTENT_SCHRITTE:
+    app._ablauf_klick(s); root.update()
+    sichtbar.append(bool(app.fotiqueta_dateien_knopf.winfo_ismapped()) and bool(app.berichte_knoepfe[0].winfo_ismapped()))
+check("beide Knöpfe bei jedem Schritt zu sehen", all(sichtbar), sichtbar)
+alle = lambda: sorted(J(o, d) for o, _, ds in os.walk(w) for d in ds)
+vorher = alle()
+app.fotiqueta_dateien_loeschen(); warte()
+t = m[-1][1] if m else ""
+check("Rückfrage nennt Zahl, Arten und Folgen", "38 Fotiqueta-Dateien" in t and "KI-Protokoll" in t and "Ordner-Angaben" in t
+      and "Fotos und Videos bleiben" in t and "Sicherungen" in t, t)
+check("Abbrechen: alles noch da", alle() == vorher)
+antwort[0] = True; app.fotiqueta_dateien_loeschen(); warte()
+check("danach sind nur die Dateien des Nutzers und die Sicherung da", alle() == sorted([J(o, n) for o in (w, u) for n in FREMD]
+      + [J(sich, "Fotiqueta_KI_Tags.json")]), alle())
+m.clear(); app.fotiqueta_dateien_loeschen(); warte()
+check("nichts mehr da: Meldung statt Rückfrage", m and m[-1][0] == "showinfo", m)
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v138_alle_tags_loeschen.py
+# ====================================================================================================
+DATEIEN['test_v138_alle_tags_loeschen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 532 (Nutzer 28.12.2026: „‚vorhandene Tags löschen‘ in rot, was alle Fotos von vorhandenen Tags befreit“):
+# „Ordner bereinigen“ → „Vorhandene Tags löschen …“. Mit echtem ExifTool.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+w = J(tempfile.mkdtemp(), "Bilder"); u, sich = J(w, "Urlaub"), J(w, "Sicherung")
+for o in (u, sich): os.makedirs(o)
+HERKUNFT = "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"
+def foto(p, *args):
+    Image.effect_noise((60, 40), 50).convert("RGB").save(p)
+    if args: EX.run_exiftool(["-overwrite_original", "-m"] + list(args) + [p])
+    return p
+a = foto(J(w, "a.jpg"), "-XMP:Subject=Wiese", "-XMP:Subject=Eigenes", "-IPTC:Keywords=Wiese", "-XMP:Description=Eine Wiese",
+         "-GPSLatitude=48.2", "-GPSLatitudeRef=N", "-GPSLongitude=14.3", "-GPSLongitudeRef=E", "-XMP:PersonInImage=Luna",
+         f"-XMP:HistorySoftwareAgent={E.MARKER}", "-XMP:HistorySoftwareAgent=Anderes Programm",
+         f"-XMP-iptcExt:DigitalSourceType={HERKUNFT}")
+b = foto(J(u, "b.jpg"), "-XMP:Description=Nur Text", f"-XMP:HistorySoftwareAgent={E.MARKER}")
+fremd = foto(J(w, "fremd.jpg"), "-XMP:Title=Titel", "-IPTC:ObjectName=Titel", "-IPTC:Headline=Kopf", "-XPKeywords=Hund;Wiese",
+             "-XPComment=Von einem anderen Programm", "-EXIF:ImageDescription=Ein Hund auf der Wiese", "-EXIF:UserComment=Ein Hund liegt da",
+             "-EXIF:Software=Kamera 1.0", "-XMP-iptcCore:AltTextAccessibility=Hund", "-DateTimeOriginal=2020:01:02 03:04:05")
+kamera = foto(J(w, "kamera.jpg"), "-EXIF:ImageDescription=OLYMPUS DIGITAL CAMERA", "-EXIF:UserComment=FNumber")
+c = foto(J(w, "c.jpg"))                                                      # ohne Tags
+s = foto(J(sich, "s.jpg"), "-XMP:Subject=Wiese")                            # liegt im Sicherungsordner
+json.dump({"a.jpg": {"status": "done", "modell": "testmodell", "subject": ["Wiese"], "tagslist": []}},
+          open(J(w, E.KI_PROTOKOLL_DATEI), "w", encoding="utf-8"))
+vorher = {p: open(p, "rb").read() for p in (a, b, c, s, fremd, kamera)}
+unveraendert = lambda *p: all(open(x, "rb").read() == vorher[x] for x in p)
+
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+f = tk.Toplevel(root); app = gui.App(f, pf); f.geometry("1300x900+0+0")
+app.vars["BILD_ORDNER"].set(w); app.vars["SICHERUNG_ORDNER"].set(sich); app.zeige_seite("bereinigen")
+def warte(sek=60):
+    ende = time.time() + sek
+    for _ in range(5): root.update(); time.sleep(0.02)
+    ruhig = 0                                       # nach dem Suchen startet gleich die zweite Aufgabe
+    while time.time() < ende and ruhig < 25:
+        root.update(); time.sleep(0.02); ruhig = 0 if app.lauf.laeuft() else ruhig + 1
+warte()
+print("1) Erst zählen, dann fragen")
+check("Knopf rot und zu sehen", app.tags_loeschen_knopf.winfo_ismapped() and app.tags_loeschen_knopf.cget("style") == "Gefahr.TButton")
+_k = (app.berichte_knoepfe[0], app.tags_loeschen_knopf, app.fotiqueta_dateien_knopf)          # Schritt 536: eine Zeile
+check("Eine Zeile: Alte Berichte, Tags, zuletzt Fotiqueta-Dateien", _k[0].winfo_x() < _k[1].winfo_x() < _k[2].winfo_x()
+      and len({x.winfo_y() for x in _k}) == 1, [(x.winfo_x(), x.winfo_y()) for x in _k])
+check("… unter „Zurück / Weiter / Überspringen“", app.ablauf_unten["duplikate"][0].winfo_rooty() < app.aufraeumen_zeile.winfo_rooty())
+app.alle_tags_loeschen(); root.update()
+check("während es läuft: „Stoppen“ neben der Statuszeile, auf derselben Seite", app.status_knoepfe.winfo_manager()
+      and app.status_stopp.winfo_manager() and app.aktive_seite == "bereinigen")
+warte(); t = m[-1][1]
+check("Rückfrage: 3 Fotos, auch eigene Tags, was bleibt, Sicherung", "3 Fotos" in t and "von Ihnen selbst" in t and "ChatGPT" in t and "GPS" in t
+      and "Sicherungen" in t, t)
+check("Abbrechen: nichts geändert, Knopf wieder da", unveraendert(a, b, c, s) and app.tags_loeschen_knopf.winfo_manager())
+
+D = M["gui_dialoge"]; _ask, gesehen = gui.messagebox.askyesno, []
+gui.messagebox.askyesno = D._ASKYESNO                 # einmal das echte Fenster ansehen
+def ansehen():
+    d, knoepfe = D.LETZTER_DIALOG
+    gesehen.append(([str(k.cget("style")) for k in knoepfe], d.focus_get() is knoepfe[1])); d.destroy()
+for oeffnen in (app.alle_tags_loeschen, app.fotiqueta_dateien_loeschen):
+    D.LETZTER_DIALOG = None
+    def warten():
+        ansehen() if getattr(D, "LETZTER_DIALOG", None) else root.after(100, warten)
+    root.after(100, warten); oeffnen(); warte()
+gui.messagebox.askyesno = _ask
+check("Schritt 533: in beiden Abfragen ist der Löschen-Knopf rot, „Abbrechen“ nicht",
+      [g[0] for g in gesehen] == [["Gefahr.TButton", "TButton"]] * 2, gesehen)
+check("… und es wurde nichts geändert", unveraendert(a, b, c, s))
+
+print("2) Löschen")
+antwort[0] = True; m.clear(); app.alle_tags_loeschen(); warte()
+check("danach ist „Stoppen“ weg, die Seite dieselbe", not app.status_knoepfe.winfo_manager() and app.aktive_seite == "bereinigen")
+check("Meldung am Ende", m and m[-1][0] == "showinfo" and "3 Fotos" in m[-1][1], m)
+info = {p: TE.editor_lies_foto(p) for p in (a, b)}
+check("keine Tags, keine Beschreibung mehr", not any(TG.hat_sach_tags_oder_beschreibung(i) for i in info.values()), info)
+roh = json.loads(EX.run_exiftool(["-j", "-n", "-GPSLatitude", "-GPSLongitude", "-PersonInImage", "-DigitalSourceType",
+                                  "-HistorySoftwareAgent", a]).stdout)[0]
+check("GPS und Person bleiben", abs(roh.get("GPSLatitude", 0) - 48.2) < 1e-6 and abs(roh.get("GPSLongitude", 0) - 14.3) < 1e-6
+      and roh.get("PersonInImage") == "Luna", roh)
+check("der Vermerk von Fotiqueta ist weg, der eines anderen Programms bleibt", roh.get("HistorySoftwareAgent") == "Anderes Programm", roh)
+check("Kennzeichnung „mit KI erzeugt“ bleibt", "trainedAlgorithmicMedia" in str(roh.get("DigitalSourceType")), roh)
+rest = EX.run_exiftool(["-a", "-G1", "-s", "-IPTC:all", "-XMP:all", "-EXIF:all", fremd]).stdout
+check("Titel, Kommentar und Windows-Felder anderer Programme sind auch leer", not any(x in rest for x in ("Hund", "Titel", "Kopf", "Von einem")), rest)
+check("Kamera und Aufnahmedatum bleiben", "Kamera 1.0" in rest and "2020:01:02" in rest, rest)
+check("Standardtext der Kamera zählt nicht als Tag", unveraendert(kamera))
+check("Foto ohne Tags und Sicherungsordner unberührt", unveraendert(c, s))
+prot = PR.lade_ki_protokoll(J(w, E.KI_PROTOKOLL_DATEI))
+check("KI-Protokoll: nicht mehr „mit diesem Modell getaggt“", not prot["a.jpg"].get("modell"), prot)
+check("kein neues KI-Protokoll im Unterordner", not os.path.exists(J(u, E.KI_PROTOKOLL_DATEI)))
+kopien = [J(o, d) for o, _, ds in os.walk(sich) for d in ds if d.endswith(".jpg")]
+check("beide Fotos vorher gesichert", all(any(open(k, "rb").read() == vorher[p] for k in kopien) for p in (a, b)), kopien)
+
+print("3) Noch einmal, Platz, Stoppen")
+m.clear(); app.alle_tags_loeschen(); warte()
+check("nichts mehr da: Meldung", m and m[-1][0] == "showinfo" and "Kein Foto" in m[-1][1], m)
+for p in (a, b): open(p, "wb").write(vorher[p])
+_fp = M["ft_sicherung"].freier_platz; M["ft_sicherung"].freier_platz = lambda o: 1024
+antwort[0] = False; m.clear(); app.alle_tags_loeschen(); warte(); M["ft_sicherung"].freier_platz = _fp
+check("wenig Platz: die Rückfrage sagt es", m and "frei sind nur" in m[-1][1], m)
+antwort[0] = True; m.clear(); app.alle_tags_loeschen(); root.update()
+check("Pause und Stoppen links vor dem Text, der Balken darüber über die ganze Breite", app.status_knoepfe.winfo_x()
+      < app.fortschritt_text.winfo_x() and app.balken.grid_info()["columnspan"] == 2)
+ende = time.time() + 30                                 # sobald gelöscht wird: Pause, 1 s warten, fortsetzen
+while time.time() < ende and not (app.lauf.laeuft() and any(x[0] == "FRAGE" for x in m)): root.update(); time.sleep(0.005)
+check("„Pause“ steht links neben „Stoppen“", app.status_pause.winfo_manager() and "Pause" in app.status_pause.cget("text"))
+app.status_pause.invoke(); root.update()
+for _ in range(50): root.update(); time.sleep(0.02)
+check("in der Pause: „Fortsetzen“, es läuft noch, Fotos noch nicht alle fertig", app.lauf.laeuft() and "Fortsetzen" in
+      app.status_pause.cget("text") and any(TG.hat_sach_tags_oder_beschreibung(TE.editor_lies_foto(p)) for p in (a, b)))
+app.status_pause.invoke(); warte()
+check("danach fertig gelöscht", not any(TG.hat_sach_tags_oder_beschreibung(TE.editor_lies_foto(p)) for p in (a, b))
+      and m[-1][0] == "showinfo", m)
+for p in (a, b): open(p, "wb").write(vorher[p])
+antwort[0] = False
+m.clear(); app.alle_tags_loeschen(); app.status_stopp.invoke(); warte()
+check("Stoppen beim Suchen: keine Rückfrage, nichts geändert", not any(x[0] == "FRAGE" for x in m) and unveraendert(a, b, c), m)
+check("danach wieder bedienbar", app.tags_loeschen_knopf.winfo_manager() and str(app.tags_loeschen_knopf["state"]) == "normal")
+app._starte_aufgabe(lambda: time.sleep(0.2), "x"); app.aufgabe_mit_stopp()
+app.erstes_bild_zeit = time.time() - 10
+app.aktualisiere_fortschritt("", {"art": "bild", "nr": 11, "gesamt": 101})
+check("Statuszeile mit Restzeit", "11" in app.fortschritt_text.cget("text") and "·" in app.fortschritt_text.cget("text"),
+      app.fortschritt_text.cget("text"))
+warte()
+print("4) Fotiqueta-Dateien: Stand und Stoppen")
+liste = [{"Ordner": w, "Datei": f"_Tagging_Auswertung_{i}.csv", "Grund": "berichte"} for i in range(5)]
+for x in liste: open(J(w, x["Datei"]), "w").close()
+stand, weg = [], []
+_z, DB.ft_ausgabe.zeile = DB.ft_ausgabe.zeile, lambda t, **k: stand.append((t, k))
+_pk, DB.in_papierkorb = DB.in_papierkorb, weg.append
+DB.berichte_aufraeumen(w, liste, abbruch=lambda: len(weg) >= 3)
+DB.ft_ausgabe.zeile, DB.in_papierkorb = _z, _pk
+check("„1 von 5“ in der Statuszeile", "1 von 5" in stand[0][0] and (stand[0][1]["nr"], stand[0][1]["gesamt"]) == (1, 5), stand[:1])
+check("„Stoppen“ hält vor der nächsten Datei an", len(weg) == 3, weg)
+print("5) „Sicherungen“ während einer Aufgabe (Schritt 538, Nutzer 29.12.2026: „Warum steht bei ‚Sicherungen‘ ein 1 daneben?“)")
+warte(); z = app.nav_zahl["sicherungen"]
+n = app.sicherungen_offen(M["foto_backups"].laeufe(sich, None, nur_bilderordner=False))
+for _ in range(100):
+    if z.cget("text") == str(n): break
+    root.update(); time.sleep(0.05)
+check("Zahl nach der Aufgabe von selbst aktuell, grau, mit Erklärung", n and z.cget("text") == str(n) and "rückgängig" in z.hinweis.text
+      and str(z.cget("fg")) == M["gui_stil"].GRAU, (n, z.cget("text"), z.hinweis.text))
+app.lauf_baum.delete(*app.lauf_baum.get_children())
+halt = [False]
+def lange():
+    while not halt[0]: time.sleep(0.02)
+app._starte_aufgabe(lange, "x"); app.zeige_seite("sicherungen"); root.update()
+check("Liste leer: sagt, warum", app.warten_hinweis.winfo_manager() == "place" and "laufenden Aufgabe" in app.warten_hinweis.cget("text"))
+halt[0] = True; warte()
+check("… und füllt sich danach von selbst", len(app.lauf_baum.get_children()) >= n and not app.warten_hinweis.winfo_manager(),
+      (len(app.lauf_baum.get_children()), n))
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v139_codepruefung_540.py
+# ====================================================================================================
+DATEIEN['test_v139_codepruefung_540.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 540: fünf Funde der Code-Prüfung vom 29.12.2026 (Schritte 520-539).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, io, time, shutil, tempfile, contextlib, json
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+import dateinamen_bereinigen as db
+import ft_nacharbeiten as N
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+J = os.path.join
+def datei(pfad, inhalt):
+    os.makedirs(os.path.dirname(pfad), exist_ok=True)
+    with open(pfad, "wb") as f:
+        f.write(inhalt)
+
+basis = tempfile.mkdtemp()
+try:
+    import gc, importlib.util, tkinter as tk
+    gc.disable()                                              # Schritt 425
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})")
+    sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+NM, DBM = sys.modules["ft_nacharbeiten"], sys.modules["dateinamen_bereinigen"]
+DBM.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [True]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+DBM.in_papierkorb = os.remove
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf))
+fenster = tk.Toplevel(root); fenster.withdraw()
+app = gui.App(fenster, pf)
+
+def oeffne(name, dateien):
+    w = J(basis, name)
+    for p, inhalt in dateien.items():
+        datei(J(w, *p.split("/")), inhalt)
+    with contextlib.redirect_stdout(io.StringIO()):
+        NM.suche_duplikate(w, ueber_ordner=True)
+    app.vars["BILD_ORDNER"].set(w)
+    nf = app.nacharbeiten_oeffnen(); nf.neu_laden(w); nf.fenster.update()
+    m.clear()
+    return w, nf
+def waehle(nf, *namen):
+    nf.baum.selection_set([i for i, e in nf.nach_id.items() if e["pfad"].replace(os.sep, "/").endswith(namen)]); nf.fenster.update()
+P, TE, EX, E = (sys.modules[n] for n in ("ft_pruefung", "ft_tageditor", "ft_exiftool", "ft_einstellungen"))
+E.SICHERUNG_ORDNER = tempfile.mkdtemp()
+hat_exif = bool(sys.modules["gui_system"].finde_exiftool("")[0])
+if not hat_exif:
+    print("  (ExifTool nicht gefunden - Abschnitte 1 und 3 entfallen)")
+
+print("1) Gleiches Bild: „enthält alles“ auch bei Drehung, Windows-Feldern, Höhe, Markierung, Belichtung, Farbprofil")
+if hat_exif:
+    from PIL import Image, ImageCms
+    w = J(basis, "Bild"); os.makedirs(w)
+    def exif(*args): EX.run_exiftool(["-overwrite_original", "-q", "-n"] + list(args))
+    grund = J(w, "grund.jpg"); Image.effect_noise((120, 80), 40).convert("RGB").save(grund)
+    exif("-XMP-dc:Subject=Haus", "-Make=Kamera", "-Orientation=1", "-DateTimeOriginal=2020:01:02 03:04:05", grund)
+    profil = J(w, "p.icc"); open(profil, "wb").write(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    def paar(name, *args):
+        a, b = J(w, name + ".jpg"), J(w, name + "_mit_langem_namen.jpg")
+        shutil.copy(grund, a); shutil.copy(grund, b); exif(*args, b)
+        ang = N_.angaben_lesen([a, b])
+        return a, b, ang
+    N_ = NM
+    for name, args in (("Kommentar", ["-XPComment=Notiz"]), ("Windows-Schlagwort", ["-XPKeywords=Familie"]), ("Hoehe", ["-GPSAltitude=812"]),
+                       ("Alternativtext", ["-XMP-iptcCore:AltTextAccessibility=Text"]), ("Markierung", ["-XMP:Label=Rot"]),
+                       ("Bruchteil", ["-SubSecTimeOriginal=21"]), ("Belichtung", ["-ExposureTime=0.01"]), ("Farbprofil", [f"-ICC_Profile<={profil}"])):
+        a, b, ang = paar(name, *args)
+        neu, voll = NM.aehnlich_ordnen([(b, a)], ang)
+        check(f"{name}: das Foto mit mehr Angaben bleibt, nur das andere gilt als überflüssig", neu == [(a, b)] and voll == [a], (neu, voll))
+    a, b, ang = paar("Drehung", "-Orientation=6")
+    check("anders gedreht: keines der beiden ist überflüssig", NM.aehnlich_ordnen([(b, a)], ang)[1] == [], ang)
+    a, b, ang = paar("Ohne", "-Orientation=")
+    check("Drehung „normal“ und keine Angabe sind dasselbe", sorted(NM.aehnlich_ordnen([(b, a)], ang)[1]) in ([a], [b]), ang)
+    a, b, ang = paar("Zeit", "-XMP:CreateDate=2020:01:02 03:04:05.210+01:00")
+    check("Bruchteile und Zeitzone im XMP-Datum sind keine eigene Angabe", NM.enthaelt_alles(ang[NM.schluessel(a)], ang[NM.schluessel(b)]), ang)
+    a, b, ang = paar("Schlagwort_gleich", "-XPKeywords=haus")
+    check("Windows-Schlagwort, das schon als Tag da ist: nichts Eigenes", NM.enthaelt_alles(ang[NM.schluessel(a)], ang[NM.schluessel(b)]), ang)
+    a, b, _ = paar("Kaputt")
+    d = bytearray(open(b, "rb").read()); i = d.find(b"Exif\0\0") + 14; d[i:i + 2] = b"\xff\xff"; open(b, "wb").write(d)
+    ang = NM.angaben_lesen([a, b])
+    check("beschädigte Angaben: im Zweifel nicht überflüssig", not NM.enthaelt_alles(ang.get(NM.schluessel(a)), ang.get(NM.schluessel(b))), ang)
+    leer = J(w, "leer.jpg"); open(leer, "wb").close()
+    check("nicht lesbar: keine Angaben, nie überflüssig", NM.angaben_lesen([leer]) == {}, NM.angaben_lesen([leer]))
+
+    a, b = J(w, "Drehung.jpg"), J(w, "Drehung_mit_langem_namen.jpg")
+    v = NM.vergleiche(b, a); zeile = next(x for x in v["pruefung"] if x[0] == "drehung")
+    check("Vergleich nennt die Drehung mit Grad", zeile[1] is False and v["werte"]["drehung"] == (["90°"], ["0°"]), v["werte"].get("drehung"))
+    nur = J(basis, "Fenster"); os.makedirs(nur)
+    for p in (a, b): shutil.copy(p, nur)
+    a, b = J(nur, os.path.basename(a)), J(nur, os.path.basename(b))
+    NM.aehnlich_uebernehmen(nur, [(b, a)], [b])                       # Liste von früher: galt noch als überflüssig
+    app.vars["BILD_ORDNER"].set(nur); nf = app.nacharbeiten_oeffnen(); nf.neu_laden(nur); nf.fenster.update()
+    waehle(nf, "Drehung_mit_langem_namen.jpg")
+    ende = time.time() + 20
+    while "Drehung" not in nf.details.get("1.0", "end") and time.time() < ende: nf.fenster.update(); time.sleep(0.03)
+    t = nf.details.get("1.0", "end")
+    check("Fenster: Drehung steht da, was gleich ist (Kamera) nicht", "Drehung" in t and "90°" in t and "Kamera, Belichtung" not in t, t)
+    er, fe = NM.papierkorb_eintraege([dict(e, nur_vollstaendig=True) for e in nf.eintraege])
+    check("alte Liste: vor dem Löschen neu geprüft, nichts gelöscht", er == [] and len(fe) == 1 and os.path.isfile(a) and os.path.isfile(b), (er, fe))
+    nf.schliessen()
+
+    # viele Paare: gelesen wird paketweise, „Anhalten“ wirkt auch dabei
+    liste = []
+    for k in range(7):
+        x, y = J(w, f"v{k}.jpg"), J(w, f"v{k}_kopie.jpg"); shutil.copy(grund, x); shutil.copy(grund, y); exif("-XMP:Title=Mehr", x)
+        liste.append({"art": "aehnlich", "pfad": y, "original": x, "datei": os.path.basename(y), "ordner": w, "nur_vollstaendig": True})
+    NM.ANGABEN_PAKET, alt_paket = 3, NM.ANGABEN_PAKET
+    weg, rufe, _run = [], [], NM.ft_exiftool.run_exiftool
+    NM.ft_exiftool.run_exiftool = lambda args, **k: (rufe.append((len(weg), k.get("abbruch") is not None)), _run(args, **k))[1]
+    er, fe = NM.papierkorb_eintraege(liste, weg.append, abbruch=lambda: False)
+    check("7 Paare in 3 Paketen, jedes kurz vor dem Löschen, anhaltbar", len(er) == 7 and not fe and rufe == [(0, True), (3, True), (6, True)], (rufe, fe))
+    weg.clear()
+    def stopp(*a, **k): raise EX.ExifToolAbgebrochen("x")
+    NM.ft_exiftool.run_exiftool = stopp
+    check("beim Lesen angehalten: nichts gelöscht, kein Fehler", NM.papierkorb_eintraege(liste, weg.append, abbruch=lambda: False) == ([], []) and not weg)
+    NM.ft_exiftool.run_exiftool, NM.ANGABEN_PAKET = _run, alt_paket
+
+print("2) Abhaken: das nächste Paar nie ungesehen")
+w, nf = oeffne("Doppel", {f"{x}/IMG_{k}.jpg": f"{k}".encode() * 300 for x in ("A", "Kopien/A") for k in (1, 2, 3, 4, 5)})
+waehle(nf, "Kopien/A/IMG_1.jpg"); nf.beide_knopf.invoke(); nf.beide_knopf.invoke(); nf.fenster.update()
+check("Doppelklick auf „Beide behalten“: nur ein Paar abgehakt", len(nf.geprueft) == 1, nf.geprueft)
+time.sleep(nf.NACH_SPRUNG + 0.05); nf.beide_knopf.invoke(); nf.fenster.update()
+check("kurz danach geht es weiter", len(nf.geprueft) == 2, nf.geprueft)
+nf.NACH_SPRUNG = 60; waehle(nf, "Kopien/A/IMG_4.jpg"); nf.beide_knopf.invoke(); nf.fenster.update()
+check("selbst gewählt: gilt sofort", len(nf.geprueft) == 3, nf.geprueft)
+nf.geprueft.clear(); nf.abhaken_speichern(); nf.fenster.update(); waehle(nf, "Kopien/A/IMG_1.jpg"); nf.NACH_SPRUNG = 0   # ab hier nur die Leertaste
+nf._leertaste(); nf._leer_gedrueckt()                                 # Reihenfolge wie bei Tk: erst die Liste, dann das Fenster
+for _ in range(4): nf._leertaste(); nf._leer_gedrueckt()
+check("gehaltene Leertaste: nur eines", len(nf.geprueft) == 1, nf.geprueft)
+nf._leer_unten = False; nf._leertaste(); nf._leer_gedrueckt()
+check("losgelassen und wieder gedrückt: das nächste", len(nf.geprueft) == 2, nf.geprueft)
+nf._leer_zuletzt = time.time() - 2; nf._leertaste()
+check("Loslassen nie gemeldet: nach gut 1 s wieder frei", len(nf.geprueft) == 3, nf.geprueft)
+check("Leertaste ist so verbunden", nf.baum.bind("<space>") and nf.fenster.bind("<KeyPress-space>") and nf.fenster.bind("<KeyRelease-space>"))
+
+print("3) „Vorhandene Tags löschen“: Stoppen und Stand schon beim Einlesen")
+if hat_exif:
+    o = J(basis, "Tags"); os.makedirs(o); viele = [shutil.copy(grund, J(o, f"{k}.jpg")) for k in range(30)]
+    vorher = open(viele[0], "rb").read(); n, _run = [0], TE.ft_exiftool.run_exiftool
+    def zaehle(*a, **k): n[0] += 1; return _run(*a, **k)
+    TE.ft_exiftool.run_exiftool = zaehle
+    with contextlib.redirect_stdout(io.StringIO()):
+        erg = TE.editor_tags_leeren(o, viele, abbruch=lambda: True)
+    check("gestoppt: kein Foto mehr gelesen, nichts geändert", erg == (0, 0) and n[0] == 0 and open(viele[0], "rb").read() == vorher, (erg, n))
+    TE.ft_exiftool.run_exiftool, staende = _run, []
+    with contextlib.redirect_stdout(io.StringIO()):
+        erg = TE.editor_tags_leeren(o, viele[:25], abbruch=lambda: False, gelesen=lambda *a: staende.append(a))
+    check("Stand beim Einlesen, danach alle geleert", staende == [(20, 25), (25, 25)] and erg == (25, 0), (staende, erg))
+
+print("4) „Ordner bereinigen“ wartet, solange „Nacharbeiten“ löscht")
+gest, _start, _bereit = [], app._starte_aufgabe, app.tags_schreiben_bereit
+app._starte_aufgabe, app.aufgabe_mit_stopp, app.tags_schreiben_bereit = lambda f, t, **k: gest.append(t), lambda: None, lambda *a: True
+app.vars["BILD_ORDNER"].set(w); nf._loescht = True; m.clear()
+alle = (app.alle_tags_loeschen, app.fotiqueta_dateien_loeschen, app.berichte_aufraeumen, app.duplikate_suchen, app.einsortieren_plan, app.dateinamen_plan)
+for f in alle: f()
+check("nichts gestartet, jedes Mal gelber Hinweis", gest == [] and [x[0] for x in m] == ["showwarning"] * len(alle), (gest, m))
+nf._loescht = False; m.clear(); app.alle_tags_loeschen(); app.fotiqueta_dateien_loeschen()
+check("danach geht es wieder", len(gest) == 2 and not m, (gest, m))
+app._starte_aufgabe, app.tags_schreiben_bereit = _start, _bereit; nf.schliessen()
+
+print("5) „Ordner prüfen“: Zahl der abgehakten geht auch wieder zurück")
+w = J(basis, "Zahl")
+for x in ("a.jpg", "lang_a.jpg"): datei(J(w, x), b"A" * 500)
+for x in ("b.jpg", "lang_b.jpg"): datei(J(w, x), b"B" * 600)
+g, ae = P.doppelte_finden([J(w, x) for x in sorted(os.listdir(w))])
+e = P.pruefung_abschliessen({"ordner": w, "gleich": g, "aehnlich": ae, "fotos": 4, "zeit": "1", "datum": "2"})
+k1, k2 = (NM.schluessel(x[0]) for x in g); folge = []
+for menge in ({k1}, set(), {k1}, {k1, k2}, {k2}, set()):
+    NM.speichere_geprueft(w, menge); e = P.pruefung_nachziehen(e); folge.append((e["abgehakt"], len(e["gleich"])))
+check("abgehakt und offen ergeben immer 2", folge == [(1, 1), (0, 2), (1, 1), (2, 0), (1, 1), (0, 2)], folge)
+NM.speichere_geprueft(w, {k1}); alt = {k: v for k, v in e.items() if k != "abgehakt_dateien"}; alt.update(abgehakt=7, gleich=[g[1]])
+NM.speichere_geprueft(w, {k1, k2}); e = P.pruefung_nachziehen(alt)
+check("Ergebnis einer älteren Fassung: Zahl berichtigt", e["abgehakt"] == 2 and json.dumps(e), e)
+os.remove(g[0][0]); NM.speichere_geprueft(w, {k1}); e = P.pruefung_nachziehen(e)
+check("abgehakt und dann gelöscht: zählt nicht mehr", e["abgehakt"] == 0, e)
+shutil.rmtree(basis, ignore_errors=True)
+
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
 # tests/test_v13_kleinkorrekturen.py
 # ====================================================================================================
 DATEIEN['test_v13_kleinkorrekturen.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
@@ -7514,6 +9082,1179 @@ ft.NUR_VERGLEICHEN = False; ft.VERGLEICH_NAME = ""
 with contextlib.redirect_stdout(io.StringIO()): ft.start_auswahl([o, "--ohne-fragen"])
 check("Ohne Parameter bleibt der Modus aus", ft.NUR_VERGLEICHEN is False)
 
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v140_aufnahmedaten_einmal.py
+# ====================================================================================================
+DATEIEN['test_v140_aufnahmedaten_einmal.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 541 (Nutzer 30.12.2026: „aber ‚Aufnahmedaten lesen‘ macht er jetzt zum 2. Mal?“): „Anwenden“ liest nur Neues und Geändertes.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+import shutil
+w = J(tempfile.mkdtemp(), "Bilder"); os.makedirs(J(w, "2020", "05")); os.makedirs(J(w, "leer1")); os.makedirs(J(w, "leer2"))
+rufe, _run = [], EX.run_exiftool
+def zaehle(args, *a, **k):
+    if "-BurstUUID" in args: rufe.append([os.path.basename(x) for x in args if str(x).endswith(".jpg")])
+    return _run(args, *a, **k)
+EX.run_exiftool = zaehle
+bilder = [J(w, "2020", "05", f"IMG_{i}.jpg") for i in range(6)]
+for i, p in enumerate(bilder):
+    Image.new("RGB", (40, 30), (i, 0, 0)).save(p); _run(["-overwrite_original", f"-DateTimeOriginal=2020:05:0{i + 1} 10:00:00", p])
+DB.LESE_PAKET = 4
+print("1) Lesen")
+erst = DB.lies_aufnahmedaten(bilder)
+check("beim ersten Mal alle, in Paketen", [len(r) for r in rufe] == [4, 2] and len(erst) == 6, rufe)
+rufe.clear(); check("zweites Mal: gleiches Ergebnis ohne ExifTool", DB.lies_aufnahmedaten(bilder) == erst and rufe == [], rufe)
+_run(["-overwrite_original", "-DateTimeOriginal=2021:07:08 10:00:00", bilder[2]])
+neu = J(w, "2020", "05", "neu.jpg"); shutil.copy(bilder[0], neu)
+d = DB.lies_aufnahmedaten(bilder + [neu])
+check("nur die geänderte und die neue Datei", rufe == [["IMG_2.jpg", "neu.jpg"]] and len(d) == 7, rufe)
+check("geändertes Datum gilt", d[os.path.normcase(bilder[2])]["datum"].startswith("2021:07:08"), d)
+z = os.stat(bilder[1]); _run(["-overwrite_original", "-P", "-DateTimeOriginal=2020:09:02 10:00:00", bilder[1]])
+os.utime(bilder[1], ns=(z.st_atime_ns, z.st_mtime_ns)); rufe.clear(); d = DB.lies_aufnahmedaten(bilder)
+check("gleiche Größe und Zeit, aber neu geschrieben: trotzdem gelesen", os.path.getsize(bilder[1]) == z.st_size
+      and rufe == [["IMG_1.jpg"]] and d[os.path.normcase(bilder[1])]["datum"].startswith("2020:09"), rufe)
+d[os.path.normcase(bilder[0])]["datum"] = "x"
+check("Ergebnis ist eine Kopie, der Merker bleibt heil", DB.lies_aufnahmedaten(bilder[:1])[os.path.normcase(bilder[0])]["datum"] != "x")
+os.remove(neu); check("gelöschte Datei: kein altes Ergebnis", DB.lies_aufnahmedaten([neu]) == {})
+def abbruch(args, *a, **k):
+    if len(rufe) >= 1: raise EX.ExifToolAbgebrochen("x")
+    return zaehle(args, *a, **k)
+DB._AUFNAHMEDATEN.clear(); rufe.clear(); EX.run_exiftool = abbruch
+try: DB.lies_aufnahmedaten(bilder)
+except EX.ExifToolAbgebrochen: pass
+EX.run_exiftool = zaehle; rufe.clear(); DB.lies_aufnahmedaten(bilder)
+check("nach „Stoppen“ geht es dort weiter", [len(r) for r in rufe] == [2], rufe)
+
+print("2) Seite: Plan erstellen, dann Anwenden")
+_run(["-overwrite_original", "-DateTimeOriginal=2020:05:03 10:00:00", bilder[2]]); _run(["-overwrite_original", "-DateTimeOriginal=2020:05:02 10:00:00", bilder[1]])
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf), exist_ok=True)
+f = tk.Toplevel(root); app = gui.App(f, pf); f.geometry("1300x900+0+0")
+app.vars["BILD_ORDNER"].set(w); app.zeige_seite("bereinigen")
+texte = []
+def schild_text():
+    s = app.ablauf_plan_schilder["struktur"]; t = []
+    def g(x):
+        try: t.append(str(x.cget("text")))
+        except tk.TclError: pass
+        for k in x.winfo_children(): g(k)
+    g(s); return " ".join(t)
+def warte(sek=60):
+    ende, ruhig = time.time() + sek, 0
+    while time.time() < ende and ruhig < 25:
+        root.update(); texte.append(schild_text()); time.sleep(0.02); ruhig = 0 if app.lauf.laeuft() else ruhig + 1
+warte(); app.ablauf_zeigen("struktur"); root.update()
+DB._AUFNAHMEDATEN.clear(); rufe.clear(); texte.clear(); app.einsortieren_plan(); warte()
+check("Plan erstellen liest alle", sum(len(r) for r in rufe) == 6 and "2 leere" in schild_text(), (rufe, schild_text()))
+check("dabei nicht „vor dem Anwenden“", not any("vor dem Anwenden" in t for t in texte), set(texte))
+rufe.clear(); texte.clear(); m.clear(); antwort[0] = False; app.einsortieren_ausfuehren(); texte.append(schild_text()); warte()   # gleich lesen: ein schneller PC ist sofort fertig
+check("Anwenden liest nichts noch einmal, die Rückfrage kommt", rufe == [] and any(x[0] == "FRAGE" for x in m), (rufe, m))
+check("solange steht da, was passiert, nie „Noch kein Plan“", any("vor dem Anwenden" in t for t in texte) and not any("Noch kein Plan" in t for t in texte), set(texte))
+check("abgebrochen: Ordner noch da, der Plan gilt weiter", os.path.isdir(J(w, "leer1")) and "2 leere" in schild_text(), schild_text())
+antwort[0] = True; app.einsortieren_ausfuehren(); warte()
+check("bestätigt: leere Ordner weg, Fotos unverändert, nichts neu gelesen", not os.path.exists(J(w, "leer1")) and not os.path.exists(J(w, "leer2"))
+      and all(os.path.isfile(p) for p in bilder) and rufe == [], rufe)
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v141_erkennen_gesperrt.py
+# ====================================================================================================
+DATEIEN['test_v141_erkennen_gesperrt.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 542 (Nutzer 30.12.2026: „‚Tiere suchen‘ ist aktiv, obwohl ‚Gesichter suchen‘ läuft“).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf), exist_ok=True)
+f = tk.Toplevel(root); app = gui.App(f, pf); f.geometry("1300x900+0+0")
+app.vars["BILD_ORDNER"].set(tempfile.mkdtemp())
+def warte(sek=20):
+    ende, ruhig = time.time() + sek, 0
+    while time.time() < ende and ruhig < 60: root.update(); time.sleep(0.02); ruhig = 0 if app.lauf.laeuft() else ruhig + 1
+app.zeige_seite("haustiere"); warte()
+GS = {"verfuegbar": True, "gelernt": 9, "personen": 3, "ordner": True, "bibliothek": True, "dateien": 50, "nicht_durchsucht": 0, "offen": (4, 2)}
+TS = {"verfuegbar": True, "gelernt": 0, "namen": 0, "ordner": True, "dateien": 9790, "nicht_durchsucht": 8, "offen": (0, 0), "gefunden": 0}
+app.gesichter_status_zeigen = app.tiere_status_zeigen = lambda *a, **k: None
+app.gesichter_schritte_zeigen(GS); app.tiere_schritte_zeigen(TS); root.update()
+aktiv = lambda: ({n: k[5].aktiv for n, k in app.gs_karten.items()}, {n: k[5].aktiv for n, k in app.ts_karten.items()})
+tt = lambda: [str(b["state"]) for b in (app.gs_loeschen_knopf, app.ts_lernen_knopf, app.ts_loeschen_knopf)]
+frei = aktiv()
+check("vorher: „Tiere suchen“ möglich, rote Zahl", frei[1]["suchen"] and "9.790" in app.tiere_status.cget("text"))
+halt = [False]
+def lange():
+    while not halt[0]: time.sleep(0.02)
+app._starte_aufgabe(lange, "x", ausgabe="gesichter"); root.update()
+check("während der Aufgabe: alle Schritte beider Seiten gesperrt", not any(v for d in aktiv() for v in d.values()), aktiv())
+check("auch „lernen“ und „löschen“", tt() == ["disabled"] * 3, tt())
+check("keine alte Zahl, kein „Weiter“, dafür der Grund", "9.790" not in app.tiere_status.cget("text") + app.ts_karten["suchen"][3].cget("text")
+      and "läuft gerade" in app.tiere_status.cget("text") and not app.ts_weiter.cget("text") and app._ts_weiter_aktion is None, app.tiere_status.cget("text"))
+app.ts_karten["suchen"][5].invoke(); check("Klick bewirkt nichts, keine Meldung", not m, m)
+app.tiere_schritte_zeigen(TS); root.update()
+check("ein verspätetes Ergebnis hebt die Sperre nicht auf", not any(aktiv()[1].values()) and "9.790" not in app.tiere_status.cget("text"))
+halt[0] = True; warte()
+check("danach alles wie vorher", aktiv() == frei and tt() == ["normal"] * 3 and app._ts_weiter_aktion is not None, (aktiv(), tt()))
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v142_grossansicht_vorne.py
+# ====================================================================================================
+DATEIEN['test_v142_grossansicht_vorne.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 543 (Nutzer 30.12.2026: „dass die Detailansicht nicht in den Vordergrund kommt, wenn man ein anderes Bild öffnen möchte“).
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+import types
+D, G, TE_ = (sys.modules[n] for n in ("gui_dialoge", "gui_gesichter", "gui_tageditor"))
+eltern = tk.Toplevel(root); eltern.geometry("700x500+20+20")
+def warte(s=0.6):
+    ende = time.time() + s
+    while time.time() < ende: root.update(); time.sleep(0.01)
+oben = lambda f: not int(root.tk.call("wm", "stackorder", f._w, "isbelow", eltern._w))
+def pruefe(name, oeffnen, fenster):
+    warte(0.2); oeffnen(); warte(); f = fenster()
+    check(f"{name}: neu geöffnet, vorne", f.winfo_exists() and oben(f))
+    eltern.lift(); eltern.focus_force(); warte(0.2)
+    check(f"{name}: liegt jetzt dahinter", not oben(f))
+    oeffnen(); warte()
+    check(f"{name}: anderes Foto - dasselbe Fenster kommt nach vorne", fenster() is f and oben(f))
+    eltern.lift(); warte(0.2); oeffnen()
+    eltern.after(30, lambda: (eltern.lift(), eltern.focus_force())); warte()       # so schiebt Windows das Fenster nach dem Klick wieder vor
+    check(f"{name}: vom Fenster darunter verdeckt - kommt trotzdem nach vorne", oben(f))
+    eltern.lift(); f.focus_force(); warte(0.1); f.lift = lambda *a: None; oeffnen(); del f.lift; warte()
+    check(f"{name}: Fokus ja, aber verdeckt - auch dann", oben(f))
+    rufe, _echt = [], f.deiconify
+    f.state = lambda *a: "normal" if rufe else "iconic"; f.deiconify = lambda: (rufe.append(1), _echt())
+    oeffnen(); check(f"{name}: minimiert - wird wiederhergestellt", rufe == [1], rufe); del f.state, f.deiconify
+    f.destroy(); warte()
+
+nf = types.SimpleNamespace(aktiv=0, gross=None, fenster=eltern, gross_zeichnen=lambda: None, gross_klick=lambda e: None, tasten_binden=lambda w: None)
+pruefe("Gesichter/Haustiere zuordnen", lambda: G.GesichterFenster.grossansicht(nf), lambda: nf.gross)
+te = types.SimpleNamespace(gross=None, fenster=eltern, ordner=os.getcwd(), gross_laden=lambda: None, gross_blaettern=lambda n: None)
+pruefe("Tag-Editor", lambda: TE_.TagEditorFenster.gross_zeigen(te, os.path.join(os.getcwd(), "x.jpg")), lambda: te.gross)
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v143_optionen_immer.py
+# ====================================================================================================
+DATEIEN['test_v143_optionen_immer.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 544 (Nutzer 30.12.2026: „Es sollte die gewählte Einstellung IMMER beibehalten werden“): Optionen von „Ordner bereinigen“.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+import json
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+b = tempfile.mkdtemp(); A, B, C = (J(b, "Archiv", *x) for x in (("Fotos", "Eigene"), ("Fotos",), ()))
+os.makedirs(A); V = J(b, "Archiv", "Videos")
+def stand(ordner, zeit, **o):
+    DB.assistent_schreibe(ordner, dict(DB.assistent_lies(ordner), optionen=o)); os.utime(DB.assistent_datei(ordner), (zeit, zeit))
+def neu():
+    global f, app
+    f = tk.Toplevel(root); app = gui.App(f, pf); app.vars["BILD_ORDNER"].set(A); app.zeige_seite("bereinigen"); root.update()
+zu = lambda: f.withdraw()                                    # wie Neustart: eine zweite, frische Oberfläche
+lies = lambda: app.ablauf_optionen_lesen()
+pf = J(os.environ["APPDATA"], "Fotiqueta", "gui_einstellungen.json"); os.makedirs(os.path.dirname(pf), exist_ok=True)
+print("1) Übernahme der bisherigen Wahl je Ordner")
+check("ohne alles: Vorgabe", DB.optionen_lies() == {})
+eigen = {"nach_datum": True, "voranstellen": False, "tiefe": "tag", "videos": "eigener", "video_ziel": V, "leere": False}
+stand(A, 1000, **eigen); stand(C, 2000, videos="eigener", video_ziel=""); stand(B, 3000, videos="monat", video_ziel="")
+check("selbst gewählter Video-Ordner geht vor neuerer Vorgabe", DB.optionen_lies() == eigen, DB.optionen_lies())
+open(J(DB.ablage(J(b, "x")), "Assistent.json"), "w").write("kaputt"); check("unlesbarer Stand stört nicht", DB.optionen_lies() == eigen)
+neu(); check("Seite zeigt sie", lies() == eigen, lies())
+print("2) gilt für jeden Bilderordner")
+for o in (B, C, A, J(b, "gibtsnicht")):
+    app.vars["BILD_ORDNER"].set(o); root.update()
+    check(f"nach Wechsel zu {os.path.basename(o)} unverändert", lies() == eigen and app.video_ziel_wert() == V, lies())
+app.vars["BILD_ORDNER"].set(B); root.update()
+check("Video-Ordner aktiv angezeigt", str(app.video_ziel_knopf["state"]) == "normal" and app.video_ziel_hinweis.text == V)
+print("3) sofort gemerkt, auch nach Neustart und „Neu beginnen“")
+app.einsortier_tiefe.set("jahr"); app.nach_datum.set(False); root.update()
+soll = dict(eigen, tiefe="jahr", nach_datum=False)
+check("ohne „Weiter“ gespeichert", json.load(open(DB.optionen_datei(), encoding="utf-8")) == soll)
+app.ablauf_neu(); root.update(); check("„Neu beginnen“ behält sie", lies() == soll, lies())
+zu(); neu(); check("nach Neustart", lies() == soll, lies())
+print("4) „im eigenen Video-Ordner“ ohne gewählten Ordner")
+app.videos_einsortieren.set("monat"); app.video_ziel.set(""); app.vars["BILD_ORDNER"].set(B); root.update()
+app.videos_einsortieren.set("eigener"); app._videos_gewaehlt()
+app.vars["BILD_ORDNER"].set(A); root.update()
+check("der gezeigte Ordner bleibt auch im Unterordner derselbe", app.video_ziel_wert() == V, app.video_ziel_wert())
+app.vars["BILD_ORDNER"].set(C); root.update()
+check("liegt er im Bilderordner: Meldung statt stiller Änderung", not app._video_ziel_ok(app.video_ziel_wert()) and m and app.video_ziel_wert() == V, m)
+print("5) Videos nie unbemerkt verschieben")
+o = J(b, "Lose"); os.makedirs(o)
+for n in ("IMG_20200501_101010.jpg", "VID_20200502_101010.mp4", "VID_20200503_101010.mp4"): open(J(o, n), "wb").write(n.encode() * 50)
+app.vars["BILD_ORDNER"].set(o); root.update(); fragen = []
+DB.DATUM_LESER = lambda pf: {os.path.normcase(os.path.abspath(p)): {"datum": "2020:05:02 10:10:10", "serie": False, "live": False} for p in pf}
+app._bereinigen_frage = lambda art, ordner, teile: fragen.append(teile)
+def anwenden(wahl):
+    fragen.clear(); app.videos_einsortieren.set(wahl); app.einsortieren_ausfuehren(); ende = time.time() + 30; ruhig = 0
+    while time.time() < ende and ruhig < 25: root.update(); time.sleep(0.02); ruhig = 0 if app.lauf.laeuft() else ruhig + 1
+    return [t for a, t in fragen[0] if a == "ansehen" and t], " ".join(str(t) for _, t in fragen[0])
+gelb, _ = anwenden("monat")
+check("„bei den Fotos“: gelber Hinweis mit Zahl und eigenem Video-Ordner", len(gelb) == 1 and "2 Videos" in gelb[0] and V in gelb[0], gelb)
+gelb, alles = anwenden("eigener"); check("eigener Ordner: Ziel genannt, kein gelber Hinweis", not gelb and V in alles, (gelb, alles))
+gelb, alles = anwenden("nicht"); check("„nicht anfassen“: keine Videos", not gelb and "Video" not in alles, alles)
+check("nur gefragt - nichts verschoben", len(os.listdir(o)) >= 3 and os.path.isfile(J(o, "VID_20200502_101010.mp4")))
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v144_zoom_grossansicht.py
+# ====================================================================================================
+DATEIEN['test_v144_zoom_grossansicht.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 545 (Nutzer 30.12.2026: „Kann man bei der ‚großen Bildvorschau‘ auch einen Zoom einbauen“): Zoom beim Zuordnen.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+import types
+D, G, TE_ = (sys.modules[n] for n in ("gui_dialoge", "gui_gesichter", "gui_tageditor"))
+Z = sys.modules["ft_zahlen"].ZoomAusschnitt
+import numpy as np
+from PIL import Image
+print("1) Rechnung")
+M4 = (800, 600, 4000, 2000)
+z = Z(); f, x, y = z.lage(*M4)
+check("Anfang: ganzes Bild, mittig", (round(f, 3), round(x), round(y)) == (0.2, 0, 100), (f, x, y))
+punkt = lambda px, py: (lambda f, x, y: ((px - x) / f, (py - y) / f))(*z.lage(*M4))
+vor = punkt(200, 300); z.zoomen(4, 200, 300, *M4); nach = punkt(200, 300)
+check("der Punkt unter dem Mauszeiger bleibt", max(abs(a - b) for a, b in zip(vor, nach)) < 0.01, (vor, nach))
+z.schieben(99999, 99999, *M4); f, x, y = z.lage(*M4); check("Ziehen endet am Bildrand", (round(x), round(y)) == (0, 0), (x, y))
+z.schieben(-10, 0, *M4); check("… und danach sofort wieder zurück", round(z.lage(*M4)[1]) == -10)
+z.hinzeigen(3800, 1800, 3900, 1900, *M4); f, x, y = z.lage(*M4)
+check("Rechteck außerhalb wird sichtbar", x + 3900 * f <= 800.5 and y + 1900 * f <= 600.5 and x + 3800 * f >= 0)
+for _ in range(30): z.zoomen(1.5, 0, 0, *M4)
+check("höchstens achtfach", z.stufe == 8 and not z.zoomen(1.5, 0, 0, *M4))
+for _ in range(30): z.zoomen(1 / 1.5, 0, 0, *M4)
+check("nie kleiner als das ganze Bild", z.stufe == 1 and [round(v, 3) for v in z.lage(*M4)] == [0.2, 0, 100])
+print("2) Fenster")
+h = tempfile.mkdtemp(); namen = ("a.jpg", "a.jpg", "b.jpg")
+for n in ("a.jpg", "b.jpg"): Image.effect_noise((6000, 4000), 60).convert("RGB").save(os.path.join(h, n), quality=70)
+def fenster_bauen(eltern):
+    w = object.__new__(G.GesichterFenster)
+    w.fenster, w.gross, w.aktiv, w.vorschau_cache, w.T = eltern, None, 0, (None, None), {"einer": "Gesicht"}
+    w.vs = types.SimpleNamespace(foto=np.array(namen), ids=["0", "1", "2"], status=lambda k: "", name_von=lambda k: "", stufe=lambda k: "keine")
+    w.od = types.SimpleNamespace(voll=lambda r: os.path.join(h, r), g={str(i): {"groesse": (6000, 4000), "box": b} for i, b in
+                                 enumerate(((300, 300, 400, 400), (5300, 3300, 400, 400), (2800, 1800, 400, 400)))})
+    w.l_vorschlag = tk.Label(eltern, text="Kein Vorschlag"); w.knoepfe = {"ok": (tk.Label(eltern, text="Bestätigen   [Enter]"),)}
+    w.taste = lambda e, fn: None
+    w.gewaehlt = []; w.gross_klick = lambda e: w.gewaehlt.append((e.x, e.y))
+    return w
+eltern = tk.Toplevel(root); eltern.geometry("300x200+20+20")
+w = fenster_bauen(eltern); w.grossansicht()
+def warte(s=0.4):
+    ende = time.time() + s
+    while time.time() < ende: root.update(); time.sleep(0.01)
+warte(1); cv, kn = w.gross_cv, w.gross_knoepfe; W, H = cv.winfo_width(), cv.winfo_height()
+aus = lambda s: kn[s].instate(["disabled"])
+check("Anfang: 100 %, „−“ und „Ganzes Bild“ grau, „+“ nicht", kn["stufe"]["text"] == "100 %" and aus("kleiner") and aus("ganz") and not aus("groesser"))
+check("ganzes Bild: volle Auflösung noch nicht geladen", w.gross_voll is None)
+cv.event_generate("<Motion>", x=100, y=100)
+for _ in range(6): cv.event_generate("<MouseWheel>", x=100, y=100, delta=120)
+warte(); check("Mausrad nach vorne vergrößert", 3.7 < w.gross_zoom.stufe < 3.9 and kn["stufe"]["text"] == "381 %", kn["stufe"]["text"])
+check("nur der sichtbare Teil wird gezeichnet", w.gross_bild.width() <= W and w.gross_bild.height() <= H)
+check("hineingezoomt: volle Auflösung", not (w.gross_zoom.lage(*w.gross_mass)[0] > 1) or w.gross_voll[1].width == 6000)
+cv.event_generate("<Button-1>", x=400, y=300)
+for n in range(1, 6): cv.event_generate("<B1-Motion>", x=400 - 20 * n, y=300)
+x1 = w.gross_zoom.lage(*w.gross_mass)[1]; cv.event_generate("<ButtonRelease-1>", x=300, y=300); warte()
+check("Ziehen verschiebt und wählt nichts aus", x1 < -50 and not w.gewaehlt, (x1, w.gewaehlt))
+cv.event_generate("<Button-1>", x=200, y=200); cv.event_generate("<B1-Motion>", x=202, y=201); cv.event_generate("<ButtonRelease-1>", x=202, y=201)
+check("Klick (auch leicht verwackelt) wählt weiterhin", w.gewaehlt == [(202, 201)], w.gewaehlt)
+stufe = w.gross_zoom.stufe; w.aktiv = 1; w.gross_zeichnen()
+_, fx0, fy0, fx1, fy1 = next(t for t in w.gross_flaechen if t[0] == 1)
+check("anderes Gesicht im selben Foto: Zoom bleibt, Gesicht ist zu sehen", w.gross_zoom.stufe == stufe and 0 <= fx0 and fx1 <= W and 0 <= fy0 and fy1 <= H, (fx0, fy0, fx1, fy1, W, H))
+for _ in range(9): kn["groesser"].invoke()
+warte(); check("Knopf „+“ bis zum Ende, dann grau", kn["stufe"]["text"] == "800 %" and aus("groesser"), kn["stufe"]["text"])
+check("ganz nah: aus der vollen Auflösung", w.gross_voll and w.gross_voll[1].width == 6000)
+w.gross.focus_force(); warte(0.2); w.gross.event_generate("<Key-minus>"); warte(); check("Taste −", kn["stufe"]["text"] == "533 %", kn["stufe"]["text"])
+w.gross.event_generate("<Key-0>"); warte(); check("Taste 0: ganzes Bild", kn["stufe"]["text"] == "100 %")
+w.gross.event_generate("<Key-plus>"); warte(); check("Taste +", kn["stufe"]["text"] == "150 %")
+w.aktiv = 2; w.gross_zeichnen(); check("anderes Foto: wieder ganz", kn["stufe"]["text"] == "100 %" and w.gross_voll is None)
+w.aktiv = None; w.gross_zeichnen(); kn["groesser"].invoke(); warte(0.1); check("Gruppe erledigt: Zoom ohne Bild stört nicht", True)
+w.gross.destroy(); warte(0.1); w.gross_zoomen(2); check("geschlossen: Speicher frei", w.gross is None and w.gross_voll is None)
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v145_grosse_ausschnitte.py
+# ====================================================================================================
+DATEIEN['test_v145_grosse_ausschnitte.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 551 (Nutzer 30.12.2026: „das neue ‚groß‘ wird entsprechend größer“): größere Ausschnitte für „Groß“.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+import types
+D, G, TE_ = (sys.modules[n] for n in ("gui_dialoge", "gui_gesichter", "gui_tageditor"))
+FG = sys.modules["ft_gesichter"]
+import numpy as np
+from PIL import Image
+print("1) Ausschnitt schneiden")
+h = tempfile.mkdtemp(); foto = os.path.join(h, "a.jpg")
+bild = Image.effect_noise((6000, 4000), 90).convert("RGB"); bild.paste((250, 0, 0), (3000, 2000, 3150, 2200)); bild.save(foto, quality=92)
+klein, f0 = FG.lade_bild(foto); masse = klein.size
+box = tuple(v / f0 for v in (3000, 2000, 150, 200))
+ziel = os.path.join(h, "g.jpg")
+check("aus dem Foto, 240 Punkte", FG.schneide_gross(foto, box, masse, ziel) and max(Image.open(ziel).size) == 240)
+p = np.asarray(Image.open(ziel).convert("RGB")).astype(int); rot = (p[..., 0] > 180) & (p[..., 1] < 90)
+ys, xs = np.nonzero(rot); H, W = rot.shape
+check("richtige Stelle: Gesicht mittig, Rand rundherum", abs(xs.mean() - W / 2) < 6 and abs(ys.mean() - H / 2) < 6 and abs((ys.max() - ys.min()) / H - 200 / 320) < 0.05, (xs.mean(), ys.mean(), W, H))
+check("keine Hilfsdatei übrig", not os.path.exists(ziel + ".tmp"))
+check("Foto inzwischen anders zugeschnitten: nein", FG.schneide_gross(foto, box, (masse[1], masse[0]), os.path.join(h, "x.jpg")) is False and not os.path.exists(os.path.join(h, "x.jpg")))
+check("Foto fehlt: nein, kein Abbruch", FG.schneide_gross(os.path.join(h, "weg.jpg"), box, masse, ziel) is False)
+print("2) Dateien je Gesicht")
+os.environ["APPDATA"] = tempfile.mkdtemp()
+od = FG.OrdnerDaten(h); od.fotos = {"a.jpg": {"mtime": 1.0, "ids": [0, 1, 2]}}
+for i in range(3):
+    od.g[i] = {"rel": "a.jpg" if i < 2 else "weg.jpg", "v": np.zeros(4, np.float32), "box": np.array(box, np.float32), "breite": 150.0, "schaerfe": 200.0, "lang": 6000.0, "name": "", "groesse": masse}
+    Image.new("RGB", (128, 170), (0, 0, 250)).save(od.ausschnitt_pfad(i))
+check("ohne großen Ausschnitt: der kleine", od.ausschnitt_datei(0, 220) == od.ausschnitt_pfad(0))
+Image.new("RGB", (180, 240)).save(od.gross_pfad(0))
+check("mit: für „Groß“ der große, sonst der kleine", od.ausschnitt_datei(0, 220) == od.gross_pfad(0) and od.ausschnitt_datei(0, 160) == od.ausschnitt_pfad(0))
+os.utime(od.gross_pfad(0), (1, 1)); check("veralteter großer zählt nicht", od.ausschnitt_datei(0, 220) == od.ausschnitt_pfad(0))
+od.ausschnitt_entfernen(0); check("Entfernen löscht beide", not os.path.exists(od.gross_pfad(0)) and not os.path.exists(od.ausschnitt_pfad(0)))
+Image.new("RGB", (128, 170), (0, 0, 250)).save(od.ausschnitt_pfad(0))
+od.ausschnitt_entfernen(0); check("… auch ohne großen", not os.path.exists(od.ausschnitt_pfad(0)))
+Image.new("RGB", (128, 170), (0, 0, 250)).save(od.ausschnitt_pfad(0))
+print("3) Fenster: erst der kleine, dann der große")
+w = object.__new__(G.GesichterFenster); w.fenster = tk.Toplevel(root); w.fenster.geometry("900x500+20+20")
+w.cv = tk.Canvas(w.fenster, bg="white"); w.cv.pack(fill="both", expand=True); w.kgr = tk.IntVar(value=160)
+import queue
+w._gross_liste, w._gross_fertig, w._gross_faden, w._gross_ohne = [], queue.Queue(), None, set()
+w.ansicht, w.gruppe, w.markiert, w.aktiv, w.vorher, w.bilder, w.od = [0, 1, 2], ("v", "Anna"), set(), None, {}, {}, od
+w.vs = types.SimpleNamespace(p1=["Anna"] * 3, s1=[0.7] * 3, ids=[0, 1, 2], stufe=lambda k: "hoch", status=lambda k: None)
+w.knoepfe_beschriften = lambda: None
+def warte(s=0.3):
+    ende = time.time() + s
+    while time.time() < ende: root.update(); time.sleep(0.01)
+warte(); w.zeichne_kacheln(); warte()
+check("Mittel: nichts wird nachgeschnitten", not any(os.path.exists(od.gross_pfad(i)) for i in range(3)))
+rufe, _echt = [], FG.schneide_gross
+FG.schneide_gross = lambda *a: (rufe.append(a[3]), time.sleep(0.2), _echt(*a))[2]
+w.kgr.set(220); t0 = time.time(); w.zeichne_kacheln(); dauer = time.time() - t0
+erst = dict(w.bilder)
+check("Groß: sofort gezeichnet (kleiner Ausschnitt), Oberfläche wartet nicht", dauer < 0.2 * 2 and erst[(0, 220)].height() == 220, dauer)
+warte(3)
+check("danach der große aus dem Foto", os.path.exists(od.gross_pfad(0)) and os.path.exists(od.gross_pfad(1)) and w.bilder[(0, 220)] is not erst[(0, 220)]
+      and w.cv.itemcget(w._bild_items[0], "image") == str(w.bilder[(0, 220)]))
+r = w._rahmen_items[0]; x0, y0, _, _ = w.cv.bbox(w._bild_items[0]); a = w.cv.coords(r["schild"][0])
+check("Schild sitzt am neuen Bild", abs(a[0] - x0) <= 1 and abs(a[1] - y0) <= 1, (a, x0, y0))
+check("Foto fehlt: der kleine bleibt", w.bilder[(2, 220)] is erst[(2, 220)] and not os.path.exists(od.gross_pfad(2)))
+n = len(rufe); w.bilder.clear(); w.zeichne_kacheln(); warte(0.8)
+check("noch einmal zeigen: nichts wird neu geschnitten", len(rufe) == n == 3, (n, len(rufe)))
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v146_rueckfrage_minimiert.py
+# ====================================================================================================
+DATEIEN['test_v146_rueckfrage_minimiert.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 552 (Nutzer 30.12.2026: „‚anderer Name‘ funktioniert gerade nicht – warum?“): Rückfragen nie an einer minimierten Großansicht.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+gui.lade_modelle = lambda url: []
+M = sys.modules
+E, EX, TE, TG, DB, PR = (M[n] for n in ("ft_einstellungen", "ft_exiftool", "ft_tageditor", "ft_tags", "dateinamen_bereinigen", "ft_protokoll"))
+if not M["gui_system"].finde_exiftool("")[0]:
+    print("ÜBERSPRUNGEN: ExifTool nicht gefunden"); sys.exit(0)
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+m, antwort = [], [False]
+for n in ("showinfo", "showwarning", "showerror"):
+    setattr(gui.messagebox, n, lambda *a, _n=n, **k: m.append((_n, a[1])))
+gui.messagebox.askyesno = lambda *a, **k: (m.append(("FRAGE", a[1])), antwort[0])[1]
+
+import types
+D, G, TE_ = (sys.modules[n] for n in ("gui_dialoge", "gui_gesichter", "gui_tageditor"))
+import numpy as np
+ST = sys.modules["gui_stil"]
+w = object.__new__(G.GesichterFenster); w.fenster = tk.Toplevel(root); w.fenster.geometry("900x600+20+20")
+w.cv = tk.Canvas(w.fenster, takefocus=1); w.cv.pack(fill="both", expand=True); w.gross = None; w.T = G.GesichterFenster.T
+w.vs = types.SimpleNamespace(personen=lambda: ["Anna", "Bert"], aehnlichste=lambda ks, n: [("Anna", 0.6)], setze=lambda ks, art, n=None: gesetzt.append((art, n)))
+w.personenbild = lambda *a: None; w.ziele = lambda: [0]; w.gruppe = ("v", "Anna"); gesetzt = []
+def warte(s=0.3):
+    ende = time.time() + s
+    while time.time() < ende: root.update(); time.sleep(0.01)
+def grossansicht():
+    w.gross = tk.Toplevel(w.fenster); w.gross.geometry("500x400+200+100"); w.gross_cv = tk.Canvas(w.gross, takefocus=1); w.gross_cv.pack(); warte()
+def fokus(x):
+    x.winfo_toplevel().lift(); x.focus_force(); warte()
+fokus(w.cv); check("ohne Großansicht: das Fenster selbst", w.dialog_eltern() is w.fenster)
+grossansicht(); fokus(w.gross_cv); check("in der Großansicht gearbeitet: an ihr", w.dialog_eltern() is w.gross)
+fokus(w.cv); check("Großansicht offen, aber im Fenster geklickt: am Fenster", w.dialog_eltern() is w.fenster)
+def auswahl(danach):
+    """„Anderer Name“ wie per Klick; schaut nach 400 ms, ob die Auswahl zu sehen ist, dann danach(dlg)."""
+    bild = {}
+    def sehen():
+        d = w._namen_dlg; bild.update(sichtbar=bool(d.winfo_viewable()), eltern=d.master, d=d); danach(d)
+    w.fenster.after(400, sehen); w.nach_aktion = lambda ks: None; w.aktion("anders"); return bild
+w.gross.withdraw() if root.tk.call("tk", "windowingsystem") == "x11" else w.gross.iconify()      # ohne Fensterverwaltung: versteckt
+warte(); w.fenster.focus_force(); warte()
+b = auswahl(lambda d: d.event_generate("<Escape>") or d.destroy())
+check("Großansicht minimiert: Namensauswahl trotzdem zu sehen", b["sichtbar"] and b["eltern"] is w.fenster, b)
+check("abgebrochen: kein Name gesetzt", gesetzt == [], gesetzt)
+def zweimal(d):
+    zweimal.erg = w.namen_waehlen([0]); zweimal.gleich = w._namen_dlg is d and d.winfo_exists(); d.destroy()
+auswahl(zweimal); check("noch einmal gedrückt: kein zweites Auswahlfenster", zweimal.erg is None and zweimal.gleich)
+gefragt = []; _echt = ST.namen_fragen; ST.namen_fragen = lambda eltern, *a, **k: gefragt.append(eltern) or None
+w.aktion("neu"); check("„Neuer Name“ ebenso am Fenster", gefragt == [w.fenster]); ST.namen_fragen = _echt
+del w.nach_aktion
+w.ansicht, w.markiert, w.aktiv = [0, 1], {0}, 0
+w.od = types.SimpleNamespace(rueck=[])                     # seit Schritt 579 fragt nach_aktion den letzten Schritt ab
+for n in ("liste_fuellen", "zeichne_kacheln", "zeige_aktiv", "naechstes_foto_vorladen"): setattr(w, n, lambda: None)
+w._aktion_in = w.dialog_eltern(); w.gross_cv.focus_set = lambda: gefragt.append("gross"); w.nach_aktion([0]); warte()
+check("danach bleibt die Tastatur im Fenster", "gross" not in gefragt)
+w.gross.deiconify(); warte(); w.ansicht, w._aktion_in = [0, 1], w.gross; w.nach_aktion([0])
+check("in der Großansicht begonnen: dort geht es weiter", gefragt[-1] == "gross")
+w.gross.destroy(); w.ansicht = [0, 1]; w.nach_aktion([0]); check("Großansicht inzwischen zu: kein Fehler", True)
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v147_codepruefung_554.py
+# ====================================================================================================
+DATEIEN['test_v147_codepruefung_554.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\\alle_tests.py
+# Schritt 554: Funde der Code-Prüfung vom 30.12.2026 (Schritte 540-553) - gesperrte Datei beim Aufnahmedatum, Kurznamen mit „✓“/„?“,
+# Ausschnitte beim Schreiben und Löschen, Übernahme von „Videos: nicht anfassen“, weniger Zeichenelemente in großen Gruppen.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, os, json, time, tempfile, types, shutil
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+sys.path.insert(0, paket)
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+J = os.path.join
+try:
+    import gc, importlib.util, tkinter as tk
+    from PIL import Image
+    gc.disable()
+    root = tk.Tk(); root.withdraw()
+except Exception as ex:
+    print(f"ÜBERSPRUNGEN: kein Fenster möglich ({ex})"); sys.exit(0)
+os.environ["APPDATA"] = tempfile.mkdtemp()
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+gspec = importlib.util.spec_from_file_location("gui", J(paket, "Fotiqueta.py"))
+gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+M = sys.modules
+EX, DB, FG, G, D = (M[n] for n in ("ft_exiftool", "dateinamen_bereinigen", "ft_gesichter", "gui_gesichter", "gui_dialoge"))
+DB.PROTOKOLL_WURZEL = tempfile.mkdtemp()
+
+print("1) Aufnahmedatum: gerade gesperrte Datei")
+b = tempfile.mkdtemp()
+for i in range(3):
+    with open(J(b, f"IMG_{i}.jpg"), "wb") as d: d.write(b"x" * (i + 1))
+rufe, gesperrt, _echt = [], [True], EX.run_exiftool
+def lesen(args, **k):
+    dateien = [a for a in args if a.endswith(".jpg")]; rufe.append(dateien)
+    erg = [{"SourceFile": p, "Error": "Error opening file"} if gesperrt[0] and "IMG_1" in p else
+           {"SourceFile": p, "DateTimeOriginal": "2020:05:06 07:08:09"} for p in dateien]
+    return types.SimpleNamespace(stdout=json.dumps(erg), stderr="", returncode=0)
+EX.run_exiftool = lesen; DB._AUFNAHMEDATEN.clear()
+alt = DB.DATUM_LESER; DB.DATUM_LESER = None
+erster = DB.plane_einsortieren(b); offen = [u["Datei"] for u in DB.LETZTE_UEBRIG]
+check("gesperrt: bleibt vorerst liegen", len(erster) == 2 and offen == ["IMG_1.jpg"], (len(erster), offen))
+gesperrt[0] = False; rufe.clear(); zweiter = DB.plane_einsortieren(b)
+check("wieder frei: beim nächsten Plan dabei, ohne Neustart", len(zweiter) == 3 and DB.LETZTE_UEBRIG == [], (len(zweiter), DB.LETZTE_UEBRIG))
+check("nur diese eine Datei neu gelesen", [[os.path.basename(p) for p in r] for r in rufe] == [["IMG_1.jpg"]], rufe)
+rufe.clear(); DB.plane_einsortieren(b); check("danach ist auch sie gemerkt", rufe == [], rufe)
+EX.run_exiftool = _echt; DB.DATUM_LESER = alt
+if M["gui_system"].finde_exiftool("")[0]:
+    leer = J(b, "leer.jpg"); open(leer, "wb").close()
+    r = json.loads(EX.run_exiftool(["-j", "-q", "-q", "-DateTimeOriginal", "-Error", leer]).stdout)
+    check("ExifTool meldet Unlesbares im Feld „Error“", bool(r and r[0].get("Error")), r)
+
+print("2) Kurznamen")
+K = G.kurzname
+check("„✓“ davor: Vorname bleibt", K("✓ Annemarie Musterfrau-Beispiel") == "✓ Annemarie M.", K("✓ Annemarie Musterfrau-Beispiel"))
+check("„?“ dahinter bleibt", K("Bernadette Mustermann-Beispiel?") == "Bernadette M.?", K("Bernadette Mustermann-Beispiel?"))
+check("beides, sehr lang: höchstens 16 Zeichen", K("✓ Maximiliane-Theodora Muster?") == "✓ Maximiliane-…?" and len(K("✓ Maximiliane-Theodora Muster?")) == 16, K("✓ Maximiliane-Theodora Muster?"))
+check("kurze und einfache Namen wie bisher", [K(x) for x in ("Anna", "✓ Anna", "Anna?", "Anna Musterfrau-Beispiel", "Anna-Magdalena-Theodora")]
+      == ["Anna", "✓ Anna", "Anna?", "Anna M.", "Anna-Magdalena-…"], [K(x) for x in ("Anna Musterfrau-Beispiel", "Anna-Magdalena-Theodora")])
+check("Klammerzusatz zählt nicht", K("✓ Anna Muster (Tante aus Musterdorf)") == "✓ Anna M.", K("✓ Anna Muster (Tante aus Musterdorf)"))
+
+print("2b) Schritt 556: Hinweiszeile unter den Bildern passt in die Startgröße")
+for sp in ("de", "en", "es"):
+    with open(J(paket, "sprachen", sp, "gesichter.json"), encoding="utf-8") as d: texte = json.load(d)
+    lang = {k: len(v) for q in (texte["hinweise"], texte["personen"], texte["tiere"]) for k, v in q.items()
+            if isinstance(v, str) and (q is texte["hinweise"] or k in ("hinweis_u", "hinweis_e", "hinweis_pruefen", "hinweis_vorhanden")) and len(v) > 100}
+    check(f"{sp}: höchstens 100 Zeichen", not lang, lang)
+
+print("3) Ausschnitte: Foto nur kurz offen, beim Schreiben keine neuen")
+h = tempfile.mkdtemp(); foto = J(h, "a.jpg"); Image.effect_noise((5000, 5000), 60).convert("RGB").save(foto, quality=90)
+quellen, _lade = [], FG.lade_bild
+FG.lade_bild = lambda p, voll=False: (quellen.append((p, voll)), _lade(p, voll))[1]
+gut = FG.schneide_gross(foto, (100, 100, 60, 80), (5000, 5000), J(h, "z.jpg")); FG.lade_bild = _lade
+check("Zerlegen aus dem Speicher, nicht aus der offenen Datei", gut and [v for _, v in quellen] == [False, True] and not any(isinstance(p, str) for p, _ in quellen), quellen)
+w = object.__new__(G.GesichterFenster); w.app = types.SimpleNamespace(lauf=types.SimpleNamespace(laeuft=lambda: False), werte=dict)
+w.fenster, w.gross, w.T, aufgaben = tk.Toplevel(root), None, G.GesichterFenster.T, []
+w.od = types.SimpleNamespace(g={0: {"rel": "a.jpg"}}); w.vs = types.SimpleNamespace(zu_schreiben=lambda: [0])
+w.aufgabe = lambda *a, **k: aufgaben.append(len(w._gross_liste)); w.hauptfenster_zeigen = lambda *a, **k: None
+_ue = M["gui_einstellungen"].uebernehme_einstellungen; M["gui_einstellungen"].uebernehme_einstellungen = lambda *a, **k: None
+liste = w._gross_liste = [("noch", "offen")] * 5
+check("„In Fotos schreiben“: offene Ausschnitte verworfen", w.schreiben(bestaetigt=True) and aufgaben == [0] and w._gross_liste is liste, aufgaben)
+M["gui_einstellungen"].uebernehme_einstellungen = _ue; w.fenster.destroy()
+
+print("4) Gesichter-Daten löschen, während noch ein Ausschnitt fertig wird")
+o = tempfile.mkdtemp(); bilder = J(o, "Gesichter", "bilder"); os.makedirs(bilder)
+for i in range(3): open(J(bilder, f"{i}.jpg"), "w").close()
+_weg, n = os.remove, [0]
+def weg(p):
+    _weg(p); n[0] += 1
+    if n[0] == 3: open(J(bilder, "2_gross.jpg"), "w").close()
+os.remove = weg
+try: erg = FG.loesche_ordner(J(o, "Gesichter"))
+finally: os.remove = _weg
+check("auch der letzte ist weg", erg == (4, []) and not os.path.exists(J(o, "Gesichter")), (erg, os.path.exists(bilder)))
+check("Ordner fehlt: nichts zu tun", FG.loesche_ordner(J(o, "Gesichter")) == (0, []))
+
+print("5) Optionen: erste Übernahme")
+def stand(name, zeit, **opt):
+    p = J(DB.PROTOKOLL_WURZEL, name, DB.ASSISTENT_DATEI); os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as d: json.dump({"optionen": opt}, d)
+    os.utime(p, (zeit, zeit))
+check("ohne Stände: leer", DB.optionen_lies() == {})
+stand("a", 1000, videos="eigener", video_ziel="D:\\Videos"); stand("b", 2000, videos="monat", video_ziel="")
+check("neuere Vorgabe: der selbst gewählte Video-Ordner gilt", DB.optionen_lies()["videos"] == "eigener")
+stand("c", 3000, videos="nicht", video_ziel="")
+check("zuletzt „nicht anfassen“: das gilt", DB.optionen_lies()["videos"] == "nicht", DB.optionen_lies())
+stand("a", 4000, videos="eigener", video_ziel="D:\\Videos")
+check("danach wieder eigener Ordner: der gilt", DB.optionen_lies()["videos"] == "eigener")
+
+print("6) Große Gruppen: Rahmen und Schild nur bei geladenen Bildern")
+aus = tempfile.mkdtemp()
+Image.new("RGB", (128, 170), (0, 0, 250)).save(J(aus, "x.jpg"))
+w = object.__new__(G.GesichterFenster); w.fenster = tk.Toplevel(root); w.fenster.geometry("900x500+20+20")
+w.cv = tk.Canvas(w.fenster, bg="white"); w.cv.pack(fill="both", expand=True); w.kgr = tk.IntVar(value=120)
+N = 1500; name = "Annemarie Musterfrau-Beispiel"
+w.ansicht, w.gruppe, w.markiert, w.aktiv, w.vorher, w.bilder = list(range(N)), ("name",), set(), None, {}, {}
+w.od = types.SimpleNamespace(ausschnitt_pfad=lambda i: J(aus, "x.jpg"), entsch={i: {"a": "name", "n": name} for i in range(N)})
+w.vs = types.SimpleNamespace(p1=[name] * N, s1=[0.7] * N, ids=list(range(N)), stufe=lambda k: "hoch", status=lambda k: "name")
+w.knoepfe_beschriften = lambda: None
+def warte(s=0.3):
+    ende = time.time() + s
+    while time.time() < ende: root.update(); time.sleep(0.01)
+warte(); w.zeichne_kacheln(); warte()
+texte = {w.cv.itemcget(i, "text") for i in w.cv.find_all() if w.cv.type(i) == "text"}
+check("bestätigte Kachel zeigt „✓ Annemarie M.“", "✓ Annemarie M." in texte and "✓ M." not in texte, texte)
+da = [k for k in w.ansicht if w._rahmen_items[k]["schild"]]
+check("Schild nur, wo ein Bild geladen ist", 0 < len(da) < 200 and set(da) == {k for k, _ in w.bilder}, (len(da), len(w.bilder)))
+check("Zeichenelemente: höchstens 4 je Kachel und die sichtbaren Zusätze", len(w.cv.find_all()) <= 4 * N + 3 * len(da), len(w.cv.find_all()))
+def reihenfolge(k):                                          # Rahmen unter dem Bild, Schild darüber
+    alle = list(w.cv.find_all()); r = w._rahmen_items[k]
+    kette = [r["rahmen"]] * bool(r["rahmen"]) + [w._bild_items[k], *r["schild"]]
+    return [alle.index(i) for i in kette] == sorted(alle.index(i) for i in kette) and len(kette) == 3 + bool(r["dicke"])
+check("Rahmen liegt unter dem Bild, Schild darüber", all(reihenfolge(k) for k in da[:10]))
+w.cv.yview_moveto(1.0); w.gesichter_vorschau(); warte()
+check("nach dem Rollen: auch die letzte Kachel hat ihr Schild", bool(w._rahmen_items[N - 1]["schild"]) and reihenfolge(N - 1))
+try: root.destroy()
+except tk.TclError: pass
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v148_abgeschnitten.py
+# ====================================================================================================
+DATEIEN['test_v148_abgeschnitten.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 558: im Tag-Editor (Startgröße) ist über und unter den Bildern nichts abgeschnitten, in jeder Sprache; „Gesichter
+# zuordnen“: der Text rechts bricht nach dem wirklichen Platz um.
+import os, sys, gc, json, time, tempfile
+import tkinter as tk
+from tkinter import ttk
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+gc.disable()
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern as ft
+M = sys.modules
+TE = M["ft_tageditor"]
+TE.editor_lies_dateien = lambda pfade, abbruch=None, fortschritt=None, **k: {p: TE.editor_info({"SourceFile": p}) for p in pfade}
+root = tk.Tk(); root.attributes("-alpha", 0.0)
+_init = tk.Toplevel.__init__
+
+
+def unsichtbar(self, *a, **k):
+    _init(self, *a, **k)
+    self.attributes("-alpha", 0.0)
+
+
+tk.Toplevel.__init__ = unsichtbar
+import Fotiqueta as gui
+app = gui.App(root, os.path.join(tempfile.mkdtemp(), "e.json"))
+root.update()
+ordner = tempfile.mkdtemp()
+with open(os.path.join(ordner, "a.jpg"), "wb") as f:
+    f.write(b"\xff\xd8\xff\xda" + b"A" * 50 + b"\xff\xd9")
+
+
+def warte(s):
+    ende = time.time() + s
+    while time.time() < ende:
+        root.update(); time.sleep(0.02)
+
+
+print("1) Tag-Editor in der Startgröße")
+te = gui.TagEditorFenster(app, ordner)
+warte(1.5)
+for sp in ("de", "en", "es"):
+    with open(os.path.join(paket, "sprachen", sp, "tageditor.json"), encoding="utf-8") as d:
+        t = json.load(d)
+    kopf, markieren = te.kopf_zeilen
+    haken = [w for w in kopf.winfo_children() if isinstance(w, ttk.Checkbutton)]
+    groessen = [w for w in kopf.winfo_children() if isinstance(w, ttk.Radiobutton)]      # Groß, Mittel, Klein
+    knoepfe = list(markieren.winfo_children())
+    for w, text in zip(haken + groessen + knoepfe, [t["mit_unter"]] + [t["groessen"][s] for s in ("gross", "mittel", "klein")]
+                       + [t["alle_markieren"], t["auswahl_aufheben"]]):
+        w.configure(text=text)
+    te.l_tasten.configure(text=t["tasten_mitte"])
+    warte(0.3)
+    zu_schmal = [(str(w.cget("text")), w.winfo_width(), w.winfo_reqwidth()) for w in haken + groessen + knoepfe + [te.l_tasten]
+                 if w.winfo_width() < w.winfo_reqwidth() or not w.winfo_ismapped()]
+    check(f"{sp}: Unterordner, Bildgröße, Markieren und Hinweiszeile ganz zu sehen", len(haken) == 1 and len(groessen) == 3
+          and len(knoepfe) == 2 and not zu_schmal, zu_schmal)
+    check(f"{sp}: Hinweiszeile auch in der Höhe ganz", te.l_tasten.winfo_height() >= te.l_tasten.winfo_reqheight(),
+          (te.l_tasten.winfo_height(), te.l_tasten.winfo_reqheight()))
+    check(f"{sp}: Hinweiszeile kurz genug für eine Zeile", len(t["tasten_mitte"]) <= 95, len(t["tasten_mitte"]))
+check("rechts: „Fotos in der Mitte anklicken …“ ganz zu sehen", te.vorschau_text.winfo_width() >= te.vorschau_text.winfo_reqwidth()
+      and te.vorschau_text.winfo_reqwidth() <= te.bereiche[2].winfo_width() - 20, (te.vorschau_text.winfo_reqwidth(), te.bereiche[2].winfo_width()))
+te.geschlossen = True
+te.fenster.destroy()
+
+print("1b) Schritt 560: Inhaltsverzeichnis mit Unterordnern - Rückfrage, Dateien je Ordner")
+from PIL import Image
+G_D, G_S = M["gui_dialoge"], M["gui_system"]
+haupt = tempfile.mkdtemp()
+for n in ("a.jpg", "Eins/b.jpg", "Zwei/c.jpg"):
+    os.makedirs(os.path.dirname(os.path.join(haupt, n)), exist_ok=True)
+    Image.new("RGB", (60, 40), "blue").save(os.path.join(haupt, n))
+te = gui.TagEditorFenster(app, haupt)
+te.mit_unter.set(True); te.unter_umschalten()
+warte(2)
+gefragt, geoeffnet, wahl_echt, oeffne_echt = [], [], G_D.waehle_knopf, G_S.oeffne
+G_S.oeffne = lambda p: geoeffnet.append(p)
+name = "_Fotiqueta_Inhaltsverzeichnis.html"
+wo = [os.path.join(haupt, o, name) for o in ("", "Eins", "Zwei")]
+try:
+    G_D.waehle_knopf = lambda *a, **k: gefragt.append(k["abschnitte"]) or "ohne"
+    te.verzeichnis_erstellen()
+    warte(1.5)
+    check("ohne Vorschaubilder: eine Datei hier", [os.path.isfile(p) for p in wo] == [True, False, False]
+          and geoeffnet == [os.path.abspath(wo[0])], geoeffnet)
+    text = " ".join(str(t) for _, t in gefragt[0])
+    check("Rückfrage nennt 3 Dateien und die Startseite", "3 Dateien" in text and "Startseite" in text, text)
+    G_D.waehle_knopf = lambda *a, **k: "mit"
+    te.verzeichnis_erstellen()
+    warte(2)
+    check("mit Vorschaubildern: je Ordner eine Datei, die Startseite öffnet sich", all(os.path.isfile(p) for p in wo)
+          and len(geoeffnet) == 2 and geoeffnet[1] == os.path.abspath(wo[0]), geoeffnet)
+    check("Status nennt die Zahl der Dateien", "3 Dateien" in te.status.cget("text"), te.status.cget("text"))
+finally:
+    G_D.waehle_knopf, G_S.oeffne = wahl_echt, oeffne_echt
+te.geschlossen = True
+te.fenster.destroy()
+
+print("2) Gesichter zuordnen: Umbruch rechts")
+G = M["gui_gesichter"]
+w = object.__new__(G.GesichterFenster)
+w.l_foto, w.l_vorschlag = ttk.Label(root), ttk.Label(root, text="Kein Vorschlag (am ähnlichsten: Clara -0,12, zu unsicher) " * 2)
+for breite in (430, 300, 600):
+    w.umbruch_rechts(breite)
+    root.update_idletasks()
+    check(f"{breite} px: Text nicht breiter als der Platz", w.l_vorschlag.winfo_reqwidth() <= breite, w.l_vorschlag.winfo_reqwidth())
+root.destroy()
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v149_seite_verzeichnis.py
+# ====================================================================================================
+DATEIEN['test_v149_seite_verzeichnis.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 560: Seite „Inhaltsverzeichnis“ (unter „Alben“) - erstellen je Unterordner oder eine Datei für alles, vorhandene
+# öffnen, aktualisieren, löschen (nur HTML-Dateien); Seitenleiste rückt bei wenig Höhe zusammen.
+import os, sys, gc, json, time, tempfile
+import tkinter as tk
+from tkinter import ttk
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+gc.disable()
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern as ft
+M = sys.modules
+TE = M["ft_tageditor"]
+
+
+def lies(pfade, abbruch=None, fortschritt=None, **k):
+    if abbruch and abbruch():
+        raise M["ft_exiftool"].ExifToolAbgebrochen("Stopp")
+    if fortschritt:
+        fortschritt(len(pfade), len(pfade), {})
+    return {p: TE.editor_info({"SourceFile": p}) for p in pfade}
+
+
+TE.editor_lies_dateien = lies
+root = tk.Tk(); root.attributes("-alpha", 0.0)
+_init = tk.Toplevel.__init__
+
+
+def unsichtbar(self, *a, **k):
+    _init(self, *a, **k)
+    self.attributes("-alpha", 0.0)
+
+
+tk.Toplevel.__init__ = unsichtbar
+import Fotiqueta as gui
+app = gui.App(root, os.path.join(tempfile.mkdtemp(), "e.json"))
+root.update()
+
+from PIL import Image
+V, D, S_, SV = M["ft_verzeichnis"], M["gui_dialoge"], M["gui_system"], M["gui_seite_verzeichnis"]
+db = M["dateinamen_bereinigen"]
+NAME = V.VERZEICHNIS_DATEI
+
+
+def warte(s):
+    ende = time.time() + s
+    while time.time() < ende:
+        root.update(); time.sleep(0.02)
+
+
+def fertig():
+    warte(0.3)
+    ende = time.time() + 30
+    while (app.lauf.laeuft() or getattr(app, "nach_ende", None) or app.vz_stand is None) and time.time() < ende:
+        warte(0.1)
+    warte(0.5)
+
+
+def anlegen(*namen):
+    o = tempfile.mkdtemp()
+    for n in namen:
+        p = os.path.join(o, *n.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        Image.new("RGB", (60, 40), "blue").save(p)
+    return o
+
+
+def html(*teile):
+    with open(os.path.join(*teile, NAME), encoding="utf-8") as f:
+        return f.read()
+
+
+def da(o, *ordner):
+    return [os.path.isfile(os.path.join(o, *u.split("/"), NAME)) for u in ordner]
+
+
+print("1) Logik")
+o = anlegen("a.jpg", "Eins/b.jpg", "Eins/c.jpg", "Zwei/Tief/d.jpg")
+st = V.verzeichnis_stand(o)
+check("Stand: 4 Fotos in 3 Ordnern, noch keine Dateien", (st["fotos"], st["ordner"], st["dateien"]) == (4, 3, []), st)
+e = V.verzeichnisse_erstellen([(o, "start", True)], o)
+check("je Unterordner: 3 Dateien, keine im Ordner ohne Fotos", e["anzahl"] == 3 and da(o, ".", "Eins", "Zwei/Tief", "Zwei") == [True, True, True, False], e)
+st = V.verzeichnis_stand(o)
+check("Liste: Startseite zuerst, mit Art und Fotozahl", [(d["rel"].replace("\\", "/"), d["art"], d["fotos"], d["bilder"]) for d in st["dateien"]]
+      == [(".", "start", 4, True), ("Eins", "ordner", 2, True), ("Zwei/Tief", "ordner", 1, True)], st)
+check("Startseite: Unterordner oben mit Links", f'href="Zwei/Tief/{NAME}"' in html(o) and html(o).index("Unterordner") < html(o).index("Zusammenfassung"))
+e = V.verzeichnisse_erstellen([(os.path.join(o, "Zwei", "Tief"), "ordner", False)], o)
+check("einzeln aktualisiert: Link zur Startseite bleibt, ohne Bilder wie gewünscht", f'href="../../{NAME}"' in html(o, "Zwei", "Tief")
+      and "data:image" not in html(o, "Zwei", "Tief"))
+check("kein Link über den obersten Ordner hinaus", V.link_zur_startseite(o, o) == "" and V.link_zur_startseite(os.path.join(o, "Eins"), os.path.join(o, "Eins")) == "")
+a = V.auftraege_aktualisieren(V.verzeichnis_stand(o)["dateien"])
+check("Startseite markiert: Unterordner nicht doppelt", a == [(os.path.abspath(o), "start", True)], a)
+grenze, V.ALLES_BILDER_HOECHSTENS = V.ALLES_BILDER_HOECHSTENS, 3
+e = V.verzeichnisse_erstellen([(o, "alles", True)], o)
+check("eine Datei für alles über der Grenze: ohne Vorschaubilder, gemeldet", e["ohne_bilder"] and e["anzahl"] == 1 and "data:image" not in html(o))
+V.ALLES_BILDER_HOECHSTENS = grenze
+e = V.verzeichnisse_erstellen([(o, "alles", True)], o)
+check("… darunter mit", not e["ohne_bilder"] and "data:image" in html(o) and V.verzeichnis_kennung(os.path.join(o, NAME))["art"] == "alles")
+alt = html(o).replace(html(o)[html(o).index('<meta name="fotiqueta"'):html(o).index("\n", html(o).index('<meta name="fotiqueta"'))], "").replace("<b>4</b>", "<b>13.544</b>", 1)
+with open(os.path.join(o, NAME), "w", encoding="utf-8") as f:
+    f.write(alt)
+k = V.verzeichnis_kennung(os.path.join(o, NAME))
+check("Datei vom früheren großen Lauf: Fotozahl gelesen, gilt als „ältere Fassung“", k == {"art": "", "fotos": 13544, "bilder": False}, k)
+check("… wird als eine Datei für alles aktualisiert", V.auftraege_aktualisieren([dict(k, pfad=os.path.join(o, NAME))]) == [(o, "alles", False)])
+check("Stoppen: None", V.verzeichnisse_erstellen([(o, "start", True)], o, abbruch=lambda: True) is None)
+leer = tempfile.mkdtemp()
+check("Ordner ohne Fotos: gemeldet, keine Datei", V.verzeichnisse_erstellen([(leer, "start", True)], leer)["fehler"] and not da(leer, ".")[0])
+N = M.get("ft_nacharbeiten") or __import__("ft_nacharbeiten")
+echt_online, N._nur_online = N._nur_online, lambda s: True
+e = V.verzeichnisse_erstellen([(o, "alles", False)], o)
+N._nur_online = echt_online
+check("nur in der Cloud: nicht heruntergeladen, gezählt", e["cloud"] == 4 and e["fotos"] == 0, e)
+
+print("2) Seite")
+oeffnet, S_.oeffne = [], lambda p: oeffnet.append(p)
+S_.finde_exiftool = lambda *a, **k: ("exiftool", "13")
+o = anlegen("a.jpg", "Eins/b.jpg", "Zwei/c.jpg")
+app.vars["BILD_ORDNER"].set(o)
+warte(0.3)
+app.zeige_seite("verzeichnis")
+fertig()
+check("Menü: nach „Alben“, mit Symbol", list(app.nav).index("verzeichnis") == list(app.nav).index("alben") + 1 and app.nav["verzeichnis"][1].cget("text"))
+check("Umfang: Fotos, Ordner, Größe", "3 Fotos" in app.vz_umfang.cget("text") and "3 Ordner" in app.vz_umfang.cget("text"), app.vz_umfang.cget("text"))
+kn = app.vz_listen_knoepfe
+check("noch nichts da: Knöpfe der Liste grau, „Erstellen“ frei", not any(x.aktiv for x in kn.values()) and app.vz_erstellen_knopf.aktiv)
+app.vz_erstellen()
+fertig()
+check("Erstellen: je Ordner eine Datei, Startseite geöffnet", da(o, ".", "Eins", "Zwei") == [True] * 3 and oeffnet == [os.path.join(os.path.abspath(o), NAME)], oeffnet)
+check("Liste gefüllt", len(app.vz_baum.get_children()) == 3 and "Startseite" in str(app.vz_baum.item(app.vz_baum.get_children()[0], "values")))
+check("nichts markiert: Öffnen und Aktualisieren grau, Löschen frei", [kn[x].aktiv for x in ("oeffnen", "aktualisieren", "loeschen")] == [False, False, True])
+app.vz_baum.selection_set(app.vz_baum.get_children()[1]); warte(0.2)
+check("eine markiert: alle frei", all(x.aktiv for x in kn.values()))
+os.utime(os.path.join(o, "Eins", NAME), (1, 1))
+Image.new("RGB", (61, 41), "red").save(os.path.join(o, "Eins", "b.jpg"))          # Schritt 561: nur Geändertes wird neu geschrieben
+app.vz_aktualisieren()
+fertig()
+check("Aktualisieren: nur die markierte neu, Markierung bleibt", os.path.getmtime(os.path.join(o, "Eins", NAME)) > 1000 and len(app.vz_baum.selection()) == 1)
+weg, gefragt, frage_echt = [], [], D.rueckfrage
+
+
+def papierkorb(p):
+    weg.append(p)
+    os.remove(p)
+
+
+papierkorb_echt, db.in_papierkorb = db.in_papierkorb, papierkorb
+D.rueckfrage = lambda *a, **k: gefragt.append((a[1], str(a[2]))) or False
+app.vz_loeschen(); warte(0.3)
+check("Löschen fragt; Abbrechen löscht nichts", len(gefragt) == 1 and "1 HTML-Datei" in gefragt[0][0] and not weg)
+check("… und sagt, was bleibt", "Ordner, Fotos und Tags bleiben" in gefragt[0][1], gefragt)
+D.rueckfrage = lambda *a, **k: gefragt.append((a[1], "")) or True
+app.vz_loeschen()
+fertig()
+check("nur die markierte HTML-Datei weg", weg == [os.path.join(os.path.abspath(o), "Eins", NAME)] and da(o, ".", "Eins", "Zwei") == [True, False, True], weg)
+app.vz_baum.selection_set(()); warte(0.2)
+app.vz_loeschen()
+fertig()
+D.rueckfrage = frage_echt
+check("ohne Markierung alle; Fotos und Ordner bleiben", "2 HTML-Dateien" in gefragt[-1][0] and da(o, ".", "Zwei") == [False, False]
+      and all(os.path.isfile(os.path.join(o, *n.split("/"))) for n in ("a.jpg", "Eins/b.jpg", "Zwei/c.jpg")), gefragt)
+anderer = anlegen("x.jpg")
+app.vz_ordner_setzen(anderer); fertig()
+check("anderer Ordner: Bilderordner bleibt, „Zurück“ zu sehen", app.vz_stand["fotos"] == 1 and app.vars["BILD_ORDNER"].get() == o and app.vz_zurueck_knopf.winfo_manager())
+app.vz_ordner_setzen(""); fertig()
+check("zurück zum Bilderordner", app.vz_ordner() == o and not app.vz_zurueck_knopf.winfo_manager())
+grenze, V.ALLES_BILDER_HOECHSTENS = V.ALLES_BILDER_HOECHSTENS, 2
+app.vz_art.set("alles"); warte(0.2)
+check("„Eine Datei für alles“ mit zu vielen Fotos: Häkchen grau, mit Grund", app.vz_bilder_haken.instate(["disabled"]) and "2 Fotos" in app.vz_bilder_grund.cget("text"))
+V.ALLES_BILDER_HOECHSTENS = grenze
+gemerkt = M["ft_verknuepfung"].lies_merker(app.fenster_merker()).get("verzeichnis")
+check("die Wahl wird gemerkt", gemerkt == {"art": "alles", "bilder": True}, gemerkt)
+app.zeige_seite("tageditor"); root.update()
+check("„Tags bearbeiten“ nennt das Inhaltsverzeichnis", any("Inhaltsverzeichnis erstellen" in str(w.cget("text")) for w in
+      (lambda f: f(f, app.ansichten["tageditor"]))(lambda f, w: [w] + [x for c in w.winfo_children() for x in f(f, c)]) if "text" in w.keys()))
+
+print("2b) Papierkorb: Windows verweigert den Zugriff (Code 120)")
+p = os.path.join(o, "a.jpg")
+echt_name, echt_einmal, os.name = os.name, db._papierkorb_einmal, "nt"
+db.in_papierkorb = papierkorb_echt
+try:
+    versuche = []
+    db._papierkorb_einmal = lambda x: (versuche.append(os.stat(x).st_mode & 0o200), (120, False))[1]
+    meldung = ""
+    os.chmod(p, 0o444)
+    try:
+        db.in_papierkorb(p)
+    except OSError as e:
+        meldung = str(e)
+    check("schreibgeschützt: zweiter Versuch ohne Schreibschutz, danach wie vorher", len(versuche) == 2 and not versuche[0] and versuche[1]
+          and not os.stat(p).st_mode & 0o200, versuche)
+    check("der Grund steht in Worten da", "gesperrt" in meldung and "Entf" in meldung and "120" in meldung, meldung)
+    os.chmod(p, 0o644)
+    versuche.clear()
+    try:
+        db.in_papierkorb(p)
+    except OSError:
+        pass
+    check("nicht schreibgeschützt: nur ein Versuch", len(versuche) == 1, versuche)
+finally:
+    os.name, db._papierkorb_einmal = echt_name, echt_einmal
+
+print("3) Seitenleiste bei wenig Höhe")
+_, sl, _u = app.nav_leiste
+app.nav_hoehe_anpassen(2000); normal = app.nav_bedarf(0); root.update_idletasks()
+check("genug Höhe: normale Abstände, Bedarf richtig gerechnet", app.nav_enge == 0 and sl.winfo_reqheight() == normal, (sl.winfo_reqheight(), normal))
+app.nav_hoehe_anpassen(normal - 1); root.update_idletasks()
+check("zu wenig: enger, passt", app.nav_enge == 1 and sl.winfo_reqheight() <= normal - 1, (normal, sl.winfo_reqheight()))
+app.nav_hoehe_anpassen(normal); root.update_idletasks()
+check("wieder genug: wie vorher", app.nav_enge == 0 and sl.winfo_reqheight() == normal, (normal, sl.winfo_reqheight()))
+root.destroy()
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
 '''
@@ -7740,6 +10481,1206 @@ hier = os.path.dirname(os.path.abspath(__file__))
 ohne = [os.path.basename(f) for f in glob.glob(os.path.join(hier, "test_*.py"))
         if "sys.exit(1 if fail else 0)" not in open(f, encoding="utf-8").read()]
 check("Alle Testdateien setzen den Rückgabewert", not ohne, ohne)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v150_codepruefung_561.py
+# ====================================================================================================
+DATEIEN['test_v150_codepruefung_561.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 561: acht Funde der Code-Prüfung zur Seite „Inhaltsverzeichnis“ und der neue Dateiname mit „_“ vorne.
+import os, sys, gc, json, time, tempfile, threading
+import tkinter as tk
+from tkinter import ttk
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+gc.disable()
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern as ft
+M = sys.modules
+TE = M["ft_tageditor"]
+
+
+def lies(pfade, abbruch=None, fortschritt=None, **k):
+    if abbruch and abbruch():
+        raise M["ft_exiftool"].ExifToolAbgebrochen("Stopp")
+    if fortschritt:
+        fortschritt(len(pfade), len(pfade), {})
+    return {p: TE.editor_info({"SourceFile": p}) for p in pfade}
+
+
+TE.editor_lies_dateien = lies
+root = tk.Tk(); root.attributes("-alpha", 0.0)
+_init = tk.Toplevel.__init__
+
+
+def unsichtbar(self, *a, **k):
+    _init(self, *a, **k)
+    self.attributes("-alpha", 0.0)
+
+
+tk.Toplevel.__init__ = unsichtbar
+import Fotiqueta as gui
+app = gui.App(root, os.path.join(tempfile.mkdtemp(), "e.json"))
+root.update()
+
+from PIL import Image
+V, D, S_, SV = M["ft_verzeichnis"], M["gui_dialoge"], M["gui_system"], M["gui_seite_verzeichnis"]
+db = M["dateinamen_bereinigen"]
+NAME = V.VERZEICHNIS_DATEI
+
+
+def warte(s):
+    ende = time.time() + s
+    while time.time() < ende:
+        root.update(); time.sleep(0.02)
+
+
+def fertig():
+    warte(0.3)
+    ende = time.time() + 30
+    while (app.lauf.laeuft() or getattr(app, "nach_ende", None) or app.vz_stand is None) and time.time() < ende:
+        warte(0.1)
+    warte(0.5)
+
+
+def anlegen(*namen):
+    o = tempfile.mkdtemp()
+    for n in namen:
+        p = os.path.join(o, *n.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        Image.new("RGB", (60, 40), "blue").save(p)
+    return o
+
+
+def html(*teile):
+    with open(os.path.join(*teile, NAME), encoding="utf-8") as f:
+        return f.read()
+
+
+def da(o, *ordner):
+    return [os.path.isfile(os.path.join(o, *u.split("/"), NAME)) for u in ordner]
+
+
+
+J, ALT = os.path.join, V.VERZEICHNIS_DATEI_ALT
+oeffnet, S_.oeffne = [], lambda p: oeffnet.append(p)
+S_.finde_exiftool = lambda *a, **k: ("exiftool", "13")
+MB, meldungen = SV.messagebox, []
+MB.showwarning = lambda t, x, **k: meldungen.append(x)
+MB.showerror = lambda t, x, **k: meldungen.append("FEHLER " + x)
+
+print("1) Name mit „_“ vorne")
+check("neuer Name; beide Namen gelten als Fotiqueta-Datei", NAME == "_Fotiqueta_Inhaltsverzeichnis.html" and ALT == NAME[1:]
+      and db.fotiqueta_art(NAME) == db.fotiqueta_art(ALT) == "verzeichnis" and {NAME.lower(), ALT.lower()} == db.VERZEICHNIS_NAMEN)
+o = anlegen("a.jpg", "Eins/b.jpg")
+V.verzeichnisse_erstellen([(o, "start", False)], o)
+for u in (".", "Eins"):
+    os.replace(J(o, u, NAME), J(o, u, ALT))
+st = V.verzeichnis_stand(o)["dateien"]
+check("alte Namen stehen in der Liste", [(d["rel"], d["art"], os.path.basename(d["pfad"])) for d in st] == [(".", "start", ALT), ("Eins", "ordner", ALT)], st)
+check("„Inhalt“ öffnet auch die alte Datei", V.vorhandenes_verzeichnis(o) == J(os.path.abspath(o), ALT) and V.vorhandenes_verzeichnis(J(o, "nix")) == "")
+V.verzeichnisse_erstellen(V.auftraege_aktualisieren(st[1:]), o)
+check("Aktualisieren ersetzt die alte durch die neue; Link zur (alten) Startseite stimmt", sorted(os.listdir(J(o, "Eins"))) == [NAME, "b.jpg"]
+      and f'href="../{ALT}"' in html(o, "Eins"), os.listdir(J(o, "Eins")))
+open(J(o, "Eins", ALT), "w").close()
+check("beide Namen in einem Ordner: ein Auftrag", len(V.auftraege_aktualisieren(V.verzeichnis_stand(o)["dateien"][1:])) == 1)
+V.verzeichnisse_erstellen([(o, "start", False)], o)
+check("neu erstellt: keine alte Datei übrig, Links mit neuem Namen", not [n for _, _, fs in os.walk(o) for n in fs if n == ALT]
+      and f'href="Eins/{NAME}"' in html(o) and f'href="../{NAME}"' in html(o, "Eins"))
+
+print("2) Leere Ordner: ein Inhaltsverzeichnis zählt nicht als Inhalt")
+NB = __import__("ft_nacharbeiten")
+o = anlegen("a.jpg", "Leer/b.jpg", "Voll/c.jpg", "2026/11/05/d.jpg")
+V.verzeichnisse_erstellen([(o, "start", False)], o)
+check("„Ordner löschen“: nichts anderes darin", NB.ordner_andere_dateien(J(o, "Leer"), [{"pfad": J(o, "Leer", "b.jpg")}]) == [])
+os.remove(J(o, "Leer", "b.jpg"))
+plan = [{"Ordner": o, "Alt": J("2026", "11", "05", "d.jpg"), "Neu": J("2026", "11", "d.jpg")}]
+check("im Plan: der leere und der durch den Plan geleerte Ordner", sorted(db.plane_leere_ordner(o, plan)) == [J("2026", "11", "05"), "Leer"],
+      db.plane_leere_ordner(o, plan))
+weg, nicht = db.loesche_leere_ordner(o, ["Leer", "Voll"])
+check("gelöscht wird nur der leere", [os.path.basename(p) for p in weg] == ["Leer"] and os.path.isfile(J(o, "Voll", "c.jpg")) and os.path.isfile(J(o, "Voll", NAME)), (weg, nicht))
+os.remove(J(o, "2026", "11", "05", "d.jpg"))
+db.entferne_leere_ordner(J(o, "2026", "11", "05"), o, nur_datum=True)
+check("Datumsordner nach dem Verschieben: weg", not os.path.exists(J(o, "2026")), os.listdir(o))
+os.makedirs(J(o, "2025", "01")); open(J(o, "2025", "01", NAME), "w").close(); open(J(o, "2025", "01", "Notiz.txt"), "w").close()
+db.entferne_leere_ordner(J(o, "2025", "01"), o, nur_datum=True)
+check("mit anderem Inhalt bleibt alles", sorted(os.listdir(J(o, "2025", "01"))) == ["Notiz.txt", NAME])
+
+print("3) Startseite gesperrt")
+o = anlegen("a.jpg", "Eins/b.jpg", "Zwei/c.jpg")
+echt = V.verzeichnis_schreiben
+
+
+def gesperrt(daten, **k):
+    if k.get("unterseiten") is not None:
+        raise PermissionError(13, "Zugriff verweigert")
+    return echt(daten, **k)
+
+
+V.verzeichnis_schreiben = gesperrt
+e = V.verzeichnisse_erstellen([(o, "start", True)], o)
+check("die übrigen zählen", e["anzahl"] == 2 and e["bytes"] > 0 and e["pfade"] == [] and e["fehler"][0][0] == os.path.abspath(o), e)
+app.vars["BILD_ORDNER"].set(o); warte(0.8); app.zeige_seite("verzeichnis"); fertig()
+app.vz_erstellen(); fertig()
+V.verzeichnis_schreiben = echt
+check("Meldung nennt den Grund in Worten, nichts wird geöffnet", len(meldungen) == 1 and "gesperrt" in meldungen[0] and "Errno" not in meldungen[0]
+      and not oeffnet, (meldungen, oeffnet))
+check("Ergebniszeile: 2 Dateien", "2 Dateien waren schon aktuell" in app.fortschritt_text.cget("text"), app.fortschritt_text.cget("text"))
+
+print("4) Lesen scheitert: verständliche Meldung")
+meldungen.clear()
+
+
+def kaputt(*a, **k):
+    raise RuntimeError("ExifTool antwortet nicht")
+
+
+TE.editor_lies_dateien = kaputt
+app.vz_erstellen(); fertig()
+TE.editor_lies_dateien = lies
+log = app.ausgaben["verzeichnis"].get("1.0", "end")
+check("Meldung und Protokoll ohne Python-Text", len(meldungen) == 1 and meldungen[0].startswith("FEHLER ") and "ExifTool antwortet nicht" in meldungen[0]
+      and "Traceback" not in log and "ExifTool antwortet nicht" in log and "0/1" not in log, (meldungen, log))
+
+print("5) Seite geöffnet, während etwas anderes läuft")
+halt = threading.Event()
+app.zeige_seite("bereinigen")
+app._starte_aufgabe(lambda: halt.wait(20), "Test")
+warte(0.3)
+app.zeige_seite("verzeichnis"); warte(1.2)
+check("Zahlen und Liste kommen trotzdem, „Erstellen“ grau", "3 Fotos" in app.vz_umfang.cget("text") and not app.vz_erstellen_knopf.aktiv, app.vz_umfang.cget("text"))
+halt.set(); fertig()
+check("danach „Erstellen“ wieder frei", app.vz_erstellen_knopf.aktiv)
+
+print("6) Bilderordner von Hand tippen")
+gesucht, echt_stand = [], V.verzeichnis_stand
+V.verzeichnis_stand = lambda ordner, **k: gesucht.append(ordner) or echt_stand(ordner, **k)
+for i in range(1, len(o) + 1):
+    app.vars["BILD_ORDNER"].set(o[:i]); warte(0.02)
+warte(1.2)
+V.verzeichnis_stand = echt_stand
+check("nur eine Suche, im fertigen Ordner", gesucht == [o], gesucht)
+try:
+    V.verzeichnis_stand(o, abbruch=lambda: True)
+    check("überholte Suche hört auf", False)
+except M["ft_exiftool"].ExifToolAbgebrochen:
+    check("überholte Suche hört auf", True)
+
+langsam = threading.Event()
+V.verzeichnis_stand = lambda ordner, **k: langsam.wait(5) and {"fotos": 99, "ordner": 9, "dateien": []}
+app.vz_suchen(); warte(0.2)
+app.zeige_seite("alben"); app.vars["BILD_ORDNER"].set(anlegen("x.jpg")); warte(0.2)
+langsam.set(); warte(0.6)
+V.verzeichnis_stand = echt_stand
+check("Ergebnis des vorigen Ordners wird verworfen", app.vz_stand is None, app.vz_stand)
+app.vars["BILD_ORDNER"].set(o); app.zeige_seite("verzeichnis"); warte(0.8); fertig()
+
+print("7) Nur in der Cloud")
+import builtins
+V.verzeichnisse_erstellen([(o, "start", False)], o)
+online, N = [], M.get("ft_nacharbeiten") or NB
+echt_online, echt_open = N._nur_online, builtins.open
+
+
+def auf(p, *a, **k):
+    if str(p).endswith(NAME):
+        online.append(str(p))
+    return echt_open(p, *a, **k)
+
+
+N._nur_online, builtins.open = (lambda s: True), auf
+try:
+    st = V.verzeichnis_stand(o)["dateien"]
+    check("Liste öffnet keine Datei (das lüde sie herunter)", not online and {d["art"] for d in st} == {"cloud"}, online)
+    check("beim Aktualisieren wird nachgesehen", V.auftraege_aktualisieren(st) == [(os.path.abspath(o), "start", False)] and online)
+finally:
+    N._nur_online, builtins.open = echt_online, echt_open
+
+print("8) Stoppen auch ohne Vorschaubilder; Datum je Sprache; Tag-Editor behält den Link")
+infos = lies([J(o, n) for n in ("a.jpg", J("Eins", "b.jpg"), J("Zwei", "c.jpg"))])
+check("Stoppen wirkt beim Schreiben", V.verzeichnisse_schreiben(infos, o, abbruch=lambda: True, mit_vorschau=False) is None)
+SP = M["ft_sprache"]
+SP.SPRACHE = "en"
+app.vz_zeigen(); app.vz_suchen(); fertig()
+zeit = app.vz_baum.item(app.vz_baum.get_children()[0], "values")[3]
+SP.SPRACHE = "de"
+check("englisch: 31/12/2026 statt 31.12.2026", zeit.count("/") == 2 and "." not in zeit, zeit)
+ft.BILD_ORDNER = o
+te = gui.TagEditorFenster(app, J(o, "Eins"))
+warte(1.5)
+echt_wahl, D.waehle_knopf = D.waehle_knopf, lambda *a, **k: "mit"
+te.verzeichnis_erstellen(); warte(1.5)
+D.waehle_knopf = echt_wahl
+check("Tag-Editor im Unterordner: Link zur Startseite bleibt", f'href="../{NAME}"' in html(o, "Eins") and "data:image" in html(o, "Eins"))
+check("kein Suchen über den Bilderordner hinaus", V.link_zur_startseite(o, J(o, "Eins")) == "")
+te.geschlossen = True
+te.fenster.destroy()
+
+print("9) Nur schreiben, was sich geändert hat")
+o = anlegen("a.jpg", "Eins/b.jpg", "Zwei/c.jpg")
+stand = lambda: {u: open(J(o, u, NAME), "rb").read() for u in (".", "Eins", "Zwei")}
+neu = lambda bilder=True: (lambda e: (e["anzahl"], e["unveraendert"]))(V.verzeichnisse_erstellen([(o, "start", bilder)], o))
+check("erstes Mal: alle", neu() == (3, 0))
+vorher, gerechnet, echt_bild = stand(), [], M["ft_uebersicht"].vorschau_mit_grund
+M["ft_uebersicht"].vorschau_mit_grund = lambda p, *a: gerechnet.append(p) or echt_bild(p, *a)
+check("noch einmal: nichts neu geschrieben, keine Vorschaubilder gerechnet", neu() == (0, 3) and stand() == vorher and not gerechnet, gerechnet)
+Image.new("RGB", (300, 200), "red").save(J(o, "Eins", "b.jpg"))
+check("ein Foto bearbeitet: nur sein Ordner (die Startseite zeigt es nicht)", neu() == (1, 2)
+      and stand()["Zwei"] == vorher["Zwei"] and stand()["Eins"] != vorher["Eins"], gerechnet)
+echt_info = TE.editor_info
+TE.editor_info = lambda meta: dict(echt_info(meta), beschreibung="Neu") if meta["SourceFile"].endswith("c.jpg") else echt_info(meta)
+check("Beschreibung geändert: Ordner und Startseite", neu() == (2, 1) and "Neu" in html(o, "Zwei"))
+TE.editor_info = echt_info
+check("andere Art (ohne Bilder): alle neu", neu(False) == (3, 0) and neu(False) == (0, 3))
+M["ft_uebersicht"].vorschau_mit_grund = lambda p, *a: ("", True) if p.endswith("c.jpg") else echt_bild(p, *a)
+neu()
+M["ft_uebersicht"].vorschau_mit_grund = echt_bild
+check("Vorschaubild fehlte (Foto gerade gesperrt): beim nächsten Mal nachgeholt", neu() == (1, 2) and "data:image" in html(o, "Zwei"))
+SP.SPRACHE = "es"
+check("andere Sprache: alle neu", neu() == (3, 0))
+SP.SPRACHE = "de"
+neu()
+app.vars["BILD_ORDNER"].set(o); warte(0.8); fertig()
+app.vz_art.set("start"); app.vz_bilder.set(True); oeffnet.clear()
+app.vz_erstellen(); fertig()
+check("Seite: „3 Dateien waren schon aktuell“, Startseite öffnet sich trotzdem", "3 Dateien waren schon aktuell" in app.fortschritt_text.cget("text")
+      and oeffnet == [J(os.path.abspath(o), NAME)], (app.fortschritt_text.cget("text"), oeffnet))
+root.destroy()
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v151_ki_protokoll_name.py
+# ====================================================================================================
+DATEIEN['test_v151_ki_protokoll_name.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 562: das KI-Protokoll heißt mit „_“ vorne; Dateien mit altem Namen gelten weiter und werden ohne Verlust umbenannt.
+import os, sys, json, tempfile, shutil
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern as ft
+M = sys.modules
+E, FP, Z, TE, G = (M[n] for n in ("ft_einstellungen", "ft_protokoll", "ft_zahlen", "ft_tageditor", "ft_gesichter"))
+import dateinamen_bereinigen as db
+import foto_backups as fb
+J = os.path.join
+NEU, ALT, WEG = "_Fotiqueta_KI_Tags.json", "Fotiqueta_KI_Tags.json", "_Fotiqueta_KI_Tags_alt.json"
+temp = tempfile.mkdtemp()
+
+
+def ordner(name, **dateien):
+    o = J(temp, name)
+    os.makedirs(o)
+    for n, d in dateien.items():
+        schreib(J(o, {"neu": NEU, "alt": ALT}[n]), d)
+    return o
+
+
+def schreib(p, d):
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(d if isinstance(d, str) else json.dumps(d))
+
+
+def journal(p, k, e):
+    with open(p + ".journal", "a", encoding="utf-8") as f:
+        f.write(json.dumps({"k": k, "e": e}) + "\n")
+
+
+def lies(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def ein(tag, zeit="2026-01-01"):
+    return {"ki_tags": [tag], "zeit": zeit}
+
+
+print("== Name")
+check("überall derselbe neue Name", {E.KI_PROTOKOLL_DATEI, Z.KI_DATEI_NEU, db.PROTOKOLL, fb.KI_PROTOKOLL} == {NEU})
+check("alter Name", Z.KI_DATEI_ALT == ALT)
+
+print("== Umbenennen beim Lauf")
+o = ordner("a", alt={"a.jpg": ein("Hund")})
+journal(J(o, ALT), "b.jpg", ein("Katze"))
+roh = open(J(o, ALT), "rb").read()
+p = FP.protokoll_umbenennen(o)
+check("neuer Name, Inhalt byte-gleich", p == J(o, NEU) and open(p, "rb").read() == roh)
+check("Journal mitgenommen", sorted(os.listdir(o)) == [NEU, NEU + ".journal"], os.listdir(o))
+check("beide Einträge da", set(FP.lade_ki_protokoll(p)) == {"a.jpg", "b.jpg"})
+check("zweites Mal ändert nichts", FP.protokoll_umbenennen(o) == p and len(os.listdir(o)) == 2)
+o = ordner("leer")
+check("ohne Protokoll: neuer Pfad, nichts angelegt", FP.protokoll_umbenennen(o) == J(o, NEU) and not os.listdir(o))
+o = ordner("nurjournal")
+journal(J(o, ALT), "b.jpg", ein("Katze"))
+check("nur ein Journal (erster Lauf abgestürzt)", set(FP.lade_ki_protokoll(FP.protokoll_umbenennen(o))) == {"b.jpg"})
+
+print("== Beide Namen nebeneinander")
+o = ordner("b", neu={"a.jpg": ein("neu", "2026-05-01"), "c.jpg": ein("alt", "2026-01-01")},
+           alt={"a.jpg": ein("alt", "2026-01-01"), "c.jpg": ein("neu", "2026-05-01"), "d.jpg": ein("nur alt")})
+journal(J(o, ALT), "e.jpg", ein("aus Journal"))
+d = FP.lade_ki_protokoll(FP.protokoll_umbenennen(o))
+check("je Foto der neuere Eintrag, keiner verloren", {k: v["ki_tags"][0] for k, v in d.items()} ==
+      {"a.jpg": "neu", "c.jpg": "neu", "d.jpg": "nur alt", "e.jpg": "aus Journal"}, d)
+check("alte Datei bleibt als _alt", sorted(os.listdir(o)) == sorted([NEU, WEG]), os.listdir(o))
+o = ordner("kaputt", neu={"a.jpg": ein("x")}, alt="{kaputt")
+FP.protokoll_umbenennen(o)
+check("unlesbare alte Datei: nichts angefasst", sorted(os.listdir(o)) == sorted([NEU, ALT])
+      and open(J(o, ALT)).read() == "{kaputt" and lies(J(o, NEU)) == {"a.jpg": ein("x")})
+
+print("== Gesperrt (Synchronisierung)")
+o = ordner("gesperrt", alt={"a.jpg": ein("Hund")})
+_replace, Z.ERSETZEN_PAUSE = os.replace, 0.01
+
+
+def zu(*a, **k):
+    raise PermissionError(13, "gesperrt")
+
+
+os.replace = zu
+try:
+    p = FP.protokoll_umbenennen(o)
+finally:
+    os.replace = _replace
+check("der alte Name gilt weiter", p == J(o, ALT) and os.listdir(o) == [ALT], (p, os.listdir(o)))
+
+print("== Suche in Ober- und Unterordnern")
+o = ordner("suche", alt={os.path.normcase(J("u", "a.jpg")): ein("oben")})
+os.makedirs(J(o, "u", "v"))
+schreib(J(o, "u", "v", ALT), {"b.jpg": ein("unten")})
+foto = J(o, "u", "a.jpg")
+schreib(foto, "x")
+for name, f in (("Tag-Editor", TE.editor_protokoll_fuer), ("Gesichter", G._protokoll_fuer)):
+    p, s, e = f(foto)
+    check(name + " findet den alten Namen", p == J(o, ALT) and e == ein("oben"), (p, s, e))
+merker = {J(o, "u", NEU): {"a.jpg": ein("eben angelegt")}}
+check("Tag-Editor: eben angelegtes Protokoll nur im Merker", TE.editor_protokoll_fuer(foto, merker)[2] == ein("eben angelegt"))
+_bo = E.BILD_ORDNER
+E.BILD_ORDNER = J(o, "u")
+try:
+    prot = {}
+    n = FP.lade_weitere_protokolle(prot, J(o, "u", NEU))
+finally:
+    E.BILD_ORDNER = _bo
+check("Lauf liest beide mit", n == 2 and set(prot) == {"a.jpg", os.path.normcase(J("v", "b.jpg"))}, prot)
+
+print("== Dateinamen bereinigen")
+o = ordner("plan", alt={"a b.jpg": ein("Hund")})
+os.makedirs(J(o, "sub"))
+schreib(J(o, "sub", ALT), {})
+schreib(J(o, "sub", ALT + ".journal"), "")
+os.makedirs(J(o, "beide"))
+schreib(J(o, "beide", ALT), {})
+schreib(J(o, "beide", NEU), {})
+alt_v = db.BERICHTE_VORANSTELLEN
+db.BERICHTE_VORANSTELLEN = True
+zeilen, konflikte = db.plane(o)[:2]
+treffer = [z for z in zeilen if z["Alt"] == ALT]
+check("im Plan, wo es geht", [(z["Ordner"], z["Neu"]) for z in treffer] == [(o, NEU)], treffer)
+check("beide vorhanden: nur gemeldet", [k["Ordner"] for k in konflikte if k["Datei"] == ALT] == [J(o, "beide")], konflikte)
+db.BERICHTE_VORANSTELLEN = False
+check("Häkchen aus: nicht im Plan", not [z for z in db.plane(o)[0] if z["Alt"] == ALT])
+db.BERICHTE_VORANSTELLEN = alt_v
+os.rename(J(o, "a b.jpg"), J(o, "a_b.jpg")) if os.path.exists(J(o, "a b.jpg")) else schreib(J(o, "a_b.jpg"), "x")
+os.rename(J(o, ALT), J(o, NEU))
+n = db.stelle_protokolle_um([{"Ordner": o, "Alt": ALT, "Neu": NEU}, {"Ordner": o, "Alt": "a b.jpg", "Neu": "a_b.jpg"}], o, J(temp, "sich"))
+check("Einträge folgen im selben Durchgang", n == 1 and set(lies(J(o, NEU))) == {"a_b.jpg"}, lies(J(o, NEU)))
+o = ordner("zweige", alt={"a b.jpg": ein("Hund")})
+n = db.stelle_protokolle_um([{"Ordner": o, "Alt": "a b.jpg", "Neu": "a_b.jpg"}], o, J(temp, "sich2"))
+check("auch mit altem Namen", n == 1 and set(lies(J(o, ALT))) == {"a_b.jpg"} and not os.path.exists(J(o, NEU)))
+schreib(J(o, ALT + ".journal"), "")
+check("Journal unter altem Namen wird bemerkt", db._journal_darueber({o}) and db._protokolle_oberhalb(o) is None)
+
+import gui_texte
+o = ordner("zahlen", alt={"a b.jpg": ein("Hund")})
+schreib(J(o, "a b.jpg"), "x"); schreib(J(o, "c d.jpg"), "x")
+check("Schritt 564: Tipp zählt getaggte Fotos auch mit altem Namen richtig", gui_texte.bereinigen_zahlen(o) == (1, 1), gui_texte.bereinigen_zahlen(o))
+
+print("== Sicherungen von vor der Umbenennung")
+o = ordner("rueck", neu={"a.jpg": ein("nachher")})
+eintrag = {"original": J(o, "a.jpg"), "protokoll": J(o, ALT), "schluessel": "a.jpg", "ki_vorher": ein("vorher")}
+check("alter Name in der Sicherung ist gültig", fb._protokoll_gueltig(eintrag))
+check("neuer auch", fb._protokoll_gueltig(dict(eintrag, protokoll=J(o, NEU))))
+check("fremder Name nicht", not fb._protokoll_gueltig(dict(eintrag, protokoll=J(o, "x_" + ALT))))
+erg = fb._setze_ki_protokoll([(J(o, ALT), "a.jpg", ein("vorher"))])
+check("Rückgängig schreibt in die umbenannte Datei", erg == (1, []) and lies(J(o, NEU)) == {"a.jpg": ein("vorher")}
+      and not os.path.exists(J(o, ALT)), (erg, os.listdir(o)))
+o = ordner("rueck2", alt={"a.jpg": ein("nachher")})
+fb._setze_ki_protokoll([(J(o, NEU), "a.jpg", None)])
+check("und umgekehrt", lies(J(o, ALT)) == {} and os.listdir(o) == [ALT], os.listdir(o))
+
+shutil.rmtree(temp, ignore_errors=True)
+print(f"\nErgebnis: {ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v152_gesperrt_564.py
+# ====================================================================================================
+DATEIEN['test_v152_gesperrt_564.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 564 (externe Prüfung 31.12.2026): kurz gesperrte Dateien - wiederholen statt aufgeben, nie etwas Echtes löschen.
+import os, sys, json, glob, shutil, tempfile
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern as ft
+M = sys.modules
+E, Z, TE, B, BF, S = (M[n] for n in ("ft_einstellungen", "ft_zahlen", "ft_tageditor", "ft_bibliotheken", "ft_beispielfotos", "ft_sicherung"))
+J, temp, _replace = os.path.join, tempfile.mkdtemp(), os.replace
+Z.ERSETZEN_PAUSE = 0.01
+
+
+def schreib(p, t):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(t)
+
+
+def lies(p):
+    with open(p, encoding="utf-8-sig") as f:
+        return f.read()
+
+
+class Sperre:
+    """os.replace scheitert die ersten n Male wie bei einer gesperrten Datei."""
+    def __init__(self, n):
+        self.n = n
+
+    def __enter__(self):
+        os.replace = self.ersetze
+        return self
+
+    def ersetze(self, a, b):
+        self.n -= 1
+        if self.n >= 0:
+            raise PermissionError(13, "gesperrt")
+        return _replace(a, b)
+
+    def __exit__(self, *_):
+        os.replace = _replace
+
+
+print("== ersetze_sicher")
+a, b = J(temp, "a.txt"), J(temp, "b.txt")
+schreib(a, "neu")
+for behalten in (True, False):
+    with Sperre(99):
+        try:
+            Z.ersetze_sicher(a, b, behalten=behalten)
+            fehler = False
+        except PermissionError:
+            fehler = True
+    check(f"behalten={behalten}: Fehler gemeldet, Quelle {'bleibt' if behalten else 'aufgeräumt'}", fehler and os.path.exists(a) == behalten)
+
+print("== Vergleichsübersicht")
+zeile = {"Dateiname": "a.jpg", "Ordner": ".", "Status": "Vergleich", "KI_Antwort_Tags": "Hund", "Neu_Beschreibung": "x"}
+for n, erwartet in ((2, 1), (6, 2)):
+    o = J(temp, f"v{n}"); os.makedirs(o)
+    alt = E.BILD_ORDNER
+    E.BILD_ORDNER = o
+    try:
+        ft.aktualisiere_vergleich([zeile], o, "Testmodell")
+        with Sperre(n):
+            ft.aktualisiere_vergleich([zeile], o, "Testmodell")
+    finally:
+        E.BILD_ORDNER = alt
+    d = os.listdir(o)
+    check(f"{n}-mal gesperrt: {erwartet} Datei(en), keine .tmp", len(d) == erwartet and not [x for x in d if x.endswith(".tmp")], d)
+
+print("== Tag-Editor-Einstellung")
+_pfad = TE._editor_einstellungs_pfad
+TE._editor_einstellungs_pfad = lambda: J(temp, "te", "einst.json")
+TE.editor_einstellung_setzen("a", 1)
+with Sperre(2):
+    TE.editor_einstellung_setzen("b", 2)
+check("kurz gesperrt: beide Werte gespeichert", json.loads(lies(J(temp, "te", "einst.json"))) == {"a": 1, "b": 2} and len(os.listdir(J(temp, "te"))) == 1)
+TE._editor_einstellungs_pfad = _pfad
+
+print("== Bibliotheken")
+o = J(temp, "bib")
+schreib(J(o, "Eigene.txt"), "eins\n")
+with Sperre(2):
+    B._umziehen(o)
+check("Umzug: kurz gesperrt - trotzdem umgezogen", lies(J(o, "de", "Eigene.txt")) == "eins\n" and not os.path.exists(J(o, "Eigene.txt")))
+o = J(temp, "bib2")
+schreib(J(o, "Eigene.txt"), "eins\n")
+_z = B.ft_zahlen.ersetze_sicher
+B.ft_zahlen.ersetze_sicher = lambda t, z, **k: _replace(t, z) if t.endswith(".tmp") else _z(t, z, **k)
+try:
+    with Sperre(99):
+        B._umziehen(o)
+except OSError:
+    pass
+finally:
+    B.ft_zahlen.ersetze_sicher = _z
+check("Umzug: dauerhaft gesperrt - die Bibliothek bleibt, wo sie ist", lies(J(o, "Eigene.txt")) == "eins\n")
+
+print("== Beispielfotos neu laden")
+
+
+def entpacken(zip_pfad, basis):
+    schreib(J(basis, BF.ORDNER_NAME, "neu.jpg"), "neu")
+    return J(basis, BF.ORDNER_NAME), 1
+
+
+merk = BF.herunterladen, BF.entpacken, BF.loeschen
+BF.herunterladen, BF.entpacken, BF.loeschen = (lambda *a, **k: None), entpacken, (lambda o, **k: shutil.rmtree(o))
+for n in (0, 2, 99):
+    o = J(temp, f"bf{n}")
+    schreib(J(BF.ziel_ordner(o), "alt.jpg"), "alt")
+    with Sperre(n):
+        BF.holen(basis=o, ersetzen=True)
+    check(f"{n}-mal gesperrt: die neuen Fotos sind da, nichts Verstecktes übrig",
+          os.listdir(BF.ziel_ordner(o)) == ["neu.jpg"] and len(os.listdir(o)) == 1, os.listdir(o))
+BF.herunterladen, BF.entpacken, BF.loeschen = merk
+
+print("== Sicherung außerhalb eines Laufs")
+foto = J(temp, "Fotos", "a.jpg")
+schreib(foto, "Bild"); os.chmod(foto, 0o444)
+alt, E.SICHERUNG_ORDNER = E.SICHERUNG_ORDNER, J(temp, "Sich")
+geschrieben = []
+_ap = Z.auf_platte
+Z.auf_platte = lambda p, **k: (geschrieben.append(p), _ap(p, **k))[1]
+try:
+    S.sichere_original(foto)
+    ziel = S.sicherungs_ziel(foto)
+    check("auch von einem schreibgeschützten Foto, fest auf der Platte", len(geschrieben) == 1 and lies(ziel) == "Bild"
+          and os.path.getmtime(ziel) == os.path.getmtime(foto))
+finally:
+    E.SICHERUNG_ORDNER, Z.auf_platte = alt, _ap
+    os.chmod(foto, 0o644)
+
+shutil.rmtree(temp, ignore_errors=True)
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v153_codepruefung_566.py
+# ====================================================================================================
+DATEIEN['test_v153_codepruefung_566.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 566: fünf Funde der Code-Prüfung zu 561–565 (Inhaltsverzeichnis aktualisieren, KI-Protokoll unter zwei Namen).
+import os, sys, gc, json, tempfile
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+gc.disable()
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import Fotiqueta_kern as ft
+from PIL import Image
+M = sys.modules
+TE, V, U, FP, Z = (M[n] for n in ("ft_tageditor", "ft_verzeichnis", "ft_uebersicht", "ft_protokoll", "ft_zahlen"))
+import dateinamen_bereinigen as db
+import foto_backups as fb
+J, NAME, ALT = os.path.join, V.VERZEICHNIS_DATEI, V.VERZEICHNIS_DATEI_ALT
+KI_NEU, KI_ALT = Z.KI_DATEI_NEU, Z.KI_DATEI_ALT
+Z.ERSETZEN_PAUSE = 0.01
+
+
+def lies(pfade, abbruch=None, fortschritt=None, **k):
+    return {p: TE.editor_info({"SourceFile": p}) for p in pfade}
+
+
+TE.editor_lies_dateien = lies
+
+
+def bild(*teile):
+    p = J(*teile)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    Image.new("RGB", (60, 40), "red").save(p)
+    return p
+
+
+def schreib(p, d):
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(d if isinstance(d, str) else json.dumps(d))
+
+
+def liesj(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def stand(o):
+    return {d["rel"].replace("\\", "/"): (d["art"], d["fotos"]) for d in V.verzeichnis_stand(o)["dateien"]}
+
+
+def aktualisieren(o, nur=None):
+    d = [x for x in V.verzeichnis_stand(o)["dateien"] if nur is None or x["rel"] in nur]
+    return V.verzeichnisse_erstellen(V.auftraege_aktualisieren(d), o)
+
+
+print("1) Startseite und Dateien darunter aktualisieren")
+for art in ("alles", "start"):
+    o = tempfile.mkdtemp()
+    for r in ("x.jpg", "Fotos/A/a.jpg", "Fotos/B/b.jpg"):
+        bild(o, *r.split("/"))
+    V.verzeichnisse_erstellen([(J(o, "Fotos"), art, True)], o)
+    V.verzeichnisse_erstellen([(o, "start", True)], o)
+    aktualisieren(o)
+    bild(o, "Fotos", "A", "neu.jpg")
+    e = aktualisieren(o)
+    check(f"„{art}“ in einem Ordner ohne eigene Fotos wird mit aktualisiert",
+          stand(o) == {".": ("start", 4), "Fotos": (art, 3), "Fotos/A": ("ordner", 2), "Fotos/B": ("ordner", 1)} and not e["fehler"], (stand(o), e))
+    check("… geschrieben: die zwei Übersichten und Ordner A", e["anzahl"] == 3, e)
+    e = aktualisieren(o)
+    check("… noch einmal: alles unverändert (nichts schreibt abwechselnd)", e["anzahl"] == 0 and not e["fehler"], e)
+    seite = open(J(o, "Fotos", "A", NAME), encoding="utf-8").read()
+    check("… der Link in Ordner A führt weiter zur obersten Startseite", f'href="../../{NAME}"' in seite)
+os.remove(J(o, "Fotos", "B", "b.jpg"))
+e = aktualisieren(o)
+check("Ordner inzwischen ohne Fotos: gemeldet statt still übergangen", [os.path.basename(x) for x, _ in e["fehler"]] == ["B"], e["fehler"])
+bild(o, "Fotos", "direkt.jpg")
+a = V.auftraege_aktualisieren([d for d in V.verzeichnis_stand(o)["dateien"] if d["rel"] in (".", "Fotos")])
+check("mit eigenen Fotos: die Startseite schreibt ihn mit, kein zweiter Auftrag", [x[1] for x in a] == ["start"], a)
+
+print("2) Beschädigtes Foto")
+o = tempfile.mkdtemp()
+bild(o, "gut.jpg")
+with open(bild(o, "halb.jpg"), "rb") as f:
+    daten = f.read()
+with open(J(o, "halb.jpg"), "wb") as f:
+    f.write(daten[:len(daten) // 2])
+schreib(J(o, "kein_bild.jpg"), "Text")
+machen = lambda: (lambda e: (e["anzahl"], e["unveraendert"]))(V.verzeichnisse_erstellen([(o, "ordner", True)], o))
+check("kein Vorschaubild, kein neuer Versuch", U.vorschau_mit_grund(J(o, "kein_bild.jpg")) == ("", False) and U.vorschau_mit_grund(J(o, "gut.jpg"))[0])
+check("der Ordner wird nicht jedes Mal neu geschrieben", [machen(), machen()] == [(1, 0), (0, 1)])
+bild(o, "kein_bild.jpg")
+check("Foto ersetzt: neu geschrieben", [machen(), machen()] == [(1, 0), (0, 1)])
+_open = Image.open
+
+
+def gesperrt(p, *a, **k):
+    if str(p).endswith("gut.jpg"):
+        raise PermissionError(13, "gesperrt")
+    return _open(p, *a, **k)
+
+
+os.remove(J(o, NAME))
+Image.open = gesperrt
+try:
+    erst = machen(), machen()
+finally:
+    Image.open = _open
+check("nur gesperrt: beim nächsten Mal nachgeholt", erst == ((1, 0), (1, 0)) and [machen(), machen()] == [(1, 0), (0, 1)], erst)
+
+print("3) Rückgängig, wenn beide KI-Protokolle da sind")
+ein = lambda tag, zeit: {"ki_tags": [tag], "zeit": zeit}
+for wert, soll in ((None, {}), (ein("vorher", "2026-01-01"), {"a.jpg": ein("vorher", "2026-01-01")})):
+    o = tempfile.mkdtemp()
+    for n in (KI_NEU, KI_ALT):
+        schreib(J(o, n), {"a.jpg": ein("nachher", "2026-05-01")})
+    erg = fb._setze_ki_protokoll([(J(o, KI_NEU), "a.jpg", wert)])
+    check(f"{'gelöscht' if wert is None else 'zurückgesetzt'}: zählt einmal, kommt beim nächsten Lauf nicht wieder",
+          erg == (1, []) and FP.lade_ki_protokoll(FP.protokoll_umbenennen(o)) == soll, (erg, soll))
+o = tempfile.mkdtemp()
+schreib(J(o, KI_NEU), {"a.jpg": ein("nachher", "2026-05-01")})
+schreib(J(o, KI_ALT), "{kaputt")
+erg = fb._setze_ki_protokoll([(J(o, KI_ALT), "a.jpg", None)])
+check("die alte unlesbar: hält das Zurücknehmen nicht auf, bleibt liegen", erg == (1, []) and liesj(J(o, KI_NEU)) == {}
+      and open(J(o, KI_ALT)).read() == "{kaputt", erg)
+o = tempfile.mkdtemp()
+schreib(J(o, KI_ALT), "{kaputt")
+check("nur die alte, unlesbar: weiter ein Fehler", fb._setze_ki_protokoll([(J(o, KI_ALT), "a.jpg", None)]) == (0, [J(o, KI_ALT)]))
+
+print("4) Zusammenführen")
+o = tempfile.mkdtemp()
+schreib(J(o, KI_NEU), {"a.jpg": ein("a", "1")})
+schreib(J(o, KI_ALT), {"b.jpg": ein("b", "1")})
+with open(J(o, KI_ALT) + ".journal", "wb") as f:
+    f.write(b'\n' + json.dumps({"k": "c.jpg", "e": ein("c", "2")}).encode() + b'\n\xff\xfe{"k":"d"}\n')
+FP.protokoll_umbenennen(o)
+reste = sorted(set(os.listdir(o)) - {KI_NEU})
+check("beschädigte Zeilen bleiben als „.defekt“", set(liesj(J(o, KI_NEU))) == {"a.jpg", "b.jpg", "c.jpg"}
+      and reste == ["_Fotiqueta_KI_Tags_alt.json", "_Fotiqueta_KI_Tags_alt.json.journal.defekt"], reste)
+check("… gehören zu „Alle Fotiqueta-Dateien löschen“", all(db.fotiqueta_art(n) == "ki" for n in reste) if hasattr(db, "fotiqueta_art") else
+      all(__import__("re").fullmatch(db.FOTIQUETA_DATEIEN["ki"], n) for n in reste))
+zeilen, _zeile, _replace = [], FP.ft_ausgabe.zeile, os.replace
+FP.ft_ausgabe.zeile = lambda t, **k: zeilen.append(t)
+
+
+def zu(muster, mal):
+    n = [0]
+
+    def ersetze(a, b):
+        if str(a).endswith(muster):
+            n[0] += 1
+            if n[0] <= mal:
+                raise PermissionError(13, "gesperrt")
+        return _replace(a, b)
+    return ersetze
+
+
+try:
+    for muster, mal, soll, gilt, text in ((KI_ALT, 2, [KI_NEU, KI_NEU + ".journal"], KI_NEU, None),
+                                          (".journal", 99, sorted([KI_NEU, KI_ALT + ".journal"]), KI_NEU, "noch nicht ganz übernommen"),
+                                          (KI_ALT, 99, [KI_ALT, KI_ALT + ".journal"], KI_ALT, "der alte Name gilt weiter")):
+        o = tempfile.mkdtemp()
+        schreib(J(o, KI_ALT), {"b.jpg": ein("b", "1")})
+        schreib(J(o, KI_ALT) + ".journal", json.dumps({"k": "c.jpg", "e": ein("c", "2")}) + "\n")
+        zeilen.clear()
+        os.replace = zu(muster, mal)
+        p = FP.protokoll_umbenennen(o)
+        os.replace = _replace
+        check(f"{muster} {mal}-mal gesperrt: Dateien und Meldung stimmen", sorted(os.listdir(o)) == soll and p == J(o, gilt)
+              and (not zeilen if text is None else len(zeilen) == 1 and text in zeilen[0]), (os.listdir(o), zeilen))
+        check("… danach alles da", set(FP.lade_ki_protokoll(FP.protokoll_umbenennen(o))) == {"b.jpg", "c.jpg"})
+finally:
+    os.replace, FP.ft_ausgabe.zeile = _replace, _zeile
+
+print("5) Rückfrage „HTML-Dateien löschen“")
+import gui_dialoge as D
+import gui_seite_verzeichnis as SV
+texte = []
+_frage = D.rueckfrage
+D.rueckfrage = lambda root, kopf, teile, *a, **k: texte.append(next(t for art, t in teile if art == "info")) or False
+
+
+class Seite(SV.SeiteVerzeichnis):
+    root = None
+    lauf = type("L", (), {"laeuft": staticmethod(lambda: False)})()
+
+    def __init__(self, *namen):
+        self.dateien = [{"pfad": J(tempfile.gettempdir(), str(i), n)} for i, n in enumerate(namen)]
+
+    def _vz_markierte(self):
+        return self.dateien
+
+    def vz_ordner(self):
+        return tempfile.gettempdir()
+
+
+try:
+    for namen in ((NAME, NAME), (ALT,), (NAME, ALT)):
+        Seite(*namen).vz_loeschen()
+finally:
+    D.rueckfrage = _frage
+check("nennt genau die Namen, die gelöscht werden", len(texte) == 3 and f"„{NAME}“" in texte[0] and f"„{ALT}“" not in texte[0]
+      and f"„{ALT}“" in texte[1] and f"„{NAME}“" not in texte[1] and f"„{NAME}“" in texte[2] and f"„{ALT}“" in texte[2], texte)
+
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v154_iptc_ohne_zeichensatz.py
+# ====================================================================================================
+DATEIEN['test_v154_iptc_ohne_zeichensatz.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 568 (Hinweis aus dem Albums-Chat): IPTC-Texte ohne Angabe des Zeichensatzes - Latin blieb beim Schreiben unlesbar
+# stehen, UTF-8 wurde als „KÃ¶ln“ gelesen.
+import os, sys, json, shutil, subprocess, tempfile
+paket = os.path.dirname(os.path.abspath(os.environ.get("FOTIQUETA_SKRIPT") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")))
+sys.path.insert(0, paket)
+ok = fail = 0
+
+
+def check(name, cond, info=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print("  OK  ", name)
+    else:
+        fail += 1
+        print("  FAIL", name, "->", info)
+
+
+import numpy as np
+import Fotiqueta_kern as ft
+from PIL import Image
+M = sys.modules
+X, TE, G, TI, N, E = (M[n] for n in ("ft_exiftool", "ft_tageditor", "ft_gesichter", "ft_tiere", "ft_nacharbeiten", "ft_einstellungen"))
+J = os.path.join
+
+# ---- ohne ExifTool: Erkennen
+L = X.iptc_texte_lesen
+falsch = lambda t: t.encode("utf-8").decode("latin-1") if all(b < 0x80 or b > 0x9f for b in t.encode("utf-8")) else "".join(
+    bytes([b]).decode("cp1252", "replace") if bytes([b]).decode("cp1252", "replace") != "\ufffd" else chr(b) for b in t.encode("utf-8"))
+check("UTF-8 ohne Angabe: Schlagwörter und Beschreibung richtig", L({"Keywords": ["Dom", falsch("Brücke")], "Caption-Abstract": falsch("Grüße aus Köln")})
+      == {"Keywords": ["Dom", "Brücke"], "Caption-Abstract": "Grüße aus Köln"})
+check("Latin ohne Angabe bleibt, wie ExifTool es liest", L({"Keywords": ["Café", "Brücke"]}) == {"Keywords": ["Café", "Brücke"]})
+check("„Café“ allein ist Latin, kein abgeschnittenes UTF-8", L({"Keywords": "Café"}) == {"Keywords": "Café"})
+check("mit Angabe bleibt alles (auch roh mit „-n“), die Angabe selbst fällt weg",
+      L({"Keywords": "Ã¼", "CodedCharacterSet": "UTF8"}) == {"Keywords": "Ã¼"} == L({"Keywords": "Ã¼", "CodedCharacterSet": "\x1b%G"}))
+check("abgeschnittener Umlaut am Ende: der Rest wird richtig gelesen", L({"Keywords": [falsch("Köln")], "Caption-Abstract": falsch("Straß")[:-1] + "Ã"})
+      ["Keywords"] == ["Köln"])
+check("„Zoë“ in Latin neben UTF-8 bleibt „Zoë“", L({"Keywords": ["Zoë", "Café", falsch("Köln")]}) == {"Keywords": ["Zoë", "Café", "Köln"]})
+lang = "A" * 63 + "ö"                                       # 65 Bytes, nach 64 abgeschnitten: „A…Ã“
+check("an der Feldgrenze abgeschnitten (64 Bytes) neben UTF-8: ohne das halbe Zeichen", L({"Keywords": [falsch(lang)[:-1], falsch("Köln")]})
+      == {"Keywords": ["A" * 63, "Köln"]})
+check("… ohne weiteren UTF-8-Text bleibt es, wie es ist", L({"Keywords": ["A" * 63 + "é"]}) == {"Keywords": ["A" * 63 + "é"]})
+check("abgeschnitten, aber davor ganze Umlaute: UTF-8", L({"Keywords": falsch("Müllöfen und Stör") + "Ã"}) == {"Keywords": "Müllöfen und Stör"})
+check("XMP-Felder bleiben unberührt", L({"Subject": ["BrÃ¼cke"], "Description": "Ã¶"}) == {"Subject": ["BrÃ¼cke"], "Description": "Ã¶"})
+check("Schlüssel mit Gruppe", L({"IPTC:Keywords": falsch("Köln"), "XMP-dc:Subject": falsch("Köln")}) == {"IPTC:Keywords": "Köln", "XMP-dc:Subject": falsch("Köln")})
+check("leer und ohne IPTC", L({}) == {} and L({"SourceFile": "a.jpg"}) == {"SourceFile": "a.jpg"})
+check("Zahlen bleiben Zahlen", L({"Keywords": [2020, falsch("Köln")]}) == {"Keywords": [2020, "Köln"]})
+
+# ---- Schritt 568: die Empfehlung im Fenster „Nacharbeiten“ nennt den Knopf so, wie er heißt
+for sp in ("de", "en", "es"):
+    with open(J(paket, "sprachen", sp, "nacharbeiten.json"), encoding="utf-8") as f:
+        roh = f.read()
+    knopf = next(z.split('": "', 1)[1].rstrip('",') for z in roh.splitlines() if z.strip().startswith('"text": "') and any(
+        w in z for w in ("Trotzdem nach Datum", "Rename by date anyway", "Renombrar por fecha")))
+    empfehlung = next(z for z in roh.splitlines() if "_1" in z and "_2" in z and any(w in z for w in ("Empfehlung", "Recommendation", "Recomendación")))
+    check(f"Serienbilder ({sp}): Empfehlung nennt den Knopf „{knopf}“", knopf in empfehlung, empfehlung)
+
+exiftool = shutil.which("exiftool") or E.EXIFTOOL
+try:
+    hat = subprocess.run([exiftool, "-ver"], capture_output=True, stdin=subprocess.DEVNULL).returncode == 0
+except OSError:
+    hat = False
+if not hat:
+    print("  (ExifTool nicht gefunden - der Rest wird übersprungen)")
+    print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+    sys.exit(1 if fail else 0)
+
+E.EXIFTOOL = exiftool
+E.SICHERUNG_ERSTELLEN = False
+tmp = tempfile.mkdtemp(prefix="v154_")
+LANG = "Grüße aus Köln\nzweite Zeile"
+
+
+def et(*args):
+    p = J(tmp, "a.args")
+    with open(p, "w", encoding="utf-8") as f:
+        f.write("\n".join(args))
+    return subprocess.run([exiftool, "-charset", "utf8", "-charset", "filename=utf8", "-@", p], capture_output=True, stdin=subprocess.DEVNULL).stdout
+
+
+def foto(name, satz, *felder, angabe=False):
+    """satz: „Latin“ oder „UTF8“ - die Bytes in der Datei; angabe: CodedCharacterSet dazu"""
+    p = J(tmp, name)
+    Image.new("RGB", (400, 300), "teal").save(p)
+    text = J(tmp, "caption.txt")
+    with open(text, "w", encoding="utf-8", newline="") as f:
+        f.write(LANG)
+    et("-q", "-overwrite_original", "-charset", "iptc=" + satz, *(["-codedcharacterset=utf8"] if angabe else []),
+       "-IPTC:Caption-Abstract<=" + text, *(felder or ("-IPTC:City=Köln", "-IPTC:ObjectName=Übersicht", "-IPTC:By-line=Jürgen", "-IPTC:By-line=Zoë",
+                                                       "-IPTC:Keywords=Dom", "-IPTC:Keywords=Brücke")), p)
+    return p
+
+
+def lies(p):
+    d = json.loads(et("-j", "-api", "StructFormat=JSONQ", "-IPTC:all", "-XMP:Subject", p))[0]
+    return {k: v for k, v in d.items() if k not in ("SourceFile", "EnvelopeRecordVersion", "ApplicationRecordVersion")}
+
+
+HEIL = {"CodedCharacterSet": "UTF8", "Caption-Abstract": LANG, "City": "Köln", "ObjectName": "Übersicht", "By-line": ["Jürgen", "Zoë"]}
+heil = lambda p, **ab: {k: v for k, v in lies(p).items() if k in HEIL} == {**HEIL, **ab}
+plan = {"subject": ["Dom", "Brücke", "Łódź"], "tagslist": None}
+
+print("Alle vier Schreibwege")
+g = {"groesse": (400, 300), "box": np.array([180, 105, 80, 90], np.float32)}
+wege = {
+    "Fotos taggen": lambda p: X.schreibe_metadaten(p, "", plan, "schon da", None),
+    "Tag-Editor": lambda p: X.schreibe_mit_exiftool(TE.editor_args(p, {"listen": {"XMP:Subject": ["Dom"], "IPTC:Keywords": ["Dom", "Łódź"]},
+                                                                      "beschreibung": None, "ort": None}), p),
+    "Gesichter": lambda p: G._schreibe_foto(p, [(g, "Łucja")]),
+    "Haustiere": lambda p: TI._schreibe_foto(p, [({**g, "tier": "hund"}, "Łatka")]),
+}
+for weg, tu in wege.items():
+    for satz, angabe in (("Latin", False), ("UTF8", False), ("UTF8", True)):
+        for endung in ("jpg", "png"):
+            p = foto(f"{weg[:4]}_{satz}_{angabe}.{endung}", satz, angabe=angabe)
+            tu(p)
+            check(f"{weg}, {satz} {'mit' if angabe else 'ohne'} Angabe, {endung}: Beschreibung, Titel, Ort, Fotografen heil", heil(p), lies(p))
+            kw = lies(p)["Keywords"]
+            check("… Schlagwörter richtig, auch neue mit „Ł“", "Dom" in kw and any("Ł" in k for k in kw) and not any("Ã" in k or "\ufffd" in k for k in kw), kw)
+
+print("Felder, die selbst geschrieben werden")
+p = foto("eigene.jpg", "Latin")
+X.schreibe_metadaten(p, "Neuer Satz mit ß", plan, "", {"ort": "Łódź", "bundesland": "", "land": ""})
+d = lies(p)
+check("neue Beschreibung und neuer Ort gelten, der Titel wird mitgenommen", (d["Caption-Abstract"], d["City"], d["ObjectName"]) == ("Neuer Satz mit ß", "Łódź", "Übersicht"), d)
+p = foto("leeren.jpg", "Latin")
+X.schreibe_mit_exiftool(TE.editor_args(p, {"listen": {}, "beschreibung": "", "ort": {"ort": "", "bundesland": "", "land": ""}, "texte_weg": ["ObjectName"]}), p)
+d = lies(p)
+check("geleerte Felder kommen nicht zurück, der Rest (Schlagwörter, Fotografen) bleibt lesbar",
+      not {"Caption-Abstract", "City", "ObjectName"} & set(d) and d["Keywords"] == ["Dom", "Brücke"] and d["By-line"] == ["Jürgen", "Zoë"], d)
+p = foto("nur_xmp.jpg", "Latin")
+X.schreibe_mit_exiftool(TE.editor_args(p, {"listen": {"XMP:TagsList": ["KI-Tags/Dom"]}, "beschreibung": None, "ort": None}), p)
+check("auch wenn gar kein IPTC-Feld geschrieben wird", heil(p) and lies(p)["Keywords"] == ["Dom", "Brücke"], lies(p))
+p = foto("gemischt.jpg", "Latin", "-IPTC:City=Köln")
+et("-q", "-overwrite_original", "-charset", "iptc=UTF8", "-IPTC:ObjectName=Übersicht", p)
+X.schreibe_metadaten(p, "", plan, "da", None)
+d = lies(p)
+check("Latin und UTF-8 in einem Foto: beides stimmt danach", (d["City"], d["ObjectName"], d["Caption-Abstract"]) == ("Köln", "Übersicht", LANG), d)
+
+print("Latin und UTF-8 in derselben Liste (zweiter Hinweis aus dem Albums-Chat)")
+
+
+def liste_gemischt(name, dazu=()):
+    """Schlagwörter „Dom“, „Müll“ (Latin), „Köln“ (UTF-8) in einem Foto ohne Angabe"""
+    p = foto(name, "Latin", "-IPTC:Keywords=Dom", "-IPTC:Keywords=Müll", "-IPTC:By-line=Zoë", *dazu)
+    et("-q", "-overwrite_original", "-charset", "iptc=UTF8", "-IPTC:Keywords+=Köln", "-IPTC:By-line+=Jürgen", p)
+    return p
+
+
+for endung in ("jpg", "png"):
+    p = liste_gemischt("liste1." + endung, ("-IPTC:City=Graz",))
+    check(f"{endung}: Einlesen je Eintrag richtig", TE.editor_lies_foto(p)["Keywords"] == ["Dom", "Müll", "Köln"], TE.editor_lies_foto(p))
+    X.schreibe_mit_exiftool(TE.editor_args(p, {"listen": {"XMP:TagsList": ["KI-Tags/Dom"]}, "beschreibung": None, "ort": None}), p)
+    d = lies(p)
+    check(f"{endung}: nur XMP geschrieben - Schlagwörter, Fotografen, Beschreibung und Ort heil", (d["Keywords"], d["By-line"], d["Caption-Abstract"], d["City"])
+          == (["Dom", "Müll", "Köln"], ["Zoë", "Jürgen"], LANG, "Graz"), d)
+    p = liste_gemischt("liste2." + endung)
+    G._schreibe_foto(p, [(g, "Łucja")])
+    d = lies(p)
+    check(f"{endung}: Name dazu - alte Schlagwörter richtig, nichts doppelt", d["Keywords"] == ["Dom", "Müll", "Köln", "Łucja"] == d["Subject"] and d["By-line"] == ["Zoë", "Jürgen"], d)
+
+print("Kein zusätzlicher ExifTool-Aufruf, wo nichts zu tun ist")
+aufrufe, echt = [], X.run_exiftool
+X.run_exiftool = lambda a, **k: (aufrufe.append(1), echt(a, **k))[1]
+try:
+    ohne = J(tmp, "ohne.jpg")
+    Image.new("RGB", (40, 30)).save(ohne)
+    for p, n, was in ((ohne, 1, "Foto ohne IPTC"), (foto("mit.jpg", "UTF8", angabe=True), 1, "IPTC mit Angabe"), (foto("lat.jpg", "Latin"), 2, "Latin ohne Angabe")):
+        aufrufe.clear()
+        X.schreibe_metadaten(p, "", plan, "da", None)
+        check(f"{was}: {n} Aufruf(e)", len(aufrufe) == n, len(aufrufe))
+    p = foto("kaputt.jpg", "Latin")
+    vorher = open(p, "rb").read()
+    X.run_exiftool = lambda a, **k: subprocess.CompletedProcess(a, 0, "", "") if "-IPTC:all" in a else echt(a, **k)
+    try:
+        X.schreibe_metadaten(p, "", plan, "da", None)
+        check("Prüfung liefert nichts: Foto wird nicht blind geschrieben", False)
+    except RuntimeError:
+        check("Prüfung liefert nichts: Foto wird nicht blind geschrieben", open(p, "rb").read() == vorher)
+finally:
+    X.run_exiftool = echt
+for name, inhalt in (("leer.jpg", b""), ("kurz.jpg", b"\xff\xd8\xff"), ("null.jpg", b"\xff\xd8\xff\xed\x00\x00"), ("kurz.png", b"\x89PNG\r\n\x1a\n\x00\x00")):
+    with open(J(tmp, name), "wb") as f:
+        f.write(inhalt)
+    check(f"beschädigter Dateikopf ({name}): kein Absturz", X._iptc_ansehen(J(tmp, name)) is False)
+check("fehlende Datei: kein Absturz", X._iptc_ansehen(J(tmp, "gibtsnicht.jpg")) is False)
+
+print("Lesen")
+o = J(tmp, "lesen")
+os.makedirs(o)
+for satz in ("Latin", "UTF8"):
+    shutil.move(foto(satz + ".jpg", satz), J(o, satz + ".jpg"))
+meta = {os.path.basename(k): v for k, v in X.lese_alle_metadaten(o).items()}
+check("Einlesen für den Lauf: beide gleich", all(m["Keywords"] == ["Dom", "Brücke"] and m["Caption-Abstract"].startswith("Grüße aus Köln") for m in meta.values())
+      and len(meta) == 2, meta)
+check("Die Angabe taucht nicht als eigenes Feld auf", not any("CodedCharacterSet" in m for m in meta.values()))
+check("Tag-Editor: beide gleich", all(TE.editor_lies_foto(J(o, s + ".jpg"))["Keywords"] == ["Dom", "Brücke"] for s in ("Latin", "UTF8")))
+a = N.angaben_lesen([J(o, "Latin.jpg"), J(o, "UTF8.jpg")])
+check("Nacharbeiten: gleiche Texte gelten als gleich", len(a) == 2 and len({json.dumps({b: sorted(w) for b, w in v.items()}, sort_keys=True) for v in a.values()}) == 1, a)
+b = N.vergleiche(J(o, "Latin.jpg"), J(o, "UTF8.jpg")) if hasattr(N, "vergleiche") else None
+if b:
+    check("Bildvergleich: keine Unterschiede in den Tags", not b["nur_a"] and not b["nur_b"], (b["nur_a"], b["nur_b"]))
+
+shutil.rmtree(tmp, ignore_errors=True)
+print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
+sys.exit(1 if fail else 0)
+'''
+
+# ====================================================================================================
+# tests/test_v155_zuordnen_schnell.py
+# ====================================================================================================
+DATEIEN['test_v155_zuordnen_schnell.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
+# Schritt 579: „Ignorieren“ in „Gesichter/Tiere zuordnen“ - nur Betroffenes neu rechnen, Rückmeldung, wartende Klicks verwerfen.
+import os as _os
+SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
+    _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
+import sys, types, os, gc, json, time, tempfile, importlib.util
+
+for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
+    try:
+        __import__(name)
+    except ImportError:
+        m = types.ModuleType(name)
+        for a in attrs:
+            setattr(m, a, type(a, (Exception,), {"__init__": lambda s, *a, **k: None}))
+        sys.modules[name] = m
+import numpy as np
+from PIL import Image
+
+paket = os.path.dirname(os.path.abspath(SKRIPT))
+spec = importlib.util.spec_from_file_location("Fotiqueta_kern", SKRIPT)
+ft = importlib.util.module_from_spec(spec); sys.modules["Fotiqueta_kern"] = ft; spec.loader.exec_module(ft)
+sys.path.insert(0, paket)
+import ft_gesichter as G
+
+ok = fail = 0
+def check(name, cond, info=""):
+    global ok, fail
+    if cond: ok += 1; print("  OK  ", name)
+    else: fail += 1; print("  FAIL", name, "->", info)
+
+r = np.random.default_rng(7)
+PERSONEN = ["Anna", "Bert", "Clara", "David", "Emil"]
+ZENTRUM = r.normal(size=(len(PERSONEN) + 6, 128)); ZENTRUM /= np.linalg.norm(ZENTRUM, axis=1)[:, None]
+def vektor(wer):
+    v = ZENTRUM[wer] + r.normal(size=128) * 0.07
+    return (v / np.linalg.norm(v)).astype(np.float32)
+
+tmp = tempfile.mkdtemp(); ordner = os.path.join(tmp, "Fotos"); os.makedirs(ordner)
+ANZAHL, FOTOS = 240, 90
+for f_ in range(FOTOS):
+    Image.new("RGB", (400, 300), (90, 120, 150)).save(os.path.join(ordner, f"f{f_:03d}.jpg"))
+od = G.OrdnerDaten(ordner)
+for i in range(ANZAHL):
+    wer = int(r.integers(0, len(ZENTRUM)))
+    od.g[i] = {"rel": f"f{int(r.integers(0, FOTOS)):03d}.jpg", "v": vektor(wer), "box": np.array([20, 20, 120, 120], np.float32), "breite": 300.0,
+               "schaerfe": 500.0, "lang": 400.0, "groesse": (400, 300), "name": PERSONEN[wer] if wer < len(PERSONEN) and i % 5 == 0 else ""}
+    Image.new("RGB", (120, 120), (200, 150, 120)).save(od.ausschnitt_pfad(i))
+gelernt = [k % len(PERSONEN) for k in range(40)]
+sammlung = {"v": np.array([vektor(k) for k in gelernt]), "name": np.array([PERSONEN[k] for k in gelernt]), "stand": {},
+            "pfad": np.array([od.voll(f"f{k:03d}.jpg") if k < 5 else f"/anderswo/{k}.jpg" for k in range(40)])}
+
+print("1) Nur Betroffenes neu rechnen - Ergebnis wie bei einer ganzen Berechnung")
+def stand(vs):
+    return ([(str(a), str(b), round(float(c), 4), round(float(d), 4)) for a, b, c, d in zip(vs.p1, vs.p2, vs.s1, vs.s2)],
+            vs.gruppen(), vs.offen_zahl(), {k: v[0] for k, v in vs.doppelt.items()})
+vs = G.Vorschlaege(od, sammlung); anders = []
+for schritt in range(60):
+    art = ("ignoriert", "name", "kein", "spaeter", "offen", "zurueck", "neu", "behalten")[int(r.integers(8))]
+    ks = [int(k) for k in r.choice(ANZAHL, int(r.integers(1, 5)), replace=False)]
+    if art == "zurueck": vs.rueckgaengig()
+    elif art == "neu": vs.setze(ks, "name", f"Neu {schritt % 7}")
+    elif art == "name": vs.setze(ks, "name", {k: str(vs.p1[k]) for k in ks})
+    else: vs.setze(ks, art)
+    if stand(vs) != stand(G.Vorschlaege(od, sammlung)):
+        anders.append((schritt, art))
+check("60 zufällige Entscheidungen: jedes Mal gleich", not anders, anders)
+vs.DOPPELT = 0.1; vs._stand = None; vs.berechne()
+for k in range(0, 60, 7): vs.setze([k], ("ignoriert", "offen")[k % 2])
+zwei = G.Vorschlaege(od, sammlung); zwei.DOPPELT = 0.1; zwei._stand = None; zwei.berechne()
+check("… auch mit „doppelt erkannt“ (Tiere)", stand(vs) == stand(zwei) and vs.doppelt, vs.doppelt)
+od.entsch.clear(); od.rueck.clear(); od.speichere_entscheidungen()
+vs = G.Vorschlaege(od, sammlung); P = vs.P
+k = next(k for k in range(ANZAHL) if vs.status(k) is None and vs.stufe(k) != "keine")
+vs.setze([k], "ignoriert")
+check("Ignorieren: die Ähnlichkeiten bleiben stehen (keine neue Berechnung)", vs.P is P)
+vs.setze([k], "name", "Anna")
+check("Bestätigen: der Name lernt dazu", vs.P is not P and vs.name_von(k) == "Anna")
+E = sys.modules["ft_einstellungen"]; vorher = E.GESICHT_VORSCHLAEGE
+E.GESICHT_VORSCHLAEGE = -2; vs.einstellen(); streng = stand(vs)[0]; frisch = stand(G.Vorschlaege(od, sammlung))[0]
+E.GESICHT_VORSCHLAEGE = vorher; vs.einstellen()
+check("andere Grenzen: alles neu", streng == frisch)
+od.entsch.clear(); od.rueck.clear(); od.speichere_entscheidungen()
+leer = G.Vorschlaege(od, {"v": np.zeros((0, 128)), "name": [], "pfad": []})
+leer.setze([1], "ignoriert"); leer.setze([2], "name", "Erste"); erster = stand(leer) == stand(G.Vorschlaege(od, {"v": np.zeros((0, 128)), "name": [], "pfad": []}))
+leer.rueckgaengig()
+check("noch nichts gelernt: erster Name und zurück", erster and not len(leer.pnamen) and leer.status(1) == "ignoriert")
+od.entsch.clear(); od.rueck.clear(); od.speichere_entscheidungen()
+
+print("2) Fenster: Rückmeldung und wartende Klicks")
+try:
+    import tkinter as tk
+    root = tk.Tk(); root.withdraw(); root.attributes("-alpha", 0.0)
+except Exception as e:
+    root = None
+    print(f"  (kein Fenster möglich: {e} - Teil übersprungen)")
+if root:
+    gc.disable()                                               # siehe CLAUDE.md: Tk-Schriften nie in einem Hintergrund-Faden aufräumen
+    G.speichere_sammlung(sammlung)
+    gspec = importlib.util.spec_from_file_location("gui", os.path.join(paket, "Fotiqueta.py"))
+    gui = importlib.util.module_from_spec(gspec); gspec.loader.exec_module(gui)
+    app = gui.App(root, os.path.join(tempfile.mkdtemp(), "e.json")); app.vars["BILD_ORDNER"].set(ordner); ft.BILD_ORDNER = ordner
+    f = gui.GesichterFenster(app, od); f.fenster.geometry("1400x900+0+0"); root.update()
+    text = lambda *p, **w: sys.modules["ft_sprache"].text("gesichter", *p, **w)
+    f.oeffne_gruppe(max((g for g in f.gruppen_liste if g[0][0] == "v"), key=lambda g: len(g[2]))[0]); root.update()
+    n, gesehen, echt = len(f.ansicht), [], f.vs.setze
+    def merken(*a, **k):
+        gesehen.append((f.l_info.cget("text"), str(f.fenster.cget("cursor")))); echt(*a, **k)
+    f.vs.setze = merken
+    erstes, zweites, drittes = f.ansicht[:3]
+    f.knoepfe["ignoriert"][0].invoke()
+    check("während der Klick arbeitet: „Wird übernommen …“ und Warte-Zeiger", gesehen == [(text("uebernehme"), "watch")], gesehen)
+    check("danach steht da, was geschehen ist", f.l_info.cget("text") == "✓ " + f.vs.rueck_text(od.rueck[-1]) and "1" in f.l_info.cget("text"), f.l_info.cget("text"))
+    check("… Zeiger wieder normal, nächstes Gesicht aktiv", str(f.fenster.cget("cursor")) == "" and f.aktiv == zweites and len(f.ansicht) == n - 1)
+    root.update()
+    check("schneller Klick: auch der nächste zählt", (f.knoepfe["ignoriert"][0].invoke(), f.vs.status(zweites))[1] == "ignoriert")
+    def langsam(*a, **k):                                      # in der Wartezeit noch dreimal geklickt und zweimal „I“ gedrückt
+        for _ in range(3): f.fenster.after(0, f.knoepfe["ignoriert"][0].invoke)
+        for _ in range(2): f.cv.event_generate("<KeyPress-i>", when="tail")
+        time.sleep(f.WARTEN_AB + 0.1); echt(*a, **k)
+    f.vs.setze = langsam; m = len(f.ansicht); r_ = len(od.rueck)
+    f.knoepfe["ignoriert"][0].invoke(); f.vs.setze = merken; root.update()
+    check("langsam: fünf weitere Klicks treffen kein anderes Gesicht", f.vs.status(drittes) == "ignoriert" and len(f.ansicht) == m - 1 and len(od.rueck) == r_ + 1,
+          (m, len(f.ansicht), len(od.rueck) - r_))
+    f.knoepfe["ignoriert"][0].invoke()
+    check("… danach geht es normal weiter", len(f.ansicht) == m - 2)
+    f.markiert = set(f.ansicht[:2]); f.zeichne_kacheln()
+    check("Markierung geht vor der Meldung", f.l_info.cget("text") == text("markiert", anzahl=2), f.l_info.cget("text"))
+    f.auswahl_aufheben(); f.meldung("x", bleibt=30); ende = time.time() + 3
+    while time.time() < ende and f.l_info.cget("text"): root.update(); time.sleep(0.01)
+    check("die Meldung verschwindet von selbst", f.l_info.cget("text") == "")
+    f.rueckgaengig(); root.update()
+    check("Rückgängig: Meldung und Gesicht wieder da", f.l_info.cget("text").startswith("✓ ") and len(f.ansicht) == m - 1, (f.l_info.cget("text"), len(f.ansicht)))
+    def kaputt(*a, **k): raise OSError("Platte voll")
+    f.vs.setze = kaputt
+    try: f.aktion("ignoriert"); gemeldet = False
+    except OSError: gemeldet = True
+    f.vs.setze = merken
+    check("Fehler beim Speichern: gemeldet, das Fenster bleibt bedienbar", gemeldet and not f._beschaeftigt and str(f.fenster.cget("cursor")) == "" and f.l_info.cget("text") == "")
+
+    print("3) Nächstes Foto im Hintergrund")
+    m_ = len(f.ansicht); f.aktion("ignoriert"); f._vorladen[0].join()
+    pfad = od.voll(str(f.vs.foto[f.ansicht[f.ansicht.index(f.aktiv) + 1]])); geladen, lade = [], G.lade_bild
+    vorgeladen = f._vorladen[1]["pfad"]
+    sys.modules["ft_gesichter"].lade_bild = lambda p, voll=False: (geladen.append(p), lade(p, voll))[1]
+    bild = f.foto_laden(vorgeladen)
+    sys.modules["ft_gesichter"].lade_bild = lade
+    check("das Foto nach dem nächsten Klick ist schon gelesen", not geladen and bild.size == (400, 300) and len(f.ansicht) == m_ - 1, geladen)
+    check("… und die Zeilen rechts nutzen die ganze Spalte", f.l_vorschlag.pack_info()["fill"] == "x" and f.l_foto.pack_info()["fill"] == "x")
+    f.fenster.destroy(); root.update(); root.destroy()
 
 print(f"\n{ok} bestanden, {fail} fehlgeschlagen")
 sys.exit(1 if fail else 0)
@@ -8008,7 +11949,7 @@ ft.TAGESZEIT_PRUEFEN = True
 def tz(tags, zeit):
     return ft.pruefe_tageszeit(list(tags), {"DateTimeOriginal": zeit} if zeit else {})
 r, h = tz(["Flugzeug", "Sonnenuntergang"], "2020:02:15 07:33:07")
-check("07:33 Sonnenuntergang -> Sonnenaufgang", r == ["Flugzeug", "Sonnenaufgang"] and "07" not in h[:0], (r, h))
+check("07:33 Sonnenuntergang -> Sonnenaufgang", r == ["Flugzeug", "Sonnenaufgang"] and "Sonnenaufgang" in str(h), (r, h))
 r, h = tz(["Strand", "Sonnenuntergang"], "2020:02:16 12:37:56")
 check("12:37 Sonnenuntergang entfernt", r == ["Strand"] and "entfernt" in h, (r, h))
 r, h = tz(["Banknote", "Sonnenaufgang"], "2020:02:16 10:42:06")
@@ -8178,7 +12119,7 @@ else:
     gui.speichere_einstellungen(dict(w4, PROMPT_REGELN="Regel A"), pf)
     check("Nach dem Speichern: Feld bleibt, wie gespeichert",
           gui.lade_einstellungen(pf)["PROMPT_REGELN"] == "Regel A")
-    check("Fenstertitel V26.12.27", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V26.12.27")
+    check("Fenstertitel V27.01.01", gui.TITEL == "Fotiqueta – der lokale Foto-Tagger V27.01.01")
 
     print("7) Oberfläche: Restzeit beim Probelauf")
     # Schritt 211: die Oberfläche wertet die Kennung der Zeile aus (ft_ausgabe), nicht mehr den Text
@@ -8332,7 +12273,7 @@ for n in ("IMG_20200216_124109 (1).jpg", "Urlaub 001.JPG", "IMG_20251004_175527 
           "IMG_Y (# Name clash 2026-01-13 abc #).jpg", "IMG_Y.jpg", "Rechnung (1).pdf"):
     open(os.path.join(ordner, "2020", n), "w").write(n)
 json.dump({"2020\\img_20200216_124109 (1).jpg": {"subject": ["Hund"], "tagslist": []}},
-          open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+          open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
 gui.lade_modelle = lambda url: []                       # kein LM Studio nötig
 antworten = []
@@ -8576,7 +12517,7 @@ check("Mit Fehlern: roter Hinweis statt 'ohne Fehler'", _t and _t[0][0][1] == "f
 check("Andere Zeilen unverändert", gui.umbenennen_zusammenfassung("Umzubenennen: 3 Bild-/Videodateien",
                                                                  {"art": "plan", "anzahl": 3}) is None
       and gui.umbenennen_zusammenfassung("Umbenannt: 5 | Fehler: 2") is None)   # ohne Kennung: kein Text-Raten
-prot = json.load(open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="utf-8"))
+prot = json.load(open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), encoding="utf-8"))
 check("KI-Protokoll umgestellt", "2020\\img_20200216_124109.jpg" in prot, list(prot))
 _pk = [k for o, a, _ in app.plan_knoepfe.values() for k in (o, a)]
 check("Knöpfe danach wieder frei, „Plan öffnen“ und Ausführen grau (Plan ist ausgeführt)", all(
@@ -8594,7 +12535,7 @@ antworten.clear()
 app.dateinamen_rueckgaengig(); warte()
 check("Rückfrage gestellt", any("rückgängig" in a for a in antworten), antworten)
 check("Alte Namen wiederhergestellt", namen() == vorher, namen())
-prot = json.load(open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="utf-8"))
+prot = json.load(open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), encoding="utf-8"))
 check("KI-Protokoll wiederhergestellt", "2020\\img_20200216_124109 (1).jpg" in prot, list(prot))
 antworten.clear()
 app.dateinamen_rueckgaengig()
@@ -8702,7 +12643,7 @@ def bericht(ordner, name, zeilen=()):
         w.writeheader(); w.writerows(zeilen)
 foto_alt = os.path.join(u, "alt.jpg"); open(foto_alt, "w").write("x")       # Foto ohne Protokolleintrag
 foto_neu = os.path.join(bo, "neu.jpg"); open(foto_neu, "w").write("x")      # Foto mit Protokolleintrag
-json.dump({"neu.jpg": {"subject": ["Hund"]}}, open(os.path.join(bo, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+json.dump({"neu.jpg": {"subject": ["Hund"]}}, open(os.path.join(bo, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 bericht(bo, "Tagging_Auswertung_2026-01-01_10-00-00.csv", [{"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_neu}])
 bericht(bo, "_Tagging_Auswertung_2026-02-01_10-00-00.csv", [{"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_neu}])
 bericht(bo, "_Tagging_Auswertung_2026-03-01_10-00-00.csv")
@@ -8733,10 +12674,10 @@ os.remove(foto_alt)
 check("... aber nicht mehr, wenn es das Foto nicht mehr gibt",
       "Tagging_Auswertung_2025-01-01_10-00-00.csv" in [z["Datei"] for z in db.plane_berichte(bo)[0]])
 open(foto_alt, "w").write("x")
-open(os.path.join(bo, "Fotiqueta_KI_Tags.json.journal"), "w").write("")
+open(os.path.join(bo, "_Fotiqueta_KI_Tags.json.journal"), "w").write("")
 check("Offenes Journal: ältere Auswertungen bleiben (Inhalt des Protokolls unsicher)",
       not any(AUS in z["Datei"] for z in db.plane_berichte(bo)[0] for AUS in ("Auswertung",)), db.plane_berichte(bo)[0])
-os.remove(os.path.join(bo, "Fotiqueta_KI_Tags.json.journal"))
+os.remove(os.path.join(bo, "_Fotiqueta_KI_Tags.json.journal"))
 papierkorb = []
 db.in_papierkorb = lambda p: (papierkorb.append(os.path.basename(p)), os.remove(p))
 app.vars["BILD_ORDNER"].set(bo); antworten.clear(); papierkorb.clear()
@@ -9655,7 +13596,7 @@ _g0 = gui.lies_geometrie(app.root.geometry())
 app.root.geometry(f"{_g0[0]}x{_g0[1]}+-4000+0"); app.root.deiconify(); app.root.update()
 _rollt = []
 for _ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
-        (s, None) for s in ("gesichter", "haustiere", "tageditor", "alben", "sicherungen", "bereinigen",
+        (s, None) for s in ("gesichter", "haustiere", "tageditor", "alben", "verzeichnis", "sicherungen", "bereinigen",
                             "ordnerangaben", "system")]:                                      # Schritt 340: „Alben“
     app.zeige_seite(*_ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
     for _n, _rb in app.roll_seiten.items():
@@ -10013,6 +13954,7 @@ _hilfe_soll = (("taggen", "durchlauf", "04_Fotos_taggen"), ("taggen", "ki", "10_
                ("sicherungen", None, "11_Sicherungen"), ("bereinigen", None, "12_Ordner_bereinigen"),
                ("ordnerangaben", None, "06_Tag_Editor"),                     # Schritt 307
                ("pruefen", None, "12_Ordner_bereinigen"),                    # Schritt 430
+               ("verzeichnis", None, "18_Inhaltsverzeichnis"),               # Schritt 560
                ("alben", None, "17_Alben"))                                  # Schritt 340, 376: eigener Teil
 for _seite, _unter, _soll in _hilfe_soll:
     app.zeige_seite(_seite, _unter); app.hilfe_oeffnen()
@@ -10104,7 +14046,7 @@ check("Start und Aktionen nur auf der Seite „Fotos taggen“ (nicht in den Wer
       and str(app.problem_knopf).startswith(str(app.ansichten["taggen"])))
 check("Seitenleiste: Workflow in der Reihenfolge der Arbeit, dann Werkzeuge und System (Schritt 307)",
       list(app.nav) == ["pruefen", "bereinigen", "ordnerangaben", "taggen", "gesichter", "haustiere", "tageditor", "alben",
-                        "sicherungen", "system"], list(app.nav))       # Schritt 188: „Haustiere“; 340: „Alben“
+                        "verzeichnis", "sicherungen", "system"], list(app.nav))       # Schritt 188: „Haustiere“; 340: „Alben“
 # Start/Stopp (Nutzer 27.11.2026 ein Knopf; Schritt 484: links Start/Pause, rechts immer Stoppen)
 _k, _s, _aufrufe = app.start_stopp.knopf, app.start_stopp.stopp_anzeige, []
 _alt_start, _alt_stopp, _alt_laeuft = app.starten, app.stoppen, app.lauf.laeuft
@@ -10615,7 +14557,7 @@ if root is not None:
     check("Reiter nach Arbeitsablauf, 'Sicherungen' vor 'Ordner bereinigen' (ganz rechts; Schritt 51, "
           "'Gesichter' seit Schritt 71, ab Schritt 90 neben 'Fotos taggen'; 'Haustiere' seit Schritt 188)",
           gui.REITER == ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schlagwörter",
-                         "KI-Einstellungen", "Ordner prüfen", "Sicherungen", "Ordner bereinigen"], gui.REITER)
+                         "KI-Einstellungen", "Ordner prüfen", "Inhaltsverzeichnis", "Sicherungen", "Ordner bereinigen"], gui.REITER)
     import tkinter.font as _tf
     _reiter_schrift = _tf.Font(family=gui.REITER_SCHRIFT[0], size=gui.REITER_SCHRIFT[1])
     check("Ausgabe bricht lange Zeilen um, Folgezeilen eingerückt (Schritt 32)",
@@ -11451,7 +15393,7 @@ for _n in ("Foto (1).jpg", "IMG 2.jpg", "sauber.jpg", "notiz (1).txt"):
     open(os.path.join(_neu, _n), "wb").close()
 # Schritt 100: KI-Protokoll im OBERordner (Lauf über den Oberordner), das diese Fotos nicht kennt -> Tipp trotzdem
 json.dump({os.path.join("anderer", "x.jpg"): {"subject": []}},
-          open(os.path.join(_ober, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+          open(os.path.join(_ober, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 check("bereinigen_vorschlag zählt nur unsaubere Bild-/Videonamen", gui.bereinigen_vorschlag(_neu) == 2,
       gui.bereinigen_vorschlag(_neu))
 _alt_ordner = app.vars["BILD_ORDNER"].get()
@@ -11469,10 +15411,10 @@ check("... Knöpfe Starten / Zuerst Ordner bereinigen / Abbrechen (erster je nac
 check("„Zuerst Ordner bereinigen“: kein Lauf, Wechsel zum Reiter", not gestartet
       and app._reiter_name() == "Ordner bereinigen", (gestartet, app._reiter_name()))
 json.dump({os.path.join("Unterordner", "foto (1).jpg"): {"subject": []}},
-          open(os.path.join(_ober, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+          open(os.path.join(_ober, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 check("Getaggtes Foto (im Protokoll des Oberordners) zählt nicht mehr", gui.bereinigen_vorschlag(_neu) == 1,
       gui.bereinigen_vorschlag(_neu))
-json.dump({"img 2.jpg": {"subject": []}}, open(os.path.join(_neu, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+json.dump({"img 2.jpg": {"subject": []}}, open(os.path.join(_neu, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 check("Alle unsauberen Fotos getaggt (Protokolle im Ordner und darüber): kein Tipp", gui.bereinigen_vorschlag(_neu) == 0,
       gui.bereinigen_vorschlag(_neu))
 app.vars["BILD_ORDNER"].set(_alt_ordner); app.zeige_reiter("Fotos taggen")
@@ -12407,6 +16349,111 @@ if root:
     root.update()
     titel = [t for s, t, ks in f.gruppen_liste if ks]
     check("Fenster zeigt Gruppen (Vorschläge, Prüfen, Bestätigt …)", "Anna" in titel and "Prüfen" in titel, titel)
+    # Schritt 546 (Nutzer 30.12.2026: „Die Buttons rechts springen – je nach Textlänge – hoch und runter“)
+    def _hoehen(foto="a.jpg", vorschlag="Kein Vorschlag"):
+        f.l_foto.configure(text=foto); f.l_vorschlag.configure(text=vorschlag); root.update()
+        return [b[0].winfo_rooty() - f.fenster.winfo_rooty() for b in f.knoepfe.values()]
+    f.fenster.state("normal"); f.fenster.geometry("1400x900+0+0"); root.update()
+    f.oeffne_gruppe(("v", "Anna")); kurz = _hoehen(); lang = _hoehen("Langer Ordnername " * 20, "Vorschlag: Anna " * 12)
+    check("Knöpfe rechts: gleiche Stelle bei kurzem und langem Text", kurz == lang and len(set(kurz)) == 8, (kurz, lang))
+    _grau = f.knoepfe["behalten"][0].instate(["disabled"])
+    f.oeffne_gruppe(("pruefen",)); check("… und in der Gruppe „Prüfen“ („behalten“ sonst grau)", _hoehen() == kurz and _grau
+          and f.knoepfe["behalten"][0].instate(["!disabled"]), (kurz, _hoehen(), f.gruppe))
+    for _h in (780, 700, 640):                             # Windows-Lauf 30.12.2026: langer Text verdrängte die unterste Zeile
+        f.fenster.geometry(f"1400x{_h}+0+0"); root.update(); _a = _hoehen(); _b = _hoehen("Langer Ordnername " * 30, "Vorschlag: Anna " * 20)
+        check(f"… auch bei {_h} px Fensterhöhe, Datenschutz-Zeile bleibt", _a == _b and f.l_datenschutz.winfo_rooty() + f.l_datenschutz.winfo_height()
+              <= f.fenster.winfo_rooty() + f.fenster.winfo_height() and f.l_datenschutz.winfo_height() > 15, (_a, _b))
+    f.fenster.geometry("1400x900+0+0"); root.update(); _hoehen(vorschlag="Kein Vorschlag (am ähnlichsten: Clara -0,12, zu unsicher) " * 2)
+    check("Schritt 558: Text rechts bricht nach dem wirklichen Platz um", f.l_vorschlag.winfo_reqwidth() <= f.vorschau.winfo_width()
+          and f.l_vorschlag.winfo_width() >= f.l_vorschlag.winfo_reqwidth(), (f.l_vorschlag.winfo_reqwidth(), f.vorschau.winfo_width()))
+    f.fenster.geometry("1400x640+0+0"); root.update()
+    _u = f.b_zurueck.winfo_rooty()
+    check("niedriges Fenster: alle Knöpfe ganz zu sehen", all(b[0].winfo_ismapped() and b[0].winfo_height() >= 20
+          and b[0].winfo_rooty() + b[0].winfo_height() <= _u for b in f.knoepfe.values()), [(b[0].winfo_rooty(), b[0].winfo_height()) for b in f.knoepfe.values()] + [_u])
+    # Schritt 548 (Nutzer 30.12.2026: „Wie finde ich jetzt den 2. Namen am schnellsten?“)
+    f.fenster.geometry("1400x900+0+0"); root.update(); f.oeffne_gruppe(("v", "Anna")); f.alle_markieren(); root.update()
+    check("nur ein Name in der Gruppe: kein Link", f.l_andere.cget("text") == "" and f.andere_namen() == [])
+    _k = f.ansicht[-1]; _p1 = f.vs.p1[_k]; f.vs.p1[_k] = "Bert"            # wie nach weiterem Lernen: Vorschlag geändert
+    f.liste_fuellen(); f.zeichne_kacheln(); root.update()
+    check("Vorschlag geändert: Link nennt den Namen, Gruppe bleibt stehen", f.l_andere.cget("text") == "1 anderer Name: Bert – anzeigen"
+          and len(f.ansicht) == 3, f.l_andere.cget("text"))
+    _neu = [f.cv.itemcget(i, "text") for i in f.cv.find_all() if f.cv.type(i) == "text"]
+    check("… Bild mit „neu“ und anderem Namen", "neu · anderer Name" in _neu and "Bert" in _neu, _neu)
+    def _rahmen(k):                                          # (Farbe, sitzt genau um das Bild?)
+        r = f._rahmen_items.get(k)
+        if not r or not r["rahmen"] or f.cv.itemcget(r["rahmen"], "state") != "normal": return None
+        x0, y0, x1, y1 = f.cv.bbox(f._bild_items[k]); a, d = f.cv.coords(r["rahmen"]), r["dicke"]
+        return f.cv.itemcget(r["rahmen"], "fill"), max(abs(p - q) for p, q in zip(a, (x0 - d, y0 - d, x1 + d, y1 + d))) <= 1
+    root.update()
+    check("Schritt 550: anderer Name - dicker roter Rahmen genau um das Bild, auch markiert", _k in f.markiert and _rahmen(_k) == (f.TYPEN["anders"][0], True)
+          and f._rahmen_items[_k]["dicke"] == 5, _rahmen(_k))
+    check("… „sicher“ ohne Rahmen", [_rahmen(k) for k in f.ansicht if k != _k] == [None, None])
+    def _schild(k):                                          # (Farbe, Zahl, sitzt in der linken oberen Ecke?)
+        r = f._rahmen_items[k]; g, z = r["schild"]; x0, y0, _, _ = f.cv.bbox(f._bild_items[k]); a = f.cv.coords(g); b = f.cv.bbox(z)
+        return f.cv.itemcget(g, "fill"), f.cv.itemcget(z, "text"), abs(a[0] - x0 + r["dicke"]) <= 1 and abs(a[1] - y0 + r["dicke"]) <= 1 \
+            and a[0] < b[0] and a[1] <= b[1] and b[2] < a[2] and b[3] <= a[3] and f.cv.itemcget(z, "state") == "normal"
+    _komma = sys.modules["ft_sprache"].dezimal
+    check("Schritt 551: Schild mit Ähnlichkeit links oben im Bild, Farbe je Typ", all(_schild(k) == (f.TYPEN[t][0], _komma(f.vs.s1[k]), True)
+          for k, t in [(_k, "anders")] + [(k, "sicher") for k in f.ansicht if k != _k]), [_schild(k) for k in f.ansicht])
+    check("… darunter Name und Status", {"Anna", "sicher"} <= set(_neu), _neu)
+    check("… Bildgrößen eine Stufe größer, Mittel voreingestellt", [g for _, g in f.GROESSEN] == [120, 160, 220] and f.kgr.get() == 160)
+    def _hell(c):
+        r = [x / 65535 for x in f.cv.winfo_rgb(c)]; r = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in r]
+        return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]
+    def _kontrast(a, b): a, b = sorted((_hell(a), _hell(b)), reverse=True); return (a + 0.05) / (b + 0.05)
+    _typ = [f.kachel_typ(_k, c, a) for c, a in ((f.GRUEN, False), (f.WARNFARBE, False), (f.GRAU, False), (f.GRUEN, True))]
+    check("… Typ je Farbsinn", _typ == ["sicher", "pruefen", "unbekannt", "anders"], _typ)
+    _k45 = {(n, g): round(_kontrast(t[1], g), 1) for n, t in f.TYPEN.items() for g in ("white", "#e3edfa", "#d6e6fb")}
+    check("… farbige Schrift gut lesbar (4,5:1), auch auf markierten Kacheln", min(_k45.values()) >= 4.5, _k45)
+    f.aktiv = f.ansicht[0]; f.l_andere.event_generate("<Button-1>"); root.update()
+    check("… Klick springt hin, Markierung bleibt", f.aktiv == _k and len(f.markiert) == 3, (f.aktiv, _k, f.markiert))
+    f.markiere_aktiv(); root.update()
+    check("… Leertaste nimmt es heraus: Knopf wieder mit einem Namen", f.knoepfe["ok"][0].cget("text").startswith("Bestätigen: Anna (2)"),
+          f.knoepfe["ok"][0].cget("text"))
+    f.vs.stufe, _st = (lambda k, _alt=f.vs.stufe: "mittel" if k == f.ansicht[0] else _alt(k)), f.vs.stufe
+    f.zeichne_kacheln(); root.update()
+    check("… „bitte prüfen“ mit gelbem Rahmen", _rahmen(f.ansicht[0]) == (f.TYPEN["pruefen"][0], True), _rahmen(f.ansicht[0]))
+    del f.vs.stufe
+    # Schritt 553 (Nutzer 30.12.2026: „‚Sichere markieren‘ einbauen“)
+    f.alle_markieren(); f.vs.stufe = lambda k, _alt=f.vs.stufe: "mittel" if k == f.ansicht[0] else _alt(k)
+    f.zeichne_kacheln(); root.update()
+    check("Knopf „Sichere markieren“ nennt die Zahl", f.b_sichere.cget("text") == "Sichere markieren (1)", f.b_sichere.cget("text"))
+    _reihe = f.b_sichere.master.pack_slaves(); _x = _reihe[1].winfo_x()          # Schritt 563
+    check("„Sichere markieren“ steht vor „Alle markieren“", _reihe[0] is f.b_sichere and "Alle markieren" in _reihe[1].cget("text"))
+    f.b_sichere.configure(text="Sichere markieren (123)"); root.update()
+    check("andere Zahl: die Knöpfe daneben wandern nicht", _reihe[1].winfo_x() == _x, (_x, _reihe[1].winfo_x()))
+    f.b_sichere.configure(text="Sichere markieren (1)")
+    f.b_sichere.invoke(); root.update()
+    check("… markiert nur die grünen - nicht „bitte prüfen“, nicht den anderen Namen", f.markiert == {f.ansicht[1]} and f.ansicht[2] == _k
+          and f.aktiv == f.ansicht[1], (f.markiert, f.ansicht, _k))
+    check("… Bestätigen gilt genau für diese", f.ziele() == [f.ansicht[1]] and f.knoepfe["ok"][0].cget("text").startswith("Bestätigen: Anna "))
+    del f.vs.stufe
+    f.oeffne_gruppe(("pruefen",)); root.update()
+    check("… ohne sichere: grau, kein Klick", f.b_sichere.instate(["disabled"]) and f.b_sichere.cget("text") == "Sichere markieren" and f.sichere_markieren() is None and not f.markiert)
+    if root.tk.call("tk", "windowingsystem") == "win32":       # Startgröße mit der echten Schrift (hier sonst nur eine Ersatzschrift)
+        _b = min(gui.gui_stil.px(1380), root.winfo_screenwidth()); f.fenster.geometry(f"{_b}x{gui.gui_stil.px(700)}+0+0"); root.update()
+        _eng = [w for z in f.b_sichere.master.master.winfo_children()[:3] for w in z.winfo_children() if w.winfo_ismapped()
+                and w.winfo_rootx() + w.winfo_width() > z.winfo_rootx() + z.winfo_width() + 1 or w.winfo_ismapped() and w.winfo_width() < w.winfo_reqwidth()]
+        check(f"… Zeilen über den Bildern passen bei {_b} px", not _eng, [w.cget("text") for w in _eng])
+    f.oeffne_gruppe(("v", "Anna")); f.ansicht = f.ansicht + ([_k] if _k not in f.ansicht else []); f.zeichne_kacheln(); root.update()
+    f.fenster.geometry("1400x900+0+0"); root.update()
+    f.alle_markieren(); root.update(); _ok, _tip = f.knoepfe["ok"][0], f.knoepfe["ok"][3]
+    check("Knopf nennt zwei Namen", "2 Namen" in _ok.cget("text"), _ok.cget("text"))
+    import time as _t0
+    _ok.event_generate("<Enter>"); _e = _t0.time() + 1.2
+    while _t0.time() < _e: root.update(); _t0.sleep(0.02)
+    _w = _tip.fenster.winfo_children()[0].cget("text") if _tip.fenster else None
+    check("Hinweis auf „Bestätigen“ erscheint und nennt beide", _w and "2× Anna" in _w and "1× Bert" in _w, _w)
+    _ok.event_generate("<Leave>"); root.update()
+    _punkt = repr(("v", "Bert")); f.baum.selection_set(_punkt); root.update()
+    check("andere Gruppe angeklickt: das Gesicht liegt jetzt dort", f.gruppe == ("v", "Bert") and _k in f.ansicht, (f.gruppe, f.ansicht))
+    f.baum.selection_set(repr(("v", "Anna"))); root.update()
+    check("zurück: Gruppe neu aufgebaut, ohne das andere Gesicht", f.gruppe == ("v", "Anna") and len(f.ansicht) == 2 and _k not in f.ansicht)
+    f.vs.p1[_k] = _p1; f.liste_fuellen(); f.oeffne_gruppe(("v", "Anna"))
+    _b = f.b_zurueck; _m = lambda b, t: gui.tkfont.Font(root=f.fenster, font=gui.ttk.Style(f.fenster).lookup(str(b.cget("style")) or "TButton", "font") or "TkDefaultFont").measure(t)
+    _l = f.passender_text(_b, ["Rückgängig: 12× Maximiliane Beispielfamilie-Musterfrau bestätigt und noch viel mehr Text dazu"], "Strg+Z")
+    check("langer Knopftext: gekürzt, Taste bleibt ganz", _l.endswith("…   [Strg+Z]") and _m(_b, _l) <= _b.winfo_width() - 20, _l)
+    check("kurzer Knopftext unverändert", f.passender_text(_b, ["Kurz"], "O") == "Kurz   [O]")
     f.oeffne_gruppe(("v", "Anna")); f.alle_markieren()
     check("Knopf nennt den Namen", f.knoepfe["ok"][0].cget("text").startswith("Bestätigen: Anna"),
           f.knoepfe["ok"][0].cget("text"))
@@ -12440,6 +16487,34 @@ if root:
           not app.lauf.laeuft() and str(_sk.cget("state")) == "disabled" and not _sk.master.winfo_manager(),
           app.fortschritt_text.cget("text"))
     ft.ABBRUCH_ANGEFORDERT = False
+
+    # Schritt 547 (Nutzer 30.12.2026: „Es steht ‚Lernen/Suchen stoppen‘, obwohl nur Namen in die Fotos geschrieben werden“)
+    _aus, _E = sys.modules["ft_ausgabe"], sys.modules["ft_einstellungen"]
+    _nr = [0]
+    def _schreibt():
+        for n in range(1, 400):
+            _E.pause_abwarten()
+            if ft.ABBRUCH_ANGEFORDERT:
+                break
+            _nr[0] = n; _aus.zeile(f"[{n}/9000] x", art="bild", nr=n, gesamt=9000); _t.sleep(0.05)
+    f.aufgabe(_schreibt, "Namen schreiben")
+    _ende = _t.time() + 5
+    while _t.time() < _ende: root.update(); _t.sleep(0.02)
+    # während der Aufgabe gehört die Ausgabe dem Protokoll - geprüft wird danach
+    _k, _z = (_sk.cget("text"), app.gesichter_pause_knopf.winfo_manager(), app.aufgabe_pausierbar), app.fortschritt_text.cget("text")
+    app.gesichter_pause_knopf.invoke(); _t.sleep(0.4); _bei = _nr[0]; _t.sleep(0.5)
+    _danach = _nr[0]
+    _sk.invoke(); _ende = _t.time() + 5
+    while _t.time() < _ende and app.lauf.laeuft(): root.update(); _t.sleep(0.02)
+    for _ in range(20): root.update(); _t.sleep(0.02)
+    check("Namen schreiben: Knopf heißt nur „Stoppen“, daneben „Pause“", _k == ("Stoppen", "pack", True), _k)
+    check("… Zeile mit Restzeit", _z.startswith("Foto ") and "noch ca." in _z, _z)
+    check("… Pause hält an", _danach == _bei and _bei > 10, (_bei, _danach))
+    check("… Stoppen auch aus der Pause", not app.lauf.laeuft() and _nr[0] <= _bei + 1)
+    ft.ABBRUCH_ANGEFORDERT = False
+    import inspect as _in
+    check("… beide Schreibschleifen kennen die Pause", all("E.pause_abwarten()" in _in.getsource(sys.modules[m].schreibe_namen)
+          for m in ("ft_gesichter", "ft_tiere")))
 
     # Schritt 135: Gesichter auch im Vergleichsmodus (eigenes Häkchen, nie bei „Nur analysieren“)
     _alt135 = (ft.GESICHTER_IM_LAUF, ft.GESICHTER_IM_VERGLEICH, ft.NUR_VERGLEICHEN, ft.NUR_ANALYSIEREN)
@@ -12556,7 +16631,7 @@ import dateinamen_bereinigen as db
 ordner = tempfile.mkdtemp()
 for n in ("a (1).jpg", "b (1).jpg"):
     Image.new("RGB", (20, 20)).save(os.path.join(ordner, n))
-with open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
+with open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
     json.dump({"a (1).jpg": {"subject": ["Hund"], "tagslist": []}, "b (1).jpg": {"subject": ["Katze"], "tagslist": []}}, f)
 aus = io.StringIO()
 with contextlib.redirect_stdout(aus):
@@ -12577,7 +16652,7 @@ try:
         db.zurueck(ordner)
 finally:
     os.rename = echt_rename
-with open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="utf-8") as f:
+with open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), encoding="utf-8") as f:
     prot = json.load(f)
 check("zurueck(): gesperrte Datei bricht nicht alles ab", os.path.exists(os.path.join(ordner, "a (1).jpg"))
       and os.path.exists(os.path.join(ordner, "b.jpg")), os.listdir(ordner))
@@ -13294,9 +17369,9 @@ try:
         # Schritt 168: eigener Teil 06 Tag-Editor, die Teile danach eine Nummer weiter
         # Doku-Runde 201: dazu die Einleitung als eigenes Dokument 00_Einleitung (neben 00_Uebersicht)
         # Schritt 280: neuer Teil 16 „Für Experten“ (EXE selbst bauen, Modelle, Tests); Schritt 376: Teil 17 „Alben“
-        check("Teile 00-17 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten, 17 = Alben",
-              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(18)] and len(mds) == 19
-              and "16_Fuer_Experten.md" in mds and "17_Alben.md" in mds
+        check("Teile 00-18 als Markdown (00 = Übersicht + Einleitung), 06 = Tag-Editor, 16 = Für Experten, 17 = Alben, 18 = Inhaltsverzeichnis",
+              sorted({m[:2] for m in mds}) == [f"{i:02d}" for i in range(19)] and len(mds) == 20
+              and "16_Fuer_Experten.md" in mds and "17_Alben.md" in mds and "18_Inhaltsverzeichnis.md" in mds
               and "06_Tag_Editor.md" in mds and "00_Einleitung.md" in mds, mds)
         import re as _re
         kaputt = [(m, z) for m in mds for z in _re.findall(r"\]\(([\w.-]+\.md)\)",
@@ -17160,9 +21235,11 @@ _erste = nf.baum.selection()
 _ordner_id = next(i for i, k in nf.knoten.items() if k[1])
 nf.baum.selection_set(_ordner_id); nf.fenster.update(); nf.zeige()
 _txt = nf.details.get("1.0", "end")
-check("Klick auf einen Ordner: Übersicht statt leerer Fläche, Vorschau ausgeblendet",
-      "Eine Datei links anklicken" in _txt and not nf.bild[0].winfo_manager()
-      and [k.cget("text") for k in nf.aktionen.winfo_children()] == ["Ordner im Explorer öffnen"], _txt[:200])
+# Schritt 520: der Ordner steht mit Pfad und eigenem Knopf oben statt des Knopfs in der Leiste unten
+check("Klick auf einen Ordner: Übersicht statt leerer Fläche, nur „Dieser Ordner“ mit Explorer-Knopf",
+      "Eine Datei links anklicken" in _txt and nf.titel[0].cget("text") == "Dieser Ordner"
+      and nf.pfad_knopf[0].winfo_manager() and nf.pfad_knopf[0].cget("text") == "Ordner im Explorer öffnen"
+      and not nf.titel[1].winfo_manager() and not nf.aktionen.winfo_children(), _txt[:200])
 _gruppe_id = next(i for i, k in nf.knoten.items() if not k[1])
 nf.baum.selection_set(_gruppe_id); nf.fenster.update(); nf.zeige()
 check("Klick auf eine Gruppe: Übersicht mit allen Dateien", "Konfliktkopien" in nf.details.get("1.0", "end")
@@ -20384,8 +24461,17 @@ try:
           app.tag_sprache_folgt_haken.master is app.sprache_box.master.master
           and app.tag_sprache_folgt_haken.master is app.programm_gruppen["sprache"].inhalt
           and app.tag_sprache_folgt_haken.pack_info()["side"] == "top")
+    # Schritt 581 (Nutzer 31.12.2026): unter dem Häkchen steht, wo man die Sprache der Tags wählt
+    weg = app.tag_sprache_weg
+    check("Schritt 581: ohne Häkchen nennt die Zeile darunter die geltende Tag-Sprache", "English" in weg.cget("text") and "Fotos taggen" in weg.cget("text")
+          and str(weg.cget("cursor")) == "hand2", weg.cget("text"))
+    app.zeige_seite("system"); app._zur_tag_sprache()
+    check("… ein Klick führt zu „Fotos taggen“", app.aktive_seite == "taggen")
     meldungen.clear()
     app.vars["TAG_SPRACHE_FOLGT"].set(True); app.tag_sprache_folgt_geaendert()
+    app.zeige_seite("system"); app._zur_tag_sprache()
+    check("… mit Häkchen steht da, wie man es trennt, ohne Klick", "Häkchen wegnehmen" in weg.cget("text") and app.aktive_seite == "system"
+          and str(weg.cget("cursor")) == "", weg.cget("text"))
     gespeichert = json.load(open(pfw, encoding="utf-8"))
     check("Häkchen setzen: Tag-Sprache sofort = Programmsprache (Deutsch), gespeichert, Hinweis",
           ft.TAG_SPRACHE == "de" and app.vars["TAG_SPRACHE"].get() == "de" and gespeichert.get("TAG_SPRACHE_FOLGT") is True
@@ -20411,6 +24497,10 @@ try:
           (setattr(SP, "SPRACHE", "en") or IN.waehle_aus_einstellungen(pfw)) == "en")
     SP.SPRACHE = "de"; ft.TAG_SPRACHE = "de"
     app.vars["TAG_SPRACHE_FOLGT"].set(False); app.tag_sprache_folgt_geaendert()
+    check("… und die Zeile nennt wieder die Sprache", "Deutsch" in app.tag_sprache_weg.cget("text"), app.tag_sprache_weg.cget("text"))
+    app.vars["TAG_SPRACHE"].set("es")
+    check("… auch nach einem Wechsel auf „Fotos taggen“", "Español" in app.tag_sprache_weg.cget("text"), app.tag_sprache_weg.cget("text"))
+    app.vars["TAG_SPRACHE"].set("de")
     check("Häkchen entfernen: Auswahl wieder frei, Tag-Sprache bleibt",
           str(app.tag_sprache_box.cget("state")) == "readonly" and app.vars["TAG_SPRACHE"].get() == "de"
           and json.load(open(pfw, encoding="utf-8")).get("TAG_SPRACHE_FOLGT") is False)
@@ -20531,7 +24621,7 @@ finally:
 print("2) Übersetzte Anleitung vollständig")
 anl = os.path.join(paket, "Anleitung")
 de = sorted(f for f in os.listdir(os.path.join(anl, "de")) if re.match(r"\d\d_[\w]+\.md$", f))
-check("deutsche Teile in „Anleitung\\de“ (19, seit Schritt 376 mit 17_Alben)", len(de) == 19, len(de))
+check("deutsche Teile in „Anleitung\\de“ (20, seit Schritt 560 mit 18_Inhaltsverzeichnis)", len(de) == 20, len(de))
 oben = sorted(f for f in os.listdir(anl) if os.path.isfile(os.path.join(anl, f)))
 check("direkt in „Anleitung“ nur die Verweis-Übersicht (für alte Links)", oben == ["00_Uebersicht.md"], oben)
 verweis = open(os.path.join(anl, "00_Uebersicht.md"), encoding="utf-8").read()
@@ -23832,7 +27922,7 @@ def quelltext(datei):
 
 
 print("1) Papierkorb: auf Laufwerken ohne Papierkorb nie still endgültig löschen")
-for name, funk in (("dateinamen_bereinigen.in_papierkorb", db.in_papierkorb), ("foto_backups.in_papierkorb",
+for name, funk in (("dateinamen_bereinigen._papierkorb_einmal", db._papierkorb_einmal), ("foto_backups.in_papierkorb",
                                                                               fb.in_papierkorb),
                    ("ft_beispielfotos.in_papierkorb", B.in_papierkorb)):
     q = inspect.getsource(funk)
@@ -24610,10 +28700,10 @@ check("Schritt 368: Ordner-Angaben - Doppelklick auf einen Chip benennt Album/fe
       "def umbenennen_in(eingabe, art):" in _se3 and 'umbenennen=lambda alt: umbenennen_in(alben_eingabe, "alben")(alt)' in _se3
       and "def namen_fragen(" in quelltext("gui_stil.py") and "self.umbenennen(t)" in quelltext("gui_stil.py")
       and "gui_stil.namen_fragen(self.fenster" in quelltext("gui_alben.py"))
-check("Schritt 371: Inhaltsverzeichnis mit einem Klick - Hauptfenster, Meldung am Laufende, Seite „Alben“",
+check("Schritt 371/560: Inhaltsverzeichnis öffnen im Hauptfenster, Seite „Alben“ führt auf die Seite „Inhaltsverzeichnis“",
       "def inhaltsverzeichnis_oeffnen(self, ordner=None):" in quelltext("gui_haupt.py")
       and "self.verzeichnis_knopf = gui_stil.Knopf(" in quelltext("gui_seite_taggen.py")
-      and '(_hl_text("abschluss", "verzeichnis"), "verzeichnis")' in quelltext("gui_lauf.py")
+      and '("verzeichnis", ' not in quelltext("gui_lauf.py") and 'lambda: self.zeige_seite("verzeichnis"), art=' in quelltext("gui_seite_alben.py")
       and "self.alben_verzeichnis_knopf = gui_stil.Knopf(" in quelltext("gui_seite_alben.py"))
 check("Code-Prüfung 13.12.2026: nach „Stoppen“ gilt das Schreiben nicht als vollständig (Punkt, Merkliste)",
       'erg.get("ok", 0) >= soll' in quelltext("gui_seite_einstellungen.py"))
@@ -24840,8 +28930,8 @@ sys.exit(1 if fail else 0)
 # ====================================================================================================
 DATEIEN['test_v77_inhaltsverzeichnis.py'] = r'''# Teil des Testpakets fuer Fotiqueta. Start aller Tests: python tests\alle_tests.py
 # Schritt 333 (Nutzer 13.12.2026): Inhaltsverzeichnis - „was steht jetzt in den Fotos“, eine Datei je Ordner
-# (Fotiqueta_Inhaltsverzeichnis.html, wird ersetzt), getrennt von der Lauf-Übersicht („was hat der Lauf gemacht“).
-# Am Ende jedes Laufs (alle Modi, liest die Fotos frisch) und im Tag-Editor (Knopf „Inhaltsverzeichnis …“).
+# (_Fotiqueta_Inhaltsverzeichnis.html, wird ersetzt), getrennt von der Lauf-Übersicht („was hat der Lauf gemacht“).
+# Seit Schritt 560 nur noch im Tag-Editor (Knopf „Inhaltsverzeichnis …“), mit Vorschaubildern je Ordner eine Datei + Startseite.
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
@@ -24945,7 +29035,7 @@ check("kein Vorher/Nachher (das ist die Lauf-Übersicht)", "Vorher" not in h and
 
 print("4) Schreiben: eine Datei je Ordner, ersetzt")
 p1 = V.verzeichnis_schreiben(d)
-check("Name fest im Ordner", p1 == os.path.join(os.path.abspath(ordner), "Fotiqueta_Inhaltsverzeichnis.html"), p1)
+check("Name fest im Ordner", p1 == os.path.join(os.path.abspath(ordner), "_Fotiqueta_Inhaltsverzeichnis.html"), p1)
 d2 = V.verzeichnis_daten({k: v for k, v in infos.items() if not k.endswith("leer.jpg")}, ordner)
 p2 = V.verzeichnis_schreiben(d2)
 with open(p2, encoding="utf-8") as f:
@@ -24953,49 +29043,80 @@ with open(p2, encoding="utf-8") as f:
 check("zweites Erstellen ersetzt (gleicher Pfad, neuer Inhalt)", p1 == p2 and "Fotos ohne Tags (0)" in inhalt)
 check("keine .tmp übrig", not os.path.exists(p2 + ".tmp"))
 
-print("5) Am Laufende (Kern): liest die Fotos frisch, Fehler stören den Lauf nicht")
-gelesen = []
-alt = TE.editor_lies_dateien
+print("5) Schritt 560: mit Vorschaubildern je Ordner eine Datei, dazu die Startseite")
+from PIL import Image
+bild_ordner = os.path.join(tmp, "Archiv")
+namen = ["oben.jpg", os.path.join("Urlaub 2026", "u1.jpg"), os.path.join("Urlaub 2026", "u2.jpg"),
+         os.path.join("Daniel", "2019", "d ü.jpg")]
+for n in namen:
+    os.makedirs(os.path.dirname(os.path.join(bild_ordner, n)), exist_ok=True)
+    Image.new("RGB", (60, 40), "red").save(os.path.join(bild_ordner, n))
+viele = {os.path.join(bild_ordner, n): TE.editor_info({"SourceFile": os.path.join(bild_ordner, n),
+                                                       "Subject": [] if "u2" in n else ["Tag" + str(i)]})
+         for i, n in enumerate(namen)}
+gruppen = V.verzeichnis_ordner(viele, bild_ordner)
+check("Ordner mit Fotos: hier, Urlaub 2026, Daniel/2019 (nicht der leere Zwischenordner)",
+      set(gruppen) == {".", "Urlaub 2026", os.path.join("Daniel", "2019")}, gruppen)
+schritte = []
+erg = V.verzeichnisse_schreiben(viele, bild_ordner, fortschritt=lambda nr, g: schritte.append((nr, g)))
+name = "_Fotiqueta_Inhaltsverzeichnis.html"
 
 
-def lies(pfade, abbruch=None, **k):
-    gelesen.append(list(pfade))
-    return infos
+def lies_html(*teile):
+    with open(os.path.join(bild_ordner, *teile, name), encoding="utf-8") as f:
+        return f.read()
 
 
-TE.editor_lies_dateien = lies
+start, urlaub, daniel = lies_html(), lies_html("Urlaub 2026"), lies_html("Daniel", "2019")
+check("3 Dateien, Startseite im gewählten Ordner", erg["anzahl"] == 3 and erg["pfad"] == os.path.join(bild_ordner, name)
+      and not erg["fehler"] and erg["bytes"] > 0, erg)
+check("kein Verzeichnis im Zwischenordner ohne Fotos", not os.path.exists(os.path.join(bild_ordner, "Daniel", name)))
+check("Unterordner: nur die eigenen Fotos, mit Bildern", urlaub.count("data:image") == 2 and "u1.jpg" in urlaub and "d ü.jpg" not in urlaub)
+check("Unterordner: Link zurück zur Startseite, passend zur Tiefe", f'href="../{name}"' in urlaub and f'href="../../{name}"' in daniel)
+check("Startseite: Links zu den Unterordnern", f'href="Urlaub%202026/{name}"' in start and f'href="Daniel/2019/{name}"' in start)
+check("Startseite: Unterordner stehen oben, vor der Zusammenfassung", 0 < start.index("Unterordner") < start.index("Zusammenfassung"))
+check("Startseite: nur die Bilder der eigenen Fotos", start.count("data:image") == 1 and "oben.jpg" in start)
+check("Startseite: Zusammenfassung über alle 4 Fotos", "<td><b>4</b></td>" in start and "Fotos ohne Tags (1)" in start)
+check("Fortschritt über alle Fotos, zuletzt 4 von 4 oder darüber hinaus nie", schritte and max(n for n, _ in schritte) == 4
+      and all(g == 4 for _, g in schritte), schritte)
+vor = {n: os.path.getmtime(os.path.join(bild_ordner, n)) for n in namen}
+echt = V.verzeichnis_schreiben
+
+
+def gesperrt(daten, **k):
+    if daten["wurzel"].endswith("Urlaub 2026"):
+        raise PermissionError("gesperrt")
+    return echt(daten, **k)
+
+
+V.verzeichnis_schreiben = gesperrt
 try:
-    p = V.verzeichnis_nach_lauf(sorted(infos), ordner, abbruch=lambda: False)
-    check("geschrieben und alle Fotos gelesen", p and os.path.exists(p) and gelesen and len(gelesen[0]) == 3, gelesen)
-    check("nach Abbruch keins", V.verzeichnis_nach_lauf(sorted(infos), ordner, abbruch=lambda: True) is None)
-    check("ohne Fotos keins", V.verzeichnis_nach_lauf([], ordner) is None)
-    vorher = open(p, encoding="utf-8").read()
-    TE.editor_lies_dateien = lambda pfade, abbruch=None, **k: {}
-    check("nichts gelesen -> vorhandenes nicht leer überschrieben",
-          V.verzeichnis_nach_lauf(sorted(infos), ordner) is None and open(p, encoding="utf-8").read() == vorher)
-
-    def kaputt(*a, **k):
-        raise RuntimeError("ExifTool fehlt")
-    TE.editor_lies_dateien = kaputt
-    check("Lesefehler -> None, keine Ausnahme", V.verzeichnis_nach_lauf(sorted(infos), ordner) is None)
+    erg = V.verzeichnisse_schreiben(viele, bild_ordner, mit_vorschau=False)          # andere Art: alle neu (Schritt 561)
 finally:
-    TE.editor_lies_dateien = alt
-kern = quelltext("Fotiqueta_kern.py")
-check("Kern ruft es in allen Modi auf (nicht an NUR_ANALYSIEREN/Vergleich gebunden)",
-      "if zeilen and E.INHALTSVERZEICHNIS_ERSTELLEN and not E.ABBRUCH_ANGEFORDERT:" in kern
-      and "ft_verzeichnis.verzeichnis_nach_lauf(sorted(alle_meta)" in kern)
-check("Einstellung INHALTSVERZEICHNIS_ERSTELLEN, Standard an", getattr(E, "INHALTSVERZEICHNIS_ERSTELLEN", None) is True)
+    V.verzeichnis_schreiben = echt
+start = lies_html()
+check("gesperrter Ordner hält die übrigen nicht auf, wird gemeldet und nicht verlinkt", erg["anzahl"] == 2
+      and [o for o, _ in erg["fehler"]] == ["Urlaub 2026"] and f'href="Urlaub%202026/{name}"' not in start and "Urlaub 2026" in start, erg)
+os.remove(os.path.join(bild_ordner, name))
+check("Abbruch: keine Startseite, keine .tmp", V.verzeichnisse_schreiben(viele, bild_ordner, abbruch=lambda: True) is None
+      and not os.path.exists(os.path.join(bild_ordner, name))
+      and not [f for _, _, fs in os.walk(bild_ordner) for f in fs if f.endswith(".tmp")])
+nur_unten = {p: i for p, i in viele.items() if "oben" not in p}
+V.verzeichnisse_schreiben(nur_unten, bild_ordner)
+check("ohne eigene Fotos: Startseite nur mit Liste, vollständiges HTML", "data:image" not in lies_html()
+      and lies_html().rstrip().endswith("</html>") and lies_html().count("<div") == lies_html().count("</div>"))
+check("Startseite mit eigenen Fotos: div ausgeglichen", start.count("<div") == start.count("</div>"))
+check("Fotos unverändert", vor == {n: os.path.getmtime(os.path.join(bild_ordner, n)) for n in namen})
 
-print("6) Oberfläche (Quelltext)")
-check("Ablauf: eine Zeile „Am Ende speichern: Lauf-Übersicht, Inhaltsverzeichnis“",
-      'self.kurzfeld(hz, "INHALTSVERZEICHNIS_ERSTELLEN"' in quelltext("gui_seite_einstellungen.py")
-      and '("INHALTSVERZEICHNIS_ERSTELLEN", "bool", "Fotos taggen")' in quelltext("gui_einstellungen.py"))
-check("Start-Rückfrage nennt es", '_feld_text("INHALTSVERZEICHNIS_ERSTELLEN")' in quelltext("gui_texte.py"))
+print("6) Oberfläche: Tag-Editor (Seite „Inhaltsverzeichnis“: test_v149)")
+check("Schritt 560: der Lauf schreibt keines mehr, keine Einstellung dafür",
+      "verzeichnis_nach_lauf" not in quelltext("Fotiqueta_kern.py") + quelltext("ft_verzeichnis.py")
+      and not hasattr(E, "INHALTSVERZEICHNIS_ERSTELLEN")
+      and not any("INHALTSVERZEICHNIS_ERSTELLEN" in quelltext(d) for d in os.listdir(paket) if d.endswith(".py") and "Tests_komplett" not in d))
 gt = quelltext("gui_tageditor.py")
 check("Tag-Editor: Knopf im Kopf, ohne neues Lesen", 'self.verzeichnis_erstellen' in gt
-      and "ft_verzeichnis.verzeichnis_daten(self.fotos, self.ordner)" in gt)
-check("Analyse-Modus graut nur die Lauf-Übersicht aus, nicht das Inhaltsverzeichnis",
-      "INHALTSVERZEICHNIS_ERSTELLEN" not in quelltext("gui_seite_taggen.py"))
+      and "fotos, wurzel = dict(self.fotos), self.ordner" in gt)
+check("mit Vorschaubildern und mehreren Ordnern: je Ordner", "if mit and viele:" in gt and "ft_verzeichnis.verzeichnisse_schreiben(" in gt)
 check("EXE-Prüfung kennt das Modul", " verzeichnis " in quelltext("EXE_erstellen.bat"))
 
 print("7) Texte in de/en/es")
@@ -26256,12 +30377,14 @@ try:
 
     print("2) Wenige Dateien: keine Fortschrittszeile")
     zeilen.clear(); aufrufe.clear()
+    db._AUFNAHMEDATEN.clear()                              # Schritt 541: sonst gemerkt, kein Aufruf
     db.lies_aufnahmedaten(pfade[:3])
     check("ein Aufruf, keine Zeile", aufrufe == [3] and not zeilen, (aufrufe, zeilen))
 
     print("3) Struktur-Plan meldet den Fortschritt")
     zeilen.clear(); aufrufe.clear()
     with contextlib.redirect_stdout(io.StringIO()):
+        db._AUFNAHMEDATEN.clear()
         db.erstelle_einsortier_plan(basis)
     fz = [k for _, k in zeilen if k.get("was") == "aufnahmedaten"]
     check("Struktur-Plan: Fortschritt bis 7 von 7", fz and fz[-1]["nr"] == 7 and fz[-1]["gesamt"] == 7, zeilen)
@@ -26928,7 +31051,8 @@ DATEIEN['test_v89_nutzertest_392.py'] = r'''# Teil des Testpakets fuer Fotiqueta
 import os as _os
 SKRIPT = _os.environ.get("FOTIQUETA_SKRIPT") or _os.path.join(
     _os.path.dirname(_os.path.abspath(__file__)), "..", "Fotiqueta_kern.py")
-import sys, types, os, csv, json, time, tempfile, importlib.util
+import sys, types, os, csv, gc, json, time, tempfile, importlib.util
+gc.disable()          # Schritt 563: Fensterreste nie im Hintergrund-Thread aufräumen (Test ohne mainloop, siehe CLAUDE.md „Fallstrick“)
 
 for name, attrs in {"openai": ["OpenAI", "BadRequestError"], "geopy": [], "geopy.geocoders": ["Nominatim"]}.items():
     try:
@@ -27249,7 +31373,7 @@ def bild(pfad, meta, modell, *a):
     return z
 ft.verarbeite_bild = bild
 E.NUR_VERGLEICHEN = E.NUR_ANALYSIEREN = False
-E.INHALTSVERZEICHNIS_ERSTELLEN = E.UEBERSICHT_ERSTELLEN = False
+E.UEBERSICHT_ERSTELLEN = False
 alt_zeile = AU.zeile
 AU.zeile = lambda text, **k: zeilen.append((k.get("art"), text))
 try:
@@ -27704,7 +31828,10 @@ check("Seite ganz zu sehen, Protokoll offen darunter", app.protokoll_offen[S] an
 app.ablauf_aktualisieren(); warte()                   # setzt den Text zurück und misst selbst neu
 check("… und nach „ablauf_aktualisieren“ wieder passend", not inhalt.rollbar()
       and inhalt.cv.winfo_height() >= inhalt.inhalt.winfo_reqheight())
+zeilen = lambda: int(app.ausgaben["werkzeuge"].cget("height"))
+check("genug Platz: Protokoll mit 5 Zeilen", zeilen() == 5, zeilen())
 app.root.geometry(f"1500x{knapp}+-4000+0"); warte(0.8)
+check("wenig Platz: Protokoll gibt Zeilen ab, damit die Seite nicht rollt (Schritt 536)", 2 <= zeilen() < 5, zeilen())
 unten = app.werkzeug_teile[S][1]
 check("wenig Platz, Protokoll offen: es nimmt der Seite keinen Platz weg (nur eigene Höhe)",
       app.protokoll_offen[S] and str(unten.pack_info().get("expand")) in ("0", "False", "false"), unten.pack_info())
@@ -28078,7 +32205,7 @@ eigen["f"].fenster.destroy()
 
 print("3) Meldung am Laufende")
 open(os.path.join(tmp, "b.csv"), "w").close()
-open(app.inhaltsverzeichnis_pfad(tmp), "w").close()
+open(M["ft_verzeichnis"].verzeichnis_pfad(tmp), "w").close()
 geoeffnet = []
 app.inhaltsverzeichnis_oeffnen = lambda o=None: geoeffnet.append(("verzeichnis", o)) or True
 app.abschluss_fenster_oeffnen = lambda w, b=None, o=None: geoeffnet.append((w, o)) or eigenes()
@@ -28086,13 +32213,12 @@ M["ft_einstellungen"].BILD_ORDNER = tmp
 app.lauf_info = {"ergebnis": "Ergebnis: Aktualisiert: 2", "ansehen": 2, "csv": os.path.join(tmp, "b.csv")}
 app.lauf_modus, app.lauf_sicherung_an = "normal", True
 erg, fehler = ablauf(lambda: app.zeige_zusammenfassung("1 min", False),
-                     lambda d, k: stand.__setitem__("anzahl", len(k)), drueck(2), merke("verzeichnis"),
-                     drueck(1), merke("uebersicht"), lambda d, k: eigen["f"].fenster.destroy(), merke("wieder"), drueck(3))
-check("Problemfotos, Übersicht, Inhaltsverzeichnis, OK", stand["anzahl"] == 4, stand)
-check("„Inhaltsverzeichnis“: Meldung bleibt", stand["verzeichnis"] == (True, "normal"), stand)
+                     lambda d, k: stand.__setitem__("anzahl", len(k)), drueck(1), merke("uebersicht"),
+                     lambda d, k: eigen["f"].fenster.destroy(), merke("wieder"), drueck(2))
+check("Problemfotos, Übersicht, OK (Schritt 560: kein Inhaltsverzeichnis)", stand["anzahl"] == 3, stand)
 check("„Übersicht ansehen“: tritt zurück und kommt wieder", stand["uebersicht"] == (True, "withdrawn")
       and stand["wieder"] == (True, "normal"), stand)
-check("alles geöffnet, erst OK schließt", [g[0] for g in geoeffnet] == ["verzeichnis", "uebersicht"] and erg is None
+check("alles geöffnet, erst OK schließt", [g[0] for g in geoeffnet] == ["uebersicht"] and erg is None
       and not fehler, (geoeffnet, erg, fehler))
 
 print("3b) Schritt 429: nach „Problemfotos ansehen“ zieht die Meldung mit")
@@ -28135,9 +32261,9 @@ erg, fehler = ablauf(lambda: app.zeige_zusammenfassung("1 min", False), lies("vo
                      drueck(0), haken("p2.jpg", "p3.jpg"), lies("alle"), lambda d, k: k[-1].invoke())
 check("vorher: „Problemfotos ansehen (3)“ blau, Symbol gelb", stand["vor"][0][0].endswith("(3)") and stand["vor"][1] == [0]
       and stand["vor"][2] == ["gelb"], (stand.get("vor"), fehler))
-check("eines abgehakt: noch (2), jetzt ist OK blau", stand["teil"][0][0].endswith("(2)") and stand["teil"][1] == [3]
+check("eines abgehakt: noch (2), jetzt ist OK blau", stand["teil"][0][0].endswith("(2)") and stand["teil"][1] == [2]
       and "2 Fotos" in stand["teil"][3], stand.get("teil"))
-check("alle abgehakt: Knopf und gelber Kasten weg, grün, OK blau", len(stand["alle"][0]) == 3 and stand["alle"][1] == [2]
+check("alle abgehakt: Knopf und gelber Kasten weg, grün, OK blau", len(stand["alle"][0]) == 2 and stand["alle"][1] == [1]
       and stand["alle"][2] == ["gruen"] and "Bitte ansehen" not in stand["alle"][3], stand.get("alle"))
 check("OK schließt", erg is None and not fehler, fehler)
 

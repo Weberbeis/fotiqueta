@@ -52,7 +52,7 @@ for n in ("IMG_20200216_124109 (1).jpg", "Urlaub 001.JPG", "IMG_20251004_175527 
           "IMG_Y (# Name clash 2026-01-13 abc #).jpg", "IMG_Y.jpg", "Rechnung (1).pdf"):
     open(os.path.join(ordner, "2020", n), "w").write(n)
 json.dump({"2020\\img_20200216_124109 (1).jpg": {"subject": ["Hund"], "tagslist": []}},
-          open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+          open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 db.PROTOKOLL_WURZEL = os.path.join(tmp, "Protokolle")
 gui.lade_modelle = lambda url: []                       # kein LM Studio nötig
 antworten = []
@@ -296,7 +296,7 @@ check("Mit Fehlern: roter Hinweis statt 'ohne Fehler'", _t and _t[0][0][1] == "f
 check("Andere Zeilen unverändert", gui.umbenennen_zusammenfassung("Umzubenennen: 3 Bild-/Videodateien",
                                                                  {"art": "plan", "anzahl": 3}) is None
       and gui.umbenennen_zusammenfassung("Umbenannt: 5 | Fehler: 2") is None)   # ohne Kennung: kein Text-Raten
-prot = json.load(open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="utf-8"))
+prot = json.load(open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), encoding="utf-8"))
 check("KI-Protokoll umgestellt", "2020\\img_20200216_124109.jpg" in prot, list(prot))
 _pk = [k for o, a, _ in app.plan_knoepfe.values() for k in (o, a)]
 check("Knöpfe danach wieder frei, „Plan öffnen“ und Ausführen grau (Plan ist ausgeführt)", all(
@@ -314,7 +314,7 @@ antworten.clear()
 app.dateinamen_rueckgaengig(); warte()
 check("Rückfrage gestellt", any("rückgängig" in a for a in antworten), antworten)
 check("Alte Namen wiederhergestellt", namen() == vorher, namen())
-prot = json.load(open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="utf-8"))
+prot = json.load(open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), encoding="utf-8"))
 check("KI-Protokoll wiederhergestellt", "2020\\img_20200216_124109 (1).jpg" in prot, list(prot))
 antworten.clear()
 app.dateinamen_rueckgaengig()
@@ -422,7 +422,7 @@ def bericht(ordner, name, zeilen=()):
         w.writeheader(); w.writerows(zeilen)
 foto_alt = os.path.join(u, "alt.jpg"); open(foto_alt, "w").write("x")       # Foto ohne Protokolleintrag
 foto_neu = os.path.join(bo, "neu.jpg"); open(foto_neu, "w").write("x")      # Foto mit Protokolleintrag
-json.dump({"neu.jpg": {"subject": ["Hund"]}}, open(os.path.join(bo, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+json.dump({"neu.jpg": {"subject": ["Hund"]}}, open(os.path.join(bo, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 bericht(bo, "Tagging_Auswertung_2026-01-01_10-00-00.csv", [{"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_neu}])
 bericht(bo, "_Tagging_Auswertung_2026-02-01_10-00-00.csv", [{"Status": "Aktualisiert", "Vollstaendiger_Pfad": foto_neu}])
 bericht(bo, "_Tagging_Auswertung_2026-03-01_10-00-00.csv")
@@ -453,10 +453,10 @@ os.remove(foto_alt)
 check("... aber nicht mehr, wenn es das Foto nicht mehr gibt",
       "Tagging_Auswertung_2025-01-01_10-00-00.csv" in [z["Datei"] for z in db.plane_berichte(bo)[0]])
 open(foto_alt, "w").write("x")
-open(os.path.join(bo, "Fotiqueta_KI_Tags.json.journal"), "w").write("")
+open(os.path.join(bo, "_Fotiqueta_KI_Tags.json.journal"), "w").write("")
 check("Offenes Journal: ältere Auswertungen bleiben (Inhalt des Protokolls unsicher)",
       not any(AUS in z["Datei"] for z in db.plane_berichte(bo)[0] for AUS in ("Auswertung",)), db.plane_berichte(bo)[0])
-os.remove(os.path.join(bo, "Fotiqueta_KI_Tags.json.journal"))
+os.remove(os.path.join(bo, "_Fotiqueta_KI_Tags.json.journal"))
 papierkorb = []
 db.in_papierkorb = lambda p: (papierkorb.append(os.path.basename(p)), os.remove(p))
 app.vars["BILD_ORDNER"].set(bo); antworten.clear(); papierkorb.clear()

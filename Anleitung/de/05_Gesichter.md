@@ -30,12 +30,15 @@ durchsucht“), ein oranges, wenn das Gelernte veraltet ist („312 neue Fotos s
 zusammen und führt mit **„Weiter mit Schritt N →“** direkt weiter. Das Zahl-Schild bei „Gesichter“ in der Seitenleiste
 nennt die offenen Gesichter im Bilderordner; ist alles durchsucht und zugeordnet, steht dort ein grünes ✓.
 
-Während Lernen oder Suchen läuft, erscheint darunter eine Zeile mit **Pause** (links, gelb) und dem roten Knopf
-**Lernen/Suchen stoppen** (rechts). **Pause** hält vor dem nächsten Foto an, **▶ Fortsetzen** macht dort weiter; die
+Während Lernen, Suchen oder Schreiben läuft, erscheint darunter eine Zeile mit **Pause** (links, gelb) und dem roten Knopf
+**Stoppen** (rechts). **Pause** hält vor dem nächsten Foto an, **▶ Fortsetzen** macht dort weiter; die
 Pause zählt nicht zur Restzeit ([Oberfläche](03_Oberflaeche.md), „Start, Pause und Stoppen“). Stoppen wirkt auch während
 des Einlesens der vorhandenen Namen; was bis dahin gelernt bzw. gesucht wurde, bleibt gespeichert, beim nächsten Mal
 geht es dort weiter. Fortschritt und Restzeit stehen über dem Protokoll unten – auch schon beim Einlesen der Namen
 („Namen aus den Fotos einlesen: 2.400/17.788 Fotos, noch ca. 4 min“), das bei großen Ordnern einige Minuten dauert.
+
+Solange irgendwo ein Lauf oder eine Aufgabe arbeitet, sind die Knöpfe der Seiten „Gesichter“ und „Haustiere“ grau („Es
+läuft gerade ein Vorgang“); danach stehen die Zahlen wieder da.
 
 **Empfohlene Reihenfolge:** einmal **Namen lernen** ganz durchlaufen lassen, danach taggen bzw. Gesichter suchen –
 dann kommen die Vorschläge sofort. Späteres Lernen wirkt auch rückwirkend: Die Vorschläge werden beim Öffnen des
@@ -77,8 +80,18 @@ das Fenster), **Sofort öffnen** (diese Fotos fehlen dann im Fenster) oder **Abb
 |---|---|
 | Kopf | Name des Bilderordners, „Offen: N Gesichter in M Fotos“; **Neu einlesen**, **Einstellungen …**, **Schließen**. |
 | Gruppen (links) | **Vorschläge** – je Person mit Personenbild; **Unbekannt** – „Unbekannt 1, 2 …“ (ähnliche unbekannte Gesichter derselben Person) und „Einzelne“; **Schon in den Fotos benannt** – zuerst „Prüfen“ (vorhandene Namen, die einer anderen Person deutlich ähnlicher sehen; Taste B „Vorhandenen Namen behalten“; erscheint nur, wenn es etwas zu prüfen gibt), darunter **je Person eine Gruppe** mit Personenbild und Anzahl, z. B. „Anna (12)“ – so sieht man, wer im Ordner schon benannt ist (auch mit B behaltene Namen); **Erledigt / zurückgestellt** – Später, Bestätigt, Ignoriert, Kein Gesicht. |
-| Gesichter (Mitte) | Kacheln mit „sicher“ (grün) oder „bitte prüfen“ (gelb) und der Ähnlichkeit; „neu“ markiert frisch berechnete Vorschläge. Kachelgröße Klein/Mittel/Groß. Ist erst **eine** Person gelernt, gibt es höchstens „bitte prüfen“ – „sicher“ braucht den Vergleich mit einer zweiten. |
-| Vorschau (rechts) | **Das ganze Foto** mit allen Gesichtern und ihren Namen bzw. Vorschlägen – ein Klick öffnet die Großansicht, in der die Tasten ebenfalls wirken. Darunter Vorschlag, Ähnlichkeit und die nächstähnliche Person. |
+| Gesichter (Mitte) | Kacheln mit der Ähnlichkeit als Schild links oben im Bild, darunter Name und Stand in der Farbe des Typs (siehe unten). Bildgröße Klein/Mittel/Groß rechts oben; für „Groß“ schneidet Fotiqueta schärfere Bilder aus den Fotos nach. „neu“ markiert frisch berechnete Vorschläge. Ist erst **eine** Person gelernt, gibt es höchstens „bitte prüfen“ – „sicher“ braucht den Vergleich mit einer zweiten. |
+| Vorschau (rechts) | **Das ganze Foto** mit allen Gesichtern und ihren Namen bzw. Vorschlägen – ein Klick öffnet die Großansicht mit Zoom, in der die Tasten ebenfalls wirken. Darunter Vorschlag, Ähnlichkeit und die nächstähnliche Person; die Knöpfe stehen fest am unteren Rand. |
+
+**Farben der Kacheln:**
+
+| Anzeige | Bedeutung |
+|---|---|
+| **sicher** – grüne Schrift, kein Rahmen | Der Vorschlag passt sehr gut. |
+| **bitte prüfen** – gelber Rahmen | Ähnlich, aber nicht eindeutig: ansehen. |
+| **unbekannt** – grauer Rahmen | Kein passender Name bekannt. |
+| **✓ bestätigt** – dunkelgrüner Rahmen | Schon entschieden, noch nicht unbedingt in die Fotos geschrieben. |
+| **anderer Name** – dicker roter Rahmen | Der Vorschlag hat sich inzwischen geändert und passt nicht mehr zur offenen Gruppe. |
 
 | Aktion | Taste | Wirkung |
 |---|---|---|
@@ -90,7 +103,16 @@ das Fenster), **Sofort öffnen** (diese Fotos fehlen dann im Fenster) oder **Abb
 | Kein Gesicht (Fehlerkennung) | K | Kein Gesicht erkannt, wo keines ist. |
 | Wieder offen | O | Entscheidung zurücksetzen. |
 | Rückgängig | Strg+Z | Letzte Entscheidung zurück (übersteht auch einen Neustart). |
-| Markieren | Strg+A, Rahmen aufziehen, Strg/Umschalt+Klick | Mehrere Gesichter auf einmal; Knöpfe zeigen die Anzahl („Bestätigen (3)“). |
+| Markieren | Strg+A, Rahmen aufziehen, Strg/Umschalt+Klick, Leertaste | Mehrere Gesichter auf einmal; Knöpfe zeigen die Anzahl („Bestätigen (3)“). |
+| **Sichere markieren** | – | Markiert nur die grünen Gesichter der Gruppe; danach mit Enter gemeinsam bestätigen. Gut für große Gruppen, in denen auch unsichere Vorschläge stehen. |
+
+**Anderer Name in der Gruppe:** Über den Bildern steht dann z. B. „1 anderer Name: Ben – anzeigen“. Ein Klick springt
+zum Gesicht; mit der Leertaste nehmen Sie es aus der Auswahl. Fahren Sie mit der Maus über **Bestätigen**, sehen Sie
+alle Namen mit Anzahl.
+
+**Großansicht mit Zoom:** Das Mausrad vergrößert an der Stelle des Mauszeigers (bis achtfach), mit gedrückter
+Maustaste verschieben Sie den Ausschnitt. Dazu gibt es rechts unten **−**, **+** und **Ganzes Bild** (Tasten −, +, 0).
+Ein Klick auf ein anderes Gesicht wählt es.
 
 Nach jeder Entscheidung werden die Vorschläge neu berechnet: **Einmal einen neuen Namen vergeben – und dieselbe
 Person wird in den übrigen Fotos sofort vorgeschlagen.** (Erprobt: eine neue Person einmal benannt, 62 weitere
@@ -104,9 +126,9 @@ korrigieren. Hat ein Foto noch keine Tagliste, legt Fotiqueta sie mit den vorhan
 
 - **Immer mit Sicherung**, unabhängig vom Modus unter „Fotos taggen“ – rückgängig unter „Sicherungen“ (Art „Gesichter
   zuordnen“; ohne Sicherungsordner als `…_original`-Datei neben dem Foto).
-- Das Fenster schließt sich, das Schreiben läuft im Hauptfenster weiter (Fortschritt mit Balken und Restzeit,
-  „Foto 3 von 64“, im Protokoll der Seite „Gesichter“). Das Hauptfenster kommt dabei nach vorne.
-- **Stoppen** wirkt vor dem nächsten Foto; die übrigen Namen bleiben bestätigt und lassen sich später schreiben.
+- Das Fenster verschwindet so lange, das Schreiben läuft im Hauptfenster weiter (Fortschritt mit Balken und Restzeit,
+  „Foto 3 von 64“, im Protokoll der Seite „Gesichter“). Das Hauptfenster kommt dabei nach vorne; danach ist das Zuordnen-Fenster wieder da.
+- **Pause** und **Stoppen** wirken vor dem nächsten Foto; die übrigen Namen bleiben bestätigt und lassen sich später schreiben.
 - Schließen mit bestätigten, noch nicht geschriebenen Namen: Rückfrage **Jetzt schreiben / Später (bleibt
   gespeichert) / Abbrechen**. **Esc** schließt ebenfalls (mit derselben Rückfrage).
 - **In der Fotoverwaltung danach die Metadaten neu einlesen** (digiKam: „Metadaten aus Dateien neu einlesen“, siehe
@@ -135,8 +157,7 @@ Mal benennen Sie eine Gruppe ähnlicher Tiere – danach werden dieselben Tiere 
 
 Stand, Farben und die Zeile „Weiter mit Schritt N →“ bzw. „Jetzt zuordnen →“ funktionieren wie bei den Gesichtern;
 das Zahl-Schild bei „Haustiere“ in der Seitenleiste nennt die offenen Tiere (✓, wenn alles erledigt ist). Während Suchen, Lernen oder Schreiben
-läuft, erscheint der rote Knopf **Stoppen** – der bisherige Stand bleibt gespeichert. Beim Suchen und Lernen steht links
-davon **Pause** (beim Schreiben der Namen nicht – das läuft in einem Zug durch).
+läuft, erscheint der rote Knopf **Stoppen** – der bisherige Stand bleibt gespeichert. Links davon steht **Pause**.
 
 ### Beim Taggen
 
@@ -182,7 +203,7 @@ Unterschiede:
 | Erster Start | Es gibt noch keine Vorschläge. Eine Gruppe unter „Unbekannt“ markieren (Strg+A) und mit **Neuer Name …** (Strg+N) benennen – ähnliche Fotos derselben Situation landen oft gemeinsam in einer Gruppe. Danach kommen Vorschläge in anderen Fotos. |
 | Ignorieren | **I** – echtes Tier, aber nicht Ihres (fremder Hund, Tier im Zoo): wird nie wieder vorgelegt. „Alle übrigen Unbekannten ignorieren …“ räumt fremde Tiere auf einmal weg. |
 | Kein Tier | **K** – der Tierfinder hat sich geirrt (Stein, Schatten, Kissen …). |
-| „doppelt?“ | Orange Kachel „doppelt? – wie Cora 0,91“: Das Tier gleicht stark einem Namen, der **in diesem Foto schon vergeben** ist – meist dasselbe Tier zweimal gefunden. Mit **I** ignorieren (oder K); ist es doch ein anderes Tier, Namen zuweisen. |
+| „doppelt?“ | Kachel mit gelbem Rahmen, „doppelt?“ und „wie Cora“: Das Tier gleicht stark einem Namen, der **in diesem Foto schon vergeben** ist – meist dasselbe Tier zweimal gefunden. Mit **I** ignorieren (oder K); ist es doch ein anderes Tier, Namen zuweisen. |
 | In Fotos schreiben | Schreibt nur den Tag „Haustiere/Name“ (TagsList, Lightroom-Hierarchie „Haustiere\|Name“, Subject, IPTC) – **keinen Rahmen**. Immer mit Sicherung, rückgängig unter „Sicherungen“ (Art „Tiere zuordnen“). Eine Korrektur entfernt den alten Namen – außer ein anderes Tier im Foto heißt noch so; eine gleichnamige Person behält ihr Schlagwort. |
 
 Danach in der Fotoverwaltung die **Metadaten neu einlesen** (digiKam: „Metadaten aus Dateien neu einlesen“).

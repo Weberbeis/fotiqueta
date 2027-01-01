@@ -74,7 +74,7 @@
     "aus_quelle": "de la etiqueta",
     "benannt": "Nombrado en la foto",
     "quelle_sagt": "En la foto pone",
-    "hinweis_u": "Estos animales se parecen – nombrar o ignorar una vez vale para todos los seleccionados. Fotos parecidas de la misma situación suelen acabar juntas aquí.",
+    "hinweis_u": "Estos animales se parecen – nombrar o ignorar una vez vale para todos los seleccionados.",
     "hinweis_e": "Animales sin animales parecidos. Ignore los ajenos con I y los hallazgos erróneos con K.",
     "hinweis_pruefen": "Nombre de la foto, pero claramente más parecido a otro animal. Enter = cambiar, B = mantener.",
     "hinweis_vorhanden": "Ya nombrado en la foto – solo para ver.",
@@ -139,6 +139,10 @@
   "neu_einlesen": "Volver a leer",
   "gruppen_titel": "Grupos",
   "alle_markieren": "Seleccionar todo",
+  "sichere_markieren": {
+    "text": "Marcar seguros",
+    "tip": "Marca solo las caras cuya sugerencia es segura (verde). Revíselas y confírmelas juntas con Enter."
+  },
   "auswahl_aufheben": "Quitar selección",
   "als_bild": "Como {bild}",
   "bild_tip": "El elemento activo ({einer}) pasa a ser la {bild}.",
@@ -194,7 +198,8 @@
   },
   "bestaetigt": "confirmado",
   "doppelt": "¿doble?",
-  "wie": "como {name} {wert}",
+  "wie_name": "como {name}",
+  "anderer_name": "otro nombre",
   "neu_marke": "nuevo",
   "leer_gruppe": "Este grupo está vacío – elija el siguiente grupo a la izquierda.",
   "ok": {
@@ -202,12 +207,21 @@
     "zuweisen_tip": "Sin sugerencia – abre la selección de nombres.",
     "name": "Confirmar: {name}",
     "viele": "Confirmar: {anzahl} sugerencias ({namen} nombres)",
+    "viele_kurz": "Confirmar: {anzahl} ({namen} nombres)",
     "plus": " + {anzahl}× nombre …",
     "tip_zeile": "{anzahl}× {name}",
     "ohne_vorschlag_tip": "\nSin sugerencia: se abre la selección de nombres."
   },
   "pbild_tip_name": "El elemento activo ({einer}) pasa a ser la imagen de «{name}» (lista de grupos, selección de nombres).",
   "pbild_tip_ohne": "El elemento activo ({einer}) aún no tiene nombre.",
+  "andere_namen": {
+    "text": {
+      "eins": "1 nombre distinto: {name} – mostrar",
+      "mehr": "{zahl} nombres distintos – mostrar el siguiente"
+    },
+    "tip": "Fotiqueta propone ahora otro nombre aquí. Haga clic para ir a la imagen; con la barra espaciadora la quita de la selección."
+  },
+  "uebernehme": "Aplicando …",
   "markiert": {
     "eins": "1 seleccionado",
     "mehr": "{anzahl} seleccionados"
@@ -215,7 +229,7 @@
   "gruppe_kopf": "{titel} ({anzahl})",
   "gruppe_kopf_vorschlag": "Sugerencia: {titel} ({anzahl})",
   "hinweise": {
-    "v": "Primero los seguros, «revisar» detrás. El grupo se mantiene; «nuevo» = la sugerencia ha cambiado.",
+    "v": "Primero los seguros, luego «revisar». «nuevo» = sugerencia cambiada, número = similitud.",
     "spaeter": "Aplazado – sigue contando como pendiente.",
     "name": "Confirmado, pero aún no escrito en las fotos. Deshaga lo erróneo con O."
   },
@@ -232,7 +246,13 @@
   "naechster": "; le sigue: {name} {wert})",
   "gruppe_erledigt": "Grupo terminado",
   "gruppe_erledigt_hinweis": "Grupo terminado – elija el siguiente grupo a la izquierda.",
-  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Un clic en otro elemento ({einer}) lo selecciona, Esc cierra.",
+  "zoom": {
+    "ganz": "Imagen completa",
+    "ganz_tip": "Mostrar la foto completa (tecla 0)",
+    "kleiner_tip": "Reducir (rueda del ratón o tecla −)",
+    "groesser_tip": "Ampliar (rueda del ratón o tecla +). Mantenga pulsado el botón del ratón y arrastre para mover la vista."
+  },
+  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Un clic en otro elemento ({einer}) lo selecciona, la rueda del ratón amplía, Esc cierra.",
   "name_zuweisen": "Asignar nombre",
   "zuweisen": "Asignar",
   "am_aehnlichsten": "Más parecidos",

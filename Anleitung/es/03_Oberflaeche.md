@@ -17,7 +17,8 @@ luego reconocer y después revisar:
 | | **Caras** | Aprender caras con nombre, buscar caras, confirmar sugerencias ([Caras y mascotas](05_Gesichter.md)). | Caras pendientes en la carpeta de imágenes; ✓ cuando todo está buscado y asignado. |
 | | **Mascotas** | Buscar perros y gatos, nombrar y reconocer sus propias mascotas ([Caras y mascotas](05_Gesichter.md)). | Animales pendientes; ✓ como en las caras. |
 | **REVISIÓN** | **Editar etiquetas** | Abre directamente el editor de etiquetas: editar a mano etiquetas, descripción y lugar de muchas fotos ([Editar etiquetas](06_Tag_Editor.md)). | – |
-| | **Álbumes** | Álbumes como etiqueta en el archivo: ordenar fotos sueltas, álbumes para carpetas enteras, índice de contenido ([Álbumes](17_Alben.md)). | Número de álbumes distintos de los datos de carpeta; **!** amarillo mientras un cambio aún no esté en todas las fotos. |
+| | **Álbumes** | Álbumes como etiqueta en el archivo: ordenar fotos sueltas, álbumes para carpetas enteras ([Álbumes](17_Alben.md)). | Número de álbumes distintos de los datos de carpeta; **!** amarillo mientras un cambio aún no esté en todas las fotos. |
+| | **Índice de contenido** | Archivos HTML para el navegador: lo que hay en las fotos, por subcarpeta o para todas juntas ([Índice de contenido](18_Inhaltsverzeichnis.md)). | – |
 | **HERRAMIENTAS** | **Copias de seguridad** | Recuperar pasadas y fotos sueltas ([Copias de seguridad](11_Sicherungen.md)). | Pasadas que aún se pueden deshacer. |
 | **SISTEMA** | **Técnica y sistema** | Ajustes de una sola vez: servidor de IA, parámetros del modelo, rutas, programa (idioma, guardar, trasladar, fotos de ejemplo, Fotiqueta Albums, restablecer) ([IA y contexto, modelos, técnica](10_KI.md)). | – |
 
@@ -110,7 +111,7 @@ Abajo sigue la **barra de acciones**:
 | **Contraer** / **Expandir** | Contraer o expandir las opciones; contraídas, el registro ocupa toda la altura. Al iniciar una pasada se contraen solas y después se vuelven a expandir. |
 | Abrir carpeta | Abre la carpeta de imágenes en el Explorador. |
 | Abrir comparación | Abre el resumen de comparación más reciente ([Revisar resultados](14_Hilfe.md)). |
-| Índice | Abre en el navegador el **índice de contenido** de la carpeta de imágenes: lo que hay ahora en las fotos. En gris mientras no exista ([Etiquetar fotos](04_Fotos_taggen.md)). |
+| Índice | Abre en el navegador el **índice de contenido** de la carpeta de imágenes: lo que había en las fotos cuando se creó por última vez. En gris mientras no exista ([Índice de contenido](18_Inhaltsverzeichnis.md)). |
 | Ver resumen | Ventana «Resumen de la pasada»: lo que una pasada cambió en cada foto, antes y después ([Etiquetar fotos](04_Fotos_taggen.md)). |
 | Fotos problemáticas | Ventana «Fotos problemáticas» ([Fotos problemáticas](07_Problemfotos.md)). |
 

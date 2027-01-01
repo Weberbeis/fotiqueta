@@ -31,7 +31,7 @@
   "mit_unter": "mit Unterordnern",
   "alle_markieren": "Alle markieren (Strg+A)",
   "auswahl_aufheben": "Auswahl aufheben",
-  "tasten_mitte": "Strg/Umschalt+Klick oder Rahmen aufziehen: mehrere · Doppelklick: groß · Esc: Auswahl und Filter aufheben",
+  "tasten_mitte": "Strg/Umschalt+Klick oder Rahmen: mehrere · Doppelklick: groß · Esc: Auswahl/Filter aufheben",
   "schreiben": {
     "text": "In ausgewählte Fotos schreiben ({anzahl})",
     "hinweis": "Schreibt die Änderungen der markierten Fotos – mit Sicherung, rückgängig unter „Sicherungen“. Fotoverwaltung: danach die Metadaten aus den Dateien neu einlesen."
@@ -193,7 +193,7 @@
   },
   "verzeichnis": {
     "text": "Inhaltsverzeichnis …",
-    "hinweis": "Schreibt in diesen Ordner die Datei „Fotiqueta_Inhaltsverzeichnis.html“: was jetzt in den eingelesenen Fotos steht – Tags, Beschreibung, Personen, Haustiere, Alben und Ort, dazu die Fotos ohne Tags und die Fotos je Album. Öffnet sich danach im Browser; eine vorhandene Datei wird ersetzt.",
+    "hinweis": "Schreibt in diesen Ordner die Datei „_Fotiqueta_Inhaltsverzeichnis.html“: was jetzt in den eingelesenen Fotos steht – Tags, Beschreibung, Personen, Haustiere, Alben und Ort, dazu die Fotos ohne Tags und die Fotos je Album. Mit Vorschaubildern bekommt jeder Unterordner seine eigene Datei und dieser Ordner eine Startseite mit Links. Öffnet sich danach im Browser; vorhandene Dateien werden ersetzt. Hier nur für den geöffneten Ordner; mehr Möglichkeiten auf der Seite „Inhaltsverzeichnis“.",
     "kopf": "Inhaltsverzeichnis erstellen",
     "info": {
       "eins": "1 Foto – so, wie die Tags jetzt in der Datei stehen.",
@@ -204,7 +204,16 @@
       "eins": "1 Foto hat noch nicht geschriebene Änderungen – sie sind nicht enthalten.",
       "mehr": "{anzahl} Fotos haben noch nicht geschriebene Änderungen – sie sind nicht enthalten."
     },
-    "datei": "Datei „Fotiqueta_Inhaltsverzeichnis.html“ in diesem Ordner – eine vorhandene wird ersetzt.",
+    "datei": "Datei „_Fotiqueta_Inhaltsverzeichnis.html“ in diesem Ordner – eine vorhandene wird ersetzt.",
+    "ohne_bilder": "Ohne Vorschaubilder: eine Datei für alle Fotos – gut zum Suchen.",
+    "je_ordner": "Mit Vorschaubildern: jeder Ordner bekommt seine eigene Datei, dieser dazu eine Startseite mit Links ({anzahl} Dateien, zusammen etwa {groesse}).",
+    "dateien": "Dateiname „_Fotiqueta_Inhaltsverzeichnis.html“ – vorhandene werden ersetzt.",
+    "oeffnet_viele": "{zahl} Dateien gespeichert ({groesse}) – die Startseite wird im Browser geöffnet …",
+    "unveraendert": "Inhaltsverzeichnis ist schon aktuell – wird im Browser geöffnet …",
+    "nicht_alle": {
+      "eins": "In 1 Ordner konnte das Inhaltsverzeichnis nicht gespeichert werden:\n{liste}",
+      "mehr": "In {anzahl} Ordnern konnte das Inhaltsverzeichnis nicht gespeichert werden:\n{liste}"
+    },
     "erstellen": "Erstellen",
     "mit_vorschau": "Mit Vorschaubildern erstellen",
     "liest": "Bitte warten, bis alle Fotos eingelesen sind.",

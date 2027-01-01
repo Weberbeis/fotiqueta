@@ -10,7 +10,7 @@ Taggen zu tun ist. Es wird **nur gelesen**; die KI wird nicht gebraucht, und **S
 | Punkt | Was geprüft wird | Knopf |
 |---|---|---|
 | Doppelte Dateien | Fotos und Videos, die gleich sind – auch in verschiedenen Ordnern | **Duplikate ansehen …** |
-| Gleiches Bild, andere Angaben | Dasselbe JPEG-Bild, bei dem sich nur Angaben unterscheiden. Daneben steht, was verschieden ist, z. B. „verschieden: Tags, Ort“. Bitte selbst entscheiden, welches bleibt, und das andere von Hand löschen. | **Im Tag-Editor ansehen** (zeigt nur diese Fotos, **Esc** zeigt wieder alle), **Ordner öffnen** |
+| Gleiches Bild, andere Angaben | Dasselbe JPEG-Bild, bei dem sich nur Angaben unterscheiden. Daneben steht, was verschieden ist, z. B. „verschieden: Tags, Ort“. Welches bleibt, entscheiden Sie im Fenster „Nacharbeiten“ (Gruppe „Gleiches Bild“, unten). | **Vergleichen …**, **Im Tag-Editor ansehen** (zeigt nur diese Fotos, **Esc** zeigt wieder alle) |
 | Dateinamen | Namen, die „Ordner bereinigen“ aufräumen würde | **Ordner bereinigen** |
 | Ort | Fotos ohne GPS, für die auch kein Ort eingetragen ist – weder im Foto noch in den Ordner-Angaben. Tragen Sie ihn vor dem Lauf ein, kennt ihn die KI schon beim Beschreiben. Er gilt nur für Fotos ohne GPS; vorhandene GPS-Daten bleiben unverändert. | **Ort eintragen …** |
 | Tags | Fotos ohne Tags und ohne Beschreibung | **Fotos taggen** |
@@ -19,6 +19,11 @@ Taggen zu tun ist. Es wird **nur gelesen**; die KI wird nicht gebraucht, und **S
 **Nacharbeiten** bei „Duplikate“ – ohne zweite Suche. Im Assistenten „Ordner bereinigen“ gilt Schritt 1 damit schon
 als erledigt.
 
+**Das Ergebnis bleibt gemerkt** – je Bilderordner, auch nach einem Neustart („Geprüft am …“). Löschen oder haken Sie
+in „Nacharbeiten“ etwas ab, zählt die Seite von selbst nach. Links steht bei „Ordner prüfen“ ein **!**, solange Punkte
+offen sind; die Zahl bei „Ordner bereinigen“ nennt beim Darüberfahren, woraus sie besteht. Auch Ordner nur mit Videos
+lassen sich prüfen.
+
 **Ablauf der Prüfung:** Die Statuszeile zeigt „Teil 1 von 3“ (Dateien lesen, Fotos lesen, Vergleichen) und die
 Restzeit dieses Teils. Beim Vergleichen richtet sich die Restzeit nach der Datenmenge – große Videos dauern länger – und
 springt nicht mehr von „gleich fertig“ auf Minuten. Neuere Handyfotos liest Fotiqueta schnell, weil es nur die Angaben
@@ -26,8 +31,7 @@ am Anfang der Datei braucht. Links steht **Prüfung starten** (danach **Erneut p
 und in der Pause **▶ Fortsetzen**; rechts **■ Stoppen**. Die Pause hält zwischen zwei Dateien an und zählt nicht zur
 Restzeit ([Oberfläche](03_Oberflaeche.md), „Start, Pause und Stoppen“).
 
-Oben steht die **Empfehlung**: was zuerst, was danach. Der Knopf für den nächsten Schritt ist blau. Ändern Sie danach etwas,
-steht dort „bitte erneut prüfen“. Fotos, die nur in der Cloud liegen, werden gezählt, aber nicht heruntergeladen und nicht geprüft.
+Oben steht die **Empfehlung**: was zuerst, was danach. Der Knopf für den nächsten Schritt ist blau. Wird danach umbenannt, getaggt oder einsortiert, steht dort „bitte erneut prüfen“. Fotos, die nur in der Cloud liegen, werden gezählt, aber nicht heruntergeladen und nicht geprüft.
 Die vollständigen Listen stehen im Protokoll.
 
 ## Seite „Ordner bereinigen“
@@ -48,12 +52,13 @@ Fotos schon Gesichter- oder Tier-Daten, warnt es vor dem Umbenennen. Die Seite h
 - **Unten** stehen nur **← Zurück**, **Anwenden und weiter →** (bzw. **Weiter →**, wenn nichts zu tun ist) und rechts
   **Schritt überspringen**. Blau ist immer die gerade mögliche Aktion – erst „Plan erstellen“, dann „Anwenden und
   weiter →“.
-- Fotiqueta merkt sich den Stand **je Bilderordner**; bei einem anderen Bilderordner erscheint dessen Stand.
+- Fotiqueta merkt sich den **Schritt je Bilderordner**. Die **Optionen** (Ordnertiefe, Videos, Häkchen) gelten dagegen für alle
+  Bilderordner und bleiben auch nach einem Neustart und nach „Neu beginnen“ so, wie Sie sie zuletzt gewählt haben.
+- **Ganz unten** steht bei jedem Schritt die Zeile **Aufräumen** mit drei Knöpfen (siehe „Aufräumen“ am Ende dieses Teils).
 
 **Erst der Plan, dann das Ausführen:** „Plan öffnen“ und „Anwenden und weiter →“ gelten nur, solange der zuletzt
 erstellte Plan zu diesem Schritt und zur Auswahl passt. Ändern Sie danach etwas – ein Häkchen, die Ordnertiefe, die
-Wahl bei den Videos oder den Bilderordner –, sagt der Plan-Kasten „bitte den Plan neu erstellen“. Beim Ausführen
-berechnet Fotiqueta den Plan zur Sicherheit neu und fragt vorher; alles lässt sich rückgängig machen.
+Wahl bei den Videos oder den Bilderordner –, sagt der Plan-Kasten „bitte den Plan neu erstellen“. Beim Ausführen berechnet Fotiqueta den Plan zur Sicherheit neu – dabei liest es nur neue und geänderte Dateien noch einmal – und fragt vorher; alles lässt sich rückgängig machen.
 
 > **Tipp:** Beim ersten Mal an einer **Kopie** des Ordners ausprobieren.
 
@@ -75,8 +80,7 @@ wurde). Eine Rückfrage lässt wählen:
 so gelten zwei gleiche Fotos auch dann als Duplikat, wenn beide nacheinander dieselben Tags bekommen haben.
 
 Fotiqueta vergleicht zuerst die Dateigröße und liest nur gleich große Dateien ganz; die Fortschrittszeile zeigt, wie
-weit es ist. Je Gruppe gleicher Dateien bleibt eine stehen – die **ohne** Zusatz wie `_1`, ` (2)` oder ` - Kopie` im
-Namen, sonst die mit dem kürzeren Namen. Die übrigen erscheinen in Schritt 4 und im Fenster „Nacharbeiten“ in der
+weit es ist. Je Gruppe gleicher Dateien bleibt eine stehen (Regeln unten). Die übrigen erscheinen in Schritt 4 und im Fenster „Nacharbeiten“ in der
 Gruppe **Duplikate**. Die Suche ändert nichts; eine neue Suche ersetzt die vorige Liste (`Duplikate.csv` im
 Protokollordner). Nicht verglichen werden andere Dateien als Fotos/Videos, leere Dateien und Sync-Konfliktkopien (die
 haben ihre eigene Gruppe). Dateien, die nur in der Cloud liegen (OneDrive/Nextcloud „nur online“), werden nicht
@@ -88,6 +92,22 @@ stehen dann **Pause** und **■ Stoppen**; Stoppen bricht ab, und es bleibt die 
 sagt das Schild „Keine Duplikate gefunden (N Fotos/Videos durchsucht)“ (grün) oder „N Duplikate gefunden – bitte in
 „Nacharbeiten“ entscheiden“ (gelb). Solange Duplikate offen sind, ist **Nacharbeiten …** blau statt „Weiter →“; sind sie
 erledigt, geht es mit **Weiter →** zu Schritt 2. „Weiter →“ ohne Suche überspringt den Schritt.
+
+#### Welche von gleichen Dateien bleibt?
+
+Es entscheidet die erste Regel, bei der sich die Dateien unterscheiden:
+
+| Regel | Beispiel: bleibt | Duplikat |
+|---|---|---|
+| 1. Name **ohne Zusatz** wie `_1`, ` (2)` oder ` - Kopie` | `Foto.jpg` | `Foto (1).jpg` |
+| 2. **Kürzerer Name** | `IMG_2041.jpg` | `Urlaub_IMG_2041.jpg` |
+| 3. **Weniger tiefer Ordner** | `2020\01\clip.mp4` | `2020\01\Videos\clip.mp4` |
+| 4. **Alphabet** (ganzer Pfad) | `Ausflug\Garten.jpg` | `Urlaub\Garten.jpg` |
+
+**Das Datum zählt nicht.** Die Datei, die bleibt, heißt im Programm „Original“ – ob sie die ursprüngliche Aufnahme
+ist, sagt das nicht. Die Regeln gelten für „Ordner prüfen“, „Duplikate suchen“ und „Nacharbeiten“; bei Funden aus
+„Ordnerstruktur bauen“ bleibt die Datei im Zielordner. Lieber die andere Datei behalten? Das geht mit **Diese behalten
+…** im Fenster „Nacharbeiten“.
 
 ### Schritt 2 – Dateinamen bereinigen
 
@@ -118,7 +138,8 @@ Ein Häkchen erweitert diesen Schritt (Videos werden hier nur umbenannt, nie ver
 
 **Neue CSV-Berichte** beginnen mit „_“ (`_Tagging_Auswertung_…`, `_Tagging_Vergleich_…`,
 `_Modellvergleich_Uebersicht.csv`) und stehen im Explorer bei Sortierung nach Name vor den Fotos. Ältere Berichte ohne
-„_“ benennt dieser Schritt mit um, solange **„Alte CSV-Berichte mit „_“ vorne benennen“** angehakt ist (Standard).
+„_“ benennt dieser Schritt mit um, solange **„Alte Berichte und KI-Protokoll mit „_“ vorne
+benennen“** angehakt ist (Standard), ebenso ein KI-Protokoll mit altem Namen (`Fotiqueta_KI_Tags.json`).
 
 Knöpfe: **Plan erstellen** (verändert nichts, das Schild nennt die Anzahl), **Plan öffnen** (CSV mit altem und neuem Namen, Grund
 und – wenn ein Name schon vergeben war – ob beide Dateien **bytegleich** sind), **Anwenden und weiter →** (mit Rückfrage).
@@ -138,7 +159,7 @@ Sortiert **lose** Fotos und Videos direkt im Bilderordner nach ihrem Aufnahmedat
 | **JJJJ\MM** (Vorgabe) | Jahr, darin ein Ordner je Monat: `2024\07` |
 | **JJJJ\MM\TT** | Jahr und Monat, darin ein Ordner je Tag: `2024\07\15` |
 
-Die Auswahl wird nicht gespeichert – nach einem Neustart steht sie wieder auf JJJJ\MM. Ordner mit eigenem Namen
+Die Auswahl bleibt gespeichert und gilt für alle Bilderordner. Ordner mit eigenem Namen
 (z. B. „2016-06-18 Ausflug“) und ihr Inhalt bleiben unverändert. Ohne Aufnahmedatum bleibt die Datei liegen (das
 Dateidatum wird bewusst nicht genommen) und steht in der Liste von Schritt 4. Schon richtig einsortierte Fotos werden
 nicht angefasst.
@@ -152,6 +173,10 @@ Die **Videos** haben eine eigene Wahl – nur hier, sie gilt für den ganzen Dur
 | **nicht anfassen** | Videos bleiben liegen. |
 
 Videos in Ordnern mit eigenem Namen bleiben, wo sie sind; das Dateidatum bleibt erhalten.
+
+**Videos werden nie unbemerkt verschoben:** Der Plan nennt ihre Zahl, und die Rückfrage zeigt sie gelb, z. B. „12
+Videos werden in Unterordner „Videos“ bei den Fotos verschoben.“ Haben Sie früher einen eigenen Video-Ordner gewählt,
+der gerade nicht eingestellt ist, steht das dabei.
 
 Das Video eines **Live-Fotos** bleibt immer beim Foto (gleicher Ordner, gleicher Name).
 
@@ -171,7 +196,7 @@ und die Liste der Problemfotos ziehen mit: Ein Eintrag landet immer dort, wo Fot
 
 **Leere Ordner löschen** (Häkchen im Rahmen „Ordner“ neben der Tiefe, Standard an): Danach löscht Fotiqueta alle leeren Ordner im
 Bilderordner – auch solche, die schon vorher leer waren, solche mit eigenem Namen und solche, in denen nur `Thumbs.db`
-liegt. Ein Ordner mit `desktop.ini` bleibt (er trägt z. B. Anzeigename und Symbol von „Eigene Bilder“), ebenso der
+oder ein Inhaltsverzeichnis liegt. Ein Ordner mit `desktop.ini` bleibt (er trägt z. B. Anzeigename und Symbol von „Eigene Bilder“), ebenso der
 Bilderordner selbst, versteckte Ordner und Verknüpfungen. Der Plan-Kasten und „Plan öffnen“ nennen die Ordner vorher; die
 Rückfrage zeigt die obersten mit Ordnersymbol („und N weitere – „Plan öffnen“ zeigt alle“). Gibt es nichts
 einzusortieren, aber leere Ordner, fragt Fotiqueta **„Leere Ordner jetzt löschen?“** mit dem Knopf **Löschen**.
@@ -226,7 +251,7 @@ gelöscht“; grün, gelb bei Fehlern, sonst grau „Nichts geändert“), darun
 | **Neu beginnen** | Fängt wieder bei Schritt 1 an; die Änderungen bleiben. |
 | **Weiter: Fotos taggen →** | Zur Seite „Fotos taggen“. |
 
-Liegen im Bilderordner alte Berichte, bietet ein blauer Kasten **Alte Berichte aufräumen …** an (siehe unten).
+Liegen im Bilderordner alte Berichte, bietet ein blauer Kasten **Alte Berichte aufräumen …** an (siehe „Aufräumen“).
 
 ### Fenster „Nacharbeiten“
 
@@ -235,9 +260,19 @@ werden zusammengefasst, z. B. `2026\12`); oben lassen sie sich nach Art filtern.
 erscheinen kurz als „Originalname · Namenskonflikt am 13.01.2026“. Ein Klick auf eine Datei zeigt rechts die
 **Vorschau** – bei Konfliktkopien Kopie und Original nebeneinander – und darunter den **Befund**:
 
-Das Fenster öffnet mit **zugeklappten Gruppen** und ohne gewählte Datei; rechts steht eine Übersicht der Gruppen mit
-ihrer Zahl. Ein Klick auf eine Gruppe (oder ▷) zeigt ihre Dateien und die Knöpfe dafür – so stimmt die Zahl oben mit
-dem überein, was man sieht.
+Das Fenster öffnet mit **zugeklappten Gruppen** und ohne gewählte Datei. Rechts steht je Gruppe, was sie bedeutet, wie
+viele Dateien und Ordner es sind, wie viel Platz frei würde und was zu tun ist. Ein Klick auf eine Gruppe (oder ▷)
+zeigt ihre Dateien und die Knöpfe dafür; klappen Sie die Gruppe wieder zu, erscheint wieder die Erklärung.
+
+**Unter jeder Vorschau** steht der Ordner der Datei als kleiner Baum – fett blau ist, was im anderen Pfad fehlt – und
+darunter **Im Explorer zeigen**, auch für das Original. Bei einem ganzen Ordner stehen links „Dieser Ordner“ und
+rechts „Originale“, jeweils mit **Ordner im Explorer öffnen**.
+
+**Rechtsklick** auf eine Datei oder einen Ordner öffnet ein Menü mit allem, was dort möglich ist. **Hilfe** im Menü
+erklärt jeden Punkt und bei Duplikaten die vier Regeln.
+
+**Nach jeder Entscheidung** ist gleich die nächste Datei der Gruppe gewählt. Ein Doppelklick oder eine gehaltene
+Leertaste hakt dabei nur eine Datei ab.
 
 Doppelte **Fotos** und doppelte **Videos** stehen als eigene Gruppen; bei Videos steht „Video“ statt „Foto“, die Länge und
 ein Hinweis zum Abspielen statt einer Vorschau. **Warum steht das hier?** sagt auch, ob die Datei von „Duplikate suchen“
@@ -246,10 +281,13 @@ oder von „Ordnerstruktur bauen“ kommt.
 **Viele Duplikate auf einmal:** Ein Klick auf eine **Gruppe** oder einen **Ordner** zeigt neben „Ordner im Explorer
 öffnen“ den roten Knopf **Alle N Duplikate in den Papierkorb …** (alle offenen Duplikate darin, samt Unterordnern). Die
 Rückfrage nennt die frei werdende Größe und die betroffenen Ordner; das Gegenstück jedes Duplikats bleibt, und vor jedem
-Löschen vergleicht Fotiqueta die beiden Dateien noch einmal Byte für Byte. Gelöscht wird im Hintergrund mit Zähler und
-Knopf **Anhalten**. **Strg+A** markiert alle Dateien der gewählten Gruppe bzw. des gewählten Ordners (nie die ganze
+Löschen vergleicht Fotiqueta die beiden Dateien noch einmal Byte für Byte. Gelöscht wird im Hintergrund mit Balken, Restzeit und Knopf **Anhalten**. Ordner, die dabei leer werden, werden mitgelöscht. **Strg+A** markiert alle Dateien der gewählten Gruppe bzw. des gewählten Ordners (nie die ganze
 Liste). Jedes Verschieben in den Papierkorb – auch einzeln – hält die Liste `Papierkorb_<Zeit>.csv` im Protokollordner
 fest (Ordner, Datei, Gegenstück, Zeit).
+
+**Ganzen Ordner löschen:** Rechtsklick auf einen Ordner → **Ordner löschen …** legt alle Duplikate darin in den
+Papierkorb und löscht danach den Ordner – aber nur, wenn alles darin doppelt ist. Liegt noch etwas anderes darin,
+bleibt der Ordner; Fotiqueta nennt die Dateien und bietet **Nur die Duplikate löschen …** an.
 
 - **Warum steht das hier?** – in Klartext, z. B. dass beim Synchronisieren ein Foto gleichen Namens dazukam und das
   Sync-Programm die zweite Fassung mit dem Zusatz daneben gelegt hat. Der Zusatz steht unter dem Bild.
@@ -263,7 +301,7 @@ fest (Ordner, Datei, Gegenstück, Zeit).
 | Bild gleich, Tags oder Angaben verschieden | dasselbe Foto, aber andere Tags oder Beschreibung | die Fassung mit den richtigen Tags behalten |
 | Bild verschieden | andere Bildgröße oder andere Bildpunkte (bearbeitet?) | beide groß ansehen (Doppelklick), im Zweifel beide behalten |
 
-- **Prüfliste:** Bildinhalt, Bildgröße, Dateigröße, Aufnahmedatum, Tags, Beschreibung, Ort, Personen und Bewertung,
+- **Prüfliste:** Bildinhalt, Bildgröße, Dateigröße, Aufnahmedatum, Tags, Beschreibung, Ort, Personen und Bewertung/Markierung,
   je mit ✓ gleich, ✗ verschieden oder „in beiden nicht vorhanden“. Bei Unterschieden stehen die Werte darunter – bei
   Tags, welche **nur in der Kopie** und welche **nur im Original** stehen.
 
@@ -305,11 +343,37 @@ Rückfrage die Übersicht „Datei → Ziel“; Fotos mit widersprüchlichem Dat
 entschieden. Liegt am Ziel schon eine Datei gleichen Namens, die gleich ist, bietet Fotiqueta an, die
 Kopie in den Papierkorb zu legen; bei anderem Inhalt bekommt das Foto den Zusatz `_1`.
 
-**Duplikate** (aus Schritt 3 oder **Duplikate suchen …**): Die gleiche Datei steht rechts daneben (grün) – meist
-genügt **In den Papierkorb**; bei mehreren markierten Dateien gilt er für alle. Löschen Sie stattdessen die Datei
-rechts, verschwindet der Eintrag: Dann ist die übrige Datei die einzige Fassung und kein Duplikat mehr. Vor dem
-Löschen prüft Fotiqueta jedes Duplikat noch einmal: Ist die gleiche Datei nicht mehr da oder inzwischen verändert,
-bleibt es liegen und wird gemeldet – so landen nie beide Fassungen im Papierkorb, auch wenn mehrere markiert sind.
+#### Duplikate: diese, die andere oder beide behalten
+
+Links steht das Duplikat, rechts (grün) das Original, das nach den Regeln in Schritt 1 bleiben soll; „Warum bleibt das
+Original?“ nennt die Regel.
+
+| Sie möchten | So geht es |
+|---|---|
+| das Duplikat löschen | **In den Papierkorb**; bei mehreren markierten Dateien gilt er für alle |
+| lieber die andere Fassung behalten, z. B. wegen des Namens | **Diese behalten …** unter der Fassung, die bleiben soll – sie behält Name und Ordner, die andere kommt nach einer Rückfrage in den Papierkorb |
+| beide behalten | **Beide behalten** in der Mitte – nichts wird gelöscht, das Paar gilt als geprüft und erscheint auch nach einer neuen Suche nicht mehr |
+| das für mehrere Dateien oder einen ganzen Ordner | Rechtsklick → **… Duplikate behalten, Originale löschen …** oder, wenn alle bleiben sollen, die Dateien markieren und **Als geprüft abhaken** |
+
+Vor dem Löschen prüft Fotiqueta jedes Duplikat noch einmal: Ist die gleiche Datei nicht mehr da oder inzwischen
+verändert, bleibt es liegen und wird gemeldet – so landen nie beide Fassungen im Papierkorb, auch wenn mehrere
+markiert sind.
+
+#### Gruppe „Gleiches Bild“: dasselbe Foto mit anderen Angaben
+
+Hier stehen Fotos, deren **Bild gleich** ist, deren Tags oder Angaben sich aber unterscheiden – gefunden von „Ordner
+prüfen“. Beide stehen nebeneinander, darunter die Unterschiede. Der Vorschlag „bleibt“ ist die Fassung mit den meisten
+Angaben. **Diese behalten …** und **Beide behalten** wirken wie bei Duplikaten.
+
+- **Verglichen werden** Tags samt Zweigen, Titel, Beschreibung und Kommentare (auch die Windows-Felder und der
+  Alternativtext), GPS samt Höhe, Ort, Personen, Aufnahmedatum, Bewertung und Farbmarkierung, Kamera und Belichtung,
+  Urheber, Farbprofil und Drehung.
+- **Viele auf einmal:** Der rote Knopf **… Fotos mit vollständigem Gegenstück löschen …** nimmt nur Fotos, deren
+  Gegenstück **alles** davon enthält. Bild und Angaben werden kurz vorher neu gelesen; im Zweifel bleibt das Foto. Die
+  übrigen sehen Sie einzeln an.
+- **Neu taggen lassen:** Das Häkchen **Tags im Foto, das bleibt, löschen** in der Rückfrage (auch bei Duplikaten)
+  entfernt dort Tags und Beschreibung, damit der nächste Lauf das Foto neu taggt. Es bleibt dasselbe wie bei
+  „Vorhandene Tags löschen …“ (siehe „Aufräumen“), auch hier mit Sicherung.
 
 **Rückgängig:** Gelöschtes holen Sie aus dem **Windows-Papierkorb** zurück. Umbenennungen nimmt **Letzte Änderung
 rückgängig** (unten auf der Seite) zurück – jede Aktion einzeln, die neueste zuerst; KI-Protokoll und Problemfotos
@@ -317,7 +381,7 @@ werden dabei wie beim Umbenennen umgestellt. Bei „Kopie statt Original behalte
 zurücknehmen und das Original aus dem Papierkorb wiederherstellen. Während ein Vorgang läuft, ändert das Fenster
 nichts.
 
-### Rückgängig & Aufräumen
+### Rückgängig
 
 **Letzte Änderung rückgängig** nimmt die letzte Ausführung von Schritt 2 oder Schritt 3 zurück, samt verschobener
 Videos; leer gewordene Ordner werden entfernt, beim Umordnen entfernte Datumsordner wieder angelegt. Ist ein alter Name
@@ -350,11 +414,33 @@ Umbenennen, Verschieben und Zurücknehmen es einige Sekunden lang erneut.
 und der Aktionen im Fenster „Nacharbeiten“; er liegt unter
 `%APPDATA%\Fotiqueta\Dateinamen_Protokolle\<Ordnername>_<Kennung>`.
 
-**Alte Berichte aufräumen …** (im Abschluss): Nach mehreren Läufen oder Modellvergleichen sammeln sich viele CSV-Berichte und
-Lauf-Übersichten (`.html`) im Bilderordner. Der Knopf sucht im Bilderordner und allen Unterordnern und zeigt erst einen
-Plan mit Grund im Protokoll; nach der Rückfrage mit Anzahl kommen die Dateien in den **Windows-Papierkorb**
-(wiederherstellbar). Gibt es Lauf-Übersichten, fragt die Rückfrage **Ältere aufräumen** (je Ordner bleibt die
-neueste) oder **Alle Übersichten löschen**; das Inhaltsverzeichnis bleibt immer.
+### Aufräumen
+
+Die Zeile **Aufräumen** steht ganz unten auf der Seite, bei jedem Schritt. Alle drei Knöpfe suchen zuerst, zeigen dann
+die Zahl und fragen nach; „Abbrechen“ ist vorgewählt, Rot heißt: hier wird gelöscht. Beim Löschen zeigt der Balken den
+Stand mit Restzeit, **Pause** und **■ Stoppen** stehen links darunter. Solange „Nacharbeiten“ im Hintergrund löscht,
+startet hier nichts.
+
+| Knopf | Was weg ist | Was bleibt | Zurückholen |
+|---|---|---|---|
+| **Alte Berichte aufräumen …** | ältere Berichte und Lauf-Übersichten | der neueste Bericht, KI-Protokoll, Angaben | Windows-Papierkorb |
+| **Vorhandene Tags löschen …** (rot) | Tags, Titel und Beschreibungen aller Fotos im Bilderordner samt Unterordnern – egal, von welchem Programm oder ob von Ihnen selbst | GPS, Ort, Aufnahmedatum, Alben, Personen, Haustiere und Herkunftsnachweise (Content Credentials) | Seite „Sicherungen“: jedes Foto wird vorher gesichert |
+| **Alle Fotiqueta-Dateien löschen …** (rot) | alles, was Fotiqueta im Bilderordner angelegt hat: Berichte, Übersichten, Inhaltsverzeichnis, KI-Protokoll, Problemfotos, Ordner-Angaben | Fotos und Videos samt ihren Tags, Sicherungen, Einstellungen, Rückgängig-Listen | Windows-Papierkorb |
+
+**Vorhandene Tags löschen …** ist für den Neuanfang gedacht: Der nächste Lauf taggt diese Fotos neu. Die Rückfrage
+nennt auch, wie viel Platz die Sicherung braucht. Fotos, die nur in der Cloud liegen, bleiben, wie sie sind.
+
+**Alle Fotiqueta-Dateien löschen …** hat zwei Folgen: Ohne KI-Protokoll gelten alle Tags als Ihre eigenen – „Frühere
+KI-Tags ersetzen“ wirkt bei diesen Fotos nicht mehr, und der nächste Lauf taggt sie noch einmal. Feste Tags, Alben und
+Orte aus den Ordner-Angaben, die noch nicht in den Fotos stehen, gehen verloren. In einem Sync-Ordner (Nextcloud,
+OneDrive …) wird auch dort gelöscht.
+
+**Alte Berichte aufräumen …** im Einzelnen: Nach mehreren Läufen oder Modellvergleichen sammeln sich viele
+CSV-Berichte und Lauf-Übersichten (`.html`) im Bilderordner. Der Knopf zeigt erst einen Plan mit Grund im Protokoll;
+nach der Rückfrage mit Anzahl kommen die Dateien in den **Windows-Papierkorb** (wiederherstellbar). Gibt es
+Lauf-Übersichten, fragt die Rückfrage **Ältere aufräumen** (je Ordner bleibt die neueste) oder **Alle Übersichten
+löschen**; das Inhaltsverzeichnis bleibt immer – löschen auf seiner
+eigenen Seite ([Inhaltsverzeichnis](18_Inhaltsverzeichnis.md)).
 
 | Datei | Was passiert |
 |---|---|
@@ -363,7 +449,7 @@ neueste) oder **Alle Übersichten löschen**; das Inhaltsverzeichnis bleibt imme
 | Ältere Lauf-Übersichten (`_Tagging_Auswertung_…html`, `_Tagging_Vergleich_…html`) | werden vorgeschlagen (oder alle, je nach Antwort) |
 | Vergleichsübersicht (`_Modellvergleich_Uebersicht.csv`), KI-Protokoll, Problemfotos, Ordner-Angaben, Inhaltsverzeichnis, andere CSV- und HTML-Dateien | bleiben immer |
 
-**Schutz:** Ältere Auswertungen in Ordnern ohne KI-Protokoll bleiben, solange sie KI-Tags eines noch vorhandenen Fotos
+**Schutz bei „Alte Berichte aufräumen …“:** Ältere Auswertungen in Ordnern ohne KI-Protokoll bleiben, solange sie KI-Tags eines noch vorhandenen Fotos
 enthalten, die sonst nirgends vermerkt sind – daraus erkennt Fotiqueta frühere KI-Tags. Bei einem offenen Journal
 (unterbrochener Lauf) bleiben alle älteren Auswertungen. Die Dateien in `%APPDATA%\Fotiqueta` (Einstellungen,
 Bibliotheken, Rückgängig-Protokolle) werden nie angefasst.

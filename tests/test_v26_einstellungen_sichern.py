@@ -88,7 +88,7 @@ _g0 = gui.lies_geometrie(app.root.geometry())
 app.root.geometry(f"{_g0[0]}x{_g0[1]}+-4000+0"); app.root.deiconify(); app.root.update()
 _rollt = []
 for _ziel in [("taggen", u) for u in ("durchlauf", "ki", "tags", "meta")] + [
-        (s, None) for s in ("gesichter", "haustiere", "tageditor", "alben", "sicherungen", "bereinigen",
+        (s, None) for s in ("gesichter", "haustiere", "tageditor", "alben", "verzeichnis", "sicherungen", "bereinigen",
                             "ordnerangaben", "system")]:                                      # Schritt 340: „Alben“
     app.zeige_seite(*_ziel); app.root.update(); app._teiler_anpassen(); app.root.update()
     for _n, _rb in app.roll_seiten.items():
@@ -446,6 +446,7 @@ _hilfe_soll = (("taggen", "durchlauf", "04_Fotos_taggen"), ("taggen", "ki", "10_
                ("sicherungen", None, "11_Sicherungen"), ("bereinigen", None, "12_Ordner_bereinigen"),
                ("ordnerangaben", None, "06_Tag_Editor"),                     # Schritt 307
                ("pruefen", None, "12_Ordner_bereinigen"),                    # Schritt 430
+               ("verzeichnis", None, "18_Inhaltsverzeichnis"),               # Schritt 560
                ("alben", None, "17_Alben"))                                  # Schritt 340, 376: eigener Teil
 for _seite, _unter, _soll in _hilfe_soll:
     app.zeige_seite(_seite, _unter); app.hilfe_oeffnen()
@@ -537,7 +538,7 @@ check("Start und Aktionen nur auf der Seite „Fotos taggen“ (nicht in den Wer
       and str(app.problem_knopf).startswith(str(app.ansichten["taggen"])))
 check("Seitenleiste: Workflow in der Reihenfolge der Arbeit, dann Werkzeuge und System (Schritt 307)",
       list(app.nav) == ["pruefen", "bereinigen", "ordnerangaben", "taggen", "gesichter", "haustiere", "tageditor", "alben",
-                        "sicherungen", "system"], list(app.nav))       # Schritt 188: „Haustiere“; 340: „Alben“
+                        "verzeichnis", "sicherungen", "system"], list(app.nav))       # Schritt 188: „Haustiere“; 340: „Alben“
 # Start/Stopp (Nutzer 27.11.2026 ein Knopf; Schritt 484: links Start/Pause, rechts immer Stoppen)
 _k, _s, _aufrufe = app.start_stopp.knopf, app.start_stopp.stopp_anzeige, []
 _alt_start, _alt_stopp, _alt_laeuft = app.starten, app.stoppen, app.lauf.laeuft

@@ -21,8 +21,8 @@
     }
   },
   "stopp": {
-    "text": "Lernen/Suchen stoppen",
-    "hinweis": "Hält „Namen lernen“ bzw. „Gesichter im Bilderordner suchen“ an. Was bis dahin gelesen wurde, bleibt gespeichert – beim nächsten Mal geht es dort weiter."
+    "text": "Stoppen",
+    "hinweis": "Hält Lernen, Suchen bzw. Schreiben vor dem nächsten Foto an. Was bis dahin erledigt ist, bleibt gespeichert – beim nächsten Mal geht es dort weiter."
   },
   "standard_hinweis": "Setzt Mindestbreite, Mindestschärfe und die beiden Regler auf die erprobten Werte zurück.",
   "datenschutz": "Alles bleibt auf diesem Rechner. Die „Fingerabdrücke“ der Gesichter sind biometrische Daten; sie liegen nur in Ihrem Benutzerordner (%APPDATA%\\Fotiqueta\\Gesichter).",
@@ -56,6 +56,7 @@
     "nie_gelernt": "offen · noch nie gelernt"
   },
   "status": {
+    "gesperrt": "Es läuft gerade ein Vorgang. Sobald er fertig ist, geht es hier weiter.",
     "weiter1": "Weiter mit Schritt 1 →",
     "weiter2": "Weiter mit Schritt 2 →",
     "ordner_nicht_gefunden": "⚠  Bilderordner nicht gefunden – oben einen vorhandenen Ordner wählen.",

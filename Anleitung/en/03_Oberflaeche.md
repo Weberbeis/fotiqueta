@@ -16,7 +16,8 @@ and on the right the chosen **page**. The sidebar follows the workflow – organ
 | | **Faces** | Learn named faces, find faces, confirm suggestions ([Faces & pets](05_Gesichter.md)). | Open faces in the picture folder; ✓ when everything is searched and assigned. |
 | | **Pets** | Find dogs and cats, name and recognise your own pets ([Faces & pets](05_Gesichter.md)). | Open animals; ✓ as with faces. |
 | **FOLLOW-UP** | **Edit tags** | Opens the tag editor right away: edit tags, description and place of many photos by hand ([Edit tags](06_Tag_Editor.md)). | – |
-| | **Albums** | Albums as a tag in the file: sort single photos into albums, albums for whole folders, table of contents ([Albums](17_Alben.md)). | Number of different albums from the folder details; yellow **!** as long as a change is not yet in all photos. |
+| | **Albums** | Albums as a tag in the file: sort single photos into albums, albums for whole folders ([Albums](17_Alben.md)). | Number of different albums from the folder details; yellow **!** as long as a change is not yet in all photos. |
+| | **Table of contents** | HTML files for the browser: what is in the photos, per subfolder or for all together ([Table of contents](18_Inhaltsverzeichnis.md)). | – |
 | **TOOLS** | **Backups** | Restore runs and single photos ([Backups](11_Sicherungen.md)). | Runs that can still be undone. |
 | **SYSTEM** | **Technology & system** | One-time settings: AI server, model parameters, paths, program (language, saving, moving, sample photos, Fotiqueta Albums, resetting) ([AI & context, models, technology](10_KI.md)). | – |
 
@@ -102,7 +103,7 @@ At the bottom follows the **action bar**:
 | **Collapse** / **Expand** | Collapse or expand the options – collapsed, the log has the full height. When a run starts they collapse by themselves and expand again afterwards. |
 | Open folder | Opens the picture folder in Explorer. |
 | Open comparison | Opens the newest comparison overview ([Checking results](14_Hilfe.md)). |
-| Contents | Opens the **table of contents** of the picture folder in the browser – what is in the photos now. Grey as long as there is none ([Tag photos](04_Fotos_taggen.md)). |
+| Contents | Opens the **table of contents** of the picture folder in the browser – what was in the photos when it was last created. Grey as long as there is none ([Table of contents](18_Inhaltsverzeichnis.md)). |
 | Run overview | Window “Run overview”: what a run changed per photo, before and after ([Tag photos](04_Fotos_taggen.md)). |
 | Problem photos | Window “Problem photos” ([Problem photos](07_Problemfotos.md)). |
 

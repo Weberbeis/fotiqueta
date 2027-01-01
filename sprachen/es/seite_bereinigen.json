@@ -55,7 +55,15 @@
     },
     "berichte": {
       "text": "Limpiar informes antiguos …",
-      "hinweis": "Mueve los informes antiguos de Fotiqueta a la papelera de Windows, en la carpeta de imágenes y todas sus subcarpetas. Informes CSV: en cada carpeta se queda el informe de evaluación más reciente, así como el resumen comparativo y el registro de IA; un informe antiguo también se queda mientras Fotiqueta lo necesite. Fotiqueta guarda antes las fotos problemáticas de los informes antiguos (ventana «Fotos problemáticas»). Resúmenes de pasada (HTML): usted elige en la pregunta, solo los antiguos (en cada carpeta se queda el más reciente) o todos. Primero muestra todos los archivos y después pregunta."
+      "hinweis": "Mueve los informes antiguos de Fotiqueta a la papelera de Windows, en la carpeta de imágenes y todas sus subcarpetas. Informes CSV: en cada carpeta se queda el informe de evaluación más reciente, así como el resumen comparativo y el registro de IA; un informe antiguo también se queda mientras Fotiqueta lo necesite. Fotiqueta guarda antes las fotos problemáticas de los informes antiguos (ventana «Fotos problemáticas»). Resúmenes de pasada (HTML): usted elige en la pregunta, solo los antiguos (en cada carpeta se queda el más reciente) o todos. Primero muestra todos los archivos y después pregunta. El índice de contenido se conserva; se elimina en la página «Índice de contenido»."
+    },
+    "fotiqueta_dateien": {
+      "text": "Eliminar todo lo de Fotiqueta …",
+      "hinweis": "Todo lo que Fotiqueta ha creado en la carpeta de imágenes y en todas las subcarpetas: informes (CSV, HTML), índice, registro de IA, fotos problemáticas y datos de carpeta. Las fotos y los vídeos se quedan. Primero muestra lo que ha encontrado y después pregunta."
+    },
+    "tags_loeschen": {
+      "text": "Borrar las etiquetas existentes …",
+      "hinweis": "Quita las etiquetas, el título y la descripción de todas las fotos de la carpeta de imágenes y de todas las subcarpetas para poder etiquetarlas de nuevo. El GPS, el lugar, la fecha de toma, los álbumes, las personas, las mascotas y las pruebas de origen (Content Credentials) se quedan. Primero cuenta y después pregunta."
     }
   },
   "aufbau_label": "Carpetas:",
@@ -86,8 +94,8 @@
     "hinweis": "Los vídeos solo se renombran y se quedan donde están (salvo el vídeo de una foto Live, que siempre va con su foto)."
   },
   "voranstellen": {
-    "text": "Poner «_» delante de los informes CSV antiguos (antes de las fotos en el Explorador)",
-    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… y Modellvergleich_Uebersicht.csv pasan a «_Tagging_Auswertung_…», etc. – en el próximo «Ejecutar plan». Los informes nuevos ya se llaman así. Fotiqueta encuentra ambas formas. Los demás archivos CSV no cambian."
+    "text": "Poner «_» delante de los informes antiguos y del registro de IA (antes de las fotos en el Explorador)",
+    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… y Modellvergleich_Uebersicht.csv pasan a «_Tagging_Auswertung_…», etc. – en el próximo «Ejecutar plan». También el registro de IA «Fotiqueta_KI_Tags.json» recibe el «_»; su contenido no cambia. Los informes nuevos ya se llaman así. Fotiqueta encuentra ambas formas. Los demás archivos CSV no cambian."
   },
   "uebrig": {
     "keine_liste": "Aún no hay lista: se crea con «Crear plan» en el paso 2 o 3.",
@@ -113,7 +121,11 @@
     "rueckgaengig": "Limpiar carpeta: deshacer",
     "berichte_plan": "Informes antiguos: creando plan",
     "berichte": "Informes antiguos: papelera",
-    "duplikate": "Buscar duplicados"
+    "duplikate": "Buscar duplicados",
+    "fotiqueta": "Todos los archivos de Fotiqueta: papelera",
+    "fotiqueta_suche": "Buscar archivos de Fotiqueta",
+    "tags": "Borrar las etiquetas existentes",
+    "tags_suche": "Buscar fotos con etiquetas"
   },
   "nichts_einzusortieren": {
     "ist_datumsordner": "Nada que ordenar: la carpeta de imágenes ya es la carpeta de fecha «{ordner}». Las fotos sin fecha de captura o con otra fecha aparecen en «Revisión posterior».\n\nPara ordenar una colección entera, elija como carpeta de imágenes la carpeta que está por encima del año.",
@@ -153,6 +165,11 @@
     "eins": "\n\nDe ellos, 1 archivo viene de una carpeta de fecha existente (otra profundidad de carpetas).",
     "mehr": "\n\nDe ellos, {anzahl} archivos vienen de carpetas de fecha existentes (otra profundidad de carpetas): estas carpetas se reorganizan."
   },
+  "struktur_videos_innen": {
+    "eins": "1 vídeo se moverá a la subcarpeta «{videos}» junto a las fotos.",
+    "mehr": "{zahl} vídeos se moverán a subcarpetas «{videos}» junto a las fotos."
+  },
+  "struktur_videos_nicht_eigener": "Su propia carpeta de vídeos «{ziel}» no está seleccionada en este momento.",
   "struktur_videos_extern": {
     "eins": "\n\nDe ellos, 1 vídeo a la carpeta de vídeos propia «{ziel}» (misma estructura que las fotos).",
     "mehr": "\n\nDe ellos, {anzahl} vídeos a la carpeta de vídeos propia «{ziel}» (misma estructura que las fotos)."
@@ -228,6 +245,55 @@
     "alles": {
       "kopf": "¿Deshacer todos los cambios de esta pasada?",
       "knopf": "Deshacer todo"
+    },
+    "fotiqueta": {
+      "kopf": {
+        "eins": "¿Eliminar 1 archivo de Fotiqueta?",
+        "mehr": "¿Eliminar los {anzahl} archivos de Fotiqueta?"
+      },
+      "knopf": "Mover todo a la papelera",
+      "keine": "En esta carpeta no hay archivos de Fotiqueta.",
+      "arten": {
+        "berichte": "Informes y resúmenes (CSV, HTML)",
+        "verzeichnis": "Índice (HTML)",
+        "ki": "Registro de IA",
+        "problemfotos": "Fotos problemáticas",
+        "angaben": "Datos de carpeta"
+      },
+      "folge_ki": "Sin el registro de IA, todas las etiquetas cuentan como suyas: «Reemplazar etiquetas de IA anteriores» ya no funciona en estas fotos y la próxima pasada las etiqueta otra vez.",
+      "folge_angaben": "Se pierden las etiquetas fijas, los álbumes y los lugares de los datos de carpeta que aún no estén en las fotos.",
+      "sicher": "Las fotos y los vídeos no cambian, tampoco sus etiquetas.",
+      "bleibt": "Todo va a la papelera. No afecta a las copias de seguridad, los ajustes ni las listas para deshacer, que están fuera de la carpeta de imágenes. En una carpeta sincronizada (Nextcloud, OneDrive …) también se elimina allí."
+    },
+    "tags": {
+      "kopf": {
+        "eins": "¿Borrar las etiquetas de 1 foto?",
+        "mehr": "¿Borrar las etiquetas de {anzahl} fotos?"
+      },
+      "knopf": "Borrar etiquetas",
+      "stand": "Leyendo fotos: {nr} de {gesamt}",
+      "gestoppt": "Detenido. No se ha cambiado nada.",
+      "lesefehler": "No se pudieron leer las fotos. No se ha cambiado nada. Los detalles están en el registro.",
+      "keine": "Ninguna foto de esta carpeta tiene etiquetas ni descripción.",
+      "online": {
+        "eins": "1 foto está solo en la nube y se queda como está.",
+        "mehr": "{anzahl} fotos están solo en la nube y se quedan como están."
+      },
+      "folge": "Se borran todas las etiquetas, títulos y descripciones, tanto si son de Fotiqueta, de otro programa (por ejemplo, ChatGPT o Claude) o suyas.",
+      "bleibt": "El GPS, el lugar, la fecha de toma, los álbumes, las personas y las mascotas se quedan",
+      "neu": "La próxima pasada etiqueta estas fotos de nuevo",
+      "rueckgaengig": "Se puede deshacer en «Copias de seguridad»: antes se guarda una copia de cada foto",
+      "platz": "La copia de seguridad necesita {groesse}; hay {frei} libres.",
+      "platz_eng": "La copia de seguridad necesita {groesse}, pero solo hay {frei} libres. Fotiqueta se detiene antes de que falte espacio; las demás fotos no cambian.",
+      "ohne_sicherung": "No hay ninguna carpeta para las copias (página «Copias de seguridad»).",
+      "teilweise": {
+        "eins": "Etiquetas de 1 de {gesamt} fotos borradas. Las demás no han cambiado; los detalles están en el registro.",
+        "mehr": "Etiquetas de {anzahl} de {gesamt} fotos borradas. Las demás no han cambiado; los detalles están en el registro."
+      },
+      "fertig": {
+        "eins": "Etiquetas de 1 foto borradas. La próxima pasada la etiqueta de nuevo.",
+        "mehr": "Etiquetas de {anzahl} fotos borradas. La próxima pasada las etiqueta de nuevo."
+      }
     }
   },
   "duplikate_frage": {
@@ -316,9 +382,9 @@
     "plan_titel": "Plan",
     "uebrig_rahmen": "Lo que queda",
     "geaendert_titel": "Qué se ha cambiado",
-    "berichte_titel": "Informes antiguos",
-    "berichte_text": "Mueve a la papelera los informes antiguos de Fotiqueta (evaluaciones CSV y resúmenes de pasadas) de las carpetas; en cada carpeta se conserva el más reciente. Primero muestra todos los archivos y luego pregunta.",
+    "berichte_titel": "Limpieza",
     "kein_plan": "Todavía no hay plan: «Crear plan» muestra lo que cambiaría. Aún no cambia nada.",
+    "plan_pruefen": "El plan se comprueba una vez más antes de aplicarlo. Después se le pedirá confirmación; hasta entonces no cambia nada.",
     "plan_veraltet_text": "La selección ha cambiado: cree el plan de nuevo.",
     "plan_struktur": {
       "eins": "Se ordenará 1 archivo",

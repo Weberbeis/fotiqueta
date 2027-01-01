@@ -43,6 +43,7 @@ import gui_lauf
 import gui_datenpflege
 import gui_uebersicht                  # Schritt 328: Fenster „Lauf-Übersicht“
 import gui_seite_alben                 # Schritt 340: Seite „Alben“ (NACHARBEIT)
+import gui_seite_verzeichnis           # Schritt 560: Seite „Inhaltsverzeichnis“ (NACHARBEIT)
 import gui_seite_pruefen               # Schritt 430: Seite „Ordner prüfen“ (ORDNUNG)
 
 
@@ -58,7 +59,8 @@ def _hp_text(*pfad, **werte):
 class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteGesichter,
           gui_tiere.SeiteHaustiere, gui_seite_sicherungen.SeiteSicherungen, gui_seite_bereinigen.SeiteBereinigen,
           gui_seite_taggen.SeiteTaggen, gui_seite_system.SeiteSystem, gui_lauf.LaufSteuerung,
-          gui_datenpflege.Datenpflege, gui_seite_alben.SeiteAlben, gui_seite_pruefen.SeitePruefen):   # Schritt 275: Teile ausgelagert; 340: Alben
+          gui_datenpflege.Datenpflege, gui_seite_alben.SeiteAlben, gui_seite_pruefen.SeitePruefen,
+          gui_seite_verzeichnis.SeiteVerzeichnis):   # Schritt 275: Teile ausgelagert; 340: Alben
     def __init__(self, root, einstellungs_pfad=None, uebergabe_start=None):
         self.root = root
         self.einstellungs_pfad = einstellungs_pfad
@@ -87,6 +89,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         gui_stil.richte_neuen_stil_ein(root)
         gui_stil.richte_lauf_knoepfe_ein()
         self.ansichten, self.nav, self.nav_zahl, self.aktive_seite = {}, {}, {}, None
+        self.nav_hinweise = {}
         self.nav_stand, self.nav_arbeit = {}, None             # Schritt 442: Stand je Eintrag; wo gerade gearbeitet wird
         self.kopf_symbole = {}                                 # Schritt 164: Symbol im Seitenkopf
         self.ablagen, self.protokoll_offen, self.protokoll_kopf = {}, {}, {}
@@ -115,6 +118,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         self.baue_seite_haustiere(self.werkzeug_seite("haustiere", "Haustiere"), werte)     # Schritt 188
         self.baue_seite_tageditor()
         self.baue_seite_alben()                                                            # Schritt 340
+        self.baue_seite_verzeichnis(self.werkzeug_seite("verzeichnis", "Inhaltsverzeichnis"))    # Schritt 560
         self.baue_reiter_sicherungen(self.werkzeug_seite("sicherungen", "Sicherungen"), werte)
         self.baue_seite_bereinigen(self.werkzeug_seite("bereinigen", "Ordner bereinigen"))   # Schritt 158
         self.baue_seite_system(werte)
@@ -132,6 +136,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # Schritt 288, Nachtrag 2: anderer Bilderordner - Zahlen und Ausgabe des letzten Laufs gelten nicht mehr
         self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self.root.after_idle(self.ordner_gewechselt))
         self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self.root.after_idle(self.pruefung_ordner_neu))   # 430
+        self.root.after_idle(self.pruefung_ordner_neu)         # Schritt 529: gemerktes Ergebnis vom letzten Mal
         self._ki_server_zeigen()
         for k in ("GESICHTER_IM_LAUF", "GESICHTER_IM_VERGLEICH", "TIERE_IM_LAUF", "TIERE_IM_VERGLEICH"):   # Schritt 155/405
             self.vars[k].trace_add("write", lambda *_: self.gesichter_zeile_zeigen())
@@ -286,6 +291,53 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                          anchor="w").pack(fill="x", padx=S.px(20), pady=(S.px(16) if ziel is sl else S.px(12), S.px(6)))
                 vorher = gruppe
             self.nav_eintrag(ziel, schl, symbol, titel)
+        # Schritt 560 (Nutzer 31.12.2026: „Ist das mit der Höhe vom Menü links ein Problem?“): reicht die Höhe nicht (kleiner
+        # Bildschirm, große Skalierung), rücken Einträge und Überschriften zusammen - „Technik & System“ bleibt zu sehen
+        self.nav_leiste, self.nav_enge, self._nav_auftrag = (rahmen, sl, unten), 0, None
+        rahmen.bind("<Configure>", self._nav_hoehe_neu)
+
+    NAV_ENGE = ((1, 1), (2, 5), (0, 1))                # Abstände mal so viel: normal, etwas weniger als halb, keine
+
+    def _nav_hoehe_neu(self, e):
+        """Erst im Leerlauf und nie zweimal vorgemerkt - Umpacken mitten in der Größenänderung stört Tk."""
+        if e.height > 1 and self._nav_auftrag is None:
+            def jetzt():
+                self._nav_auftrag = None
+                self.nav_hoehe_anpassen(self.nav_leiste[0].winfo_height())
+            self._nav_auftrag = self.root.after_idle(jetzt)
+
+    def _nav_abstaende(self):
+        """[(Element, Abstand oben, unten)] - so, wie sie beim Aufbau gesetzt wurden (einmal gemerkt)."""
+        if not getattr(self, "_nav_normal", None):
+            _rahmen, sl, unten = self.nav_leiste
+            self._nav_normal = []
+            for w in [unten] + [w for w in sl.winfo_children() if w is not unten] + unten.winfo_children() \
+                    + [s for _z, s, _t in self.nav.values()]:
+                p = w.pack_info()["pady"]
+                p = p if isinstance(p, tuple) else (p, p)
+                self._nav_normal.append((w, int(p[0]), int(p[1])))
+        return self._nav_normal
+
+    def nav_bedarf(self, stufe):
+        """Höhe, die die Seitenleiste mit diesen Abständen braucht - gerechnet, nicht ausprobiert (sonst flackert sie)."""
+        mal, durch = self.NAV_ENGE[stufe]
+        rand = {str(w): oben * mal // durch + unten * mal // durch for w, oben, unten in self._nav_abstaende()}
+        eintrag = {str(z): max(s.winfo_reqheight() + rand[str(s)], t.winfo_reqheight()) + 2 * int(str(z.cget("highlightthickness")))
+                   for z, s, t in self.nav.values()}
+        symbole = {str(s) for _z, s, _t in self.nav.values()} | {str(self.nav_leiste[2])}
+        return rand[str(self.nav_leiste[2])] + sum(eintrag.get(str(w), w.winfo_reqheight()) + rand[str(w)]
+                                                   for w, _o, _u in self._nav_abstaende() if str(w) not in symbole)
+
+    def nav_hoehe_anpassen(self, hoehe):
+        try:
+            stufe = next((i for i in range(len(self.NAV_ENGE)) if self.nav_bedarf(i) <= hoehe), len(self.NAV_ENGE) - 1)
+            if stufe != self.nav_enge:
+                self.nav_enge = stufe
+                mal, durch = self.NAV_ENGE[stufe]
+                for w, oben, unten in self._nav_abstaende():
+                    w.pack_configure(pady=(oben * mal // durch, unten * mal // durch))
+        except (tk.TclError, KeyError):
+            pass
 
     def nav_eintrag(self, eltern, schl, symbol, titel):
         S = gui_stil
@@ -344,7 +396,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         s.configure(fg=farbe)
         t.configure(fg=farbe, font=(S.SCHRIFT, 10, "bold" if aktiv else "normal"))
 
-    def setze_nav_zahl(self, schl, zahl, erledigt=False, offen=""):
+    def setze_nav_zahl(self, schl, zahl, erledigt=False, offen="", hinweis=None):
         """Kleines Zahl-Schild in der Seitenleiste (z. B. Anzahl gesicherter Läufe); 0/None = ausblenden.
         Schritt 308 (Nutzer 11.12.2026: „im Workflow sollte auch angezeigt werden, wo man sich befindet“ – Stand je
         Schritt): erledigt=True und keine Zahl -> grünes „✓“.
@@ -355,11 +407,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         if l is None:
             return
         self.nav_stand[schl] = (zahl, erledigt, offen)
+        if hinweis is not None:                                 # Schritt 529: woraus sich die Zahl zusammensetzt
+            self.nav_hinweise[schl] = hinweis
         S = gui_stil
         arbeit = schl == self.nav_arbeit
         # Schritt 489 (Nutzer 19.12.2026: „Wo habe ich ‚Pause‘ gedrückt?“): in der Pause „⏸“ statt „…“
         pausiert = arbeit and bool(getattr(ft, "LAUF_PAUSE", False))
-        l.hinweis.text = _hp_text("nav_pause" if pausiert else "nav_arbeit") if arbeit else offen
+        l.hinweis.text = _hp_text("nav_pause" if pausiert else "nav_arbeit") if arbeit else offen or (self.nav_hinweise.get(schl, "") if zahl else "")
         if schl in self.nav and (pausiert or getattr(l, "_war_pausiert", False)):
             self.nav_farbe(schl)                                # Schritt 491: ganzer Eintrag gelb bzw. wieder normal
         l._war_pausiert = pausiert
@@ -373,7 +427,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             elif offen:
                 l.configure(text="!", image="", fg=S.GELB_SCHRIFT, bg=S.GELB_HELL, width=2)   # Schritt 404: so groß wie ✓
             elif zahl:
-                l.configure(text=ft_zahlen.zahl(zahl), image="", fg=S.AKZENT, bg="white", width=0)
+                l.configure(text=ft_zahlen.zahl(zahl), image="", bg="white", width=0,
+                            fg=S.GRAU if schl == "sicherungen" else S.AKZENT)      # Schritt 538: dort ist nichts zu tun - grau
             else:
                 l.configure(text="✓", image="", fg=S.GRUEN, bg=S.GRUEN_HELL, width=2)
             l.pack(side="right", padx=(0, self._nav_zahl_abstand(schl, l)))
@@ -397,7 +452,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return
         try:
             laeuft = self.lauf.laeuft() and not self.lauf.stopp_gewuenscht
-            if not laeuft or self.aktive_seite == getattr(self, "nav_arbeit", None):
+            if not laeuft or (self.aktive_seite == getattr(self, "nav_arbeit", None)
+                              and not getattr(self, "aufgabe_stopp_unten", False)):
                 sk.grid_remove()
                 return
             pausiert = bool(getattr(ft, "LAUF_PAUSE", False))
@@ -499,7 +555,10 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             return                                            # Bilderordner inzwischen gewechselt (neue Prüfung folgt)
         uebrig = self.uebrig_stand() if hasattr(self, "uebrig_stand") else None
         offen = namen + (uebrig[0] if uebrig else 0)
-        self.setze_nav_zahl("bereinigen", offen, erledigt=not offen)
+        teile = [f"{ft_zahlen.zahl(n)} {ft_sprache.eintrag('nacharbeiten', 'gruppen', g)[1]}"
+                 for g, n in (uebrig[1] if uebrig else {}).items() if n]
+        teile += [_hp_text("nav_namen", anzahl=namen)] if namen else []
+        self.setze_nav_zahl("bereinigen", offen, erledigt=not offen, hinweis="\n".join(teile))      # Schritt 529
         # freiwillig: nur ✓, wenn es Angaben gibt; Schritt 402: gelbes „!“, solange etwas davon in den Fotos fehlt
         self.setze_nav_zahl("ordnerangaben", 0, erledigt=bool(angaben), offen=_hp_text(
             "stand_offen", liste=", ".join(os.path.basename(o.rstrip("\\/")) or o for o in angaben_offen[:3])
@@ -663,6 +722,8 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         except (tk.TclError, KeyError):
             masse = None
         offen = self.protokoll_offen.get(schl)
+        if masse and offen:
+            self._protokoll_zeilen(masse)
         knapp = True
         if masse:
             platz, bedarf, kopf, mindest = masse
@@ -678,6 +739,19 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             rb.configure(height=max(1, bedarf))
             rb.pack_configure(fill="x", expand=False)
             unten.pack_configure(side="top", fill="both" if offen else "x", expand=bool(offen), after=rb)
+
+    def _protokoll_zeilen(self, masse):
+        """Schritt 536 (Nutzer 29.12.2026: „Während das Statusfenster aktiv ist gibt es einen Scrollbalken“): reicht der Platz
+        nicht, gibt das Protokoll bis zu 3 seiner 5 Zeilen ab, damit die Seite nicht rollt. Gerechnet nur mit Höhen, die nicht
+        von der Zeilenzahl abhängen - so kann sich nichts aufschaukeln (Schritt 535)."""
+        platz, bedarf, kopf, _mindest = masse
+        w = self.ausgaben["werkzeuge"]
+        zeile = tkfont.Font(font=w.cget("font")).metrics("linespace") + 2
+        rest = platz - bedarf - kopf - self.fortschritt_rahmen.winfo_reqheight() - 4 * gui_stil.px(5) - 14
+        n = max(2, min(5, rest // zeile))
+        for art, text in self.ausgaben.items():
+            if art != "lauf" and int(text.cget("height")) != n:          # „Fotos taggen“ hat keine einklappbare Leiste
+                text.configure(height=n)
 
     def werkzeug_neu_messen(self, schl):
         """Schritt 469: nach einer Änderung im Inhalt (einmal je Leerlauf) neu aufteilen. Passt der Inhalt in die
@@ -726,18 +800,26 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         S = gui_stil
         f = self.seiten_flaeche
         self.fortschritt_rahmen = fr = tk.Frame(f, bg=S.KARTE)
-        fr.columnconfigure(0, weight=1)
+        fr.columnconfigure(1, weight=1)
+        self._fortschritt_hoehe = 0
+
+        def hoehe_neu(e):                                      # Schritt 536: Balken oder „Pause/Stoppen“ dazugekommen
+            if e.height != self._fortschritt_hoehe:
+                self._fortschritt_hoehe = e.height
+                self.root.after_idle(lambda: self._werkzeug_anordnen(self.aktive_seite))
+        fr.bind("<Configure>", hoehe_neu, add="+")
         self.balken = ttk.Progressbar(fr, mode="determinate", style="Fort.Horizontal.TProgressbar")
-        self.balken.grid(row=0, column=0, sticky="ew", pady=(2, 0))
+        self.balken.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(2, 0))
         # Schritt 159 (Nutzer 27.11.2026: „was macht ein fetter grauer Balken?“): dünn und erst sichtbar, wenn ein Lauf
         # oder eine Aufgabe beginnt - danach bleibt er (voll) stehen, bis der nächste Vorgang startet
         self.balken.grid_remove()
         self.fortschritt_text = tk.Label(fr, text=ft_sprache.text("allgemein", "bereit"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE, anchor="w")
-        self.fortschritt_text.grid(row=1, column=0, sticky="ew", pady=(2, 0))
+        self.fortschritt_text.grid(row=1, column=1, sticky="ew", pady=(2, 0))
         # Schritt 489 (Nutzer 19.12.2026: „Wo habe ich ‚Pause‘ gedrückt?“): auf jeder ANDEREN Seite als der, auf der
         # gearbeitet wird, stehen neben der Zeile „⏸ Pause“/„▶ Fortsetzen“ und „■ Stoppen“ (klein)
         self.status_knoepfe = sk = tk.Frame(fr, bg=S.KARTE)
-        sk.grid(row=1, column=1, sticky="e", pady=(2, 0))
+        # Schritt 534 (Nutzer 28.12.2026: „‚Pause - Stoppen‘ ganz rechts passt gar nicht“): links, direkt vor dem Text
+        sk.grid(row=1, column=0, sticky="w", pady=(S.px(6), S.px(4)), padx=(0, S.px(12)))
         self.status_pause = S.Knopf(sk, _hp_text("pause"), self.pause_umschalten, art="pause",
                                     hinweis=_hp_text("pause_hinweis"))
         self.status_stopp = S.Knopf(sk, _hp_text("stoppen"), self.stoppen, art="stopp", hinweis=_hp_text("stoppen_hinweis"))
@@ -752,7 +834,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # bereinigen, Sicherungen). Sichtbar ist die zur Seite passende; self.log ist die der laufenden Aufgabe.
         self.ausgaben = {}
         self.status_je_ausgabe, self.status_besitzer = {}, "lauf"
-        for art in ("lauf", "gesichter", "tiere", "werkzeuge", "pruefen"):   # Schritt 199: „Haustiere“ mit eigenem Protokoll
+        for art in ("lauf", "gesichter", "tiere", "werkzeuge", "pruefen", "verzeichnis"):   # Schritt 199: „Haustiere“ mit eigenem Protokoll
             w = tk.Text(ausgabe, wrap="word", font=log_schrift, state="disabled", height=5, spacing3=2,
                         bg=S.LOG_GRUND, fg=S.TEXT, relief="flat", highlightthickness=1, highlightbackground=S.RAND,
                         padx=8, pady=5)
@@ -863,8 +945,12 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
                 side="left", anchor="n", padx=(0, S.px(8)))
             tk.Label(z, text=text, font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.KARTE, justify="left", anchor="w",
                      wraplength=S.px(720)).pack(side="left", fill="x")
-        gui_stil.Knopf(k.innen, _hp_text("tageditor_seite", "oeffnen"), self.tageditor_oeffnen, art="sekundaer").pack(
-            anchor="w", pady=(S.px(8), 0))
+        z = tk.Frame(k.innen, bg=S.KARTE)
+        z.pack(anchor="w", pady=(S.px(8), 0))
+        gui_stil.Knopf(z, _hp_text("tageditor_seite", "oeffnen"), self.tageditor_oeffnen, art="sekundaer").pack(side="left")
+        # Schritt 560 (Nutzer 31.12.2026: „hier muss die Funktion zum Erstellen des Inhaltsverzeichnisses auch erwähnt werden“)
+        gui_stil.Knopf(z, _hp_text("tageditor_seite", "verzeichnis"), lambda: self.zeige_seite("verzeichnis"), art="leise",
+                       hinweis=_hp_text("tageditor_seite", "verzeichnis_hinweis"), grund=S.KARTE).pack(side="left", padx=(S.px(12), 0))
         tk.Label(k.innen, text=_hp_text("tageditor_seite", "personen"), font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE,
                  justify="left", wraplength=S.px(760)).pack(anchor="w", pady=(S.px(10), 0))
 
@@ -1537,7 +1623,7 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         # und eine Aufgabe auf der einen Seite löschte das Protokoll der anderen
         art = ("gesichter" if name == "Gesichter" else "tiere" if name == "Haustiere" else
                # Schritt 432: „Ordner prüfen“ mit eigenem Protokoll (nach einem Seitenwechsel stand dort das des Laufs)
-               "pruefen" if name == "Ordner prüfen" else
+               "pruefen" if name == "Ordner prüfen" else "verzeichnis" if name == "Inhaltsverzeichnis" else
                "werkzeuge" if name in ("Ordner bereinigen", "Sicherungen") else "lauf")
         # Schritt 115: Solange etwas läuft, zeigt JEDER Reiter die Ausgabe der laufenden Aufgabe - im Reiter
         # „Gesichter“ stand sonst während eines Laufs noch das alte „Gesichter lernen“ (Nutzer, 24.11.2026)
@@ -1551,9 +1637,11 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
             self.tiere_status_zeigen()                         # Schritt 188
         if name == "Ordner bereinigen":
             self.uebrig_zeigen()                               # Schritt 158: Stand von Schritt 2
+        if name == "Inhaltsverzeichnis" and hasattr(self, "vz_baum"):
+            self.vz_suchen()                                   # Schritt 560: was gibt es schon (auch während eines Laufs)
         try:
-            if self._reiter_name() == "Sicherungen" and not self.lauf.laeuft():     # Schritt 78: Seite liegt in RollSeite
-                self.backups_aktualisieren()
+            if self._reiter_name() == "Sicherungen":            # Schritt 78: Seite liegt in RollSeite
+                self.sicherungen_warten() if self.lauf.laeuft() else self.backups_aktualisieren()      # Schritt 538
         except (KeyError, tk.TclError):
             pass
 
@@ -1562,13 +1650,13 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         return gui_einstellungen.einlesen("BILD_ORDNER", "pfad", self.vars["BILD_ORDNER"].get())
 
     def inhaltsverzeichnis_pfad(self, ordner=None):
-        """Schritt 371: Pfad von „Fotiqueta_Inhaltsverzeichnis.html“ im (Bilder-)Ordner - leer ohne Ordner."""
+        """Schritt 371: Pfad des vorhandenen Inhaltsverzeichnisses im (Bilder-)Ordner - leer, wenn es keines gibt."""
         o = ordner or self._ordner()
-        return os.path.join(o, ft_verzeichnis.VERZEICHNIS_DATEI) if o else ""
+        return ft_verzeichnis.vorhandenes_verzeichnis(o) if o else ""
 
     def inhaltsverzeichnis_oeffnen(self, ordner=None):
         """Schritt 371 (Nutzer 13.12.2026: „Gibt es eine kurze Variante, das Inhaltsverzeichnis zu öffnen?“): die
-        vorhandene Datei gleich im Browser öffnen - ohne neu einzulesen (das macht der Tag-Editor)."""
+        vorhandene Datei gleich im Browser öffnen - ohne neu einzulesen (das macht die Seite „Inhaltsverzeichnis“)."""
         p = self.inhaltsverzeichnis_pfad(ordner)
         if p and os.path.isfile(p):
             gui_system.oeffne(p)
@@ -1577,17 +1665,17 @@ class App(gui_seite_einstellungen.SeiteEinstellungen, gui_seite_gesichter.SeiteG
         return False
 
     def verzeichnis_knopf_schalten(self, *_):
-        """Schritt 371: Knöpfe „Inhaltsverzeichnis“ grau, solange es im Bilderordner noch keines gibt."""
+        """Schritt 371: Knopf „Inhaltsverzeichnis“ grau, solange es im Bilderordner noch keines gibt."""
         try:
             da = os.path.isfile(self.inhaltsverzeichnis_pfad())
         except (TypeError, ValueError, OSError):
             da = False
-        for k in (getattr(self, "verzeichnis_knopf", None), getattr(self, "alben_verzeichnis_knopf", None)):
-            if k is not None:
-                try:
-                    k.sperren(not da)
-                except tk.TclError:
-                    pass
+        k = getattr(self, "verzeichnis_knopf", None)          # Schritt 560: der auf „Alben“ führt auf die Seite
+        if k is not None:
+            try:
+                k.sperren(not da)
+            except tk.TclError:
+                pass
 
     def bericht_oeffnen(self):
         ordner = self._ordner()

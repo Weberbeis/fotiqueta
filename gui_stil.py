@@ -1555,6 +1555,7 @@ SEITEN = tuple((schl, symbol, _stil_text("seiten", schl, "titel"), _stil_text("s
                                             # Workflow-Schritt -> eigene Gruppe
                                             ("tageditor", "✎", "nacharbeit"),
                                             ("alben", "🖼", "nacharbeit"),           # Schritt 340
+                                            ("verzeichnis", "📖", "nacharbeit"),     # Schritt 560
                                             ("sicherungen", "⟲", "werkzeuge"),
                                             ("system", "⚙", "system")))
 GRUPPEN = {g: _stil_text("gruppen", g) for g in ("vorarbeit", "workflow", "nacharbeit", "werkzeuge", "system")}
@@ -1622,6 +1623,7 @@ REITER_ORT = {"Fotos taggen": ("taggen", "durchlauf"), "KI-Einstellungen": ("tag
               "Ordner-Angaben": ("ordnerangaben", None),                                       # Schritt 307
               "Ordner prüfen": ("pruefen", None),                                               # Schritt 430
               "Alben": ("alben", None),                                                         # Schritt 340
+              "Inhaltsverzeichnis": ("verzeichnis", None),                                      # Schritt 560
               "Technik & System": ("system", None)}
 
 

@@ -21,7 +21,6 @@
   "beschriftung": {
     "am_ende": "Guardar al final:",
     "uebersicht_kurz": "Resumen de la pasada",
-    "verzeichnis_kurz": "Índice de contenido",
     "vergleich_name": "Modo comparación: nombre (opcional)",
     "probelauf": "Pasada de prueba: parar tras",
     "probelauf_rest": "imágenes procesadas",
@@ -37,7 +36,7 @@
     "gewuenscht": "Deseadas:",
     "hoechstens": "Máximo:",
     "unerwuenschte": "Etiquetas no deseadas (separadas por comas)",
-    "synonyme": "Sinónimos propios (una línea por entrada: antiguo = nuevo)",
+    "synonyme": "Sinónimos propios (uno por línea: antiguo = nuevo)",
     "schutzliste": "Etiquetas protegidas (lista de protección activa)",
     "ordnername": "Dar los nombres de carpeta a la IA como pista sobre ocasión y lugar",
     "max_vorlage": "Máximo de etiquetas de plantilla:",

@@ -20,7 +20,7 @@ carpetas y deshacer para cada pasada.
 
 ## Inicio rápido (Windows)
 
-1. En **Releases**, descargue el archivo `Fotiqueta_V26.12.27_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
+1. En **Releases**, descargue el archivo `Fotiqueta_V27.01.01_Windows.zip` y descomprímalo. `Fotiqueta.exe` y las
    carpetas `exiftool` y `modelle` deben quedarse juntas.
 2. Instale [LM Studio](https://lmstudio.ai), cargue un modelo de visión (icono del ojo), p. ej.
    *qwen3-vl-8b-nsfw-caption-v4.5*, e inicie el servidor local.
@@ -119,7 +119,7 @@ En detalle: **[Manual – índice de todas las partes](Anleitung/es/00_Uebersich
 - Haga una **pasada de prueba**: Fotiqueta escribe en los archivos de imagen (siempre con copia de seguridad).
 - **No ejecute a la vez su gestor de fotos (p. ej. digiKam) y Fotiqueta** (ambos usan la tarjeta gráfica y los
   archivos).
-- No borre los archivos de «memoria» (`Fotiqueta_KI_Tags.json` en la carpeta de imágenes, informes CSV, copias de
+- No borre los archivos de «memoria» (`_Fotiqueta_KI_Tags.json` en la carpeta de imágenes, informes CSV, copias de
   seguridad, `%APPDATA%\Fotiqueta`); detalles en el manual.
 
 ## Más capturas de pantalla

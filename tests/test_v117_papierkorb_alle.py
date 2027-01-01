@@ -93,10 +93,10 @@ try:
             check(f"{sp}: Text {k}", k in d)
         check(f"{sp}: Knopf mit Anzahl", "{anzahl}" in d["alle_papierkorb"]["text"]["mehr"])
     quelle = open(J(paket, "gui_nacharbeiten.py"), encoding="utf-8").read()
-    check("Knopf nur bei Duplikat-Gruppen", 'gruppe in ("duplikat", "duplikat_video") and offen' in quelle)
+    check("Knopf nur bei Duplikat-Gruppen", 'if gruppe not in ("duplikat", "duplikat_video"):' in quelle)
     check("Knopf in Gefahr-Farbe", 'lambda: self.alle_in_papierkorb(offen), art="gefahr"' in quelle)
     check("im Hintergrund mit Anhalten", "threading.Thread(target=arbeit" in quelle and 'art="stopp"' in quelle)
-    check("auch einzelnes Löschen schreibt die Liste", quelle.count("N.papierkorb_protokoll(") == 2)
+    check("auch einzelnes Löschen schreibt die Liste", quelle.count("N.papierkorb_protokoll(") == 3)
 
     print("5) Fenster: Ordner anklicken, Knopf, Strg+A, Hintergrund")
     try:
@@ -143,7 +143,9 @@ try:
         check("Ordner angeklickt: roter Knopf „Alle 25 Duplikate in den Papierkorb …“",
               "Alle 25 Duplikate in den Papierkorb …" in knoepfe
               and knoepfe["Alle 25 Duplikate in den Papierkorb …"].art == "gefahr", list(knoepfe))
-        check("… neben „Ordner im Explorer öffnen“", "Ordner im Explorer öffnen" in knoepfe)
+        check("„Ordner im Explorer öffnen“ steht beim Ordner statt unten (Schritt 520)",
+              "Ordner im Explorer öffnen" not in knoepfe
+              and nf.pfad_knopf[0].cget("text") == "Ordner im Explorer öffnen", list(knoepfe))
         nf.baum.selection_set(ordner_id); nf.alle_markieren()
         check("Strg+A: alle 25 Dateien des Ordners markiert", len(nf.markierte()) == 25, len(nf.markierte()))
         nf.baum.selection_set(next(iter(nf.nach_id))); nf.alle_markieren()
@@ -160,8 +162,8 @@ try:
         knoepfe["Alle 25 Duplikate in den Papierkorb …"].invoke()
         check("Rückfrage kam", any(m[0] == "FRAGE" and "25 Duplikate in den Papierkorb?" in m[1] for m in meldungen),
               meldungen)
-        check("während des Löschens: Knopf „Anhalten“", [k.cget("text") for k in nf.aktionen.winfo_children()]
-              == ["Anhalten"], [k.cget("text") for k in nf.aktionen.winfo_children()])
+        check("während des Löschens: Knopf „Anhalten“", [k.cget("text") for k in nf.aktionen.winfo_children() if hasattr(k, "befehl")]
+              == ["Anhalten"], nf.aktionen.winfo_children())
         nf.schliessen()
         check("Schließen während des Löschens: nur Hinweis", app.nacharbeiten_fenster is nf
               and any(m[0] == "WARN" for m in meldungen))

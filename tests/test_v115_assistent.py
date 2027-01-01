@@ -421,9 +421,10 @@ if root is not None:
     check("anderer Ordner: eigener Stand (Anfang)", app.ablauf_schritt == "duplikate")
     app.einsortier_tiefe.set("monat"); app.leere_ordner_loeschen.set(True)
     app.vars["BILD_ORDNER"].set(w5)
-    check("zurück zum ersten Ordner: Schritt und Optionen wieder da", app.ablauf_schritt == "ende"
-          and app.einsortier_tiefe.get() == "jahr" and app.leere_ordner_loeschen.get() is False,
+    check("zurück zum ersten Ordner: Schritt wieder da; Optionen bleiben wie gewählt (Schritt 544)", app.ablauf_schritt == "ende"
+          and app.einsortier_tiefe.get() == "monat" and app.leere_ordner_loeschen.get() is True,
           (app.ablauf_schritt, app.einsortier_tiefe.get()))
+    app.einsortier_tiefe.set("jahr"); app.leere_ordner_loeschen.set(False); app.ablauf_aktualisieren()
     check("Optionen links folgen der Auswahl", "Ordner: JJJJ" in app.ablauf_optionen.cget("text")
           and "– Leere Ordner löschen" in app.ablauf_optionen.cget("text"), app.ablauf_optionen.cget("text"))
     gestartet = []

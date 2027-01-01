@@ -400,10 +400,10 @@ check("Schritt 368: Ordner-Angaben - Doppelklick auf einen Chip benennt Album/fe
       "def umbenennen_in(eingabe, art):" in _se3 and 'umbenennen=lambda alt: umbenennen_in(alben_eingabe, "alben")(alt)' in _se3
       and "def namen_fragen(" in quelltext("gui_stil.py") and "self.umbenennen(t)" in quelltext("gui_stil.py")
       and "gui_stil.namen_fragen(self.fenster" in quelltext("gui_alben.py"))
-check("Schritt 371: Inhaltsverzeichnis mit einem Klick - Hauptfenster, Meldung am Laufende, Seite „Alben“",
+check("Schritt 371/560: Inhaltsverzeichnis öffnen im Hauptfenster, Seite „Alben“ führt auf die Seite „Inhaltsverzeichnis“",
       "def inhaltsverzeichnis_oeffnen(self, ordner=None):" in quelltext("gui_haupt.py")
       and "self.verzeichnis_knopf = gui_stil.Knopf(" in quelltext("gui_seite_taggen.py")
-      and '(_hl_text("abschluss", "verzeichnis"), "verzeichnis")' in quelltext("gui_lauf.py")
+      and '("verzeichnis", ' not in quelltext("gui_lauf.py") and 'lambda: self.zeige_seite("verzeichnis"), art=' in quelltext("gui_seite_alben.py")
       and "self.alben_verzeichnis_knopf = gui_stil.Knopf(" in quelltext("gui_seite_alben.py"))
 check("Code-Prüfung 13.12.2026: nach „Stoppen“ gilt das Schreiben nicht als vollständig (Punkt, Merkliste)",
       'erg.get("ok", 0) >= soll' in quelltext("gui_seite_einstellungen.py"))

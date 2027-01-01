@@ -405,6 +405,7 @@ class TierDaten(ft_gesichter.OrdnerDaten):
     KENNUNG = "tiere"                     # Schritt 211: Schlüssel für die Kennung der Fortschrittszeilen
     NAMEN_QUELLE = "Tiernamen"            # Schritt 193: nicht „Namen aus digiKam“
     NAMEN_ABBRUCH = "Tiernamen"
+    AUSSCHNITT_RAND = 0.1                 # Schritt 551: wie in tiere_eines_fotos
 
     def __init__(self, ordner):                        # wie OrdnerDaten, nur eigener Datenordner
         self.ordner = os.path.normpath(ordner)
@@ -502,7 +503,7 @@ class TierDaten(ft_gesichter.OrdnerDaten):
                     self.entsch[ziel] = e
             self.g.pop(a, None)
             try:
-                os.remove(self.ausschnitt_pfad(a))
+                self.ausschnitt_entfernen(a)
             except OSError:
                 pass
         self.fotos[rel] = {"mtime": round(os.path.getmtime(pfad), 2), "ids": neue_ids}
@@ -544,6 +545,7 @@ class TierVorschlaege(ft_gesichter.Vorschlaege):
         self.gruppe_grenze = GRUPPEN_STUFEN[int(E.TIER_GRUPPIERUNG)]
         self.sichtbar = np.array([sichtbar(self.od.g[i]["seite"], self.od.g[i]["lang"],
                                            schaerfe=self.od.g[i].get("schaerfe")) for i in self.ids], bool)
+        self._stand = None                             # Schritt 579: andere Grenzen - alles neu
         self.berechne()
 
     def stufe(self, k):
@@ -572,6 +574,7 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
     z = ft_zahlen.zahl
     try:
         for nr, (rel, ids) in enumerate(sorted(nach_foto.items()), 1):
+            E.pause_abwarten()                                 # Schritt 547
             if abbruch():
                 fortschritt(_er_text("schreiben_gestoppt", ok=_er_text("fotos", anzahl=ok),
                                      rest=_er_text("schreiben_gestoppt_rest", anzahl=len(nach_foto) - nr + 1)))
@@ -623,9 +626,9 @@ def _schreibe_foto(pfad, neu, stand=None, bleiben=()):
     # sie als Zahl gelesen und beim Neuschreiben still verändert („24.1“, „True“)
     res = ft_exiftool.run_exiftool(["-j", "-api", "StructFormat=JSONQ", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
                                     "-XMP-microsoft:LastKeywordXMP", "-XMP-mediapro:CatalogSets", "-XMP:Subject",
-                                    "-IPTC:Keywords", pfad])
+                                    "-IPTC:Keywords", ft_exiftool.IPTC_ANGABE, pfad])
     try:
-        meta = json.loads(res.stdout)[0]
+        meta = ft_exiftool.iptc_texte_lesen(json.loads(res.stdout)[0])          # Schritt 568
     except (ValueError, IndexError, TypeError) as e:     # Schritt 375 (externe Prüfung): leere/abgeschnittene Antwort
         raise RuntimeError(_er_text("unvollstaendig", fehler=e))
 

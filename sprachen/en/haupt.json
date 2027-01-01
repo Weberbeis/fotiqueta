@@ -1,6 +1,10 @@
 {
   "_info": "Main window (gui_haupt): header, start/stop, action bar, mode hints, pages “Tag editor” and “Technology & system” (program), start question, progress, summary, shutdown, desktop shortcut, save/load/reset settings, export/import everything.",
   "nav_arbeit": "Work is in progress here.",
+  "nav_namen": {
+    "eins": "1 file name to clean up",
+    "mehr": "{anzahl} file names to clean up"
+  },
   "abbruch": "[Stopped] Program or file not found: {fehler}\n          Is ExifTool installed? Enter the ExifTool folder under “Technology & system”.",
   "start_hinweis": "Start: run with the chosen options. During the run “Pause” stops before the next picture (graphics card and disk are idle), “▶ Resume” continues there.",
   "start": "▶  Start",
@@ -81,7 +85,7 @@
     "ordner": "Open folder",
     "verzeichnis": {
       "text": "Contents",
-      "hinweis": "Opens “Fotiqueta_Inhaltsverzeichnis.html” of the picture folder in the browser – what is in the photos now (albums, people, pets, places, content). It is rewritten after every run and in the tag editor."
+      "hinweis": "Opens “_Fotiqueta_Inhaltsverzeichnis.html” of the picture folder in the browser – what was in the photos when it was last created (albums, people, pets, places, content). It is created and updated on the page “Table of contents”."
     }
   },
   "modus": {
@@ -103,6 +107,8 @@
     "schritt2": "Edit on the right: remove tags, add them or replace them in all selected photos (e.g. “cut tree” → “cut linden”); correct the place; for one photo also the description.",
     "schritt3": "“Write to selected photos” – only then does something change, always with a backup (undo under “Backups”).",
     "oeffnen": "Open tag editor",
+    "verzeichnis": "Create table of contents …",
+    "verzeichnis_hinweis": "See in the browser what is in the photos – with thumbnails and links to the photos.",
     "personen": "You edit persons under “Faces”. Afterwards reread the metadata from the files in your photo manager so that it sees the changes.",
     "feste_titel": "Edit folder details",
     "feste_untertitel": "For a folder – and all its subfolders – define what goes into EVERY photo: fixed tags (e.g. “tuna”) and the place of capture for photos without GPS. Applies to every later run and helps the AI (tuna instead of “carp”). This means the picture folder above or one of its subfolders – no other folder is chosen. The tag editor shows at the bottom left what applies to the selected folder.",
@@ -227,8 +233,7 @@
     "bericht": "Open report",
     "uebersicht": "View overview",
     "bericht_fehlt": "Report not found:\n{pfad}",
-    "vergleich": "Open comparison",
-    "verzeichnis": "Contents"
+    "vergleich": "Open comparison"
   },
   "herunterfahren": {
     "fehler_zeile": "[Note] Shutdown not possible: {fehler}",
@@ -368,6 +373,8 @@
     "text": "Language:",
     "zusatz": "takes effect after a restart",
     "neustart": "The language “{sprache}” will be used from the next start of Fotiqueta.\n\nPlease close Fotiqueta and start it again.",
+    "tags_trennen": "Tags in another language? Then remove the tick.",
+    "tags_aendern": "Tag language: {sprache} – change it under “Tag photos”",
     "neustart_tags": "The language “{sprache}” will be used from the next start of Fotiqueta – also as the tag language.\n\nNew tags and descriptions will then be in this language; the tags already in the photos stay as they are.\n\nPlease close Fotiqueta and start it again."
   },
   "nacht": {
@@ -389,7 +396,7 @@
     "pruefen": "Checking space for the backup …"
   },
   "verzeichnis": {
-    "fehlt": "There is no table of contents in the picture folder yet. It is created in the next run (tick “Table of contents” under “Save at the end”) or in the tag editor with “Table of contents …”."
+    "fehlt": "There is no table of contents in the picture folder yet. To create one, click “Table of contents” in the menu on the left."
   },
   "schliessen_frage": {
     "lauf_kopf": "An AI run is active",

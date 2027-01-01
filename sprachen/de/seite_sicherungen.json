@@ -93,6 +93,11 @@
     "neben": "*_original neben dem Bild",
     "lauf": "Lauf vom {zeit}"
   },
+  "nav_zahl": {
+    "eins": "1 Lauf kann rückgängig gemacht werden",
+    "mehr": "{anzahl} Läufe können rückgängig gemacht werden"
+  },
+  "warten": "Die Liste wird nach der laufenden Aufgabe eingelesen.",
   "info": {
     "kein_ordner": "Kein Sicherungsordner eingestellt - Läufe werden nur mit Sicherungsordner einzeln gesichert.",
     "fehlt": "Sicherungsordner gibt es noch nicht: {ordner}",

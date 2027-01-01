@@ -163,7 +163,7 @@ check("E.pause_abwarten wartet in der Pause", t.is_alive() and not erg)
 ft.LAUF_PAUSE = False
 t.join(2)
 check("… und meldet die gewartete Zeit", erg and erg[0] >= 0.4, erg)
-for datei, anzahl in (("ft_gesichter.py", 2), ("ft_tiere.py", 1), ("ft_nacharbeiten.py", 2)):
+for datei, anzahl in (("ft_gesichter.py", 3), ("ft_tiere.py", 2), ("ft_nacharbeiten.py", 2)):
     q = open(os.path.join(paket, datei), encoding="utf-8").read()
     check(f"{datei}: Pause in den Schleifen ({anzahl})", q.count("E.pause_abwarten()") == anzahl, q.count("E.pause_abwarten()"))
 for name, stopp, pause in (("Gesichter", app._gesichter_stopp, "gesichter_pause_knopf"),

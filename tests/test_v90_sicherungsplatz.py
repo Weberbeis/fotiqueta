@@ -147,7 +147,7 @@ def bild(pfad, meta, modell, *a):
     return z
 ft.verarbeite_bild = bild
 E.NUR_VERGLEICHEN = E.NUR_ANALYSIEREN = False
-E.INHALTSVERZEICHNIS_ERSTELLEN = E.UEBERSICHT_ERSTELLEN = False
+E.UEBERSICHT_ERSTELLEN = False
 alt_zeile = AU.zeile
 AU.zeile = lambda text, **k: zeilen.append((k.get("art"), text))
 try:

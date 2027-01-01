@@ -27,7 +27,7 @@ solange eine Änderung noch nicht in allen Fotos steht.
 
 | Bereich | Inhalt |
 |---|---|
-| **Alben, die bleiben** | Kurz erklärt, was ein Album in Fotiqueta ist. **Fotos in Alben einordnen …** öffnet den Tag-Editor für den Bilderordner; markieren Sie dort Fotos, öffnet sich das Fenster „Alben“ von selbst. **Inhaltsverzeichnis öffnen ↗** zeigt im Browser, welche Fotos in welchem Album sind. |
+| **Alben, die bleiben** | Kurz erklärt, was ein Album in Fotiqueta ist. **Fotos in Alben einordnen …** öffnet den Tag-Editor für den Bilderordner; markieren Sie dort Fotos, öffnet sich das Fenster „Alben“ von selbst. **Inhaltsverzeichnis …** führt zur Seite [Inhaltsverzeichnis](18_Inhaltsverzeichnis.md). |
 | **Alben für ganze Ordner** | Die Ordner, deren Ordner-Angaben ein Album enthalten, mit ihren Alben als Chips; herausgenommene Alben stehen rot durchgestrichen dabei, bis sie aus den Fotos sind. Solange etwas offen ist, steht darüber gelb „Noch nicht in allen Fotos …“. **Alben für ganze Ordner festlegen …** öffnet das Fenster „Ordner-Angaben“. |
 
 ## Einzelne Fotos: das Fenster „Alben“ im Tag-Editor
@@ -115,8 +115,5 @@ das Nextcloud nicht. Das Programm ist nicht mit der Nextcloud GmbH verbunden. St
 
 ## Inhaltsverzeichnis: welche Fotos in welchem Album sind
 
-Das **Inhaltsverzeichnis** (`Fotiqueta_Inhaltsverzeichnis.html` im Bilderordner) listet unter **„Fotos je Album“**
-jedes Album mit seinen Fotos (aufklappbar, Unteralben beim Oberalbum mitgezählt). Es entsteht am Ende jedes Laufs und
-im Tag-Editor mit **Inhaltsverzeichnis …**; öffnen lässt es sich mit einem Klick auf **Inhalt** in der Aktionsleiste
-von „Fotos taggen“ oder auf der Seite „Alben“ ([Fotos taggen](04_Fotos_taggen.md), „Lauf-Übersicht und
-Inhaltsverzeichnis“).
+Das **Inhaltsverzeichnis** listet unter **„Fotos je Album“** jedes Album mit seinen Fotos (aufklappbar, Unteralben beim
+Oberalbum mitgezählt). Sie erstellen es auf der Seite [Inhaltsverzeichnis](18_Inhaltsverzeichnis.md).

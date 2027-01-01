@@ -21,8 +21,8 @@
     }
   },
   "stopp": {
-    "text": "Stop learning/finding",
-    "hinweis": "Stops “Learn names” or “Find faces in the picture folder”. What has been read so far stays saved – next time it continues from there."
+    "text": "Stop",
+    "hinweis": "Stops learning, finding or writing before the next photo. What is done so far stays saved – next time it continues from there."
   },
   "standard_hinweis": "Resets minimum width, minimum sharpness and both sliders to the tested values.",
   "datenschutz": "Everything stays on this computer. The “fingerprints” of the faces are biometric data; they are only stored in your user folder (%APPDATA%\\Fotiqueta\\Gesichter).",
@@ -56,6 +56,7 @@
     "nie_gelernt": "open · never learned"
   },
   "status": {
+    "gesperrt": "A task is in progress. You can continue here as soon as it has finished.",
     "weiter1": "Continue with step 1 →",
     "weiter2": "Continue with step 2 →",
     "ordner_nicht_gefunden": "⚠  Picture folder not found – choose an existing folder at the top.",

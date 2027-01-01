@@ -33,10 +33,6 @@
       "text": "Lauf-Übersicht als HTML speichern",
       "hinweis": "Am Ende jedes Laufs eine gut lesbare Übersicht als HTML-Datei neben den CSV-Bericht legen (gleicher Name, Endung .html): Zusammenfassung, Problemfotos und je Foto Tags und Beschreibung vorher/nachher. Öffnet in jedem Browser, lässt sich drucken oder als PDF speichern. Braucht den CSV-Bericht (Reiter „Metadaten“). Das Fenster „Lauf-Übersicht“ geht auch ohne diese Datei."
     },
-    "INHALTSVERZEICHNIS_ERSTELLEN": {
-      "text": "Inhaltsverzeichnis als HTML aktualisieren",
-      "hinweis": "Am Ende jedes Laufs – auch bei „Nur analysieren“ und beim Vergleichslauf – die Fotos des Laufs noch einmal lesen und im Ordner die Datei „Fotiqueta_Inhaltsverzeichnis.html“ schreiben: was jetzt in den Fotos steht (Tags, Beschreibung, Personen, Haustiere, Alben, Ort), dazu die Fotos ohne Tags und die Fotos je Album. Eine Datei je Ordner, sie wird bei jedem Erstellen ersetzt. Jederzeit auch im Tag-Editor mit „Inhaltsverzeichnis …“. Das Lesen dauert je nach Ordner Sekunden bis wenige Minuten. Was ein Lauf geändert hat, zeigt dagegen die Lauf-Übersicht."
-    },
     "BEREITS_GETAGGTE_UEBERSPRINGEN": {
       "text": "Bereits getaggte Bilder überspringen",
       "hinweis": "Bilder mit Sach-Tags oder Beschreibung (auch aus anderen Programmen) werden ausgelassen. Nur Gesichter/Personen oder nur Ordner-Angaben zählen nicht als getaggt. Für reine Nachträge neuer Fotos einschalten."
@@ -75,7 +71,7 @@
     },
     "SICHERUNG_ORDNER": {
       "text": "Sicherungsordner",
-      "hinweis": "Außerhalb des Bilderordners und außerhalb von synchronisierten Ordnern (NAS, Cloud). Leer = 'bild.jpg_original' neben dem Bild (wird mit synchronisiert und blockiert wiederholtes Taggen)."
+      "hinweis": "Am besten auf einem anderen Laufwerk. Nicht im Bilderordner und nicht in einem synchronisierten Ordner. Leer = 'bild.jpg_original' neben dem Bild (wird mit synchronisiert und blockiert wiederholtes Taggen)."
     },
     "KI_TAGS_ERSETZEN": {
       "text": "Frühere KI-Tags ersetzen statt anhäufen",

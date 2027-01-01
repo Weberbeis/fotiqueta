@@ -26,7 +26,7 @@ in all photos.
 
 | Area | Content |
 |---|---|
-| **Albums that last** | A short explanation of what an album is in Fotiqueta. **Sort photos into albums …** opens the tag editor for the picture folder; as soon as you select photos there, the window “Albums” opens by itself. **Open table of contents ↗** shows in the browser which photos are in which album. |
+| **Albums that last** | A short explanation of what an album is in Fotiqueta. **Sort photos into albums …** opens the tag editor for the picture folder; as soon as you select photos there, the window “Albums” opens by itself. **Table of contents …** leads to the page [Table of contents](18_Inhaltsverzeichnis.md). |
 | **Albums for whole folders** | The folders whose folder details contain an album, with their albums as chips; albums taken out are shown struck through in red until they are out of the photos. As long as something is open, “Not yet in all photos …” appears above in yellow. **Set albums for whole folders …** opens the window “Folder details”. |
 
 ## Single photos: the window “Albums” in the tag editor
@@ -112,7 +112,5 @@ Nextcloud. The program is not affiliated with Nextcloud GmbH. Its status and dow
 
 ## Table of contents: which photos are in which album
 
-The **table of contents** (`Fotiqueta_Inhaltsverzeichnis.html` in the picture folder) lists every album with its photos
-under **“Photos per album”** (expandable, sub-albums counted with the album above). It is created at the end of every
-run and in the tag editor with **Table of contents …**; you open it with one click on **Contents** in the action bar of
-“Tag photos” or on the page “Albums” ([Tag photos](04_Fotos_taggen.md), “Run overview and table of contents”).
+The **table of contents** lists every album with its photos under **“Photos per album”** (expandable, sub-albums counted
+with the album above). You create it on the page [Table of contents](18_Inhaltsverzeichnis.md).

@@ -30,8 +30,8 @@
       "hinweis": "Opens the folder details – enter in the field “Albums” what applies to all photos of a folder and its subfolders, and put it into the photos right away with “Write into photos …”."
     },
     "verzeichnis": {
-      "text": "Open table of contents ↗",
-      "hinweis": "Contains “Photos per album”: which photos are in which album – as last written in the photos."
+      "text": "Table of contents …",
+      "hinweis": "To the page “Table of contents”: under “Photos per album” the HTML file shows which photos are in which album."
     }
   }
 }

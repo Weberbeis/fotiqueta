@@ -55,9 +55,11 @@ def auf_platte(pfad, versuche=1, pause=0.15):
         os.fsync(f.fileno())
 
 
-def ersetze_sicher(tmp, ziel, versuche=None, pause=None):
+def ersetze_sicher(tmp, ziel, versuche=None, pause=None, behalten=False):
     """Zwischendatei atomar an ihren Platz schieben; wiederholt kurz bei PermissionError (OneDrive/Virenscanner)
-    und räumt die Zwischendatei im Fehlerfall auf (keine verwaiste .tmp im Fotoordner). Der Fehler wird weitergereicht."""
+    und räumt die Zwischendatei im Fehlerfall auf (keine verwaiste .tmp im Fotoordner). Der Fehler wird weitergereicht.
+    behalten (Schritt 564): tmp bleibt im Fehlerfall - wenn es eine echte Datei ist oder noch anders gebraucht wird."""
+    weg = (lambda p: None) if behalten else _entferne_still
     versuche = ERSETZEN_VERSUCHE if versuche is None else versuche
     pause = ERSETZEN_PAUSE if pause is None else pause
     # externe Prüfung 15.12.2026: Inhalt erst auf die Platte bringen, dann ersetzen - bei Stromausfall/Absturz direkt
@@ -72,11 +74,11 @@ def ersetze_sicher(tmp, ziel, versuche=None, pause=None):
             return
         except PermissionError:
             if i >= versuche - 1:
-                _entferne_still(tmp)
+                weg(tmp)
                 raise
             time.sleep(pause)
         except OSError:
-            _entferne_still(tmp)
+            weg(tmp)
             raise
 
 
@@ -210,6 +212,53 @@ def zu_tief(wert, grenze=JSON_TIEFE):
     return False
 
 
+class ZoomAusschnitt:
+    """Schritt 545 (Nutzer 30.12.2026: „Kann man bei der ‚großen Bildvorschau‘ auch einen Zoom einbauen“): Zoomstufe (1 = ganzes
+    Bild) und Bildmitte (0..1) einer Großansicht. fw, fh = Fläche; bw, bh = Bildgröße."""
+    HOECHSTENS = 8.0
+
+    def __init__(self):
+        self.ganz()
+
+    def ganz(self):
+        self.stufe, self.mx, self.my = 1.0, 0.5, 0.5
+
+    def lage(self, fw, fh, bw, bh):
+        """(Faktor, x, y): Vergrößerung und linke obere Bildecke auf der Fläche; am Rand bleibt nie unnötig etwas leer."""
+        f = min(fw / bw, fh / bh) * self.stufe
+        ecke = []
+        for flaeche, bild, mitte in ((fw, bw * f, self.mx), (fh, bh * f, self.my)):
+            ecke.append((flaeche - bild) / 2 if bild <= flaeche else min(0.0, max(flaeche - bild, flaeche / 2 - mitte * bild)))
+        self.mx, self.my = (fw / 2 - ecke[0]) / (bw * f), (fh / 2 - ecke[1]) / (bh * f)
+        return f, ecke[0], ecke[1]
+
+    def zoomen(self, faktor, x, y, fw, fh, bw, bh):
+        """Größer/kleiner, der Bildpunkt unter (x, y) bleibt dort. Rückgabe: hat sich etwas geändert?"""
+        f, ox, oy = self.lage(fw, fh, bw, bh)
+        neu = min(self.HOECHSTENS, max(1.0, self.stufe * faktor))
+        neu = 1.0 if neu < 1.01 else neu
+        if neu == self.stufe:
+            return False
+        px, py = (x - ox) / f, (y - oy) / f
+        f *= neu / self.stufe
+        self.stufe = neu
+        self.mx, self.my = (px + (fw / 2 - x) / f) / bw, (py + (fh / 2 - y) / f) / bh
+        self.lage(fw, fh, bw, bh)
+        return True
+
+    def schieben(self, dx, dy, fw, fh, bw, bh):
+        f, _, _ = self.lage(fw, fh, bw, bh)
+        self.mx -= dx / (bw * f)
+        self.my -= dy / (bh * f)
+        self.lage(fw, fh, bw, bh)
+
+    def hinzeigen(self, x0, y0, x1, y1, fw, fh, bw, bh):
+        """Rechteck (Bildpunkte) in die Mitte holen, wenn es nicht ganz zu sehen ist."""
+        f, ox, oy = self.lage(fw, fh, bw, bh)
+        if ox + x0 * f < 0 or oy + y0 * f < 0 or ox + x1 * f > fw or oy + y1 * f > fh:
+            self.mx, self.my = (x0 + x1) / 2 / bw, (y0 + y1) / 2 / bh
+
+
 class Restzeit:
     """Schritt 111 (Nutzerwunsch 24.11.2026): Restzeit, die im Zweifel ZU HOCH liegt und dann nur sinkt - eine Zeit,
     die schneller sinkt als angekündigt, beruhigt; eine steigende nicht. Aufschlag 20 %; nach oben korrigiert wird nur,
@@ -283,3 +332,20 @@ def restzeit_text(sekunden):
     if sekunden < 60:
         return ft_sprache.text("allgemein", "gleich_fertig")                       # Schritt 227: Sprachdatei
     return ft_sprache.text("allgemein", "restzeit", zeit=minuten_text(round(sekunden / 60)))
+
+
+# Schritt 562 (Nutzer 31.12.2026: „Für alle Dateien, damit sie am Anfang stehen“): das KI-Protokoll heißt jetzt mit „_“ vorne.
+# Der alte Name gilt weiter, bis die Datei umbenannt ist (Laufbeginn oder „Dateinamen bereinigen“) - gelesen wird immer die, die da ist.
+KI_DATEI_NEU = "_Fotiqueta_KI_Tags.json"         # muss zu ft_einstellungen.KI_PROTOKOLL_DATEI passen (test_v151)
+KI_DATEI_ALT = "Fotiqueta_KI_Tags.json"
+
+
+def ki_dateien(ordner, lang=str):
+    """Vorhandene KI-Protokolle im Ordner (auch, wenn nur das Journal da ist) - die mit dem neuen Namen zuerst."""
+    pfade = [os.path.join(ordner, n) for n in (KI_DATEI_NEU, KI_DATEI_ALT)]
+    return [p for p in pfade if os.path.isfile(lang(p)) or os.path.isfile(lang(p + ".journal"))]
+
+
+def ki_datei(ordner, lang=str):
+    """Das KI-Protokoll des Ordners; gibt es noch keines, der Pfad für ein neues."""
+    return (ki_dateien(ordner, lang) or [os.path.join(ordner, KI_DATEI_NEU)])[0]

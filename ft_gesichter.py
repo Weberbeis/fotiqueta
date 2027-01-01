@@ -18,6 +18,7 @@ die Rahmen - wie bei digiKam - auf das UNgedrehte Bild.
 """
 import collections
 import hashlib
+import io
 import json
 import os
 import re
@@ -49,6 +50,7 @@ NMS_GRENZE = 0.3
 SUCH_SEITE = 1600                 # ganzes Bild auf diese Länge, in Kacheln à 640 durchsuchen
 UNTERGRENZE_PX = 40               # kleiner wird gar nicht gespeichert (SFace erkennt darunter kaum etwas)
 AUSSCHNITT_PX = 170               # gespeicherte Ausschnitte für die Anzeige
+GROSS_PX = 240                    # Schritt 551: für die Bildgröße „Groß“ - erst beim ersten Anzeigen aus dem Foto geschnitten
 ABSTAND = 0.05                    # sicherer Vorschlag braucht so viel Abstand zur zweitähnlichsten Person
 PRUEF_ABSTAND = 0.08              # vorhandener Name: andere Person so viel ähnlicher -> „Prüfen“
 VORSCHLAG_STUFEN = {-2: (0.70, 0.55), -1: (0.65, 0.50), 0: (0.60, 0.45), 1: (0.55, 0.42), 2: (0.50, 0.40)}
@@ -105,15 +107,48 @@ def _sitzung(datei):
 
 
 # ------------------------------------------------------------------ Bild laden
-def lade_bild(pfad):
-    """Foto wie angezeigt (EXIF-Drehung angewendet), RGB; dazu der Faktor zur Originalauflösung."""
+def lade_bild(pfad, voll=False):
+    """Foto wie angezeigt (EXIF-Drehung angewendet), RGB; dazu der Faktor zur Originalauflösung.
+    Schritt 545: voll = immer die ganze Auflösung (Zoom in der Großansicht)."""
     from PIL import Image, ImageOps
     with Image.open(pfad) as roh:                     # Schritt 120: Datei sofort wieder freigeben (Windows/OneDrive)
         original = max(roh.size)
-        if roh.format == "JPEG":
+        if roh.format == "JPEG" and not voll:
             roh.draft("RGB", (2400, 2400))
         bild = ImageOps.exif_transpose(roh).convert("RGB")      # eigenes, vollständig geladenes Bild
     return bild, original / max(bild.size)
+
+
+def schneide_gross(foto, box, groesse, ziel, rand=0.3):
+    """Schritt 551 (Nutzer 30.12.2026: „das neue ‚groß‘ wird entsprechend größer“): den Ausschnitt in GROSS_PX aus dem Foto nach
+    `ziel` schreiben (wie beim Suchen: Rahmen + rand). False, wenn das nicht geht - dann bleibt der kleine Ausschnitt: Foto
+    unlesbar, inzwischen anders zugeschnitten oder nur in der Cloud (Lesen würde es herunterladen)."""
+    from PIL import Image
+    try:
+        if getattr(os.stat(foto), "st_file_attributes", 0) & (0x00400000 | 0x00040000 | 0x00001000):
+            return False
+        # Schritt 554 (Code-Prüfung): erst ganz einlesen - blieb ein großes Foto beim Zerlegen offen, konnte ExifTool es unter
+        # Windows so lange nicht ersetzen („In Fotos schreiben“ gleich nach dem Umschalten auf „Groß“)
+        with open(foto, "rb") as f:
+            daten = f.read()
+        b, faktor = lade_bild(io.BytesIO(daten))
+        gw, gh = groesse
+        if not gw or not gh or abs(b.width * gh - b.height * gw) > 0.02 * b.width * gh:
+            return False
+        for versuch in range(2):
+            f = b.width / gw
+            x, y, w, h = (float(v) * f for v in box)
+            m = max(w, h) * rand
+            aus = b.crop((int(x - m), int(y - m), int(x + w + m), int(y + h + m)))
+            if versuch or max(aus.size) >= GROSS_PX or faktor <= 1.01:
+                break
+            b = lade_bild(io.BytesIO(daten), voll=True)[0]             # kleines Gesicht: aus der vollen Auflösung
+        aus.thumbnail((GROSS_PX, GROSS_PX), Image.LANCZOS)
+        aus.save(ziel + ".tmp", "JPEG", quality=88)
+        ft_zahlen.ersetze_sicher(ziel + ".tmp", ziel)
+        return True
+    except (OSError, ValueError, MemoryError):
+        return False
 
 
 # ------------------------------------------------------------------ YuNet
@@ -475,10 +510,14 @@ def loesche_ordner(ordner):
     Fingerabdrücke, „Daten löschen“ ließ ihn stehen."""
     geloescht, uebrig = 0, []
     for d_ordner in (ordner, ordner + ".vor_import"):
-        if os.path.isdir(d_ordner):
+        for _runde in range(3):                        # Schritt 554: kam währenddessen noch ein Ausschnitt dazu, gleich noch einmal
+            if not os.path.isdir(d_ordner):
+                break
             g, u = _loesche_baum(d_ordner)
             geloescht += g
-            uebrig += u
+            if u:
+                uebrig += u
+                break
     return geloescht, uebrig
 
 
@@ -826,6 +865,32 @@ class OrdnerDaten:
     def ausschnitt_pfad(self, i):
         return os.path.join(self.bilder, f"{int(i)}.jpg")       # Schritt 255: nur Zahlen (nie ein Pfad)
 
+    AUSSCHNITT_RAND = 0.3                                       # Rand um den Rahmen, wie beim Suchen (Tiere: 0.1)
+
+    def gross_pfad(self, i):
+        """Schritt 551: der größere Ausschnitt für „Groß“ (gibt es erst nach dem ersten Anzeigen)."""
+        return os.path.join(self.bilder, f"{int(i)}_gross.jpg")
+
+    def ausschnitt_datei(self, i, px):
+        """Datei für die Anzeige in px Punkten: der große Ausschnitt nur, wenn es ihn gibt und er zum kleinen gehört."""
+        klein = self.ausschnitt_pfad(i)
+        if px > AUSSCHNITT_PX:
+            gross = self.gross_pfad(i)
+            try:
+                if os.path.getmtime(gross) >= os.path.getmtime(klein):
+                    return gross
+            except OSError:
+                pass
+        return klein
+
+    def ausschnitt_entfernen(self, i):
+        """Beide Ausschnitte löschen (fehlt der große, ist das in Ordnung)."""
+        try:
+            os.remove(self.gross_pfad(i))
+        except OSError:
+            pass
+        os.remove(self.ausschnitt_pfad(i))
+
     # ---- suchen
     def braucht_suche(self, pfad):
         rel = os.path.relpath(pfad, self.ordner)
@@ -859,7 +924,7 @@ class OrdnerDaten:
                         self.entsch[ziel] = e
             self.g.pop(a, None)
             try:
-                os.remove(self.ausschnitt_pfad(a))
+                self.ausschnitt_entfernen(a)
             except OSError:
                 pass
         self.fotos[rel] = {"mtime": round(os.path.getmtime(pfad), 2), "ids": neue_ids}
@@ -884,7 +949,7 @@ class OrdnerDaten:
                 for i in self.fotos[rel]["ids"]:
                     self.g.pop(i, None); self.entsch.pop(i, None)
                     try:                               # Schritt 200 (externe Prüfung): Ausschnitt nicht verwaisen
-                        os.remove(self.ausschnitt_pfad(i))
+                        self.ausschnitt_entfernen(i)
                     except OSError:
                         pass
                 del self.fotos[rel]
@@ -962,6 +1027,7 @@ class Vorschlaege:
             g = self.od.g[i]
             sichtbar.append(g["breite"] >= mindestbreite(g["lang"]) and g["schaerfe"] >= E.GESICHT_MIN_SCHAERFE)
         self.sichtbar = np.array(sichtbar, dtype=bool)
+        self._stand = None                             # Schritt 579: andere Grenzen - alles neu
         self.berechne()
 
     # ---- Zustand
@@ -986,42 +1052,91 @@ class Vorschlaege:
         return sorted(set(self.gnamen) | neu | {n for n in self.vorh if n}, key=str.lower)
 
     # ---- Berechnung
+    def _grund(self):
+        """Schritt 579: Ähnlichkeit jedes Gesichts zu jedem GELERNTEN Namen - ändert sich im offenen Fenster nie, also nur einmal rechnen
+        (in Teilen, die ganze Tabelle brauchte bei großen Sammlungen mehrere hundert MB)."""
+        if getattr(self, "_grund_merker", None) is None:
+            n = len(self.ids)
+            reihe = np.argsort(self.gnamen, kind="stable")
+            ns, G = self.gnamen[reihe], self.G[reihe]
+            stelle = np.empty(len(reihe), dtype=np.int64); stelle[reihe] = np.arange(len(reihe))
+            starts = np.r_[0, np.where(ns[1:] != ns[:-1])[0] + 1] if len(ns) else np.zeros(0, dtype=np.int64)
+            P = np.empty((n, len(starts)), np.float32)
+            for a in range(0, n if len(starts) else 0, 1000):
+                S = self.v[a:a + 1000] @ G.T
+                for k in range(a, min(a + 1000, n)):
+                    if self.selbes[k]:
+                        S[k - a, stelle[self.selbes[k]]] = -1.0
+                P[a:a + 1000] = np.maximum.reduceat(S, starts, axis=1)
+            je_foto = collections.defaultdict(list)
+            for k, rel in enumerate(self.foto.tolist()):
+                je_foto[rel].append(k)
+            self._grund_merker = ns[starts], P, dict(je_foto)
+        return self._grund_merker
+
     def berechne(self):
+        """Schritt 579 (Nutzer: „Programm reagiert beim Drücken von ‚Ignorieren‘ oft sehr langsam“): nach einer Entscheidung nur die Fotos
+        neu, die sie betrifft - vorher wurden nach jedem Klick alle Gesichter mit allen gelernten neu verglichen (mehrere Sekunden)."""
         n = len(self.ids)
-        best = [self.pos[i] for i, e in self.od.entsch.items() if e["a"] == "name" and i in self.pos]
-        C = np.vstack([self.G, self.v[best]]) if best else self.G
-        namen = np.concatenate([self.gnamen, np.array([self.od.entsch[self.ids[k]]["n"] for k in best], dtype=str)]) \
-            if best else self.gnamen
-        self.p1 = np.array([""] * n, dtype=object); self.p2 = np.array([""] * n, dtype=object)
-        self.s1 = np.full(n, -1.0); self.s2 = np.full(n, -1.0)
-        self.doppelt = {}                              # Schritt 194: k -> vergebener, viel ähnlicherer Name
-        if not len(C) or not n:
+        entsch = {i: e for i, e in self.od.entsch.items() if i in self.pos}
+        best = [self.pos[i] for i, e in entsch.items() if e["a"] == "name"]
+        if not (len(self.G) or best) or not n:
+            self.p1 = np.array([""] * n, dtype=object); self.p2 = np.array([""] * n, dtype=object)
+            self.s1 = np.full(n, -1.0); self.s2 = np.full(n, -1.0)
+            self.doppelt = {}                          # Schritt 194: k -> vergebener, viel ähnlicherer Name
             self.pnamen = np.array([], dtype=str); self.P = np.zeros((n, 0))
-            self.regel_aenderungen = 0
+            self._stand = None
             return
-        S = self.v @ C.T
-        for k, idx in enumerate(self.selbes):
-            if idx:
-                S[k, idx] = -1.0
-        for j, b in enumerate(best):
-            S[self.foto == self.foto[b], len(self.G) + j] = -1.0
-        reihe = np.argsort(namen, kind="stable")
-        ns = namen[reihe]
-        starts = np.r_[0, np.where(ns[1:] != ns[:-1])[0] + 1]
-        self.pnamen = ns[starts]
-        self.P = np.maximum.reduceat(S[:, reihe], starts, axis=1)
-        top = np.argsort(-self.P, axis=1)[:, :6]
-        r = np.arange(n)
-        self.p1 = self.pnamen[top[:, 0]].astype(object)
-        self.s1 = self.P[r, top[:, 0]].copy()
+        gnamen, PG, je_foto = self._grund()
+        alt = getattr(self, "_stand", None)            # (Entscheidungen, bestätigte Namen) der letzten Berechnung
+        bestaetigt = {k: entsch[self.ids[k]]["n"] for k in best}
+        zeilen = None                                  # None = alle neu
+        if alt is not None:
+            zeilen = {self.pos[i] for i in alt[0].keys() | entsch.keys() if alt[0].get(i) != entsch.get(i)}
+        if alt is None or alt[1] != bestaetigt:
+            pnamen = np.unique(np.concatenate([gnamen, np.array(list(bestaetigt.values()), dtype=str)]))
+            P = np.full((n, len(pnamen)), -np.inf, np.float32)
+            P[:, np.searchsorted(pnamen, gnamen)] = PG
+            if best:
+                S = self.v @ self.v[best].T
+                for j, (b, nm) in enumerate(bestaetigt.items()):
+                    S[je_foto[str(self.foto[b])], j] = -1.0
+                    c = np.searchsorted(pnamen, nm)
+                    np.maximum(P[:, c], S[:, j], out=P[:, c])
+            if zeilen is not None:
+                if np.array_equal(pnamen, self.pnamen):
+                    zeilen |= set(np.nonzero((P != self.P).any(axis=1))[0].tolist())
+                else:                                  # ein Name kam dazu oder fiel weg
+                    zeilen = None
+            self.pnamen, self.P = pnamen, P
+        self._stand = entsch, bestaetigt
+        if zeilen is None:
+            self.p1 = np.array([""] * n, dtype=object); self.p2 = np.array([""] * n, dtype=object)
+            self.s1 = np.full(n, -1.0); self.s2 = np.full(n, -1.0)
+            self.doppelt = {}
+            fotos, ziel = list(je_foto), np.arange(n)
+        else:
+            fotos = list(dict.fromkeys(str(self.foto[k]) for k in sorted(zeilen)))
+            ziel = np.array([k for f in fotos for k in je_foto[f]], dtype=np.int64)
+            for k in ziel.tolist():
+                self.doppelt.pop(k, None)
+        if not len(ziel):
+            return
+        beste = np.argsort(-self.P[ziel], axis=1)[:, :6]
+        self.p1[ziel] = self.pnamen[beste[:, 0]].astype(object)
+        self.s1[ziel] = self.P[ziel, beste[:, 0]]
         if self.P.shape[1] > 1:
-            self.p2 = self.pnamen[top[:, 1]].astype(object)
-            self.s2 = self.P[r, top[:, 1]].copy()
-        ohne_regel = self.p1.copy()
+            self.p2[ziel] = self.pnamen[beste[:, 1]].astype(object)
+            self.s2[ziel] = self.P[ziel, beste[:, 1]]
+        else:
+            self.p2[ziel], self.s2[ziel] = "", -1.0
+        top = dict(zip(ziel.tolist(), beste))
         # je Foto jeder Name höchstens einmal vorschlagen (bestätigte/vorhandene Namen sind vergeben)
         pidx = {p: j for j, p in enumerate(self.pnamen)}
-        for f in set(self.foto):
-            ks = np.where(self.foto == f)[0]
+        for f in fotos:
+            ks = je_foto[f]
+            if len(ks) == 1 and self.P.shape[1] > 1:   # einziges Gesicht im Foto: die ähnlichsten zwei Namen gelten schon
+                continue
             kand = [k for k in ks if self.status(k) in (None, "spaeter")]
             if not kand:
                 continue
@@ -1068,8 +1183,6 @@ class Vorschlaege:
                         self.pnamen[bester] in vergeben and self.P[k, bester] - self.P[k, j] >= self.DOPPELT:
                     self.doppelt[k] = (str(self.pnamen[bester]), float(self.P[k, bester]))
                     self.s1[k] = min(self.s1[k], self.unsicher - 0.01)
-        self.regel_aenderungen = sum(1 for k in range(n) if self.status(k) in (None, "spaeter")
-                                     and self.p1[k] != ohne_regel[k])
 
     def stufe(self, k):
         if self.s1[k] >= self.sicher and self.s1[k] - self.s2[k] >= ABSTAND:
@@ -1128,6 +1241,9 @@ class Vorschlaege:
         """Streng: ein Gesicht kommt nur in eine Gruppe, wenn es den MEISTEN darin ähnelt (keine Ketten)."""
         if not unbek:
             return []
+        merker = (self.gruppe_grenze, tuple(unbek))    # Schritt 579: dieselben Unbekannten - dieselben Gruppen
+        if getattr(self, "_gruppen_merker", (None,))[0] == merker:
+            return [list(g) for g in self._gruppen_merker[1]]
         unbek = np.array(unbek)
         S = self.v[unbek] @ self.v[unbek].T
         np.fill_diagonal(S, -1)
@@ -1139,15 +1255,15 @@ class Vorschlaege:
                 continue
             frei[s] = False
             g, fotos = [s], {self.foto[unbek[s]]}
-            for j in np.argsort(-S[s]):
-                if S[s, j] < T:
-                    break
+            nah = np.nonzero(S[s] >= T)[0]
+            for j in nah[np.argsort(-S[s][nah])]:
                 if not frei[j] or self.foto[unbek[j]] in fotos:
                     continue
                 sim = S[j, g]
                 if sim.mean() >= T * 0.9 and (sim >= T - 0.1).mean() >= 0.6:
                     g.append(j); frei[j] = False; fotos.add(self.foto[unbek[j]])
             gruppen.append([int(unbek[x]) for x in g])
+        self._gruppen_merker = merker, [list(g) for g in gruppen]
         return gruppen
 
     def gruppen(self):
@@ -1249,7 +1365,7 @@ def _protokoll_fuer(pfad):
     Eintrag unverändert zurückschreibt statt ihn zu löschen."""
     ordner = os.path.dirname(os.path.abspath(pfad))
     while True:
-        p = os.path.join(ordner, E.KI_PROTOKOLL_DATEI)
+        p = ft_zahlen.ki_datei(ordner)
         # Schritt 137: auch ein offenes Journal zählt (nach Abbruch/Tag-Editor) - vorher wurde nur die JSON gelesen
         # und ein veralteter Eintrag gesichert; „Lauf rückgängig“ setzte das Protokoll dann falsch zurück
         if os.path.isfile(p) or os.path.isfile(ft_protokoll.journal_pfad(p)):
@@ -1296,6 +1412,7 @@ def schreibe_namen(od, vs, fortschritt=print, abbruch=lambda: E.ABBRUCH_ANGEFORD
     z = ft_zahlen.zahl
     try:
         for nr, (rel, gids) in enumerate(sorted(nach_foto.items()), 1):
+            E.pause_abwarten()                                 # Schritt 547: ❚❚ Pause auch beim Schreiben
             if abbruch():
                 fortschritt(_er_text("schreiben_gestoppt", ok=_er_text("fotos", anzahl=ok),
                                      rest=_er_text("schreiben_gestoppt_rest", anzahl=len(nach_foto) - nr + 1)))
@@ -1346,9 +1463,9 @@ def _schreibe_foto(pfad, neu, stand=None):
     res = ft_exiftool.run_exiftool(["-j", "-n", "-struct", "-api", "StructFormat=JSONQ", "-XMP-mwg-rs:RegionInfo",
                                     "-Orientation", "-XMP:TagsList", "-XMP-lr:HierarchicalSubject",
                                     "-XMP-microsoft:LastKeywordXMP", "-XMP-mediapro:CatalogSets", "-XMP:Subject",
-                                    "-IPTC:Keywords", pfad])
+                                    "-IPTC:Keywords", ft_exiftool.IPTC_ANGABE, pfad])
     try:
-        meta = json.loads(res.stdout)[0]
+        meta = ft_exiftool.iptc_texte_lesen(json.loads(res.stdout)[0])          # Schritt 568
     except (ValueError, IndexError, TypeError) as e:     # Schritt 375 (externe Prüfung): leere/abgeschnittene Antwort
         raise RuntimeError(_er_text("unvollstaendig", fehler=e))
     o = int(meta.get("Orientation") or 1)

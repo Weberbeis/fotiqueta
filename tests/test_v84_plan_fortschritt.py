@@ -61,12 +61,14 @@ try:
 
     print("2) Wenige Dateien: keine Fortschrittszeile")
     zeilen.clear(); aufrufe.clear()
+    db._AUFNAHMEDATEN.clear()                              # Schritt 541: sonst gemerkt, kein Aufruf
     db.lies_aufnahmedaten(pfade[:3])
     check("ein Aufruf, keine Zeile", aufrufe == [3] and not zeilen, (aufrufe, zeilen))
 
     print("3) Struktur-Plan meldet den Fortschritt")
     zeilen.clear(); aufrufe.clear()
     with contextlib.redirect_stdout(io.StringIO()):
+        db._AUFNAHMEDATEN.clear()
         db.erstelle_einsortier_plan(basis)
     fz = [k for _, k in zeilen if k.get("was") == "aufnahmedaten"]
     check("Struktur-Plan: Fortschritt bis 7 von 7", fz and fz[-1]["nr"] == 7 and fz[-1]["gesamt"] == 7, zeilen)

@@ -31,7 +31,7 @@
   "mit_unter": "with subfolders",
   "alle_markieren": "Select all (Ctrl+A)",
   "auswahl_aufheben": "Clear selection",
-  "tasten_mitte": "Ctrl/Shift+click or drag a frame: several · Double-click: large · Esc: clear selection and filter",
+  "tasten_mitte": "Ctrl/Shift+click or frame: several · Double-click: large · Esc: clear selection/filter",
   "schreiben": {
     "text": "Write to selected photos ({anzahl})",
     "hinweis": "Writes the changes of the selected photos – with backup, undo under “Backups”. Photo manager: afterwards reread the metadata from the files."
@@ -193,7 +193,7 @@
   },
   "verzeichnis": {
     "text": "Table of contents …",
-    "hinweis": "Writes the file “Fotiqueta_Inhaltsverzeichnis.html” into this folder: what is in the loaded photos now – tags, description, people, pets, albums and place, plus the photos without tags and the photos per album. Then opens it in the browser; an existing file is replaced.",
+    "hinweis": "Writes the file “_Fotiqueta_Inhaltsverzeichnis.html” into this folder: what is in the loaded photos now – tags, description, people, pets, albums and place, plus the photos without tags and the photos per album. With thumbnails, every subfolder gets its own file and this folder a start page with links. Then opens it in the browser; existing files are replaced. Here only for the open folder; more options on the page “Table of contents”.",
     "kopf": "Create table of contents",
     "info": {
       "eins": "1 photo – with the tags as they are in the file now.",
@@ -204,7 +204,16 @@
       "eins": "1 photo has changes not yet written – they are not included.",
       "mehr": "{anzahl} photos have changes not yet written – they are not included."
     },
-    "datei": "File “Fotiqueta_Inhaltsverzeichnis.html” in this folder – an existing one is replaced.",
+    "datei": "File “_Fotiqueta_Inhaltsverzeichnis.html” in this folder – an existing one is replaced.",
+    "ohne_bilder": "Without thumbnails: one file for all photos – good for searching.",
+    "je_ordner": "With thumbnails: every folder gets its own file, this one also a start page with links ({anzahl} files, about {groesse} in total).",
+    "dateien": "File name “_Fotiqueta_Inhaltsverzeichnis.html” – existing ones are replaced.",
+    "oeffnet_viele": "{zahl} files saved ({groesse}) – opening the start page in the browser …",
+    "unveraendert": "Table of contents is already up to date – opening in the browser …",
+    "nicht_alle": {
+      "eins": "In 1 folder the table of contents could not be saved:\n{liste}",
+      "mehr": "In {anzahl} folders the table of contents could not be saved:\n{liste}"
+    },
     "erstellen": "Create",
     "mit_vorschau": "Create with thumbnails",
     "liest": "Please wait until all photos have been loaded.",

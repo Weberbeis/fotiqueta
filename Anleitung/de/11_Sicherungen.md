@@ -10,8 +10,9 @@ taggen, Problemfotos neu taggen, Gesichter zuordnen, Tiere zuordnen, Ordner-Anga
 gibt es nicht.
 
 **Sicherungs-Einstellungen:** Der *Sicherungsordner* ist mit `Fotiqueta_Sicherung` in Ihrem Benutzerordner
-vorbelegt (derselbe Wert wie unter „Technik & System“). Wählen Sie einen Ordner **außerhalb von Cloud- und Sync-Ordnern** und außerhalb
-des Bilderordners. Die Sicherungen sind so groß wie die geänderten Fotos.
+vorbelegt (derselbe Wert wie unter „Technik & System“). Am besten legen Sie ihn auf ein **anderes Laufwerk** mit viel freiem Platz: Die
+Sicherungen sind so groß wie die geänderten Fotos. Er muss außerhalb des Bilderordners liegen und gehört nicht in einen
+synchronisierten Ordner (Nextcloud, OneDrive …), sonst werden die Sicherungen mit hochgeladen.
 
 **Reicht der Platz?** Vor einem schreibenden Lauf vergleicht Fotiqueta die Größe der Fotos mit dem freien Platz im
 Sicherungsordner. Reicht er nicht, kommt die Meldung „Zu wenig Platz für die Sicherung“: **Anderen Sicherungsordner wählen
@@ -50,7 +51,9 @@ inzwischen gelöscht oder verschoben wurden). Die **Art** sagt, woher der Lauf s
 | Ordner-Angaben | „In die Fotos schreiben …“ im Fenster „Ordner-Angaben“ |
 | Fotiqueta Albums | das eigenständige Programm [Fotiqueta Albums](17_Alben.md), wenn es denselben Sicherungsordner nutzt. Hat es dabei ein Album umbenannt – auch in Nextcloud oder in den Ordner-Angaben –, nimmt nur Fotiqueta Albums den Lauf ganz zurück. Fotiqueta lehnt ihn dann mit einem Hinweis ab; einzelne Fotos daraus lassen sich weiter wiederherstellen, Nextcloud und die Ordner-Angaben behalten dabei aber den neuen Namen. |
 
-Das Zahl-Schild bei „Sicherungen“ in der Seitenleiste nennt die Läufe, die sich noch rückgängig machen lassen.
+Die graue Zahl bei „Sicherungen“ in der Seitenleiste nennt die Läufe, die sich noch rückgängig machen lassen – sie ist
+keine offene Aufgabe. Öffnen Sie die Seite, während etwas läuft, steht in der leeren Liste „Die Liste wird nach der
+laufenden Aufgabe eingelesen.“; danach füllt sie sich von selbst.
 
 **Markieren:** Ein Klick markiert einen Eintrag oder hebt die Markierung wieder auf – so lassen sich nach
 *Alle markieren* einzelne Einträge abwählen. Umschalt-Klick markiert einen Bereich, Strg+A alle.

@@ -28,6 +28,10 @@
       "Duplicate videos – the same as another file",
       "Duplicates"
     ],
+    "aehnlich": [
+      "Same picture – different tags or details",
+      "Same picture"
+    ],
     "serie": [
       "Burst photos – several photos in the same second",
       "Burst photos"
@@ -54,7 +58,11 @@
     "beschreibung": "Description",
     "ort": "Location",
     "personen": "People",
-    "bewertung": "Rating"
+    "bewertung": "Rating, label",
+    "drehung": "Rotation",
+    "kamera": "Camera, exposure",
+    "urheber": "Author, copyright",
+    "farbprofil": "Color profile"
   },
   "befund": {
     "identisch": [
@@ -105,7 +113,7 @@
     "vorschau": "Preview & findings",
     "schliessen": "Close",
     "neu_einlesen": "Reload",
-    "tasten": "Double-click to open the file · Space: tick off · Del: to the recycle bin · Ctrl+A: all in the folder · Ctrl/Shift: select several · Renamings: “Undo last change”",
+    "tasten": "Double-click to open the file · Right-click: menu · Space: tick off · Del: to the recycle bin · Ctrl+A: all in the folder · Ctrl/Shift: select several · Renamings: “Undo last change”",
     "quelle": "From the last plan of “Clean up folder” ({zeit}) · files already dealt with are left out",
     "quelle_duplikate": "From “Find duplicates” ({zeit}) · files already dealt with are left out",
     "quelle_pruefen": "From “Check folder” ({zeit}) · files already dealt with are left out",
@@ -147,10 +155,72 @@
     "weitere": "  … and {anzahl} more\n",
     "anklicken": " Click a file on the left to view and edit it. \n",
     "start_hinweis": " Open (▷) or click a group on the left – its files and the buttons for them then appear. \n",
+    "start": {
+      "ordner": {
+        "eins": "in 1 folder",
+        "mehr": "in {anzahl} folders"
+      },
+      "frei": "{groesse} will be freed",
+      "tun_titel": "What to do?",
+      "was": {
+        "konflikt": "A sync program (Nextcloud, OneDrive …) has put two versions of the same file next to each other.",
+        "duplikat": "These photos exist a second time with the same content. Listed is the version that can go; the original stays.",
+        "duplikat_video": "These videos exist a second time with the same content. Listed is the version that can go; the original stays.",
+        "aehnlich": "These photos show the same picture as another one but have different tags or details. Listed is the version with fewer details.",
+        "serie": "Several photos from the same second. By date they would get the same name, so they were not renamed.",
+        "ohne_datum": "These files contain no capture date – often they are pictures from a messenger, scans or screenshots.",
+        "live": "Photo and short video belong together and therefore stay unchanged.",
+        "anderes": "These files stayed unchanged for various reasons."
+      },
+      "tun": {
+        "konflikt": "Click a file, compare both versions and decide which one stays.",
+        "duplikat": "Click the group or a folder on the left, then “Move all … duplicates to the recycle bin …” below. Before each deletion the files are compared again. Would you rather keep the other version? Click a file, then “Keep this one …” below its preview. Keep both? Then “Keep both”, or “Tick off as checked” for several.",
+        "duplikat_video": "Click the group or a folder on the left, then “Move all … duplicates to the recycle bin …” below. Before each deletion the files are compared again. Would you rather keep the other version? Click a file, then “Keep this one …” below its preview. Keep both? Then “Keep both”, or “Tick off as checked” for several.",
+        "aehnlich": "Click a photo on the left and compare the two, then press “Keep this one …” or “Keep both” below the previews. Where the other photo contains everything, you can do them all at once: click the group, then the button at the bottom. If you like, the tags in the photo that stays are deleted so that it is tagged again.",
+        "serie": "Click a photo: rename it anyway (with “_1”, “_2” …) or, if both are the same, delete one.",
+        "ohne_datum": "Rename by hand if you like, otherwise tick off.",
+        "live": "Usually nothing – just tick off.",
+        "anderes": "Click a file – the reason then appears here."
+      },
+      "sicher": "Files are only deleted after confirmation, and they go to the Windows recycle bin. A right-click in the list shows all options and a help text.",
+      "leer": "Nothing to do here",
+      "leer_text": "There are no open files. New finds come from “Check folder” and “Clean up folder”.",
+      "leer_abgehakt": "All files are ticked off. “Show ticked-off again” displays them once more.",
+      "anleitung_hinweis": "Part 12 of the manual: cleaning up folders and follow-up."
+    },
     "explorer_ordner": {
       "text": "Open folder in Explorer",
       "hinweis": "Opens this folder in Windows Explorer."
     },
+    "original_im_explorer": "Show original in Explorer",
+    "originale_oeffnen": "Open folder of the originals",
+    "dieser_ordner": "This folder",
+    "originale": "Originals",
+    "doppelte_fotos": {
+      "eins": "1 duplicate photo",
+      "mehr": "{anzahl} duplicate photos"
+    },
+    "doppelte_videos": {
+      "eins": "1 duplicate video",
+      "mehr": "{anzahl} duplicate videos"
+    },
+    "originale_zahl": {
+      "eins": "1 original",
+      "mehr": "{anzahl} originals"
+    },
+    "in_ordnern": {
+      "eins": "in 1 folder",
+      "mehr": "in {anzahl} folders"
+    },
+    "originale_liegen": "The originals are here (click to open the folder)",
+    "weitere_ordner": {
+      "eins": "  … and 1 more folder",
+      "mehr": "  … and {anzahl} more folders"
+    },
+    "fotos_hier": "Duplicate photos in this folder",
+    "videos_hier": "Duplicate videos in this folder",
+    "dateien_hier": "Files in this folder",
+    "ordner_weg": "The folder no longer exists:\n{ordner}",
     "nur_kopie": "only in the copy",
     "nur_original": "only in the original",
     "beide_fehlen": "–  not present in either\n",
@@ -197,6 +267,72 @@
     "im_explorer": {
       "text": "Show in Explorer",
       "hinweis": "Open the folder and select the file."
+    },
+    "behalten": {
+      "text": "Keep this one …",
+      "hinweis": "This file stays, the other one goes to the recycle bin.",
+      "menue": {
+        "eins": "Keep duplicate, delete original …",
+        "mehr": "Keep {anzahl} duplicates, delete originals …"
+      },
+      "menue_hilfe": "The other way round: the duplicate stays with its name and folder, the original goes to the recycle bin.",
+      "kopf": {
+        "eins": "Keep this file and delete the other one?",
+        "mehr": "Keep the duplicates and delete {anzahl} originals?"
+      },
+      "bleibt": "Stays",
+      "weg": "Recycle bin",
+      "viele": "The duplicates stay with their name and in their folder. The originals moved to the recycle bin come from:",
+      "beide": "Keep both",
+      "beide_hinweis": "Nothing is deleted. The pair counts as checked and is no longer shown.",
+      "ja": {
+        "eins": "Keep it and delete the other one",
+        "mehr": "Keep duplicates, delete originals"
+      }
+    },
+    "aehnlich": {
+      "links": "This version",
+      "rechts": "Suggestion: stays",
+      "voll": "The photo on the right contains everything the left one has.",
+      "teils": "The photo on the left has something that is missing on the right. Please compare.",
+      "nur_links": "only left",
+      "nur_rechts": "only right",
+      "seite_links": "Left",
+      "seite_rechts": "Right",
+      "papierkorb_hinweis": "Move the left photo to the recycle bin; the right one stays.",
+      "alle": {
+        "eins": "Delete 1 photo with a complete counterpart …",
+        "mehr": "Delete {anzahl} photos with a complete counterpart …"
+      },
+      "alle_hinweis": "Only photos whose counterpart contains all their tags and details are deleted together. Please look at the others one by one.",
+      "keine_vollen": "Each of these photos has details that are missing in the other one. Please look at them one by one and decide.",
+      "pruefung": "The pictures are compared once more before deleting",
+      "viele": "The same picture stays in the other place, with all tags and details of these photos. Photos moved to the recycle bin come from:",
+      "kopf": {
+        "eins": "Move 1 photo to the recycle bin?",
+        "mehr": "Move {anzahl} photos to the recycle bin?"
+      },
+      "bleiben": {
+        "eins": "1 more photo stays: it has details of its own",
+        "mehr": "{anzahl} more photos stay: they have details of their own"
+      }
+    },
+    "neu_taggen": {
+      "text": {
+        "eins": "Delete the tags in the photo that stays: {datei}",
+        "mehr": "Delete the tags in the {anzahl} photos that stay"
+      },
+      "hinweis": "For tagging again: the next run assigns new tags and a new description. GPS, place, capture date, albums, people and pets stay. Can be undone under “Backups”. Whatever goes to the recycle bin is not changed.",
+      "nicht_bereit": "The tags cannot be deleted like this:",
+      "aufgabe": "Delete existing tags",
+      "fehler": {
+        "eins": "The tags of 1 photo could not be deleted.",
+        "mehr": "The tags of {anzahl} photos could not be deleted."
+      },
+      "fertig": {
+        "eins": "✓ Tags deleted. The photo is tagged again in the next run.",
+        "mehr": "✓ Tags of {anzahl} photos deleted. They are tagged again in the next run."
+      }
     },
     "abhaken": {
       "text": "Tick off as checked",
@@ -270,8 +406,81 @@
         "mehr": "… and {anzahl} more folders"
       },
       "sync": "In a sync folder (Nextcloud, OneDrive …) the files are deleted there too – usually also into a trash bin.",
-      "ja": "Move to recycle bin"
+      "ja": "Move to recycle bin",
+      "leere": "Folders that become empty are deleted"
     },
+    "hilfe": {
+      "text": "Help",
+      "kopf": "What the menu items do",
+      "kopf_duplikate": "Help on duplicates",
+      "regel": "Identical files have the same content. One of them stays (“original”), the others count as duplicates. What stays, in this order:",
+      "regeln": "1. the file without a suffix such as “_1”, “ (2)” or “ - Copy”\n2. the one with the shorter name\n3. the one in the less deeply nested folder\n4. the first one alphabetically",
+      "datum": "The date does not count. For finds from “Build folder structure” the file in the target folder stays.",
+      "original_im_explorer": "Open the folder of the file that stays and select it.",
+      "originale_oeffnen": "Open the folder with the files that stay.",
+      "alle_papierkorb": "All duplicates in it, including subfolders. The originals stay. Folders that become empty are deleted.",
+      "ordner_loeschen": "Move the duplicates to the recycle bin and delete the folder – only if everything in it is a duplicate. Otherwise the folder stays.",
+      "anleitung": "Open manual",
+      "andere": "Would you rather keep the other one, e.g. because of its name? Click the file and press “Keep this one …” below its preview. If both should stay: “Keep both” (ticks the pair off as checked)."
+    },
+    "bleibt": {
+      "titel": {
+        "eins": "Why does the original stay?",
+        "mehr": "Why do the originals stay?"
+      },
+      "zusatz": {
+        "eins": "Its name has no suffix such as “_1”, “ (2)” or “ - Copy”.",
+        "mehr": "Their names have no suffix such as “_1”, “ (2)” or “ - Copy”."
+      },
+      "name": {
+        "eins": "Its name is shorter.",
+        "mehr": "Their names are shorter."
+      },
+      "ordner": {
+        "eins": "It is in a less deeply nested folder.",
+        "mehr": "They are in less deeply nested folders."
+      },
+      "alphabet": {
+        "eins": "It comes first alphabetically.",
+        "mehr": "They come first alphabetically."
+      }
+    },
+    "leere_weg": {
+      "eins": "1 folder that became empty was deleted.",
+      "mehr": "{anzahl} folders that became empty were deleted."
+    },
+    "ordner_loeschen": "Delete folder …",
+    "ordner_frage": {
+      "kopf": "Delete this folder?",
+      "text": {
+        "eins": "The file in it exists a second time. It goes to the recycle bin and the empty folder is deleted.",
+        "mehr": "All {anzahl} files in it exist a second time. They go to the recycle bin and the empty folder is deleted."
+      },
+      "ja": "Delete folder"
+    },
+    "ordner_andere": {
+      "kopf": {
+        "eins": "The folder contains 1 other file",
+        "mehr": "The folder contains {anzahl} other files"
+      },
+      "text": "No duplicate is known for the other files – they may exist only here:",
+      "weitere": {
+        "eins": "… and 1 more",
+        "mehr": "… and {anzahl} more"
+      },
+      "ja": "Delete only the duplicates …",
+      "kopf_originale": "The folder stays – it also contains originals",
+      "originale": {
+        "eins": "1 original stays",
+        "mehr": "{anzahl} originals stay"
+      },
+      "bleiben": {
+        "eins": "1 other file stays",
+        "mehr": "{anzahl} other files stay"
+      }
+    },
+    "ordner_geloescht": "The folder has been deleted.",
+    "ordner_geblieben": "The folder was kept – it is not empty or is currently locked.",
     "alle_laeuft": "Moving to the recycle bin: {anzahl} of {gesamt} …",
     "anhalten": {
       "text": "Stop",
@@ -296,7 +505,9 @@
     "gibt_es_schon": "“{name}” already exists",
     "ki_protokoll": "AI log not updated: {fehler}",
     "problemfotos": "Problem photos not updated: {fehler}",
-    "duplikat_nicht_mehr": "“{datei}” not deleted: the identical file is gone or no longer exactly the same"
+    "duplikat_nicht_mehr": "“{datei}” not deleted: the identical file is gone or no longer exactly the same",
+    "aehnlich_nicht_mehr": "“{datei}” not deleted: the other photo is no longer there or no longer shows the same picture",
+    "aehnlich_mehr_angaben": "“{datei}” not deleted: it has details that are missing in the other photo"
   },
   "duplikate": {
     "ordner": "Searching for duplicates in: {ordner}",

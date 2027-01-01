@@ -128,7 +128,7 @@ def _umziehen(ordner):
                 if not d.lower().endswith((".zip", ".tmp")):
                     p = os.path.join(wurzel, d)
                     z.write(p, os.path.relpath(p, ordner))
-    os.replace(sicherung + ".tmp", sicherung)
+    ft_zahlen.ersetze_sicher(sicherung + ".tmp", sicherung)
     belegt = set()
     for n in namen:                      # „Synonyme.txt“ steht sortiert vor „Synonyme_Deutsch.txt“ - kein Überschreiben
         neu = re.sub(r"_deutsch$", "", n[:-4], flags=re.IGNORECASE) + n[-4:]
@@ -137,7 +137,7 @@ def _umziehen(ordner):
         belegt.add(neu.lower())
         # gewollt (Schritt 236, test_v46): eine nachträglich hier abgelegte Datei (Import einer alten Umzugs-ZIP) gilt
         # und ersetzt die in „de“ - die ältere steht in der Sicherung (Schritt 254: jede Sicherung mit eigenem Namen)
-        os.replace(os.path.join(ordner, n), os.path.join(ziel, neu))
+        ft_zahlen.ersetze_sicher(os.path.join(ordner, n), os.path.join(ziel, neu), behalten=True)   # Schritt 564: Original!
     meldung = ft_sprache.text("meldungen", "hinweise", "bibliotheken_umgezogen", anzahl=len(namen), ordner=ziel,
                               sicherung=os.path.basename(sicherung))
     if ft_ausgabe.HOERER is None:
@@ -434,7 +434,7 @@ def schalte_bibliothek_eintraege_ab(ordner, schluessel):
         if geaendert:
             with open(pfad + ".tmp", "w", encoding="utf-8") as f:
                 f.write("\n".join(zeilen) + "\n")
-            os.replace(pfad + ".tmp", pfad)
+            ft_zahlen.ersetze_sicher(pfad + ".tmp", pfad)
     if fehler:
         raise fehler
 

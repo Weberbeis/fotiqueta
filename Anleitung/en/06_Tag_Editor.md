@@ -164,10 +164,11 @@ open) transfers them into the selected photos; a confirmation shows what changes
   ([Your photo manager](13_digiKam.md)).
 - The tag editor also opens if invalid AI settings are still entered on other pages – it needs no AI.
 
-**Table of contents …** (in the header) writes the file `Fotiqueta_Inhaltsverzeichnis.html` from the photos read into
+**Table of contents …** (in the header) writes the file `_Fotiqueta_Inhaltsverzeichnis.html` from the photos read into
 the folder and opens it in the browser – what is in the photos now, with albums, people, pets, places and the photos
 without tags. The confirmation names folder and number and warns in yellow about changes not yet written; **Create with
-thumbnails** includes small pictures ([Tag photos](04_Fotos_taggen.md), “Run overview and table of contents”).
+thumbnails** includes small pictures; if there are subfolders, each then gets its own file. There are more options on
+the page [Table of contents](18_Inhaltsverzeichnis.md).
 
 > **Tip:** before the AI run, set a few good tags – folder-wide via the folder details, single photos in the tag editor. With
 > “context” on (default) the AI uses them and describes more precisely. Exception: with “Replace ALL existing tags” no

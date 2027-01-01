@@ -59,7 +59,8 @@ class TiereFenster(gui_gesichter.GesichterFenster):
         return ft_tiere.schreibe_namen(od, vs)
 
     def aufgabe(self, funktion, titel, nach_ende=None):
-        self.app._tiere_aufgabe(funktion, titel, nach_ende=nach_ende)
+        self.app._tiere_aufgabe(funktion, titel, nach_ende=nach_ende, pause=True)
+        self.app.aufgabe_restzeit = True                       # Schritt 547
 
     def seite_auffrischen(self):
         self.app.tiere_status_zeigen(erzwingen=True)
@@ -172,10 +173,10 @@ class SeiteHaustiere:
                   wraplength=S.px(900), foreground=S.GRAU).grid(row=0, column=0, columnspan=3, sticky="w")
         z = ttk.Frame(g)
         z.grid(row=1, column=0, columnspan=3, sticky="w", pady=(6, 4))
-        b = ttk.Button(z, text=_sh_text("lernen", "text"), command=self.tiere_lernen)
+        b = self.ts_lernen_knopf = ttk.Button(z, text=_sh_text("lernen", "text"), command=self.tiere_lernen)
         b.pack(side="left")
         gui_dialoge.Hinweis(b, _sh_text("lernen", "hinweis"))
-        b = ttk.Button(z, text=_sh_text("loeschen", "text"), command=self.tiere_daten_loeschen)
+        b = self.ts_loeschen_knopf = ttk.Button(z, text=_sh_text("loeschen", "text"), command=self.tiere_daten_loeschen)
         b.pack(side="left", padx=(8, 0))
         gui_dialoge.Hinweis(b, _sh_text("loeschen", "hinweis"))
         self.feld(g, "TIERE_ELTERNTAG", 2, werte, breite=14,
@@ -496,3 +497,5 @@ class SeiteHaustiere:
         self.tiere_status.configure(text=text, fg=fg, wraplength=S.px(820))
         self.ts_weiter.configure(text=weiter)
         self._ts_weiter_aktion = aktion
+        if getattr(self, "_erkennen_gesperrt", False):           # Schritt 542
+            self.erkennen_sperren(True)

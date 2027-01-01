@@ -9,8 +9,9 @@ run** into its own folder, together with the AI log. This applies to every way i
 tag problem photos again, assign faces, assign animals, folder details and the tag editor. There is no way to switch it off.
 
 **Backup settings:** the *backup folder* is preset to `Fotiqueta_Sicherung` in your user folder (the same value as under
-“Technology & system”). Choose a folder **outside cloud and sync folders** and outside the picture folder. The backups are as large as
-the changed photos.
+“Technology & system”). It is best placed on **another drive** with plenty of free space: the backups are as large as the
+changed photos. It has to be outside the picture folder and does not belong in a synced folder (Nextcloud, OneDrive …),
+otherwise the backups are uploaded as well.
 
 **Is there enough space?** Before a writing run, Fotiqueta compares the size of the photos with the free space in the
 backup folder. If it is not enough, the message “Not enough space for the backup” appears: **Choose another backup folder
@@ -49,7 +50,9 @@ The **kind** says where the run comes from:
 | Folder details | “Write into photos …” in the window “Folder details” |
 | Fotiqueta Albums | the separate program [Fotiqueta Albums](17_Alben.md), if it uses the same backup folder. If it renamed an album there – also in Nextcloud or in the folder details –, only Fotiqueta Albums undoes the run completely. Fotiqueta then declines it with a note; single photos from it can still be restored, but Nextcloud and the folder details keep the new name. |
 
-The number chip next to “Backups” in the sidebar gives the runs that can still be undone.
+The grey number next to “Backups” in the sidebar gives the runs that can still be undone – it is not an open task. If
+you open the page while something is running, the empty list says “The list will be loaded after the current task.”;
+it then fills by itself.
 
 **Selecting:** a click selects an entry or removes the selection again – so after *Select all* single entries can be
 deselected. Shift-click selects a range, Ctrl+A all.

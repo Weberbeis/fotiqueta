@@ -74,7 +74,7 @@
     "aus_quelle": "aus dem Tag",
     "benannt": "Im Foto benannt",
     "quelle_sagt": "Im Foto steht",
-    "hinweis_u": "Diese Tiere sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten. Ähnliche Fotos derselben Situation landen oft gemeinsam hier.",
+    "hinweis_u": "Diese Tiere sehen sich ähnlich – einmal benennen oder ignorieren gilt für alle markierten.",
     "hinweis_e": "Tiere ohne ähnliche Tiere. Fremde mit I ignorieren, Fehlfunde mit K.",
     "hinweis_pruefen": "Name aus dem Foto, aber einem anderen Tier deutlich ähnlicher. Enter = ändern, B = behalten.",
     "hinweis_vorhanden": "Im Foto schon benannt – nur zur Ansicht.",
@@ -139,6 +139,10 @@
   "neu_einlesen": "Neu einlesen",
   "gruppen_titel": "Gruppen",
   "alle_markieren": "Alle markieren",
+  "sichere_markieren": {
+    "text": "Sichere markieren",
+    "tip": "Markiert nur die Gesichter, bei denen der Vorschlag sicher ist (grün). Ansehen, dann mit Enter gemeinsam bestätigen."
+  },
   "auswahl_aufheben": "Auswahl aufheben",
   "als_bild": "Als {bild}",
   "bild_tip": "Das aktive {einer} wird das {bild}.",
@@ -194,7 +198,8 @@
   },
   "bestaetigt": "bestätigt",
   "doppelt": "doppelt?",
-  "wie": "wie {name} {wert}",
+  "wie_name": "wie {name}",
+  "anderer_name": "anderer Name",
   "neu_marke": "neu",
   "leer_gruppe": "Diese Gruppe ist leer – nächste Gruppe links wählen.",
   "ok": {
@@ -202,12 +207,21 @@
     "zuweisen_tip": "Kein Vorschlag – öffnet die Namensauswahl.",
     "name": "Bestätigen: {name}",
     "viele": "Bestätigen: {anzahl} Vorschläge ({namen} Namen)",
+    "viele_kurz": "Bestätigen: {anzahl} ({namen} Namen)",
     "plus": " + {anzahl}× Name …",
     "tip_zeile": "{anzahl}× {name}",
     "ohne_vorschlag_tip": "\nOhne Vorschlag: Namensauswahl öffnet sich."
   },
   "pbild_tip_name": "Das aktive {einer} wird das Bild für „{name}“ (Gruppenliste, Namensauswahl).",
   "pbild_tip_ohne": "Das aktive {einer} hat noch keinen Namen.",
+  "andere_namen": {
+    "text": {
+      "eins": "1 anderer Name: {name} – anzeigen",
+      "mehr": "{zahl} andere Namen – nächsten anzeigen"
+    },
+    "tip": "Fotiqueta schlägt hier inzwischen einen anderen Namen vor. Klick springt zum Bild; mit der Leertaste nehmen Sie es aus der Auswahl."
+  },
+  "uebernehme": "Wird übernommen …",
   "markiert": {
     "eins": "1 markiert",
     "mehr": "{anzahl} markiert"
@@ -215,7 +229,7 @@
   "gruppe_kopf": "{titel} ({anzahl})",
   "gruppe_kopf_vorschlag": "Vorschlag: {titel} ({anzahl})",
   "hinweise": {
-    "v": "Sichere zuerst, „bitte prüfen“ dahinter. Die Gruppe bleibt stehen; „neu“ = Vorschlag hat sich geändert.",
+    "v": "Sichere zuerst, „bitte prüfen“ dahinter. „neu“ = Vorschlag geändert, Zahl = Ähnlichkeit.",
     "spaeter": "Zurückgestellt – zählt noch als offen.",
     "name": "Bestätigt, aber noch nicht in die Fotos geschrieben. Falsches mit O zurücknehmen."
   },
@@ -232,7 +246,13 @@
   "naechster": "; als Nächstes ähnlich: {name} {wert})",
   "gruppe_erledigt": "Gruppe erledigt",
   "gruppe_erledigt_hinweis": "Gruppe erledigt – nächste Gruppe links wählen.",
-  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Klick auf ein {einer} wählt es, Esc schließt.",
+  "zoom": {
+    "ganz": "Ganzes Bild",
+    "ganz_tip": "Das ganze Foto zeigen (Taste 0)",
+    "kleiner_tip": "Verkleinern (Mausrad oder Taste −)",
+    "groesser_tip": "Vergrößern (Mausrad oder Taste +). Mit gedrückter Maustaste den Ausschnitt verschieben."
+  },
+  "gross_zeile": "{vorschlag}    —    Enter: {knopf}    —    Klick auf ein {einer} wählt es, Mausrad zoomt, Esc schließt.",
   "name_zuweisen": "Name zuweisen",
   "zuweisen": "Zuweisen",
   "am_aehnlichsten": "Am ähnlichsten",

@@ -194,8 +194,8 @@
     "trenner": " | ",
     "ohne_fehler": "{vorgang} ohne Fehler abgeschlossen.",
     "mit_fehler": {
-      "eins": "{vorgang} abgeschlossen - 1 Datei konnte nicht {verb} werden (Gründe stehen oben).",
-      "mehr": "{vorgang} abgeschlossen - {anzahl} Dateien konnten nicht {verb} werden (Gründe stehen oben)."
+      "eins": "{vorgang} abgeschlossen - 1 Datei konnte nicht {verb} werden (Gründe stehen bei „FEHLER“).",
+      "mehr": "{vorgang} abgeschlossen - {anzahl} Dateien konnten nicht {verb} werden (Gründe stehen bei „FEHLER“)."
     }
   }
 }

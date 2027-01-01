@@ -7,6 +7,90 @@ in the [German release notes](../de/Release_Notes.md).
 
 ## About this version
 
+**V27.01.01** (released on 01.01.2027) mainly helps you **tidy up duplicate files**: “Follow-up” explains each group, shows the
+photos side by side and lets you choose which version stays. The **table of contents** has a page of its own and can
+create one file in every subfolder. When **assigning faces and pets**, Fotiqueta responds much faster, and you can zoom
+in the large view.
+
+## New in V27.01.01 (compared with V26.12.27)
+
+**Tidying up duplicate files (“Follow-up”)**
+
+- **Rather keep the other version:** below each preview there is **Keep this one …**, and **Keep both** in the middle
+  – for several files or whole folders with a right-click.
+- **The same photo with different details:** the new group “Same picture” shows both photos side by side with their
+  differences. Only photos fully contained in the other one are deleted together. If you like, the tags in the photo
+  that stays are deleted so that it is tagged again.
+- **Folders and Explorer:** below each preview is the folder as a tree, with “Show in Explorer” – also for the
+  original and for whole folders. New is a right-click menu with help and **Delete folder …**.
+- **Easier to understand:** the window explains each group and says why an original stays. When deleting many files
+  there is a progress bar with the time left; folders that become empty go as well. After each decision the next file
+  is already selected.
+
+**“Check folder” and “Clean up folder”**
+
+- **The result of the check is remembered**, also after a restart, and is updated when you delete or tick off files.
+  Folders that contain only videos can be checked too.
+- **Tidy up in every step:** a row at the very bottom offers “Clean up old reports …” and, new, **Delete existing tags
+  …** (with a backup; GPS, place, date, albums, people and pets stay) and **Delete all Fotiqueta files …** (to the
+  recycle bin).
+- **Options apply to all picture folders** and stay saved. Videos are never moved without you noticing: plan and
+  confirmation give their number.
+- **Faster:** “Apply” only reads new and changed files again.
+
+**Table of contents on its own page**
+
+- **One file per subfolder**, plus a start page with links to all folders – with thumbnails even for large archives.
+  Or one file for everything, as before.
+- **Existing** tables of contents are listed: open, update, delete (only the HTML files).
+- **Only what has changed is written again** – Nextcloud etc. do not upload unchanged files once more.
+- **A run no longer writes one.** It used to replace a version with pictures by one without; the run overview stays.
+
+**Fotiqueta’s files are at the top of the folder**
+
+- The table of contents and the AI log now start with “_” too (`_Fotiqueta_KI_Tags.json`). Existing files remain valid; they
+  are renamed by the next run or with “Clean up file names”. Older versions of Fotiqueta do not know the new name – please
+  use the same version on all PCs.
+
+**Assigning faces and pets**
+
+- **“Ignore”, “Confirm” and the other decisions respond much faster**, especially with thousands of open faces. Fotiqueta shows
+  “Applying …” at once and then what was done, for example “✓ 1× ignored”. Clicks made during a longer wait no longer hit the
+  next face.
+- **Large view with zoom:** mouse wheel or keys −, +, 0; hold the mouse button to move the view. It now always comes
+  to the front.
+- **Easier to recognise:** larger pictures, the similarity as a badge in the picture, coloured frames for each state.
+  If a suggestion has changed, “1 different name … – show” leads straight to it.
+- **Select certain ones** selects only the certain suggestions of a group.
+- **Steadier:** the buttons on the right stay in place.
+- **Writing names** can be paused and stopped and shows the time left. While something is running, the buttons of the
+  pages “Faces” and “Pets” are grey.
+
+**Other changes**
+
+- **“Technology & system”:** below “Tag language follows the app language” it now says how to choose another language for the tags; a click
+  takes you straight there.
+
+**Fixed**
+
+- In the tag editor, the picture size (“Small”, “Medium”) and the hint line below the pictures were cut off at the
+  normal window size.
+- “Other name …” and “New name …” opened invisibly when the large view was minimised.
+- The window could get stuck while building “Clean up folder”.
+- “Clean up folder” got a scroll bar while a task was running.
+- Hints on hovering were missing in some places, e.g. for “Confirm”.
+- “Backups” stayed empty if you opened the page during a task; the number on the left is now grey and explains itself
+  on hovering.
+- If files were locked only briefly (e.g. by synchronisation), Fotiqueta gave up too early for the comparison overview,
+  the libraries, the tag editor and when reloading the sample photos.
+- **Accented letters from other programs:** some older programs write description, title and place into the IPTC field
+  without stating the character set. When Fotiqueta then wrote to such a photo, accented letters there became unreadable
+  (“Gr?ße”), or a keyword was added as “KÃ¶ln”. Now all texts are kept.
+
+**Manual:** part 12 explains with a graphic which of the identical files stays. Part 18 is new (table of contents).
+
+## About V26.12.27
+
 **V26.12.27** (released on 27.12.2026) makes **backing up and undoing more reliable**. It is based on a review of the
 whole program in which Fotiqueta was deliberately disturbed or stopped at every point in many hundreds of runs. No
 photo was lost; fixed are the cases in which undo got stuck or the AI log no longer matched the photos.

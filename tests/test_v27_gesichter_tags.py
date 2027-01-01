@@ -358,6 +358,111 @@ if root:
     root.update()
     titel = [t for s, t, ks in f.gruppen_liste if ks]
     check("Fenster zeigt Gruppen (Vorschläge, Prüfen, Bestätigt …)", "Anna" in titel and "Prüfen" in titel, titel)
+    # Schritt 546 (Nutzer 30.12.2026: „Die Buttons rechts springen – je nach Textlänge – hoch und runter“)
+    def _hoehen(foto="a.jpg", vorschlag="Kein Vorschlag"):
+        f.l_foto.configure(text=foto); f.l_vorschlag.configure(text=vorschlag); root.update()
+        return [b[0].winfo_rooty() - f.fenster.winfo_rooty() for b in f.knoepfe.values()]
+    f.fenster.state("normal"); f.fenster.geometry("1400x900+0+0"); root.update()
+    f.oeffne_gruppe(("v", "Anna")); kurz = _hoehen(); lang = _hoehen("Langer Ordnername " * 20, "Vorschlag: Anna " * 12)
+    check("Knöpfe rechts: gleiche Stelle bei kurzem und langem Text", kurz == lang and len(set(kurz)) == 8, (kurz, lang))
+    _grau = f.knoepfe["behalten"][0].instate(["disabled"])
+    f.oeffne_gruppe(("pruefen",)); check("… und in der Gruppe „Prüfen“ („behalten“ sonst grau)", _hoehen() == kurz and _grau
+          and f.knoepfe["behalten"][0].instate(["!disabled"]), (kurz, _hoehen(), f.gruppe))
+    for _h in (780, 700, 640):                             # Windows-Lauf 30.12.2026: langer Text verdrängte die unterste Zeile
+        f.fenster.geometry(f"1400x{_h}+0+0"); root.update(); _a = _hoehen(); _b = _hoehen("Langer Ordnername " * 30, "Vorschlag: Anna " * 20)
+        check(f"… auch bei {_h} px Fensterhöhe, Datenschutz-Zeile bleibt", _a == _b and f.l_datenschutz.winfo_rooty() + f.l_datenschutz.winfo_height()
+              <= f.fenster.winfo_rooty() + f.fenster.winfo_height() and f.l_datenschutz.winfo_height() > 15, (_a, _b))
+    f.fenster.geometry("1400x900+0+0"); root.update(); _hoehen(vorschlag="Kein Vorschlag (am ähnlichsten: Clara -0,12, zu unsicher) " * 2)
+    check("Schritt 558: Text rechts bricht nach dem wirklichen Platz um", f.l_vorschlag.winfo_reqwidth() <= f.vorschau.winfo_width()
+          and f.l_vorschlag.winfo_width() >= f.l_vorschlag.winfo_reqwidth(), (f.l_vorschlag.winfo_reqwidth(), f.vorschau.winfo_width()))
+    f.fenster.geometry("1400x640+0+0"); root.update()
+    _u = f.b_zurueck.winfo_rooty()
+    check("niedriges Fenster: alle Knöpfe ganz zu sehen", all(b[0].winfo_ismapped() and b[0].winfo_height() >= 20
+          and b[0].winfo_rooty() + b[0].winfo_height() <= _u for b in f.knoepfe.values()), [(b[0].winfo_rooty(), b[0].winfo_height()) for b in f.knoepfe.values()] + [_u])
+    # Schritt 548 (Nutzer 30.12.2026: „Wie finde ich jetzt den 2. Namen am schnellsten?“)
+    f.fenster.geometry("1400x900+0+0"); root.update(); f.oeffne_gruppe(("v", "Anna")); f.alle_markieren(); root.update()
+    check("nur ein Name in der Gruppe: kein Link", f.l_andere.cget("text") == "" and f.andere_namen() == [])
+    _k = f.ansicht[-1]; _p1 = f.vs.p1[_k]; f.vs.p1[_k] = "Bert"            # wie nach weiterem Lernen: Vorschlag geändert
+    f.liste_fuellen(); f.zeichne_kacheln(); root.update()
+    check("Vorschlag geändert: Link nennt den Namen, Gruppe bleibt stehen", f.l_andere.cget("text") == "1 anderer Name: Bert – anzeigen"
+          and len(f.ansicht) == 3, f.l_andere.cget("text"))
+    _neu = [f.cv.itemcget(i, "text") for i in f.cv.find_all() if f.cv.type(i) == "text"]
+    check("… Bild mit „neu“ und anderem Namen", "neu · anderer Name" in _neu and "Bert" in _neu, _neu)
+    def _rahmen(k):                                          # (Farbe, sitzt genau um das Bild?)
+        r = f._rahmen_items.get(k)
+        if not r or not r["rahmen"] or f.cv.itemcget(r["rahmen"], "state") != "normal": return None
+        x0, y0, x1, y1 = f.cv.bbox(f._bild_items[k]); a, d = f.cv.coords(r["rahmen"]), r["dicke"]
+        return f.cv.itemcget(r["rahmen"], "fill"), max(abs(p - q) for p, q in zip(a, (x0 - d, y0 - d, x1 + d, y1 + d))) <= 1
+    root.update()
+    check("Schritt 550: anderer Name - dicker roter Rahmen genau um das Bild, auch markiert", _k in f.markiert and _rahmen(_k) == (f.TYPEN["anders"][0], True)
+          and f._rahmen_items[_k]["dicke"] == 5, _rahmen(_k))
+    check("… „sicher“ ohne Rahmen", [_rahmen(k) for k in f.ansicht if k != _k] == [None, None])
+    def _schild(k):                                          # (Farbe, Zahl, sitzt in der linken oberen Ecke?)
+        r = f._rahmen_items[k]; g, z = r["schild"]; x0, y0, _, _ = f.cv.bbox(f._bild_items[k]); a = f.cv.coords(g); b = f.cv.bbox(z)
+        return f.cv.itemcget(g, "fill"), f.cv.itemcget(z, "text"), abs(a[0] - x0 + r["dicke"]) <= 1 and abs(a[1] - y0 + r["dicke"]) <= 1 \
+            and a[0] < b[0] and a[1] <= b[1] and b[2] < a[2] and b[3] <= a[3] and f.cv.itemcget(z, "state") == "normal"
+    _komma = sys.modules["ft_sprache"].dezimal
+    check("Schritt 551: Schild mit Ähnlichkeit links oben im Bild, Farbe je Typ", all(_schild(k) == (f.TYPEN[t][0], _komma(f.vs.s1[k]), True)
+          for k, t in [(_k, "anders")] + [(k, "sicher") for k in f.ansicht if k != _k]), [_schild(k) for k in f.ansicht])
+    check("… darunter Name und Status", {"Anna", "sicher"} <= set(_neu), _neu)
+    check("… Bildgrößen eine Stufe größer, Mittel voreingestellt", [g for _, g in f.GROESSEN] == [120, 160, 220] and f.kgr.get() == 160)
+    def _hell(c):
+        r = [x / 65535 for x in f.cv.winfo_rgb(c)]; r = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in r]
+        return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]
+    def _kontrast(a, b): a, b = sorted((_hell(a), _hell(b)), reverse=True); return (a + 0.05) / (b + 0.05)
+    _typ = [f.kachel_typ(_k, c, a) for c, a in ((f.GRUEN, False), (f.WARNFARBE, False), (f.GRAU, False), (f.GRUEN, True))]
+    check("… Typ je Farbsinn", _typ == ["sicher", "pruefen", "unbekannt", "anders"], _typ)
+    _k45 = {(n, g): round(_kontrast(t[1], g), 1) for n, t in f.TYPEN.items() for g in ("white", "#e3edfa", "#d6e6fb")}
+    check("… farbige Schrift gut lesbar (4,5:1), auch auf markierten Kacheln", min(_k45.values()) >= 4.5, _k45)
+    f.aktiv = f.ansicht[0]; f.l_andere.event_generate("<Button-1>"); root.update()
+    check("… Klick springt hin, Markierung bleibt", f.aktiv == _k and len(f.markiert) == 3, (f.aktiv, _k, f.markiert))
+    f.markiere_aktiv(); root.update()
+    check("… Leertaste nimmt es heraus: Knopf wieder mit einem Namen", f.knoepfe["ok"][0].cget("text").startswith("Bestätigen: Anna (2)"),
+          f.knoepfe["ok"][0].cget("text"))
+    f.vs.stufe, _st = (lambda k, _alt=f.vs.stufe: "mittel" if k == f.ansicht[0] else _alt(k)), f.vs.stufe
+    f.zeichne_kacheln(); root.update()
+    check("… „bitte prüfen“ mit gelbem Rahmen", _rahmen(f.ansicht[0]) == (f.TYPEN["pruefen"][0], True), _rahmen(f.ansicht[0]))
+    del f.vs.stufe
+    # Schritt 553 (Nutzer 30.12.2026: „‚Sichere markieren‘ einbauen“)
+    f.alle_markieren(); f.vs.stufe = lambda k, _alt=f.vs.stufe: "mittel" if k == f.ansicht[0] else _alt(k)
+    f.zeichne_kacheln(); root.update()
+    check("Knopf „Sichere markieren“ nennt die Zahl", f.b_sichere.cget("text") == "Sichere markieren (1)", f.b_sichere.cget("text"))
+    _reihe = f.b_sichere.master.pack_slaves(); _x = _reihe[1].winfo_x()          # Schritt 563
+    check("„Sichere markieren“ steht vor „Alle markieren“", _reihe[0] is f.b_sichere and "Alle markieren" in _reihe[1].cget("text"))
+    f.b_sichere.configure(text="Sichere markieren (123)"); root.update()
+    check("andere Zahl: die Knöpfe daneben wandern nicht", _reihe[1].winfo_x() == _x, (_x, _reihe[1].winfo_x()))
+    f.b_sichere.configure(text="Sichere markieren (1)")
+    f.b_sichere.invoke(); root.update()
+    check("… markiert nur die grünen - nicht „bitte prüfen“, nicht den anderen Namen", f.markiert == {f.ansicht[1]} and f.ansicht[2] == _k
+          and f.aktiv == f.ansicht[1], (f.markiert, f.ansicht, _k))
+    check("… Bestätigen gilt genau für diese", f.ziele() == [f.ansicht[1]] and f.knoepfe["ok"][0].cget("text").startswith("Bestätigen: Anna "))
+    del f.vs.stufe
+    f.oeffne_gruppe(("pruefen",)); root.update()
+    check("… ohne sichere: grau, kein Klick", f.b_sichere.instate(["disabled"]) and f.b_sichere.cget("text") == "Sichere markieren" and f.sichere_markieren() is None and not f.markiert)
+    if root.tk.call("tk", "windowingsystem") == "win32":       # Startgröße mit der echten Schrift (hier sonst nur eine Ersatzschrift)
+        _b = min(gui.gui_stil.px(1380), root.winfo_screenwidth()); f.fenster.geometry(f"{_b}x{gui.gui_stil.px(700)}+0+0"); root.update()
+        _eng = [w for z in f.b_sichere.master.master.winfo_children()[:3] for w in z.winfo_children() if w.winfo_ismapped()
+                and w.winfo_rootx() + w.winfo_width() > z.winfo_rootx() + z.winfo_width() + 1 or w.winfo_ismapped() and w.winfo_width() < w.winfo_reqwidth()]
+        check(f"… Zeilen über den Bildern passen bei {_b} px", not _eng, [w.cget("text") for w in _eng])
+    f.oeffne_gruppe(("v", "Anna")); f.ansicht = f.ansicht + ([_k] if _k not in f.ansicht else []); f.zeichne_kacheln(); root.update()
+    f.fenster.geometry("1400x900+0+0"); root.update()
+    f.alle_markieren(); root.update(); _ok, _tip = f.knoepfe["ok"][0], f.knoepfe["ok"][3]
+    check("Knopf nennt zwei Namen", "2 Namen" in _ok.cget("text"), _ok.cget("text"))
+    import time as _t0
+    _ok.event_generate("<Enter>"); _e = _t0.time() + 1.2
+    while _t0.time() < _e: root.update(); _t0.sleep(0.02)
+    _w = _tip.fenster.winfo_children()[0].cget("text") if _tip.fenster else None
+    check("Hinweis auf „Bestätigen“ erscheint und nennt beide", _w and "2× Anna" in _w and "1× Bert" in _w, _w)
+    _ok.event_generate("<Leave>"); root.update()
+    _punkt = repr(("v", "Bert")); f.baum.selection_set(_punkt); root.update()
+    check("andere Gruppe angeklickt: das Gesicht liegt jetzt dort", f.gruppe == ("v", "Bert") and _k in f.ansicht, (f.gruppe, f.ansicht))
+    f.baum.selection_set(repr(("v", "Anna"))); root.update()
+    check("zurück: Gruppe neu aufgebaut, ohne das andere Gesicht", f.gruppe == ("v", "Anna") and len(f.ansicht) == 2 and _k not in f.ansicht)
+    f.vs.p1[_k] = _p1; f.liste_fuellen(); f.oeffne_gruppe(("v", "Anna"))
+    _b = f.b_zurueck; _m = lambda b, t: gui.tkfont.Font(root=f.fenster, font=gui.ttk.Style(f.fenster).lookup(str(b.cget("style")) or "TButton", "font") or "TkDefaultFont").measure(t)
+    _l = f.passender_text(_b, ["Rückgängig: 12× Maximiliane Beispielfamilie-Musterfrau bestätigt und noch viel mehr Text dazu"], "Strg+Z")
+    check("langer Knopftext: gekürzt, Taste bleibt ganz", _l.endswith("…   [Strg+Z]") and _m(_b, _l) <= _b.winfo_width() - 20, _l)
+    check("kurzer Knopftext unverändert", f.passender_text(_b, ["Kurz"], "O") == "Kurz   [O]")
     f.oeffne_gruppe(("v", "Anna")); f.alle_markieren()
     check("Knopf nennt den Namen", f.knoepfe["ok"][0].cget("text").startswith("Bestätigen: Anna"),
           f.knoepfe["ok"][0].cget("text"))
@@ -391,6 +496,34 @@ if root:
           not app.lauf.laeuft() and str(_sk.cget("state")) == "disabled" and not _sk.master.winfo_manager(),
           app.fortschritt_text.cget("text"))
     ft.ABBRUCH_ANGEFORDERT = False
+
+    # Schritt 547 (Nutzer 30.12.2026: „Es steht ‚Lernen/Suchen stoppen‘, obwohl nur Namen in die Fotos geschrieben werden“)
+    _aus, _E = sys.modules["ft_ausgabe"], sys.modules["ft_einstellungen"]
+    _nr = [0]
+    def _schreibt():
+        for n in range(1, 400):
+            _E.pause_abwarten()
+            if ft.ABBRUCH_ANGEFORDERT:
+                break
+            _nr[0] = n; _aus.zeile(f"[{n}/9000] x", art="bild", nr=n, gesamt=9000); _t.sleep(0.05)
+    f.aufgabe(_schreibt, "Namen schreiben")
+    _ende = _t.time() + 5
+    while _t.time() < _ende: root.update(); _t.sleep(0.02)
+    # während der Aufgabe gehört die Ausgabe dem Protokoll - geprüft wird danach
+    _k, _z = (_sk.cget("text"), app.gesichter_pause_knopf.winfo_manager(), app.aufgabe_pausierbar), app.fortschritt_text.cget("text")
+    app.gesichter_pause_knopf.invoke(); _t.sleep(0.4); _bei = _nr[0]; _t.sleep(0.5)
+    _danach = _nr[0]
+    _sk.invoke(); _ende = _t.time() + 5
+    while _t.time() < _ende and app.lauf.laeuft(): root.update(); _t.sleep(0.02)
+    for _ in range(20): root.update(); _t.sleep(0.02)
+    check("Namen schreiben: Knopf heißt nur „Stoppen“, daneben „Pause“", _k == ("Stoppen", "pack", True), _k)
+    check("… Zeile mit Restzeit", _z.startswith("Foto ") and "noch ca." in _z, _z)
+    check("… Pause hält an", _danach == _bei and _bei > 10, (_bei, _danach))
+    check("… Stoppen auch aus der Pause", not app.lauf.laeuft() and _nr[0] <= _bei + 1)
+    ft.ABBRUCH_ANGEFORDERT = False
+    import inspect as _in
+    check("… beide Schreibschleifen kennen die Pause", all("E.pause_abwarten()" in _in.getsource(sys.modules[m].schreibe_namen)
+          for m in ("ft_gesichter", "ft_tiere")))
 
     # Schritt 135: Gesichter auch im Vergleichsmodus (eigenes Häkchen, nie bei „Nur analysieren“)
     _alt135 = (ft.GESICHTER_IM_LAUF, ft.GESICHTER_IM_VERGLEICH, ft.NUR_VERGLEICHEN, ft.NUR_ANALYSIEREN)
@@ -507,7 +640,7 @@ import dateinamen_bereinigen as db
 ordner = tempfile.mkdtemp()
 for n in ("a (1).jpg", "b (1).jpg"):
     Image.new("RGB", (20, 20)).save(os.path.join(ordner, n))
-with open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
+with open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8") as f:
     json.dump({"a (1).jpg": {"subject": ["Hund"], "tagslist": []}, "b (1).jpg": {"subject": ["Katze"], "tagslist": []}}, f)
 aus = io.StringIO()
 with contextlib.redirect_stdout(aus):
@@ -528,7 +661,7 @@ try:
         db.zurueck(ordner)
 finally:
     os.rename = echt_rename
-with open(os.path.join(ordner, "Fotiqueta_KI_Tags.json"), encoding="utf-8") as f:
+with open(os.path.join(ordner, "_Fotiqueta_KI_Tags.json"), encoding="utf-8") as f:
     prot = json.load(f)
 check("zurueck(): gesperrte Datei bricht nicht alles ab", os.path.exists(os.path.join(ordner, "a (1).jpg"))
       and os.path.exists(os.path.join(ordner, "b.jpg")), os.listdir(ordner))

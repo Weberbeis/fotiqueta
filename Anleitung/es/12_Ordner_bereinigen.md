@@ -10,7 +10,7 @@ hacer antes de etiquetar. **Solo lee**; no necesita la IA y se puede **Detener**
 | Punto | Qué se comprueba | Botón |
 |---|---|---|
 | Archivos duplicados | Fotos y vídeos idénticos, también en carpetas distintas | **Ver duplicados …** |
-| Misma imagen, otros datos | La misma imagen JPEG en la que solo cambian los datos. Al lado se indica qué es diferente, p. ej. «diferente: etiquetas, lugar». Decida usted cuál se queda y borre la otra a mano. | **Ver en el editor** (muestra solo esas fotos; **Esc** vuelve a mostrarlas todas), **Abrir carpeta** |
+| Misma imagen, otros datos | La misma imagen JPEG en la que solo cambian los datos. Al lado se indica qué es diferente, p. ej. «diferente: etiquetas, lugar». Cuál se queda lo decide usted en la ventana «Revisión posterior» (grupo «Misma imagen», más abajo). | **Comparar …**, **Ver en el editor** (muestra solo esas fotos; **Esc** vuelve a mostrarlas todas) |
 | Nombres de archivo | Nombres que «Limpiar carpeta» ordenaría | **Limpiar carpeta** |
 | Lugar | Fotos sin GPS que tampoco tienen un lugar indicado, ni en la foto ni en los datos de carpeta. Si lo indica antes de la pasada, la IA ya lo conoce al describir. Solo vale para fotos sin GPS; los datos GPS existentes no cambian. | **Indicar lugar …** |
 | Etiquetas | Fotos sin etiquetas y sin descripción | **Etiquetar fotos** |
@@ -18,6 +18,11 @@ hacer antes de etiquetar. **Solo lee**; no necesita la IA y se puede **Detener**
 **Ver duplicados …** toma los pares que ha encontrado la comprobación y abre directamente la ventana **Revisión
 posterior** en «Duplicados», sin una segunda búsqueda. En el asistente «Limpiar carpeta», el paso 1 cuenta entonces como
 hecho.
+
+**El resultado queda guardado** para cada carpeta de imágenes, también después de reiniciar («Comprobado el …»). Si
+borra algo o lo marca como revisado en «Revisión posterior», la página actualiza los números por sí sola. En la barra
+lateral, «Comprobar carpeta» muestra un **!** mientras queden puntos pendientes; al pasar el ratón por el número de
+«Limpiar carpeta» se ve de qué se compone. También se pueden comprobar carpetas que solo contienen vídeos.
 
 **Cómo transcurre la comprobación:** la línea de estado muestra «parte 1 de 3» (leer archivos, leer fotos, comparar) y
 el tiempo restante de esa parte. Al comparar, el tiempo restante se basa en la cantidad de datos (los vídeos grandes
@@ -27,7 +32,7 @@ nuevo**), durante la comprobación **Pausa** y, en la pausa, **▶ Continuar**; 
 detiene entre dos archivos y no cuenta para el tiempo restante ([Interfaz](03_Oberflaeche.md), «Iniciar, pausa y
 detener»).
 
-Arriba está la **recomendación**: qué primero y qué después. El botón del siguiente paso es azul. Si luego cambia algo, se indica
+Arriba está la **recomendación**: qué primero y qué después. El botón del siguiente paso es azul. Si después se renombra, etiqueta u ordena algo, se indica
 «compruebe de nuevo». Las fotos que están solo en la nube se cuentan, pero no se descargan ni se comprueban. Las listas
 completas están en el registro.
 
@@ -49,12 +54,14 @@ las fotos ya tienen datos de caras o mascotas, avisa antes de renombrar. La pág
 - **Abajo** solo están **← Atrás**, **Aplicar y seguir →** (o **Siguiente →** si no hay nada que hacer) y, a la derecha,
   **Saltar paso**. El azul marca siempre la acción posible en ese momento: primero «Crear plan» y después «Aplicar y
   seguir →».
-- Fotiqueta recuerda el avance **de cada carpeta de imágenes**; con otra carpeta aparece el avance de esa.
+- Fotiqueta recuerda el **paso de cada carpeta de imágenes**. Las **opciones** (profundidad de las carpetas, vídeos,
+  casillas), en cambio, valen para todas las carpetas de imágenes y se quedan como las eligió la última vez, también
+  después de reiniciar y de «Empezar de nuevo».
+- **Abajo del todo**, en todos los pasos, está la fila **Limpieza** con tres botones (véase «Limpieza» al final de esta parte).
 
 **Primero el plan, después ejecutarlo:** «Abrir plan» y «Aplicar y seguir →» solo valen mientras el último plan creado
 corresponda a este paso y a la selección. Si después cambia algo –una casilla, la profundidad de las carpetas, la opción
-de los vídeos o la carpeta de imágenes–, el cuadro del plan indica «vuelva a crear el plan». Al ejecutar, Fotiqueta
-vuelve a calcular el plan por seguridad y pregunta antes; todo se puede deshacer.
+de los vídeos o la carpeta de imágenes–, el cuadro del plan indica «vuelva a crear el plan». Al ejecutar, Fotiqueta vuelve a calcular el plan por seguridad (solo vuelve a leer los archivos nuevos y los modificados) y pregunta antes; todo se puede deshacer.
 
 > **Consejo:** la primera vez, pruébelo con una **copia** de la carpeta.
 
@@ -76,8 +83,7 @@ elegir:
 etiquetas; así, dos fotos iguales siguen siendo duplicados aunque ambas hayan recibido las mismas etiquetas una tras otra.
 
 Fotiqueta compara primero el tamaño y solo lee por completo los archivos del mismo tamaño; la línea de progreso muestra
-cuánto lleva. En cada grupo de archivos idénticos se queda uno: el que **no** lleva un sufijo como `_1`, ` (2)` o
-` - Copia` en el nombre; si no, el de nombre más corto. Los demás aparecen en el paso 4 y en la ventana «Revisión posterior» en el
+cuánto lleva. En cada grupo de archivos idénticos se queda uno (reglas más abajo). Los demás aparecen en el paso 4 y en la ventana «Revisión posterior» en el
 grupo **Duplicados**. La búsqueda no cambia nada; una nueva búsqueda sustituye la lista anterior (`Duplikate.csv` en la
 carpeta de registros). No se comparan archivos que no sean fotos o vídeos, archivos vacíos ni copias en conflicto de
 sincronización (tienen su propio grupo). Los archivos que solo están en la nube (OneDrive/Nextcloud «solo en línea»)
@@ -89,6 +95,22 @@ entonces **Pausa** y **■ Detener**; Detener cancela y se conserva la lista de 
 distintivo dice «No se han encontrado duplicados (N fotos/vídeos revisados)» (verde) o «N duplicados encontrados; decida en
 «Revisar»» (amarillo). Mientras queden duplicados pendientes, **Revisar …** aparece en azul en lugar de «Siguiente →»;
 una vez resueltos, **Siguiente →** lleva al paso 2. «Siguiente →» sin búsqueda omite el paso.
+
+#### ¿Cuál de los archivos idénticos se queda?
+
+Decide la primera regla en la que los archivos se diferencian:
+
+| Regla | Ejemplo: se queda | Duplicado |
+|---|---|---|
+| 1. Nombre **sin sufijo** como `_1`, ` (2)` o ` - Copia` | `Foto.jpg` | `Foto (1).jpg` |
+| 2. **Nombre más corto** | `IMG_2041.jpg` | `Viaje_IMG_2041.jpg` |
+| 3. **Carpeta menos profunda** | `2020\01\clip.mp4` | `2020\01\Videos\clip.mp4` |
+| 4. **Alfabeto** (toda la ruta) | `Excursión\Jardín.jpg` | `Viaje\Jardín.jpg` |
+
+**La fecha no cuenta.** El archivo que se queda se llama «original» en el programa; eso no dice si es la primera toma.
+Las reglas valen para «Comprobar carpeta», «Buscar duplicados» y «Revisión posterior»; en los hallazgos de «Crear
+estructura de carpetas» se queda el archivo de la carpeta de destino. ¿Prefiere conservar el otro archivo? Use
+**Conservar este …** en la ventana «Revisión posterior».
 
 ### Paso 2 – Limpiar nombres de archivo
 
@@ -119,8 +141,8 @@ Una casilla amplía este paso (aquí los vídeos solo se renombran, nunca se mue
 
 **Los informes CSV nuevos** empiezan por «_» (`_Tagging_Auswertung_…`, `_Tagging_Vergleich_…`,
 `_Modellvergleich_Uebersicht.csv`) y en el Explorador, ordenados por nombre, aparecen antes de las fotos. Este paso
-renombra también los informes antiguos sin «_» mientras esté marcada **«Poner «_» delante de los informes CSV
-antiguos»** (por defecto).
+renombra también los informes antiguos sin «_» mientras esté marcada **«Poner «_» delante de los informes
+antiguos y del registro de IA»** (por defecto), y un registro de IA con el nombre anterior (`Fotiqueta_KI_Tags.json`).
 
 Botones: **Crear plan** (no cambia nada, el distintivo indica el número), **Abrir plan** (CSV con nombre antiguo y nuevo, motivo y, si
 un nombre ya estaba ocupado, si ambos archivos son **idénticos byte a byte**), **Aplicar y seguir →** (con pregunta). El
@@ -140,7 +162,7 @@ fecha de captura. La opción **Carpetas:** fija la profundidad:
 | **AAAA\MM** (por defecto) | año y dentro una carpeta por mes: `2024\07` |
 | **AAAA\MM\DD** | año y mes, y dentro una carpeta por día: `2024\07\15` |
 
-La opción no se guarda: tras reiniciar vuelve a estar en AAAA\MM. Las carpetas con nombre propio (p. ej. «2016-06-18
+La opción queda guardada y vale para todas las carpetas de imágenes. Las carpetas con nombre propio (p. ej. «2016-06-18
 Excursión») y su contenido no cambian. Sin fecha de captura, el archivo se queda donde está (a propósito no se usa la
 fecha del archivo) y aparece en la lista del paso 4. Las fotos ya bien ordenadas no se tocan.
 
@@ -153,6 +175,10 @@ Los **vídeos** tienen su propia opción, solo aquí; vale para toda la pasada:
 | **no tocar** | Los vídeos se quedan donde están. |
 
 Los vídeos de carpetas con nombre propio se quedan donde están; la fecha del archivo se conserva.
+
+**Los vídeos nunca se mueven sin que usted lo note:** el plan indica cuántos son y la pregunta los muestra en
+amarillo, p. ej. «12 vídeos se moverán a subcarpetas «Videos» junto a las fotos.» Si antes eligió una carpeta de
+vídeos propia que ahora no está seleccionada, también se indica.
 
 El vídeo de una **Live Photo** se queda siempre con la foto (misma carpeta, mismo nombre).
 
@@ -173,7 +199,7 @@ al deshacer, «Recuperados: 142».
 
 **Borrar carpetas vacías** (casilla en el marco «Carpetas», junto a la profundidad, activada por defecto): después Fotiqueta borra todas las
 carpetas vacías de la carpeta de imágenes, también las que ya estaban vacías, las que tienen nombre propio y las que
-solo contienen `Thumbs.db`. Una carpeta con `desktop.ini` se conserva (guarda p. ej. el nombre visible y el icono de «Mis
+solo contienen `Thumbs.db` o un índice de contenido. Una carpeta con `desktop.ini` se conserva (guarda p. ej. el nombre visible y el icono de «Mis
 imágenes»), igual que la propia carpeta de imágenes, las carpetas ocultas y los vínculos. El cuadro del plan y «Abrir
 plan» indican antes las carpetas; la pregunta muestra las de nivel superior con el símbolo de carpeta («y N más; «Abrir
 plan» las muestra todas»). Si no hay nada que ordenar pero sí carpetas vacías, Fotiqueta pregunta **«¿Borrar ahora las
@@ -228,8 +254,7 @@ paso con un signo: ✓ verde cambiado, ! amarillo errores, ● azul duplicados e
 | **Empezar de nuevo** | Vuelve al paso 1; los cambios se conservan. |
 | **Siguiente: etiquetar fotos →** | A la página «Etiquetar fotos». |
 
-Si hay informes antiguos en la carpeta de imágenes, un cuadro azul ofrece **Limpiar informes antiguos …** (véase más
-abajo).
+Si hay informes antiguos en la carpeta de imágenes, un cuadro azul ofrece **Limpiar informes antiguos …** (véase «Limpieza»).
 
 ### Ventana «Revisión posterior»
 
@@ -239,9 +264,19 @@ conflicto aparecen abreviadas como «nombre original · conflicto de nombre el 1
 la derecha la **vista previa** (en las copias en conflicto, copia y original uno al lado de otro) y debajo el
 **resultado**:
 
-La ventana se abre con los **grupos plegados** y sin ningún archivo seleccionado; a la derecha aparece un resumen de los
-grupos con su número. Un clic en un grupo (o en ▷) muestra sus archivos y los botones correspondientes; así el número de
-arriba coincide con lo que se ve.
+La ventana se abre con los **grupos plegados** y sin ningún archivo seleccionado. A la derecha se ve, para cada grupo,
+qué significa, cuántos archivos y carpetas son, cuánto espacio se liberaría y qué hacer. Un clic en un grupo (o en ▷)
+muestra sus archivos y los botones correspondientes; si vuelve a plegar el grupo, aparece de nuevo la explicación.
+
+**Debajo de cada vista previa** está la carpeta del archivo como un pequeño árbol (en azul y negrita, lo que falta en
+la otra ruta) y, debajo, **Mostrar en el Explorador**, también para el original. Con una carpeta entera aparecen a la
+izquierda «Esta carpeta» y a la derecha «Originales», cada una con **Abrir la carpeta en el Explorador**.
+
+**Un clic derecho** en un archivo o en una carpeta abre un menú con todo lo que se puede hacer allí. **Ayuda**, en el
+menú, explica cada opción y, en los duplicados, las cuatro reglas.
+
+**Después de cada decisión** ya está seleccionado el siguiente archivo del grupo. Un doble clic o la barra espaciadora
+mantenida solo marcan un archivo.
 
 Las **fotos** duplicadas y los **vídeos** duplicados aparecen en grupos propios; en los vídeos pone «Vídeo» en lugar de
 «Foto», con la duración y una indicación para reproducirlo en lugar de una vista previa. **¿Por qué aparece aquí?**
@@ -250,10 +285,13 @@ indica también si el archivo viene de «Buscar duplicados» o de «Crear estruc
 **Muchos duplicados a la vez:** un clic en un **grupo** o en una **carpeta** muestra, junto a «Abrir la carpeta en el
 Explorador», el botón rojo **Mover los N duplicados a la papelera …** (todos los duplicados pendientes que contiene,
 con sus subcarpetas). La pregunta indica el espacio que se libera y las carpetas afectadas; la contraparte de cada
-duplicado se conserva y, antes de cada borrado, Fotiqueta vuelve a comparar los dos archivos byte a byte. Se borra en
-segundo plano con un contador y el botón **Detener**. **Ctrl+A** selecciona todos los archivos del grupo o de la carpeta
+duplicado se conserva y, antes de cada borrado, Fotiqueta vuelve a comparar los dos archivos byte a byte. Se borra en segundo plano con una barra de progreso, el tiempo restante y el botón **Detener**. Las carpetas que quedan vacías también se eliminan. **Ctrl+A** selecciona todos los archivos del grupo o de la carpeta
 elegidos (nunca toda la lista). Cada traslado a la papelera, también los sueltos, queda registrado en la lista
 `Papierkorb_<hora>.csv` de la carpeta de registros (carpeta, archivo, contraparte, hora).
+
+**Eliminar una carpeta entera:** clic derecho en una carpeta → **Eliminar carpeta …** mueve a la papelera todos los
+duplicados que contiene y después elimina la carpeta, pero solo si todo lo que contiene está duplicado. Si hay algo
+más, la carpeta se queda; Fotiqueta indica los archivos y ofrece **Eliminar solo los duplicados …**.
 
 - **¿Por qué aparece aquí?**, en lenguaje claro; p. ej., que al sincronizar llegó una foto con el mismo nombre y el
   programa de sincronización colocó al lado la segunda versión con el añadido. El añadido aparece debajo de la imagen.
@@ -268,7 +306,7 @@ elegidos (nunca toda la lista). Cada traslado a la papelera, también los suelto
 | imagen distinta | otro tamaño de imagen u otros píxeles (¿editada?) | ver ambas en grande (doble clic) y, en caso de duda, conservar las dos |
 
 - **Lista de comprobación:** contenido de imagen, tamaño de imagen, tamaño de archivo, fecha de captura, etiquetas,
-  descripción, lugar, personas y valoración, cada uno con ✓ igual, ✗ distinto o «no está en ninguno». Si hay diferencias,
+  descripción, lugar, personas y valoración/marca, cada uno con ✓ igual, ✗ distinto o «no está en ninguno». Si hay diferencias,
   los valores aparecen debajo; en las etiquetas, cuáles están **solo en la copia** y cuáles **solo en el original**.
 
 Botones en una copia en conflicto:
@@ -309,11 +347,37 @@ una pregunta muestra el resumen «archivo → destino»; las fotos con fechas co
 una. Si en el destino ya hay un archivo del mismo nombre y contenido, Fotiqueta ofrece mover la copia a la
 papelera; con otro contenido, la foto recibe el sufijo `_1`.
 
-**Duplicados** (del paso 3 o de **Buscar duplicados …**): el mismo archivo aparece al lado (en verde); normalmente basta
-con **A la papelera**; con varios archivos seleccionados se aplica a todos. Si en su lugar borra el archivo de la
-derecha, la entrada desaparece: el archivo que queda es entonces la única versión y ya no es un duplicado. Antes de
-borrar, Fotiqueta vuelve a comprobar cada duplicado: si el archivo idéntico ya no está o ha cambiado entretanto, se
-queda y se avisa; así nunca acaban las dos versiones en la papelera, aunque haya varias seleccionadas.
+#### Duplicados: conservar este, el otro o ambos
+
+A la izquierda está el duplicado; a la derecha (en verde), el original, que se queda según las reglas del paso 1;
+«¿Por qué se queda el original?» indica la regla.
+
+| Usted quiere | Cómo se hace |
+|---|---|
+| borrar el duplicado | **A la papelera**; con varios archivos seleccionados se aplica a todos |
+| conservar mejor la otra versión, p. ej. por su nombre | **Conservar este …** debajo de la versión que debe quedarse: mantiene su nombre y su carpeta; la otra va a la papelera después de una pregunta |
+| conservar ambos | **Conservar ambos** en el centro: no se elimina nada, la pareja cuenta como revisada y no vuelve a aparecer tras una nueva búsqueda |
+| hacerlo con varios archivos o con una carpeta entera | clic derecho → **Conservar … duplicados, eliminar los originales …** o, si deben quedarse todos, seleccionar los archivos y **Marcar como revisado** |
+
+Antes de borrar, Fotiqueta vuelve a comprobar cada duplicado: si el archivo idéntico ya no está o ha cambiado
+entretanto, se queda y se avisa; así nunca acaban las dos versiones en la papelera, aunque haya varias seleccionadas.
+
+#### Grupo «Misma imagen»: la misma foto con otros datos
+
+Aquí están las fotos cuya **imagen es igual** pero cuyas etiquetas o datos son distintos; las encuentra «Comprobar
+carpeta». Las dos aparecen una al lado de otra, con las diferencias debajo. La propuesta «se queda» es la versión con
+más datos. **Conservar este …** y **Conservar ambos** funcionan como con los duplicados.
+
+- **Se comparan** las etiquetas con sus ramas, el título, la descripción y los comentarios (también los campos de
+  Windows y el texto alternativo), el GPS con la altitud, el lugar, las personas, la fecha de captura, la valoración y
+  la marca de color, la cámara y la exposición, el autor, el perfil de color y el giro.
+- **Muchas a la vez:** el botón rojo **Eliminar … fotos con pareja completa …** solo toma las fotos cuya pareja
+  contiene **todo** esto. La imagen y los datos se vuelven a leer justo antes; en caso de duda, la foto se queda. Las
+  demás, revíselas una por una.
+- **Etiquetar de nuevo:** la casilla **Borrar las etiquetas de la foto que se queda** en la pregunta (también con los
+  duplicados) quita allí las etiquetas y la descripción para que la próxima pasada etiquete la foto de nuevo. Se
+  conserva lo mismo que con «Borrar las etiquetas existentes …» (véase «Limpieza»), aquí también con copia de
+  seguridad.
 
 **Deshacer:** recupere lo borrado de la **papelera de Windows**. Los cambios de nombre los deshace **Deshacer el último
 cambio** (abajo en la página), cada acción por separado y la más reciente primero; el registro de IA y las
@@ -321,7 +385,7 @@ fotos problemáticas se ajustan igual que al renombrar. Con «Conservar la copia
 deshacer el cambio de nombre y restaurar el original desde la papelera. Mientras hay una operación en curso, la ventana no
 cambia nada.
 
-### Deshacer y limpiar
+### Deshacer
 
 **Deshacer el último cambio** deshace la última ejecución del paso 2 o del paso 3, incluidos los vídeos movidos; las
 carpetas que han quedado vacías se eliminan y las carpetas de fecha eliminadas al reordenar se vuelven a crear. Si
@@ -353,12 +417,34 @@ de nombre, el traslado y el deshacer lo reintentan durante unos segundos.
 cambios de nombre anteriores y de las acciones de la ventana «Revisión posterior»; está en
 `%APPDATA%\Fotiqueta\Dateinamen_Protokolle\<nombre de carpeta>_<identificador>`.
 
-**Limpiar informes antiguos …** (en el final): tras varias pasadas o comparaciones de modelos se acumulan muchos informes CSV y
-resúmenes de pasada (`.html`) en la carpeta de imágenes. El botón busca en la carpeta de imágenes y en todas sus
-subcarpetas y muestra primero un plan con el motivo en el registro; tras una pregunta con el número, los archivos van a
-la **papelera de Windows** (se pueden recuperar). Si hay resúmenes de pasada, la pregunta ofrece **Limpiar los
-antiguos** (en cada carpeta se queda el más reciente) o **Borrar todos los resúmenes**; el índice de contenido se queda
-siempre.
+### Limpieza
+
+La fila **Limpieza** está abajo del todo en la página, en todos los pasos. Los tres botones buscan primero, después
+muestran el número y preguntan; «Cancelar» está preseleccionado y el rojo significa que aquí se borra algo. Al borrar,
+la barra muestra el progreso con el tiempo restante; debajo, a la izquierda, están **Pausa** y **■ Detener**. Mientras
+«Revisión posterior» borra en segundo plano, aquí no se inicia nada.
+
+| Botón | Qué se va | Qué se queda | Cómo recuperarlo |
+|---|---|---|---|
+| **Limpiar informes antiguos …** | informes y resúmenes de pasada anteriores | el informe más reciente, el registro de IA, los datos de carpeta | papelera de Windows |
+| **Borrar las etiquetas existentes …** (rojo) | etiquetas, títulos y descripciones de todas las fotos de la carpeta de imágenes y sus subcarpetas, sean del programa que sean o suyas | GPS, lugar, fecha de captura, álbumes, personas, mascotas y pruebas de origen (Content Credentials) | página «Copias de seguridad»: antes se guarda una copia de cada foto |
+| **Eliminar todo lo de Fotiqueta …** (rojo) | todo lo que Fotiqueta ha creado en la carpeta de imágenes: informes, resúmenes, índice, registro de IA, fotos problemáticas, datos de carpeta | fotos y vídeos con sus etiquetas, copias de seguridad, ajustes, listas para deshacer | papelera de Windows |
+
+**Borrar las etiquetas existentes …** sirve para empezar de cero: la próxima pasada etiqueta estas fotos de nuevo. La
+pregunta indica también cuánto espacio necesita la copia de seguridad. Las fotos que solo están en la nube se quedan
+como están.
+
+**Eliminar todo lo de Fotiqueta …** tiene dos consecuencias: sin el registro de IA, todas las etiquetas cuentan como
+suyas; «Reemplazar etiquetas de IA anteriores» ya no funciona en estas fotos y la próxima pasada las etiqueta otra
+vez. Además se pierden las etiquetas fijas, los álbumes y los lugares de los datos de carpeta que aún no estén en las
+fotos. En una carpeta sincronizada (Nextcloud, OneDrive …) también se elimina allí.
+
+**Limpiar informes antiguos …** en detalle: tras varias pasadas o comparaciones de modelos se acumulan muchos informes
+CSV y resúmenes de pasada (`.html`) en la carpeta de imágenes. El botón muestra primero un plan con el motivo en el
+registro; tras una pregunta con el número, los archivos van a la **papelera de Windows** (se pueden recuperar). Si hay
+resúmenes de pasada, la pregunta ofrece **Limpiar los antiguos** (en cada carpeta se queda el más reciente) o **Borrar
+todos los resúmenes**; el índice de contenido se queda siempre; se elimina en su propia página
+([Índice de contenido](18_Inhaltsverzeichnis.md)).
 
 | Archivo | Qué ocurre |
 |---|---|
@@ -367,7 +453,7 @@ siempre.
 | Resúmenes de pasada anteriores (`_Tagging_Auswertung_…html`, `_Tagging_Vergleich_…html`) | se proponen (o todos, según la respuesta) |
 | Resumen de comparación (`_Modellvergleich_Uebersicht.csv`), registro de IA, fotos problemáticas, datos de carpeta, índice de contenido, otros archivos CSV y HTML | se quedan siempre |
 
-**Protección:** las evaluaciones anteriores en carpetas sin registro de IA se quedan mientras contengan etiquetas de IA de
+**Protección con «Limpiar informes antiguos …»:** las evaluaciones anteriores en carpetas sin registro de IA se quedan mientras contengan etiquetas de IA de
 una foto que aún existe y que no están anotadas en ningún otro sitio: a partir de ellas Fotiqueta reconoce etiquetas de IA
 anteriores. Con un diario abierto (pasada interrumpida) se quedan todas las evaluaciones anteriores. Los archivos de
 `%APPDATA%\Fotiqueta` (ajustes, bibliotecas, registros para deshacer) nunca se tocan.

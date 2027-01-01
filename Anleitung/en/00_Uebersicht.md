@@ -36,6 +36,7 @@
 | [15 Licence and sources](15_Lizenz.md) | Licence, liability, third-party components, location data. |
 | [16 For experts](16_Fuer_Experten.md) | Starting from the source code or building the app yourself, automatic tests, feedback and contributing. |
 | [17 Albums](17_Alben.md) | Albums as a tag in the file: single photos in the tag editor, whole folders in the folder details, export, rename, albums in other programs and in Nextcloud. |
+| [18 Table of contents](18_Inhaltsverzeichnis.md) | See in the browser what is in the photos: per subfolder or for all photos, with thumbnails; update and delete. |
 
 > **About this translation:** the German manual is the original; this English version describes the same version of
 > the app. Button and page names are written as they appear in the English interface.

@@ -93,6 +93,11 @@
     "neben": "*_original junto a la imagen",
     "lauf": "Pasada del {zeit}"
   },
+  "nav_zahl": {
+    "eins": "Se puede deshacer 1 pasada",
+    "mehr": "Se pueden deshacer {anzahl} pasadas"
+  },
+  "warten": "La lista se cargará cuando termine la tarea en curso.",
   "info": {
     "kein_ordner": "No hay carpeta de copias - las pasadas solo se guardan por separado con carpeta de copias.",
     "fehlt": "La carpeta de copias aún no existe: {ordner}",

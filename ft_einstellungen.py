@@ -61,9 +61,6 @@ VERGLEICH_NAME = ""                      # optionale Bezeichnung eines Vergleich
 CSV_EXPORTIEREN = True                   # True = Auswertungs-CSV im BILD_ORDNER speichern
 # Schritt 328 (Nutzer 13.12.2026): am Laufende die Lauf-Übersicht als HTML neben den CSV-Bericht (braucht den Bericht)
 UEBERSICHT_ERSTELLEN = True
-# Schritt 333: am Laufende das Inhaltsverzeichnis (Fotiqueta_Inhaltsverzeichnis.html) im Ordner aktualisieren -
-# in allen Modi (liest nur die Fotos)
-INHALTSVERZEICHNIS_ERSTELLEN = True
 
 
 PROBELAUF_ANZAHL = 0                     # >0 = nach N tatsächlich getaggten Bildern stoppen (zum Testen)
@@ -122,7 +119,7 @@ DIGIKAM_KI_ELTERNTAG = "KI-Tags"         # KI-Tags erscheinen in digiKam unter d
 DIGIKAM_BESTEHENDE_HIERARCHIE_NUTZEN = False  # True = statt "KI-Tags/Hund" vorhandenen Pfad wie "Tiere/Hund" verwenden
 
 
-KI_PROTOKOLL_DATEI = "Fotiqueta_KI_Tags.json"  # liegt im BILD_ORDNER – bitte nicht löschen
+KI_PROTOKOLL_DATEI = "_Fotiqueta_KI_Tags.json"  # liegt im BILD_ORDNER – bitte nicht löschen
 PROBLEMFOTOS_DATEI = "_Fotiqueta_Problemfotos.json"   # Schritt 69: Problemfotos + abgehakte, im BILD_ORDNER
 
 

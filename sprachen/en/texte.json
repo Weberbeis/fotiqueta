@@ -194,8 +194,8 @@
     "trenner": " | ",
     "ohne_fehler": "{vorgang} finished without errors.",
     "mit_fehler": {
-      "eins": "{vorgang} finished - 1 file could not be {verb} (reasons are above).",
-      "mehr": "{vorgang} finished - {anzahl} files could not be {verb} (reasons are above)."
+      "eins": "{vorgang} finished - 1 file could not be {verb} (see the lines “ERROR” for the reasons).",
+      "mehr": "{vorgang} finished - {anzahl} files could not be {verb} (see the lines “ERROR” for the reasons)."
     }
   }
 }

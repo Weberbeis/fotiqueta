@@ -9,7 +9,13 @@ import foto_backups                    # Schritt 411: Größe lesbar (KB/MB/GB)
 import dateinamen_bereinigen as db     # Reiter "Ordner bereinigen": Dateinamen bereinigen, alte Berichte aufräumen
 import ft_zahlen                       # Tausenderpunkt in der Anzeige (Schritt 66)
 import Fotiqueta_kern as ft            # Schritt 469: Stopp-Signal der Duplikat-Suche (ABBRUCH_ANGEFORDERT)
+import time
+import ft_ausgabe
+import ft_einstellungen as E
+import ft_exiftool
+import ft_sicherung                    # Schritt 532: freier Platz für die Sicherung
 import ft_nacharbeiten                 # Schritt 205: Stand für Schritt 2 (Fenster „Nacharbeiten“)
+import ft_ordnerangaben                # Schritt 531: Zwischenspeicher leeren
 import ft_sprache                      # Schritt 217: Anzeigetexte aus sprachen\<kürzel>\seite_bereinigen.json
 import ft_uebersicht                   # Schritt 328: Lauf-Übersichten (HTML) mit aufräumen
 try:                                   # tkinter wird nur für das Fenster gebraucht (Logik ist ohne testbar)
@@ -77,7 +83,7 @@ class SeiteBereinigen:
         def rahmen(eltern, zeile, titel, symbol, bg=None, rand=None):
             bg = bg or S.KARTE
             r = tk.Frame(eltern, bg=bg, highlightthickness=0 if rand is False else 1, highlightbackground=S.RAND)
-            r.grid(row=zeile, column=0, sticky="ew", pady=(S.px(10), 0))
+            r.grid(row=zeile, column=0, sticky="ew", pady=(S.px(8), 0))
             r.columnconfigure(0, weight=1)
             ueberschrift(r, titel, symbol, bg=bg).grid(row=0, column=0, sticky="w", padx=S.px(14), pady=(S.px(10), S.px(4)))
             innen = tk.Frame(r, bg=bg)
@@ -122,12 +128,12 @@ class SeiteBereinigen:
             zeile.bind("<Return>", lambda e, s=schritt: self._ablauf_klick(s))
             self.ablauf_zeilen[schritt] = (zeile, punkt, bild, titel, info)
             self.__dict__.setdefault("ablauf_hinweise", {})[schritt] = gui_dialoge.Hinweis(titel, "")   # Schritt 473
-        tk.Frame(links, bg=S.RAND, height=1).grid(row=10, column=0, sticky="ew", padx=S.px(16), pady=(S.px(10), S.px(6)))
+        tk.Frame(links, bg=S.RAND, height=1).grid(row=10, column=0, sticky="ew", padx=S.px(16), pady=(S.px(6), S.px(4)))
         ueberschrift(links, _sb_text("assistent", "optionen_titel"), "optionen").grid(row=11, column=0, sticky="w",
                                                                                      padx=S.px(16))
         self.ablauf_optionen = tk.Label(links, text="", font=(S.SCHRIFT, 9), bg=S.KARTE, fg=S.TEXT, anchor="w",
                                         justify="left", wraplength=S.px(250))
-        self.ablauf_optionen.grid(row=12, column=0, sticky="w", padx=S.px(18), pady=(S.px(4), S.px(14)))
+        self.ablauf_optionen.grid(row=12, column=0, sticky="w", padx=S.px(18), pady=(S.px(2), S.px(6)))
         links.columnconfigure(0, minsize=S.px(280))
 
         # --- rechts: je Schritt eine Tafel, sichtbar ist nur die aktuelle
@@ -137,12 +143,32 @@ class SeiteBereinigen:
         rechts.rowconfigure(0, weight=1)
         self.ablauf_tafeln = {}
 
+        # Schritt 531 (Nutzer 28.12.2026: „unabhängig vom ‚Fortschritt‘ von ‚Ordner bereinigen‘ auswählen“): Aufräumen steht
+        # bei jedem Schritt da. Schritt 536 (Nutzer 29.12.2026: Rollbalken, solange eine Aufgabe läuft; „in eine Zeile mit
+        # Rahmen und das ‚zurück, weiter und überspringen‘ darüber“): ganz unten statt links untereinander,
+        # über die volle Breite von links an (Nutzer 29.12.2026: „durchgehend von links beginnen“)
+        fuss = tk.Frame(ganz, bg=S.KARTE)
+        fuss.grid(row=1, column=0, columnspan=2, sticky="ew")
+        az = tk.Frame(fuss, bg=S.KARTE, highlightthickness=1, highlightbackground=S.RAND)
+        az.pack(fill="x", padx=(S.px(16), S.px(22)), pady=(0, S.px(10)))
+        ueberschrift(az, _sb_text("assistent", "berichte_titel"), "papierkorb").pack(side="left", padx=(S.px(12), S.px(10)),
+                                                                                     pady=S.px(7))
+        bk = knopf(az, _sb_knopf("berichte")[0], self.berichte_aufraeumen, None, hinweis=_sb_knopf("berichte")[1])
+        # Schritt 532 (Nutzer 28.12.2026: „‚vorhandene Tags löschen‘ in rot, was alle Fotos von vorhandenen Tags befreit“)
+        tl = knopf(az, _sb_knopf("tags_loeschen")[0], self.alle_tags_loeschen, None, "Gefahr.TButton",
+                   _sb_knopf("tags_loeschen")[1])
+        fd = knopf(az, _sb_knopf("fotiqueta_dateien")[0], self.fotiqueta_dateien_loeschen, None, "Gefahr.TButton",
+                   _sb_knopf("fotiqueta_dateien")[1])
+        for k in (bk, tl, fd):                                 # „Alle Fotiqueta-Dateien“ zuletzt (Nutzer 28.12.2026)
+            k.pack(side="left", padx=(0, S.px(8)), pady=S.px(7))
+        self.tags_loeschen_knopf, self.fotiqueta_dateien_knopf, self.aufraeumen_zeile = tl, fd, az
+
         def tafel(schritt, nr):
             t = tk.Frame(rechts, bg=S.KARTE)
             t.columnconfigure(0, weight=1)
             t.rowconfigure(8, weight=1)
             k = tk.Frame(t, bg=S.KARTE)
-            k.grid(row=0, column=0, sticky="ew", padx=S.px(22), pady=(S.px(16), 0))
+            k.grid(row=0, column=0, sticky="ew", padx=S.px(22), pady=(S.px(12), 0))
             k.columnconfigure(0, weight=1)
             tk.Label(k, text=_sb_text("assistent", "schritt_von", nr=nr) if nr else _sb_text("assistent", "fertig"),
                      font=(S.SCHRIFT, 8), fg=S.GRAU, bg=S.KARTE, anchor="w").grid(row=0, column=0, sticky="w")
@@ -154,7 +180,7 @@ class SeiteBereinigen:
             innen.grid(row=1, column=0, sticky="ew", padx=S.px(22))
             innen.columnconfigure(0, weight=1)
             unten = tk.Frame(t, bg=S.KARTE)
-            unten.grid(row=9, column=0, sticky="ew", padx=S.px(22), pady=(S.px(14), S.px(16)))
+            unten.grid(row=9, column=0, sticky="ew", padx=S.px(22), pady=(S.px(12), S.px(10)))      # Schritt 536: knapper
             unten.columnconfigure(2, weight=1)
             t.innen, t.unten = innen, unten
             self.ablauf_tafeln[schritt] = t
@@ -250,8 +276,8 @@ class SeiteBereinigen:
             gui_dialoge.Hinweis(rb, _sb_text("aufbau", wert, "hinweis"))
         # Schritt 466 (Nutzer 18.12.2026): leere Ordner gleich mit löschen - auch die, die schon vorher leer waren
         self.leere_ordner_loeschen = tk.BooleanVar(value=True)
-        lo = ttk.Checkbutton(r.innen, variable=self.leere_ordner_loeschen, text=_sb_text("leere_ordner", "text"))
-        lo.grid(row=1, column=0, sticky="w", pady=(S.px(6), 0))
+        lo = ttk.Checkbutton(az, variable=self.leere_ordner_loeschen, text=_sb_text("leere_ordner", "text"))
+        lo.pack(side="left", padx=(S.px(18), 0))               # Schritt 536: gleiche Zeile, spart Höhe
         gui_dialoge.Hinweis(lo, _sb_text("leere_ordner", "hinweis"))
         # Videos (Schritt 467/468: EINE Wahl, nur hier; „Dateinamen bereinigen“ benennt Videos nur um)
         r = rahmen(t.innen, 1, _sb_text("assistent", "videos_rahmen"), "video")
@@ -261,7 +287,7 @@ class SeiteBereinigen:
         self.videos_einsortieren = tk.StringVar(value="monat")
         for wert in ("monat", "eigener", "nicht"):
             rb = ttk.Radiobutton(vz, text=_sb_text("videos_" + wert, "text"), value=wert, variable=self.videos_einsortieren,
-                                 command=self.video_ziel_zustand)
+                                 command=self._videos_gewaehlt)
             rb.pack(side="left", padx=(0, S.px(18)))
             gui_dialoge.Hinweis(rb, _sb_text("videos_" + wert, "hinweis"))
         self.videos_einsortieren.trace_add("write", lambda *_: self.video_ziel_zustand())
@@ -314,12 +340,6 @@ class SeiteBereinigen:
             self.ablauf_ergebnis[schl], self.ablauf_ergebnis_zeichen[schl] = w, zeichen
         r.innen.columnconfigure(0, weight=0)
         r.innen.columnconfigure(2, weight=1)
-        # Schritt 474: „Alte Berichte“ ist ein Angebot, keine Warnung - blau statt gelb (Ampel, Regel 9)
-        r = rahmen(t.innen, 1, _sb_text("assistent", "berichte_titel"), "hinweis", bg=S.AKZENT_HELL, rand=False)
-        tk.Label(r.innen, text=_sb_text("assistent", "berichte_text"), font=(S.SCHRIFT, 9), fg=S.TEXT, bg=S.AKZENT_HELL,
-                 anchor="w", justify="left", wraplength=S.px(420)).grid(row=0, column=0, sticky="w")
-        bk = knopf(r.innen, _sb_knopf("berichte")[0], self.berichte_aufraeumen, "papierkorb", hinweis=_sb_knopf("berichte")[1])
-        bk.grid(row=1, column=0, sticky="w", pady=(S.px(8), 0))
         u = t.unten
         ak = knopf(u, _sb_text("assistent", "knoepfe", "alles"), self.ablauf_alles_zurueck, "rueckgaengig",
                    hinweis=_sb_text("assistent", "knoepfe", "alles_hinweis"))
@@ -348,8 +368,16 @@ class SeiteBereinigen:
                 sammeln(k)
         sammeln(rechts)
 
+        rollflaeche = rechts
+        while rollflaeche is not None and not isinstance(rollflaeche, S.Rollbereich):
+            rollflaeche = rollflaeche.master
+
         def breite(e):
-            b = max(S.px(320), e.width - S.px(90))
+            # Schritt 535: solange die Seite noch keine Breite hat (Fensteraufbau), richtet sich die Spalte nach dem Text und
+            # der Text nach der Spalte - unter Windows wechselte das endlos (397/328), der Start hing
+            if rollflaeche is not None and rollflaeche.cv.winfo_width() <= 1:
+                return
+            b = max(S.px(320), e.width - S.px(106))
             for k in umbrechen:
                 try:
                     if int(str(k.cget("wraplength"))) != b:
@@ -367,6 +395,10 @@ class SeiteBereinigen:
         for _o, aus, _s in self.plan_knoepfe.values():
             aus.hinweis_frei = aus.hinweis.text
         self._plan_stand, self._plan_gesperrt = None, False
+        self._optionen_laden()                               # Schritt 544: gelten für alle Bilderordner, jede Änderung gleich gemerkt
+        for v in (self.nach_datum, self.video_ziel, self.einsortier_tiefe, self.berichte_voranstellen,
+                  self.videos_einsortieren, self.leere_ordner_loeschen):
+            v.trace_add("write", lambda *_: self._optionen_merken())
         for v in (self.nach_datum, self.video_ziel, self.einsortier_tiefe, self.berichte_voranstellen,
                   self.videos_einsortieren, self.leere_ordner_loeschen, self.vars.get("BILD_ORDNER")):
             if v is not None:
@@ -374,7 +406,7 @@ class SeiteBereinigen:
         if self.vars.get("BILD_ORDNER") is not None:
             self.vars["BILD_ORDNER"].trace_add("write", lambda *_: self.ablauf_laden())
         # Code-Prüfung 468: auch Zurück/Überspringen/Weiter während einer Aufgabe gesperrt (beide schreiben den Stand)
-        self.berichte_knoepfe = [bk, ak, nk] + [k for s in ("duplikate", "namen", "struktur", "uebrig")
+        self.berichte_knoepfe = [bk, fd, tl, ak, nk] + [k for s in ("duplikate", "namen", "struktur", "uebrig")
                                                 for k in (self.ablauf_unten[s][0], self.ablauf_unten[s][2])] + \
             [self.ablauf_unten["duplikate"][3], self.ablauf_unten["uebrig"][3]]
         self.duplikate_knoepfe = [dk, dn]                    # Schritt 386: während eines Vorgangs gesperrt
@@ -400,13 +432,29 @@ class SeiteBereinigen:
                 "video_ziel": self.video_ziel.get(), "leere": bool(self.leere_ordner_loeschen.get())}
 
     def ablauf_laden(self):
-        """Stand des Durchgangs für den gewählten Bilderordner: Schritt und gemerkte Optionen übernehmen."""
+        """Stand des Durchgangs für den gewählten Bilderordner (Schritt 544: die Optionen hängen nicht mehr am Ordner)."""
         if not hasattr(self, "ablauf_tafeln"):
             return
         _ordner, stand = self._ablauf_stand()
         stand = stand or {"schritt": db.ASSISTENT_SCHRITTE[0], "optionen": {}}
         self._ablauf_uebrig = None                           # 2. Code-Prüfung 468: Zahl des vorigen Ordners nicht zeigen
-        o = stand.get("optionen") or {}
+        self.ablauf_zeigen(stand.get("schritt") or db.ASSISTENT_SCHRITTE[0], merken=False)
+
+    def _videos_gewaehlt(self):
+        """Schritt 544: „im eigenen Video-Ordner“ angeklickt - der gezeigte Ordner gilt ab jetzt fest. Als bloßer Vorschlag
+        wechselte er mit jedem Bilderordner („Videos“ daneben)."""
+        if self.videos_einsortieren.get() == "eigener" and not self.video_ziel.get().strip() and self.video_ziel_vorschlag():
+            self.video_ziel.set(self.video_ziel_vorschlag())
+        self.video_ziel_zustand()
+
+    def _optionen_merken(self):
+        try:
+            db.optionen_schreibe(self.ablauf_optionen_lesen())
+        except (OSError, tk.TclError):
+            pass
+
+    def _optionen_laden(self):
+        o = db.optionen_lies()
         for schl, var in (("nach_datum", self.nach_datum), ("voranstellen", self.berichte_voranstellen),
                           ("leere", self.leere_ordner_loeschen)):
             if isinstance(o.get(schl), bool) and var.get() != o[schl]:
@@ -417,7 +465,7 @@ class SeiteBereinigen:
             self.videos_einsortieren.set(o["videos"])
         if isinstance(o.get("video_ziel"), str) and self.video_ziel.get() != o["video_ziel"]:
             self.video_ziel.set(o["video_ziel"])
-        self.ablauf_zeigen(stand.get("schritt") or db.ASSISTENT_SCHRITTE[0], merken=False)
+        self.video_ziel_zustand()
 
     def _ablauf_klick(self, schritt):
         """Klick in der Checkliste - nicht, solange eine Aufgabe läuft (sie schreibt den Stand selbst), und (Schritt 473)
@@ -786,6 +834,9 @@ class SeiteBereinigen:
                     elif passt:
                         self._schild_setzen(schild, "info", self._ablauf_plan_text(art),
                                             _sb_text("assistent", "schild", "weiter_anwenden"))
+                    elif self._plan_gesperrt and getattr(self, "_plan_anwenden", None) == art:
+                        # Schritt 541: „Noch kein Plan“ sah aus, als finge alles von vorne an
+                        self._schild_setzen(schild, None, _sb_text("assistent", "plan_pruefen"))
                     else:
                         self._schild_setzen(schild, None, _sb_text("assistent", "plan_veraltet_text") if meiner else
                                             _sb_text("assistent", "kein_plan"))
@@ -828,11 +879,13 @@ class SeiteBereinigen:
         f.columnconfigure(1, weight=1)
         f.grund = grund
         f.punkt = tk.Label(f, text="", font=(S.SCHRIFT, 10, "bold"), bg=grund)
+        # Schritt 568: padx - Windows zeichnet fette Zeilen mit „“ etwas breiter, als Tk sie misst; im englischen Plan fehlte am
+        # Zeilenende ein Buchstabe („th“ statt „the“)
         f.text = tk.Label(f, text="", font=(S.SCHRIFT, 9), fg=S.TEXT, bg=grund, anchor="w", justify="left",
-                          wraplength=S.px(420))
+                          wraplength=S.px(420), padx=S.px(8))
         f.text.grid(row=0, column=1, sticky="w")
         f.weiter = tk.Label(f, text="", font=(S.SCHRIFT, 9), fg=S.TEXT, bg=grund, anchor="w", justify="left",
-                            wraplength=S.px(420))
+                            wraplength=S.px(420), padx=S.px(8))
         return f
 
     @staticmethod
@@ -851,7 +904,7 @@ class SeiteBereinigen:
             w.configure(bg=bg)
         if art:
             f.punkt.configure(text=zeichen, fg=farbe)
-            f.punkt.grid(row=0, column=0, sticky="nw", padx=(0, S.px(6)))
+            f.punkt.grid(row=0, column=0, sticky="nw")
         else:
             f.punkt.grid_remove()
         f.text.configure(text=text, font=(S.SCHRIFT, 10, "bold") if art else (S.SCHRIFT, 9),
@@ -872,11 +925,12 @@ class SeiteBereinigen:
             pass
         self.plan_zustand()
 
-    def _plan_erstellen(self, art, funktion, ordner):
+    def _plan_erstellen(self, art, funktion, ordner, anwenden=False):
         """Aufgabe, die den Plan erstellt und sich merkt, für welche Auswahl - gestoppt oder mit Fehler: kein Plan."""
         auswahl = self.plan_auswahl(art) if hasattr(self, "plan_knoepfe") else None
         self._plan_stand, self._plan_gescheitert = None, True         # Schritt 411: gilt, bis der neue Plan lesbar ist
         self._plan_leer = self._plan_leer_grund = None
+        self._plan_anwenden = art if anwenden else None              # Schritt 541: für den Text im Plan-Kasten
 
         def arbeit():
             funktion(ordner)
@@ -1120,12 +1174,18 @@ class SeiteBereinigen:
                 w.configure(state=("readonly" if isinstance(w, ttk.Entry) else "disabled") if zustand != "normal" else "normal")
             except tk.TclError:
                 pass
+        self.erkennen_sperren(zustand != "normal")            # Schritt 542
         self._plan_gesperrt = zustand != "normal"
+        if not self._plan_gesperrt:
+            self._plan_anwenden = None
         self.plan_zustand()                                  # Schritt 408
 
     def _dateinamen_ordner(self):
         if self.lauf.laeuft():
             messagebox.showwarning(gui_einstellungen.TITEL, _sb_text("vorgang_laeuft"))
+            return None
+        nf = getattr(self, "nacharbeiten_fenster", None)    # Schritt 540: wie beim Taggen (492) - dort wird gerade gelöscht
+        if nf is not None and nf.papierkorb_laeuft_melden():
             return None
         ordner = self._ordner()
         if not ordner or not os.path.isdir(ordner):
@@ -1173,7 +1233,7 @@ class SeiteBereinigen:
         if ordner and not self._einsortier_ziel_ok():
             return
         if ordner:
-            self._starte_aufgabe(self._plan_erstellen("struktur", db.erstelle_einsortier_plan, ordner),
+            self._starte_aufgabe(self._plan_erstellen("struktur", db.erstelle_einsortier_plan, ordner, anwenden=True),
                                  _sb_text("aufgabe", "struktur_plan"),
                                  nach_ende=lambda: self._einsortieren_meldung(ordner, fragen=True))
 
@@ -1237,7 +1297,17 @@ class SeiteBereinigen:
         if extern:
             text += _sb_text("struktur_videos_extern", anzahl=len(extern),
                              ziel=db.extern_wurzel(extern[0], ordner) or db.EINSORTIEREN_VIDEO_ZIEL)
+        # Schritt 544 (Nutzer 30.12.2026: „Ich möchte verhindern, dass unabsichtlich wieder Videodateien verschoben werden“):
+        # bei „bei den Fotos“ nannte bisher weder der Plan noch die Rückfrage die Videos - in der Rückfrage jetzt gelb
+        innen = sum(1 for p in plan if not db.ist_extern(p) and os.path.splitext(p["Alt"])[1].lower() in db.VIDEO
+                    and os.path.basename(os.path.dirname(os.path.normpath(p["Neu"]))) == db.VIDEO_ORDNER)   # nicht: Live-Fotos
+        videos_warnung = _sb_text("struktur_videos_innen", anzahl=innen, zahl=z(innen)) if innen else ""
+        eigener = self.video_ziel.get().strip() if innen and hasattr(self, "video_ziel") else ""
+        if eigener:
+            videos_warnung += " " + _sb_text("struktur_videos_nicht_eigener", ziel=eigener)
         text_ohne_leere = text
+        if innen:
+            text += "\n\n" + _sb_text("struktur_videos_innen", anzahl=innen, zahl=z(innen))
         if leere:                                                             # Schritt 466
             text += _sb_text("leere_ordner", "dazu", anzahl=len(leere), liste=SeiteBereinigen._leere_liste(leere))
         if not fragen and hasattr(self, "ablauf_plan_texte"):
@@ -1264,7 +1334,7 @@ class SeiteBereinigen:
         if leere:                                                             # Schritt 475: Ordner als Liste
             teile += [("info", _sb_text("leere_ordner", "frage_dazu", anzahl=len(leere), zahl=z(len(leere))))]
             teile += SeiteBereinigen._leere_abschnitte(leere)
-        if self._bereinigen_frage(art, ordner, teile + [("ansehen", hinweis)]):
+        if self._bereinigen_frage(art, ordner, teile + [("ansehen", videos_warnung), ("ansehen", hinweis)]):
             self._starte_aufgabe(self._plan_verbraucht(db.los, ordner), _sb_text("aufgabe", "struktur"),
                                  nach_ende=lambda: self.ablauf_angewendet("struktur", ordner, vorher))
 
@@ -1365,7 +1435,7 @@ class SeiteBereinigen:
                 self._starte_aufgabe(self._plan_verbraucht(db.los, ordner), _sb_text("aufgabe", "umbenennen"),
                                      nach_ende=lambda: (self._videos_meldung(ordner),
                                                         self.ablauf_angewendet("namen", ordner, vorher)))
-        self._starte_aufgabe(self._plan_erstellen("namen", db.erstelle_plan, ordner), _sb_text("aufgabe", "plan"),
+        self._starte_aufgabe(self._plan_erstellen("namen", db.erstelle_plan, ordner, anwenden=True), _sb_text("aufgabe", "plan"),
                              nach_ende=fragen)
 
     def _videos_meldung(self, ordner):
@@ -1475,7 +1545,144 @@ class SeiteBereinigen:
                 gui_problemfotos.problemfotos_merken(liste)
                 db.berichte_aufraeumen(ordner, weg)
             self._starte_aufgabe(aufraeumen, _sb_text("aufgabe", "berichte"))
+        self._pruefung_bleibt = True                    # Schritt 531: nur gesucht - „Ordner prüfen“ gilt weiter
         self._starte_aufgabe(planen, _sb_text("aufgabe", "berichte_plan"), nach_ende=fragen)
+
+    def tags_schreiben_bereit(self, eltern=None):
+        """Schritt 530: Einstellungen übernehmen wie der Tag-Editor, ExifTool und Sicherungsordner da? Sonst Meldung + False."""
+        werte = self.werte()
+        fehler = gui_einstellungen.uebernehme_einstellungen(werte, pruefe=gui_einstellungen.TAGEDITOR_PRUEFT)
+        if not fehler:
+            pfad, info = gui_system.finde_exiftool(gui_einstellungen.einlesen("EXIFTOOL_ORDNER", "pfad",
+                                                                              werte.get("EXIFTOOL_ORDNER", "")))
+            fehler = [] if pfad else [info]
+        if not fehler and not (E.SICHERUNG_ERSTELLEN and E.SICHERUNG_ORDNER):
+            fehler = [_sb_text("fragen", "tags", "ohne_sicherung")]
+        if fehler:
+            messagebox.showerror(gui_einstellungen.TITEL, ft_sprache.text("nacharbeiten", "fenster", "neu_taggen", "nicht_bereit")
+                                 + "\n\n- " + "\n- ".join(fehler), parent=eltern or self.root)
+        return not fehler
+
+    def alle_tags_loeschen(self):
+        """Schritt 532: Tags und Beschreibung aus allen Fotos des Bilderordners entfernen - erst zählen, dann fragen, dann mit
+        Lauf-Sicherung (ft_tageditor.editor_tags_leeren). GPS, Ort, Datum, Alben, Personen und Haustiere bleiben."""
+        ordner = self._dateinamen_ordner()
+        if not ordner or not self.tags_schreiben_bereit():
+            return
+        import ft_tageditor
+        ft.ABBRUCH_ANGEFORDERT, ergebnis, letzte = False, {}, [0.0]
+        stopp = self._pruefung_abbruch_oder_warten          # wartet in der Pause zwischen zwei Fotos
+
+        def stand(nr, gesamt, balken=True):
+            if nr == gesamt or time.time() - letzte[0] > 0.5:
+                letzte[0] = time.time()
+                ft_ausgabe.zeile(_sb_text("fragen", "tags", "stand", nr=ft_zahlen.zahl(nr), gesamt=ft_zahlen.zahl(gesamt)),
+                                 art="aufgabe", was="tags", teil="lesen", **(dict(nr=nr, gesamt=gesamt) if balken else {}))
+
+        def suchen():
+            try:
+                mit, alle, online = ft_tageditor.tags_vorhanden(ordner, stopp, stand)
+            except ft_exiftool.ExifToolAbgebrochen:
+                ergebnis["gestoppt"] = True
+                ft_ausgabe.zeile(_sb_text("fragen", "tags", "gestoppt"), stufe="warnung")
+                return
+            groesse = 0
+            for p in mit:
+                try:
+                    groesse += os.path.getsize(p)
+                except OSError:
+                    pass
+            ergebnis.update(pfade=sorted(mit), alle=alle, online=online, groesse=groesse,
+                            frei=ft_sicherung.freier_platz(E.SICHERUNG_ORDNER))
+
+        def fragen():
+            if ergebnis.get("gestoppt") or ft.ABBRUCH_ANGEFORDERT:      # auch, wenn die Suche im selben Moment fertig wurde
+                return
+            if "pfade" not in ergebnis:
+                messagebox.showerror(gui_einstellungen.TITEL, _sb_text("fragen", "tags", "lesefehler"))
+                return
+            pfade = ergebnis["pfade"]
+            online = _sb_text("fragen", "tags", "online", anzahl=ergebnis["online"]) if ergebnis["online"] else ""
+            if not pfade:
+                messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("fragen", "tags", "keine") + (" " + online if online else ""))
+                return
+            eng = ergebnis["frei"] is not None and ergebnis["frei"] < ergebnis["groesse"] + ft_sicherung.PLATZ_RESERVE
+            platz = dict(groesse=foto_backups.groesse_text(ergebnis["groesse"]),
+                         frei=foto_backups.groesse_text(ergebnis["frei"] or 0))
+            teile = [("ordner", (_sb_text("fragen", "ordner", ordner=gui_texte.kurzer_pfad(ordner)), ordner)),
+                     ("fehler", _sb_text("fragen", "tags", "folge")),
+                     ("punkte", [(True, _sb_text("fragen", "tags", t)) for t in ("bleibt", "neu", "rueckgaengig")])]
+            teile.append(("ansehen", _sb_text("fragen", "tags", "platz_eng", **platz)) if eng else
+                         ("klein", _sb_text("fragen", "tags", "platz", **platz)))
+            if online:
+                teile.append(("klein", online))
+            if not gui_dialoge.rueckfrage(self.root, _sb_text("fragen", "tags", "kopf", anzahl=len(pfade),
+                                                              gesamt=ft_zahlen.zahl(ergebnis["alle"])), teile,
+                                          _sb_text("fragen", "tags", "knopf"), farbe=gui_system.WARN_ROT, symbol="warning", fokus=1, gefahr=True):
+                return
+            erg = {}
+
+            def leeren():
+                # Schritt 540: das kurze Einlesen vorher nur als Text - der Balken füllt sich einmal, beim Schreiben
+                erg["ok"], erg["fehler"] = ft_tageditor.editor_tags_leeren(ordner, pfade, abbruch=stopp,
+                                                                           gelesen=lambda nr, g: stand(nr, g, balken=False))
+                gui_texte.melde_schreib_ergebnis(_sb_text("aufgabe", "tags"), erg["ok"], erg["fehler"])
+
+            def danach():
+                self.uebrig_zeigen()
+                if "ok" not in erg or erg["fehler"] or erg["ok"] < len(pfade):
+                    messagebox.showwarning(gui_einstellungen.TITEL, _sb_text("fragen", "tags", "teilweise", anzahl=erg.get("ok", 0),
+                                                                             gesamt=ft_zahlen.zahl(len(pfade))))
+                else:
+                    messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("fragen", "tags", "fertig", anzahl=erg["ok"]))
+            ft.ABBRUCH_ANGEFORDERT = False
+            self._starte_aufgabe(leeren, _sb_text("aufgabe", "tags"), nach_ende=danach)
+            self.aufgabe_mit_stopp()
+        self._pruefung_bleibt = True                    # nur gelesen - „Ordner prüfen“ gilt weiter
+        self._starte_aufgabe(suchen, _sb_text("aufgabe", "tags_suche"), nach_ende=fragen)
+        self.aufgabe_mit_stopp()
+
+    def fotiqueta_dateien_loeschen(self):
+        """Schritt 531: alles, was Fotiqueta im Bilderordner angelegt hat, in den Papierkorb - erst suchen, dann fragen."""
+        ordner = self._dateinamen_ordner()
+        if not ordner:
+            return
+        ergebnis, sicherung = {}, self.vars["SICHERUNG_ORDNER"].get().strip()      # Tk nur im Hauptthread lesen
+
+        def suchen():
+            liste = db.fotiqueta_dateien(ordner, [sicherung])
+            for z in liste:
+                print("  " + os.path.relpath(os.path.join(z["Ordner"], z["Datei"]), ordner))
+            ergebnis["liste"] = liste
+
+        def fragen():
+            liste = ergebnis.get("liste")
+            if liste is None:
+                messagebox.showerror(gui_einstellungen.TITEL, _sb_text("plan_gescheitert"))
+                return
+            if not liste:
+                messagebox.showinfo(gui_einstellungen.TITEL, _sb_text("fragen", "fotiqueta", "keine"))
+                return
+            je_art = {a: sum(z["Grund"] == a for z in liste) for a in db.FOTIQUETA_DATEIEN}
+            teile = [("ordner", (_sb_text("fragen", "ordner", ordner=gui_texte.kurzer_pfad(ordner)), ordner)),
+                     ("aenderungen", [(ft_zahlen.zahl(n), _sb_text("fragen", "fotiqueta", "arten", a))
+                                      for a, n in je_art.items() if n])]
+            teile += [("fehler", _sb_text("fragen", "fotiqueta", "folge_" + a)) for a in ("ki", "angaben") if je_art[a]]
+            teile += [("ok", _sb_text("fragen", "fotiqueta", "sicher")), ("klein", _sb_text("fragen", "fotiqueta", "bleibt"))]
+            if not gui_dialoge.rueckfrage(self.root, _sb_text("fragen", "fotiqueta", "kopf", anzahl=len(liste)), teile,
+                                          _sb_text("fragen", "fotiqueta", "knopf"), farbe=gui_system.WARN_ROT,
+                                          symbol="warning", fokus=1, gefahr=True):
+                return
+
+            def danach():
+                ft_ordnerangaben.ordner_angaben_cache_leeren()
+                self.uebrig_zeigen()                             # Zahlen links und Alben neu
+            ft.ABBRUCH_ANGEFORDERT = False
+            self._starte_aufgabe(lambda: db.berichte_aufraeumen(ordner, liste, abbruch=self._pruefung_abbruch_oder_warten),
+                                 _sb_text("aufgabe", "fotiqueta"), nach_ende=danach)
+            self.aufgabe_mit_stopp()
+        self._pruefung_bleibt = True                    # nur gesucht - „Ordner prüfen“ gilt weiter
+        self._starte_aufgabe(suchen, _sb_text("aufgabe", "fotiqueta_suche"), nach_ende=fragen)
 
     def _uebersichten_frage(self, ordner, liste, aeltere, alle):
         """Schritt 328: Rückfrage mit Wahl „Ältere aufräumen“ (je Ordner bleibt die neueste Übersicht) oder „Alle

@@ -157,6 +157,11 @@ class TagEditorFenster:
         top.after(80, self.abholen)
 
     # ---------- Aufbau
+    def umbruch_rechts(self, breite):
+        self.vorschau_text.configure(wraplength=max(200, min(440, breite - 24)))
+        for label in (self.ort_zeile, self.ort_info):
+            label.configure(wraplength=max(200, min(420, breite - 44)))
+
     def baue(self):
         top = self.fenster
         S = gui_stil
@@ -228,12 +233,17 @@ class TagEditorFenster:
         kopf.pack(fill="x")
         ttk.Checkbutton(kopf, text=_te_text("mit_unter"), variable=self.mit_unter, command=self.unter_umschalten).pack(
             side="left")
-        ttk.Button(kopf, text=_te_text("alle_markieren"), command=self.alle).pack(side="left", padx=6)
-        ttk.Button(kopf, text=_te_text("auswahl_aufheben"), command=self.keine).pack(side="left")
-        for text, wert in reversed(self.GROESSEN):       # ohne Wort „Bildgröße“ (wurde abgeschnitten)
+        # Schritt 558: Bildgröße oben rechts, Markieren in eigener Zeile (wie „Gesichter zuordnen“) - alles in einer Zeile war
+        # in der Startgröße zu breit, „Klein“ und „Mittel“ waren abgeschnitten
+        markieren = ttk.Frame(mitte)
+        markieren.pack(fill="x", pady=(2, 0))
+        ttk.Button(markieren, text=_te_text("alle_markieren"), command=self.alle).pack(side="left", padx=(0, 6))
+        ttk.Button(markieren, text=_te_text("auswahl_aufheben"), command=self.keine).pack(side="left")
+        self.kopf_zeilen = (kopf, markieren)                      # für Tests: nichts abgeschnitten
+        for text, wert in reversed(self.GROESSEN):
             ttk.Radiobutton(kopf, text=text, value=wert, variable=self.kgr, command=self.groesse_gewaehlt).pack(
                 side="right", padx=(4, 0))
-        # zweite Zeile: Filter links, Anzahl rechts (in der ersten Zeile wurde „4 Fotos“ abgeschnitten)
+        # dritte Zeile: Filter links, Anzahl rechts (in der ersten Zeile wurde „4 Fotos“ abgeschnitten)
         zeile2 = ttk.Frame(mitte)
         zeile2.pack(fill="x", pady=(2, 0))
         # Schritt 301: während des Einlesens rechts „Einlesen abbrechen“ (die Fotos erscheinen schon paketweise)
@@ -261,7 +271,9 @@ class TagEditorFenster:
         self.cv.bind("<B1-Motion>", self.maus_zieht)
         self.cv.bind("<ButtonRelease-1>", self.maus_hoch)
         self.cv.bind("<Double-Button-1>", self.doppelklick)
-        ttk.Label(mitte, text=_te_text("tasten_mitte"), foreground=gui_stil.GRAU).pack(anchor="w")
+        self.l_tasten = ttk.Label(mitte, text=_te_text("tasten_mitte"), foreground=gui_stil.GRAU, justify="left")
+        self.l_tasten.pack(fill="x")                              # Schritt 558: bricht um statt abgeschnitten zu werden
+        self.l_tasten.bind("<Configure>", lambda e: self.l_tasten.configure(wraplength=max(200, e.width)))
 
         # --- rechts: Vorschau, Tags, Beschreibung, Ort, Schreiben
         unten = ttk.Frame(rechts)
@@ -372,6 +384,8 @@ class TagEditorFenster:
                                    wraplength=420, justify="left")
         self.ort_zeile.pack(anchor="w")
         self.ort_info = ttk.Label(og, text="", foreground=self.GRAU, wraplength=420, justify="left")
+        # Schritt 558: bei schmaler Spalte (Anzeige 100 %) früher umbrechen, sonst fehlte das Zeilenende
+        rechts.bind("<Configure>", lambda e: e.widget is rechts and self.umbruch_rechts(e.width), add="+")
         self.ort_info.pack(anchor="w")
         self.ort_aendern_knopf = ttk.Button(og, text=_te_text("ort_aendern"), command=self.ort_felder_umschalten)
         self.ort_aendern_knopf.pack(anchor="w", pady=(4, 0))
@@ -1360,8 +1374,7 @@ class TagEditorFenster:
         self.gross.title(_te_text("gross_titel", name=os.path.relpath(p, self.ordner)))
         self._gross_mass = None
         self.gross_laden()
-        self.gross.lift()
-        self.gross.focus_force()
+        gui_dialoge.werkzeug_vorne(self.gross)                 # Schritt 543: wie bei „Gesichter zuordnen“
 
     def gross_laden(self):
         p = getattr(self, "gross_pfad", None)
@@ -1464,7 +1477,15 @@ class TagEditorFenster:
         offen = sum(1 for a in self.aenderung.values() if not ft_tageditor.editor_leer(a))
         if offen:
             abschnitte.append(("ansehen", _te_text("verzeichnis", "offen", anzahl=offen)))
-        abschnitte.append(("klein", _te_text("verzeichnis", "datei")))
+        # Schritt 560 (Nutzer 31.12.2026): mit Vorschaubildern je Ordner eine Datei - nicht eine riesige im Hauptordner
+        ordner = ft_verzeichnis.verzeichnis_ordner(self.fotos, self.ordner)
+        viele = len(ordner) > 1 or "." not in ordner
+        if viele:
+            abschnitte.append(("info", _te_text("verzeichnis", "ohne_bilder")))
+            abschnitte.append(("info", _te_text(
+                "verzeichnis", "je_ordner", anzahl=len(set(ordner) | {"."}),
+                groesse=gui_uebersicht.groesse_text(len(self.fotos) * ft_verzeichnis.VORSCHAU_BYTES))))
+        abschnitte.append(("klein", _te_text("verzeichnis", "dateien" if viele else "datei")))
         wahl = gui_dialoge.waehle_knopf(self.fenster, gui_dialoge.abschnitte_text(kopf, abschnitte),
                                         [(_te_text("verzeichnis", "erstellen"), "ohne"),
                                          (_te_text("verzeichnis", "mit_vorschau"), "mit"),
@@ -1474,14 +1495,26 @@ class TagEditorFenster:
         if not wahl:
             return
         mit = wahl == "mit"
-        daten = ft_verzeichnis.verzeichnis_daten(self.fotos, self.ordner)
-        stand = {"nr": 0, "gesamt": len(daten["fotos"]), "pfad": None, "fehler": None}
+        fotos, wurzel = dict(self.fotos), self.ordner
+        oberster = ft.BILD_ORDNER or wurzel
+        stand = {"nr": 0, "gesamt": len(fotos), "pfad": None, "fehler": None, "anzahl": 1, "bytes": None, "nicht": [], "gleich": 0}
         z = ft_zahlen.zahl
 
         def arbeit():
             try:
-                stand["pfad"] = ft_verzeichnis.verzeichnis_schreiben(
-                    daten, mit_vorschau=mit, fortschritt=lambda nr, gesamt: stand.update(nr=nr))
+                # Schritt 561: in einem Unterordner bleibt der Weg zurück zur Startseite erhalten
+                zurueck = ft_verzeichnis.link_zur_startseite(wurzel, oberster)
+                if mit and viele:
+                    erg = ft_verzeichnis.verzeichnisse_schreiben(fotos, wurzel, zurueck=zurueck, abbruch=lambda: self.geschlossen,
+                                                                 fortschritt=lambda nr, gesamt: stand.update(nr=nr))
+                    if erg:
+                        stand.update(pfad=erg["pfad"], anzahl=erg["anzahl"], bytes=erg["bytes"], nicht=erg["fehler"],
+                                     gleich=erg["unveraendert"])
+                    return
+                stand["pfad"], neu = ft_verzeichnis.verzeichnis_aktualisieren(
+                    ft_verzeichnis.verzeichnis_daten(fotos, wurzel), mit_vorschau=mit, zurueck=zurueck,
+                    fortschritt=lambda nr, gesamt: stand.update(nr=nr))
+                stand.update(anzahl=int(neu), gleich=int(not neu))
             except Exception as e:
                 stand["fehler"] = e
 
@@ -1507,15 +1540,32 @@ class TagEditorFenster:
             self.fenster.configure(cursor="")
             if stand["fehler"]:
                 status_zurueck()
-                messagebox.showerror(gui_einstellungen.TITEL, _te_text("verzeichnis", "fehler", fehler=stand["fehler"]),
+                messagebox.showerror(gui_einstellungen.TITEL, _te_text("verzeichnis", "fehler", fehler=ft_verzeichnis.fehler_grund(stand["fehler"])),
                                      parent=self.fenster)
                 return
+            def nicht_alle_melden():
+                liste = "\n".join(f"{ordner_name(o)}: {ft_verzeichnis.fehler_grund(f)}" for o, f in stand["nicht"][:5])
+                messagebox.showwarning(gui_einstellungen.TITEL, _te_text(
+                    "verzeichnis", "nicht_alle", anzahl=len(stand["nicht"]),
+                    liste=liste + ("\n…" if len(stand["nicht"]) > 5 else "")), parent=self.fenster)
+
+            def ordner_name(o):
+                return os.path.basename(wurzel) or wurzel if o == "." else o
+            if not stand["pfad"]:                             # abgebrochen (Fenster geschlossen) oder Startseite gesperrt
+                status_zurueck()
+                if stand["nicht"]:
+                    nicht_alle_melden()
+                return
             try:
-                groesse = gui_uebersicht.groesse_text(os.path.getsize(stand["pfad"]))
+                groesse = gui_uebersicht.groesse_text(stand["bytes"] or os.path.getsize(stand["pfad"]))
             except OSError:
                 groesse = "?"
-            self.status.configure(text=_te_text("verzeichnis", "oeffnet", groesse=groesse))
+            self.status.configure(text=_te_text("verzeichnis", "unveraendert") if not stand["anzahl"]      # Schritt 561
+                                  else _te_text("verzeichnis", "oeffnet", groesse=groesse) if stand["anzahl"] == 1
+                                  else _te_text("verzeichnis", "oeffnet_viele", zahl=z(stand["anzahl"]), groesse=groesse))
             gui_system.oeffne(stand["pfad"])
+            if stand["nicht"]:
+                nicht_alle_melden()
             try:
                 self.app.verzeichnis_knopf_schalten()          # Schritt 371: Knöpfe im Hauptfenster jetzt frei
             except (AttributeError, tk.TclError):

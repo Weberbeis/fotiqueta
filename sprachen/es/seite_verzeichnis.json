@@ -1,0 +1,112 @@
+{
+  "_info": "Página «Índice de contenido» (paso 560, gui_seite_verzeichnis)",
+  "erstellen": {
+    "titel": "Crear",
+    "untertitel": "Un archivo HTML para el navegador: etiquetas, descripción, lugar, personas, mascotas y álbumes, tal como están ahora en las fotos. Las fotos solo se leen."
+  },
+  "bilderordner": "(carpeta de imágenes)",
+  "ordner_waehlen": "Elegir la carpeta para el índice de contenido",
+  "arten": {
+    "start": {
+      "text": "Un archivo propio en cada subcarpeta",
+      "erklaerung": "Además, en la carpeta elegida, una página de inicio con enlaces a todas las subcarpetas."
+    },
+    "alles": {
+      "text": "Un solo archivo para todo",
+      "erklaerung": "Práctico para buscar una palabra en todas las fotos a la vez (Ctrl+F en el navegador)."
+    }
+  },
+  "bilder": "con miniaturas",
+  "bilder_grenze": "– con «Un solo archivo para todo», solo hasta {zahl} fotos",
+  "umfang": {
+    "laeuft": "Contando las fotos …",
+    "keine": "En esta carpeta no hay fotos.",
+    "fotos": {
+      "eins": "1 foto",
+      "mehr": "{anzahl} fotos"
+    },
+    "ordner": {
+      "eins": "1 carpeta",
+      "mehr": "{anzahl} carpetas"
+    },
+    "groesse": "unos {groesse} en total"
+  },
+  "liste": {
+    "titel": "Índices de contenido existentes",
+    "laeuft": "Buscando …",
+    "keine": "En esta carpeta aún no hay ninguno.",
+    "dieser": "(esta carpeta)",
+    "spalten": {
+      "ordner": "Carpeta",
+      "art": "Contenido",
+      "fotos": "Fotos",
+      "zeit": "Fecha"
+    },
+    "arten": {
+      "start": "página de inicio con enlaces",
+      "alles": "todo en un archivo",
+      "ordner": "solo esta carpeta",
+      "alt": "versión anterior",
+      "cloud": "solo en la nube"
+    }
+  },
+  "knoepfe": {
+    "waehlen": {
+      "text": "Elegir otra carpeta …",
+      "hinweis": "Solo para esta página; la carpeta de imágenes de arriba no cambia."
+    },
+    "zurueck": "Volver a la carpeta de imágenes",
+    "erstellen": "Crear",
+    "oeffnen": {
+      "text": "Abrir en el navegador",
+      "hinweis": "Abrir el archivo seleccionado (también con doble clic)."
+    },
+    "aktualisieren": {
+      "text": "Actualizar los seleccionados",
+      "hinweis": "Volver a escribir los archivos seleccionados, tal como se crearon. Una página de inicio incluye todas sus subcarpetas. Seleccionar varios: Ctrl o Mayús + clic; todos: Ctrl+A."
+    },
+    "loeschen": {
+      "text": "Eliminar archivos HTML …",
+      "hinweis": "Solo los archivos HTML seleccionados; sin selección, todos los de la lista. Las carpetas, las fotos y las etiquetas se conservan. Pregunta antes."
+    }
+  },
+  "lauf": {
+    "aufgabe": "Crear índice de contenido",
+    "lesen": "Leyendo las fotos …",
+    "lesen_stand": "Leyendo las fotos: {nr}/{gesamt}",
+    "schreiben": "Escribiendo los archivos …",
+    "schreiben_stand": "Escribiendo los archivos: foto {nr}/{gesamt}"
+  },
+  "gestoppt": "Detenido. Los archivos terminados se conservan.",
+  "cloud": {
+    "eins": "1 foto está solo en la nube y no está incluida.",
+    "mehr": "{anzahl} fotos están solo en la nube y no están incluidas."
+  },
+  "ohne_bilder": "Sin miniaturas: un solo archivo para más de {zahl} fotos sería demasiado grande.",
+  "fertig": {
+    "eins": "1 archivo guardado ({groesse}).",
+    "mehr": "{anzahl} archivos guardados ({groesse})."
+  },
+  "unveraendert": {
+    "eins": "1 archivo ya estaba actualizado.",
+    "mehr": "{anzahl} archivos ya estaban actualizados."
+  },
+  "nichts": "No se ha guardado nada.",
+  "nicht_alle": {
+    "eins": "En 1 carpeta no se ha podido guardar el índice de contenido:\n{liste}",
+    "mehr": "En {anzahl} carpetas no se ha podido guardar el índice de contenido:\n{liste}"
+  },
+  "loeschen": {
+    "kopf": {
+      "eins": "¿Eliminar 1 archivo HTML?",
+      "mehr": "¿Eliminar {anzahl} archivos HTML?"
+    },
+    "was": "Solo se elimina el archivo «{datei}» de las carpetas correspondientes.",
+    "was_beide": "Solo se eliminan los archivos «{datei}» y «{alt}» (nombre anterior) de las carpetas correspondientes.",
+    "bleibt": "Las carpetas, las fotos y las etiquetas no cambian.",
+    "papierkorb": "Los archivos van a la papelera y se pueden volver a crear en cualquier momento.",
+    "knopf": "Eliminar archivos HTML",
+    "aufgabe": "Eliminar archivos HTML"
+  },
+  "fehler": "No se ha podido crear el índice de contenido:\n{fehler}"
+}

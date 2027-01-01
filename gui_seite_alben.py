@@ -50,9 +50,9 @@ class SeiteAlben:
         self.alben_knopf_editor = gui_stil.Knopf(reihe, _sa_text("knoepfe", "editor", "text"), self.alben_im_tageditor,
                                                  art="primaer", hinweis=_sa_text("knoepfe", "editor", "hinweis"))
         self.alben_knopf_editor.pack(side="left")
-        # Schritt 371: „Fotos je Album“ steht im Inhaltsverzeichnis - von hier ein Klick
+        # Schritt 371: „Fotos je Album“ steht im Inhaltsverzeichnis. Schritt 560: führt auf seine Seite
         self.alben_verzeichnis_knopf = gui_stil.Knopf(reihe, _sa_text("knoepfe", "verzeichnis", "text"),
-                                                      lambda: self.inhaltsverzeichnis_oeffnen(), art="leise",
+                                                      lambda: self.zeige_seite("verzeichnis"), art="leise",
                                                       hinweis=_sa_text("knoepfe", "verzeichnis", "hinweis"), grund=S.KARTE)
         self.alben_verzeichnis_knopf.pack(side="left", padx=(S.px(12), 0))
         # 2) Alben für ganze Ordner (Ordner-Angaben) - ohne Fotos zu lesen

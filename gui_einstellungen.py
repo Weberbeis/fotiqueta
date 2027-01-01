@@ -49,7 +49,6 @@ FELDER = [_feld(k, typ, reiter) for k, typ, reiter in (
     ("PROBELAUF_AKTIV", "bool", "Fotos taggen"),
     ("PROBELAUF_ANZAHL", "int", "Fotos taggen"),
     ("UEBERSICHT_ERSTELLEN", "bool", "Fotos taggen"),       # Schritt 328
-    ("INHALTSVERZEICHNIS_ERSTELLEN", "bool", "Fotos taggen"),   # Schritt 333
     ("BEREITS_GETAGGTE_UEBERSPRINGEN", "bool", "Fotos taggen"),
     ("EXIFTOOL_MARKER_UEBERSPRINGEN", "bool", "Fotos taggen"),
     ("GLEICHES_MODELL_UEBERSPRINGEN", "bool", "Fotos taggen"),
@@ -124,7 +123,7 @@ FELDER = [_feld(k, typ, reiter) for k, typ, reiter in (
 
 
 REITER = ["Fotos taggen", "Gesichter", "Haustiere", "Metadaten schreiben", "Schlagwörter", "KI-Einstellungen",
-          "Ordner prüfen", "Sicherungen", "Ordner bereinigen"]  # Schritt 188: „Haustiere“                        # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
+          "Ordner prüfen", "Inhaltsverzeichnis", "Sicherungen", "Ordner bereinigen"]  # Schritt 188: „Haustiere“                        # nach Arbeitsablauf (Schritt 51; "Ordner bereinigen" seit
 
 
                                                          # Schritt 63, vorher "Dateinamen bereinigen"; "Gesichter" 71,

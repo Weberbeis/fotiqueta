@@ -137,8 +137,17 @@ try:
           app.tag_sprache_folgt_haken.master is app.sprache_box.master.master
           and app.tag_sprache_folgt_haken.master is app.programm_gruppen["sprache"].inhalt
           and app.tag_sprache_folgt_haken.pack_info()["side"] == "top")
+    # Schritt 581 (Nutzer 31.12.2026): unter dem Häkchen steht, wo man die Sprache der Tags wählt
+    weg = app.tag_sprache_weg
+    check("Schritt 581: ohne Häkchen nennt die Zeile darunter die geltende Tag-Sprache", "English" in weg.cget("text") and "Fotos taggen" in weg.cget("text")
+          and str(weg.cget("cursor")) == "hand2", weg.cget("text"))
+    app.zeige_seite("system"); app._zur_tag_sprache()
+    check("… ein Klick führt zu „Fotos taggen“", app.aktive_seite == "taggen")
     meldungen.clear()
     app.vars["TAG_SPRACHE_FOLGT"].set(True); app.tag_sprache_folgt_geaendert()
+    app.zeige_seite("system"); app._zur_tag_sprache()
+    check("… mit Häkchen steht da, wie man es trennt, ohne Klick", "Häkchen wegnehmen" in weg.cget("text") and app.aktive_seite == "system"
+          and str(weg.cget("cursor")) == "", weg.cget("text"))
     gespeichert = json.load(open(pfw, encoding="utf-8"))
     check("Häkchen setzen: Tag-Sprache sofort = Programmsprache (Deutsch), gespeichert, Hinweis",
           ft.TAG_SPRACHE == "de" and app.vars["TAG_SPRACHE"].get() == "de" and gespeichert.get("TAG_SPRACHE_FOLGT") is True
@@ -164,6 +173,10 @@ try:
           (setattr(SP, "SPRACHE", "en") or IN.waehle_aus_einstellungen(pfw)) == "en")
     SP.SPRACHE = "de"; ft.TAG_SPRACHE = "de"
     app.vars["TAG_SPRACHE_FOLGT"].set(False); app.tag_sprache_folgt_geaendert()
+    check("… und die Zeile nennt wieder die Sprache", "Deutsch" in app.tag_sprache_weg.cget("text"), app.tag_sprache_weg.cget("text"))
+    app.vars["TAG_SPRACHE"].set("es")
+    check("… auch nach einem Wechsel auf „Fotos taggen“", "Español" in app.tag_sprache_weg.cget("text"), app.tag_sprache_weg.cget("text"))
+    app.vars["TAG_SPRACHE"].set("de")
     check("Häkchen entfernen: Auswahl wieder frei, Tag-Sprache bleibt",
           str(app.tag_sprache_box.cget("state")) == "readonly" and app.vars["TAG_SPRACHE"].get() == "de"
           and json.load(open(pfw, encoding="utf-8")).get("TAG_SPRACHE_FOLGT") is False)

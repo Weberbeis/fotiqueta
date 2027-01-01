@@ -27,7 +27,7 @@ estar en verde. **Elegir …** cambia entre LM Studio, Ollama y «Sin IA» y vue
 ## 3. Comprobar la copia de seguridad
 
 Fotiqueta hace **siempre** una copia antes de cambiar una foto: cualquier pasada se puede deshacer. La carpeta de copias
-predeterminada es `Fotiqueta_Sicherung` en su carpeta de usuario (no en una carpeta de la nube o sincronizada); se cambia en **Técnica y sistema
+predeterminada es `Fotiqueta_Sicherung` en su carpeta de usuario. Es mejor otra unidad con mucho espacio; se cambia en **Técnica y sistema
 › Rutas**.
 *Más: [Copias de seguridad y deshacer](11_Sicherungen.md).*
 

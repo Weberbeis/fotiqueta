@@ -27,7 +27,7 @@ das **KI-Modell** wählen – rechts daneben muss das Schild des KI-Servers („
 ## 3. Sicherung prüfen
 
 Fotiqueta sichert **immer**, bevor es ein Foto ändert – jeder Lauf lässt sich rückgängig machen. Vorgabe für den
-Sicherungsordner ist `Fotiqueta_Sicherung` in Ihrem Benutzerordner (nicht in einem Cloud- oder Sync-Ordner); ändern unter
+Sicherungsordner ist `Fotiqueta_Sicherung` in Ihrem Benutzerordner. Besser ist ein anderes Laufwerk mit viel Platz; ändern unter
 **Technik & System › Pfade**.
 *Mehr dazu: [Sicherungen und Rückgängig](11_Sicherungen.md).*
 

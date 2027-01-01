@@ -296,9 +296,11 @@ _erste = nf.baum.selection()
 _ordner_id = next(i for i, k in nf.knoten.items() if k[1])
 nf.baum.selection_set(_ordner_id); nf.fenster.update(); nf.zeige()
 _txt = nf.details.get("1.0", "end")
-check("Klick auf einen Ordner: Übersicht statt leerer Fläche, Vorschau ausgeblendet",
-      "Eine Datei links anklicken" in _txt and not nf.bild[0].winfo_manager()
-      and [k.cget("text") for k in nf.aktionen.winfo_children()] == ["Ordner im Explorer öffnen"], _txt[:200])
+# Schritt 520: der Ordner steht mit Pfad und eigenem Knopf oben statt des Knopfs in der Leiste unten
+check("Klick auf einen Ordner: Übersicht statt leerer Fläche, nur „Dieser Ordner“ mit Explorer-Knopf",
+      "Eine Datei links anklicken" in _txt and nf.titel[0].cget("text") == "Dieser Ordner"
+      and nf.pfad_knopf[0].winfo_manager() and nf.pfad_knopf[0].cget("text") == "Ordner im Explorer öffnen"
+      and not nf.titel[1].winfo_manager() and not nf.aktionen.winfo_children(), _txt[:200])
 _gruppe_id = next(i for i, k in nf.knoten.items() if not k[1])
 nf.baum.selection_set(_gruppe_id); nf.fenster.update(); nf.zeige()
 check("Klick auf eine Gruppe: Übersicht mit allen Dateien", "Konfliktkopien" in nf.details.get("1.0", "end")

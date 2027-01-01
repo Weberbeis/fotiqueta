@@ -7,6 +7,92 @@ V26.11.20) se describen en las [notas de la versión en alemán](../de/Release_N
 
 ## Sobre esta versión
 
+La **V27.01.01** (publicada el 01.01.2027) ayuda sobre todo a **ordenar los archivos duplicados**: «Revisión posterior» explica
+cada grupo, muestra las fotos una al lado de la otra y le deja elegir qué versión se queda. El **índice de contenido**
+tiene su propia página y puede crear un archivo en cada subcarpeta. Al **asignar caras y mascotas**, Fotiqueta responde
+mucho más rápido, y la vista grande se puede ampliar.
+
+## Novedades de la V27.01.01 (respecto a la V26.12.27)
+
+**Ordenar archivos duplicados («Revisión posterior»)**
+
+- **Conservar mejor la otra versión:** debajo de cada vista previa está **Conservar este …** y, en el centro,
+  **Conservar ambos**; para varios archivos o carpetas enteras, con un clic derecho.
+- **La misma foto con otros datos:** el nuevo grupo «Misma imagen» muestra las dos fotos una al lado de otra con sus
+  diferencias. Solo se eliminan juntas las fotos que están contenidas por completo en la otra. Si lo desea, se borran
+  las etiquetas de la foto que se queda para que se etiquete de nuevo.
+- **Carpetas y Explorador:** debajo de cada vista previa está la carpeta en forma de árbol, con «Mostrar en el
+  Explorador», también para el original y para carpetas enteras. Es nuevo el menú del clic derecho, con ayuda y
+  **Eliminar carpeta …**.
+- **Más comprensible:** la ventana explica cada grupo y dice por qué se queda un original. Al borrar muchos archivos
+  hay una barra de progreso con el tiempo restante; las carpetas que quedan vacías también se eliminan. Después de
+  cada decisión ya está seleccionado el siguiente archivo.
+
+**«Comprobar carpeta» y «Limpiar carpeta»**
+
+- **El resultado de la comprobación queda guardado**, también después de reiniciar, y se actualiza al borrar o marcar
+  archivos. También se pueden comprobar carpetas que solo contienen vídeos.
+- **Limpieza en todos los pasos:** una fila abajo del todo ofrece «Limpiar informes antiguos …» y, como novedad,
+  **Borrar las etiquetas existentes …** (con copia de seguridad; el GPS, el lugar, la fecha, los álbumes, las personas
+  y las mascotas se quedan) y **Eliminar todo lo de Fotiqueta …** (a la papelera).
+- **Las opciones valen para todas las carpetas de imágenes** y quedan guardadas. Los vídeos nunca se mueven sin que
+  usted lo note: el plan y la pregunta indican cuántos son.
+- **Más rápido:** «Aplicar» solo vuelve a leer los archivos nuevos y los modificados.
+
+**Índice de contenido en una página propia**
+
+- **Un archivo por subcarpeta**, además de una página de inicio con enlaces a todas las carpetas, con miniaturas también
+  en archivos fotográficos grandes. O un solo archivo para todo, como hasta ahora.
+- **Los índices existentes** aparecen en una lista: abrir, actualizar, eliminar (solo los archivos HTML).
+- **Solo se vuelve a escribir lo que ha cambiado**: Nextcloud y similares no suben otra vez los archivos sin cambios.
+- **La pasada ya no escribe ninguno.** Antes sustituía una versión con miniaturas por otra sin ellas; el resumen de la
+  pasada se mantiene.
+
+**Los archivos de Fotiqueta aparecen arriba en la carpeta**
+
+- El índice de contenido y el registro de IA empiezan ahora también por «_» (`_Fotiqueta_KI_Tags.json`). Los archivos existentes
+  siguen valiendo; se renombran en la siguiente pasada o con «Limpiar nombres de archivo». Las versiones anteriores de
+  Fotiqueta no conocen el nombre nuevo: use la misma versión en todos los ordenadores.
+
+**Asignar caras y mascotas**
+
+- **«Ignorar», «Confirmar» y las demás decisiones responden mucho más rápido**, sobre todo con miles de caras pendientes. Fotiqueta
+  muestra enseguida «Aplicando …» y después lo que se ha hecho, por ejemplo «✓ 1× ignorados». Los clics hechos durante una espera más
+  larga ya no afectan a la cara siguiente.
+- **Vista grande con zoom:** rueda del ratón o teclas −, +, 0; con el botón del ratón pulsado se mueve la vista. Ahora
+  pasa siempre al frente.
+- **Más fácil de reconocer:** imágenes más grandes, la similitud en un distintivo dentro de la imagen y marcos de
+  color según el estado. Si una sugerencia ha cambiado, «1 nombre distinto … – mostrar» lleva directamente a ella.
+- **Marcar seguros** selecciona solo las sugerencias seguras de un grupo.
+- **Más estable:** los botones de la derecha se quedan en su sitio.
+- **La escritura de nombres** se puede pausar y detener, y muestra el tiempo restante. Mientras hay algo en marcha,
+  los botones de las páginas «Caras» y «Mascotas» están en gris.
+
+**Otros cambios**
+
+- **«Técnica y sistema»:** debajo de «El idioma de las etiquetas sigue al del programa» se indica ahora cómo elegir otro idioma para las
+  etiquetas; un clic lleva directamente allí.
+
+**Corregido**
+
+- En el editor de etiquetas, el tamaño de imagen («Pequeño», «Mediano») y la línea de ayuda bajo las imágenes
+  aparecían cortados con el tamaño normal de la ventana.
+- «Otro nombre …» y «Nombre nuevo …» se abrían sin verse cuando la vista grande estaba minimizada.
+- La ventana podía quedarse bloqueada al construir «Limpiar carpeta».
+- «Limpiar carpeta» mostraba una barra de desplazamiento mientras había una tarea en marcha.
+- En algunos sitios faltaban las indicaciones al pasar el ratón, p. ej. en «Confirmar».
+- «Copias de seguridad» se quedaba vacía si se abría la página durante una tarea; el número de la izquierda ahora es
+  gris y se explica al pasar el ratón.
+- Si los archivos estaban bloqueados solo un momento (p. ej. por la sincronización), Fotiqueta desistía demasiado pronto
+  en el resumen de comparación, las bibliotecas, el editor de etiquetas y al volver a descargar las fotos de ejemplo.
+- **Tildes y eñes de otros programas:** algunos programas antiguos escriben la descripción, el título y el lugar en el
+  campo IPTC sin indicar el juego de caracteres. Si después Fotiqueta escribía en una foto así, esas letras quedaban
+  ilegibles («Espa?a»), o se añadía una palabra clave como «EspaÃ±a». Ahora se conservan todos los textos.
+
+**Manual:** la parte 12 explica con un gráfico cuál de los archivos idénticos se queda. La parte 18 es nueva (índice de contenido).
+
+## Sobre la V26.12.27
+
 La **V26.12.27** (publicada el 27.12.2026) hace **más fiables las copias de seguridad y el deshacer**. Se basa en una
 revisión de todo el programa en la que se perturbó o interrumpió Fotiqueta a propósito en cada punto, en muchos
 cientos de pasadas. No se perdió ninguna foto; se han corregido los casos en los que el deshacer se quedaba atascado o

@@ -172,10 +172,11 @@ etwas offen ist) überträgt sie in die markierten Fotos; eine Rückfrage zeigt,
 - Der Tag-Editor öffnet auch, wenn auf anderen Seiten noch ungültige KI-Einstellungen stehen – er braucht keine KI.
 
 **Inhaltsverzeichnis …** (oben im Kopf) schreibt aus den eingelesenen Fotos die Datei
-`Fotiqueta_Inhaltsverzeichnis.html` in den Ordner und öffnet sie im Browser – was jetzt in den Fotos steht, mit Alben,
+`_Fotiqueta_Inhaltsverzeichnis.html` in den Ordner und öffnet sie im Browser – was jetzt in den Fotos steht, mit Alben,
 Personen, Haustieren, Orten und den Fotos ohne Tags. Die Rückfrage nennt Ordner und Anzahl und warnt gelb vor noch
-nicht geschriebenen Änderungen; **Mit Vorschaubildern erstellen** nimmt kleine Bilder mit
-([Fotos taggen](04_Fotos_taggen.md), „Lauf-Übersicht und Inhaltsverzeichnis“).
+nicht geschriebenen Änderungen; **Mit Vorschaubildern erstellen** nimmt kleine Bilder mit;
+sind Unterordner dabei, bekommt dann jeder seine eigene Datei. Mehr Möglichkeiten hat die Seite
+[Inhaltsverzeichnis](18_Inhaltsverzeichnis.md).
 
 > **Tipp:** Vor dem KI-Lauf wenige gute Tags vorgeben – ordnerweit über die Ordner-Angaben, einzelne Fotos im
 > Tag-Editor. Mit „Kontext“ an (Standard) nutzt die KI sie und beschreibt genauer. Ausnahme: Bei „ALLE vorhandenen Tags ersetzen“

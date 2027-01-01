@@ -131,6 +131,8 @@ class SeiteSicherungen:
         gui_dialoge.Hinweis(self.backup_anzeige_box, _si_text("anzeige_hinweis"))
         self.backup_info = ttk.Label(seite, text="", foreground="#1A3358")
         self.backup_info.grid(row=4, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        self.warten_hinweis = tk.Label(seite, text=_si_text("warten"), font=(gui_stil.SCHRIFT, 10), fg=gui_stil.GRAU,
+                                       bg=gui_stil.KARTE)                         # Schritt 538, gezeigt in sicherungen_warten
 
         schrift = tkfont.nametofont("TkDefaultFont")
 
@@ -247,6 +249,8 @@ class SeiteSicherungen:
 
     def backups_aktualisieren(self):
         """Liste der aktuellen Ansicht neu einlesen (Läufe oder einzelne Fotos)."""
+        self._sicherungen_warten = False                       # Schritt 538
+        self.warten_hinweis.place_forget()
         try:
             if self.backup_ansicht.get() == gui_einstellungen.ANSICHT_LAEUFE:
                 return self._laeufe_aktualisieren()
@@ -295,7 +299,7 @@ class SeiteSicherungen:
                 text += _si_text("info", "alte", anzahl=alte)
         self.backup_info.configure(text=text)
         if not nur:
-            self.setze_nav_zahl("sicherungen", self.sicherungen_offen(laeufe))
+            self._nav_zahl_sicherungen(self.sicherungen_offen(laeufe))
         return laeufe
 
     @staticmethod
@@ -311,12 +315,33 @@ class SeiteSicherungen:
         """Schritt 158: Zahl-Schild „Sicherungen“ in der Seitenleiste = Läufe, die sich noch rückgängig machen lassen."""
         return sum(1 for l in laeufe if not l.get("zurueckgenommen") and not l.get("laeuft"))
 
+    def _nav_zahl_sicherungen(self, n):
+        """Schritt 538 (Nutzer 29.12.2026: „Warum steht bei ‚Sicherungen‘ ein 1 daneben?“): Hinweis, was die Zahl bedeutet."""
+        self.setze_nav_zahl("sicherungen", n, hinweis=_si_text("nav_zahl", anzahl=n) if n else "")
+
+    def sicherungen_warten(self):
+        """Schritt 538: Seite geöffnet, während eine Aufgabe läuft - die Liste wird dann nicht gelesen. Das sagen (vorher war
+        sie wortlos leer) und danach von selbst einlesen (sicherungen_nach_aufgabe)."""
+        self._sicherungen_warten = True
+        b, rahmen = (self.lauf_baum, self.lauf_rahmen) if self.backup_ansicht.get() == gui_einstellungen.ANSICHT_LAEUFE \
+            else (self.backup_baum, self.backup_rahmen)
+        if not b.get_children():
+            self.warten_hinweis.place(in_=rahmen, relx=0.5, rely=0.45, anchor="center")
+            self.warten_hinweis.lift()
+
+    def sicherungen_nach_aufgabe(self):
+        """Nach jeder Aufgabe: wartende Liste einlesen, sonst nur die Zahl links (die Aufgabe hat vielleicht gesichert)."""
+        if getattr(self, "_sicherungen_warten", False) and self.aktive_seite == "sicherungen":
+            self.backups_aktualisieren()
+        else:
+            self.sicherungen_zahl_zeigen()
+
     def sicherungen_zahl_zeigen(self):
         """Zahl-Schild beim Start im Hintergrund ermitteln (das Einlesen kann bei vielen Läufen dauern)."""
         import threading
         sicherung = self._sicherungs_ordner()
         if not sicherung or not os.path.isdir(sicherung):
-            self.setze_nav_zahl("sicherungen", 0)
+            self._nav_zahl_sicherungen(0)
             return
         ergebnis = {}
 
@@ -331,7 +356,7 @@ class SeiteSicherungen:
                 self.root.after(200, abholen)
             elif ergebnis["n"] is not None:
                 try:
-                    self.setze_nav_zahl("sicherungen", ergebnis["n"])
+                    self._nav_zahl_sicherungen(ergebnis["n"])
                 except tk.TclError:
                     pass
         threading.Thread(target=arbeit, daemon=True).start()

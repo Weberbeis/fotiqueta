@@ -65,7 +65,7 @@ BILD_VIDEO = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".gif", ".tif"
 # In einer EXE (PyInstaller) liegt __file__ in einem temporären Ordner - dann zählt der Ordner der EXE
 HIER = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
 PROTOKOLL_WURZEL = os.path.join(HIER, "Protokolle")   # die Fotiqueta-Oberfläche setzt hier ihren eigenen Ordner
-PROTOKOLL = "Fotiqueta_KI_Tags.json"
+PROTOKOLL = "_Fotiqueta_KI_Tags.json"      # Schritt 562: „_“ vorne; Suche über ft_zahlen.ki_datei (auch alter Name)
 # Schritt 205: Erkennungsmuster der Sync-Konfliktkopien stehen im Bereich „konfliktkopien“ der Sprachdateien
 # sprachen\<kürzel>\konfliktkopien.json (ft_sprache) - die Muster sind in allen Sprachen gleich, gelesen wird die deutsche.
 
@@ -108,7 +108,10 @@ EINSORTIEREN_VIDEO_ZIEL = ""
 LEERE_ORDNER_LOESCHEN = True           # die Oberfläche setzt das aus ihrem Häkchen
 LEERE_ORDNER_PLAN = "Leere_Ordner_Plan.csv"     # im Protokollordner, Spalte „Ordner“ relativ zum Bilderordner
 LEERE_ORDNER_FELDER = ["Ordner"]
-NUR_CACHE = {"thumbs.db", ".ds_store"}       # Code-Prüfung 468: „desktop.ini“ ist Inhalt (Anzeigename/Symbol des Ordners)
+# Schritt 561 (Code-Prüfung): das Inhaltsverzeichnis zählt auch nicht als Inhalt - es kann jetzt in jedem Unterordner liegen, und
+# ohne Fotos daneben ist es wertlos (ft_verzeichnis.VERZEICHNIS_DATEI und der alte Name ohne „_“)
+VERZEICHNIS_NAMEN = {"_fotiqueta_inhaltsverzeichnis.html", "fotiqueta_inhaltsverzeichnis.html"}
+NUR_CACHE = {"thumbs.db", ".ds_store"} | VERZEICHNIS_NAMEN       # Code-Prüfung 468: „desktop.ini“ ist Inhalt (Anzeigename/Symbol des Ordners)
 EINSORTIEREN_TIEFEN = ("jahr", "monat", "tag")
 EINSORTIEREN_TIEFE = "monat"
 VIDEO = {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".3gp", ".mts", ".m2ts", ".wmv", ".mpg", ".mpeg",
@@ -151,13 +154,46 @@ def _tag_gibt_es(treffer):
 LESE_PAKET = 100                   # Schritt 384: Dateien je ExifTool-Aufruf beim Lesen der Aufnahmedaten (vorher 500)
 
 
+_AUFNAHMEDATEN = {}                # Schritt 541: {normcase(Pfad): (Zustand der Datei, Aufnahmedaten)} bis zum Programmende
+
+
+def _datei_zustand(pfad):
+    """Größe, Änderungszeit und Dateikennung - ist etwas davon anders, wird die Datei neu gelesen. None: nicht lesbar."""
+    try:
+        st = os.stat(pfad)
+        return st.st_size, st.st_mtime_ns, st.st_ino
+    except OSError:
+        return None
+
+
 def lies_aufnahmedaten(pfade):
+    """Schritt 541 (Nutzer 30.12.2026: „‚Aufnahmedaten lesen‘ macht er jetzt zum 2. Mal? Das braucht zu viel Zeit“): „Anwenden“
+    erstellt den Plan zur Sicherheit neu - schon gelesene, unveränderte Dateien gehen dabei nicht noch einmal durch ExifTool."""
+    if DATUM_LESER:
+        return DATUM_LESER(pfade) if pfade else {}
+    ergebnis, offen, zustand = {}, [], {}
+    for p in pfade:
+        k = os.path.normcase(os.path.abspath(p))
+        zustand[k] = _datei_zustand(p)                     # vor dem Lesen: ändert sie sich dabei, gilt sie als geändert
+        alt = _AUFNAHMEDATEN.get(k)
+        if alt and zustand[k] and alt[0] == zustand[k]:
+            ergebnis[k] = dict(alt[1])
+        else:
+            offen.append(p)
+
+    def merken(teil):
+        for k, info in teil.items():
+            if zustand.get(k):
+                _AUFNAHMEDATEN[k] = (zustand[k], dict(info))
+    ergebnis.update(_lies_aufnahmedaten_neu(offen, merken))
+    return ergebnis
+
+
+def _lies_aufnahmedaten_neu(pfade, merken):
     """Schritt 141: Aufnahmedaten EINES ExifTool-Aufrufs für viele Dateien. Rückgabe {normcase(abs. Pfad): {"datum":
     "JJJJ:MM:TT hh:mm:ss" oder None, "serie": bool, "live": bool}}. Videos: QuickTime-Zeiten sind UTC -> Ortszeit."""
     if not pfade:
         return {}
-    if DATUM_LESER:
-        return DATUM_LESER(pfade)
     import ft_exiftool                                     # erst hier: das Skript bleibt sonst eigenständig
     ergebnis = {}
     # Schritt 384 (Nutzer 15.12.2026: „kein Feedback zur ungefähren Restzeit?“ - Struktur-Plan für ~1.800 Dateien
@@ -167,11 +203,12 @@ def lies_aufnahmedaten(pfade):
     for i in range(0, len(pfade), LESE_PAKET):
         teil = pfade[i:i + LESE_PAKET]
         r = ft_exiftool.run_exiftool(["-j", "-q", "-q", "-api", "QuickTimeUTC", "-DateTimeOriginal", "-CreateDate",
-                                      "-BurstUUID", "-ContentIdentifier", "-LivePhotoVideoIndex"] + teil, timeout=600)
+                                      "-BurstUUID", "-ContentIdentifier", "-LivePhotoVideoIndex", "-Error"] + teil, timeout=600)
         try:
             daten = json.loads(r.stdout or "[]")
         except ValueError:
             daten = []
+        gelesen, unlesbar = {}, set()
         for m in daten:
             datum = None
             for feld in ("DateTimeOriginal", "CreateDate"):
@@ -182,9 +219,16 @@ def lies_aufnahmedaten(pfade):
                         and 1 <= int(treffer.group(3)) <= 31 and _tag_gibt_es(treffer):
                     datum = treffer.group(0)
                     break
-            ergebnis[os.path.normcase(os.path.abspath(m.get("SourceFile", "")))] = {
+            schl = os.path.normcase(os.path.abspath(m.get("SourceFile", "")))
+            gelesen[schl] = {
                 "datum": datum, "serie": bool(m.get("BurstUUID")),
                 "live": bool(m.get("ContentIdentifier") or m.get("LivePhotoVideoIndex"))}
+            if m.get("Error"):
+                unlesbar.add(schl)
+        # je Paket: auch nach „Stoppen“ ist das Gelesene nicht umsonst. Schritt 554 (Code-Prüfung): was ExifTool gerade nicht
+        # öffnen konnte (Cloud-Abgleich, Virenscanner), nicht merken - es galt sonst bis zum Neustart als „kein Aufnahmedatum“
+        merken({k: info for k, info in gelesen.items() if k not in unlesbar})
+        ergebnis.update(gelesen)
         fertig = i + len(teil)
         if len(pfade) > LESE_PAKET:
             text = _db_text("daten_lesen", nr=z(fertig), gesamt=z(len(pfade)))
@@ -490,7 +534,9 @@ def plane(wurzel):
         live = live_videos(ordner, dateien) if ziel_ordner else {}
         for d in sorted(dateien):
             basis, ext = os.path.splitext(d)
-            if BERICHTE_VORANSTELLEN and BERICHT.fullmatch(d):       # Regel 5: Bericht von Fotiqueta
+            # Schritt 562: auch das KI-Protokoll - nicht, solange ein Journal daneben liegt (das übernimmt erst der nächste Lauf)
+            if BERICHTE_VORANSTELLEN and (BERICHT.fullmatch(d) or d == ft_zahlen.KI_DATEI_ALT
+                                          and (d + ".journal").lower() not in belegt):       # Regel 5: Bericht von Fotiqueta
                 ziel = "_" + d
                 if ziel.lower() in belegt:
                     konflikte.append({"Ordner": ordner, "Datei": d, "Original": ziel, "Art": "bericht",
@@ -714,8 +760,11 @@ def entferne_leere_ordner(ordner, wurzel, nur_datum=False):
         if nur_datum and not ist_datum_pfad(o, wurzel):
             break
         try:
-            if os.listdir(o):
+            inhalt = os.listdir(o)
+            if any(n.lower() not in VERZEICHNIS_NAMEN for n in inhalt):
                 break
+            for n in inhalt:                                    # Schritt 561: nur noch ein Inhaltsverzeichnis darin
+                os.remove(os.path.join(o, n))
             try:
                 os.rmdir(o)
             except PermissionError:
@@ -818,9 +867,7 @@ def finde_protokolle(ordner, wurzel):
     nur aus Kompatibilität."""
     gefunden, o = [], os.path.abspath(ordner)
     while True:
-        p = os.path.join(o, PROTOKOLL)
-        if os.path.isfile(p):
-            gefunden.append(p)
+        gefunden += [p for p in ft_zahlen.ki_dateien(o) if os.path.isfile(p)]
         if os.path.dirname(o) == o:
             return gefunden
         o = os.path.dirname(o)
@@ -894,7 +941,7 @@ def stelle_protokolle_um(erledigt, wurzel, sicherung, nur_frei=False):
             # kein lesbares Protokoll über dem neuen Ort: ein neues anlegen (im Bilderordner, sonst im neuen Ordner) -
             # nie über eine vorhandene, aber unlesbare Datei
             rel = _rel_zur_wurzel(neu_pfad, wurzel)
-            ziel_p = os.path.join(os.path.dirname(neu_pfad) if _ausserhalb(rel) else os.path.abspath(wurzel), PROTOKOLL)
+            ziel_p = ft_zahlen.ki_datei(os.path.dirname(neu_pfad) if _ausserhalb(rel) else os.path.abspath(wurzel))
             if os.path.exists(ziel_p) or os.path.exists(ziel_p + ".journal"):
                 continue
             geladen[ziel_p] = {}
@@ -1052,7 +1099,7 @@ def _journal_darueber(ordner_menge):
     for o in ordner_menge:
         while o not in gesehen:
             gesehen.add(o)
-            if os.path.exists(os.path.join(o, PROTOKOLL) + ".journal"):
+            if any(os.path.exists(p + ".journal") for p in ft_zahlen.ki_dateien(o)):
                 return True
             o = os.path.dirname(o)
     return False
@@ -1477,7 +1524,7 @@ def _protokolle_oberhalb(ordner):
     eines davon ein offenes Journal hat (dann ist nicht sicher, was es enthält)."""
     gefunden, o = {}, os.path.abspath(ordner)
     while True:
-        p = os.path.join(o, PROTOKOLL)
+        p = ft_zahlen.ki_datei(o)
         if os.path.isfile(p):
             if os.path.exists(p + ".journal"):
                 return None
@@ -1594,10 +1641,69 @@ def plane_berichte(wurzel):
     return loeschen, behalten
 
 
+# Schritt 531 (Nutzer 28.12.2026: „alle Fotiqueta Dateien löschen, was dann wirklich alles löscht, was von Fotiqueta
+# angelegt wurde. Also alle CSV, html, und so weiter“): Art -> Muster des ganzen Dateinamens. Nur Namen, die Fotiqueta
+# selbst vergibt - eine eigene „Reise.csv“ bleibt. „a.jpg_original“ gehört NICHT dazu: das sind die Originalfotos.
+FOTIQUETA_DATEIEN = {
+    "berichte": r"_?Tagging_(Auswertung|Vergleich)_.+\.csv|_?Modellvergleich_Uebersicht(_.+)?\.csv"
+                r"|_?Tagging_(Auswertung|Vergleich)_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d.*\.html",
+    "verzeichnis": r"_?Fotiqueta_Inhaltsverzeichnis\.html",
+    "ki": r"_?(Fotiqueta|Foto_tagger)_KI_Tags(_alt)?\.json(\.journal(\.defekt)?)?",
+    "problemfotos": r"_Fotiqueta_Problemfotos\.json",
+    "angaben": r"_Fotiqueta_Ordner\.json(\.defekt\d*)?",
+}
+_FOTIQUETA_MUSTER = {art: re.compile(f"(?:{m})(?:\\.tmp)?", re.IGNORECASE) for art, m in FOTIQUETA_DATEIEN.items()}
+
+
+def fotiqueta_art(datei):
+    """Welche Art Fotiqueta-Datei ist das (Schlüssel von FOTIQUETA_DATEIEN)? None = nicht von Fotiqueta. Auch
+    Konfliktkopien der Sync-Programme zählen dazu."""
+    namen = {datei, SYNC_KONFLIKT.sub("", datei)}
+    return next((art for art, m in _FOTIQUETA_MUSTER.items() if any(m.fullmatch(n) for n in namen)), None)
+
+
+def fotiqueta_dateien(wurzel, auslassen=()):
+    """Alles, was Fotiqueta im Bilderordner samt Unterordnern angelegt hat: [{Ordner, Datei, Grund (Art)}]. auslassen:
+    Ordner, die nicht durchsucht werden (Sicherungen, Protokolle - falls sie im Bilderordner liegen)."""
+    nicht = {os.path.normcase(os.path.abspath(o)) for o in list(auslassen) + [PROTOKOLL_WURZEL] if o}
+    erg = []
+    for ordner, unterordner, dateien in os.walk(os.path.abspath(wurzel)):
+        unterordner[:] = [u for u in unterordner if not u.startswith(("$RECYCLE", "System Volume Information"))
+                          and os.path.normcase(os.path.join(ordner, u)) not in nicht
+                          and not ft_zahlen.ist_verknuepfung(os.path.join(ordner, u))]
+        erg += [{"Ordner": ordner, "Datei": d, "Grund": art} for d in sorted(dateien) if (art := fotiqueta_art(d))]
+    return erg
+
+
+# Antworten von SHFileOperationW: Zugriff verweigert (5, DE_ACCESSDENIEDSRC), Datei in Benutzung (32, 33)
+PAPIERKORB_GRUENDE = {5: "verweigert", 0x78: "verweigert", 32: "benutzt", 33: "benutzt"}
+
+
 def in_papierkorb(pfad):
-    """Datei in den Windows-Papierkorb verschieben (wiederherstellbar). Fehler als Ausnahme."""
+    """Datei in den Windows-Papierkorb verschieben (wiederherstellbar). Fehler als Ausnahme.
+    Schritt 560 (Nutzer-Bild 31.12.2026: „Papierkorb fehlgeschlagen (Code 120)“ bei drei Dateien, die Nextcloud neu geladen
+    hatte): bei „verweigert“ einmal ohne Schreibschutz versuchen; klappt es nicht, ist er wie vorher, und der Grund steht in
+    Worten da. Zugriffsrechte ändert Fotiqueta nicht."""
     if os.name != "nt":
         raise OSError(_ba_text("nur_windows"))
+    code, abgebrochen = _papierkorb_einmal(pfad)
+    if PAPIERKORB_GRUENDE.get(code) == "verweigert":
+        try:
+            rechte = os.stat(pfad).st_mode
+            if not rechte & stat.S_IWRITE:
+                os.chmod(pfad, rechte | stat.S_IWRITE)
+                code, abgebrochen = _papierkorb_einmal(pfad)
+                if os.path.exists(pfad):
+                    os.chmod(pfad, rechte)
+        except OSError:
+            pass
+    if code or abgebrochen or os.path.exists(pfad):
+        grund = PAPIERKORB_GRUENDE.get(code)
+        raise OSError(_ba_text("papierkorb_grund", grund, code=code) if grund else _ba_text("papierkorb_fehler", code=code))
+
+
+def _papierkorb_einmal(pfad):
+    """Ein Versuch -> (Antwort von Windows, abgebrochen?)."""
     import ctypes
     from ctypes import wintypes
 
@@ -1614,8 +1720,7 @@ def in_papierkorb(pfad):
                          FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI | FOF_WANTNUKEWARNING,
                          False, None, None)
     rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
-    if rc or op.fAnyOperationsAborted or os.path.exists(pfad):
-        raise OSError(_ba_text("papierkorb_fehler", code=rc))
+    return rc, bool(op.fAnyOperationsAborted)
 
 
 def zeige_berichte_plan(wurzel):
@@ -1634,11 +1739,18 @@ def zeige_berichte_plan(wurzel):
     return loeschen
 
 
-def berichte_aufraeumen(wurzel, liste=None):
-    """Die Berichte laut Plan in den Papierkorb (vorher erneut planen, falls keine Liste übergeben wird)."""
+def berichte_aufraeumen(wurzel, liste=None, abbruch=None):
+    """Die Berichte laut Plan in den Papierkorb (vorher erneut planen, falls keine Liste übergeben wird). Schritt 534: mit
+    Stand für Balken und Statuszeile; abbruch() -> True hält vor der nächsten Datei an."""
     liste = plane_berichte(wurzel)[0] if liste is None else liste
-    ok, fehler = 0, []
-    for z in liste:
+    ok, fehler, letzte = 0, [], 0.0
+    for nr, z in enumerate(liste, 1):
+        if abbruch and abbruch():
+            break
+        if time.time() - letzte >= 0.5 or nr == len(liste):
+            letzte = time.time()
+            ft_ausgabe.zeile(ft_sprache.text("nacharbeiten", "fenster", "alle_laeuft", anzahl=Z(nr), gesamt=Z(len(liste))),
+                             art="aufgabe", was="berichte", teil="loeschen", nr=nr, gesamt=len(liste))
         pfad = os.path.join(z["Ordner"], z["Datei"])
         try:
             in_papierkorb(pfad)
@@ -2194,6 +2306,48 @@ def assistent_schreibe(wurzel, stand):
     with open(tmp, "w", encoding="utf-8", newline="") as f:
         json.dump(stand, f, ensure_ascii=False, indent=1)
     ft_zahlen.ersetze_sicher(tmp, pfad)
+
+
+def optionen_datei():
+    return os.path.join(PROTOKOLL_WURZEL, "Optionen.json")
+
+
+def optionen_lies():
+    """Schritt 544 (Nutzer 30.12.2026: „Es sollte die gewählte Einstellung IMMER beibehalten werden“): die Optionen von „Ordner
+    bereinigen“ gelten für alle Bilderordner. Beim ersten Mal aus den bisherigen Ständen je Ordner: der neueste mit einem selbst
+    gewählten Video-Ordner, sonst der neueste. Schritt 554: steht der neueste auf „nicht anfassen“, gilt er - das ist selbst gewählt."""
+    try:
+        with open(optionen_datei(), encoding="utf-8") as f:
+            o = json.load(f)
+        if isinstance(o, dict):
+            return o
+    except (OSError, ValueError):
+        pass
+    alte = []
+    try:
+        for name in os.listdir(PROTOKOLL_WURZEL):
+            pfad = os.path.join(PROTOKOLL_WURZEL, name, ASSISTENT_DATEI)
+            try:
+                with open(pfad, encoding="utf-8") as f:
+                    o = json.load(f).get("optionen")
+                if isinstance(o, dict) and o:
+                    alte.append((o.get("videos") == "eigener" and bool(o.get("video_ziel")), os.path.getmtime(pfad), o))
+            except (OSError, ValueError, AttributeError):
+                pass
+    except OSError:
+        pass
+    if not alte:
+        return {}
+    neuester = max(alte, key=lambda a: a[1])[2]
+    return neuester if neuester.get("videos") == "nicht" else max(alte, key=lambda a: a[:2])[2]
+
+
+def optionen_schreibe(optionen):
+    os.makedirs(PROTOKOLL_WURZEL, exist_ok=True)
+    tmp = optionen_datei() + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
+        json.dump(optionen, f, ensure_ascii=False, indent=1)
+    ft_zahlen.ersetze_sicher(tmp, optionen_datei())
 
 
 def assistent_neu(wurzel):

@@ -152,7 +152,7 @@ if root:
             self.od = types.SimpleNamespace(ausschnitt_pfad=lambda i: os.path.join(aus, f"{i}.jpg"))
             self.vs = types.SimpleNamespace(ids=list(range(1200)))
             Kg = 120
-            kw, kh = max(Kg, 100) + 20, Kg + 58
+            kw, kh = max(Kg, 100) + 20, Kg + 66
             self._bild_items = {k: self.cv.create_image(6 + (k % 6) * kw, 6 + (k // 6) * kh) for k in self.ansicht}
             self.cv.configure(scrollregion=(0, 0, 790, (1200 // 6 + 1) * kh))
             root.update()

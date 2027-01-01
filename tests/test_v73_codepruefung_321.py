@@ -48,7 +48,7 @@ def quelltext(datei):
 
 
 print("1) Papierkorb: auf Laufwerken ohne Papierkorb nie still endgültig löschen")
-for name, funk in (("dateinamen_bereinigen.in_papierkorb", db.in_papierkorb), ("foto_backups.in_papierkorb",
+for name, funk in (("dateinamen_bereinigen._papierkorb_einmal", db._papierkorb_einmal), ("foto_backups.in_papierkorb",
                                                                               fb.in_papierkorb),
                    ("ft_beispielfotos.in_papierkorb", B.in_papierkorb)):
     q = inspect.getsource(funk)

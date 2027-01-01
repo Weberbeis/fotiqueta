@@ -43,7 +43,7 @@ def bereinigen_zahlen(ordner):
 
     def schluessel(o):                                     # KI-Protokoll eines Ordners: Menge der Schlüssel
         if o not in geladen:
-            p = os.path.join(o, db.PROTOKOLL)
+            p = ft_zahlen.ki_datei(o)                                 # Schritt 564: auch mit dem alten Namen ohne „_“
             try:
                 with open(p, encoding="utf-8-sig") as f:              # Schritt 259: auch mit BOM
                     daten = json.load(f)
@@ -56,7 +56,7 @@ def bereinigen_zahlen(ordner):
         if o not in oberhalb:
             oben = os.path.dirname(o)
             darueber = protokoll_ordner(oben) if oben != o else []
-            oberhalb[o] = ([o] if os.path.isfile(os.path.join(o, db.PROTOKOLL)) else []) + darueber
+            oberhalb[o] = ([o] if os.path.isfile(ft_zahlen.ki_datei(o)) else []) + darueber
         return oberhalb[o]
 
     try:
@@ -218,8 +218,6 @@ def start_abschnitte(sicherung_text, ordner, sprache, umfang=None, probelauf=Non
     # CSV-Bericht; ein Analyselauf schreibt keine
     if not ft.NUR_ANALYSIEREN:
         punkte.append((bool(ft.UEBERSICHT_ERSTELLEN and ft.CSV_EXPORTIEREN), _feld_text("UEBERSICHT_ERSTELLEN")))
-    # Schritt 333: das Inhaltsverzeichnis entsteht in allen Modi (liest die Fotos am Ende)
-    punkte.append((bool(ft.INHALTSVERZEICHNIS_ERSTELLEN), _feld_text("INHALTSVERZEICHNIS_ERSTELLEN")))
     feste = ordner_angaben_hinweis_start(ordner)
     if feste:
         punkte.append((True, feste))

@@ -21,8 +21,8 @@
     }
   },
   "stopp": {
-    "text": "Detener aprendizaje/búsqueda",
-    "hinweis": "Detiene «Aprender nombres» o «Buscar caras en la carpeta de imágenes». Lo leído hasta entonces queda guardado – la próxima vez sigue desde ahí."
+    "text": "Detener",
+    "hinweis": "Detiene el aprendizaje, la búsqueda o la escritura antes de la siguiente foto. Lo hecho hasta entonces queda guardado – la próxima vez sigue desde ahí."
   },
   "standard_hinweis": "Restablece el ancho mínimo, la nitidez mínima y los dos reguladores a los valores probados.",
   "datenschutz": "Todo queda en este ordenador. Las «huellas» de las caras son datos biométricos; solo están en su carpeta de usuario (%APPDATA%\\Fotiqueta\\Gesichter).",
@@ -56,6 +56,7 @@
     "nie_gelernt": "pendiente · nunca aprendido"
   },
   "status": {
+    "gesperrt": "Hay una tarea en curso. Podrá continuar aquí en cuanto termine.",
     "weiter1": "Seguir con el paso 1 →",
     "weiter2": "Seguir con el paso 2 →",
     "ordner_nicht_gefunden": "⚠  No se encontró la carpeta de imágenes – elija arriba una carpeta existente.",

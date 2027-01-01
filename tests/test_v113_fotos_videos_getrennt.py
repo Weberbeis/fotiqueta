@@ -66,6 +66,18 @@ for k, d in texte.items():
                                                                        + d["warum"]["duplikat_suche_video"]).lower()
                                                                  for w in ("foto", "photo")))
 check("de: Tastenzeile ohne „Bild“", "Bild" not in texte["de"]["fenster"]["tasten"], texte["de"]["fenster"]["tasten"])
+# Schritt 521 (Nutzer 28.12.2026: „Doppelte ‚Fotos‘ suchen, wenn Videos auch gesucht werden?“): „Ordner prüfen“ vergleicht
+# Fotos UND Videos - alle Texte dazu nennen beide
+for _sp, _video in (("de", "Videos"), ("en", "videos"), ("es", "vídeos")):
+    _ordner = os.path.join(os.path.dirname(os.path.abspath(SKRIPT)), "sprachen", _sp)
+    _p = json.load(open(os.path.join(_ordner, "seite_pruefen.json"), encoding="utf-8"))
+    _s = json.load(open(os.path.join(_ordner, "stil.json"), encoding="utf-8"))
+    _t = [_p["was"]["punkt1"], _p["lauf"]["doppelte"], _p["lauf"]["doppelte_stand"], _p["punkte"]["doppelt"]["ok"]]
+    check(f"{_sp}: „Ordner prüfen“ nennt bei Doppelten Fotos und Videos", all(_video in x for x in _t), _t)
+    check(f"{_sp}: … und „von … möglichen Duplikaten“ wie bei „Duplikate suchen“ (Schritt 469)",
+          {"de": "möglichen Duplikaten", "en": "possible duplicates", "es": "posibles duplicados"}[_sp]
+          in _p["lauf"]["doppelte_stand"], _p["lauf"]["doppelte_stand"])
+    check(f"{_sp}: … auch der Untertitel der Seite", _video in json.dumps(_s, ensure_ascii=False).split("pruefen", 1)[1][:260])
 check("de: Stämme heißen „Doppelte Fotos“ / „Doppelte Videos“",
       texte["de"]["gruppen"]["duplikat"][0].startswith("Doppelte Fotos")
       and texte["de"]["gruppen"]["duplikat_video"][0].startswith("Doppelte Videos"))

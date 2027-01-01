@@ -1,0 +1,112 @@
+{
+  "_info": "Seite „Inhaltsverzeichnis“ unter NACHARBEIT (Schritt 560, gui_seite_verzeichnis)",
+  "erstellen": {
+    "titel": "Erstellen",
+    "untertitel": "Eine HTML-Datei für den Browser: Tags, Beschreibung, Ort, Personen, Haustiere und Alben – so, wie sie jetzt in den Fotos stehen. Die Fotos werden nur gelesen."
+  },
+  "bilderordner": "(Bilderordner)",
+  "ordner_waehlen": "Ordner für das Inhaltsverzeichnis wählen",
+  "arten": {
+    "start": {
+      "text": "In jeden Unterordner eine eigene Datei",
+      "erklaerung": "Dazu im gewählten Ordner eine Startseite mit Links zu allen Unterordnern."
+    },
+    "alles": {
+      "text": "Eine Datei für alles",
+      "erklaerung": "Gut, um alle Fotos auf einmal nach einem Wort zu durchsuchen (Strg+F im Browser)."
+    }
+  },
+  "bilder": "mit Vorschaubildern",
+  "bilder_grenze": "– bei „Eine Datei für alles“ nur bis {zahl} Fotos",
+  "umfang": {
+    "laeuft": "Fotos werden gezählt …",
+    "keine": "In diesem Ordner sind keine Fotos.",
+    "fotos": {
+      "eins": "1 Foto",
+      "mehr": "{anzahl} Fotos"
+    },
+    "ordner": {
+      "eins": "1 Ordner",
+      "mehr": "{anzahl} Ordner"
+    },
+    "groesse": "zusammen etwa {groesse}"
+  },
+  "liste": {
+    "titel": "Vorhandene Inhaltsverzeichnisse",
+    "laeuft": "Wird gesucht …",
+    "keine": "In diesem Ordner gibt es noch keines.",
+    "dieser": "(dieser Ordner)",
+    "spalten": {
+      "ordner": "Ordner",
+      "art": "Inhalt",
+      "fotos": "Fotos",
+      "zeit": "Stand"
+    },
+    "arten": {
+      "start": "Startseite mit Links",
+      "alles": "alles in einer Datei",
+      "ordner": "nur dieser Ordner",
+      "alt": "ältere Fassung",
+      "cloud": "nur in der Cloud"
+    }
+  },
+  "knoepfe": {
+    "waehlen": {
+      "text": "Anderen Ordner wählen …",
+      "hinweis": "Nur für diese Seite – der Bilderordner oben bleibt, wie er ist."
+    },
+    "zurueck": "Zurück zum Bilderordner",
+    "erstellen": "Erstellen",
+    "oeffnen": {
+      "text": "Im Browser öffnen",
+      "hinweis": "Die markierte Datei öffnen (auch mit Doppelklick)."
+    },
+    "aktualisieren": {
+      "text": "Markierte aktualisieren",
+      "hinweis": "Die markierten Dateien neu schreiben, so wie sie angelegt wurden. Eine Startseite nimmt alle ihre Unterordner mit. Mehrere markieren: Strg- oder Umschalt-Klick, alle: Strg+A."
+    },
+    "loeschen": {
+      "text": "HTML-Dateien löschen …",
+      "hinweis": "Nur die markierten HTML-Dateien, ohne Markierung alle in der Liste. Ordner, Fotos und Tags bleiben. Fragt vorher nach."
+    }
+  },
+  "lauf": {
+    "aufgabe": "Inhaltsverzeichnis erstellen",
+    "lesen": "Fotos lesen …",
+    "lesen_stand": "Fotos lesen: {nr}/{gesamt}",
+    "schreiben": "Dateien schreiben …",
+    "schreiben_stand": "Dateien schreiben: Foto {nr}/{gesamt}"
+  },
+  "gestoppt": "Gestoppt. Fertige Dateien bleiben erhalten.",
+  "cloud": {
+    "eins": "1 Foto liegt nur in der Cloud und ist nicht enthalten.",
+    "mehr": "{anzahl} Fotos liegen nur in der Cloud und sind nicht enthalten."
+  },
+  "ohne_bilder": "Ohne Vorschaubilder: Eine Datei für mehr als {zahl} Fotos wäre zu groß.",
+  "fertig": {
+    "eins": "1 Datei gespeichert ({groesse}).",
+    "mehr": "{anzahl} Dateien gespeichert ({groesse})."
+  },
+  "unveraendert": {
+    "eins": "1 Datei war schon aktuell.",
+    "mehr": "{anzahl} Dateien waren schon aktuell."
+  },
+  "nichts": "Nichts gespeichert.",
+  "nicht_alle": {
+    "eins": "In 1 Ordner konnte das Inhaltsverzeichnis nicht gespeichert werden:\n{liste}",
+    "mehr": "In {anzahl} Ordnern konnte das Inhaltsverzeichnis nicht gespeichert werden:\n{liste}"
+  },
+  "loeschen": {
+    "kopf": {
+      "eins": "1 HTML-Datei löschen?",
+      "mehr": "{anzahl} HTML-Dateien löschen?"
+    },
+    "was": "Gelöscht wird nur die Datei „{datei}“ in den betroffenen Ordnern.",
+    "was_beide": "Gelöscht werden nur die Dateien „{datei}“ und „{alt}“ (alter Name) in den betroffenen Ordnern.",
+    "bleibt": "Ordner, Fotos und Tags bleiben unverändert.",
+    "papierkorb": "Die Dateien kommen in den Papierkorb und lassen sich jederzeit neu erstellen.",
+    "knopf": "HTML-Dateien löschen",
+    "aufgabe": "HTML-Dateien löschen"
+  },
+  "fehler": "Das Inhaltsverzeichnis konnte nicht erstellt werden:\n{fehler}"
+}

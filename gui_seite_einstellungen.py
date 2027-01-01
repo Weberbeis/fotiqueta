@@ -66,14 +66,11 @@ class SeiteEinstellungen:
         gui_dialoge.Hinweis(rest, hilfe["PROBELAUF_ANZAHL"])
         self._merke_feld("PROBELAUF_ANZAHL", [rest])     # wird mit dem Probelauf ausgegraut (Nutzer 27.11.2026)
         # Schritt 328 (Nutzer 13.12.2026: „Hier sollte man das Erstellen der Berichte aus- und einschalten können“)
-        # Schritt 333: in einer Zeile mit dem Inhaltsverzeichnis - „Am Ende speichern: ✓ Lauf-Übersicht ✓ Inhaltsverzeichnis“
-        # (zwei Dinge, die am Laufende als HTML entstehen; was sie unterscheidet, sagt der Hinweis an jedem Häkchen)
+        # Schritt 560 (Nutzer 31.12.2026): das Inhaltsverzeichnis stand bis dahin daneben - hat jetzt eine eigene Seite
         hz = ttk.Frame(g)
         hz.grid(row=7, column=0, columnspan=3, sticky="w", pady=(4, 0))
         ttk.Label(hz, text=_se_text("beschriftung", "am_ende")).pack(side="left", padx=(0, 6))
         self.kurzfeld(hz, "UEBERSICHT_ERSTELLEN", werte, _se_text("beschriftung", "uebersicht_kurz"))
-        w = self.kurzfeld(hz, "INHALTSVERZEICHNIS_ERSTELLEN", werte, _se_text("beschriftung", "verzeichnis_kurz"))
-        w.pack_configure(padx=(12, 0))
         # Nicht gespeichert und nach jedem Lauf wieder aus - sonst fährt der Rechner Tage später unerwartet herunter
         self.herunterfahren = tk.BooleanVar(value=False)
         h = ttk.Checkbutton(g, text=_se_text("herunterfahren", "text"), variable=self.herunterfahren)
@@ -1308,6 +1305,7 @@ class SeiteEinstellungen:
         def zeigen(*_):
             code = self.vars["TAG_SPRACHE"].get()
             anzeige.set(next((n for k, n in namen if k == code), code))
+            self.tag_sprache_weg_zeigen()
 
         def gewaehlt(_=None):
             code = next((k for k, n in namen if n == anzeige.get()), None)
@@ -1343,6 +1341,7 @@ class SeiteEinstellungen:
 
     def tag_sprache_sperre_zeigen(self):
         """Schritt 250: Auswahl in der Reiterzeile sperren/freigeben je nach Häkchen „folgt der Programmsprache“."""
+        self.tag_sprache_weg_zeigen()                         # Schritt 581
         box = getattr(self, "tag_sprache_box", None)
         if box is None:
             return

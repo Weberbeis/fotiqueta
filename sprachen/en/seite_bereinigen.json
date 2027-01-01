@@ -55,7 +55,15 @@
     },
     "berichte": {
       "text": "Clean up old reports …",
-      "hinweis": "Moves old reports of Fotiqueta to the Windows recycle bin – in the picture folder and all subfolders. CSV reports: per folder the newest evaluation report stays, as do the comparison overview and the AI log; an older one also stays as long as Fotiqueta still needs it. Fotiqueta remembers the problem photos from the old reports beforehand (window “Problem photos”). Run overviews (HTML): you choose when asked – only older ones (the newest per folder stays) or all. First shows all files and then asks."
+      "hinweis": "Moves old reports of Fotiqueta to the Windows recycle bin – in the picture folder and all subfolders. CSV reports: per folder the newest evaluation report stays, as do the comparison overview and the AI log; an older one also stays as long as Fotiqueta still needs it. Fotiqueta remembers the problem photos from the old reports beforehand (window “Problem photos”). Run overviews (HTML): you choose when asked – only older ones (the newest per folder stays) or all. First shows all files and then asks. The table of contents stays – delete it on the page “Table of contents”."
+    },
+    "fotiqueta_dateien": {
+      "text": "Delete all Fotiqueta files …",
+      "hinweis": "Everything Fotiqueta has created in the picture folder and all subfolders: reports (CSV, HTML), table of contents, AI log, problem photos and folder details. Photos and videos stay. First shows what was found and then asks."
+    },
+    "tags_loeschen": {
+      "text": "Delete existing tags …",
+      "hinweis": "Removes tags, title and description from all photos in the picture folder and all subfolders so that they can be tagged again. GPS, place, capture date, albums, people, pets and proofs of origin (Content Credentials) stay. Counts first and then asks."
     }
   },
   "aufbau_label": "Folders:",
@@ -86,8 +94,8 @@
     "hinweis": "Videos are only renamed and stay where they are (except the video of a live photo – it always goes with its photo)."
   },
   "voranstellen": {
-    "text": "Name old CSV reports with “_” at the front (before the photos in Explorer)",
-    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… and Modellvergleich_Uebersicht.csv become “_Tagging_Auswertung_…” etc. – at the next “Run plan”. New reports are already named like this. Fotiqueta finds both spellings. Other CSV files stay unchanged."
+    "text": "Name old reports and the AI log with “_” at the front (before the photos in Explorer)",
+    "hinweis": "Tagging_Auswertung_…, Tagging_Vergleich_… and Modellvergleich_Uebersicht.csv become “_Tagging_Auswertung_…” etc. – at the next “Run plan”. The AI log “Fotiqueta_KI_Tags.json” gets the “_” too; its content stays the same. New reports are already named like this. Fotiqueta finds both spellings. Other CSV files stay unchanged."
   },
   "uebrig": {
     "keine_liste": "No list yet – it is created with “Create plan” in step 2 or 3.",
@@ -113,7 +121,11 @@
     "rueckgaengig": "Clean up folder: undo",
     "berichte_plan": "Old reports: creating plan",
     "berichte": "Old reports: recycle bin",
-    "duplikate": "Find duplicates"
+    "duplikate": "Find duplicates",
+    "fotiqueta": "All Fotiqueta files: recycle bin",
+    "fotiqueta_suche": "Find Fotiqueta files",
+    "tags": "Delete existing tags",
+    "tags_suche": "Find photos with tags"
   },
   "nichts_einzusortieren": {
     "ist_datumsordner": "Nothing to sort – the picture folder itself already is the date folder “{ordner}”. Photos without a capture date or with a different date are listed under “Follow-up”.\n\nTo sort a whole collection, choose the folder above the year as picture folder.",
@@ -153,6 +165,11 @@
     "eins": "\n\nOf these, 1 file comes from an existing date folder (different folder depth).",
     "mehr": "\n\nOf these, {anzahl} files come from existing date folders (different folder depth) – these folders are rearranged."
   },
+  "struktur_videos_innen": {
+    "eins": "1 video will be moved to the subfolder “{videos}” next to the photos.",
+    "mehr": "{zahl} videos will be moved to “{videos}” subfolders next to the photos."
+  },
+  "struktur_videos_nicht_eigener": "Your own video folder “{ziel}” is not selected at the moment.",
   "struktur_videos_extern": {
     "eins": "\n\nOf which 1 video into the separate video folder “{ziel}” (same layout as the photos).",
     "mehr": "\n\nOf which {anzahl} videos into the separate video folder “{ziel}” (same layout as the photos)."
@@ -228,6 +245,55 @@
     "alles": {
       "kopf": "Undo all changes of this run?",
       "knopf": "Undo everything"
+    },
+    "fotiqueta": {
+      "kopf": {
+        "eins": "Delete 1 Fotiqueta file?",
+        "mehr": "Delete all {anzahl} Fotiqueta files?"
+      },
+      "knopf": "Move all to recycle bin",
+      "keine": "There are no Fotiqueta files in this folder.",
+      "arten": {
+        "berichte": "Reports and overviews (CSV, HTML)",
+        "verzeichnis": "Table of contents (HTML)",
+        "ki": "AI log",
+        "problemfotos": "Problem photos",
+        "angaben": "Folder details"
+      },
+      "folge_ki": "Without the AI log all tags count as your own: “Replace earlier AI tags” no longer works for these photos, and the next run tags them again.",
+      "folge_angaben": "Fixed tags, albums and places from the folder details that are not yet in the photos are lost.",
+      "sicher": "Photos and videos stay unchanged, including their tags.",
+      "bleibt": "Everything goes to the recycle bin. Not affected: backups, settings and the undo lists; they are outside the picture folder. In a sync folder (Nextcloud, OneDrive …) the files are deleted there too."
+    },
+    "tags": {
+      "kopf": {
+        "eins": "Delete the tags of 1 photo?",
+        "mehr": "Delete the tags of {anzahl} photos?"
+      },
+      "knopf": "Delete tags",
+      "stand": "Reading photos: {nr} of {gesamt}",
+      "gestoppt": "Stopped. Nothing was changed.",
+      "lesefehler": "The photos could not be read. Nothing was changed. Details are in the log.",
+      "keine": "No photo in this folder has tags or a description.",
+      "online": {
+        "eins": "1 photo is only in the cloud and stays as it is.",
+        "mehr": "{anzahl} photos are only in the cloud and stay as they are."
+      },
+      "folge": "All tags, titles and descriptions are removed, no matter whether they come from Fotiqueta, from another program (e.g. ChatGPT or Claude) or from you.",
+      "bleibt": "GPS, place, capture date, albums, people and pets stay",
+      "neu": "The next run tags these photos again",
+      "rueckgaengig": "Can be undone under “Backups”: each photo is backed up first",
+      "platz": "The backup needs {groesse}; {frei} are free.",
+      "platz_eng": "The backup needs {groesse}, but only {frei} are free. Fotiqueta stops before the space runs out; the remaining photos then stay unchanged.",
+      "ohne_sicherung": "No backup folder is set (page “Backups”).",
+      "teilweise": {
+        "eins": "Tags of 1 of {gesamt} photos deleted. The others are unchanged; details are in the log.",
+        "mehr": "Tags of {anzahl} of {gesamt} photos deleted. The others are unchanged; details are in the log."
+      },
+      "fertig": {
+        "eins": "Tags of 1 photo deleted. The next run tags it again.",
+        "mehr": "Tags of {anzahl} photos deleted. The next run tags them again."
+      }
     }
   },
   "duplikate_frage": {
@@ -316,9 +382,9 @@
     "plan_titel": "Plan",
     "uebrig_rahmen": "Left over",
     "geaendert_titel": "What was changed",
-    "berichte_titel": "Old reports",
-    "berichte_text": "Moves old Fotiqueta reports (CSV evaluations and run overviews) in the folders to the recycle bin – the newest one per folder stays. Shows all files first and then asks.",
+    "berichte_titel": "Tidy up",
     "kein_plan": "No plan yet – “Create plan” shows what would change. It changes nothing yet.",
+    "plan_pruefen": "The plan is checked once more before it is applied. You are then asked to confirm; nothing changes before that.",
     "plan_veraltet_text": "The selection has changed – please create the plan again.",
     "plan_struktur": {
       "eins": "1 file will be sorted in",

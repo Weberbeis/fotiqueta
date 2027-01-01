@@ -12,6 +12,7 @@ import time
 import Fotiqueta_kern as ft
 import ft_ausgabe
 import ft_exiftool
+import ft_nacharbeiten
 import ft_pruefung
 import ft_sprache
 import ft_zahlen
@@ -104,13 +105,25 @@ class SeitePruefen:
                     print(f"     {os.path.relpath(a, ordner)}  =  {os.path.relpath(b, ordner)}")
             for o, n in e["ohne_ort_ordner"][:200] if len(e["ohne_ort_ordner"]) > 1 else ():
                 print(f"     {_sp_text('dieser') if o == '.' else o}: {ft_zahlen.zahl(n)}")
-            ft_ausgabe.zeile(ft_pruefung.pruefung_empfehlung(punkte)[0] if e["fotos"] else punkte[0]["titel"], art="ergebnis",
+            ft_ausgabe.zeile(ft_pruefung.pruefung_empfehlung(punkte)[0]
+                             if e["fotos"] or any(p["stufe"] == "offen" for p in punkte) else punkte[0]["titel"], art="ergebnis",
                              fehler=0)
 
         def danach():
-            self.pruefung_ergebnis = dict(ergebnis["wert"], zeit=time.strftime("%H:%M")) if "wert" in ergebnis else \
-                {"abgebrochen": True}
+            if "wert" in ergebnis:
+                e = dict(ergebnis["wert"], zeit=time.strftime("%H:%M"), datum=time.strftime("%Y-%m-%d"))
+                try:                                     # Schritt 529: Listen und Ergebnis gleich merken
+                    e = ft_pruefung.pruefung_abschliessen(e)
+                except OSError as ex:
+                    ft_ausgabe.zeile(_sp_text("fehler", "merken", fehler=ex), stufe="warnung")
+            else:
+                e = {"abgebrochen": True}
+            self.pruefung_ergebnis = e
             self.pruefung_zeigen()
+            if e.get("uebernommen") and hasattr(self, "_ablauf_merken"):       # dort steht nicht mehr „Noch nicht gesucht“
+                self._ablauf_merken("duplikate", ft_pruefung.pruefung_duplikate_uebernehmen(e)[1], weiter=False, ordner=e["ordner"])
+            if hasattr(self, "uebrig_zeigen"):
+                self.uebrig_zeigen()                     # Zahl bei „Ordner bereinigen“ passt sofort dazu
             self.pruefung_ordner_neu()                   # Schritt 441: Bilderordner während der Prüfung gewechselt
             # Das Ergebnis steht oben - das Protokoll geht zu (und von selbst wieder auf, wenn der Platz reicht)
             self.protokoll_durch_aufgabe.pop("pruefen", None)
@@ -136,6 +149,10 @@ class SeitePruefen:
     def pruefung_veraltet(self, ordner_neu=False):
         """Etwas hat sich geändert (Aufgabe beendet, Ordner-Angaben gespeichert): Ergebnis stehen lassen, aber sagen, dass
         neu zu prüfen ist. Anderer Bilderordner: Ergebnis weg."""
+        if getattr(self, "_pruefung_bleibt", False) and not ordner_neu:      # Schritt 530: nur Tags geleert
+            self._pruefung_bleibt = False
+            self.pruefung_abgleichen()
+            return
         e = getattr(self, "pruefung_ergebnis", None)
         if not e or e.get("laeuft") or not hasattr(self, "pruefung_rahmen"):
             return
@@ -150,7 +167,26 @@ class SeitePruefen:
             return
         else:
             self.pruefung_ergebnis = dict(e, veraltet=True)
+            self._pruefung_speichern()
         self.pruefung_zeigen()
+
+    def _pruefung_speichern(self):
+        if (self.pruefung_ergebnis or {}).get("datum"):
+            try:
+                ft_pruefung.pruefung_merken(self.pruefung_ergebnis)
+            except OSError:
+                pass                                     # gerade gesperrt - beim nächsten Mal
+
+    def pruefung_abgleichen(self):
+        """Schritt 529: in „Nacharbeiten“ gelöscht oder abgehakt - die Zahl der Doppelten nachführen, ohne neue Prüfung."""
+        e = getattr(self, "pruefung_ergebnis", None)
+        if not e or "ordner" not in e or not hasattr(self, "pruefung_rahmen"):
+            return
+        neu = ft_pruefung.pruefung_nachziehen(e)
+        if neu is not e:
+            self.pruefung_ergebnis = neu
+            self._pruefung_speichern()
+            self.pruefung_zeigen()
 
     def pruefung_ordner_neu(self):
         """Bilderordner geändert: ein Ergebnis für einen anderen Ordner verschwindet."""
@@ -158,6 +194,19 @@ class SeitePruefen:
         neu = self._ordner()
         if alt and os.path.normcase(os.path.abspath(neu or ".")) != os.path.normcase(os.path.abspath(alt)):
             self.pruefung_veraltet(ordner_neu=True)
+        if not getattr(self, "pruefung_ergebnis", None) and neu and os.path.isdir(neu) and hasattr(self, "pruefung_rahmen"):
+            self.pruefung_ergebnis = ft_pruefung.pruefung_gemerkt(neu)       # Schritt 529: vom letzten Mal
+            if self.pruefung_ergebnis:
+                self.pruefung_zeigen()
+
+    def _pruefung_wann(self, e):
+        """„Geprüft um 21:22“ - an einem anderen Tag mit Datum."""
+        datum = e.get("datum") or ""
+        fotos = _sp_text("ergebnis", "fotos", anzahl=e["fotos"])
+        if not datum or datum == time.strftime("%Y-%m-%d"):
+            return _sp_text("ergebnis", "geprueft", zeit=e["zeit"], fotos=fotos)
+        return _sp_text("ergebnis", "geprueft_am", fotos=fotos,
+                        zeit=ft_sprache.datum_zeit(*datum.split("-"), *e["zeit"].split(":")))
 
     # ---------- Anzeigen
     def _pruefung_start_zeigen(self, schl, art, laeuft=False):
@@ -209,14 +258,18 @@ class SeitePruefen:
         text, art = ft_pruefung.pruefung_empfehlung(punkte)
         veraltet = bool(e.get("veraltet"))
         offen = sum(p["stufe"] == "offen" for p in punkte)
-        self.setze_nav_zahl("pruefen", 0 if veraltet else offen, erledigt=not veraltet and not offen and bool(e["fotos"]))
+        # Schritt 529 (Nutzer 28.12.2026: „es stimmt trotzdem nicht überein“): „4“ zählte Aufgaben, „163“ daneben Dateien -
+        # hier steht jetzt „!“ mit den offenen Punkten als Hinweis
+        self.setze_nav_zahl("pruefen", 0, erledigt=not veraltet and not offen and bool(e["fotos"]),
+                            offen="" if veraltet else "\n".join(p["titel"] for p in punkte if p["stufe"] == "offen"))
         # blau ist immer nur der nächste Schritt (Regel: Schritt 338)
         naechster = None if veraltet else next((p["schl"] for p in punkte if p["stufe"] == "offen" and p["aktion"]), None) or \
             next((p["schl"] for p in punkte if p["schl"] == "tags" and p["aktion"]), None)
         self._pruefung_start_zeigen("nochmal", "primaer" if veraltet or not naechster else "sekundaer")
-        tk.Label(r, text=_sp_text("ergebnis", "geprueft", zeit=e["zeit"], fotos=_sp_text("ergebnis", "fotos", anzahl=e["fotos"])),
+        tk.Label(r, text=self._pruefung_wann(e) + ("\n" + _sp_text("ergebnis", "nachgezogen") if e.get("nachgezogen")
+                                                   and not veraltet else ""), justify="left",
                  font=(S.SCHRIFT, 9), fg=S.GRAU, bg=S.KARTE).pack(anchor="w", pady=(0, S.px(6)))
-        if e["fotos"]:
+        if e["fotos"] or offen:                          # Schritt 523: auch in Ordnern nur mit Videos
             fg, bg = (S.GELB_SCHRIFT, S.GELB_HELL) if veraltet or art == "offen" else (S.GRUEN, S.GRUEN_HELL)
             tk.Label(r, text=_sp_text("ergebnis", "veraltet") if veraltet else text, font=(S.SCHRIFT, 10, "bold"),
                      fg=S.TEXT if bg == S.GELB_HELL else fg, bg=bg, padx=S.px(12), pady=S.px(6), justify="left", anchor="w",
@@ -263,11 +316,11 @@ class SeitePruefen:
             if e.get("veraltet") or "aehnlich" not in e:
                 return
             if any(not os.path.isfile(p) for paar in e["aehnlich"][:50] for p in paar):
-                self.pruefung_veraltet()
+                self.pruefung_abgleichen()                   # Schritt 529
         self.root.bind("<FocusIn>", lambda ev: ev.widget is self.root and zurueck(), add="+")
         self.pruefung_zurueck = zurueck
 
-    def pruefung_duplikate_ansehen(self):
+    def pruefung_duplikate_ansehen(self, gruppe="duplikat"):
         """Schritt 501 (Nutzer 20.12.2026: „Dann steht aber rechts wieder ‚Duplikate suchen‘ … Das startet aber die Suche
         dann erneut … Sollte das nicht sofort auf ‚Nacharbeiten‘ springen?“): die Prüfung hat die gleichen Dateien schon
         über alle Ordner gefunden - sie gehen als Liste nach „Nacharbeiten“, das Fenster öffnet sich bei „Duplikate“.
@@ -275,7 +328,7 @@ class SeitePruefen:
         nur wenige). Schritt 1 des Assistenten „Ordner bereinigen“ übernimmt das Ergebnis. Gelöscht wird in
         „Nacharbeiten“ nur nach erneutem Vergleich mit dem Gegenstück."""
         e = self.pruefung_ergebnis or {}
-        if not e.get("gleich") or "ordner" not in e:
+        if not e.get("aehnlich" if gruppe == "aehnlich" else "gleich") or "ordner" not in e:
             return
         if self.lauf.laeuft():
             messagebox.showwarning(gui_einstellungen.TITEL, _sp_text("fehler", "laeuft"))
@@ -287,7 +340,11 @@ class SeitePruefen:
         except tk.TclError:
             pass
         try:
-            n, angaben = ft_pruefung.pruefung_duplikate_uebernehmen(e)
+            if gruppe == "aehnlich":                     # Schritt 530
+                n, angaben = len(ft_nacharbeiten.offene_paare(e["ordner"])["aehnlich"] or ()), None
+                n = n or ft_nacharbeiten.aehnlich_uebernehmen(e["ordner"], e["aehnlich"], e.get("vollstaendig") or ())
+            else:
+                n, angaben = ft_pruefung.pruefung_duplikate_uebernehmen(e)
         except OSError as ex:
             messagebox.showerror(gui_einstellungen.TITEL, _sp_text("fehler", "merken", fehler=ex))
             return
@@ -295,19 +352,21 @@ class SeitePruefen:
             self.pruefung_veraltet()
             messagebox.showinfo(gui_einstellungen.TITEL, _sp_text("fehler", "keine_mehr"))
             return
-        if hasattr(self, "_ablauf_merken"):
+        if angaben and hasattr(self, "_ablauf_merken"):
             self._ablauf_merken("duplikate", angaben, weiter=False, ordner=e["ordner"])
         if hasattr(self, "uebrig_zeigen"):
             self.uebrig_zeigen()
         nf = self.nacharbeiten_oeffnen()
         if nf is not None:
-            nf.filter.set("duplikat")
+            nf.filter.set(gruppe)
             nf.fuelle()
 
     def pruefung_aktion(self, aktion, ziel=None):
         """Knopf einer Zeile: dorthin führen, wo es erledigt wird."""
         if aktion == "duplikate":
             self.pruefung_duplikate_ansehen()
+        elif aktion == "paare_vergleichen":
+            self.pruefung_duplikate_ansehen("aehnlich")
         elif aktion == "bereinigen":
             self.zeige_seite("bereinigen")
         elif aktion == "angaben":

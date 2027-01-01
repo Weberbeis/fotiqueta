@@ -39,13 +39,17 @@
       "titel": "Álbumes",
       "untertitel": "Ordenar fotos en álbumes – como etiqueta en el archivo, visible en cualquier gestor de fotos."
     },
+    "verzeichnis": {
+      "titel": "Índice de contenido",
+      "untertitel": "Ver en el navegador lo que hay en las fotos, con miniaturas y enlaces a las fotos."
+    },
     "sicherungen": {
       "titel": "Copias de seguridad",
       "untertitel": "Devolver pasadas y fotos sueltas al estado anterior al etiquetado."
     },
     "pruefen": {
       "titel": "Comprobar carpeta",
-      "untertitel": "Antes de etiquetar: ver fotos duplicadas, nombres de archivo, lugar y etiquetas. No cambia nada."
+      "untertitel": "Antes de etiquetar: ver fotos y vídeos duplicados, nombres de archivo, lugar y etiquetas. No cambia nada."
     },
     "bereinigen": {
       "titel": "Limpiar carpeta",
@@ -53,7 +57,7 @@
     },
     "system": {
       "titel": "Técnica y sistema",
-      "untertitel": "Configurar una vez – aligera las páginas del día a día."
+      "untertitel": "Configurar la IA, las carpetas y el idioma: normalmente solo una vez."
     }
   },
   "unterreiter": {

@@ -39,13 +39,17 @@
       "titel": "Alben",
       "untertitel": "Fotos in Alben sortieren – als Tag in der Datei, sichtbar in jeder Fotoverwaltung."
     },
+    "verzeichnis": {
+      "titel": "Inhaltsverzeichnis",
+      "untertitel": "Im Browser ansehen, was in den Fotos steht – mit Vorschaubildern und Links zu den Fotos."
+    },
     "sicherungen": {
       "titel": "Sicherungen",
       "untertitel": "Läufe und einzelne Fotos auf den Stand vor dem Taggen zurückholen."
     },
     "pruefen": {
       "titel": "Ordner prüfen",
-      "untertitel": "Vor dem Taggen: doppelte Fotos, Dateinamen, Ort und Tags ansehen. Ändert nichts."
+      "untertitel": "Vor dem Taggen: doppelte Fotos und Videos, Dateinamen, Ort und Tags ansehen. Ändert nichts."
     },
     "bereinigen": {
       "titel": "Ordner bereinigen",
@@ -53,7 +57,7 @@
     },
     "system": {
       "titel": "Technik & System",
-      "untertitel": "Einmal einrichten – entlastet die täglichen Seiten."
+      "untertitel": "KI, Ordner und Sprache einstellen – meist nur einmal."
     }
   },
   "unterreiter": {

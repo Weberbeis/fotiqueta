@@ -216,9 +216,42 @@ if nf is not None:
     check("rechts: Kopfzahl und beide Gruppen mit ihrer Zahl", "5 Dateien zum Nacharbeiten" in rechts
           and all(t in rechts for t in texte), rechts[:300])
     check("rechts: Hinweis zum Aufklappen", lade("de", "nacharbeiten")["fenster"]["start_hinweis"].strip() in rechts)
-    check("kein Papierkorb-Knopf, solange nichts gewählt", not nf.aktionen.winfo_children(),
+    check("kein Papierkorb-Knopf, solange nichts gewählt (Schritt 526: nur „Anleitung öffnen“)",
+          [k.cget("text") for k in nf.aktionen.winfo_children()] == ["Anleitung öffnen"],
           [k.cget("text") for k in nf.aktionen.winfo_children()])
     check("keine Vorschau", not nf.bild[0].winfo_manager())
+    # Schritt 526 (Nutzer 28.12.2026: „rechts fehlt auch eine Erklärung“)
+    check("rechts: je Gruppe Ordner und frei werdender Platz", rechts.count("werden frei") == 2 and "Ordner" in rechts, rechts)
+    check("rechts: Erklärung und was zu tun ist, für Fotos und Videos", "Diese Fotos gibt es noch ein zweites Mal" in rechts
+          and "Diese Videos gibt es noch ein zweites Mal" in rechts and rechts.count("Was tun?") == 2, rechts)
+    nf.gruppe_oeffnen(stamm[0]); nf.fenster.update()
+    check("Klick auf eine Überschrift öffnet und wählt die Gruppe", nf.baum.selection() == (stamm[0],) and nf.baum.item(stamm[0], "open"))
+    # Schritt 527: angeklickte Gruppe mit Infotext, nach dem Zuklappen wieder die Startansicht
+    def zu(i):                                               # wie ttk beim Klick auf das Dreieck
+        nf.baum.item(i, open=False); nf.baum.focus(i); nf.baum.event_generate("<<TreeviewClose>>"); nf.fenster.update()
+    text = lambda: nf.details.get("1.0", "end")
+    check("Gruppe angeklickt: Infotext über der Dateiliste", "Was tun?" in text() and "werden frei" in text() and ".jpg" in text(), text())
+    zu(stamm[0])
+    check("Gruppe zugeklappt: nichts gewählt, wieder alle Gruppen erklärt", not nf.baum.selection()
+          and text().count("Was tun?") == 2 and "5 Dateien zum Nacharbeiten" in text(), text())
+    datei_id = next(i for i, x in nf.nach_id.items() if x["datei"].endswith(".jpg"))
+    nf.baum.item(stamm[0], open=True); nf.baum.selection_set(datei_id); nf.fenster.update()
+    zu(nf.baum.parent(datei_id))
+    check("nur Unterordner zugeklappt: Auswahl bleibt", nf.baum.selection() == (datei_id,))
+    zu(stamm[1])
+    check("andere Gruppe zugeklappt: Auswahl bleibt", nf.baum.selection() == (datei_id,))
+    zu(stamm[0])
+    check("Gruppe mit gewählter Datei zugeklappt: Startansicht, keine Vorschau", not nf.baum.selection()
+          and text().count("Was tun?") == 2 and not nf.bild[0].winfo_manager())
+    alle_e, nf.eintraege = nf.eintraege, []
+    nf.fuelle(); nf.fenster.update()
+    check("nichts offen: grünes Schild statt leerer Fläche", "Hier ist nichts zu tun" in nf.details.get("1.0", "end"))
+    nf.eintraege = alle_e; nf.offene_gruppen.clear(); nf.fuelle(); nf.fenster.update()
+    stamm = nf.baum.get_children("")
+    for sp in ("de", "en", "es"):
+        st = lade(sp, "nacharbeiten")["fenster"]["start"]
+        soll = set(N2.GRUPPEN) | {"duplikat_video"}
+        check(f"{sp}: Erklärung für jede Gruppe", set(st["was"]) == soll and set(st["tun"]) == soll, soll ^ set(st["was"]))
     ein2 = N2.lade_eintraege(w2)
     check("Einträge stammen aus „Ordner prüfen“", ein2 and all(x["herkunft"] == "pruefen" for x in ein2))
     # Gruppe „Doppelte Videos“ anklicken: Knopf mit genau ihrer Zahl

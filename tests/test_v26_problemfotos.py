@@ -415,7 +415,7 @@ for _n in ("Foto (1).jpg", "IMG 2.jpg", "sauber.jpg", "notiz (1).txt"):
     open(os.path.join(_neu, _n), "wb").close()
 # Schritt 100: KI-Protokoll im OBERordner (Lauf über den Oberordner), das diese Fotos nicht kennt -> Tipp trotzdem
 json.dump({os.path.join("anderer", "x.jpg"): {"subject": []}},
-          open(os.path.join(_ober, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+          open(os.path.join(_ober, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 check("bereinigen_vorschlag zählt nur unsaubere Bild-/Videonamen", gui.bereinigen_vorschlag(_neu) == 2,
       gui.bereinigen_vorschlag(_neu))
 _alt_ordner = app.vars["BILD_ORDNER"].get()
@@ -433,10 +433,10 @@ check("... Knöpfe Starten / Zuerst Ordner bereinigen / Abbrechen (erster je nac
 check("„Zuerst Ordner bereinigen“: kein Lauf, Wechsel zum Reiter", not gestartet
       and app._reiter_name() == "Ordner bereinigen", (gestartet, app._reiter_name()))
 json.dump({os.path.join("Unterordner", "foto (1).jpg"): {"subject": []}},
-          open(os.path.join(_ober, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+          open(os.path.join(_ober, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 check("Getaggtes Foto (im Protokoll des Oberordners) zählt nicht mehr", gui.bereinigen_vorschlag(_neu) == 1,
       gui.bereinigen_vorschlag(_neu))
-json.dump({"img 2.jpg": {"subject": []}}, open(os.path.join(_neu, "Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
+json.dump({"img 2.jpg": {"subject": []}}, open(os.path.join(_neu, "_Fotiqueta_KI_Tags.json"), "w", encoding="utf-8"))
 check("Alle unsauberen Fotos getaggt (Protokolle im Ordner und darüber): kein Tipp", gui.bereinigen_vorschlag(_neu) == 0,
       gui.bereinigen_vorschlag(_neu))
 app.vars["BILD_ORDNER"].set(_alt_ordner); app.zeige_reiter("Fotos taggen")

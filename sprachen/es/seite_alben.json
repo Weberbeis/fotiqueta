@@ -30,8 +30,8 @@
       "hinweis": "Abre los datos de carpeta – en el campo «Álbumes» se indica lo que vale para todas las fotos de una carpeta y sus subcarpetas, y con «Escribir en las fotos …» se pasa enseguida a las fotos."
     },
     "verzeichnis": {
-      "text": "Abrir índice ↗",
-      "hinweis": "Contiene «Fotos por álbum»: qué fotos están en qué álbum, tal como se escribió por última vez en las fotos."
+      "text": "Índice de contenido …",
+      "hinweis": "A la página «Índice de contenido»: en «Fotos por álbum», el archivo HTML muestra qué fotos están en qué álbum."
     }
   }
 }

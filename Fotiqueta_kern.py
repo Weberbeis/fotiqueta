@@ -1,9 +1,9 @@
 """
-Fotiqueta V26.12.27 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
+Fotiqueta V27.01.01 (Deutsch, Englisch, Spanisch: Oberfläche, Sprache der Tags, Anleitung; früher „Foto-Tagger“)
 KI-Verschlagwortung mit LM Studio oder Ollama (lokal) + ExifTool + optionaler Ortsauflösung
 + konsistentem Tag-Vokabular (Bestand, Hauptkategorien & Synonyme) + lokaler Gesichts- und Haustiererkennung.
 
-Version V26.12.27, freigegeben am 27.12.2026 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461, V26.12.20 = Schritt 462-498, V26.12.22 = Schritt 499-507, V26.12.27 = Schritt 508-518).
+Version V27.01.01, freigegeben am 01.01.2027 (V26.11.20 = Schritt 1-25, V26.11.21 = Schritt 26-41, V26.11.22 = Schritt 42-46, V26.11.23 = Schritt 47-68, V26.11.24 = Schritt 69-123, V26.11.28 = Schritt 124-185, V26.11.29 = Schritt 186-202, V26.11.30 = Schritt 203-209, V26.12.01 = Schritt 210-253, V26.12.06 = Schritt 254-271, V26.12.08 = Schritt 272-294, V26.12.18 = Schritt 295-461, V26.12.20 = Schritt 462-498, V26.12.22 = Schritt 499-507, V26.12.27 = Schritt 508-518, V27.01.01 = Schritt 519-585).
 Anleitung: Ordner Anleitung/de, /en, /es (Einstieg 00_Uebersicht.pdf, Release-Notes Release_Notes.pdf)
 (Quelltexte der PDFs: gleichnamige .md-Dateien)
 
@@ -23,7 +23,7 @@ import gc
 import types
 import time as _time                  # Schritt 484: Warten in der Pause
 
-VERSION = "26.12.27"
+VERSION = "27.01.01"
 
 # --- Module des Kerns (seit Schritt 48) --------------------------------------------------------------------------
 # Der Kern ist auf Module verteilt: ft_einstellungen, ft_exiftool, ft_sicherung, ft_protokoll, ft_bibliotheken, ft_tags, ft_ort, ft_ki,
@@ -897,7 +897,8 @@ def aktualisiere_vergleich(zeilen, ordner, modell):
         ft_zahlen._entferne_still(tmp)                       # Schritt 412: keine .tmp im Bilderordner zurücklassen
         raise
     try:
-        os.replace(tmp, pfad)
+        # Schritt 564 (externe Prüfung 31.12.2026): nur kurz gesperrt (Synchronisierung) - erst wiederholen, dann ausweichen
+        ft_zahlen.ersetze_sicher(tmp, pfad, behalten=True)
         print(_kt_text("vergleich_ok", pfad=pfad))
     except OSError:
         ersatz = os.path.splitext(pfad)[0] + f"_{datetime.now():%Y-%m-%d_%H-%M-%S}.csv"   # externe Prüfung 15.12.2026
@@ -1132,7 +1133,9 @@ def _lauf():
         print(_kt_text("start", "keine_bilder", endungen=", ".join(E.ENDUNGEN), ordner=E.BILD_ORDNER))
         return
 
-    protokoll_pfad = os.path.join(E.BILD_ORDNER, E.KI_PROTOKOLL_DATEI)
+    # Schritt 562: „_“ vorne - eine Datei mit altem Namen wird umbenannt (nicht beim reinen Analysieren)
+    protokoll_pfad = ft_protokoll.protokoll_umbenennen(E.BILD_ORDNER) if E.schreibt_dateien() \
+        else ft_zahlen.ki_datei(E.BILD_ORDNER)
     try:
         protokoll = ft_protokoll.lade_ki_protokoll(protokoll_pfad)
     except Exception as e:
@@ -1413,10 +1416,6 @@ def _lauf():
             csv_pfad = speichere_csv_bericht(zeilen, E.BILD_ORDNER)
             if csv_pfad and E.UEBERSICHT_ERSTELLEN and not E.NUR_ANALYSIEREN:
                 speichere_uebersicht(csv_pfad)
-        # Schritt 333 (Nutzer 13.12.2026): Inhaltsverzeichnis „was steht jetzt in den Fotos“ - in allen Modi, liest die Fotos
-        # des Laufs frisch (auch Änderungen außerhalb des Laufs); nach einem Abbruch nicht
-        if zeilen and E.INHALTSVERZEICHNIS_ERSTELLEN and not E.ABBRUCH_ANGEFORDERT:
-            ft_verzeichnis.verzeichnis_nach_lauf(sorted(alle_meta), E.BILD_ORDNER, abbruch=lambda: E.ABBRUCH_ANGEFORDERT)
         if E.NUR_VERGLEICHEN and not E.NUR_ANALYSIEREN and zeilen and modell:
             try:
                 aktualisiere_vergleich(zeilen, E.BILD_ORDNER, modell)

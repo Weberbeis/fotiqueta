@@ -36,3 +36,4 @@
 | [15 Lizenz und Quellen](15_Lizenz.md) | Lizenz, Haftung, Fremdbausteine, Ortsdaten. |
 | [16 Für Experten](16_Fuer_Experten.md) | Programm aus dem Quellcode starten oder selbst bauen, automatische Tests, Rückmeldungen und Mitarbeit. |
 | [17 Alben](17_Alben.md) | Alben als Tag in der Datei: einzelne Fotos im Tag-Editor, ganze Ordner in den Ordner-Angaben, exportieren, umbenennen, Alben in anderen Programmen und in Nextcloud. |
+| [18 Inhaltsverzeichnis](18_Inhaltsverzeichnis.md) | Im Browser ansehen, was in den Fotos steht: je Unterordner oder für alle Fotos, mit Vorschaubildern; aktualisieren und löschen. |

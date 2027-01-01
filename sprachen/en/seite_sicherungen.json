@@ -93,6 +93,11 @@
     "neben": "*_original next to the picture",
     "lauf": "Run of {zeit}"
   },
+  "nav_zahl": {
+    "eins": "1 run can be undone",
+    "mehr": "{anzahl} runs can be undone"
+  },
+  "warten": "The list will be loaded after the current task.",
   "info": {
     "kein_ordner": "No backup folder set - runs are only backed up individually with a backup folder.",
     "fehlt": "The backup folder does not exist yet: {ordner}",
